@@ -17,8 +17,8 @@ export const DS: CardDefinition[] = [
         'When your personnel are about to face a dilemma here, randomly select one of those personnel to be killed.',
         'mission',
         { kind: 'aboutToFaceDilemma', where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
-        [killRandom()]
-      )
+        [killRandom()],
+      ),
     ),
   ]),
   defineCard('Charles Tucker III Horse Trader', [
@@ -26,7 +26,9 @@ export const DS: CardDefinition[] = [
     // only once each turn."
     ordered({
       text: "Place your equipment present on the bottom of its owner's deck to draw two cards. You may do this only once each turn.",
-      cost: [{ kind: 'place', of: { kind: 'present', types: ['equipment'], text: 'your equipment present' }, to: { kind: 'drawDeckBottom' } }],
+      cost: [
+        { kind: 'place', of: { kind: 'present', types: ['equipment'], text: 'your equipment present' }, to: { kind: 'drawDeckBottom' } },
+      ],
       limit: ONCE_EACH_TURN,
       steps: [draw(2)],
     }),

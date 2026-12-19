@@ -1,22 +1,12 @@
 // The inline icons of the practice table's controls (#722): the game menu, fullscreen, undo, redo, the
 // game log and a pile's Download. Plain SVG, not react-icons: `DownloadIcon` says why.
 
-
-
 // A plain inline hamburger icon (#722), not react-icons: see `DownloadIcon`'s comment below for
 // why a react-icons import here would need every test mock of `react-icons/fa` in this file's own
 // tests, and every other test that renders this page, updated too.
 export function MenuIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      className="w-4 h-4"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="w-4 h-4" aria-hidden="true">
       <line x1="3" y1="6" x2="21" y2="6" />
       <line x1="3" y1="12" x2="21" y2="12" />
       <line x1="3" y1="18" x2="21" y2="18" />
@@ -37,11 +27,7 @@ export function FullscreenIcon({ exit }: { exit: boolean }) {
       className="w-4 h-4"
       aria-hidden="true"
     >
-      {exit ? (
-        <path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" />
-      ) : (
-        <path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5" />
-      )}
+      {exit ? <path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5" /> : <path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5" />}
     </svg>
   );
 }

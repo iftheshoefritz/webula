@@ -86,8 +86,23 @@ import { cardIdOfDraggable, panelDraggableId } from './panelDragId';
 import { DILEMMA_STACK_CHOICE_END_LABELS, dilemmaStackInsertPoint } from './dilemmaStackInsert';
 import { CardInstance, MissionPileName } from './tableReducer';
 import { inPlayRowOf } from './keptAffiliation';
-import TableCard, { KeptAffiliationLabel, RemovedFromGameLabel, STOPPED_IMAGE_CLASSNAME, STOPPED_OVERLAY_CLASSNAME, cardBorderStyle, cardBorderWidth, CropBottomBorder } from './TableCard';
-import PersonnelOverlay, { ShipOverlay, ShipRangeLeftBox, WholeCardAttributeBoxes, hasPersonnelOverlay, hasShipOverlay, shipRangeShown } from './PersonnelOverlay';
+import TableCard, {
+  KeptAffiliationLabel,
+  RemovedFromGameLabel,
+  STOPPED_IMAGE_CLASSNAME,
+  STOPPED_OVERLAY_CLASSNAME,
+  cardBorderStyle,
+  cardBorderWidth,
+  CropBottomBorder,
+} from './TableCard';
+import PersonnelOverlay, {
+  ShipOverlay,
+  ShipRangeLeftBox,
+  WholeCardAttributeBoxes,
+  hasPersonnelOverlay,
+  hasShipOverlay,
+  shipRangeShown,
+} from './PersonnelOverlay';
 import { rangeUsedDisplay } from './shipRange';
 import { useRangeUsed } from './RangeUsedContext';
 import { FACE_DOWN_BADGE_CLASSNAME, FACE_DOWN_LABEL } from './CardPreview';
@@ -302,7 +317,7 @@ function DilemmaStackRow({
     ? dilemmaStackInsertPoint(
         cards.map((instance) => instance.id),
         active ? cardIdOfDraggable(active.id) : null,
-        over ? String(over.id) : null
+        over ? String(over.id) : null,
       )
     : null;
 
@@ -393,9 +408,7 @@ function CardListPanelCard({
         {...holdListeners}
         className={`relative flex flex-col items-center gap-0.5 focus:outline-hidden ${
           gridScrolls ? 'touch-pan-y' : 'touch-none'
-        } w-full rounded-md ${
-          selected ? 'ring-2 ring-accent' : ''
-        }`}
+        } w-full rounded-md ${selected ? 'ring-2 ring-accent' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -465,13 +478,7 @@ function CardListPanelCard({
         )}
         {/* #1676: the whole card shows the attributes card text changes over its printed boxes. */}
         {!artCrop && (
-          <WholeCardAttributeBoxes
-            card={card}
-            imageSrc={cardImageUrl(card)}
-            width={cardWidth}
-            height={cardHeight}
-            onTable={onTable}
-          />
+          <WholeCardAttributeBoxes card={card} imageSrc={cardImageUrl(card)} width={cardWidth} height={cardHeight} onTable={onTable} />
         )}
         {instance.removedFromGame && <RemovedFromGameLabel />}
         <KeptAffiliationLabel affiliation={instance.keptAffiliation} />
@@ -572,69 +579,59 @@ function PanelHost({
   // #1544: the box around the section holds its scroll indicator, which must not scroll with it.
   return (
     <div className="relative shrink-0 min-h-0 flex flex-col">
-    <div
-      ref={sectionRef}
-      data-testid={testId}
-      className={`grow min-h-0 ${panelScrollClassName(sectionScrolls)} overscroll-contain`}
-    >
-      <div
-        className="flex flex-col items-center gap-1 rounded-lg border border-accent/60 bg-white/[0.08] px-3 pt-1 pb-2"
-        style={showPlacedOn ? { minHeight: crewShipSectionMinHeight(cardWidth, cardHeight) } : undefined}
-      >
-      {/* The section sits beside the grid (#894), so it takes no height from it: the image keeps
+      <div ref={sectionRef} data-testid={testId} className={`grow min-h-0 ${panelScrollClassName(sectionScrolls)} overscroll-contain`}>
+        <div
+          className="flex flex-col items-center gap-1 rounded-lg border border-accent/60 bg-white/[0.08] px-3 pt-1 pb-2"
+          style={showPlacedOn ? { minHeight: crewShipSectionMinHeight(cardWidth, cardHeight) } : undefined}
+        >
+          {/* The section sits beside the grid (#894), so it takes no height from it: the image keeps
           the size of a panel card at every viewport. Where the row is shorter than the card (568 x
           320), the section scrolls, the same way the grid beside it does, rather than run over
           the bottom row. */}
-      <div
-        role="img"
-        aria-label={rangeShown ? `${cardDisplayName(card)}, ${rangeShown.label}` : cardDisplayName(card)}
-        {...holdListeners}
-        className="relative touch-pan-y flex justify-center"
-        style={NO_CALLOUT_STYLE}
-      >
-        <CardImage
-          row={card}
-          draggable={false}
-          src={cardImageUrl(card)}
-          width={CARD_IMAGE_WIDTH}
-          height={CARD_IMAGE_HEIGHT}
-          alt={cardDisplayName(card)}
-          className={`rounded-md shadow-md ${host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}`}
-          style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
-        />
-        {rangeShown && <ShipRangeLeftBox imageSrc={cardImageUrl(card)} width={cardWidth} height={cardHeight} range={rangeShown} />}
-        {showPlacedOn && (
-          <WholeCardAttributeBoxes
-            card={card}
-            imageSrc={cardImageUrl(card)}
-            width={cardWidth}
-            height={cardHeight}
-            onTable={rangeInfo.attributes?.[host.id]}
-          />
-        )}
-      </div>
-      {placedOn.length > 0 && (
-        <div
-          data-testid={`${testId}-placed-on`}
-          className="flex flex-wrap content-start"
-          style={{ width: cardWidth, gap: PLACED_ON_GAP }}
-        >
-          {placedOn.map((c) => (
-            <div key={c.id} data-testid={`card-list-panel-crew-on-${c.id}`}>
-              <TableCard
-                instance={c}
-                width={tinyWidth}
-                artHeight={tinyArtHeight}
-                draggable
-                draggableId={panelDraggableId(c.id)}
+          <div
+            role="img"
+            aria-label={rangeShown ? `${cardDisplayName(card)}, ${rangeShown.label}` : cardDisplayName(card)}
+            {...holdListeners}
+            className="relative touch-pan-y flex justify-center"
+            style={NO_CALLOUT_STYLE}
+          >
+            <CardImage
+              row={card}
+              draggable={false}
+              src={cardImageUrl(card)}
+              width={CARD_IMAGE_WIDTH}
+              height={CARD_IMAGE_HEIGHT}
+              alt={cardDisplayName(card)}
+              className={`rounded-md shadow-md ${host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}`}
+              style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
+            />
+            {rangeShown && <ShipRangeLeftBox imageSrc={cardImageUrl(card)} width={cardWidth} height={cardHeight} range={rangeShown} />}
+            {showPlacedOn && (
+              <WholeCardAttributeBoxes
+                card={card}
+                imageSrc={cardImageUrl(card)}
+                width={cardWidth}
+                height={cardHeight}
+                onTable={rangeInfo.attributes?.[host.id]}
               />
+            )}
+          </div>
+          {placedOn.length > 0 && (
+            <div
+              data-testid={`${testId}-placed-on`}
+              className="flex flex-wrap content-start"
+              style={{ width: cardWidth, gap: PLACED_ON_GAP }}
+            >
+              {placedOn.map((c) => (
+                <div key={c.id} data-testid={`card-list-panel-crew-on-${c.id}`}>
+                  <TableCard instance={c} width={tinyWidth} artHeight={tinyArtHeight} draggable draggableId={panelDraggableId(c.id)} />
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      )}
       </div>
-    </div>
-    <ScrollIndicator scrollerRef={sectionRef} scrolls={sectionScrolls} deps={[cardWidth, cardHeight, placedOn.length]} />
+      <ScrollIndicator scrollerRef={sectionRef} scrolls={sectionScrolls} deps={[cardWidth, cardHeight, placedOn.length]} />
     </div>
   );
 }
@@ -815,10 +812,16 @@ export default function CardListPanel({
   // cards below it do.
   const stackEndLabelClassName = 'shrink-0 text-[10px] font-bold uppercase tracking-wide text-text-secondary';
 
-  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
-    stopButtons(cards, selectedIds);
+  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
+    cards,
+    selectedIds,
+  );
   const showStopButton = onSetStopped !== undefined && selectedPersonnel.length > 0;
-  const handleStopTap = () => onSetStopped?.(selectedPersonnel.map((instance) => instance.id), !allSelectedStopped);
+  const handleStopTap = () =>
+    onSetStopped?.(
+      selectedPersonnel.map((instance) => instance.id),
+      !allSelectedStopped,
+    );
   // #995: a ship's crew panel and a mission's away team panel also get "Stop all", which stops
   // every personnel card of the panel, with or without a selection. Once every personnel card
   // there is stopped it reads "Unstop all" and unstops them (#1560). It is disabled only when the
@@ -826,8 +829,14 @@ export default function CardListPanel({
   const showStopAllButton = onSetStopped !== undefined && (location === 'crew' || location === 'awayTeam');
   const handleStopAllTap = () =>
     allPersonnelStopped
-      ? onSetStopped?.(stoppedPersonnel.map((instance) => instance.id), false)
-      : onSetStopped?.(unstoppedPersonnel.map((instance) => instance.id), true);
+      ? onSetStopped?.(
+          stoppedPersonnel.map((instance) => instance.id),
+          false,
+        )
+      : onSetStopped?.(
+          unstoppedPersonnel.map((instance) => instance.id),
+          true,
+        );
   // #1781: the same two panels get "Select all", which selects every card of the panel, the
   // equipment too, in place of the selection. Once every card is selected it reads "Select none".
   const showSelectAllButton = onSelectIds !== undefined && (location === 'crew' || location === 'awayTeam');
@@ -841,14 +850,17 @@ export default function CardListPanel({
   const showRemoveFromGameButton = onSetRemovedFromGame !== undefined;
   const allSelectedRemoved = selectedInPanel.length > 0 && selectedInPanel.every((instance) => instance.removedFromGame);
   const handleRemoveFromGameTap = () =>
-    onSetRemovedFromGame?.(selectedInPanel.map((instance) => instance.id), !allSelectedRemoved);
+    onSetRemovedFromGame?.(
+      selectedInPanel.map((instance) => instance.id),
+      !allSelectedRemoved,
+    );
   const showDownloadButton = onDownload !== undefined;
   const handleDownloadTap = () => onDownload?.(selectedInPanel.map((instance) => instance.id));
   const showSendButtons = onSendToDeck !== undefined;
   const handleSendTap = (position: 'top' | 'bottom') =>
     onSendToDeck?.(
       selectedInPanel.map((instance) => instance.id),
-      position
+      position,
     );
   const deckName = PANEL_LABEL[location].replace(/^Top of the /, '');
 
@@ -875,8 +887,8 @@ export default function CardListPanel({
                 ? 'Drawn earlier'
                 : 'Top (drawn first)'
               : choosingDilemmas
-              ? DILEMMA_STACK_CHOICE_END_LABELS.first
-              : 'Top (revealed first)'}
+                ? DILEMMA_STACK_CHOICE_END_LABELS.first
+                : 'Top (revealed first)'}
           </span>
           <span className={stackEndLabelClassName}>
             {isRevealPanel
@@ -884,8 +896,8 @@ export default function CardListPanel({
                 ? 'Bottom (drawn last)'
                 : 'Drawn later'
               : choosingDilemmas
-              ? DILEMMA_STACK_CHOICE_END_LABELS.last
-              : 'Bottom (revealed last)'}
+                ? DILEMMA_STACK_CHOICE_END_LABELS.last
+                : 'Bottom (revealed last)'}
           </span>
         </div>
       )}
@@ -949,7 +961,9 @@ export default function CardListPanel({
         onPointerDown={boxSelect.onPointerDown}
         aria-label={closeLabel(location, revealEnd)}
       />
-      <div className={insetClassName} style={{
+      <div
+        className={insetClassName}
+        style={{
           top: PANEL_TOP_INSET,
           left: VIEWER_TOP_INSET,
           right: VIEWER_TOP_INSET,
@@ -957,179 +971,185 @@ export default function CardListPanel({
           ...safeAreaMargins('top', 'left', 'right'),
         }}
       >
-      <div className={layoutClassName}>
-        {/* #1780: the top line, as wide as the column, holds the controls, centred and wrapping, and
+        <div className={layoutClassName}>
+          {/* #1780: the top line, as wide as the column, holds the controls, centred and wrapping, and
             the X at its right end, so the X covers no card and no control. A spacer as wide as the X
             on the left keeps the controls centred. The line stays outside the scrolling grid
             (`shrink-0`), so the X never scrolls away, and a panel with no controls holds the X alone. */}
-        <div data-testid="panel-top-line" className="shrink-0 self-stretch flex flex-row items-start gap-2">
-        <div aria-hidden="true" className={`shrink-0 ${finePointer ? 'w-8' : 'w-11'}`} />
-        <div className={`grow min-w-0 flex ${showsPileSize(location) ? 'flex-col items-center gap-2' : 'flex-row justify-center'}`}>
-        {/* #1937: the draw deck, the dilemma pile and the discard pile show no count on the table, so
+          <div data-testid="panel-top-line" className="shrink-0 self-stretch flex flex-row items-start gap-2">
+            <div aria-hidden="true" className={`shrink-0 ${finePointer ? 'w-8' : 'w-11'}`} />
+            <div className={`grow min-w-0 flex ${showsPileSize(location) ? 'flex-col items-center gap-2' : 'flex-row justify-center'}`}>
+              {/* #1937: the draw deck, the dilemma pile and the discard pile show no count on the table, so
             their panel's title line states the pile's size. */}
-        {showsPileSize(location) && (
-          <h2 data-testid="panel-title" className="text-sm font-semibold text-text-primary whitespace-nowrap leading-8">
-            {PANEL_LABEL[location]} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
-          </h2>
-        )}
-        {(onAttempt || onReveal || showSendButtons || showDownloadButton || showStopButton || showStopAllButton || showSelectAllButton || showFlipButton || showDiscardButton || showRemoveFromGameButton || onShuffle) && (
-          <div data-testid="panel-controls" className="min-w-0 flex flex-row flex-wrap justify-center items-start gap-2">
-            {/* The reveal panel's own controls (#1070, #1078). Both reveal buttons show even with no
+              {showsPileSize(location) && (
+                <h2 data-testid="panel-title" className="text-sm font-semibold text-text-primary whitespace-nowrap leading-8">
+                  {PANEL_LABEL[location]} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
+                </h2>
+              )}
+              {(onAttempt ||
+                onReveal ||
+                showSendButtons ||
+                showDownloadButton ||
+                showStopButton ||
+                showStopAllButton ||
+                showSelectAllButton ||
+                showFlipButton ||
+                showDiscardButton ||
+                showRemoveFromGameButton ||
+                onShuffle) && (
+                <div data-testid="panel-controls" className="min-w-0 flex flex-row flex-wrap justify-center items-start gap-2">
+                  {/* The reveal panel's own controls (#1070, #1078). Both reveal buttons show even with no
                 card in the panel, so an empty panel always has a way to reveal. */}
-            {onReveal && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onReveal('top')}
-                  disabled={!canRevealTop}
-                  className="btn-primary shrink-0 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <RevealIcon className="w-3 h-3" />
-                  Reveal top
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onReveal('bottom')}
-                  disabled={!canRevealBottom}
-                  className="btn-primary shrink-0 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <RevealIcon className="w-3 h-3" />
-                  Reveal bottom
-                </button>
-              </>
-            )}
-            {showSendButtons && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleSendTap('top')}
-                  disabled={selectedInPanel.length === 0}
-                  aria-label={`Selected cards to the top of the ${deckName.toLowerCase()}`}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Top
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendTap('bottom')}
-                  disabled={selectedInPanel.length === 0}
-                  aria-label={`Selected cards to the bottom of the ${deckName.toLowerCase()}`}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Bottom
-                </button>
-              </>
-            )}
-            {onAttempt && (
-              <button type="button" onClick={onAttempt} data-testid="attempt-button" className="btn-primary">
-                Attempt
-              </button>
-            )}
-            {/* The Download button (#827) shows whenever the panel is given `onDownload`, first in
+                  {onReveal && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onReveal('top')}
+                        disabled={!canRevealTop}
+                        className="btn-primary shrink-0 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <RevealIcon className="w-3 h-3" />
+                        Reveal top
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onReveal('bottom')}
+                        disabled={!canRevealBottom}
+                        className="btn-primary shrink-0 flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <RevealIcon className="w-3 h-3" />
+                        Reveal bottom
+                      </button>
+                    </>
+                  )}
+                  {showSendButtons && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSendTap('top')}
+                        disabled={selectedInPanel.length === 0}
+                        aria-label={`Selected cards to the top of the ${deckName.toLowerCase()}`}
+                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Top
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSendTap('bottom')}
+                        disabled={selectedInPanel.length === 0}
+                        aria-label={`Selected cards to the bottom of the ${deckName.toLowerCase()}`}
+                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Bottom
+                      </button>
+                    </>
+                  )}
+                  {onAttempt && (
+                    <button type="button" onClick={onAttempt} data-testid="attempt-button" className="btn-primary">
+                      Attempt
+                    </button>
+                  )}
+                  {/* The Download button (#827) shows whenever the panel is given `onDownload`, first in
                 the row, and stays disabled until a card is selected. The Discard button does the same (#902). */}
-            {showDownloadButton && (
-              <button
-                type="button"
-                onClick={handleDownloadTap}
-                disabled={selectedInPanel.length === 0}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Download
-              </button>
-            )}
-            {showStopButton && (
-              <button type="button" onClick={handleStopTap} className="btn-primary">
-                {allSelectedStopped ? 'Unstop' : 'Stop'}
-              </button>
-            )}
-            {showStopAllButton && (
-              <button
-                type="button"
-                onClick={handleStopAllTap}
-                disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
-              </button>
-            )}
-            {showSelectAllButton && (
-              <button
-                type="button"
-                data-testid="panel-select-all"
-                onClick={() => onSelectIds?.(nextSelection)}
-                disabled={cards.length === 0}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {allSelected ? 'Select none' : 'Select all'}
-              </button>
-            )}
-            {showFlipButton && (
-              <button type="button" onClick={handleFlipTap} className="btn-primary">
-                Flip
-              </button>
-            )}
-            {showDiscardButton && (
-              <button
-                type="button"
-                onClick={handleDiscardTap}
-                disabled={selectedInPanel.length === 0}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Discard
-              </button>
-            )}
-            {showRemoveFromGameButton && (
-              <button
-                type="button"
-                onClick={handleRemoveFromGameTap}
-                disabled={selectedInPanel.length === 0}
-                data-testid="remove-from-game-button"
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
-              </button>
-            )}
-            {/* The Shuffle button (#680) sits inside the panel, next to the cards, not on the
+                  {showDownloadButton && (
+                    <button
+                      type="button"
+                      onClick={handleDownloadTap}
+                      disabled={selectedInPanel.length === 0}
+                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Download
+                    </button>
+                  )}
+                  {showStopButton && (
+                    <button type="button" onClick={handleStopTap} className="btn-primary">
+                      {allSelectedStopped ? 'Unstop' : 'Stop'}
+                    </button>
+                  )}
+                  {showStopAllButton && (
+                    <button
+                      type="button"
+                      onClick={handleStopAllTap}
+                      disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
+                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
+                    </button>
+                  )}
+                  {showSelectAllButton && (
+                    <button
+                      type="button"
+                      data-testid="panel-select-all"
+                      onClick={() => onSelectIds?.(nextSelection)}
+                      disabled={cards.length === 0}
+                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {allSelected ? 'Select none' : 'Select all'}
+                    </button>
+                  )}
+                  {showFlipButton && (
+                    <button type="button" onClick={handleFlipTap} className="btn-primary">
+                      Flip
+                    </button>
+                  )}
+                  {showDiscardButton && (
+                    <button
+                      type="button"
+                      onClick={handleDiscardTap}
+                      disabled={selectedInPanel.length === 0}
+                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Discard
+                    </button>
+                  )}
+                  {showRemoveFromGameButton && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveFromGameTap}
+                      disabled={selectedInPanel.length === 0}
+                      data-testid="remove-from-game-button"
+                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
+                    </button>
+                  )}
+                  {/* The Shuffle button (#680) sits inside the panel, next to the cards, not on the
                 backdrop — a tap on the backdrop still closes the panel, and a tap here does not.
                 It shares this row with the other controls (#880), so the row takes the height of
                 one line from the card grid. It has the `btn-primary` look of Stop (#966), and is
                 never disabled: it acts on the whole pile, not on the selection. */}
-            {onShuffle && (
-              <button
-                type="button"
-                onClick={onShuffle}
-                className="btn-primary shrink-0 flex items-center justify-center gap-1"
-              >
-                <ShuffleIcon />
-                Shuffle
-              </button>
-            )}
+                  {onShuffle && (
+                    <button type="button" onClick={onShuffle} className="btn-primary shrink-0 flex items-center justify-center gap-1">
+                      <ShuffleIcon />
+                      Shuffle
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <PanelCloseButton onClose={onClose} />
           </div>
-        )}
-        </div>
-        <PanelCloseButton onClose={onClose} />
-        </div>
-        {/* #894: a panel with a host puts the grid and the host side by side in one row. The row
+          {/* #894: a panel with a host puts the grid and the host side by side in one row. The row
             is the child of the panel that shrinks (`min-h-0`), and the grid stretches to its
             height and scrolls, so the host beside it keeps its own size. `min-w-0` lets the grid
             wrap its cards into the width the host leaves it. */}
-        {host ? (
-          <div className={`min-h-0 max-w-full flex flex-row gap-2 ${location === 'crew' ? 'flex-1' : ''}`}>
-            {/* #1798: a ship with no crew draws no crew grid. The empty grid was a padding box
+          {host ? (
+            <div className={`min-h-0 max-w-full flex flex-row gap-2 ${location === 'crew' ? 'flex-1' : ''}`}>
+              {/* #1798: a ship with no crew draws no crew grid. The empty grid was a padding box
                 as tall as the row and about 16 px wide, a sliver beside the ship. */}
-            {!(location === 'crew' && cards.length === 0) && gridElement}
-            <PanelHost
-              host={host}
-              testId={location === 'crew' ? 'card-list-panel-crew-ship' : `card-list-panel-${location}-host`}
-              cardWidth={cardWidth}
-              cardHeight={cardHeight}
-              showPlacedOn={location === 'crew'}
-            />
-          </div>
-        ) : (
-          gridElement
-        )}
-      </div>
+              {!(location === 'crew' && cards.length === 0) && gridElement}
+              <PanelHost
+                host={host}
+                testId={location === 'crew' ? 'card-list-panel-crew-ship' : `card-list-panel-${location}-host`}
+                cardWidth={cardWidth}
+                cardHeight={cardHeight}
+                showPlacedOn={location === 'crew'}
+              />
+            </div>
+          ) : (
+            gridElement
+          )}
+        </div>
       </div>
       <BoxSelectRect box={boxSelect.box} />
     </div>

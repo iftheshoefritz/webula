@@ -70,10 +70,16 @@ function sectionRows(deckText: string, rows: ReadonlyArray<DeckCardRow>, wanted:
  * and the space missions of a deck file's `Missions:` section, and the different Song cards of its
  * `Deck:` section, by title.
  */
-export function botMissionsAndSongsOf(deckText: string, rows: ReadonlyArray<DeckCardRow>): { missions: { planet: number; space: number }; songCards: number } {
+export function botMissionsAndSongsOf(
+  deckText: string,
+  rows: ReadonlyArray<DeckCardRow>,
+): { missions: { planet: number; space: number }; songCards: number } {
   const missions = sectionRows(deckText, rows, 'Missions:').filter((r) => r.type.toLowerCase() === 'mission');
   const songs = sectionRows(deckText, rows, 'Deck:').filter((r) =>
-    String(r.keywords ?? '').toLowerCase().split('.').some((w) => w.trim() === 'song'),
+    String(r.keywords ?? '')
+      .toLowerCase()
+      .split('.')
+      .some((w) => w.trim() === 'song'),
   );
   return {
     missions: {
@@ -141,12 +147,21 @@ export function pileHandPersonnelOf(row: { skills?: string | number; strength?: 
  * skill dots and printed profile, and whether a dilemma cannot stop it (#2167). Its first skill is the first of `listedSkills` when the row has them, the
  * printed skills that `skills` starts with, and `firstSkillLevel` its listed level. `lossSuspended` is `botPersonnelOf`'s: Sphere 117 holds (#1363).
  */
-export function pilePersonnelOf(row: PersonnelRow, mission?: AttemptedMission, facts?: BotTableFacts, lossSuspended = false): PilePersonnel {
+export function pilePersonnelOf(
+  row: PersonnelRow,
+  mission?: AttemptedMission,
+  facts?: BotTableFacts,
+  lossSuspended = false,
+): PilePersonnel {
   const base = botPersonnelOf(row, mission, facts, lossSuspended);
   const { skills, dots, first: firstOfText } = printedSkillsOf(row.skills);
   const listed = row.listedSkills !== undefined ? printedSkillsOf(row.listedSkills) : undefined;
   const first = listed ? listed.first : firstOfText;
-  const species = String(row.species ?? '').toLowerCase().split('/').map((x) => x.trim()).filter(Boolean);
+  const species = String(row.species ?? '')
+    .toLowerCase()
+    .split('/')
+    .map((x) => x.trim())
+    .filter(Boolean);
   return {
     ...base,
     species,

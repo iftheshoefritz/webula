@@ -20,15 +20,22 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
-const person = (id: string, name: string) => card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '3', affiliation: 'federation' });
+const person = (id: string, name: string) =>
+  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '3', affiliation: 'federation' });
 const ship = (id: string, name: string, crew: CardInstance[], placedOn?: CardInstance[]) => ({
   ...card(id, { type: 'ship', name: name.toLowerCase(), originalName: name, cost: '3', affiliation: 'federation' }),
   crew,
   ...(placedOn ? { placedOn } : {}),
 });
 const damage = (id: string, name: string, type: 'dilemma' | 'event') =>
-  card(id, { type, name: name.toLowerCase(), originalName: name, gametext: 'Unless you have 2 Navigation, place this on your ship. Damage - This ship is Range -2.' });
-const plain = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, gametext: 'Plays on your ship. That ship is Range +1.' });
+  card(id, {
+    type,
+    name: name.toLowerCase(),
+    originalName: name,
+    gametext: 'Unless you have 2 Navigation, place this on your ship. Damage - This ship is Range -2.',
+  });
+const plain = (id: string, name: string) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, gametext: 'Plays on your ship. That ship is Range +1.' });
 
 const BELANNA = person('belanna', "B'Elanna Torres Straightforward Engineer");
 const RIFT = damage('rift', 'Invented Rift', 'dilemma');
@@ -90,7 +97,7 @@ describe('a Damage card (#2019)', () => {
     expect(isDamageCard({ gametext: 'order - discard a card from hand to remove a damage card from that ship.' })).toBe(false);
   });
 
-  it("offers only the Damage cards on the ship the source is aboard", () => {
+  it('offers only the Damage cards on the ship the source is aboard', () => {
     expect(removeDamageCandidates(full(), 'belanna').map((c) => c.id)).toEqual(['rift', 'scorch']);
     // In an away team, or aboard a ship with no Damage card, none.
     expect(removeDamageCandidates(table([[], [], [ship('other', 'U.S.S. Other', [], [FAR])]], [BELANNA]), 'belanna')).toEqual([]);
@@ -111,11 +118,14 @@ describe('the step "remove a Damage card from a ship" (#2019)', () => {
   it('puts a dilemma face up on the bottom of the dilemma pile, in one entry and one undo', () => {
     const done = dispatch(used, { type: 'effectStep', ids: ['rift'] });
     expect(placedOn(done.table, 1)?.map((c) => c.id)).toEqual(['boost', 'scorch']);
-    expect(done.table.dilemmaPile.map((c) => [c.id, c.face])).toEqual([['p1', 'down'], ['rift', 'up']]);
+    expect(done.table.dilemmaPile.map((c) => [c.id, c.face])).toEqual([
+      ['p1', 'down'],
+      ['rift', 'up'],
+    ]);
     expect(done.table.discard.map((c) => c.id)).toEqual(['h1']);
     expect(done.log).toHaveLength(1);
     expect(lastText(done)).toBe(
-      "Used B'Elanna Torres Straightforward Engineer's order: discarded Card h1, removed Invented Rift from U.S.S. Invented to the bottom of the dilemma pile"
+      "Used B'Elanna Torres Straightforward Engineer's order: discarded Card h1, removed Invented Rift from U.S.S. Invented to the bottom of the dilemma pile",
     );
     expect(pendingOrderOf(done)).toBeNull();
     const undone = dispatch(done, { type: 'undo' });
@@ -170,7 +180,13 @@ describe('the step "remove a Damage card from a ship" (#2019)', () => {
     const step = saved.effect.steps[0];
     expect(isPlayEffectRecord({ steps: [{ step: 'removeDamage' }] })).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'removeDamage', ship: 'U.S.S. Invented' }] })).toBe(true);
-    for (const bad of [{ ...step, to: 'hand' }, { ...step, ship: undefined }, { ...step, card: 3 }, { step: 'removeDamage', to: 'discard' }, { step: 'removeDamage', ship: '' }])
+    for (const bad of [
+      { ...step, to: 'hand' },
+      { ...step, ship: undefined },
+      { ...step, card: 3 },
+      { step: 'removeDamage', to: 'discard' },
+      { step: 'removeDamage', ship: '' },
+    ])
       expect(isPlayEffectRecord({ steps: [bad] })).toBe(false);
   });
 });

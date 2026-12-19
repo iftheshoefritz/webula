@@ -9,7 +9,14 @@ import { ResolvingPanel, ResolveStep } from '../../../app/decks/practice/Resolvi
 
 const event = (id: string, name: string): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, type: 'event', name: name.toLowerCase(), originalName: name, cost: '0' } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    type: 'event',
+    name: name.toLowerCase(),
+    originalName: name,
+    cost: '0',
+  } as CardInstance['card'],
   face: 'up',
 });
 const SOURCE = event('src', 'Invented Saboteur');
@@ -18,7 +25,7 @@ const panel = (step: ResolveStep) =>
   render(
     <DndContext>
       <ResolvingPanel instance={SOURCE} hidden={false} escapeActive={false} onViewTable={jest.fn()} step={step} />
-    </DndContext>
+    </DndContext>,
   );
 
 describe('the destroy-event panel (#2014)', () => {

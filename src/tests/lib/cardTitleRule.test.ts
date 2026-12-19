@@ -17,26 +17,28 @@ describe('cardTitleByRule', () => {
   const known = new Set(['Zed', 'Zed Founder']);
 
   it('splits a personnel at the longest known title', () => {
-    expect(cardTitleByRule('Zed Founder Quiet Watcher', 'Personnel', known))
-      .toMatchObject({ Title: 'Zed Founder', Subtitle: 'Quiet Watcher' });
-    expect(cardTitleByRule('Zed Loyal Friend', 'Personnel', known))
-      .toMatchObject({ Title: 'Zed', Subtitle: 'Loyal Friend' });
+    expect(cardTitleByRule('Zed Founder Quiet Watcher', 'Personnel', known)).toMatchObject({
+      Title: 'Zed Founder',
+      Subtitle: 'Quiet Watcher',
+    });
+    expect(cardTitleByRule('Zed Loyal Friend', 'Personnel', known)).toMatchObject({ Title: 'Zed', Subtitle: 'Loyal Friend' });
   });
 
   it('matches a title only at a word boundary', () => {
-    expect(cardTitleByRule('Zedd Other One', 'Personnel', known))
-      .toMatchObject({ Title: 'Zedd Other One', Subtitle: '' });
+    expect(cardTitleByRule('Zedd Other One', 'Personnel', known)).toMatchObject({ Title: 'Zedd Other One', Subtitle: '' });
   });
 
   it('keeps the version suffix out of the subtitle', () => {
-    expect(cardTitleByRule('Zed Loyal Friend *VP', 'Ship', known))
-      .toMatchObject({ Title: 'Zed', Subtitle: 'Loyal Friend' });
+    expect(cardTitleByRule('Zed Loyal Friend *VP', 'Ship', known)).toMatchObject({ Title: 'Zed', Subtitle: 'Loyal Friend' });
     expect(cardTitleByRule('Zed *AP', 'Personnel', known)).toMatchObject({ Title: 'Zed', Subtitle: '' });
   });
 
   it('gives a personnel with no known title its whole name', () => {
-    expect(cardTitleByRule('Quill Bold Pilot', 'Personnel', known))
-      .toMatchObject({ Title: 'Quill Bold Pilot', Subtitle: '', rule: expect.stringContaining('no known title') });
+    expect(cardTitleByRule('Quill Bold Pilot', 'Personnel', known)).toMatchObject({
+      Title: 'Quill Bold Pilot',
+      Subtitle: '',
+      rule: expect.stringContaining('no known title'),
+    });
   });
 
   it('gives a dilemma and an event their name less the suffix, with no subtitle', () => {

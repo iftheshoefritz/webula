@@ -1,11 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  AttributeTable,
-  attributeModelOf,
-  personnelAttributesOnTable,
-} from '../../../app/decks/practice/attributeModels';
+import { AttributeTable, attributeModelOf, personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1682: 12 personnel held by one shipped deck, with a count or a table condition.
@@ -43,7 +39,13 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 });
 // One away team at mission 0, and a ship's crew at mission 1.
 const awayTeam = (cards: CardInstance[], crew: CardInstance[] = [], extra: Partial<AttributeTable> = {}) =>
-  tableOf(slotsOf([{ mission: mission('Here'), awayTeam: cards }, { mission: mission('There'), ships: [ship('Ship', crew)] }]), extra);
+  tableOf(
+    slotsOf([
+      { mission: mission('Here'), awayTeam: cards },
+      { mission: mission('There'), ships: [ship('Ship', crew)] },
+    ]),
+    extra,
+  );
 
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
@@ -85,8 +87,12 @@ describe('Stefan DeSeve Disillusioned Expatriate (#1682)', () => {
   it('gives nothing with a [Fed][Stf] and a Romulan [Cmd] present, or alone', () => {
     const s = stefan();
     const table = awayTeam(
-      [s, personnel('Ensign', { affiliation: 'federation', icons: '[stf]' }), personnel('Commander', { affiliation: 'romulan', icons: '[cmd]' })],
-      [personnel('Rebel', { keywords: 'dissident.' })]
+      [
+        s,
+        personnel('Ensign', { affiliation: 'federation', icons: '[stf]' }),
+        personnel('Commander', { affiliation: 'romulan', icons: '[cmd]' }),
+      ],
+      [personnel('Rebel', { keywords: 'dissident.' })],
     );
     expect(of(table, s)).toEqual(PRINTED);
     const alone = stefan();
@@ -161,7 +167,7 @@ describe('Nirata (#1682)', () => {
         { mission: mission('There') },
         { mission: mission('Done'), completed: true },
         { mission: card('Home', 'mission', { missiontype: 'h' }) },
-      ])
+      ]),
     );
     expect(of(table, n)).toEqual({ ...PRINTED, integrity: 7, cunning: 8 });
     expect(off(table, n)).toEqual(PRINTED);
@@ -169,7 +175,12 @@ describe('Nirata (#1682)', () => {
 
   it('gives nothing with every mission completed or a headquarters', () => {
     const n = nirata();
-    const table = tableOf(slotsOf([{ mission: card('Home', 'mission', { missiontype: 'h' }), awayTeam: [n] }, { mission: mission('Done'), completed: true }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: card('Home', 'mission', { missiontype: 'h' }), awayTeam: [n] },
+        { mission: mission('Done'), completed: true },
+      ]),
+    );
     expect(of(table, n)).toEqual(PRINTED);
   });
 });
@@ -180,7 +191,11 @@ describe('Norah Satie Starfleet Investigator (#1682)', () => {
   it('is attributes +1 for each mission you have completed', () => {
     const n = norah();
     const table = tableOf(
-      slotsOf([{ mission: mission('Here'), awayTeam: [n] }, { mission: mission('One'), completed: true }, { mission: mission('Two'), completed: true }])
+      slotsOf([
+        { mission: mission('Here'), awayTeam: [n] },
+        { mission: mission('One'), completed: true },
+        { mission: mission('Two'), completed: true },
+      ]),
     );
     expect(of(table, n)).toEqual(plus(2));
     expect(off(table, n)).toEqual(PRINTED);
@@ -253,7 +268,10 @@ describe("T'Pol Not a Slave (#1682)", () => {
 describe('Jonathan Archer Defiant Commander (#1682)', () => {
   const archer = () => personnel('Jonathan Archer Defiant Commander', { affiliation: 'starfleet', icons: '[cmd][pa][au]' });
   const auSf = () => personnel('AU SF', { affiliation: 'starfleet', icons: '[au]' });
-  const auShip = (crew: CardInstance[]) => ({ ...ship('Defiant', crew), card: { ...ship('Defiant').card, affiliation: 'starfleet', icons: '[au]' } });
+  const auShip = (crew: CardInstance[]) => ({
+    ...ship('Defiant', crew),
+    card: { ...ship('Defiant').card, affiliation: 'starfleet', icons: '[au]' },
+  });
 
   it('gives each [AU][SF] personnel present Cunning +1 while the hand is empty, himself too', () => {
     const a = archer();

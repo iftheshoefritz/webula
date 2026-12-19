@@ -21,8 +21,7 @@ export const pileCardSize = (rowScale = 1): { width: number; height: number } =>
 // Each card of the core and the brig is the art crop of a table card, as in the other panels, and as
 // tall as the card of the draw deck beside it (#1234). Its width follows from the crop's ratio.
 export const flatCardHeight = (rowScale = 1): number => pileCardSize(rowScale).height;
-export const flatCardWidth = (rowScale = 1): number =>
-  Math.round((flatCardHeight(rowScale) * TABLE_CARD_WIDTH) / TABLE_CARD_ART_HEIGHT);
+export const flatCardWidth = (rowScale = 1): number => Math.round((flatCardHeight(rowScale) * TABLE_CARD_WIDTH) / TABLE_CARD_ART_HEIGHT);
 export const FLAT_CARD_HEIGHT = flatCardHeight();
 export const FLAT_CARD_WIDTH = flatCardWidth();
 
@@ -44,10 +43,7 @@ export const UNMEASURED_FLAT_ROW_WIDTHS = unmeasuredFlatRowWidths();
 
 // The width a row of `count` cards takes with no overlap past the usual gap.
 function naturalWidth(count: number, rowScale: number): number {
-  return Math.max(
-    Math.round(FLAT_ROW_MIN_WIDTH * rowScale),
-    flatCardWidth(rowScale) + flatRowMaxOffset(rowScale) * (count - 1),
-  );
+  return Math.max(Math.round(FLAT_ROW_MIN_WIDTH * rowScale), flatCardWidth(rowScale) + flatRowMaxOffset(rowScale) * (count - 1));
 }
 
 // The width of each zone, given the width of the box they share: the two zones and the gap between
@@ -55,12 +51,7 @@ function naturalWidth(count: number, rowScale: number): number {
 // fit side by side with no extra overlap, they share the slack in proportion to the width each would
 // like, so two empty zones split it evenly. When they do not fit, they split the space in the same
 // proportion, and each never falls below one card, so a very small box can overflow.
-export function flatRowWidths(
-  available: number,
-  coreCount: number,
-  brigCount: number,
-  rowScale = 1,
-): { core: number; brig: number } {
+export function flatRowWidths(available: number, coreCount: number, brigCount: number, rowScale = 1): { core: number; brig: number } {
   if (available <= 0) return unmeasuredFlatRowWidths(rowScale);
   const budget = available - FLAT_ROW_GAP;
   const core = naturalWidth(coreCount, rowScale);

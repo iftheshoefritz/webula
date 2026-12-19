@@ -54,7 +54,7 @@ function computeMoveTargetForInstance(
   over: DragEndEvent['over'],
   instance: CardInstance,
   table: TableState,
-  armedTargetId: string | null = null
+  armedTargetId: string | null = null,
 ): MoveTarget | null {
   if (!over) return null;
 
@@ -89,9 +89,7 @@ function computeMoveTargetForInstance(
   if (targetId) {
     if (targetId === instance.id || targetId !== armedTargetId) {
       const targetLocation = findInstanceAnywhere(table, targetId);
-      return targetLocation && typeof targetLocation.zone === 'string' && targetLocation.zone !== 'missions'
-        ? targetLocation.zone
-        : null;
+      return targetLocation && typeof targetLocation.zone === 'string' && targetLocation.zone !== 'missions' ? targetLocation.zone : null;
     }
     return { zone: 'on', targetId };
   }
@@ -302,7 +300,7 @@ export function usePracticeDrag({
       if (placeOnTimerRef.current) clearTimeout(placeOnTimerRef.current);
       if (viewFullTableTimerRef.current) clearTimeout(viewFullTableTimerRef.current);
     },
-    [viewFullTableTimerRef]
+    [viewFullTableTimerRef],
   );
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -342,11 +340,9 @@ export function usePracticeDrag({
         ? hand
         : found.zone === 'dilemmaHand'
           ? dilemmaHand
-          : openPanelCards ?? (attemptPersonnelCards?.some((c) => c.id === id) ? attemptPersonnelCards : null);
+          : (openPanelCards ?? (attemptPersonnelCards?.some((c) => c.id === id) ? attemptPersonnelCards : null));
     setDraggingGroup(
-      groupSource && selectedCardIds.includes(id)
-        ? groupSource.filter((c) => selectedCardIds.includes(c.id))
-        : [found.instance]
+      groupSource && selectedCardIds.includes(id) ? groupSource.filter((c) => selectedCardIds.includes(c.id)) : [found.instance],
     );
   };
 
@@ -397,10 +393,7 @@ export function usePracticeDrag({
   // `handleDragCancel` below); `nextTable` is `table` after the drop's move applies (or `table`
   // itself, unchanged, for a drag that dispatched no move at all, including a cancelled drag and a
   // release within the cancel radius of the press point, #774).
-  const closePanelsAfterDrag = (
-    dragOrigin: { instance: CardInstance; zone: TableZone } | null,
-    nextTable: TableState
-  ) => {
+  const closePanelsAfterDrag = (dragOrigin: { instance: CardInstance; zone: TableZone } | null, nextTable: TableState) => {
     const zone = dragOrigin?.zone;
     // Tracks whether this call closes any panel, so the selection (#677), scoped to whichever
     // panel is open, clears along with it — the same "clear it when the panel closes" rule a
@@ -443,8 +436,7 @@ export function usePracticeDrag({
       // from this panel too (#963).
       const isDragOrigin =
         typeof zone === 'object' &&
-        ((zone.zone === 'crew' && zone.shipId === openCrewShipId) ||
-          (zone.zone === 'on' && zone.targetId === openCrewShipId));
+        ((zone.zone === 'crew' && zone.shipId === openCrewShipId) || (zone.zone === 'on' && zone.targetId === openCrewShipId));
       // The panel shows the ship too (#832), so it stays open after the last crew member
       // leaves, as long as the ship itself is still on the table.
       const shipStillThere = !!findInstanceAnywhere(nextTable, openCrewShipId);
@@ -466,8 +458,7 @@ export function usePracticeDrag({
     }
 
     if (openShipRowMissionIndex !== null) {
-      const isDragOrigin =
-        typeof zone === 'object' && zone.zone === 'shipRow' && zone.missionIndex === openShipRowMissionIndex;
+      const isDragOrigin = typeof zone === 'object' && zone.zone === 'shipRow' && zone.missionIndex === openShipRowMissionIndex;
       const stillHasCards = nextTable.missions[openShipRowMissionIndex].ships.length > 0;
       if (!isDragOrigin || !stillHasCards) {
         setOpenShipRowMissionIndex(null);
@@ -559,7 +550,7 @@ export function usePracticeDrag({
       ? dilemmaStackRowInsertPoint(
           dilemmaStack.map((c) => c.id),
           id,
-          String(over!.id)
+          String(over!.id),
         )
       : null;
     if (rowTarget && dragOrigin?.zone === 'dilemmaStack') {
@@ -576,7 +567,7 @@ export function usePracticeDrag({
     // already there. A 'top' drop reverses the dispatch order instead, since a repeated prepend
     // would otherwise reverse the group (#677).
     const position = over
-      ? dilemmaPileHalfFromDropId(String(over.id)) ?? drawPileHalfFromDropId(String(over.id)) ?? undefined
+      ? (dilemmaPileHalfFromDropId(String(over.id)) ?? drawPileHalfFromDropId(String(over.id)) ?? undefined)
       : undefined;
     const orderedGroup = position === 'top' ? [...group].reverse() : group;
 
@@ -645,7 +636,7 @@ export function usePracticeDrag({
     () => () => {
       if (landedTimerRef.current) clearTimeout(landedTimerRef.current);
     },
-    []
+    [],
   );
 
   // The browser can cancel a touch drag (a pointercancel or a resize), and a release inside the
@@ -671,9 +662,7 @@ export function usePracticeDrag({
   };
 
   const dragFromOrderedPanel =
-    draggingInstance !== null &&
-    orderedPanel !== null &&
-    findInstanceAnywhere(table, draggingInstance.id)?.zone === orderedPanel.zone;
+    draggingInstance !== null && orderedPanel !== null && findInstanceAnywhere(table, draggingInstance.id)?.zone === orderedPanel.zone;
 
   // Keeping the popup visible mid-drag (above) is not enough on its own: dnd-kit's collision
   // detection ranks droppables purely by their on-screen rects, oblivious to which element paints
@@ -700,7 +689,7 @@ export function usePracticeDrag({
       pointer.y <= panelRect.bottom;
     const stackCardIds = new Set(orderedPanel.cards.map((c) => c.id));
     const droppableContainers = args.droppableContainers.filter((container) =>
-      insidePanel ? stackCardIds.has(String(container.id)) : !stackCardIds.has(String(container.id))
+      insidePanel ? stackCardIds.has(String(container.id)) : !stackCardIds.has(String(container.id)),
     );
     return collisionDetection({ ...args, droppableContainers });
   };

@@ -19,7 +19,11 @@ export const ALPU: CardDefinition[] = [
     modifier(
       'While this personnel is present with a stopped [SF] Dissident personnel, he is attributes +1 and gains Geology.',
       WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => p.stopped && hasAffiliation(p, 'starfleet') && hasKeyword(p, 'dissident')) > 0, 1)))
+      rowAt(
+        'self',
+        'self',
+        attributes(when((c) => others(c, (p) => p.stopped && hasAffiliation(p, 'starfleet') && hasKeyword(p, 'dissident')) > 0, 1)),
+      ),
     ),
   ]),
   defineCard("Humanity's Worst Enemy", [
@@ -31,15 +35,21 @@ export const ALPU: CardDefinition[] = [
         'core',
         'any',
         each(['cunning', 'strength'], ({ view, target }) =>
-          isPersonnel(target) && hasAffiliation(target, 'starfleet') && hasKeyword(target, 'dissident') && commanded(view, target) ? 1 : 0
-        )
-      )
+          isPersonnel(target) && hasAffiliation(target, 'starfleet') && hasKeyword(target, 'dissident') && commanded(view, target) ? 1 : 0,
+        ),
+      ),
     ),
   ]),
   defineCard('Paul Mayweather Burdened with Command', [
     costAction(
       'When you play this personnel, if you command three [SF] Dissident personnel, he is cost -3.',
-      withRows({ title: 'Paul Mayweather Burdened with Command', label: 'Paul Mayweather', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ affiliation: 'starfleet', keyword: 'dissident' }), '[SF] Dissident personnel', { min: 3 }), 3))
+      withRows(
+        { title: 'Paul Mayweather Burdened with Command', label: 'Paul Mayweather', family: 'ownCost' },
+        ownWhen(
+          commands(commandedPersonnel({ affiliation: 'starfleet', keyword: 'dissident' }), '[SF] Dissident personnel', { min: 3 }),
+          3,
+        ),
+      ),
     ),
     // (#2264) A user of the completion's cover (`cover: 'user'`); the score is mandatory.
     scoreOnCompletion(
@@ -47,7 +57,7 @@ export const ALPU: CardDefinition[] = [
       'table',
       { cover: 'user', mission: { type: 's' } },
       5,
-      { limit: ONCE_EACH_TURN }
+      { limit: ONCE_EACH_TURN },
     ),
   ]),
   defineCard('Luna Orpheus Mining Facility', [

@@ -26,7 +26,13 @@ const mission = (id: string, type: string, skills: string) =>
   card(id, { type: 'mission', name: `mission ${id}`, originalName: `Mission ${id}`, missiontype: type, skills });
 const event = (id: string, cost: number) =>
   card(id, { type: 'event', name: `event ${id}`, originalName: `Event ${id}`, cost: String(cost) }, { face: 'down' });
-const KMTAR = card('k', { type: 'personnel', name: "alexander rozhenko k'mtar", originalName: "Alexander Rozhenko K'mtar", cost: '4', affiliation: 'klingon' });
+const KMTAR = card('k', {
+  type: 'personnel',
+  name: "alexander rozhenko k'mtar",
+  originalName: "Alexander Rozhenko K'mtar",
+  cost: '4',
+  affiliation: 'klingon',
+});
 const TRICORDER = card('t', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder', cost: '1' }, { face: 'down' });
 
 const DIPLOMACY = [
@@ -40,18 +46,31 @@ function table(missions = DIPLOMACY): TableState {
     ...initialTableState,
     hand: [KMTAR],
     drawDeck: [event('e1', 3), TRICORDER, event('e2', 2), event('e3', 1)],
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: missions[i] ?? null, ships: [], awayTeam: [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: missions[i] ?? null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+    })),
   };
 }
 
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+const play = (state: GameState, ...actions: GameAction[]) =>
+  actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
 const toAway: GameAction = { type: 'move', id: 'k', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } };
 const target = { entry: 0, move: 0, card: 0 };
-const download = (ids: string[], order?: string[]): GameAction => ({ type: 'downloadForCharge', ids, source: "K'mtar", target, ...(order ? { order } : {}) });
+const download = (ids: string[], order?: string[]): GameAction => ({
+  type: 'downloadForCharge',
+  ids,
+  source: "K'mtar",
+  target,
+  ...(order ? { order } : {}),
+});
 const toCore = (id: string): GameAction => ({ type: 'move', id, to: 'core' });
 
 describe("the K'mtar model (#1762)", () => {
-  const cost = (missions: CardInstance[]) => costModelOf("Alexander Rozhenko K'mtar")!.playCost!({ type: 'personnel', printed: 4 }, costFactsOf(table(missions)));
+  const cost = (missions: CardInstance[]) =>
+    costModelOf("Alexander Rozhenko K'mtar")!.playCost!({ type: 'personnel', printed: 4 }, costFactsOf(table(missions)));
 
   it('offers the download while each non-headquarters mission requires Diplomacy, an "or" too, empty slots skipped', () => {
     expect(cost(DIPLOMACY)).toEqual({
@@ -150,7 +169,17 @@ describe('the download picker (#1762)', () => {
 
   it('allows at most 2, and confirms the chosen ids', () => {
     const onConfirm = jest.fn();
-    render(<DownloadChoicePanel title="K'mtar" label="Download up to 2 events…" cards={cards} max={2} discount={3} onConfirm={onConfirm} onClose={jest.fn()} />);
+    render(
+      <DownloadChoicePanel
+        title="K'mtar"
+        label="Download up to 2 events…"
+        cards={cards}
+        max={2}
+        discount={3}
+        onConfirm={onConfirm}
+        onClose={jest.fn()}
+      />,
+    );
     const confirm = screen.getByTestId('download-choice-confirm');
     expect(confirm).toBeDisabled();
     const rows = screen.getAllByTestId('download-choice-card');

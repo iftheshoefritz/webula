@@ -47,10 +47,9 @@ export function playtestAdminFixtureApi(): PlaytestAdminApi {
         images: playtestImageFiles(result.tsv).length,
         ...playtestSetCardsOf(name, result.tsv),
       };
-      status.sets = [
-        ...status.sets.filter((s) => s !== previous && playtestSetKey(s.name) !== set.replace),
-        next,
-      ].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+      status.sets = [...status.sets.filter((s) => s !== previous && playtestSetKey(s.name) !== set.replace), next].sort((a, b) =>
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      );
     },
     async removeSet(name) {
       const key = playtestSetKey(name);

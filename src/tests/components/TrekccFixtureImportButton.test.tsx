@@ -38,7 +38,7 @@ describe('TrekccFixtureImportButton', () => {
     expect(signIn).toHaveBeenCalledWith(
       'google',
       expect.objectContaining({ callbackUrl: '/import-trekcc' }),
-      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') })
+      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') }),
     );
     expect(mockFetch).not.toHaveBeenCalled();
   });

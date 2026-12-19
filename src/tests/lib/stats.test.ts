@@ -1,6 +1,24 @@
 import {
-  CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, runTokens, slowestIssues,
-  statusSeries, summarizeStats, TOKEN_TREND_DAYS, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, dailyTokens, workflowStats, formatTokens,
+  CYCLE_TIME_CAP_SECONDS,
+  cycleTimeBucket,
+  cycleTimeHistogram,
+  ciJobStats,
+  formatDuration,
+  isoWeek,
+  latestSnapshot,
+  parseJsonLines,
+  percentile,
+  runTokens,
+  slowestIssues,
+  statusSeries,
+  summarizeStats,
+  TOKEN_TREND_DAYS,
+  weeklyCompletion,
+  WEEKLY_MIN_RUNS,
+  weeklySeries,
+  dailyTokens,
+  workflowStats,
+  formatTokens,
 } from '../../lib/stats';
 import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
 
@@ -10,9 +28,14 @@ const at = (minutes: number) => new Date(Date.parse('2026-10-26T00:00:00Z') + mi
 // A run with one job that spans it; `extra` can give other jobs, or none for a ghost run.
 function run(workflow: string, start: number, minutes: number, conclusion = 'success', extra: Partial<RunRecord> = {}): RunRecord {
   return {
-    repository: REPO, workflow, conclusion, created_at: at(start), started_at: at(start),
+    repository: REPO,
+    workflow,
+    conclusion,
+    created_at: at(start),
+    started_at: at(start),
     completed_at: at(start + minutes),
-    jobs: [{ name: 'job', conclusion, started_at: at(start), completed_at: at(start + minutes) }], ...extra,
+    jobs: [{ name: 'job', conclusion, started_at: at(start), completed_at: at(start + minutes) }],
+    ...extra,
   };
 }
 
@@ -36,16 +59,37 @@ describe('stats aggregation (#1417)', () => {
 
   it('counts the runs, the durations and the failure share per workflow', () => {
     const runs = [
-      run('A', 0, 1), run('A', 10, 2), run('A', 20, 3, 'failure'), run('A', 30, 10, 'cancelled'),
+      run('A', 0, 1),
+      run('A', 10, 2),
+      run('A', 20, 3, 'failure'),
+      run('A', 30, 10, 'cancelled'),
       run('B', 0, 5, 'success', { claude: { num_turns: 10, total_cost_usd_estimate: 1 } }),
       run('B', 0, 7, 'timed_out', { claude: { num_turns: 20, total_cost_usd_estimate: 3 } }),
     ];
     const [a, b] = workflowStats(runs);
     expect(a).toMatchObject({
-      workflow: 'A', runs: 4, medianSeconds: 120, p90Seconds: 600, notSuccess: 2, failure: 1, cancelled: 1, other: 0,
-      claudeRuns: 0, medianTurns: null, totalCostUsd: null,
+      workflow: 'A',
+      runs: 4,
+      medianSeconds: 120,
+      p90Seconds: 600,
+      notSuccess: 2,
+      failure: 1,
+      cancelled: 1,
+      other: 0,
+      claudeRuns: 0,
+      medianTurns: null,
+      totalCostUsd: null,
     });
-    expect(b).toMatchObject({ workflow: 'B', runs: 2, notSuccess: 1, other: 1, claudeRuns: 2, medianTurns: 10, totalCostUsd: 4, medianCostUsd: 1 });
+    expect(b).toMatchObject({
+      workflow: 'B',
+      runs: 2,
+      notSuccess: 1,
+      other: 1,
+      claudeRuns: 2,
+      medianTurns: 10,
+      totalCostUsd: 4,
+      medianCostUsd: 1,
+    });
   });
 
   it('falls back to created_at when a run has no started_at', () => {
@@ -55,7 +99,10 @@ describe('stats aggregation (#1417)', () => {
 
   it('gives the median and the 90th percentile of each CI job, skipping a job without both times', () => {
     const job = (name: string, minutes: number | null) => ({
-      name, conclusion: 'success', started_at: at(0), completed_at: minutes === null ? null : at(minutes),
+      name,
+      conclusion: 'success',
+      started_at: at(0),
+      completed_at: minutes === null ? null : at(minutes),
     });
     const runs = [
       run('CI', 0, 5, 'success', { jobs: [job('test', 2), job('build', 4)] }),
@@ -119,7 +166,10 @@ describe('stats aggregation (#1417)', () => {
     ];
     expect(statusSeries(snapshots)).toEqual({
       dates: ['2026-10-30', '2026-10-31'],
-      series: [{ status: 'completed', counts: [4, 5] }, { status: 'ready-for-dev', counts: [2, 0] }],
+      series: [
+        { status: 'completed', counts: [4, 5] },
+        { status: 'ready-for-dev', counts: [2, 0] },
+      ],
     });
     expect(latestSnapshot(snapshots)).toEqual({ date: '2026-10-31', counts: { completed: 5 }, openPrs: { draft: 1, ready: 2 } });
     expect(latestSnapshot([])).toBeNull();
@@ -127,11 +177,21 @@ describe('stats aggregation (#1417)', () => {
 
   it('lists the completed issues slowest from the first label to the close, linked to GitHub', () => {
     const issue = (number: number, labelled: number | null, closed: number, state_reason = 'completed'): ItemRecord => ({
-      repository: REPO, kind: 'issue', number, opened_at: at(0), closed_at: at(closed), state_reason,
-      first_label_at: labelled === null ? null : at(labelled), first_linked_pr_at: null,
+      repository: REPO,
+      kind: 'issue',
+      number,
+      opened_at: at(0),
+      closed_at: at(closed),
+      state_reason,
+      first_label_at: labelled === null ? null : at(labelled),
+      first_linked_pr_at: null,
     });
     const items: ItemRecord[] = [
-      issue(1, 0, 10), issue(2, 0, 100), issue(3, null, 1000), issue(4, 0, 2000, 'not_planned'), issue(5, 5, 50),
+      issue(1, 0, 10),
+      issue(2, 0, 100),
+      issue(3, null, 1000),
+      issue(4, 0, 2000, 'not_planned'),
+      issue(5, 5, 50),
       { repository: REPO, kind: 'pr', number: 6, opened_at: at(0), closed_at: at(5000), state_reason: null, first_label_at: at(0) },
     ];
     const slow = slowestIssues(items);
@@ -155,13 +215,22 @@ describe('stats aggregation (#1417)', () => {
   it('counts the completed issues per period back from the newest close (#2064)', () => {
     const day = 24 * 60;
     const issue = (number: number, closed: number, minutes: number, state_reason = 'completed'): ItemRecord => ({
-      repository: REPO, kind: 'issue', number, opened_at: at(0), closed_at: at(closed), state_reason,
-      first_label_at: at(closed - minutes), first_linked_pr_at: null,
+      repository: REPO,
+      kind: 'issue',
+      number,
+      opened_at: at(0),
+      closed_at: at(closed),
+      state_reason,
+      first_label_at: at(closed - minutes),
+      first_linked_pr_at: null,
     });
     const end = 200 * day;
     const items: ItemRecord[] = [
-      issue(1, end, 30), issue(2, end - 3 * day, 2 * day), issue(3, end - 20 * day, 253 * day),
-      issue(4, end - 60 * day, 5 * day), issue(5, end - 150 * day, 10),
+      issue(1, end, 30),
+      issue(2, end - 3 * day, 2 * day),
+      issue(3, end - 20 * day, 253 * day),
+      issue(4, end - 60 * day, 5 * day),
+      issue(5, end - 150 * day, 10),
       issue(6, end, 30, 'not_planned'),
       { ...issue(7, end, 30), first_label_at: null },
       { ...issue(8, end + day, 30), kind: 'pr' },
@@ -194,16 +263,19 @@ describe('stats aggregation (#1417)', () => {
     const issue = (number: number, closed: string, seconds: number, extra: Partial<ItemRecord> = {}): ItemRecord => {
       const label = new Date(Date.parse(closed) - seconds * 1000).toISOString();
       return {
-        repository: REPO, kind: 'issue', number, opened_at: label, first_label_at: label, closed_at: closed,
-        state_reason: 'completed', ...extra,
+        repository: REPO,
+        kind: 'issue',
+        number,
+        opened_at: label,
+        first_label_at: label,
+        closed_at: closed,
+        state_reason: 'completed',
+        ...extra,
       };
     };
 
     it('lists every week from the first to the last, across a year end, with a gap for an empty week', () => {
-      const result = weeklyCompletion([
-        issue(1, '2026-12-23T12:00:00Z', 3600),
-        issue(2, '2027-01-13T12:00:00Z', 7200),
-      ]);
+      const result = weeklyCompletion([issue(1, '2026-12-23T12:00:00Z', 3600), issue(2, '2027-01-13T12:00:00Z', 7200)]);
       expect(result.weeks).toEqual(['2026-W52', '2026-W53', '2027-W01', '2027-W02']);
       expect(result.withoutOutliers).toEqual({ medianSeconds: [3600, null, null, 7200], counts: [1, 0, 0, 1] });
     });
@@ -235,7 +307,9 @@ describe('stats aggregation (#1417)', () => {
 
     it('is empty with no issue', () => {
       expect(weeklyCompletion([])).toEqual({
-        weeks: [], withoutOutliers: { medianSeconds: [], counts: [] }, withOutliers: { medianSeconds: [], counts: [] },
+        weeks: [],
+        withoutOutliers: { medianSeconds: [], counts: [] },
+        withOutliers: { medianSeconds: [], counts: [] },
       });
     });
   });
@@ -252,7 +326,10 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
   const full = (scale: number) => ({
     'claude-haiku-4-5-20251001': { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 10 },
     'claude-opus-5-5': {
-      input_tokens: 40 * scale, cache_creation_input_tokens: 1000 * scale, cache_read_input_tokens: 10000 * scale, output_tokens: 500 * scale,
+      input_tokens: 40 * scale,
+      cache_creation_input_tokens: 1000 * scale,
+      cache_read_input_tokens: 10000 * scale,
+      output_tokens: 500 * scale,
     },
   });
   const tokenRun = (workflow: string, start: number, scale: number): RunRecord =>
@@ -266,20 +343,37 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
   it('gives no tokens to a run with no claude field, no model, a null count or no cache keys', () => {
     expect(runTokens(run('A', 0, 5))).toBeNull();
     expect(runTokens(run('A', 0, 5, 'success', { claude: { num_turns: 1, models: {} } }))).toBeNull();
-    expect(runTokens(run('A', 0, 5, 'success', {
-      claude: {
-        models: {
-          'claude-opus-5-5': { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null },
-        },
-      },
-    }))).toBeNull();
-    expect(runTokens(run('A', 0, 5, 'success', {
-      claude: { models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13293 } } },
-    }))).toBeNull();
+    expect(
+      runTokens(
+        run('A', 0, 5, 'success', {
+          claude: {
+            models: {
+              'claude-opus-5-5': {
+                input_tokens: null,
+                cache_creation_input_tokens: null,
+                cache_read_input_tokens: null,
+                output_tokens: null,
+              },
+            },
+          },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      runTokens(
+        run('A', 0, 5, 'success', {
+          claude: { models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13293 } } },
+        }),
+      ),
+    ).toBeNull();
     // One model with a count missing leaves the whole run out.
-    expect(runTokens(run('A', 0, 5, 'success', {
-      claude: { models: { ...full(1), 'claude-haiku-4-5-20251001': { input_tokens: 1, output_tokens: 1 } } },
-    }))).toBeNull();
+    expect(
+      runTokens(
+        run('A', 0, 5, 'success', {
+          claude: { models: { ...full(1), 'claude-haiku-4-5-20251001': { input_tokens: 1, output_tokens: 1 } } },
+        }),
+      ),
+    ).toBeNull();
   });
 
   it('takes the median per run, the count and the total per UTC day, with a gap for an empty day', () => {
@@ -288,7 +382,8 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
       // Day 1: WEEKLY_MIN_RUNS runs of A, scales 1 to WEEKLY_MIN_RUNS.
       ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, i + 1)),
       // Day 3: two runs of A, the second one minute before midnight. Day 2 has none.
-      tokenRun('A', 2 * DAY, 3), tokenRun('A', 3 * DAY - 1, 5),
+      tokenRun('A', 2 * DAY, 3),
+      tokenRun('A', 3 * DAY - 1, 5),
       // Under WEEKLY_MIN_RUNS runs with tokens: no series.
       ...Array.from({ length: WEEKLY_MIN_RUNS - 1 }, (_, i) => tokenRun('B', i * 10, 1)),
       // Claude ran with no token counts: left out, and B still has too few.

@@ -44,11 +44,26 @@ const resolve = (s: GameState): GameState => {
   const r = botResolveOf(s.table);
   if (!r.resolvable) throw new Error('not resolvable');
   const top = s.table.dilemmaStack[0];
-  const action: TableAction = { type: 'resolveDilemma', dilemmaId: top.id, dilemma: "Bynars' Password", changes: r.changes, notes: r.notes, ...(r.move ? { move: r.move } : {}) };
+  const action: TableAction = {
+    type: 'resolveDilemma',
+    dilemmaId: top.id,
+    dilemma: "Bynars' Password",
+    changes: r.changes,
+    notes: r.notes,
+    ...(r.move ? { move: r.move } : {}),
+  };
   return run(s, action);
 };
 
-const TITLES = ['Natural Instincts', 'Driven', 'Infinite Combinations', 'Common Enemy', 'Relative Dimensions', 'Stricken Dumb', 'Strength for Our Struggle'];
+const TITLES = [
+  'Natural Instincts',
+  'Driven',
+  'Infinite Combinations',
+  'Common Enemy',
+  'Relative Dimensions',
+  'Stricken Dumb',
+  'Strength for Our Struggle',
+];
 const WHILE_TITLES = ['Infinite Combinations', 'Common Enemy', 'Relative Dimensions'];
 
 describe('the rows (#2399)', () => {
@@ -60,7 +75,9 @@ describe('the rows (#2399)', () => {
     // "Interrupts will indicate when they can be used by using the word "when" …, the word "while" …" (Play and Draw
     // Cards, p. 8): a "When" opens at the moments of the facing, a "While" during it.
     const opens = cardDefinitionOf(title)!.abilities[0].opens;
-    expect(opens).toEqual(WHILE_TITLES.includes(title) ? { while: 'personnelFacing', during: 'facingDilemma' } : { when: 'dilemma.action' });
+    expect(opens).toEqual(
+      WHILE_TITLES.includes(title) ? { while: 'personnelFacing', during: 'facingDilemma' } : { when: 'dilemma.action' },
+    );
   });
 });
 
@@ -72,7 +89,9 @@ describe('Natural Instincts (#2399)', () => {
   it('is offered for the Bajoran Resistance personnel, with the skills none of the facing personnel has', () => {
     const offers = offersOf(s, 'Natural Instincts');
     expect(offers.map((o) => o.targetId)).toEqual([kulan]);
-    const keys = gainOptionsOf(s.table, gainStepsOf(ATTEMPT_ABILITIES.find((a) => a.title === 'Natural Instincts')!)[0], kulan).map((o) => o.key);
+    const keys = gainOptionsOf(s.table, gainStepsOf(ATTEMPT_ABILITIES.find((a) => a.title === 'Natural Instincts')!)[0], kulan).map(
+      (o) => o.key,
+    );
     // Kulan has Engineer, so Engineer is never named.
     expect(keys).not.toContain('Engineer');
     expect(keys.length).toBeGreaterThan(0);
@@ -86,7 +105,9 @@ describe('Natural Instincts (#2399)', () => {
     const used = run(s, { type: 'useAttemptAbility', id: natural, index: 0, targetId: kulan, gains: [skill] });
     expect(used.table.discard.map((c) => c.id)).toContain(natural);
     expect(skillsGained(used, kulan)).toEqual([skill]);
-    expect(logEntryText(used.log.at(-1)!)).toBe(`Natural Instincts: played it, made Kulan Militia Soldier gain ${skill} until the end of Bynars' Password`);
+    expect(logEntryText(used.log.at(-1)!)).toBe(
+      `Natural Instincts: played it, made Kulan Militia Soldier gain ${skill} until the end of Bynars' Password`,
+    );
     expect(skillsGained(resolve(used), kulan)).toEqual([]);
     expect(run(s, { type: 'useAttemptAbility', id: natural, index: 0, targetId: kulan, gains: ['Engineer'] })).toBe(s);
   });
@@ -113,7 +134,9 @@ describe('Driven (#2399)', () => {
     expect(used.table.discard.map((c) => c.id)).toEqual(expect.arrayContaining([driven, saavik]));
     expect(attribute(used, kirk, 'cunning')).toBe(before + 5);
     expect(skillsGained(used, kirk)).toEqual([]);
-    expect(logEntryText(used.log.at(-1)!)).toBe("Driven: played it, discarded Saavik Protegee, made James T. Kirk Original Thinker attributes +5 until the end of Bynars' Password");
+    expect(logEntryText(used.log.at(-1)!)).toBe(
+      "Driven: played it, discarded Saavik Protegee, made James T. Kirk Original Thinker attributes +5 until the end of Bynars' Password",
+    );
     expect(attribute(resolve(used), kirk, 'cunning')).toBe(before);
   });
 
@@ -171,10 +194,15 @@ describe('Strength for Our Struggle (#2399)', () => {
 });
 
 describe('Common Enemy (#2399)', () => {
-  const s = deal({ crew: ['James T. Kirk Original Thinker', 'Kruge Instinctive Commander', 'Kulan Militia Soldier'], hand: ['Common Enemy'] });
+  const s = deal({
+    crew: ['James T. Kirk Original Thinker', 'Kruge Instinctive Commander', 'Kulan Militia Soldier'],
+    hand: ['Common Enemy'],
+  });
   const kirk = inPlay(s, 'James T. Kirk Original Thinker').id;
   const common = find(s.table.hand, 'Common Enemy').id;
-  const affiliations = new Set((crewOf(s).crew ?? []).filter((c) => c.card?.type === 'personnel').map((c) => String(c.card?.affiliation).toLowerCase())).size;
+  const affiliations = new Set(
+    (crewOf(s).crew ?? []).filter((c) => c.card?.type === 'personnel').map((c) => String(c.card?.affiliation).toLowerCase()),
+  ).size;
 
   it('is offered for each personnel facing the dilemma', () => {
     expect(offersOf(s, 'Common Enemy').map((o) => o.targetId)).toContain(kirk);
@@ -186,7 +214,9 @@ describe('Common Enemy (#2399)', () => {
     const used = run(s, { type: 'useAttemptAbility', id: common, index: 0, targetId: kirk });
     expect(attribute(used, kirk, 'integrity')).toBe(before + Math.min(affiliations, 8));
     expect(used.table.attempt?.timed?.[0].untilDilemma).toBeUndefined();
-    expect(logEntryText(used.log.at(-1)!)).toBe(`Common Enemy: played it, made James T. Kirk Original Thinker attributes +${affiliations} until the end of this mission attempt`);
+    expect(logEntryText(used.log.at(-1)!)).toBe(
+      `Common Enemy: played it, made James T. Kirk Original Thinker attributes +${affiliations} until the end of this mission attempt`,
+    );
     // It outlasts the dilemma, and ends with the attempt.
     const after = resolve(used);
     expect(attribute(after, kirk, 'integrity')).toBe(before + affiliations);
@@ -225,9 +255,13 @@ describe('Stricken Dumb (#2399)', () => {
     const used = run(s, { type: 'useAttemptAbility', id: stricken, index: 0, targetId: saavik, ids: [other] });
     expect(timedSkillLossOf(tableReadOf(used.table).view, saavik)).toBe(true);
     expect(used.table.attempt?.timed?.[0]).toMatchObject({ targetId: saavik, losesSkills: true, untilDilemma: s.table.dilemmaStack[0].id });
-    expect(logEntryText(used.log.at(-1)!)).toMatch(/^Stricken Dumb: played it, discarded .+, made Saavik Protegee lose all skills until the end of Bynars' Password$/);
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /^Stricken Dumb: played it, discarded .+, made Saavik Protegee lose all skills until the end of Bynars' Password$/,
+    );
     // The bot reads her with no skill while it lasts, with the card text on (Apply card text to attributes).
-    const row = pileTableInputOf(used.table, used.table.attempt!.missionIndex, used.table.attempt!.shipId, true).cards.find((c) => c.id === saavik)!.card;
+    const row = pileTableInputOf(used.table, used.table.attempt!.missionIndex, used.table.attempt!.shipId, true).cards.find(
+      (c) => c.id === saavik,
+    )!.card;
     expect(row?.skills).toBe('');
     const after = resolve(used);
     expect(timedSkillLossOf(tableReadOf(after.table).view, saavik)).toBe(false);

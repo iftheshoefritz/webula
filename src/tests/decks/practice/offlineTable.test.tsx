@@ -70,8 +70,7 @@ const makeCards = (n: number, prefix: string) =>
     count: 1,
   }));
 
-const deckOf = (cards: ReturnType<typeof makeCards>) =>
-  Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
+const deckOf = (cards: ReturnType<typeof makeCards>) => Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 const builderCards = makeCards(10, '1U');
 const builderDeck = deckOf(builderCards);
@@ -110,9 +109,7 @@ describe('the practice table while offline (#1053)', () => {
     setOnline(false);
 
     (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: false });
-    (extractDrawDeck as jest.Mock).mockImplementation((deck) =>
-      Object.values(deck).map((entry) => (entry as { row: unknown }).row),
-    );
+    (extractDrawDeck as jest.Mock).mockImplementation((deck) => Object.values(deck).map((entry) => (entry as { row: unknown }).row));
     (getSession as jest.Mock).mockResolvedValue(null);
     fetchMock = jest.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -186,7 +183,7 @@ describe('the practice table while offline (#1053)', () => {
     expect(screen.getByText('The current version of Local Klingons is not available offline.')).toBeInTheDocument();
   });
 
-  it('keeps the generic text when no record stands for the builder\'s deck (#2285)', async () => {
+  it("keeps the generic text when no record stands for the builder's deck (#2285)", async () => {
     localStorage.setItem('deckFile', JSON.stringify({ id: 'drive-k', name: 'My Klingons' }));
     localStorage.setItem('deckTitle', JSON.stringify('My Klingons'));
     localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(offlineDeck, 'My Klingons')]));
@@ -346,8 +343,7 @@ describe('the practice table while offline (#1053)', () => {
 
   describe('the choice of a plain game or a bot game (#2120)', () => {
     const botPile = { id: 'beginner-pile', name: 'Beginner pile', affiliations: ['Federation'] };
-    const dilemmas = (prefix: string) =>
-      deckOf(makeCards(2, prefix).map((c) => ({ ...c, type: 'dilemma', pile: 'dilemmaPile' })));
+    const dilemmas = (prefix: string) => deckOf(makeCards(2, prefix).map((c) => ({ ...c, type: 'dilemma', pile: 'dilemmaPile' })));
     const beginnerPile = { id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: dilemmas('7B') };
     const chulaPile = { id: 'chula', name: 'Chula', dilemmas: dilemmas('7C') };
     const botGameText = async () => {
@@ -385,10 +381,11 @@ describe('the practice table while offline (#1053)', () => {
       await click('Play Offline deck against the bot');
 
       const list = screen.getByTestId('offline-deck-bot-pile');
-      expect(within(list).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual([
-        'bot-pile-chula',
-        'bot-pile-beginner-pile',
-      ]);
+      expect(
+        within(list)
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('data-testid')),
+      ).toEqual(['bot-pile-chula', 'bot-pile-beginner-pile']);
       await act(async () => {
         fireEvent.click(screen.getByTestId('bot-pile-beginner-pile'));
       });

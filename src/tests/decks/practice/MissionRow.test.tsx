@@ -48,7 +48,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
-      />
+      />,
     );
 
     expect(screen.queryByRole('button', { name: /event pile/i })).not.toBeInTheDocument();
@@ -60,13 +60,7 @@ describe('MissionRow', () => {
   it('shows the away team badge once the away team holds a card', () => {
     const slot: MissionSlot = { ...emptySlot(), awayTeam: [card('p1', 'Data')] };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     const badge = screen.getByTestId('mission-pile-awayTeam-0');
@@ -79,13 +73,7 @@ describe('MissionRow', () => {
     const onOpenPile = jest.fn();
     const slot: MissionSlot = { ...emptySlot(), awayTeam: [card('p1', 'Data')] };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={onOpenPile}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={onOpenPile} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /^Away team, 1 card, tap to open$/i }));
@@ -98,13 +86,7 @@ describe('MissionRow', () => {
     const ship: CardInstance = { ...card('s1', 'Enterprise'), crew: [card('c1', 'Worf'), card('c2', 'Phaser')] };
     const slot: MissionSlot = { ...emptySlot(), ships: [ship], awayTeam: [card('p1', 'Data'), card('e1', 'Tricorder')] };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     const badge = screen.getByTestId('mission-pile-awayTeam-0');
@@ -126,7 +108,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
-      />
+      />,
     );
 
     const on = document.body.querySelector('[data-zone="mission-on-0"]') as HTMLElement;
@@ -148,13 +130,7 @@ describe('MissionRow', () => {
       underMission: Array.from({ length: count }, (_, i) => card(`d${i}`, `Dilemma ${i}`)),
     };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     const under = document.body.querySelector('[data-zone="mission-under-0"]') as HTMLElement;
@@ -181,7 +157,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={onOpenPlacedOn}
-      />
+      />,
     );
 
     const counter = screen.getByRole('button', { name: /^A Mission, 1 event on it$/ });
@@ -224,7 +200,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={onOpenPlacedOn}
-      />
+      />,
     );
 
     const events = screen.getByRole('button', { name: 'A Mission, 1 event on it' });
@@ -246,13 +222,7 @@ describe('MissionRow', () => {
       mission: { ...card('mission-0', 'A Mission'), placedOn: [dilemma('d1', 'A'), dilemma('d2', 'B')] },
     };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     expect(screen.getByRole('button', { name: 'A Mission, 2 dilemmas on it' })).toHaveTextContent('2');
@@ -272,20 +242,13 @@ describe('MissionRow', () => {
     };
     const row = (slot: MissionSlot, landed: boolean) => (
       <LandedZoneProvider value={landed ? { keys: new Set(['on-mission-0']), nonce: 1 } : null}>
-        <MissionRow
-          missions={[slot]}
-          onOpenPile={() => {}}
-          onShipClick={() => {}}
-          onOpenShipRow={() => {}}
-          onOpenPlacedOn={() => {}}
-        />
+        <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />
       </LandedZoneProvider>
     );
     const { rerender } = render(row(before, false));
     rerender(row(after, true));
 
-    const bumped = (name: string) =>
-      screen.getByRole('button', { name }).querySelector('.motion-safe\\:animate-landed-bump') !== null;
+    const bumped = (name: string) => screen.getByRole('button', { name }).querySelector('.motion-safe\\:animate-landed-bump') !== null;
     expect(bumped('A Mission, 2 dilemmas on it')).toBe(true);
     expect(bumped('A Mission, 1 event on it')).toBe(false);
     // A later render within the same cue keeps the bump on the same badge.
@@ -302,7 +265,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
-      />
+      />,
     );
 
     expect(screen.queryByRole('button', { name: /on it$/ })).not.toBeInTheDocument();
@@ -318,7 +281,7 @@ describe('MissionRow', () => {
         onShipClick={() => {}}
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
-      />
+      />,
     );
 
     expect(screen.queryByRole('button', { name: /under the mission pile/i })).not.toBeInTheDocument();
@@ -331,13 +294,7 @@ describe('MissionRow', () => {
       underMission: [card('d1', 'Dilemma One'), card('d2', 'Dilemma Two')],
     };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={onOpenPile}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={onOpenPile} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     expect(document.body.querySelector('[data-card-id="d1"] img')).toHaveAttribute('src', '/cardimages/d1.jpg');
@@ -352,13 +309,7 @@ describe('MissionRow', () => {
   it('renders the badge strip after (below) the mission card, not above it', () => {
     const slot: MissionSlot = { ...emptySlot(), awayTeam: [card('p1', 'Personnel One')] };
     render(
-      <MissionRow
-        missions={[slot]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
 
     const missionZone = document.body.querySelector('[data-zone="mission-under-0"]')!;
@@ -372,13 +323,7 @@ describe('MissionRow', () => {
   describe('the under-the-mission stack and the top half of the mission card (#917)', () => {
     const renderRow = (slot: MissionSlot, onOpenPile = jest.fn()) => {
       render(
-        <MissionRow
-          missions={[slot]}
-          onOpenPile={onOpenPile}
-          onShipClick={() => {}}
-          onOpenShipRow={() => {}}
-          onOpenPlacedOn={() => {}}
-        />
+        <MissionRow missions={[slot]} onOpenPile={onOpenPile} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
       );
       return onOpenPile;
     };
@@ -502,7 +447,7 @@ describe('MissionRow', () => {
               onOpenShipRow={() => {}}
               onOpenPlacedOn={() => {}}
             />
-          </CardHoldProvider>
+          </CardHoldProvider>,
         );
         fireEvent.pointerDown(document.body.querySelector('[data-card-id="d3"]')!, { button: 0 });
         act(() => {
@@ -528,7 +473,7 @@ describe('MissionRow: a completed mission (#991)', () => {
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
         onSetMissionCompleted={onSetMissionCompleted}
-      />
+      />,
     );
 
   beforeEach(() => jest.useFakeTimers());
@@ -609,10 +554,7 @@ describe('MissionRow: a completed mission (#991)', () => {
   it('darkens a completed mission and says so in its accessible name', () => {
     renderRow([{ ...emptySlot(), completed: true }]);
     expect(screen.getByRole('img', { name: 'A Mission' })).toHaveClass('brightness-50');
-    expect(document.body.querySelector('[data-card-id="mission-0"]')).toHaveAttribute(
-      'aria-label',
-      'A Mission, completed'
-    );
+    expect(document.body.querySelector('[data-card-id="mission-0"]')).toHaveAttribute('aria-label', 'A Mission, completed');
   });
 
   it('names a mission that is not complete by its name alone, and does not darken it', () => {
@@ -669,7 +611,7 @@ describe('MissionRow: a completed mission turns (#1060)', () => {
         onOpenPlacedOn={() => {}}
         desktop={desktop}
         slotBudget={slotBudget}
-      />
+      />,
     );
   const missionCard = () => document.body.querySelector('[data-card-id="mission-0"]') as HTMLElement;
 
@@ -751,16 +693,15 @@ describe('MissionRow: a ship row of more than one row (#930)', () => {
         onOpenShipRow={handlers.onOpenShipRow ?? (() => {})}
         onOpenPlacedOn={() => {}}
         shipRows={shipRows}
-      />
+      />,
     );
 
   const linesOf = () =>
     Array.from(document.body.querySelectorAll('[data-testid^="ship-row-0-line-"]')).map(
-      (line) => line.querySelectorAll('[data-zone^="crew-"]').length
+      (line) => line.querySelectorAll('[data-zone^="crew-"]').length,
     );
 
-  const tapShip = (id: string) =>
-    fireEvent.click(document.body.querySelector(`[data-zone="crew-${id}"] button`) as HTMLElement);
+  const tapShip = (id: string) => fireEvent.click(document.body.querySelector(`[data-zone="crew-${id}"] button`) as HTMLElement);
 
   it('keeps 4 ships in one row when only one row is available', () => {
     renderRow(4, 1);
@@ -812,10 +753,7 @@ describe('MissionRow: the strips of the cards placed on a mission (#1099)', () =
     mission: { ...card('mission-0', 'A Mission'), placedOn },
     completed,
   });
-  const renderRow = (
-    slot: MissionSlot,
-    { onOpenPlacedOn = jest.fn(), onSetMissionCompleted = jest.fn(), startHold = jest.fn() } = {},
-  ) => {
+  const renderRow = (slot: MissionSlot, { onOpenPlacedOn = jest.fn(), onSetMissionCompleted = jest.fn(), startHold = jest.fn() } = {}) => {
     render(
       <CardHoldProvider value={{ startHold, endHold: () => {}, startHover: () => {}, endHover: () => {} }}>
         <MissionRow
@@ -826,7 +764,7 @@ describe('MissionRow: the strips of the cards placed on a mission (#1099)', () =
           onOpenPlacedOn={onOpenPlacedOn}
           onSetMissionCompleted={onSetMissionCompleted}
         />
-      </CardHoldProvider>
+      </CardHoldProvider>,
     );
     return { onOpenPlacedOn, onSetMissionCompleted, startHold };
   };
@@ -868,9 +806,7 @@ describe('MissionRow: the strips of the cards placed on a mission (#1099)', () =
   });
 
   it("opens each strip's own panel once the double-tap window passes", () => {
-    const { onOpenPlacedOn, onSetMissionCompleted } = renderRow(
-      withPlaced([card('e1', 'Event 1'), dilemma('d1', 'Dilemma 1')]),
-    );
+    const { onOpenPlacedOn, onSetMissionCompleted } = renderRow(withPlaced([card('e1', 'Event 1'), dilemma('d1', 'Dilemma 1')]));
     fireEvent.click(strip('events'), { clientX: 5, clientY: 20 });
     act(() => {
       jest.advanceTimersByTime(DOUBLE_TAP_MS - 1);
@@ -962,7 +898,7 @@ describe('MissionRow: the span on the cropped mission card (#1133)', () => {
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
         desktop={desktop}
-      />
+      />,
     );
 
   it('shows the span on a touch layout, and it is not a drop target', () => {
@@ -1036,7 +972,16 @@ describe('MissionRow: the row of an AP mission on the crop (#1272)', () => {
     ...emptySlot(),
     mission: {
       id: 'mission-0',
-      card: { name: 'moab iv', originalName: 'Moab IV', imagefile: 'x', type: 'mission', rarity: 'r', quadrant: 'a', span: '2', points: '35' },
+      card: {
+        name: 'moab iv',
+        originalName: 'Moab IV',
+        imagefile: 'x',
+        type: 'mission',
+        rarity: 'r',
+        quadrant: 'a',
+        span: '2',
+        points: '35',
+      },
       face: 'up',
     },
   };
@@ -1049,7 +994,7 @@ describe('MissionRow: the row of an AP mission on the crop (#1272)', () => {
         onOpenShipRow={() => {}}
         onOpenPlacedOn={() => {}}
         desktop={desktop}
-      />
+      />,
     );
 
   it('draws the quadrant icon, the span and the point box of an AP mission', () => {
@@ -1243,7 +1188,7 @@ describe('missionSpanLayout (#1133)', () => {
     expect(chromeRadius).toBeCloseTo((cardWidth * 28.5) / 357, 5);
   });
 
-  it.each(SCALES)('fills the plate down to the crop\'s bottom border and no further at scale %s (#1140, #1795)', (scale) => {
+  it.each(SCALES)("fills the plate down to the crop's bottom border and no further at scale %s (#1140, #1795)", (scale) => {
     const { top, height, backing, plateBottom } = missionSpanLayout(scale);
     const { fullHeight, borderTop } = card(scale);
     // The plate stops on the top of the border. The disc ends no lower than the chrome of the two
@@ -1295,7 +1240,7 @@ describe('MissionRow: the counts on the whole mission card (#1494)', () => {
         onOpenPlacedOn={onOpenPlacedOn}
         desktop
         scale={2}
-      />
+      />,
     );
     const corners = screen.getByTestId('mission-corners-0');
     const counts = screen.getByTestId('mission-counts-0');
@@ -1332,7 +1277,7 @@ describe('MissionRow: the counts on the whole mission card (#1494)', () => {
         onOpenPlacedOn={() => {}}
         desktop
         scale={2}
-      />
+      />,
     );
     const counts = screen.getByTestId('mission-counts-0');
     const awayTeam = screen.getByTestId('mission-pile-awayTeam-0');
@@ -1343,13 +1288,7 @@ describe('MissionRow: the counts on the whole mission card (#1494)', () => {
 
   it('keeps the badge strip below the crop on touch', () => {
     render(
-      <MissionRow
-        missions={[slot()]}
-        onOpenPile={() => {}}
-        onShipClick={() => {}}
-        onOpenShipRow={() => {}}
-        onOpenPlacedOn={() => {}}
-      />
+      <MissionRow missions={[slot()]} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />,
     );
     expect(screen.queryByTestId('mission-counts-0')).not.toBeInTheDocument();
     expect(screen.getByTestId('mission-corners-0')).not.toContainElement(screen.getByTestId('mission-pile-awayTeam-0'));

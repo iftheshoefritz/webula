@@ -167,7 +167,7 @@ describe('Practice draw: the dilemma pile has a Shuffle button (#785)', () => {
     expect(within(dilemmaPile).queryByRole('button', { name: /shuffle/i })).toBeNull();
   });
 
-  it('keeps the draw deck\'s own Shuffle button, which shuffles only the draw deck', async () => {
+  it("keeps the draw deck's own Shuffle button, which shuffles only the draw deck", async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });

@@ -133,8 +133,7 @@ export default function FlatCardRow({
   // dnd-kit reports one `over`, so with the pointer on a card the zone's own `isOver` is false. A
   // drop on a card that is not armed adds the dragged card to this zone (#1029), so the zone shows
   // `over` then too.
-  const overUnarmedCard =
-    overTargetId !== null && overTargetId !== armedTargetId && cards.some((card) => card.id === overTargetId);
+  const overUnarmedCard = overTargetId !== null && overTargetId !== armedTargetId && cards.some((card) => card.id === overTargetId);
   const highlight = highlightState(zone, draggedType, isOver || overUnarmedCard);
   const landedNonce = useLandedNonce(zone);
 

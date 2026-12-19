@@ -20,11 +20,7 @@ const baseProps = {
 };
 
 const folder = { id: 'f1', name: 'Tournament', mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] };
-const files = [
-  folder,
-  { id: 'd1', name: 'Root Deck', parents: ['appDataFolder'] },
-  { id: 'd2', name: 'Folder Deck', parents: ['f1'] },
-];
+const files = [folder, { id: 'd1', name: 'Root Deck', parents: ['appDataFolder'] }, { id: 'd2', name: 'Folder Deck', parents: ['f1'] }];
 
 describe('PracticeDeckPicker (#1109)', () => {
   it('signed out, shows the sign-in button with no "Google Drive" heading', () => {
@@ -141,7 +137,7 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
     expect(keepCurrent()).toBeDisabled();
   });
 
-  it('moves to step 2 for a deck\'s missions and draw deck, and loads its pick of dilemmas', () => {
+  it("moves to step 2 for a deck's missions and draw deck, and loads its pick of dilemmas", () => {
     const onPlayBot = jest.fn();
     const onLoadDilemmas = jest.fn();
     render(<PracticeDeckPicker {...baseProps} driveFiles={decks} onPlayBot={onPlayBot} onLoadDilemmas={onLoadDilemmas} />);
@@ -188,7 +184,7 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
     expect(onPlayBot).toHaveBeenLastCalledWith({ kind: 'current' }, CHULA_BOT_PILE);
   });
 
-  it('Play against the bot opens the chooser of the bot\'s pile, Chula first, and a choice plays that pile (#1520)', () => {
+  it("Play against the bot opens the chooser of the bot's pile, Chula first, and a choice plays that pile (#1520)", () => {
     const onPlayBot = jest.fn();
     const onOpenBotPiles = jest.fn();
     const beginner = { id: 'beginner:fed.txt', name: 'Federation Starter - Lucas Thompson' };
@@ -200,14 +196,16 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
         botPiles={[CHULA_BOT_PILE, beginner]}
         botPilesLoading
         onOpenBotPiles={onOpenBotPiles}
-      />
+      />,
     );
     fireEvent.click(keepCurrent());
     fireEvent.click(screen.getByTestId('practice-deck-picker-play-bot'));
     expect(onOpenBotPiles).toHaveBeenCalledTimes(1);
     expect(screen.getByText("The bot's dilemma pile")).toBeInTheDocument();
     const list = screen.getByTestId('practice-deck-picker-bot-pile');
-    const rows = within(list).getAllByRole('button').map((b) => b.getAttribute('data-testid'));
+    const rows = within(list)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('data-testid'));
     expect(rows).toEqual(['bot-pile-chula', 'bot-pile-beginner:fed.txt']);
     expect(within(list).getByText('Loading more piles…')).toBeInTheDocument();
     expect(screen.queryByText('Deck A')).not.toBeInTheDocument();
@@ -230,7 +228,7 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
     const onLoadDilemmas = jest.fn();
     const onClose = jest.fn();
     render(
-      <PracticeDeckPicker {...baseProps} driveFiles={decks} onPlayBot={onPlayBot} onLoadDilemmas={onLoadDilemmas} onClose={onClose} />
+      <PracticeDeckPicker {...baseProps} driveFiles={decks} onPlayBot={onPlayBot} onLoadDilemmas={onLoadDilemmas} onClose={onClose} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Load the missions and draw deck of Deck A' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -247,13 +245,27 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
 
 describe('PracticeDeckPicker, the Championship and Beginner folders (#1390)', () => {
   const championshipDeck = {
-    event: 'World Championship', tournamentId: 1, deckId: 11, deckName: 'Borg Rush', player: 'Ann',
-    file: 'borg-rush.txt', source: '', authorizedUse: true,
+    event: 'World Championship',
+    tournamentId: 1,
+    deckId: 11,
+    deckName: 'Borg Rush',
+    player: 'Ann',
+    file: 'borg-rush.txt',
+    source: '',
+    authorizedUse: true,
   };
   const championshipEvents = [{ event: 'World Championship', decks: [championshipDeck] }];
   const beginnerDeck = {
-    deckId: 21, deckName: 'Federation Starter', player: 'Lucas Thompson', file: 'fed.txt', source: '',
-    complexity: 1, style: 'Mission Solver/Speed', article: '', articleUrl: '', authorizedUse: true,
+    deckId: 21,
+    deckName: 'Federation Starter',
+    player: 'Lucas Thompson',
+    file: 'fed.txt',
+    source: '',
+    complexity: 1,
+    style: 'Mission Solver/Speed',
+    article: '',
+    articleUrl: '',
+    authorizedUse: true,
   };
   const beginnerDecks = [beginnerDeck];
   const folderProps = { ...baseProps, championshipEvents, beginnerDecks };
@@ -303,7 +315,7 @@ describe('PracticeDeckPicker, the Championship and Beginner folders (#1390)', ()
     expect(within(row).queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('moves to step 2 with a folder deck\'s title, and loads a folder deck\'s dilemmas by its id', () => {
+  it("moves to step 2 with a folder deck's title, and loads a folder deck's dilemmas by its id", () => {
     const onLoadDilemmas = jest.fn();
     render(<PracticeDeckPicker {...folderProps} onLoadDilemmas={onLoadDilemmas} />);
     fireEvent.click(screen.getByText('Championship decks'));
@@ -321,9 +333,7 @@ describe('PracticeDeckPicker, the Championship and Beginner folders (#1390)', ()
 
   it('signed out, shows the sign-in rows and both folders, and step 2 shows Back and Play against the bot', () => {
     const onPlayBot = jest.fn();
-    render(
-      <PracticeDeckPicker {...folderProps} isSignedIn={false} hasDriveScope={false} canKeepCurrent={false} onPlayBot={onPlayBot} />
-    );
+    render(<PracticeDeckPicker {...folderProps} isSignedIn={false} hasDriveScope={false} canKeepCurrent={false} onPlayBot={onPlayBot} />);
     expect(screen.getByRole('button', { name: 'Sign in with Google to load Drive decks' })).toBeInTheDocument();
     expect(screen.getByText('Championship decks')).toBeInTheDocument();
     expect(screen.getByText('Beginner decks')).toBeInTheDocument();

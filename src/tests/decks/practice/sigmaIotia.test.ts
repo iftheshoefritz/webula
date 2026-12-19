@@ -22,7 +22,17 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, name: string, extra: Record<string, unknown> = {}) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength: 5, cost: '2', ...extra });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    skills: 'Physics',
+    integrity: 5,
+    cunning: 5,
+    strength: 5,
+    cost: '2',
+    ...extra,
+  });
 const dilemma = (id: string, title: string, cost = '2', gametext = '') =>
   card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title, cost, gametext }, { face: 'down' });
 
@@ -45,7 +55,10 @@ const mission = (title: string) =>
 const NO_SKILL = 'Racial Tension';
 const SKILL = 'Environmental Contaminants';
 
-function attemptTable(stack: CardInstance[], { missionTitle = SIGMA, crew = [person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')], bot = true } = {}): TableState {
+function attemptTable(
+  stack: CardInstance[],
+  { missionTitle = SIGMA, crew = [person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')], bot = true } = {},
+): TableState {
   return {
     ...initialTableState,
     ...(bot ? { opponent: 'bot' as const } : {}),
@@ -112,7 +125,8 @@ describe('what requires a skill (#1761)', () => {
 describe('Sigma Iotia II (#1761, #2140)', () => {
   const PREVENTED = `Prevented and overcome (${SIGMA_IOTIA})`;
   // The flip of the top card of the stack, logged as the page's.
-  const flip = (game: GameState): GameState => gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: game.table.dilemmaStack[0].id }));
+  const flip = (game: GameState): GameState =>
+    gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: game.table.dilemmaStack[0].id }));
   const revealed = (table: TableState) => flip(initialGameState(table));
   const preview = (game: GameState) => botResolveStepOf(game)?.preview;
   const resolve = (game: GameState) => gameReducer(game, botResolveStepOf(game)!.press);
@@ -122,7 +136,10 @@ describe('Sigma Iotia II (#1761, #2140)', () => {
   it('prevents and overcomes the first dilemma of the turn that costs 1 or more and requires no skill', () => {
     const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
     expect(preview(game)).toBe(PREVENTED);
-    expect(botResolveStepOf(game)?.press).toMatchObject({ prevented: SIGMA_IOTIA, move: { to: { zone: 'missionPile', missionIndex: 0, pile: 'underMission' } } });
+    expect(botResolveStepOf(game)?.press).toMatchObject({
+      prevented: SIGMA_IOTIA,
+      move: { to: { zone: 'missionPile', missionIndex: 0, pile: 'underMission' } },
+    });
     // The mandatory offer stands as a chip, and the Resolve takes it.
     expect(sigmaOffers(game)).toHaveLength(1);
     expect(sigmaOffers(game)[0].row.may).toBe(false);
@@ -169,10 +186,14 @@ describe('Sigma Iotia II (#1761, #2140)', () => {
   });
 
   it('reads the text of a dilemma the bot has no model of', () => {
-    expect(dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Unless you have Diplomacy, stop all.')])))).toBeNull();
-    expect(dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Randomly select a personnel to be stopped.')])))).toBe(
-      SIGMA_IOTIA
-    );
+    expect(
+      dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Unless you have Diplomacy, stop all.')]))),
+    ).toBeNull();
+    expect(
+      dilemmaPreventionOf(
+        revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Randomly select a personnel to be stopped.')])),
+      ),
+    ).toBe(SIGMA_IOTIA);
   });
 
   it('does nothing at another mission, in a game by hand, or before the card is revealed', () => {
@@ -202,7 +223,9 @@ describe('Sigma Iotia II (#1761, #2140)', () => {
     expect(sigmaOffers(used)).toEqual([]);
     expect(preview(used)).toBe(PREVENTED);
     const resolved = resolve(used);
-    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(`Resolved ${NO_SKILL}: prevented and overcome (Sigma Iotia II); it goes under ${SIGMA}`);
+    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(
+      `Resolved ${NO_SKILL}: prevented and overcome (Sigma Iotia II); it goes under ${SIGMA}`,
+    );
     expect(uses(resolved)).toBe(1);
     // An undo of the use takes the record back with the table.
     expect(gameReducer(used, { type: 'undo' }).table.attempt?.revealSnapshot?.preventedBy).toBeUndefined();

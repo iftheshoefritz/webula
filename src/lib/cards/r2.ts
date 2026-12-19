@@ -31,7 +31,13 @@ export const R2: CardDefinition[] = [
       text: 'When your personnel is attempting a mission, he or she gains a skill from your [TNG] personnel present until the end of that mission attempt.',
       label: 'Gain a skill',
       source: 'hand',
-      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], icons: ['[tng]'] }], where: 'present' } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], icons: ['[tng]'] }], where: 'present' },
+        },
+      ],
     }),
   ]),
   defineCard('Odo Curzon Odo', [
@@ -41,7 +47,7 @@ export const R2: CardDefinition[] = [
       rowAt('self', 'self', {
         cunning: counted(({ view }) => discardedWith(view, 'diplomacy'), 1, 4),
         strength: counted(({ view }) => discardedWith(view, 'security'), 1, 4),
-      })
+      }),
     ),
   ]),
   defineCard('Dominion Battleship', [
@@ -52,8 +58,11 @@ export const R2: CardDefinition[] = [
       rowAt(
         'self',
         'self',
-        shipAttributes(({ source }) => ['changeling', "jem'hadar", 'vorta'].filter((species) => crewPersonnel(source).some((p) => speciesOf(p) === species)).length)
-      )
+        shipAttributes(
+          ({ source }) =>
+            ['changeling', "jem'hadar", 'vorta'].filter((species) => crewPersonnel(source).some((p) => speciesOf(p) === species)).length,
+        ),
+      ),
     ),
   ]),
   defineCard('Quintessence', [
@@ -74,8 +83,8 @@ export const R2: CardDefinition[] = [
             shuffle(),
             discardTopByDownloadedCost(),
           ],
-          { may: true }
-        )
+          { may: true },
+        ),
       ),
       rank: 10,
     },
@@ -93,8 +102,8 @@ export const R2: CardDefinition[] = [
             return n > 0 && isUniquePersonnel(play) && firstUniquePersonnel.holds(source)
               ? { cost: play.printed - 2 * n, reason: `${firstUniquePersonnel.text(source)}${times(n)}` }
               : null;
-          })
-        )
+          }),
+        ),
       ),
       rank: 10,
     },
@@ -107,21 +116,18 @@ export const R2: CardDefinition[] = [
         'When you complete a mission that has a different quadrant icon than this mission, score 5 points.',
         'missionCard',
         { where: (event, { sourceSlot }) => !!sourceSlot && event.quadrant !== sourceSlot.quadrant },
-        5
+        5,
       ),
       rank: 10,
     },
   ]),
   defineCard('Annexation Drone', [
     // "When you play this personnel, if each of your non-headquarters missions is an [AQ] mission, score 5 points."
-    whenPlayed(
-      'When you play this personnel, if each of your non-headquarters missions is an [AQ] mission, score 5 points.',
-      {
-        steps: [score(5)],
-        condition: nonHeadquartersInAlpha,
-        text: 'Score 5 points.',
-      }
-    ),
+    whenPlayed('When you play this personnel, if each of your non-headquarters missions is an [AQ] mission, score 5 points.', {
+      steps: [score(5)],
+      condition: nonHeadquartersInAlpha,
+      text: 'Score 5 points.',
+    }),
   ]),
   defineCard('Enabran Tain "Retired" Spymaster', [
     // "When you play this personnel, if each of your non-headquarters missions requires Intelligence, you may
@@ -132,7 +138,7 @@ export const R2: CardDefinition[] = [
         steps: [drawUpTo(7), discardFromHand(2)],
         condition: nonHeadquartersRequire('Intelligence'),
         text: 'You may draw up to seven cards, then discard two cards from hand.',
-      }
+      },
     ),
   ]),
   defineCard('Requisitions Drone', [
@@ -143,7 +149,7 @@ export const R2: CardDefinition[] = [
       {
         steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: true, rest: 'bottomOrdered', may: true }],
         text: 'You may examine the top four cards of your deck and take one into hand. Place the remaining cards on the bottom of your deck in any order.',
-      }
+      },
     ),
   ]),
   defineCard('Jean-Luc Picard Vintner', [
@@ -155,7 +161,7 @@ export const R2: CardDefinition[] = [
         steps: downloadSteps(3, 'up to three [TNG] personnel', [{ types: ['personnel'], icons: ['[tng]'] }]),
         condition: nonHeadquartersRequire('Biology'),
         text: 'You may download up to three [TNG] personnel.',
-      }
+      },
     ),
   ]),
   defineCard('Gelnon Aloof Tactician', [
@@ -164,10 +170,19 @@ export const R2: CardDefinition[] = [
     whenPlayed(
       "When you play this personnel, if each of your non-headquarters missions is an [AQ] mission, you may download a Jem'Hadar and place it aboard your [Dom] ship.",
       {
-        steps: [{ kind: 'download', of: { kind: 'test', test: [{ species: ["jem'hadar"] }], testText: "a Jem'Hadar" }, upTo: 1, to: { kind: 'aboardShip', affiliation: 'dominion', text: 'your [Dom] ship' }, may: true }, shuffle()],
+        steps: [
+          {
+            kind: 'download',
+            of: { kind: 'test', test: [{ species: ["jem'hadar"] }], testText: "a Jem'Hadar" },
+            upTo: 1,
+            to: { kind: 'aboardShip', affiliation: 'dominion', text: 'your [Dom] ship' },
+            may: true,
+          },
+          shuffle(),
+        ],
         condition: nonHeadquartersInAlpha,
         text: "You may download a Jem'Hadar and place it aboard your [Dom] ship.",
-      }
+      },
     ),
   ]),
   defineCard('Foresight', [
@@ -175,7 +190,12 @@ export const R2: CardDefinition[] = [
     // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.
     ordered({
       text: 'Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of your deck.',
-      cost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' } }],
+      cost: [
+        {
+          kind: 'stop',
+          of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' },
+        },
+      ],
       steps: [examineReplace(1, 'topOrBottom')],
     }),
   ]),
@@ -196,19 +216,16 @@ export const R2: CardDefinition[] = [
                 choice: { label: 'Raise the limit: +5', limit: 5 },
               }
             : null,
-      }
+      },
     ),
   ]),
   defineCard('Goran', [
     // "When you play this personnel, you may discard an equipment or event card from hand to make this
     // personnel cost -2." A "may": the printed cost, and the choice while the hand holds such a card.
-    costAction(
-      'When you play this personnel, you may discard an equipment or event card from hand to make this personnel cost -2.',
-      {
-        family: 'ownCost',
-        playCost: discardEquipmentOrEventCost,
-      }
-    ),
+    costAction('When you play this personnel, you may discard an equipment or event card from hand to make this personnel cost -2.', {
+      family: 'ownCost',
+      playCost: discardEquipmentOrEventCost,
+    }),
   ]),
   defineCard("Alexander Rozhenko K'mtar", [
     // "When you play this personnel, if each of your non-headquarters missions requires Diplomacy, you may
@@ -229,7 +246,7 @@ export const R2: CardDefinition[] = [
                 choice: { label: 'Download up to 2 events…', download: 'event', max: 2, discount: 3 },
               }
             : null,
-      }
+      },
     ),
   ]),
   defineCard('The New Resistance', [
@@ -238,39 +255,51 @@ export const R2: CardDefinition[] = [
     // reveal of the top card while the draw deck has one; a revealed Dissident personnel then plays from the
     // draw deck at −3 (`pendingDiscountsOf`), the one play from the draw deck the table charges.
     {
-      ...costRule(
-        'If it is a Dissident, you may play him or her at cost -3.',
-        {
-          family: 'standingRule',
-          usesForPlay: (play, facts) =>
-            play.type === 'personnel' && (play.keywords ?? []).includes('dissident') && (facts.drawDeckTop ?? []).length > 0
-              ? // One offer per play, however many copies are there: the first copy's.
-                coreIds('The New Resistance', facts).slice(0, 1).map((id) => ({ id, amount: 0, effect: 'revealTop' as const }))
-              : [],
-        }
-      ),
+      ...costRule('If it is a Dissident, you may play him or her at cost -3.', {
+        family: 'standingRule',
+        usesForPlay: (play, facts) =>
+          play.type === 'personnel' && (play.keywords ?? []).includes('dissident') && (facts.drawDeckTop ?? []).length > 0
+            ? // One offer per play, however many copies are there: the first copy's.
+              coreIds('The New Resistance', facts)
+                .slice(0, 1)
+                .map((id) => ({ id, amount: 0, effect: 'revealTop' as const }))
+            : [],
+      }),
       rank: 10,
     },
   ]),
   defineCard('William T. Riker Wistful Admiral', [
-    selfGain(
-      'While this personnel is attempting a space mission, he is attributes +1 and gains Diplomacy and Law.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Law'], mission: { missiontype: 's' } }
-    ),
+    selfGain('While this personnel is attempting a space mission, he is attributes +1 and gains Diplomacy and Law.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Diplomacy', 'Law'],
+      mission: { missiontype: 's' },
+    }),
   ]),
   defineCard('Deanna Troi Major Rakal', [
     selfGain(
       'While this personnel is present with a [Rom] Dissident, she is attributes +1 and gains Intelligence, Leadership and Security.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Intelligence', 'Leadership', 'Security'], partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 } }
+      {
+        span: 'attemptingMission',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Intelligence', 'Leadership', 'Security'],
+        partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 },
+      },
     ),
   ]),
   // (#2262) Mandatory: the kill is the use's cost, offered when he is a user of the completion's cover (`cover: 'user'`).
   defineCard("Ixtana'Rax Honored Elder", [
     triggered(
       { when: 'mission.completed' },
-      triggerRow('When this personnel uses one of his skills to complete a mission, he is killed.', 'table', { kind: 'missionCompleted', cover: 'user' }, [], {
-        useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
-      })
+      triggerRow(
+        'When this personnel uses one of his skills to complete a mission, he is killed.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [],
+        {
+          useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
+        },
+      ),
     ),
   ]),
   defineCard('Strength for Our Struggle', [

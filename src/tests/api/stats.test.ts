@@ -16,9 +16,18 @@ describe('/api/stats (#1417)', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     const body = await response.json();
-    expect(Object.keys(body).sort()).toEqual(
-      ['ciJobs', 'cycleTime', 'dailyTokens', 'latestRunAt', 'latestSnapshot', 'slowestIssues', 'statuses', 'weekly', 'weeklyCompletion', 'workflows'],
-    );
+    expect(Object.keys(body).sort()).toEqual([
+      'ciJobs',
+      'cycleTime',
+      'dailyTokens',
+      'latestRunAt',
+      'latestSnapshot',
+      'slowestIssues',
+      'statuses',
+      'weekly',
+      'weeklyCompletion',
+      'workflows',
+    ]);
     expect(body.workflows.length).toBeGreaterThan(0);
     expect(body.ciJobs.map((j: { job: string }) => j.job)).toEqual(['test', 'typecheck', 'lint', 'build']);
   });
@@ -41,8 +50,10 @@ describe('/api/stats (#1417)', () => {
 
   it('keeps no stats file under public/', () => {
     expect(existsSync(join(process.cwd(), 'public', 'stats'))).toBe(false);
-    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-      entry.isDirectory() ? (entry.name === 'cardimages' ? [] : walk(join(dir, entry.name))) : [entry.name]);
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? (entry.name === 'cardimages' ? [] : walk(join(dir, entry.name))) : [entry.name],
+      );
     expect(walk(join(process.cwd(), 'public')).filter((name) => name.endsWith('.jsonl'))).toEqual([]);
   });
 });

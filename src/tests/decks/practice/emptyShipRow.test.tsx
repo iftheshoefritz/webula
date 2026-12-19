@@ -36,7 +36,7 @@ describe('an empty ship row', () => {
           onOpenShipRow={() => {}}
           onOpenPlacedOn={() => {}}
         />
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
   const row = () => document.querySelector('[data-zone="ship-row-0"]') as HTMLElement;
 

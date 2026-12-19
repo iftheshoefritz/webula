@@ -11,7 +11,17 @@ import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import PileCarousel from './PileCarousel';
 
 // One card of the picker: a toggle with its name and printed cost, and a hold that previews it.
-export function DownloadOption({ card, on, disabled, onToggle }: { card: CardInstance; on: boolean; disabled: boolean; onToggle: () => void }) {
+export function DownloadOption({
+  card,
+  on,
+  disabled,
+  onToggle,
+}: {
+  card: CardInstance;
+  on: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
   const hold = useCardHold(card.id);
   return (
     <button
@@ -59,10 +69,16 @@ export function DownloadChoicePanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolls = useScrollsVertically(scrollRef, cards.length > 0, [cards.length]);
   const picked = chosen.filter((id) => cards.some((c) => c.id === id));
-  const toggle = (id: string) => setChosen((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.length < max ? [...ids, id] : ids));
+  const toggle = (id: string) =>
+    setChosen((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.length < max ? [...ids, id] : ids));
   return (
     <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onClose} aria-label="Cancel the download" />
+      <button
+        type="button"
+        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
+        onClick={onClose}
+        aria-label="Cancel the download"
+      />
       <div
         role="dialog"
         aria-label={`${title}: ${label}`}

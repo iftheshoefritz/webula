@@ -27,9 +27,7 @@ describe('the game log opens at the newest entry (#1562)', () => {
   it('opens scrolled to the end, with the turns still oldest first', () => {
     render(<GameLogPanel log={log} onClose={() => {}} />);
     expect(screen.getByTestId('game-log-scroll').scrollTop).toBe(SCROLL_HEIGHT);
-    const turns = Array.from(document.querySelectorAll('[data-testid^="game-log-turn-"]')).map((s) =>
-      s.getAttribute('data-testid')
-    );
+    const turns = Array.from(document.querySelectorAll('[data-testid^="game-log-turn-"]')).map((s) => s.getAttribute('data-testid'));
     expect(turns).toEqual(['game-log-turn-1', 'game-log-turn-2', 'game-log-turn-3']);
   });
 

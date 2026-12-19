@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -44,10 +42,12 @@ jest.mock('../../components/BarChart', () => (props: { labels: any[]; series: { 
   return null;
 });
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ describe('DeckBuilderClient – Card types section', () => {
         '1U001': { count: 2, row: p1 },
         '1U002': { count: 1, row: p2 },
         '1U003': { count: 1, row: s1 },
-      })
+      }),
     );
 
     await act(async () => {

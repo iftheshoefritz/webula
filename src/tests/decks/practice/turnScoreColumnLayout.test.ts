@@ -61,7 +61,10 @@ describe('turnScoreColumnLayout (#1395, #1790)', () => {
 
   it('keeps the labels on an iPad mini in fullscreen', () => {
     // 744 px tall, a bottom row of about 140 px.
-    expect(turnScoreColumnLayout({ systemControls: true, top: 144, roomBottom: 744 - 140 })).toMatchObject({ labels: true, compact: false });
+    expect(turnScoreColumnLayout({ systemControls: true, top: 144, roomBottom: 744 - 140 })).toMatchObject({
+      labels: true,
+      compact: false,
+    });
   });
 
   it('never goes compact without the system controls', () => {
@@ -69,6 +72,10 @@ describe('turnScoreColumnLayout (#1395, #1790)', () => {
   });
 
   it('gives a room not measured yet the floor with its labels', () => {
-    expect(turnScoreColumnLayout({ systemControls: true, top: 144, roomBottom: 0 })).toMatchObject({ compact: false, labels: true, tapRow: 32 });
+    expect(turnScoreColumnLayout({ systemControls: true, top: 144, roomBottom: 0 })).toMatchObject({
+      compact: false,
+      labels: true,
+      tapRow: 32,
+    });
   });
 });

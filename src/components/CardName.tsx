@@ -20,7 +20,13 @@ type CardNameProps = {
  */
 const CardName: React.FC<CardNameProps> = ({ title, subtitle, name, unique = false }) => {
   const dot = unique && <span>·</span>;
-  if (!title) return <>{dot}{name}</>;
+  if (!title)
+    return (
+      <>
+        {dot}
+        {name}
+      </>
+    );
   const secondary = [subtitle, versionSuffixOf(name)].filter(Boolean).join(' ');
   return (
     <>

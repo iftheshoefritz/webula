@@ -16,7 +16,9 @@ const sources = ['src/app', 'src/lib'].flatMap((dir) => filesUnder(join(ROOT, di
 
 describe('Unexpected Difficulties outside its definition (#2113)', () => {
   it('is named by no file of src/app or src/lib but its definition, the migrations and the import fixture', () => {
-    const naming = sources.filter((path) => /Unexpected ?Difficulties|UNEXPECTED_DIFFICULTIES/i.test(readFileSync(join(ROOT, path), 'utf8')));
+    const naming = sources.filter((path) =>
+      /Unexpected ?Difficulties|UNEXPECTED_DIFFICULTIES/i.test(readFileSync(join(ROOT, path), 'utf8')),
+    );
     expect(naming.filter((path) => !/^src\/lib\/cards\//.test(path))).toEqual([
       'src/app/decks/practice/savedGame.ts',
       'src/lib/dilemmaBot/botPiles.ts',

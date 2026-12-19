@@ -149,7 +149,7 @@ describe('resolveDilemma', () => {
       resolve([
         { op: 'kill', ids: ['card-2', 'card-5'] },
         { op: 'stop', ids: ['card-5'] },
-      ])
+      ]),
     );
     expect(table.core.map((c) => c.id)).toEqual(['card-2']);
     expect(table.discard.map((c) => c.id)).toEqual(['card-5']);
@@ -168,8 +168,8 @@ describe('resolveDilemma in the log, undo and redo', () => {
           { op: 'kill', ids: ['card-2'] },
           { op: 'stop', ids: ['card-3', 'card-5'] },
         ],
-        { notes: [{ kind: 'alreadyDone', op: 'kill', done: 1, of: 2 }] }
-      )
+        { notes: [{ kind: 'alreadyDone', op: 'kill', done: 1, of: 2 }] },
+      ),
     );
     expect(game.log).toHaveLength(2);
     expect(logEntryText(game.log[1])).toBe('Resolved Limited Welcome: killed Data, stopped Riker (1 of 2 already killed by hand)');
@@ -185,15 +185,24 @@ describe('resolveDilemma in the log, undo and redo', () => {
       ],
     };
     const game = gameReducer(flipped(), resolve([{ op: 'stop', ids: ['card-5'] }], { steps }));
-    expect(game.log[1]).toMatchObject({ selected: [['Data', 'Riker']], checks: [{ met: ['Riker'] }, { met: [], subject: 'the selected personnel' }] });
+    expect(game.log[1]).toMatchObject({
+      selected: [['Data', 'Riker']],
+      checks: [{ met: ['Riker'] }, { met: [], subject: 'the selected personnel' }],
+    });
     expect(logEntryText(game.log[1])).toBe(
-      'Resolved Limited Welcome: selected Data, Riker; Riker has Integrity, Cunning or Strength > 6; the selected personnel do not have Honor; stopped Riker'
+      'Resolved Limited Welcome: selected Data, Riker; Riker has Integrity, Cunning or Strength > 6; the selected personnel do not have Honor; stopped Riker',
     );
     expect(isRecordEntry(game.log[1])).toBe(true);
   });
 
   it('renders an entry from before #1629, with no steps', () => {
-    const old = { turn: 1, kind: 'dilemmaResolved', dilemma: 'Becalmed', ops: [{ op: 'stop', cards: ['Worf'] }], went: 'goes under Bilana System' };
+    const old = {
+      turn: 1,
+      kind: 'dilemmaResolved',
+      dilemma: 'Becalmed',
+      ops: [{ op: 'stop', cards: ['Worf'] }],
+      went: 'goes under Bilana System',
+    };
     expect(isRecordEntry(old)).toBe(true);
     expect(logEntryText(old as any)).toBe('Resolved Becalmed: stopped Worf; it goes under Bilana System');
   });
@@ -206,7 +215,13 @@ describe('resolveDilemma in the log, undo and redo', () => {
 
   it('is undone whole, the resolved flag too, and redone to the same table', () => {
     const before = flipped();
-    const game = gameReducer(before, resolve([{ op: 'remove', ids: ['card-2'] }, { op: 'brig', ids: ['card-5'] }]));
+    const game = gameReducer(
+      before,
+      resolve([
+        { op: 'remove', ids: ['card-2'] },
+        { op: 'brig', ids: ['card-5'] },
+      ]),
+    );
     const undone = gameReducer(game, { type: 'undo' });
     expect(undone.table).toEqual(before.table);
     expect(undone.table.attempt!.revealSnapshot!.resolved).toBeUndefined();

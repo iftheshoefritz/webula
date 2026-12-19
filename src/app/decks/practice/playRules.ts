@@ -85,7 +85,7 @@ export const commanderInPlayOf = (card: CardInstance): Side => card.commander ??
  */
 export function mayLoseCommandTo(card: CardInstance, causeOwner: Side): boolean {
   return !modifierRowsOf(rowTitleKey(card.card)).some(
-    (r) => r.source === 'core' && r.changes.loseCommand === 'forbid' && (r.refuses !== 'owned' || causeOwner === commanderInPlayOf(card))
+    (r) => r.source === 'core' && r.changes.loseCommand === 'forbid' && (r.refuses !== 'owned' || causeOwner === commanderInPlayOf(card)),
   );
 }
 
@@ -183,14 +183,16 @@ export function ruleWarningText(warning: RuleWarning): string {
 }
 
 /** Whether the text of `warning` starts with the rule's name ("Unique: …"), which an entry's text lowercases. */
-export const ruleNamedFirst = (warning: RuleWarning): boolean => warning.rule === 'unique' || warning.rule === 'limitPerMission' || warning.rule === 'limitPerShip';
+export const ruleNamedFirst = (warning: RuleWarning): boolean =>
+  warning.rule === 'unique' || warning.rule === 'limitPerMission' || warning.rule === 'limitPerShip';
 
 // The warnings of a saved entry, with any malformed one left out.
 export function isRuleWarning(value: unknown): value is RuleWarning {
   const w = value as RuleWarning | null | undefined;
   if (!w || typeof w.title !== 'string') return false;
   if (w.rule === 'unique') return true;
-  if (w.rule === 'playRequirement' || w.rule === 'spendToDraw' || w.rule === 'playPlace' || w.rule === 'attempt') return typeof w.condition === 'string' && w.condition !== '';
+  if (w.rule === 'playRequirement' || w.rule === 'spendToDraw' || w.rule === 'playPlace' || w.rule === 'attempt')
+    return typeof w.condition === 'string' && w.condition !== '';
   return (w.rule === 'limitPerMission' || w.rule === 'limitPerShip') && typeof w.place === 'string';
 }
 

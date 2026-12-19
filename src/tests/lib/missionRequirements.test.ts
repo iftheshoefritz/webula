@@ -44,9 +44,7 @@ describe('missionRequirements', () => {
 
     it('extracts all skills from a grouped inline OR: (A and B or C and D)', () => {
       // e.g. "Transporters, Treachery, and (Intelligence and Leadership or Law and Officer)"
-      const result = missionRequirements(
-        card('Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)')
-      );
+      const result = missionRequirements(card('Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)'));
       expect(result).toEqual({
         transporters: 1,
         treachery: 1,
@@ -60,7 +58,7 @@ describe('missionRequirements', () => {
     it('extracts all skills from a top-level full-set disjunction: A, B or C, D', () => {
       // e.g. "Anthropology, 2 Diplomacy, Law and Integrity>31 or Leadership, Security, 2 Treachery, and Cunning>36"
       const result = missionRequirements(
-        card('Anthropology, 2 Diplomacy, Law and Integrity>31 or Leadership, Security, 2 Treachery, and Cunning>36')
+        card('Anthropology, 2 Diplomacy, Law and Integrity>31 or Leadership, Security, 2 Treachery, and Cunning>36'),
       );
       expect(result).toEqual({
         anthropology: 1,
@@ -73,9 +71,7 @@ describe('missionRequirements', () => {
     });
 
     it('extracts all skills from a nested grouped OR: 2 Programming, and (Engineer and Officer or Intelligence and Security)', () => {
-      const result = missionRequirements(
-        card('2 Programming, Cunning>34, and (Engineer and Officer or Intelligence and Security)')
-      );
+      const result = missionRequirements(card('2 Programming, Cunning>34, and (Engineer and Officer or Intelligence and Security)'));
       expect(result).toEqual({
         programming: 2,
         engineer: 1,
@@ -123,25 +119,25 @@ describe('parseMissionRequirements', () => {
   describe('grouped inline OR: (A and B or C and D)', () => {
     it('splits paren group into branches and keeps mandatory skills outside', () => {
       // Risan Approach Abduction Plot / Callinon VII pattern
-      expect(
-        parseMissionRequirements(
-          'Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)'
-        )
-      ).toEqual({
-        mandatory: { transporters: 1, treachery: 1 },
-        orBranches: [{ intelligence: 1, leadership: 1 }, { law: 1, officer: 1 }],
-      });
+      expect(parseMissionRequirements('Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)')).toEqual(
+        {
+          mandatory: { transporters: 1, treachery: 1 },
+          orBranches: [
+            { intelligence: 1, leadership: 1 },
+            { law: 1, officer: 1 },
+          ],
+        },
+      );
     });
 
     it('handles numeric skill prefix inside OR branches', () => {
       // e.g. "2 Programming, Cunning>34, and (Engineer and Officer or Intelligence and Security)"
-      expect(
-        parseMissionRequirements(
-          '2 Programming, Cunning>34, and (Engineer and Officer or Intelligence and Security)'
-        )
-      ).toEqual({
+      expect(parseMissionRequirements('2 Programming, Cunning>34, and (Engineer and Officer or Intelligence and Security)')).toEqual({
         mandatory: { programming: 2 },
-        orBranches: [{ engineer: 1, officer: 1 }, { intelligence: 1, security: 1 }],
+        orBranches: [
+          { engineer: 1, officer: 1 },
+          { intelligence: 1, security: 1 },
+        ],
       });
     });
   });
@@ -150,9 +146,7 @@ describe('parseMissionRequirements', () => {
     it('produces two full branch maps with no common mandatory skills', () => {
       // Hromi Cluster Amnesty Talks pattern
       expect(
-        parseMissionRequirements(
-          'Anthropology, 2 Diplomacy, Law and Integrity>31 or Leadership, Security, 2 Treachery, and Cunning>36'
-        )
+        parseMissionRequirements('Anthropology, 2 Diplomacy, Law and Integrity>31 or Leadership, Security, 2 Treachery, and Cunning>36'),
       ).toEqual({
         mandatory: {},
         orBranches: [
@@ -166,7 +160,10 @@ describe('parseMissionRequirements', () => {
       // Hypothetical: "Diplomacy, Security or Diplomacy, Honor"
       expect(parseMissionRequirements('Diplomacy, Security or Diplomacy, Honor')).toEqual({
         mandatory: { diplomacy: 1 },
-        orBranches: [{ diplomacy: 1, security: 1 }, { diplomacy: 1, honor: 1 }],
+        orBranches: [
+          { diplomacy: 1, security: 1 },
+          { diplomacy: 1, honor: 1 },
+        ],
       });
     });
   });

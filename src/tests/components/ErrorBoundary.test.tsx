@@ -24,7 +24,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={false} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText('OK')).toBeInTheDocument();
   });
@@ -33,7 +33,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
   });
@@ -42,19 +42,16 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
-    expect(posthog.captureException).toHaveBeenCalledWith(
-      expect.any(Error),
-      expect.objectContaining({ extra: expect.anything() })
-    );
+    expect(posthog.captureException).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ extra: expect.anything() }));
   });
 
   it('resets error state when "Try again" is clicked', () => {
     render(
       <ErrorBoundary>
         <Bomb shouldThrow={true} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

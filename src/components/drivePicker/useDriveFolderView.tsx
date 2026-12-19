@@ -9,8 +9,7 @@ export type DriveItem = DriveFile & { mimeType?: string; parents?: string[] };
 // Folders only ever live at the appDataFolder root today (no nesting), so an item is a
 // root item when it has no parents info (folders weren't requested) or its parents
 // include the appDataFolder root.
-export const isRootItem = (file: { parents?: string[] }) =>
-  !file.parents || file.parents.includes('appDataFolder');
+export const isRootItem = (file: { parents?: string[] }) => !file.parents || file.parents.includes('appDataFolder');
 
 export const isFolder = (file: { mimeType?: string }) => file.mimeType === FOLDER_MIME_TYPE;
 
@@ -27,9 +26,9 @@ export function useDriveFolderView<T extends DriveItem>(
   const folders = driveFiles.filter((f) => isFolder(f) && isRootItem(f));
   const rootFolders = supportsFolders && !isBrowsingFolder ? folders : [];
   const visibleDeckFiles = supportsFolders
-    ? (isBrowsingFolder
-        ? deckFiles.filter((f) => f.parents?.includes(browsedFolder!.id))
-        : deckFiles.filter(isRootItem))
+    ? isBrowsingFolder
+      ? deckFiles.filter((f) => f.parents?.includes(browsedFolder!.id))
+      : deckFiles.filter(isRootItem)
     : deckFiles;
   return { isBrowsingFolder, deckFiles, folders, rootFolders, visibleDeckFiles };
 }
@@ -43,7 +42,8 @@ export const DriveBackRow: React.FC<{ folder: DriveFile; onBack: () => void }> =
       onClick={onBack}
       title={folder.name}
     >
-      <FaArrowLeft className="inline mr-2" />{folder.name}
+      <FaArrowLeft className="inline mr-2" />
+      {folder.name}
     </button>
   </li>
 );

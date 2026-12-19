@@ -46,5 +46,5 @@ export const commandingTitledAt = (commanded: string, mission: string, cost: (pr
       const slot = play.missionIndex === undefined ? undefined : facts.missions?.[play.missionIndex];
       return slot && isMissionTitled(slot, mission) ? { cost: cost(play.printed), reason: `${because}, at ${mission}` } : null;
     },
-    { condition: commandsTitled(commanded) }
+    { condition: commandsTitled(commanded) },
   );

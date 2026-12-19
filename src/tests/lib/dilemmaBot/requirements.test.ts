@@ -2,8 +2,7 @@ import { BOT_SKILLS, meetsRequirements, parseRequirementBranches } from '../../.
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-const skillsOf = (b: { skills: number[] }) =>
-  Object.fromEntries(b.skills.map((n, i) => [BOT_SKILLS[i], n]).filter(([, n]) => n));
+const skillsOf = (b: { skills: number[] }) => Object.fromEntries(b.skills.map((n, i) => [BOT_SKILLS[i], n]).filter(([, n]) => n));
 
 const personnel = (skills: Record<string, number>, attrs: [number, number, number] = [5, 5, 5]) => ({
   skills: BOT_SKILLS.map((s) => skills[s] ?? 0),
@@ -29,13 +28,14 @@ describe('parseRequirementBranches', () => {
       { anthropology: 1, diplomacy: 2, law: 1 },
       { leadership: 1, security: 1, treachery: 2 },
     ]);
-    expect(branches.map((b) => b.attrs)).toEqual([[31, -1, -1], [-1, 36, -1]]);
+    expect(branches.map((b) => b.attrs)).toEqual([
+      [31, -1, -1],
+      [-1, 36, -1],
+    ]);
   });
 
   it('expands a group in parentheses', () => {
-    const branches = parseRequirementBranches(
-      'Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)',
-    )!;
+    const branches = parseRequirementBranches('Transporters, Treachery, Cunning>34, and (Intelligence and Leadership or Law and Officer)')!;
     expect(branches.map(skillsOf)).toEqual([
       { intelligence: 1, leadership: 1, transporters: 1, treachery: 1 },
       { law: 1, officer: 1, transporters: 1, treachery: 1 },
@@ -44,7 +44,11 @@ describe('parseRequirementBranches', () => {
 
   it('reads "any attribute>32" as three alternatives', () => {
     const branches = parseRequirementBranches('Medical, and any attribute>32')!;
-    expect(branches.map((b) => b.attrs)).toEqual([[32, -1, -1], [-1, 32, -1], [-1, -1, 32]]);
+    expect(branches.map((b) => b.attrs)).toEqual([
+      [32, -1, -1],
+      [-1, 32, -1],
+      [-1, -1, 32],
+    ]);
   });
 
   it('returns null for a part the bot cannot check', () => {

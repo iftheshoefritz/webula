@@ -95,7 +95,7 @@ describe('botPileDeckOf (#1520)', () => {
   const deck = deckFromTsv(text, data);
   const total = (d: Record<string, { count: number }>) => Object.values(d).reduce((n, e) => n + e.count, 0);
 
-  it('takes the deck\'s dilemmas, every copy the bot plays, and the affiliations of its Deck: section', () => {
+  it("takes the deck's dilemmas, every copy the bot plays, and the affiliations of its Deck: section", () => {
     const { pile, affiliations } = botPileDeckOf(text, deck, data);
     expect(Object.values(pile).every((e) => e.row.type === 'dilemma')).toBe(true);
     expect(total(pile)).toBe(botPileOf(text).played.length);
@@ -120,7 +120,7 @@ describe('botPileDeckOf (#1520)', () => {
 
 const UNEXPECTED_DIFFICULTIES = 'Unexpected Difficulties';
 
-describe('Unexpected Difficulties in the bot\'s deck (#1563)', () => {
+describe("Unexpected Difficulties in the bot's deck (#1563)", () => {
   const tos = beginnerDecks.find((d) => d.file.startsWith('TOS Beginner Deck'))!;
 
   it('is held by the TOS Beginner Deck, whose Deck: section lists it with a version suffix', () => {
@@ -142,8 +142,16 @@ describe('Unexpected Difficulties in the bot\'s deck (#1563)', () => {
 describe('the trigger rows of a bot pile (#1906)', () => {
   it('reads the trigger titles, and migrates the boolean of a save from before (#2113)', () => {
     expect(botPileHasTrigger({ triggers: [UNEXPECTED_DIFFICULTIES] }, 'dilemmasDrawn')).toBe(true);
-    expect(migratedBotPile({ id: 'x', name: 'X', unexpectedDifficulties: true })).toEqual({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES] });
-    expect(migratedBotPile({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES], unexpectedDifficulties: true })).toEqual({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES] });
+    expect(migratedBotPile({ id: 'x', name: 'X', unexpectedDifficulties: true })).toEqual({
+      id: 'x',
+      name: 'X',
+      triggers: [UNEXPECTED_DIFFICULTIES],
+    });
+    expect(migratedBotPile({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES], unexpectedDifficulties: true })).toEqual({
+      id: 'x',
+      name: 'X',
+      triggers: [UNEXPECTED_DIFFICULTIES],
+    });
     const plain = { id: 'x', name: 'X' };
     expect(migratedBotPile(plain)).toBe(plain);
     expect(botPileTriggerTitles({ triggers: [UNEXPECTED_DIFFICULTIES, UNEXPECTED_DIFFICULTIES] })).toEqual([UNEXPECTED_DIFFICULTIES]);
@@ -168,29 +176,30 @@ describe('the trigger rows of a bot pile (#1906)', () => {
   });
 });
 
-describe('pileTableInputOf and the bot\'s pile (#1520)', () => {
-  it('hands the bot deck\'s affiliations to the attempt, and none for the Chula pile', () => {
+describe("pileTableInputOf and the bot's pile (#1520)", () => {
+  it("hands the bot deck's affiliations to the attempt, and none for the Chula pile", () => {
     const botPile = { id: 'beginner:x.txt', name: 'X', affiliations: ['klingon'] };
     expect(pileTableInputOf({ ...initialTableState, opponent: 'bot', botPile }, 0).botAffiliations).toEqual(['klingon']);
     expect(pileTableInputOf({ ...initialTableState, opponent: 'bot' }, 0).botAffiliations).toBeUndefined();
   });
 
-  it('hands the player\'s score to the attempt (#1541)', () => {
+  it("hands the player's score to the attempt (#1541)", () => {
     expect(pileTableInputOf({ ...initialTableState, opponent: 'bot', score: 5 }, 0).score).toBe(5);
     expect(pileTableInputOf({ ...initialTableState, opponent: 'bot' }, 0).score).toBe(0);
   });
 });
 
-describe('the bot\'s missions and Song cards (#1846)', () => {
+describe("the bot's missions and Song cards (#1846)", () => {
   const rows = [
     { originalName: 'Moab IV Avert Danger', type: 'mission', affiliation: '[baj][car][fed]', missiontype: 'p' },
     { originalName: 'Bilana System Explore', type: 'mission', affiliation: '', missiontype: 's' },
     { originalName: 'Earth Home', type: 'mission', affiliation: '', missiontype: 'h' },
-    { originalName: 'Major-General\'s Song', type: 'dilemma', affiliation: '', keywords: 'song.' },
+    { originalName: "Major-General's Song", type: 'dilemma', affiliation: '', keywords: 'song.' },
     { originalName: 'Song Event', type: 'event', affiliation: '', keywords: 'song.' },
     { originalName: 'Data Android', type: 'personnel', affiliation: 'federation' },
   ];
-  const text = 'Deck:\n2\tSong Event\n1\tData Android\nDilemmas:\n1\tMajor-General\'s Song\nMissions:\n1\tMoab IV Avert Danger\n1\tBilana System Explore\n1\tEarth Home\n';
+  const text =
+    "Deck:\n2\tSong Event\n1\tData Android\nDilemmas:\n1\tMajor-General's Song\nMissions:\n1\tMoab IV Avert Danger\n1\tBilana System Explore\n1\tEarth Home\n";
 
   it('counts the planet and the space missions of the Missions: section, and the different Song cards of the Deck: section', () => {
     expect(botMissionsAndSongsOf(text, rows)).toEqual({ missions: { planet: 1, space: 1 }, songCards: 1 });

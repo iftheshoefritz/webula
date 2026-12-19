@@ -40,7 +40,7 @@ export default function GameLogPanel({ log, onClose }: { log: RecordEntry[]; onC
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     },
-    []
+    [],
   );
 
   const copy = async () => {

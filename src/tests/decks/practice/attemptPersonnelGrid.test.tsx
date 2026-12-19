@@ -43,7 +43,7 @@ describe('AttemptPersonnelRow grid (#1205)', () => {
         onShuffle={() => {}}
         moveDestinations={[]}
         onMoveSelection={() => {}}
-      />
+      />,
     );
 
   it('draws every card as an art crop, 3 to a row, in a scroller inside the drop target', () => {

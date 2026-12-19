@@ -53,10 +53,16 @@ describe('labPileAttemptOf (#1509)', () => {
   });
 
   it('reads a planet mission, and gives null when the bot cannot read the requirements', () => {
-    const planet = labPileAttemptOf([row('A', 'Physics')], { ...mission, missiontype: 'p', nebula: false }, { placedCopies: 0, choice: 'best' })!;
+    const planet = labPileAttemptOf(
+      [row('A', 'Physics')],
+      { ...mission, missiontype: 'p', nebula: false },
+      { placedCopies: 0, choice: 'best' },
+    )!;
     expect(planet.mission.kind).toBe('planet');
     expect(planet.mission.nebula).toBe(false);
-    expect(labPileAttemptOf([], { ...mission, requirements: 'Something the parser cannot read' }, { placedCopies: 0, choice: 'best' })).toBeNull();
+    expect(
+      labPileAttemptOf([], { ...mission, requirements: 'Something the parser cannot read' }, { placedCopies: 0, choice: 'best' }),
+    ).toBeNull();
   });
 
   it('keeps a skill loss suspended when a keyword change in force gains the excluded trait: Sphere 117 (#2111)', () => {
@@ -69,7 +75,9 @@ describe('labPileAttemptOf (#1509)', () => {
     expect(lost.personnel[0].skills.some(Boolean)).toBe(false);
     expect(kept.personnel[0].skills.some(Boolean)).toBe(true);
     // With no loss on the row, the lab reads none, even of a title whose definition has one.
-    expect(labPileAttemptOf([row(LOSS, 'Law, Security')], mission, { placedCopies: 0, choice: 'best' })!.personnel[0].skills.some(Boolean)).toBe(true);
+    expect(
+      labPileAttemptOf([row(LOSS, 'Law, Security')], mission, { placedCopies: 0, choice: 'best' })!.personnel[0].skills.some(Boolean),
+    ).toBe(true);
   });
 
   it('reads no keyword change whose condition fails, or of a deck with no such card', () => {

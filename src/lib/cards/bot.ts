@@ -23,8 +23,8 @@ export const BoT: CardDefinition[] = [
         'When this personnel uses a skill to complete a mission, each player removes the top two cards of his or her dilemma pile from the game. You may do this only once each mission attempt.',
         'table',
         { kind: 'missionCompleted', cover: 'user' },
-        [removeTopDilemmasFromGame(2)]
-      )
+        [removeTopDilemmasFromGame(2)],
+      ),
     ),
   ]),
   // "Order - If you command four [DQ] space missions and this personnel is aboard your [Voy] ship, return him to his
@@ -39,7 +39,11 @@ export const BoT: CardDefinition[] = [
         concern: 'order',
         row: {
           text: HARRY_ORDER,
-          condition: { kind: 'unchecked', needs: 'a count of his missions and a check of his ship', text: 'you command four [DQ] space missions and this personnel is aboard your [Voy] ship' },
+          condition: {
+            kind: 'unchecked',
+            needs: 'a count of his missions and a check of his ship',
+            text: 'you command four [DQ] space missions and this personnel is aboard your [Voy] ship',
+          },
           cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
           steps: [placeShip('one of your [DQ] space missions', { quadrant: 'd', missionType: 'space' })],
         },
@@ -49,7 +53,7 @@ export const BoT: CardDefinition[] = [
   defineCard('Anij Eupneic Explorer', [
     whenPlayed(
       'When you play this personnel, you may download {Heightened Perception}.',
-      playDownload('Heightened Perception', titled('Heightened Perception'))
+      playDownload('Heightened Perception', titled('Heightened Perception')),
     ),
   ]),
 ];

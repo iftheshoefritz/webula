@@ -7,9 +7,9 @@ export async function refreshAccessToken(token) {
     clientSecret: process.env.GOOGLE_SECRET,
   });
 
-  auth.setCredentials({ refresh_token: token.refreshToken })
+  auth.setCredentials({ refresh_token: token.refreshToken });
 
-  const { credentials } = await auth.refreshAccessToken()
+  const { credentials } = await auth.refreshAccessToken();
   // google-auth-library turns expires_in into expiry_date, an absolute time in ms
   return {
     ...token,

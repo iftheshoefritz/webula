@@ -2,8 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { runsOnIos, useFullscreen } from '../../../app/decks/practice/useFullscreen';
 
 // jsdom has no Fullscreen API, so each test defines the parts it needs on `document` (#921).
-const setDocument = (key: string, value: unknown) =>
-  Object.defineProperty(document, key, { configurable: true, writable: true, value });
+const setDocument = (key: string, value: unknown) => Object.defineProperty(document, key, { configurable: true, writable: true, value });
 
 describe('useFullscreen (#921)', () => {
   let layer: HTMLDivElement;
@@ -18,7 +17,7 @@ describe('useFullscreen (#921)', () => {
         setDocument('fullscreenElement', null);
         document.dispatchEvent(new Event('fullscreenchange'));
         return Promise.resolve();
-      })
+      }),
     );
     layer.requestFullscreen = jest.fn(() => {
       setDocument('fullscreenElement', layer);
@@ -51,7 +50,9 @@ describe('useFullscreen (#921)', () => {
   it('hides the button in an installed app with no Fullscreen API (#1127)', () => {
     setDocument('fullscreenEnabled', false);
     const original = window.matchMedia;
-    window.matchMedia = jest.fn((query: string) => ({ matches: query === '(display-mode: standalone)' })) as unknown as typeof window.matchMedia;
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query === '(display-mode: standalone)',
+    })) as unknown as typeof window.matchMedia;
     try {
       const { result } = renderHook(() => useFullscreen(layer));
       expect(result.current.mode).toBe('none');
@@ -62,7 +63,9 @@ describe('useFullscreen (#921)', () => {
 
   it('reports a page in the fullscreen display mode as standalone (#1155)', () => {
     const original = window.matchMedia;
-    window.matchMedia = jest.fn((query: string) => ({ matches: query === '(display-mode: fullscreen)' })) as unknown as typeof window.matchMedia;
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query === '(display-mode: fullscreen)',
+    })) as unknown as typeof window.matchMedia;
     try {
       const { result } = renderHook(() => useFullscreen(layer));
       expect(result.current.standalone).toBe(true);

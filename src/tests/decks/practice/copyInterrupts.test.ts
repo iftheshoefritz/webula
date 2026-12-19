@@ -47,7 +47,14 @@ const resolve = (s: GameState): GameState => {
   const r = botResolveOf(s.table);
   if (!r.resolvable) throw new Error('not resolvable');
   const top = s.table.dilemmaStack[0];
-  const action: TableAction = { type: 'resolveDilemma', dilemmaId: top.id, dilemma: "Bynars' Password", changes: r.changes, notes: r.notes, ...(r.move ? { move: r.move } : {}) };
+  const action: TableAction = {
+    type: 'resolveDilemma',
+    dilemmaId: top.id,
+    dilemma: "Bynars' Password",
+    changes: r.changes,
+    notes: r.notes,
+    ...(r.move ? { move: r.move } : {}),
+  };
   return run(s, action);
 };
 
@@ -105,7 +112,11 @@ describe('The Promise (#2398)', () => {
 });
 
 describe('Covenant (#2398)', () => {
-  const s = deal({ crew: ['Day Kannu Field Colonel', 'Korath Duplicitous Tinkerer'], hand: ['Covenant'], discard: ['Yarka Harbinger of the Prophets'] });
+  const s = deal({
+    crew: ['Day Kannu Field Colonel', 'Korath Duplicitous Tinkerer'],
+    hand: ['Covenant'],
+    discard: ['Yarka Harbinger of the Prophets'],
+  });
   const day = inPlay(s, 'Day Kannu Field Colonel').id;
   const covenant = find(s.table.hand, 'Covenant').id;
   const yarka = find(s.table.discard, 'Yarka Harbinger of the Prophets').id;
@@ -121,7 +132,9 @@ describe('Covenant (#2398)', () => {
     expect(findInstanceAnywhere(used.table, yarka)?.instance.removedFromGame).toBe(true);
     expect(skillsGained(used, day)).toEqual(['Anthropology', 'Archaeology', 'Physics']);
     expect(used.table.attempt?.timed?.[0].untilDilemma).toBeUndefined();
-    expect(logEntryText(used.log.at(-1)!)).toMatch(/^Covenant: played it, removed Yarka Harbinger of the Prophets from the game, made Day Kannu Field Colonel .* \(from Yarka Harbinger of the Prophets\) until the end of this mission attempt$/);
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /^Covenant: played it, removed Yarka Harbinger of the Prophets from the game, made Day Kannu Field Colonel .* \(from Yarka Harbinger of the Prophets\) until the end of this mission attempt$/,
+    );
     // It outlasts the dilemma.
     expect(skillsGained(resolve(used), day)).toEqual(['Anthropology', 'Archaeology', 'Physics']);
     // A pick the cost cannot take is refused.
@@ -166,7 +179,7 @@ describe('Fitting In (#2398)', () => {
     expect(gainOptionsOf(s.table, step, kruge).some((o) => o.key.startsWith('skill:'))).toBe(false);
   });
 
-  it("adds the chosen attribute until the end of that dilemma", () => {
+  it('adds the chosen attribute until the end of that dilemma', () => {
     const before = attribute(s, korath, 'cunning');
     const used = run(s, { type: 'useAttemptAbility', id: fitting, index: 0, targetId: korath, gains: [`${seven}:cunning`] });
     expect(attribute(used, korath, 'cunning')).toBe(before + attribute(s, seven, 'cunning'));
@@ -213,7 +226,9 @@ describe('Neural Transceiver (#2398)', () => {
   it('is offered for the unique [Bor] personnel only, with the skills of the personnel the player commands', () => {
     expect(offersOf(s, 'Neural Transceiver').map((o) => o.targetId)).toEqual([queen]);
     const step = gainStepsOf(offersOf(s, 'Neural Transceiver')[0].ability)[0];
-    expect(gainOptionsOf(s.table, step, queen).map((o) => o.key)).toEqual(expect.arrayContaining(['skill:Geology', 'skill:Medical', 'skill:Treachery']));
+    expect(gainOptionsOf(s.table, step, queen).map((o) => o.key)).toEqual(
+      expect.arrayContaining(['skill:Geology', 'skill:Medical', 'skill:Treachery']),
+    );
   });
 
   it('discards the top card, and the skill lasts until the end of the turn, past the attempt', () => {

@@ -74,9 +74,7 @@ const card = (collectorsinfo: string, name: string, type: string, pile: string) 
 });
 
 // More than the 7 cards the test draws, so the draw deck still has cards after them.
-const drawCards = Array.from({ length: 12 }, (_, i) =>
-  card(`1U0${String(i + 10)}`, `draw card ${i}`, 'personnel', 'draw')
-);
+const drawCards = Array.from({ length: 12 }, (_, i) => card(`1U0${String(i + 10)}`, `draw card ${i}`, 'personnel', 'draw'));
 const dilemmaCards = [
   card('1U101', 'alpha dilemma', 'dilemma', 'dilemma'),
   card('1U102', 'beta dilemma', 'dilemma', 'dilemma'),

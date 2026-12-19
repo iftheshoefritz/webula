@@ -67,7 +67,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockShipCard = {
@@ -171,7 +179,7 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
     }
   };
 
-  it('moves a dragged ship out of the hand and into the target mission\'s ship row when dropped on the mission card', async () => {
+  it("moves a dragged ship out of the hand and into the target mission's ship row when dropped on the mission card", async () => {
     await setupOpenHand([mockShipCard]);
     const [draggedId] = mockDraggableIds;
     expect(screen.getByRole('button', { name: 'U.S.S. Relativity' })).toBeInTheDocument();
@@ -194,7 +202,7 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
     expect(shipRow!.contains(screen.getByRole('button', { name: 'U.S.S. Relativity' }))).toBe(true);
   });
 
-  it('moves a dragged ship into the target mission\'s ship row when dropped on the ship row itself', async () => {
+  it("moves a dragged ship into the target mission's ship row when dropped on the ship row itself", async () => {
     await setupOpenHand([mockShipCard]);
     const [draggedId] = mockDraggableIds;
 
@@ -290,7 +298,7 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
         JSON.stringify({
           ...mockManyDeck,
           [mockMissionCard.collectorsinfo]: { count: 1, row: mockMissionCard },
-        })
+        }),
       );
       (useDataFetching as jest.Mock).mockReturnValue({ data: mockCardData, loading: false });
       (extractDrawDeck as jest.Mock).mockReturnValue(cards);
@@ -309,8 +317,7 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
     };
 
     // The id of the open hand's card with this name.
-    const handCardId = (name: string) =>
-      screen.getByRole('button', { name }).closest('[data-card-id]')!.getAttribute('data-card-id')!;
+    const handCardId = (name: string) => screen.getByRole('button', { name }).closest('[data-card-id]')!.getAttribute('data-card-id')!;
 
     const drop = async (id: string, overId: string) => {
       await act(async () => {
@@ -338,17 +345,13 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /^Away team, 1 card, tap to open$/i }));
       });
-      const panelCard = document.body.querySelector(
-        `[data-testid="card-list-panel-awayTeam"] [data-card-id="${draggedId}"]`
-      );
+      const panelCard = document.body.querySelector(`[data-testid="card-list-panel-awayTeam"] [data-card-id="${draggedId}"]`);
       expect(panelCard).not.toBeNull();
       // #964: an away team card shows no "Face down" mark.
       expect(panelCard!.querySelector('[data-testid="face-down-mark"]')).toBeNull();
     });
 
-    it.each([
-      ['event', mockEventCard],
-    ])("places a %s dropped on a mission card's art on the mission card", async (_type, card) => {
+    it.each([['event', mockEventCard]])("places a %s dropped on a mission card's art on the mission card", async (_type, card) => {
       await setupWithMission([card]);
       const draggedId = handCardId(card.originalName);
 
@@ -490,7 +493,7 @@ describe('Practice draw: dropping a hand card on a mission or its ship row', () 
     expect(screen.getByRole('button', { name: 'Data' })).toBeInTheDocument();
   });
 
-  it('drops a second, different ship on a mission that already holds one, over the first ship\'s crew zone, keeping both reachable (#668)', async () => {
+  it("drops a second, different ship on a mission that already holds one, over the first ship's crew zone, keeping both reachable (#668)", async () => {
     await setupOpenHand([mockShipCard, mockOtherShipCard]);
     const [firstShipId, secondShipId] = mockDraggableIds;
 

@@ -87,7 +87,15 @@ if (typeof window.PointerEvent === 'undefined') {
 // way to open the preview: the tap acts, the hold looks, and the preview is read-only.
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockShipCard = {
@@ -130,8 +138,7 @@ const mockMissionCard = {
   count: 1,
 };
 
-const deckOf = (...cards: any[]) =>
-  Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
+const deckOf = (...cards: any[]) => Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 // The enlarged image of the preview, if the preview shows the named card.
 const preview = (name: string) => {
@@ -277,7 +284,7 @@ describe('Practice draw: press and hold a card to preview it (#763)', () => {
     expectNoNativeDrag(screen.getByRole('button', { name: 'First Contact' }).querySelector('img'));
   });
 
-  it("the images of a ship and a card list panel card refuse the native drag (#1271)", async () => {
+  it('the images of a ship and a card list panel card refuse the native drag (#1271)', async () => {
     await setupOpenHand([mockShipCard, mockPersonnelCard]);
     const [shipId, personnelId] = mockDraggableIds;
     drag(shipId, 'mission-under-2');
@@ -341,17 +348,13 @@ describe('Practice draw: press and hold a card to preview it (#763)', () => {
     };
 
     it('a release within the cancel radius (the #774 cancel)', async () => {
-      const id = await holdDuringDrag((id) =>
-        mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 9, y: 0 } } as any)
-      );
+      const id = await holdDuringDrag((id) => mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 9, y: 0 } } as any));
       // The card did not move, and the hand is open again.
       expect(document.body.querySelector(`[data-zone="core"] [data-card-id="${id}"]`)).toBeNull();
     });
 
     it('a drop onto the core', async () => {
-      const id = await holdDuringDrag((id) =>
-        mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 0, y: -300 } } as any)
-      );
+      const id = await holdDuringDrag((id) => mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 0, y: -300 } } as any));
       expect(document.body.querySelector(`[data-zone="core"] [data-card-id="${id}"]`)).not.toBeNull();
     });
 
@@ -617,7 +620,10 @@ describe('Practice draw: press and hold a card to preview it (#763)', () => {
     // #1306: the drag handlers alone set `draggingRef`, so each end of a drag must clear it.
     it.each([
       ['a drop', (id: string) => mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 0, y: -300 } } as any)],
-      ['a release within the cancel radius', (id: string) => mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 9, y: 0 } } as any)],
+      [
+        'a release within the cancel radius',
+        (id: string) => mockOnDragEnd!({ active: { id }, over: { id: 'core' }, delta: { x: 9, y: 0 } } as any),
+      ],
       ['onDragCancel', () => mockOnDragCancel!()],
     ])('a hover after %s shows its preview', async (_name, endDrag) => {
       await setupOpenHand([mockEquipmentCard], [mockMissionCard]);

@@ -16,12 +16,7 @@ type Transform = { x: number; y: number; scaleX: number; scaleY: number };
 
 // The pure part. `origin` is the point dnd-kit draws the overlay from, `size` the overlay's size.
 // Without a press point (a keyboard drag) the transform is returned unchanged.
-export function centerOnPointer(
-  transform: Transform,
-  activatorEvent: Event | null,
-  origin: Point | null,
-  size: Size | null
-): Transform {
+export function centerOnPointer(transform: Transform, activatorEvent: Event | null, origin: Point | null, size: Size | null): Transform {
   const press = pressGeometryFrom(activatorEvent);
   if (!press || !origin) return transform;
   const halfWidth = size ? size.width / 2 : 0;

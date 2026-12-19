@@ -51,7 +51,12 @@ function Names() {
   );
 }
 
-const renderTree = () => render(<PlaytestCardsProvider><Names /></PlaytestCardsProvider>);
+const renderTree = () =>
+  render(
+    <PlaytestCardsProvider>
+      <Names />
+    </PlaytestCardsProvider>,
+  );
 const names = () => screen.getAllByTestId('row').map((li) => li.textContent);
 
 const signedIn = { status: 'authenticated', data: { user: { email: 'tester@example.com' } } };
@@ -125,7 +130,12 @@ describe('PlaytestCardsProvider and useWithPlaytestCards (#1614)', () => {
     expect(rows[2]).toHaveAttribute('data-unique', 'y');
     expect(rows[1]).toHaveAttribute('data-set', 'testsetb');
     expect(rows[2]).toHaveAttribute('data-set', 'testseta');
-    expect(playtestImageVersions()).toEqual(new Map([['testseta', 5], ['testsetb', 2]]));
+    expect(playtestImageVersions()).toEqual(
+      new Map([
+        ['testseta', 5],
+        ['testsetb', 2],
+      ]),
+    );
     expect(zedUrl()).toBe('/api/playtest/images/testseta/PT-ZedQuill.jpg?v=5');
   });
 
@@ -135,11 +145,17 @@ describe('PlaytestCardsProvider and useWithPlaytestCards (#1614)', () => {
     function Sets() {
       return <p data-testid="sets">{JSON.stringify(usePlaytestCards().sets)}</p>;
     }
-    render(<PlaytestCardsProvider><Sets /></PlaytestCardsProvider>);
-    await waitFor(() => expect(JSON.parse(screen.getByTestId('sets').textContent ?? '[]')).toEqual([
-      { label: 'TestSetA', value: 'testseta', version: 5 },
-      { label: 'TestSetB', value: 'testsetb', version: 2 },
-    ]));
+    render(
+      <PlaytestCardsProvider>
+        <Sets />
+      </PlaytestCardsProvider>,
+    );
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId('sets').textContent ?? '[]')).toEqual([
+        { label: 'TestSetA', value: 'testseta', version: 5 },
+        { label: 'TestSetB', value: 'testsetb', version: 2 },
+      ]),
+    );
   });
 
   it.each([
@@ -173,7 +189,11 @@ describe('PlaytestCardsProvider and useWithPlaytestCards (#1614)', () => {
     const { rerender } = renderTree();
     await waitFor(() => expect(names()).toHaveLength(3));
     mockUseSession.mockReturnValue({ status: 'unauthenticated', data: null });
-    rerender(<PlaytestCardsProvider><Names /></PlaytestCardsProvider>);
+    rerender(
+      <PlaytestCardsProvider>
+        <Names />
+      </PlaytestCardsProvider>,
+    );
     await Promise.resolve();
     expect(names()).toHaveLength(3);
     expect(zedUrl()).toBe('/api/playtest/images/testseta/PT-ZedQuill.jpg?v=2');
@@ -187,7 +207,11 @@ describe('PlaytestCardsProvider and useWithPlaytestCards (#1614)', () => {
     await waitFor(() => expect(names()).toHaveLength(3));
     fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ error: 'not_found' }) });
     mockUseSession.mockReturnValue({ status: 'authenticated', data: { user: { email: 'other@example.com' } } });
-    rerender(<PlaytestCardsProvider><Names /></PlaytestCardsProvider>);
+    rerender(
+      <PlaytestCardsProvider>
+        <Names />
+      </PlaytestCardsProvider>,
+    );
     await waitFor(() => expect(names()).toEqual(['Public One']));
     expect(playtestImageVersions().size).toBe(0);
   });
@@ -197,17 +221,30 @@ function Settled() {
   return <p data-testid="settled">{String(usePlaytestCards().settled)}</p>;
 }
 const settled = () => screen.getByTestId('settled').textContent;
-const renderSettled = () => render(<PlaytestCardsProvider><Settled /></PlaytestCardsProvider>);
+const renderSettled = () =>
+  render(
+    <PlaytestCardsProvider>
+      <Settled />
+    </PlaytestCardsProvider>,
+  );
 
 describe('settled (#1615)', () => {
   it('is false while the session or the request is on its way, and true once the answer is in', async () => {
     mockUseSession.mockReturnValue({ status: 'loading', data: null });
     let answer: (value: unknown) => void = () => {};
-    fetchMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    fetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const { rerender } = renderSettled();
     expect(settled()).toBe('false');
     mockUseSession.mockReturnValue(signedIn);
-    rerender(<PlaytestCardsProvider><Settled /></PlaytestCardsProvider>);
+    rerender(
+      <PlaytestCardsProvider>
+        <Settled />
+      </PlaytestCardsProvider>,
+    );
     expect(settled()).toBe('false');
     answer({ ok: false, status: 404, json: async () => ({}) });
     await waitFor(() => expect(settled()).toBe('true'));
@@ -242,8 +279,7 @@ describe('the set filter of the playtest sets (#1644)', () => {
     ] as unknown as CardData[];
     return [...real, ...rows];
   };
-  const find = async (query: string) =>
-    filterCards(await merged(), ['name', 'set'], query).map((row) => row.originalName);
+  const find = async (query: string) => filterCards(await merged(), ['name', 'set'], query).map((row) => row.originalName);
 
   it('finds only the rows of the set named', async () => {
     expect(await find('set:testseta')).toEqual(['Zed Quill']);
@@ -266,7 +302,12 @@ describe('settled, for a deck from the URL (#1616)', () => {
   function Settled() {
     return <p data-testid="settled">{String(usePlaytestCards().settled)}</p>;
   }
-  const renderSettled = () => render(<PlaytestCardsProvider><Settled /></PlaytestCardsProvider>);
+  const renderSettled = () =>
+    render(
+      <PlaytestCardsProvider>
+        <Settled />
+      </PlaytestCardsProvider>,
+    );
   const settled = () => screen.getByTestId('settled').textContent;
 
   it('has settled with no provider', () => {
@@ -289,7 +330,11 @@ describe('settled, for a deck from the URL (#1616)', () => {
   it('settles for a signed-in user once the answer is in, a 404 too', async () => {
     mockUseSession.mockReturnValue(signedIn);
     let answer: (value: unknown) => void = () => {};
-    fetchMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    fetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     renderSettled();
     expect(settled()).toBe('false');
     answer({ ok: false, status: 404, json: async () => ({ error: 'not_found' }) });

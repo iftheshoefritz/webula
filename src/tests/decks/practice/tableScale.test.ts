@@ -121,8 +121,7 @@ describe('computeDesktopTableScale (#992)', () => {
 
   it('draws the missions larger than with the dilemma stack in the row, or the same where height binds (#1170)', () => {
     // The budget before #1170: 5 gaps of 8 and the 112 px desktop dilemma stack.
-    const withStack = (width: number, height: number) =>
-      fitColumnScale((width - 32 - 40 - 112) / 5 / 100, height, column);
+    const withStack = (width: number, height: number) => fitColumnScale((width - 32 - 40 - 112) / 5 / 100, height, column);
     expect(computeDesktopTableScale(1440, 5000, column)).toBeGreaterThan(withStack(1440, 5000));
     expect(desktopMissionSlotBudget(1440)).toBeCloseTo((1440 - 32 - 32) / 5, 5);
     // Where the height binds, the scale stays the same.
@@ -140,10 +139,7 @@ describe('computeDesktopTableScale (#992)', () => {
     expect(DESKTOP_FULL_TABLE_RESERVE).toBe(TOUCH_CONTROLS_COLUMN + 20);
     // (1440 - 32 padding - 56 column - 20 gutter - 4 gaps of 8) / 5
     expect(desktopMissionSlotBudget(1440, 0, DESKTOP_FULL_TABLE_RESERVE)).toBeCloseTo((1440 - 32 - 76 - 32) / 5, 5);
-    expect(computeDesktopTableScale(1500, 5000, column, 0, DESKTOP_FULL_TABLE_RESERVE)).toBeCloseTo(
-      (1500 - 32 - 76 - 32) / 500,
-      5,
-    );
+    expect(computeDesktopTableScale(1500, 5000, column, 0, DESKTOP_FULL_TABLE_RESERVE)).toBeCloseTo((1500 - 32 - 76 - 32) / 500, 5);
     // At 1280 px the five slots still fit a whole card at scale 1, so `missionSlotWidth` keeps its room.
     expect(desktopMissionSlotBudget(1280, 0, DESKTOP_FULL_TABLE_RESERVE)).toBeGreaterThanOrEqual(100);
   });
@@ -173,8 +169,7 @@ describe('computeTouchMissionScale', () => {
 
   it('draws the missions larger at the minimum screen than with the dilemma stack in the row (#1170)', () => {
     // The budget before #1170: 5 gaps of 8 and the 56 px dilemma stack.
-    const withStack = (height: number) =>
-      Math.max(minTableScale, fitColumnScale((667 - 32 - 40 - 40 - 56) / 360, height, column));
+    const withStack = (height: number) => Math.max(minTableScale, fitColumnScale((667 - 32 - 40 - 40 - 56) / 360, height, column));
     // A 375 px table leaves about 250 px above the bottom row.
     expect(computeTouchMissionScale(MIN_SCREEN.width, 250, column, minTableScale)).toBeGreaterThan(withStack(250));
     // Where the height binds, the scale stays the same.
@@ -208,7 +203,11 @@ describe('the side safe-area insets (#1384)', () => {
   const desktopColumn = (scale: number) => missionColumnHeight(scale, true, DESKTOP_RESERVED_SHIP_ROWS);
 
   it('computeTouchMissionScale with insets 0 equals the result without them', () => {
-    for (const [width, height] of [[MIN_SCREEN.width, 250], [812, 260], [1280, 600]]) {
+    for (const [width, height] of [
+      [MIN_SCREEN.width, 250],
+      [812, 260],
+      [1280, 600],
+    ]) {
       expect(computeTouchMissionScale(width, height, column, 1, TOUCH_CONTROLS_COLUMN, 0)).toBe(
         computeTouchMissionScale(width, height, column, 1, TOUCH_CONTROLS_COLUMN),
       );
@@ -228,9 +227,7 @@ describe('the side safe-area insets (#1384)', () => {
     expect(computeTableScale(1400, 2000, 0, 94)).toBe(computeTableScale(1400 - 94, 2000));
     expect(desktopMissionSlotBudget(1280, 0)).toBe(desktopMissionSlotBudget(1280));
     expect(desktopMissionSlotBudget(1280, 94)).toBe(desktopMissionSlotBudget(1280 - 94));
-    expect(computeDesktopTableScale(1280, 5000, desktopColumn, 94)).toBe(
-      computeDesktopTableScale(1280 - 94, 5000, desktopColumn),
-    );
+    expect(computeDesktopTableScale(1280, 5000, desktopColumn, 94)).toBe(computeDesktopTableScale(1280 - 94, 5000, desktopColumn));
   });
 });
 
@@ -524,9 +521,13 @@ describe('the personnel and the stack of the facing phase (#1218)', () => {
       expect(sizes.stackWidth).toBe(sizes.stackCardWidth + Math.min(ATTEMPT_STACK_SLIVER_ROOM, Math.floor(0.2 * sizes.stackCardWidth)));
       // The widths fit the game layer.
       const used =
-        32 + 20 + Math.round(72 * sizes.missionScale) +
+        32 +
+        20 +
+        Math.round(72 * sizes.missionScale) +
         (sizes.placedOnWidth > 0 ? sizes.placedOnWidth + ATTEMPT_GAP : 0) +
-        sizes.shipsWidth + sizes.stackWidth + 2 * ATTEMPT_GAP;
+        sizes.shipsWidth +
+        sizes.stackWidth +
+        2 * ATTEMPT_GAP;
       // They fill it, so the mission and the stack sit at the edges (#1365).
       expect(used).toBeLessThanOrEqual(screen.width);
       expect(used).toBeGreaterThan(screen.width - 1);
@@ -549,9 +550,14 @@ describe('the personnel and the stack of the facing phase (#1218)', () => {
       if (stackFloor) expect(choice.stackCardWidth).toBe(Math.round(72 * choice.missionScale));
       else
         expect(
-          32 + 20 + Math.round(72 * choice.missionScale) +
+          32 +
+            20 +
+            Math.round(72 * choice.missionScale) +
             (sizes.placedOnWidth > 0 ? sizes.placedOnWidth + ATTEMPT_GAP : 0) +
-            choice.stackWidth + 2 * ATTEMPT_STACK_SIDE_GAP + choice.rightWidth + 2 * ATTEMPT_GAP,
+            choice.stackWidth +
+            2 * ATTEMPT_STACK_SIDE_GAP +
+            choice.rightWidth +
+            2 * ATTEMPT_GAP,
         ).toBeLessThanOrEqual(screen.width);
     });
   }
@@ -562,7 +568,10 @@ describe('the personnel and the stack of the facing phase (#1218)', () => {
     const floor = computeDesktopTableScale(1440, tableHeight, desktopColumn);
     const panel = viewerCardSize(computeTableScale(1440, 900), true).width;
     expect(panel).toBe(170);
-    for (const personnel of [{ count: 20, space: false }, { count: 12, space: true }]) {
+    for (const personnel of [
+      { count: 20, space: false },
+      { count: 12, space: true },
+    ]) {
       expect(computeAttemptLayout(1440, available, true, 1, floor, personnel, false, panel).personnelCardWidth).toBe(panel);
     }
   });
@@ -590,7 +599,14 @@ describe('the personnel and the stack of the facing phase (#1218)', () => {
     expect(sizes.personnelColumns).toBeGreaterThanOrEqual(3);
     expect(sizes.missionScale).toBeCloseTo(floor, 5);
     const used =
-      32 + 20 + Math.round(72 * sizes.missionScale) + sizes.placedOnWidth + ATTEMPT_GAP + sizes.shipsWidth + sizes.stackWidth + 2 * ATTEMPT_GAP;
+      32 +
+      20 +
+      Math.round(72 * sizes.missionScale) +
+      sizes.placedOnWidth +
+      ATTEMPT_GAP +
+      sizes.shipsWidth +
+      sizes.stackWidth +
+      2 * ATTEMPT_GAP;
     expect(used).toBeLessThanOrEqual(1024);
     expect(used + 3).toBeGreaterThan(1024);
   });
@@ -739,8 +755,7 @@ describe('the attempt layout fits the height above the bottom row (#1203)', () =
   const touchColumn = (scale: number) => missionColumnHeight(scale, false, TOUCH_RESERVED_SHIP_ROWS);
   const desktopColumn = (scale: number) => missionColumnHeight(scale, true, DESKTOP_RESERVED_SHIP_ROWS);
   const buttonsRoom = 4 + ATTEMPT_PERSONNEL_BUTTONS_HEIGHT;
-  const shipRowsHeight = (rows: number, scale: number, desktop: boolean) =>
-    rows * shipRowLineHeight(scale, desktop) + (rows - 1) * 4;
+  const shipRowsHeight = (rows: number, scale: number, desktop: boolean) => rows * shipRowLineHeight(scale, desktop) + (rows - 1) * 4;
   // The bottom row of the practice table is about 125 px tall at the minimum screen, and the table
   // has 16 px of padding above and below.
   const screens = [
@@ -772,9 +787,7 @@ describe('the attempt layout fits the height above the bottom row (#1203)', () =
       // The facing phase: the mission, the middle column and the dilemma stack.
       const personnelHeight = face.personnelHeight + (face.personnelButtonsInBand ? 0 : buttonsRoom);
       const ships_ = shipRowsHeight(face.shipRows, face.shipScale, screen.desktop);
-      const middle = personnel.space
-        ? Math.max(personnelHeight, ships_)
-        : personnelHeight + 4 + ships_;
+      const middle = personnel.space ? Math.max(personnelHeight, ships_) : personnelHeight + 4 + ships_;
       const stack = missionCardHeight(face.missionScale, true);
       expect(attemptMissionColumnHeight(face.missionScale, screen.desktop)).toBeLessThanOrEqual(available + 0.5);
       expect(padding + Math.max(middle, stack)).toBeLessThanOrEqual(available + 0.5);
@@ -784,9 +797,7 @@ describe('the attempt layout fits the height above the bottom row (#1203)', () =
       // The choice phase: the mission, the stack, and the ships, beside the pile at a planet mission.
       const choice = computeAttemptChoiceLayout(screen.width, available, screen.desktop, ships, floor, face, personnel.space);
       const shipsHeight = shipRowsHeight(choice.shipRows, choice.shipScale, screen.desktop);
-      const right = personnel.space
-        ? fullCardHeight(choice.pileCardWidth) + 4 + shipsHeight
-        : Math.max(choice.stackHeight, shipsHeight);
+      const right = personnel.space ? fullCardHeight(choice.pileCardWidth) + 4 + shipsHeight : Math.max(choice.stackHeight, shipsHeight);
       expect(padding + Math.max(choice.stackHeight, right)).toBeLessThanOrEqual(available + 0.5);
       // On touch the stack's cards fit below the line of its end labels (#1204); with a fine
       // pointer they fill the zone, and the line sits in the band above it (#1505).
@@ -819,25 +830,81 @@ describe('the facing body takes the empty width, and the mission and the choice 
       width: 667,
       space: false,
       expected: { missionScale: expect.closeTo(1.215277, 5), columnHeight: 142, placedOnWidth: 41, stackWidth: 98, stackHeight: 121 },
-      choice: { missionScale: expect.closeTo(1.215277, 5), stackWidth: 295, stackHeight: 121, stackCardWidth: 98, stackCardHeight: 87, stackWholeCards: false, rightWidth: 136, pileCardWidth: 87, pileCardHeight: 121, hasPile: true, shipColumnWidth: 41, shipScale: expect.closeTo(1.215277, 5), shipRows: 1 },
+      choice: {
+        missionScale: expect.closeTo(1.215277, 5),
+        stackWidth: 295,
+        stackHeight: 121,
+        stackCardWidth: 98,
+        stackCardHeight: 87,
+        stackWholeCards: false,
+        rightWidth: 136,
+        pileCardWidth: 87,
+        pileCardHeight: 121,
+        hasPile: true,
+        shipColumnWidth: 41,
+        shipScale: expect.closeTo(1.215277, 5),
+        shipRows: 1,
+      },
     },
     {
       width: 667,
       space: true,
       expected: { missionScale: expect.closeTo(1.215278, 5), columnHeight: 142, placedOnWidth: 41, stackWidth: 98, stackHeight: 121 },
-      choice: { missionScale: expect.closeTo(1.215278, 5), stackWidth: 390, stackHeight: 121, stackCardWidth: 120, stackCardHeight: 107, stackWholeCards: false, rightWidth: 41, pileCardWidth: 0, pileCardHeight: 0, hasPile: false, shipColumnWidth: 41, shipScale: expect.closeTo(1.215277, 5), shipRows: 1 },
+      choice: {
+        missionScale: expect.closeTo(1.215278, 5),
+        stackWidth: 390,
+        stackHeight: 121,
+        stackCardWidth: 120,
+        stackCardHeight: 107,
+        stackWholeCards: false,
+        rightWidth: 41,
+        pileCardWidth: 0,
+        pileCardHeight: 0,
+        hasPile: false,
+        shipColumnWidth: 41,
+        shipScale: expect.closeTo(1.215277, 5),
+        shipRows: 1,
+      },
     },
     {
       width: 1440,
       space: false,
       expected: { missionScale: expect.closeTo(5.090278, 5), columnHeight: 635, placedOnWidth: 94, stackWidth: 377, stackHeight: 509 },
-      choice: { missionScale: expect.closeTo(5.090278, 5), stackWidth: 404, stackHeight: 509, stackCardWidth: 366, stackCardHeight: 509, stackWholeCards: true, rightWidth: 468, pileCardWidth: 366, pileCardHeight: 509, hasPile: true, shipColumnWidth: 94, shipScale: expect.closeTo(2.752000, 5), shipRows: 1 },
+      choice: {
+        missionScale: expect.closeTo(5.090278, 5),
+        stackWidth: 404,
+        stackHeight: 509,
+        stackCardWidth: 366,
+        stackCardHeight: 509,
+        stackWholeCards: true,
+        rightWidth: 468,
+        pileCardWidth: 366,
+        pileCardHeight: 509,
+        hasPile: true,
+        shipColumnWidth: 94,
+        shipScale: expect.closeTo(2.752, 5),
+        shipRows: 1,
+      },
     },
     {
       width: 1440,
       space: true,
       expected: { missionScale: expect.closeTo(3.354167, 5), columnHeight: 635, placedOnWidth: 94, stackWidth: 252, stackHeight: 335 },
-      choice: { missionScale: expect.closeTo(3.354167, 5), stackWidth: 903, stackHeight: 335, stackCardWidth: 241, stackCardHeight: 335, stackWholeCards: true, rightWidth: 94, pileCardWidth: 0, pileCardHeight: 0, hasPile: false, shipColumnWidth: 94, shipScale: expect.closeTo(2.752000, 5), shipRows: 1 },
+      choice: {
+        missionScale: expect.closeTo(3.354167, 5),
+        stackWidth: 903,
+        stackHeight: 335,
+        stackCardWidth: 241,
+        stackCardHeight: 335,
+        stackWholeCards: true,
+        rightWidth: 94,
+        pileCardWidth: 0,
+        pileCardHeight: 0,
+        hasPile: false,
+        shipColumnWidth: 94,
+        shipScale: expect.closeTo(2.752, 5),
+        shipRows: 1,
+      },
     },
   ];
   it.each(cases)('keeps the sizes at $width px, space $space', ({ width, space, expected, choice }) => {
@@ -868,52 +935,80 @@ describe('the facing body takes the empty width, and the mission and the choice 
 describe('the first row of the personnel is level with the mission (#1376)', () => {
   const touchColumn = (scale: number) => missionColumnHeight(scale, false, TOUCH_RESERVED_SHIP_ROWS);
   const cases = [
-    { width: MIN_SCREEN.width, height: MIN_SCREEN.height, ships: 1, personnel: { count: 12, space: true }, old: { missionScale: 1.2152775702861813, personnelHeight: 120, visibleRows: 2 } },
-    { width: MIN_SCREEN.width, height: MIN_SCREEN.height, ships: 0, personnel: { count: 20, space: false }, old: { missionScale: 1.2152773735574103, personnelHeight: 77, visibleRows: 2 } },
-    { width: 800, height: 600, ships: 1, personnel: { count: 12, space: true }, old: { missionScale: 1.9333333333333331, personnelHeight: 311, visibleRows: 4 } },
-    { width: 800, height: 600, ships: 0, personnel: { count: 20, space: false }, old: { missionScale: 2.6458333246409897, personnelHeight: 245, visibleRows: 3 } },
+    {
+      width: MIN_SCREEN.width,
+      height: MIN_SCREEN.height,
+      ships: 1,
+      personnel: { count: 12, space: true },
+      old: { missionScale: 1.2152775702861813, personnelHeight: 120, visibleRows: 2 },
+    },
+    {
+      width: MIN_SCREEN.width,
+      height: MIN_SCREEN.height,
+      ships: 0,
+      personnel: { count: 20, space: false },
+      old: { missionScale: 1.2152773735574103, personnelHeight: 77, visibleRows: 2 },
+    },
+    {
+      width: 800,
+      height: 600,
+      ships: 1,
+      personnel: { count: 12, space: true },
+      old: { missionScale: 1.9333333333333331, personnelHeight: 311, visibleRows: 4 },
+    },
+    {
+      width: 800,
+      height: 600,
+      ships: 0,
+      personnel: { count: 20, space: false },
+      old: { missionScale: 2.6458333246409897, personnelHeight: 245, visibleRows: 3 },
+    },
   ];
 
-  it.each(cases)('starts the grid at the top of the mission card at $width x $height, space $personnel.space', ({ width, height, ships, personnel, old }) => {
-    const tableScale = computeTableScale(width, height);
-    const tableHeight = height - 32 - 125;
-    const available = tableHeight - ATTEMPT_STRIP_HEIGHT - ATTEMPT_GAP;
-    const floor = attemptFloorScale(computeTouchMissionScale(width, tableHeight, touchColumn, tableScale), available, tableScale);
-    const sizes = computeAttemptLayout(width, available, false, ships, floor, personnel);
+  it.each(cases)(
+    'starts the grid at the top of the mission card at $width x $height, space $personnel.space',
+    ({ width, height, ships, personnel, old }) => {
+      const tableScale = computeTableScale(width, height);
+      const tableHeight = height - 32 - 125;
+      const available = tableHeight - ATTEMPT_STRIP_HEIGHT - ATTEMPT_GAP;
+      const floor = attemptFloorScale(computeTouchMissionScale(width, tableHeight, touchColumn, tableScale), available, tableScale);
+      const sizes = computeAttemptLayout(width, available, false, ships, floor, personnel);
 
-    // The band above the body holds the line of buttons, so the grid's offset from the top of the
-    // column, where the mission card and the stack start, is 0.
-    expect(underMissionStackRoom(sizes.missionScale, true)).toBeGreaterThanOrEqual(ATTEMPT_PERSONNEL_BUTTONS_HEIGHT);
-    expect(sizes.personnelButtonsInBand).toBe(true);
-    // The grid draws in the whole room of its column less the gap above the bottom row (#1543): all
-    // of it at a space mission, all of it but one line of ships at a planet mission.
-    const room = personnel.space
-      ? sizes.columnHeight - ATTEMPT_GAP
-      : sizes.columnHeight - ATTEMPT_GAP - 4 - shipRowLineHeight(floor, false);
-    expect(sizes.personnelHeight).toBe(Math.floor(room));
+      // The band above the body holds the line of buttons, so the grid's offset from the top of the
+      // column, where the mission card and the stack start, is 0.
+      expect(underMissionStackRoom(sizes.missionScale, true)).toBeGreaterThanOrEqual(ATTEMPT_PERSONNEL_BUTTONS_HEIGHT);
+      expect(sizes.personnelButtonsInBand).toBe(true);
+      // The grid draws in the whole room of its column less the gap above the bottom row (#1543): all
+      // of it at a space mission, all of it but one line of ships at a planet mission.
+      const room = personnel.space
+        ? sizes.columnHeight - ATTEMPT_GAP
+        : sizes.columnHeight - ATTEMPT_GAP - 4 - shipRowLineHeight(floor, false);
+      expect(sizes.personnelHeight).toBe(Math.floor(room));
 
-    // The area gets the line's height, less the gap of #1543, and as many rows or more.
-    expect(sizes.personnelHeight).toBe(old.personnelHeight + 4 + ATTEMPT_PERSONNEL_BUTTONS_HEIGHT - ATTEMPT_GAP);
-    expect(sizes.personnelVisibleRows).toBeGreaterThanOrEqual(old.visibleRows);
-    // The mission's scale, and so the dilemma choice, does not change.
-    expect(sizes.missionScale).toBeCloseTo(old.missionScale, 9);
-  });
+      // The area gets the line's height, less the gap of #1543, and as many rows or more.
+      expect(sizes.personnelHeight).toBe(old.personnelHeight + 4 + ATTEMPT_PERSONNEL_BUTTONS_HEIGHT - ATTEMPT_GAP);
+      expect(sizes.personnelVisibleRows).toBeGreaterThanOrEqual(old.visibleRows);
+      // The mission's scale, and so the dilemma choice, does not change.
+      expect(sizes.missionScale).toBeCloseTo(old.missionScale, 9);
+    },
+  );
 
   // Issue #1543: the middle column ends `ATTEMPT_GAP` above the bottom row, and the mission keeps
   // its scale.
-  it.each(cases)('leaves a gap above the bottom row at $width x $height, space $personnel.space', ({ width, height, ships, personnel, old }) => {
-    const tableScale = computeTableScale(width, height);
-    const tableHeight = height - 32 - 125;
-    const available = tableHeight - ATTEMPT_STRIP_HEIGHT - ATTEMPT_GAP;
-    const floor = attemptFloorScale(computeTouchMissionScale(width, tableHeight, touchColumn, tableScale), available, tableScale);
-    const sizes = computeAttemptLayout(width, available, false, ships, floor, personnel);
-    const shipsHeight = sizes.shipRows * shipRowLineHeight(sizes.shipScale, false) + (sizes.shipRows - 1) * 4;
-    const middle = personnel.space
-      ? Math.max(sizes.personnelHeight, shipsHeight)
-      : sizes.personnelHeight + 4 + shipsHeight;
-    expect(middle).toBeLessThanOrEqual(sizes.columnHeight - ATTEMPT_GAP + 0.5);
-    expect(sizes.missionScale).toBeCloseTo(old.missionScale, 9);
-  });
+  it.each(cases)(
+    'leaves a gap above the bottom row at $width x $height, space $personnel.space',
+    ({ width, height, ships, personnel, old }) => {
+      const tableScale = computeTableScale(width, height);
+      const tableHeight = height - 32 - 125;
+      const available = tableHeight - ATTEMPT_STRIP_HEIGHT - ATTEMPT_GAP;
+      const floor = attemptFloorScale(computeTouchMissionScale(width, tableHeight, touchColumn, tableScale), available, tableScale);
+      const sizes = computeAttemptLayout(width, available, false, ships, floor, personnel);
+      const shipsHeight = sizes.shipRows * shipRowLineHeight(sizes.shipScale, false) + (sizes.shipRows - 1) * 4;
+      const middle = personnel.space ? Math.max(sizes.personnelHeight, shipsHeight) : sizes.personnelHeight + 4 + shipsHeight;
+      expect(middle).toBeLessThanOrEqual(sizes.columnHeight - ATTEMPT_GAP + 0.5);
+      expect(sizes.missionScale).toBeCloseTo(old.missionScale, 9);
+    },
+  );
 
   it('keeps the line above the area where the band is too short for it', () => {
     expect(attemptPersonnelButtonsInBand(1)).toBe(true);

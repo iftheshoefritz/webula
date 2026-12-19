@@ -34,7 +34,11 @@ export const SE: CardDefinition[] = [
       source: 'hand',
       who: [{ types: ['personnel'], keywords: ['gul', 'legate'] }],
       steps: [
-        { kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], notAffiliations: ['cardassian'] }], where: 'atMission' } },
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], notAffiliations: ['cardassian'] }], where: 'atMission' },
+        },
         { kind: 'modify', target: 'involved', changes: PERSONNEL_PLUS(1) },
       ],
     }),
@@ -46,7 +50,7 @@ export const SE: CardDefinition[] = [
       ALWAYS,
       rowAt('group', 'group', {
         integrity: when(({ source, target }) => target.id !== source.id && isPersonnel(target) && hasAffiliation(target, 'bajoran'), 1),
-      })
+      }),
     ),
   ]),
   defineCard('Shakaar Edon Resistance Leader', [
@@ -56,7 +60,7 @@ export const SE: CardDefinition[] = [
       ALWAYS,
       rowAt('group', 'group', {
         strength: when(({ source, target }) => target.id !== source.id && isPersonnel(target) && hasAffiliation(target, 'bajoran'), 1),
-      })
+      }),
     ),
   ]),
   defineCard('Kira Nerys Colonel Kira', [
@@ -69,11 +73,14 @@ export const SE: CardDefinition[] = [
         attributes(
           when(
             (c) =>
-              c.target.id !== c.source.id && isPersonnel(c.target) && hasAffiliation(c.target, 'bajoran') && others(c, (p) => hasAffiliation(p, 'federation')) > 0,
-            1
-          )
-        )
-      )
+              c.target.id !== c.source.id &&
+              isPersonnel(c.target) &&
+              hasAffiliation(c.target, 'bajoran') &&
+              others(c, (p) => hasAffiliation(p, 'federation')) > 0,
+            1,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('The Reman Mines', [
@@ -87,9 +94,9 @@ export const SE: CardDefinition[] = [
               ? personnel(view, { unstopped: false }).filter((p) => hasWord(p.row?.species, 'reman')).length
               : 0,
           1,
-          3
+          3,
         ),
-      })
+      }),
     ),
   ]),
   defineCard('Inspiring Leader', [
@@ -97,8 +104,9 @@ export const SE: CardDefinition[] = [
       "While you have this ship's Commander aboard, it is Range +2.",
       WHILE,
       rowAt('placedOnShip', 'itsShip', {
-        range: ({ target }) => (crewPersonnel(target).some((p) => isCommanderOf(String(p.row?.keywords ?? ''), viewCardTitleOf(target))) ? 2 : 0),
-      })
+        range: ({ target }) =>
+          crewPersonnel(target).some((p) => isCommanderOf(String(p.row?.keywords ?? ''), viewCardTitleOf(target))) ? 2 : 0,
+      }),
     ),
   ]),
   defineCard('I.K.S. Rotarran Ship of Tears', [
@@ -107,8 +115,12 @@ export const SE: CardDefinition[] = [
       'For each Honor Klingon aboard this ship, it is Weapons +1 (limit +3).',
       ALWAYS,
       rowAt('self', 'self', {
-        weapons: counted(({ source }) => crewPersonnel(source).filter((p) => hasSkill(p, 'honor') && hasWord(p.row?.species, 'klingon')).length, 1, 3),
-      })
+        weapons: counted(
+          ({ source }) => crewPersonnel(source).filter((p) => hasSkill(p, 'honor') && hasWord(p.row?.species, 'klingon')).length,
+          1,
+          3,
+        ),
+      }),
     ),
   ]),
   defineCard('Keldon Advanced', [
@@ -118,12 +130,18 @@ export const SE: CardDefinition[] = [
       rowAt(
         'self',
         'self',
-        shipAttributes(({ source }) => (crewPersonnel(source).some((p) => hasAffiliation(p, 'cardassian') && hasSkill(p, 'intelligence')) ? 2 : 0))
-      )
+        shipAttributes(({ source }) =>
+          crewPersonnel(source).some((p) => hasAffiliation(p, 'cardassian') && hasSkill(p, 'intelligence')) ? 2 : 0,
+        ),
+      ),
     ),
   ]),
   defineCard("I.K.S. Hegh'ta", [
-    modifier('While this ship is at a space mission, it is Weapons +2.', WHILE, rowAt('self', 'self', { weapons: ({ slot }) => (slot?.type === 's' ? 2 : 0) })),
+    modifier(
+      'While this ship is at a space mission, it is Weapons +2.',
+      WHILE,
+      rowAt('self', 'self', { weapons: ({ slot }) => (slot?.type === 's' ? 2 : 0) }),
+    ),
   ]),
   defineCard('Mouth of the Wormhole Deep Space 9', [
     printedHeadquartersRule('You may play [DS9] cards, [NA] cards, and equipment at this mission.'),
@@ -132,24 +150,29 @@ export const SE: CardDefinition[] = [
       ABOUT_TO_MOVE,
       rowAt('moveMission', 'move', {
         quadrantWaiver: ({ source, from, to }: MoveContext) => quadrant(from.id === source.id ? to : from) === 'g',
-      })
+      }),
     ),
   ]),
   defineCard('Engineering PADD', [
     modifier(
       'Each of your Engineer personnel present gains Astrometrics.',
       ALWAYS,
-      rowAt('group', 'group', { skills: { gain: ['Astrometrics'], who: { skill: 'engineer' } } })
+      rowAt('group', 'group', { skills: { gain: ['Astrometrics'], who: { skill: 'engineer' } } }),
     ),
   ]),
   defineCard('Science PADD', [
-    modifier('Each of your Science personnel present gains Archaeology.', ALWAYS, rowAt('group', 'group', { skills: { gain: ['Archaeology'], who: { skill: 'science' } } })),
+    modifier(
+      'Each of your Science personnel present gains Archaeology.',
+      ALWAYS,
+      rowAt('group', 'group', { skills: { gain: ['Archaeology'], who: { skill: 'science' } } }),
+    ),
   ]),
   // The condition "If this personnel is aboard your ship" is shown and not enforced, like every order condition;
   // not aboard a ship, the order removes nothing (#2019).
-  defineCard("Geordi La Forge Chief Engineer", [
+  defineCard('Geordi La Forge Chief Engineer', [
     {
-      clause: 'Order - If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
+      clause:
+        'Order - If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
       is: 'action',
       opens: { order: true },
       limit: ONCE_EACH_TURN,
@@ -169,113 +192,121 @@ export const SE: CardDefinition[] = [
       'When you complete a [Fed] planet mission, if this ship is at that mission, score 5 points.',
       'table',
       { mission: { type: 'p', where: (m) => m.icons.includes('[fed]') }, where: atThatMission },
-      5
+      5,
     ),
   ]),
   defineCard('Li Nalas Legend of Bajor', [
     // "When you play this personnel, you may draw a card." is not modelled here. Only a dilemma Resolve's kill is a kill.
     triggered(
       { when: 'killed' },
-      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [discardFromHand(1)])
+      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [
+        discardFromHand(1),
+      ]),
     ),
   ]),
   defineCard('Lapideas System Geological Survey', [
     scoreOnComplete(
       'Lapideas System',
       'When you complete this mission, if your personnel completing it have 2 Acquisition or 2 Geology, score 5 points.',
-      { kind: 'involvedSkills', anyOf: [{ skill: 'acquisition', count: 2 }, { skill: 'geology', count: 2 }] },
-      5
+      {
+        kind: 'involvedSkills',
+        anyOf: [
+          { skill: 'acquisition', count: 2 },
+          { skill: 'geology', count: 2 },
+        ],
+      },
+      5,
     ),
   ]),
   defineCard('Opaka Kai of Bajor', [
     // "When you play this personnel (or ship), you may download <a test>."
     whenPlayed(
       'When you play this personnel, you may download a [Baj] personnel.',
-      playDownload('a [Baj] personnel', { types: ['personnel'], affiliations: ['bajoran'] })
+      playDownload('a [Baj] personnel', { types: ['personnel'], affiliations: ['bajoran'] }),
     ),
   ]),
   defineCard('Suran Ambitious Commander', [
     whenPlayed(
       'When you play this personnel, you may download a Maneuver card.',
-      playDownload('a Maneuver card', { keywords: ['maneuver'] })
+      playDownload('a Maneuver card', { keywords: ['maneuver'] }),
     ),
   ]),
   defineCard('Madred Calculating Captor', [
     whenPlayed(
       'When you play this personnel, you may download a Punishment card.',
-      playDownload('a Punishment card', { keywords: ['punishment'] })
+      playDownload('a Punishment card', { keywords: ['punishment'] }),
     ),
   ]),
   defineCard('Vetar', [
-    whenPlayed(
-      'When you play this ship, you may download a Pursuit card.',
-      playDownload('a Pursuit card', { keywords: ['pursuit'] })
-    ),
+    whenPlayed('When you play this ship, you may download a Pursuit card.', playDownload('a Pursuit card', { keywords: ['pursuit'] })),
   ]),
   defineCard('Haakona', [
     whenPlayed(
       'When you play this ship, you may download {Engage Cloak} or a Pursuit card.',
-      playDownload('Engage Cloak or a Pursuit card', titled('Engage Cloak'), { keywords: ['pursuit'] })
+      playDownload('Engage Cloak or a Pursuit card', titled('Engage Cloak'), { keywords: ['pursuit'] }),
     ),
   ]),
   defineCard('Gowron Leader of the High Council', [
     whenPlayed(
       'When you play this personnel, you may download an Honor Klingon.',
-      playDownload('an Honor Klingon', { species: ['klingon'], skills: ['honor'] })
+      playDownload('an Honor Klingon', { species: ['klingon'], skills: ['honor'] }),
     ),
   ]),
   defineCard('Benjamin Sisko Defiant Captain', [
     whenPlayed(
       'When you play this personnel, you may download a [DS9] ship.',
-      playDownload('a [DS9] ship', { types: ['ship'], icons: ['[ds9]'] })
+      playDownload('a [DS9] ship', { types: ['ship'], icons: ['[ds9]'] }),
     ),
   ]),
   defineCard('Leyton Chief of Starfleet Operations', [
     whenPlayed(
       'When you play this personnel, you may download an [E] ship.',
-      playDownload('an [E] ship', { types: ['ship'], icons: ['[e]'] })
+      playDownload('an [E] ship', { types: ['ship'], icons: ['[e]'] }),
     ),
   ]),
   defineCard('Furel Resistance Fighter', [
     whenPlayed(
       'When you play this personnel, you may download {Resistance Tactics}.',
-      playDownload('Resistance Tactics', titled('Resistance Tactics'))
+      playDownload('Resistance Tactics', titled('Resistance Tactics')),
     ),
   ]),
   defineCard('Lupaza Resistance Fighter', [
     whenPlayed(
       'When you play this personnel, you may download {Just Like Old Times}.',
-      playDownload('Just Like Old Times', titled('Just Like Old Times'))
+      playDownload('Just Like Old Times', titled('Just Like Old Times')),
     ),
   ]),
   defineCard('Koroth High Cleric of Boreth', [
-    whenPlayed(
-      'When you play this personnel, you may download {Kahless}.',
-      playDownload('Kahless', titled('Kahless'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Kahless}.', playDownload('Kahless', titled('Kahless'))),
   ]),
   defineCard('Kor Dahar Master', [
     whenPlayed(
       'When you play this personnel, you may download {Jadzia Dax}, {Kang}, or {Koloth}.',
-      playDownload('Jadzia Dax, Kang, or Koloth', titled('Jadzia Dax', 'Kang', 'Koloth'))
+      playDownload('Jadzia Dax, Kang, or Koloth', titled('Jadzia Dax', 'Kang', 'Koloth')),
     ),
   ]),
   defineCard('Hiren Romulan Praetor', [
     whenPlayed(
       'When you play this personnel, you may download {Prejudice and Politics}.',
-      playDownload('Prejudice and Politics', titled('Prejudice and Politics'))
+      playDownload('Prejudice and Politics', titled('Prejudice and Politics')),
     ),
   ]),
   defineCard('Days of Atonement', [
     // The four events below each have a condition of play, which the table does not check (#1745).
     // "To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw
     // two cards. Destroy this event."
-    resolvedAs('To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+    resolvedAs(
+      'To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw two cards. Destroy this event.',
+      [discardFromHand(1), draw(2)],
+    ),
   ]),
   defineCard("Order of the Bat'leth", [
     // "To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two
     // cards. Destroy this event."
-    resolvedAs('To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+    resolvedAs(
+      'To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two cards. Destroy this event.',
+      [discardFromHand(1), draw(2)],
+    ),
   ]),
   defineCard('Ari', [
     costAction(
@@ -285,9 +316,9 @@ export const SE: CardDefinition[] = [
         own(({ play, facts }) =>
           atThisMission(play, facts).some((p) => p.keywords.includes('gul') || p.keywords.includes('legate'))
             ? { cost: play.printed - 1, reason: 'a Gul or Legate at this mission' }
-            : null
-        )
-      )
+            : null,
+        ),
+      ),
     ),
   ]),
   defineCard('Bajor Gift of the Prophets', [
@@ -305,50 +336,50 @@ export const SE: CardDefinition[] = [
   defineCard("Qo'noS Heart of the Empire", [
     printedHeadquartersRule('You may play [Kli] cards, [NA] cards, and equipment at this mission.'),
   ]),
-  defineCard('Romulus Seat of Power', [
-    printedHeadquartersRule('You may play [Rom] cards, [NA] cards, and equipment at this mission.'),
-  ]),
+  defineCard('Romulus Seat of Power', [printedHeadquartersRule('You may play [Rom] cards, [NA] cards, and equipment at this mission.')]),
   defineCard('Rom Diagnostic and Repair Technician', [
-    selfGain(
-      'While this personnel is facing a dilemma, he is attributes +1 and gains Astrometrics, Honor, Physics.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Honor', 'Physics'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he is attributes +1 and gains Astrometrics, Honor, Physics.', {
+      span: 'facingDilemma',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Astrometrics', 'Honor', 'Physics'],
+    }),
   ]),
   defineCard('Gilora Rejal Subspace Researcher', [
-    selfGain(
-      'While this personnel is facing a dilemma, she gains Physics and Science.',
-      { span: 'facingDilemma', skills: ['Physics', 'Science'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, she gains Physics and Science.', {
+      span: 'facingDilemma',
+      skills: ['Physics', 'Science'],
+    }),
   ]),
   defineCard('Data Aspirer', [
-    selfGain(
-      'While this personnel is facing a dilemma, he is Integrity +2 and gains Honor.',
-      { span: 'facingDilemma', attrs: { integrity: 2 }, skills: ['Honor'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he is Integrity +2 and gains Honor.', {
+      span: 'facingDilemma',
+      attrs: { integrity: 2 },
+      skills: ['Honor'],
+    }),
   ]),
   defineCard('Jadzia Dax Science Officer', [
-    selfGain(
-      'While this personnel is facing a dilemma, she gains Geology and Physics.',
-      { span: 'facingDilemma', skills: ['Geology', 'Physics'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, she gains Geology and Physics.', {
+      span: 'facingDilemma',
+      skills: ['Geology', 'Physics'],
+    }),
   ]),
   defineCard('Wesley Crusher Prodigy', [
-    selfGain(
-      'While this personnel is facing a dilemma, he gains Engineer, Exobiology, Navigation and Science.',
-      { span: 'facingDilemma', skills: ['Engineer', 'Exobiology', 'Navigation', 'Science'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he gains Engineer, Exobiology, Navigation and Science.', {
+      span: 'facingDilemma',
+      skills: ['Engineer', 'Exobiology', 'Navigation', 'Science'],
+    }),
   ]),
   defineCard('William T. Riker Number One', [
-    selfGain(
-      'While this personnel is facing a dilemma, he gains Anthropology and Security.',
-      { span: 'facingDilemma', skills: ['Anthropology', 'Security'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he gains Anthropology and Security.', {
+      span: 'facingDilemma',
+      skills: ['Anthropology', 'Security'],
+    }),
   ]),
   defineCard('Donatra Compassionate Patriot', [
-    selfGain(
-      'While this personnel is facing a dilemma, she gains Honor and Security.',
-      { span: 'facingDilemma', skills: ['Honor', 'Security'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, she gains Honor and Security.', {
+      span: 'facingDilemma',
+      skills: ['Honor', 'Security'],
+    }),
   ]),
   defineCard('Escape', [
     // An interrupt (#2083), offered from the hand on a dilemma's pending kill or brig of the attempting personnel. In a
@@ -364,7 +395,7 @@ export const SE: CardDefinition[] = [
       ['kill', 'brig'],
       () => true,
       [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
-      { instead: 'stop' }
+      { instead: 'stop' },
     ),
   ]),
   defineCard('Alternate Identity', [
@@ -393,7 +424,15 @@ export const SE: CardDefinition[] = [
         {
           kind: 'gain',
           target: 'chosenPersonnel',
-          of: { kind: 'copy', from: [{ of: { kind: 'discardPile', test: [{ types: ['personnel'], affiliations: ['klingon'] }], text: 'a [Kli] personnel' }, take: { all: ['skills', 'attributes'] } }] },
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: { kind: 'discardPile', test: [{ types: ['personnel'], affiliations: ['klingon'] }], text: 'a [Kli] personnel' },
+                take: { all: ['skills', 'attributes'] },
+              },
+            ],
+          },
           until: 'dilemma',
         },
       ],

@@ -3,7 +3,18 @@
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { changeDraw, changeSpend, download, drawPerCommanded, losePoints, removeDamage, shuffle } from '../effectSteps';
-import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
+import {
+  attributes,
+  rowAt,
+  shipAttributes,
+  toPlay,
+  when,
+  isHeadquartersCard,
+  movesBetween,
+  otherEnd,
+  quadrantOf,
+  subtractWhen,
+} from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions, scoreAtLeast } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -21,12 +32,21 @@ export const CL: CardDefinition[] = [
   // Both clauses are mandatory (#2190). The end's "lose 5 points" is `score` with -5, offered only with a score of 5 or
   // more. The play requirement is not modelled.
   defineCard('A Sight for Sore Eyes', [
-    triggered({ turn: 'start' }, triggerRow('At the start of each of your turns, score 5 points.', 'core', { kind: 'turnStarted' }, [{ kind: 'score', points: 5 }])),
+    triggered(
+      { turn: 'start' },
+      triggerRow('At the start of each of your turns, score 5 points.', 'core', { kind: 'turnStarted' }, [{ kind: 'score', points: 5 }]),
+    ),
     triggered(
       { turn: 'end' },
-      triggerRow('At the end of each of your turns, if you have at least 5 points, lose 5 points.', 'core', { kind: 'turnEnding' }, [losePoints(5)], {
-        condition: scoreAtLeast(5),
-      })
+      triggerRow(
+        'At the end of each of your turns, if you have at least 5 points, lose 5 points.',
+        'core',
+        { kind: 'turnEnding' },
+        [losePoints(5)],
+        {
+          condition: scoreAtLeast(5),
+        },
+      ),
     ),
   ]),
   defineCard('Cavit Apprehensive First Officer', [
@@ -43,11 +63,21 @@ export const CL: CardDefinition[] = [
     // (`afterAbility`). The fail's event comes after the stop of 5.c (Glossary › attempting missions, p. 16).
     triggered(
       { when: 'attempt.failed' },
-      { ...triggerRow('If you do this and fail this mission attempt, kill this personnel.', 'table', { kind: 'attemptFailed' }, [], { useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }), afterAbility: 0 }
+      {
+        ...triggerRow('If you do this and fail this mission attempt, kill this personnel.', 'table', { kind: 'attemptFailed' }, [], {
+          useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
+        }),
+        afterAbility: 0,
+      },
     ),
     triggered(
       { when: 'mission.completed' },
-      { ...triggerRow('Otherwise he is stopped.', 'table', { kind: 'missionCompleted' }, [], { useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }] }), afterAbility: 0 }
+      {
+        ...triggerRow('Otherwise he is stopped.', 'table', { kind: 'missionCompleted' }, [], {
+          useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }],
+        }),
+        afterAbility: 0,
+      },
     ),
   ]),
   defineCard("Caretaker's Array Protect Ocampa", [
@@ -63,8 +93,8 @@ export const CL: CardDefinition[] = [
           'mission',
           { kind: 'turnStarted' },
           [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
-          { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
-        )
+          { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+        ),
       ),
       clause: 'you may discard a card from hand to download {Finding Our Way}.',
     },
@@ -74,20 +104,33 @@ export const CL: CardDefinition[] = [
     modifier(
       'When this ship is about to move between your headquarters mission and a non-headquarters mission, subtract 1 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1),
+      ),
     ),
   ]),
   defineCard('Roganil Nebula Collect Omicron Particles', [
     modifier(
       'When a ship is about to move between this mission and another [DQ] mission, subtract 1 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveMission', 'move', subtractWhen((m) => quadrantOf(otherEnd(m)) === 'd', 1))
+      rowAt(
+        'moveMission',
+        'move',
+        subtractWhen((m) => quadrantOf(otherEnd(m)) === 'd', 1),
+      ),
     ),
   ]),
   defineCard('Quark Little Green Man', [
     selfGain(
       'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Acquisition', 'Diplomacy', 'Treachery'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 1 } }
+      {
+        span: 'attemptingMission',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Acquisition', 'Diplomacy', 'Treachery'],
+        partner: { anyOf: [{ icons: ['[pa]'] }], count: 1 },
+      },
     ),
   ]),
   defineCard('Tog Lecherous DaiMon', [
@@ -95,21 +138,29 @@ export const CL: CardDefinition[] = [
     modifier(
       'While you have four or more cards beneath your {Ferenginar}, this personnel is attributes +1 and gains Treachery.',
       WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => viewMissions(view, { titled: 'Ferenginar' }).some((m) => m.underMission.length >= 4), 1)))
+      rowAt(
+        'self',
+        'self',
+        attributes(when(({ view }) => viewMissions(view, { titled: 'Ferenginar' }).some((m) => m.underMission.length >= 4), 1)),
+      ),
     ),
   ]),
   defineCard('Erika Hernandez Comparable Captain', [
     modifier(
       'While this personnel is aboard your {Columbia}, that ship is attributes +2.',
       WHILE,
-      rowAt('aboard', 'itsShip', shipAttributes(({ target }) => (rowIsNamed(target.row, 'Columbia') ? 2 : 0)))
+      rowAt(
+        'aboard',
+        'itsShip',
+        shipAttributes(({ target }) => (rowIsNamed(target.row, 'Columbia') ? 2 : 0)),
+      ),
     ),
   ]),
   defineCard('Finding Our Way', [
     modifier(
       'To play this event, you must not command a headquarters mission.',
       PLAYED,
-      toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you must not command a headquarters mission' }))
+      toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you must not command a headquarters mission' })),
     ),
     // "Order - Discard a card from hand to download a [Voy] ship. You may do this only once each turn."
     ordered({
@@ -123,7 +174,8 @@ export const CL: CardDefinition[] = [
   // not aboard a ship, the order removes nothing (#2019).
   defineCard("B'Elanna Torres Straightforward Engineer", [
     {
-      clause: 'Order - If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may do this only once each turn.',
+      clause:
+        'Order - If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may do this only once each turn.',
       is: 'action',
       opens: { order: true },
       limit: ONCE_EACH_TURN,
@@ -141,7 +193,7 @@ export const CL: CardDefinition[] = [
   defineCard('Daniel Leonard Cautious Admiral', [
     whenPlayed(
       'When you play this personnel, you may download a [SF] ship.',
-      playDownload('a [SF] ship', { types: ['ship'], affiliations: ['starfleet'] })
+      playDownload('a [SF] ship', { types: ['ship'], affiliations: ['starfleet'] }),
     ),
   ]),
   defineCard('U.S.S. Enterprise-E Flagship of the Federation', [
@@ -152,30 +204,32 @@ export const CL: CardDefinition[] = [
         own(
           forEachHere(
             (p) => p.icons.includes('[tng]') && (p.skills[SKILL_INDEX.leadership] ?? 0) > 0,
-            (n) => `${n} [TNG] Leadership personnel`
-          )
-        )
-      )
+            (n) => `${n} [TNG] Leadership personnel`,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Kathryn Janeway Forceful Captain', [
-    selfGain(
-      'While this personnel is facing a dilemma at a [DQ] mission, she is attributes +4.',
-      { span: 'facingDilemma', attrs: { integrity: 4, cunning: 4, strength: 4 }, mission: { quadrant: 'd' } }
-    ),
+    selfGain('While this personnel is facing a dilemma at a [DQ] mission, she is attributes +4.', {
+      span: 'facingDilemma',
+      attrs: { integrity: 4, cunning: 4, strength: 4 },
+      mission: { quadrant: 'd' },
+    }),
   ]),
   defineCard('Neelix Morale Officer', [
-    selfGain(
-      'While facing a dilemma at a [DQ] mission, this personnel gains Acquisition and Honor.',
-      { span: 'facingDilemma', skills: ['Acquisition', 'Honor'], mission: { quadrant: 'd' } }
-    ),
+    selfGain('While facing a dilemma at a [DQ] mission, this personnel gains Acquisition and Honor.', {
+      span: 'facingDilemma',
+      skills: ['Acquisition', 'Honor'],
+      mission: { quadrant: 'd' },
+    }),
   ]),
   defineCard('U.S.S. Voyager Home Away From Home', [
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107), with the cards the ship takes.
     reportsToRule(
       "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] personnel, [NA] personnel, and equipment aboard this ship.",
       { name: "Caretaker's Array Voyager", label: "Caretaker's Array (Voyager)" },
-      NO_HEADQUARTERS
+      NO_HEADQUARTERS,
     ),
   ]),
   defineCard('Surprise Snag', [
@@ -193,8 +247,14 @@ export const CL: CardDefinition[] = [
         'hand',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [changeDraw(1), changeSpend(1)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }] }
-      )
+        {
+          may: true,
+          useCost: [
+            { kind: 'discard', of: { kind: 'thisCard' } },
+            { kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } },
+          ],
+        },
+      ),
     ),
   ]),
   defineCard("Fajo's Menagerie", [

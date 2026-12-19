@@ -64,7 +64,8 @@ export function spansOf(table: TableState): SpanHold[] {
 }
 
 /** Whether `span` holds; with no span, a "While" whose condition alone gates it, always. */
-export const spanHolds = (spans: readonly SpanHold[], span: Span | undefined): boolean => span === undefined || spans.some((s) => s.span === span);
+export const spanHolds = (spans: readonly SpanHold[], span: Span | undefined): boolean =>
+  span === undefined || spans.some((s) => s.span === span);
 
 // The step an entry's events reached: its last event's, but for a change of segment that comes with another event,
 // which is the step (the next turn ends a segment and starts the next after `turn.start`; the discard segment starts

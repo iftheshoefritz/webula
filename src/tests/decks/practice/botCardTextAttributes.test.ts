@@ -2,7 +2,14 @@
 // attributes on the table, the attribute models of #1664 added to the printed values; off, the printed
 // values. The `botAttempt` action freezes the setting on the attempt. Every card here is invented but
 // the titles of the attribute models and of the dilemma.
-import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
+import {
+  tableReducer,
+  initialTableState,
+  CardInstance,
+  TableState,
+  MISSION_SLOTS,
+  MissionSlot,
+} from '../../../app/decks/practice/tableReducer';
 import { botResolveOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
@@ -15,9 +22,20 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, name: string, row: Record<string, unknown> = {}) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength: 5, cost: 2, ...row });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    skills: 'Physics',
+    integrity: 5,
+    cunning: 5,
+    strength: 5,
+    cost: 2,
+    ...row,
+  });
 const event = (id: string, title: string) => card(id, { type: 'event', name: title.toLowerCase(), originalName: title });
-const dilemma = (id: string, title: string) => card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title }, { face: 'down' });
+const dilemma = (id: string, title: string) =>
+  card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title }, { face: 'down' });
 
 const tableOf = (slot0: Partial<MissionSlot>, rest: Partial<TableState> = {}): TableState => ({
   ...initialTableState,
@@ -33,7 +51,14 @@ const tableOf = (slot0: Partial<MissionSlot>, rest: Partial<TableState> = {}): T
 });
 
 describe('the attributes on the table in the pile attempt (#1665)', () => {
-  const planet = card('card-1', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', skills: 'Physics', points: 35 });
+  const planet = card('card-1', {
+    type: 'mission',
+    name: 'moab iv',
+    originalName: 'Moab IV',
+    missiontype: 'p',
+    skills: 'Physics',
+    points: 35,
+  });
   const tn = person('card-2', 'Tenn', { icons: '[TN]' });
   const tng = person('card-3', 'Other', { icons: '[TNG]' });
   const table = tableOf({ mission: planet, awayTeam: [tn, tng] }, { core: [event('card-9', 'Dark Dissension')] });
@@ -49,13 +74,26 @@ describe('the attributes on the table in the pile attempt (#1665)', () => {
 
   it('gives the printed values with the setting off', () => {
     const { attempt } = pileAttemptOf(pileTableInputOf(table, 0, undefined, false));
-    expect(attempt.personnel.map((p) => p.attrs)).toEqual([[5, 5, 5], [5, 5, 5]]);
+    expect(attempt.personnel.map((p) => p.attrs)).toEqual([
+      [5, 5, 5],
+      [5, 5, 5],
+    ]);
     expect(pileTableInputOf(table, 0)).toEqual(pileTableInputOf(table, 0, undefined, false));
   });
 
   it('gives a [TN] ship Weapons +1 and Shields −1 at a space mission', () => {
-    const space = card('card-1', { type: 'mission', name: 'bilana', originalName: 'Bilana', missiontype: 's', skills: 'Physics', points: 35 });
-    const ship = { ...card('card-5', { type: 'ship', name: 'ship', originalName: 'Ship', icons: '[TN]', range: 7, weapons: 6, shields: 6 }), crew: [tn] };
+    const space = card('card-1', {
+      type: 'mission',
+      name: 'bilana',
+      originalName: 'Bilana',
+      missiontype: 's',
+      skills: 'Physics',
+      points: 35,
+    });
+    const ship = {
+      ...card('card-5', { type: 'ship', name: 'ship', originalName: 'Ship', icons: '[TN]', range: 7, weapons: 6, shields: 6 }),
+      crew: [tn],
+    };
     const t = tableOf({ mission: space, ships: [ship] }, { core: [event('card-9', 'Dark Dissension')] });
     expect(pileAttemptOf(pileTableInputOf(t, 0, 'card-5', true)).attempt.ship).toMatchObject({ range: 7, weapons: 7, shields: 5 });
     expect(pileAttemptOf(pileTableInputOf(t, 0, 'card-5', false)).attempt.ship).toMatchObject({ range: 7, weapons: 6, shields: 6 });
@@ -106,7 +144,9 @@ describe('a check one point of Cunning short, with U.S.S. Enterprise-J (#1665)',
   });
 
   it('round-trips the frozen setting through a save, and a save without it restores off', () => {
-    const deck = { mission: { count: 1, row: { collectorsinfo: '1M1', name: 'Mission', type: 'mission', missiontype: 'p' } } } as unknown as DeckList;
+    const deck = {
+      mission: { count: 1, row: { collectorsinfo: '1M1', name: 'Mission', type: 'mission', missiontype: 'p' } },
+    } as unknown as DeckList;
     const dealt = tableOf({ mission: { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } });
     const restoreWith = (attempt: Record<string, unknown>) => {
       const save = toSavedGame(dealt, deck, 'builder');

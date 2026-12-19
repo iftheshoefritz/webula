@@ -20,7 +20,20 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { LAYER_LOAD_WARNING } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
-import { Attempt, AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, resolvableSnapshot, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
+import {
+  Attempt,
+  AttemptPhase,
+  nextSegmentOf,
+  CardInstance,
+  TableAction,
+  TableZone,
+  findInstanceAnywhere,
+  replacePickOptionsOf,
+  resolvableSnapshot,
+  selectAgainEventOf,
+  initialTableState,
+  tableReducer,
+} from './tableReducer';
 import CardHand from './CardHand';
 import MissionRow, { missionSlotWidth, underMissionHeadroom } from './MissionRow';
 import CardPreview from './CardPreview';
@@ -48,7 +61,21 @@ import { AttemptDialog } from './AttemptPanel';
 import { useBotAttemptStart } from './useBotAttemptStart';
 import AttemptLayout, { AttemptStrip, type AttemptStripProps } from './AttemptLayout';
 import { type BotRowMarks } from './AttemptPersonnelRow';
-import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf, coverChoiceOf } from './attempt';
+import {
+  AttemptMoveDestination,
+  AttemptPanel,
+  attemptDefaults,
+  attemptMissionRulesOf,
+  attemptMoveDestinations,
+  canAttempt,
+  attemptModifiersText,
+  attemptDonePromptText,
+  attemptDoneFailsWithStop,
+  ATTEMPT_FAIL_CONFIRM,
+  botLabelOf,
+  botResolveOf,
+  coverChoiceOf,
+} from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import { practiceFixtureOf } from './practiceFixtures';
@@ -88,7 +115,14 @@ import CardListPanel from './CardListPanel';
 import PileCarousel from './PileCarousel';
 import FlatCardRow from './FlatCardRow';
 import { PILE_CARD_BORDER_STYLE } from './TableCard';
-import { DESKTOP_FULL_TABLE_RESERVE, MENU_BUTTON_GUTTER, TOUCH_CONTROLS_COLUMN, desktopMissionSlotBudget, leanedStackSizes, turnScoreColumnLayout } from './tableScale';
+import {
+  DESKTOP_FULL_TABLE_RESERVE,
+  MENU_BUTTON_GUTTER,
+  TOUCH_CONTROLS_COLUMN,
+  desktopMissionSlotBudget,
+  leanedStackSizes,
+  turnScoreColumnLayout,
+} from './tableScale';
 import { type SafeAreaInsets, safeAreaMargins } from './useSafeAreaInsets';
 import { DraggedCardTypeProvider, PlayPlacesProvider } from './DraggedCardTypeContext';
 import { RangeUsedProvider } from './RangeUsedContext';
@@ -154,8 +188,7 @@ const HAND_DECK = { hand: 'drawDeck', dilemmaHand: 'dilemmaPile' } as const;
 const isDownloadPile = (location: FlatPanelLocation): location is DownloadPile => location in DOWNLOAD_HAND;
 
 // A card of an away team is face down by default, so its preview shows no "Face down" badge (#964).
-const isAwayTeamZone = (zone: TableZone): boolean =>
-  typeof zone === 'object' && zone.zone === 'missionPile' && zone.pile === 'awayTeam';
+const isAwayTeamZone = (zone: TableZone): boolean => typeof zone === 'object' && zone.zone === 'missionPile' && zone.pile === 'awayTeam';
 
 // The dilemma stack (#630): a single flat drop target — no top/bottom split, since a drop always
 // appends at the bottom, and the first dilemma dropped (index 0) is the first revealed. Sits in
@@ -286,8 +319,7 @@ function PracticeDrawContent() {
       const pending = pendingPlayEffectOf(game);
       if (pending?.stage.steps.some((st) => st.kind === 'download' && !!st.play))
         setChargeChip({ entry: pending.target.entry === game.log.length - 1 ? pending.target.entry : game.log.length });
-    }
-    else if (['undo', 'redo', 'reset', 'resetWithPiles', 'restore'].includes(action.type)) setChargeChip(null);
+    } else if (['undo', 'redo', 'reset', 'resetWithPiles', 'restore'].includes(action.type)) setChargeChip(null);
     // A play that reveals the opponent's dilemma pile (#1738) opens the reveal panel at the bottom of the
     // pile, on the cards it put there, where the player orders them. The panel draws over every other
     // one. An undo or a new game closes that panel, since the cards are no longer at the bottom.
@@ -372,9 +404,9 @@ function PracticeDrawContent() {
           rangeUsed: table.rangeUsed,
           attempt: table.attempt,
         },
-        cardTextOn
+        cardTextOn,
       ),
-    [table.missions, table.core, table.hand, table.discard, table.brig, table.score, table.rangeUsed, table.attempt, cardTextOn]
+    [table.missions, table.core, table.hand, table.discard, table.brig, table.score, table.rangeUsed, table.attempt, cardTextOn],
   );
   const rangeUsedInfo = useMemo(
     () => ({
@@ -382,11 +414,11 @@ function PracticeDrawContent() {
       ranges: shipRangesOnTable(
         { missions: table.missions, discard: table.discard, core: table.core, brig: table.brig, hand: table.hand },
         table.rangeUsed,
-        cardTextOn
+        cardTextOn,
       ),
       attributes: attributesOnTable,
     }),
-    [table.missions, table.discard, table.core, table.brig, table.hand, table.rangeUsed, cardTextOn, attributesOnTable]
+    [table.missions, table.discard, table.core, table.brig, table.hand, table.rangeUsed, cardTextOn, attributesOnTable],
   );
   const cardHold = useMemo(
     () => ({
@@ -402,7 +434,7 @@ function PracticeDrawContent() {
       },
       endHover: (id: string) => setHoveredCardId((current) => (current === id ? null : current)),
     }),
-    []
+    [],
   );
   // The server render, and a browser with no `matchMedia`, count as landscape.
   const isPortrait = useMediaQuery('(orientation: portrait)', false);
@@ -411,16 +443,13 @@ function PracticeDrawContent() {
   // it closed (#1028), so a browser check's first drag is not covered by the splash. It is read
   // in the initial state, not in an effect, so the splash never shows for one frame. `controls=1`
   // (#1088) starts it closed too, so the shared link shows the Controls panel over the table.
-  const [gameMenuOpen, setGameMenuOpen] = useState(
-    () => searchParams.get('menu') !== '0' && searchParams.get('controls') !== '1'
-  );
+  const [gameMenuOpen, setGameMenuOpen] = useState(() => searchParams.get('menu') !== '0' && searchParams.get('controls') !== '1');
   // Only one hand opens at a time (#604), so one value names the open hand rather than one
   // boolean per hand.
   const [openHand, setOpenHand] = useState<'hand' | 'dilemmaHand' | null>(null);
   // How many times each pile's Shuffle button has run, the `key` that restarts its animation (#786).
   const [shuffleCounts, setShuffleCounts] = useState({ drawDeck: 0, dilemmaPile: 0 });
-  const bumpShuffleCount = (location: DownloadPile) =>
-    setShuffleCounts((counts) => ({ ...counts, [location]: counts[location] + 1 }));
+  const bumpShuffleCount = (location: DownloadPile) => setShuffleCounts((counts) => ({ ...counts, [location]: counts[location] + 1 }));
   const shufflePile = (location: DownloadPile) => {
     dispatch({ type: 'shuffle', location });
     bumpShuffleCount(location);
@@ -469,9 +498,7 @@ function PracticeDrawContent() {
   // bot's choice for it. Worked out once per revealed top card, from the table as it stands when the
   // card is revealed, so a stop made while resolving it leaves the label alone.
   const botLabelCardId =
-    table.attempt?.botDraw !== undefined && table.attempt.phase === 'face' && dilemmaStack[0]?.face === 'up'
-      ? dilemmaStack[0].id
-      : null;
+    table.attempt?.botDraw !== undefined && table.attempt.phase === 'face' && dilemmaStack[0]?.face === 'up' ? dilemmaStack[0].id : null;
   const [botLabel, setBotLabel] = useState<{ id: string; text: string | null } | null>(null);
   if ((botLabel?.id ?? null) !== botLabelCardId) {
     setBotLabel(
@@ -540,7 +567,7 @@ function PracticeDrawContent() {
   const downloadChoiceOffer = (() => {
     if (!downloadChoice) return null;
     const charge = entryCharges(game.log, downloadChoice.target.entry).find(
-      (c) => c.target.move === downloadChoice.target.move && c.target.card === downloadChoice.target.card
+      (c) => c.target.move === downloadChoice.target.move && c.target.card === downloadChoice.target.card,
     );
     const choice = charge?.source?.choice;
     return charge && !charge.choiceTaken && charge.source?.title === downloadChoice.source && isDownloadChoice(choice) ? choice : null;
@@ -607,7 +634,10 @@ function PracticeDrawContent() {
   // Issue #1761: a whole-dilemma prevent row may prevent and overcome the revealed card, from the
   // table and the log, and the Resolve then has no effect. Since #2140 a prevent row's use or its standing
   // mandatory offer (`revealedPreventionOf`).
-  const prevented = useMemo(() => (botLabelCardId ? dilemmaPreventionOf({ table, log: game.log }) : null), [botLabelCardId, table, game.log]);
+  const prevented = useMemo(
+    () => (botLabelCardId ? dilemmaPreventionOf({ table, log: game.log }) : null),
+    [botLabelCardId, table, game.log],
+  );
   const botResolve = useMemo(
     () => (botLabelCardId ? botResolveOf(table, undefined, selectedCardIds, prevented) : null),
     [botLabelCardId, table, selectedCardIds, prevented],
@@ -629,7 +659,16 @@ function PracticeDrawContent() {
   // reveal kept, and those who met its check. Gone once it is resolved or the next card is on top.
   const botRowMarks = useMemo((): BotRowMarks | null => {
     const snapshot = table.attempt?.revealSnapshot;
-    if (!botLabelCardId || !snapshot || snapshot.dilemmaId !== botLabelCardId || snapshot.resolved || !snapshot.picks?.length || prevented || (botResolve?.resolvable && botResolve.returned)) return null;
+    if (
+      !botLabelCardId ||
+      !snapshot ||
+      snapshot.dilemmaId !== botLabelCardId ||
+      snapshot.resolved ||
+      !snapshot.picks?.length ||
+      prevented ||
+      (botResolve?.resolvable && botResolve.returned)
+    )
+      return null;
     const checks = botResolve?.resolvable ? (botResolve.steps?.checks ?? []) : [];
     return {
       selected: [...new Set(snapshot.picks.flat())],
@@ -655,7 +694,7 @@ function PracticeDrawContent() {
   const replaceOptions = botRowMarks ? replacePickOptionsOf(table) : null;
   const pickName = (id: string) => cardDisplayName(findInstanceAnywhere(table, id)?.instance.card);
   const replacePicks = (replaceOptions?.from ?? []).flatMap((from) =>
-    replaceOptions!.to.map((to) => ({ from, to, text: `Replace ${pickName(from)} with ${pickName(to)}` }))
+    replaceOptions!.to.map((to) => ({ from, to, text: `Replace ${pickName(from)} with ${pickName(to)}` })),
   );
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
@@ -790,7 +829,11 @@ function PracticeDrawContent() {
     ids: new Set(missions.flatMap((m) => (m.mission?.placedOn ?? []).filter((c) => playNameStepOf(c)).map((c) => c.id))),
     onName: setRenamingId,
     // Issue #2024: the name an order's `nameCard` step keeps on its card, shown on the card.
-    shown: new Set(orderCardsOf(table).filter((o) => o.instance.named && o.model.steps.some((st) => st.kind === 'nameCard')).map((o) => o.instance.id)),
+    shown: new Set(
+      orderCardsOf(table)
+        .filter((o) => o.instance.named && o.model.steps.some((st) => st.kind === 'nameCard'))
+        .map((o) => o.instance.id),
+    ),
   };
   const tableCardUses = new Map<string, TableCardUse>();
   if (turnCountersOn && table.segment === 'playAndDraw') {
@@ -891,10 +934,7 @@ function PracticeDrawContent() {
     // One player action, so one batch and one log entry (#1065): the moves, then the shuffle.
     dispatch({
       type: 'batch',
-      actions: [
-        ...ids.map((id): TableAction => ({ type: 'move', id, to: DOWNLOAD_HAND[pile] })),
-        { type: 'shuffle', location: pile },
-      ],
+      actions: [...ids.map((id): TableAction => ({ type: 'move', id, to: DOWNLOAD_HAND[pile] })), { type: 'shuffle', location: pile }],
     });
     setOpenFlatLocation(null);
     setSelectedCardIds([]);
@@ -1055,7 +1095,7 @@ function PracticeDrawContent() {
       closeAfterStart();
     },
     cardTextOn,
-    botRedrawUseOf(game)?.row ?? null
+    botRedrawUseOf(game)?.row ?? null,
   );
   // A split Start (#2151): the attempt waits in step 2.a while a response is offered, and the bot draws as soon as
   // the last one is used, skipped or passed. Only an action that adds to the log draws, so an undo back into the
@@ -1119,14 +1159,16 @@ function PracticeDrawContent() {
     viewFullTableHoldEnabled,
     modifiersText: attemptModifiersText(table),
     donePrompt: attemptDonePromptText(table),
-    abilities: abilityOffers.filter((o) => windowOf(o.ability) !== 'facingDilemma').map((o) => ({
-      key: `${o.id}:${o.ability.index}:${o.targetId}`,
-      cardId: o.id,
-      // A chosen personnel (#2401, an interrupt's): one button each, which names it.
-      label: `${o.name.split(' ')[0]}: ${o.ability.label}${o.targetId !== o.id && targetsChosenPersonnel(o.ability) ? ` (${o.targetName.split(' ')[0]})` : ''}`,
-      title: `${o.name}: ${o.ability.text}`,
-      onUse: () => takeStripAbility(o),
-    })),
+    abilities: abilityOffers
+      .filter((o) => windowOf(o.ability) !== 'facingDilemma')
+      .map((o) => ({
+        key: `${o.id}:${o.ability.index}:${o.targetId}`,
+        cardId: o.id,
+        // A chosen personnel (#2401, an interrupt's): one button each, which names it.
+        label: `${o.name.split(' ')[0]}: ${o.ability.label}${o.targetId !== o.id && targetsChosenPersonnel(o.ability) ? ` (${o.targetName.split(' ')[0]})` : ''}`,
+        title: `${o.name}: ${o.ability.text}`,
+        onUse: () => takeStripAbility(o),
+      })),
     attempt,
     slot: missions[attempt.missionIndex],
     onViewFullTable: () => setFullTableFor(attemptKey),
@@ -1194,13 +1236,15 @@ function PracticeDrawContent() {
           hidden only while the document is taller than the toolbar-hidden viewport (100lvh). An
           app added to the home screen has no toolbar, and a scrolled document there takes a tap
           above the finger, so it gets no spacer (#1155). */}
-      {fullscreen.standalone !== true && (
-        <div aria-hidden="true" data-testid="practice-scroll-spacer" className="h-[calc(100lvh+120px)]" />
-      )}
+      {fullscreen.standalone !== true && <div aria-hidden="true" data-testid="practice-scroll-spacer" className="h-[calc(100lvh+120px)]" />}
       {debugTaps && <TapDebugOverlay standalone={fullscreen.standalone} />}
 
       {/* Game layer: fixed inset-0 always fills the visible area as the toolbar shows and hides */}
-      <div ref={setGameLayer} data-testid="practice-game-layer" className={`fixed inset-0 bg-gradient-page ${TABLE_3D_CLASS} font-body text-text-primary flex flex-col`}>
+      <div
+        ref={setGameLayer}
+        data-testid="practice-game-layer"
+        className={`fixed inset-0 bg-gradient-page ${TABLE_3D_CLASS} font-body text-text-primary flex flex-col`}
+      >
         {/* The warning of a Load deck that dropped cards the card data does not have (#1616). */}
         {missingCards > 0 && (
           <div
@@ -1214,12 +1258,7 @@ function PracticeDrawContent() {
             >
               <span>{missingCardsMessage(missingCards)}</span>
               <PlaytestSignInHint />
-              <button
-                type="button"
-                onClick={() => setMissingCards(0)}
-                className="text-amber-200 hover:text-white"
-                aria-label="Dismiss"
-              >
+              <button type="button" onClick={() => setMissingCards(0)} className="text-amber-200 hover:text-white" aria-label="Dismiss">
                 <FaTimes />
               </button>
             </div>
@@ -1316,7 +1355,11 @@ function PracticeDrawContent() {
             }}
             missionSpend={
               chipSpend
-                ? { label: missionSpendOffers.get(chipSpend.slot)!.label, short: missionSpendOffers.get(chipSpend.slot)!.short, onSpend: missionSpendOffers.get(chipSpend.slot)!.onPress }
+                ? {
+                    label: missionSpendOffers.get(chipSpend.slot)!.label,
+                    short: missionSpendOffers.get(chipSpend.slot)!.short,
+                    onSpend: missionSpendOffers.get(chipSpend.slot)!.onPress,
+                  }
                 : undefined
             }
           />
@@ -1366,7 +1409,11 @@ function PracticeDrawContent() {
             missionIndex={completionPanel.missionIndex}
             effect={completionEffectOf(table, completionPanel.missionIndex)!}
             onComplete={(actions) => {
-              const completion = completionPanel.completion ?? { type: 'setMissionCompleted', missionIndex: completionPanel.missionIndex, completed: true };
+              const completion = completionPanel.completion ?? {
+                type: 'setMissionCompleted',
+                missionIndex: completionPanel.missionIndex,
+                completed: true,
+              };
               dispatch(actions.length ? completionBatch(completionPanel.missionIndex, actions, completion) : completion);
               setCompletionPanel(null);
             }}
@@ -1390,7 +1437,13 @@ function PracticeDrawContent() {
             title={dilemmaNaming.source}
             titles={nameableDilemmaTitles(table, data)}
             onChoose={(named) => {
-              dispatch({ type: 'correctCharge', target: dilemmaNaming.target, cost: dilemmaNaming.cost, source: dilemmaNaming.source, named });
+              dispatch({
+                type: 'correctCharge',
+                target: dilemmaNaming.target,
+                cost: dilemmaNaming.cost,
+                source: dilemmaNaming.source,
+                named,
+              });
               setDilemmaNaming(null);
             }}
             onClose={() => setDilemmaNaming(null)}
@@ -1434,34 +1487,36 @@ function PracticeDrawContent() {
           />
         )}
         {/* #2382: with the carousel on and a match in the draw deck, the download choice is made in its choice mode. */}
-        {downloadChoiceOffer && downloadChoice && (() => {
-          const cards = table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download);
-          const onConfirm = (ids: string[]) => {
-            dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
-            setDownloadChoice(null);
-          };
-          return pileCarouselOn && cards.length > 0 ? (
-            <DownloadChoiceCarousel
-              title={downloadChoice.source}
-              cards={cards}
-              max={downloadChoiceOffer.max}
-              discount={downloadChoiceOffer.discount}
-              escapeActive={!gameMenuOpen}
-              onConfirm={onConfirm}
-              onClose={() => setDownloadChoice(null)}
-            />
-          ) : (
-            <DownloadChoicePanel
-              title={downloadChoice.source}
-              label={downloadChoiceOffer.label}
-              cards={cards}
-              max={downloadChoiceOffer.max}
-              discount={downloadChoiceOffer.discount}
-              onConfirm={onConfirm}
-              onClose={() => setDownloadChoice(null)}
-            />
-          );
-        })()}
+        {downloadChoiceOffer &&
+          downloadChoice &&
+          (() => {
+            const cards = table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download);
+            const onConfirm = (ids: string[]) => {
+              dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
+              setDownloadChoice(null);
+            };
+            return pileCarouselOn && cards.length > 0 ? (
+              <DownloadChoiceCarousel
+                title={downloadChoice.source}
+                cards={cards}
+                max={downloadChoiceOffer.max}
+                discount={downloadChoiceOffer.discount}
+                escapeActive={!gameMenuOpen}
+                onConfirm={onConfirm}
+                onClose={() => setDownloadChoice(null)}
+              />
+            ) : (
+              <DownloadChoicePanel
+                title={downloadChoice.source}
+                label={downloadChoiceOffer.label}
+                cards={cards}
+                max={downloadChoiceOffer.max}
+                discount={downloadChoiceOffer.discount}
+                onConfirm={onConfirm}
+                onClose={() => setDownloadChoice(null)}
+              />
+            );
+          })()}
         {attemptDefaultsOpen && (
           <AttemptDialog
             mission={cardDisplayName(missions[attemptDefaultsOpen.missionIndex].mission!.card)}
@@ -1471,7 +1526,8 @@ function PracticeDrawContent() {
             bot={table.opponent === 'bot'}
             choosing={botStart.choosing}
             warningsFor={
-              checkRulesOn && table.opponent !== 'bot' ? (personnel) =>
+              checkRulesOn && table.opponent !== 'bot'
+                ? (personnel) =>
                     attemptWarningsOf(table, { ...attemptDefaultsOpen, personnel }).map((w) => ({ rule: w.rule, text: ruleWarningText(w) }))
                 : undefined
             }
@@ -1482,7 +1538,15 @@ function PracticeDrawContent() {
             onStart={(personnel, subtract, bot, mission) => {
               if (bot && table.opponent === 'bot') {
                 // With a 2.a response on the table (#2151), the start alone, and the bot draws after it.
-                const begin = { type: 'startAttempt' as const, ...attemptDefaultsOpen, personnel, subtract, ...bot, ...mission, ...(cardTextOn ? { cardText: true as const } : {}) };
+                const begin = {
+                  type: 'startAttempt' as const,
+                  ...attemptDefaultsOpen,
+                  personnel,
+                  subtract,
+                  ...bot,
+                  ...mission,
+                  ...(cardTextOn ? { cardText: true as const } : {}),
+                };
                 if (botStartSplits(game, begin)) {
                   dispatch({ ...begin, botSplit: true });
                   closeAfterStart();
@@ -1532,10 +1596,7 @@ function PracticeDrawContent() {
         )}
 
         {deckNotOffline && (
-          <div
-            data-testid="deck-not-offline"
-            className="flex flex-col items-center justify-center flex-1 gap-3 p-8 text-text-muted"
-          >
+          <div data-testid="deck-not-offline" className="flex flex-col items-center justify-center flex-1 gap-3 p-8 text-text-muted">
             {olderRecord ? (
               // The builder edited the deck after it was made available offline (#2285).
               <>
@@ -1606,146 +1667,146 @@ function PracticeDrawContent() {
                 highlight during a drag (#608). `draggingInstance` already tracks it for the drag
                 overlay below. */}
             <DraggedCardTypeProvider value={draggingInstance?.card.type ?? null}>
-            <PlayPlacesProvider value={dragPlaces}>
-            <LandedZoneProvider value={landedZones}>
-            <CardHoldProvider value={cardHold}>
-            <PlaceOnHoldProvider value={placeOnHold}>
-            <RangeUsedProvider value={rangeUsedInfo}>
-            <TableCardUseProvider value={tableCardUses}>
-            <NamedCardProvider value={namedCards}>
-            <MissionSpendProvider value={missionSpendOffers}>
-            {/* Each padding grows by the safe-area inset of its side (#1383, #1384), so the bottom
+              <PlayPlacesProvider value={dragPlaces}>
+                <LandedZoneProvider value={landedZones}>
+                  <CardHoldProvider value={cardHold}>
+                    <PlaceOnHoldProvider value={placeOnHold}>
+                      <RangeUsedProvider value={rangeUsedInfo}>
+                        <TableCardUseProvider value={tableCardUses}>
+                          <NamedCardProvider value={namedCards}>
+                            <MissionSpendProvider value={missionSpendOffers}>
+                              {/* Each padding grows by the safe-area inset of its side (#1383, #1384), so the bottom
                 row clears the home indicator, the table clears the notch, and the background stays
                 full-bleed under both. The scale hooks read the bottom padding from the computed
                 style, and get the side insets as numbers. */}
-            <div className="flex flex-col flex-1 p-4" style={contentPadding(safeArea)}>
-              {/* The attempt layout (#1164) in place of the mission row while an attempt is in
+                              <div className="flex flex-col flex-1 p-4" style={contentPadding(safeArea)}>
+                                {/* The attempt layout (#1164) in place of the mission row while an attempt is in
                   progress. Only one of the two is mounted, so each droppable is mounted once: the
                   parked attempt layout of #1342 mounts only the row, with its droppable disabled. */}
-              {(attemptLayoutShows || attemptLayoutParked) && table.attempt ? (
-                <AttemptLayout
-                  parked={!attemptLayoutShows}
-                  {...attemptStripProps(table.attempt)}
-                  sizes={attemptSizes}
-                  personnelCount={attemptPersonnelCards?.length ?? 0}
-                  desktop={finePointer}
-                  layoutRef={setAttemptLayoutEl}
-                  stripRef={setAttemptStrip}
-                  onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
-                  onShipClick={handleShipClick}
-                  onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}
-                  onOpenPlacedOn={openOnlyPlacedOnPanel}
-                  onFlipMission={(id) => dispatch({ type: 'flipMission', id })}
-                  onSetMissionCompleted={setMissionCompleted}
-                  selectedIds={selectedCardIds}
-                  botMarks={botRowMarks}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onSetStopped={setStoppedForSelection}
-                  onShuffle={(location) => dispatch({ type: 'shuffle', location })}
-                  moveDestinations={attemptMoveDestinations(table)}
-                  onMoveSelection={moveAttemptSelection}
-                  dilemmaStack={attemptDilemmaStack(attemptSizes, attemptSizes.choice)}
-                />
-              ) : null}
-              {attemptLayoutParked && (
-                <RemeasureDroppables sizes={[scale, missionScale, shipRows, flatWidths, panelBottom, bottomRowScale]} />
-              )}
-              {camera && <RemeasureDroppables sizes={[camera, leanMoves]} />}
-              {/* The strip of the leaned attempt (#2247): flat, over the top of the table, out of flow in
+                                {(attemptLayoutShows || attemptLayoutParked) && table.attempt ? (
+                                  <AttemptLayout
+                                    parked={!attemptLayoutShows}
+                                    {...attemptStripProps(table.attempt)}
+                                    sizes={attemptSizes}
+                                    personnelCount={attemptPersonnelCards?.length ?? 0}
+                                    desktop={finePointer}
+                                    layoutRef={setAttemptLayoutEl}
+                                    stripRef={setAttemptStrip}
+                                    onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
+                                    onShipClick={handleShipClick}
+                                    onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}
+                                    onOpenPlacedOn={openOnlyPlacedOnPanel}
+                                    onFlipMission={(id) => dispatch({ type: 'flipMission', id })}
+                                    onSetMissionCompleted={setMissionCompleted}
+                                    selectedIds={selectedCardIds}
+                                    botMarks={botRowMarks}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onSetStopped={setStoppedForSelection}
+                                    onShuffle={(location) => dispatch({ type: 'shuffle', location })}
+                                    moveDestinations={attemptMoveDestinations(table)}
+                                    onMoveSelection={moveAttemptSelection}
+                                    dilemmaStack={attemptDilemmaStack(attemptSizes, attemptSizes.choice)}
+                                  />
+                                ) : null}
+                                {attemptLayoutParked && (
+                                  <RemeasureDroppables sizes={[scale, missionScale, shipRows, flatWidths, panelBottom, bottomRowScale]} />
+                                )}
+                                {camera && <RemeasureDroppables sizes={[camera, leanMoves]} />}
+                                {/* The strip of the leaned attempt (#2247): flat, over the top of the table, out of flow in
                   the band `useLeanCamera` keeps for it, so the mission row keeps its layout. */}
-              {attemptLeaned && table.attempt && (
-                <div className="relative z-40 h-0">
-                  <div className="absolute inset-x-0 top-0">
-                    <AttemptStrip {...attemptStripProps(table.attempt)} />
-                  </div>
-                </div>
-              )}
-              {!attemptLayoutShows && (
-                <>
-              {/* Mission row: 5 positional slots dealt face up on a new game and on reset (#597),
+                                {attemptLeaned && table.attempt && (
+                                  <div className="relative z-40 h-0">
+                                    <div className="absolute inset-x-0 top-0">
+                                      <AttemptStrip {...attemptStripProps(table.attempt)} />
+                                    </div>
+                                  </div>
+                                )}
+                                {!attemptLayoutShows && (
+                                  <>
+                                    {/* Mission row: 5 positional slots dealt face up on a new game and on reset (#597),
                   across the full width. The dilemma stack lives only in the attempt layout
                   (#1170), so the full table shows none, during an attempt too. The row moves
                   down once the dilemmas under a mission poke out past the padding above it (#968). */}
-              <div
-                ref={setMissionRows}
-                className="flex flex-row gap-2 justify-center items-start"
-                style={{
-                  paddingTop: underMissionHeadroom(missionScale, finePointer),
-                  // The row keeps the column left of it free for the turn and score controls
-                  // (#1337, #1451), the reservation `useMissionScale` sized the row for.
-                  paddingLeft: TOUCH_CONTROLS_COLUMN,
-                  paddingRight: MENU_BUTTON_GUTTER,
-                }}
-              >
-                <TablePlane
-                  testId="tilted-board"
-                  hingeBox={bottomRow}
-                  mat
-                  matTop={underMissionHeadroom(missionScale, finePointer)}
-                  camera={camera}
-                  onMoved={() => setLeanMoves((n) => n + 1)}
-                >
-                <MissionRow
-                  missions={missions}
-                  onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
-                  onShipClick={handleShipClick}
-                  onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}
-                  onOpenPlacedOn={openOnlyPlacedOnPanel}
-                  onFlipMission={(id) => dispatch({ type: 'flipMission', id })}
-                  onSetMissionCompleted={setMissionCompleted}
-                  attempt={table.attempt}
-                  onBackToAttempt={() => setFullTableFor(null)}
-                  scale={missionScale}
-                  shipRows={shipRows}
-                  desktop={finePointer}
-                  slotBudget={missionSlotBudget}
-                  leaned={
-                    attemptLeaned && table.attempt
-                      ? {
-                          missionIndex: table.attempt.missionIndex,
-                          stackSlot: leanStackSlot(table.attempt.missionIndex, missions.length),
-                          stack: attemptDilemmaStack(leanedStack.face, leanedStack.choice),
-                          awayTeam: table.attempt.shipId === undefined,
-                        }
-                      : undefined
-                  }
-                />
-                </TablePlane>
-              </div>
-              {/* The whole leaned attempt is one order of the orders segment, so the turn column hides
+                                    <div
+                                      ref={setMissionRows}
+                                      className="flex flex-row gap-2 justify-center items-start"
+                                      style={{
+                                        paddingTop: underMissionHeadroom(missionScale, finePointer),
+                                        // The row keeps the column left of it free for the turn and score controls
+                                        // (#1337, #1451), the reservation `useMissionScale` sized the row for.
+                                        paddingLeft: TOUCH_CONTROLS_COLUMN,
+                                        paddingRight: MENU_BUTTON_GUTTER,
+                                      }}
+                                    >
+                                      <TablePlane
+                                        testId="tilted-board"
+                                        hingeBox={bottomRow}
+                                        mat
+                                        matTop={underMissionHeadroom(missionScale, finePointer)}
+                                        camera={camera}
+                                        onMoved={() => setLeanMoves((n) => n + 1)}
+                                      >
+                                        <MissionRow
+                                          missions={missions}
+                                          onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
+                                          onShipClick={handleShipClick}
+                                          onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}
+                                          onOpenPlacedOn={openOnlyPlacedOnPanel}
+                                          onFlipMission={(id) => dispatch({ type: 'flipMission', id })}
+                                          onSetMissionCompleted={setMissionCompleted}
+                                          attempt={table.attempt}
+                                          onBackToAttempt={() => setFullTableFor(null)}
+                                          scale={missionScale}
+                                          shipRows={shipRows}
+                                          desktop={finePointer}
+                                          slotBudget={missionSlotBudget}
+                                          leaned={
+                                            attemptLeaned && table.attempt
+                                              ? {
+                                                  missionIndex: table.attempt.missionIndex,
+                                                  stackSlot: leanStackSlot(table.attempt.missionIndex, missions.length),
+                                                  stack: attemptDilemmaStack(leanedStack.face, leanedStack.choice),
+                                                  awayTeam: table.attempt.shipId === undefined,
+                                                }
+                                              : undefined
+                                          }
+                                        />
+                                      </TablePlane>
+                                    </div>
+                                    {/* The whole leaned attempt is one order of the orders segment, so the turn column hides
                   (#2247); the row keeps its left padding, so the table does not reflow under the camera. */}
-              {!attemptLeaned && (
-              <TurnScoreColumn
-                turn={turn}
-                segment={table.segment}
-                next={nextSegmentOf(table, endOfTurn)}
-                score={score}
-                onNextTurn={nextTurn}
-                onAdjustScore={adjustScore}
-                layout={turnScoreColumnLayout({
-                  systemControls: fullscreen.isFullscreen && fullscreen.systemControlsInset,
-                  top: turnScoreTop + safeArea.top,
-                  // The column reaches the bottom edge, since the closed hand left the bottom row (#1489).
-                  roomBottom: gameLayerHeight > 0 ? gameLayerHeight - safeArea.bottom - CONTENT_PADDING : 0,
-                })}
-                top={turnScoreTop}
-                touch={!finePointer}
-                counters={currentCounters}
-                onOpenCounters={() => setCountersListOpen(true)}
-                blockedBy={turnBlockedBy}
-                warning={turnWarning}
-                openingHand={
-                  table.openingHand === 'pending'
-                    ? { onDraw: () => dispatch({ type: 'drawOpeningHand' }), empty: table.drawDeck.length === 0 }
-                    : null
-                }
-              />
-              )}
-                </>
-              )}
+                                    {!attemptLeaned && (
+                                      <TurnScoreColumn
+                                        turn={turn}
+                                        segment={table.segment}
+                                        next={nextSegmentOf(table, endOfTurn)}
+                                        score={score}
+                                        onNextTurn={nextTurn}
+                                        onAdjustScore={adjustScore}
+                                        layout={turnScoreColumnLayout({
+                                          systemControls: fullscreen.isFullscreen && fullscreen.systemControlsInset,
+                                          top: turnScoreTop + safeArea.top,
+                                          // The column reaches the bottom edge, since the closed hand left the bottom row (#1489).
+                                          roomBottom: gameLayerHeight > 0 ? gameLayerHeight - safeArea.bottom - CONTENT_PADDING : 0,
+                                        })}
+                                        top={turnScoreTop}
+                                        touch={!finePointer}
+                                        counters={currentCounters}
+                                        onOpenCounters={() => setCountersListOpen(true)}
+                                        blockedBy={turnBlockedBy}
+                                        warning={turnWarning}
+                                        openingHand={
+                                          table.openingHand === 'pending'
+                                            ? { onDraw: () => dispatch({ type: 'drawOpeningHand' }), empty: table.drawDeck.length === 0 }
+                                            : null
+                                        }
+                                      />
+                                    )}
+                                  </>
+                                )}
 
-              {/* Bottom row, anchored to the bottom. From left to right: discard pile, draw pile,
+                                {/* Bottom row, anchored to the bottom. From left to right: discard pile, draw pile,
                   core, brig. The dilemma pile is the rightmost zone, at the right edge. The row
                   starts right of the left column (`TOUCH_CONTROLS_COLUMN`), as the mission row does,
                   so the column runs down to the bottom edge, and the closed hands are small fans on
@@ -1754,766 +1815,786 @@ function PracticeDrawContent() {
                   zone here fits the table's own height, so `items-end` alone aligns every zone's
                   bottom edge to this row's own bottom edge, the same edge core and the brig
                   already used. */}
-              <div
-                ref={setBottomRow}
-                className="mt-auto flex flex-row items-end"
-                style={{ paddingLeft: TOUCH_CONTROLS_COLUMN }}
-              >
-                {/* The bottom row lies on the tilted table with the board (`TablePlane`), but not in
+                                <div
+                                  ref={setBottomRow}
+                                  className="mt-auto flex flex-row items-end"
+                                  style={{ paddingLeft: TOUCH_CONTROLS_COLUMN }}
+                                >
+                                  {/* The bottom row lies on the tilted table with the board (`TablePlane`), but not in
                     the attempt layout, whose board stays flat. */}
-                <TablePlane testId="tilted-bottom-row" hingeBox={bottomRow} enabled={!attemptLayoutShows} camera={camera} className="flex-1 min-w-0 flex flex-row items-end gap-2">
-                <div className="flex flex-row items-end gap-2">
-                  <div className="flex flex-col items-center gap-1">
-                    <DiscardPile
-                      topCard={discard[discard.length - 1]}
-                      count={discard.length}
-                      under={discard.slice(0, -1).reverse()}
-                      onOpen={() => openOnlyFlatZone('discard')}
-                      rowScale={bottomRowScale}
-                    />
-                  </div>
+                                  <TablePlane
+                                    testId="tilted-bottom-row"
+                                    hingeBox={bottomRow}
+                                    enabled={!attemptLayoutShows}
+                                    camera={camera}
+                                    className="flex-1 min-w-0 flex flex-row items-end gap-2"
+                                  >
+                                    <div className="flex flex-row items-end gap-2">
+                                      <div className="flex flex-col items-center gap-1">
+                                        <DiscardPile
+                                          topCard={discard[discard.length - 1]}
+                                          count={discard.length}
+                                          under={discard.slice(0, -1).reverse()}
+                                          onOpen={() => openOnlyFlatZone('discard')}
+                                          rowScale={bottomRowScale}
+                                        />
+                                      </div>
 
-                  {/* The draw deck, with its Shuffle, Download (#690) and reveal (#1070) buttons
+                                      {/* The draw deck, with its Shuffle, Download (#690) and reveal (#1070) buttons
                       stacked over its left edge (`PileControls`). The turn and score controls sit in
                       the column left of the missions on either device (#1337, #1451). */}
-                  <div className="flex flex-row items-end">
-                    <PileControls
-                      label="draw deck"
-                      shuffleLabel="Shuffle"
-                      count={drawDeck.length}
-                      onShuffle={() => shufflePile('drawDeck')}
-                      onDownload={() => openOnlyFlatZone('drawDeck')}
-                      onReveal={() => openOnlyRevealPanel('drawDeck')}
-                    />
-                    <div data-testid="draw-deck-column" className="flex flex-col items-center gap-1">
-                      {/* The draw deck (#743): the same top/bottom drop-half split as the dilemma
+                                      <div className="flex flex-row items-end">
+                                        <PileControls
+                                          label="draw deck"
+                                          shuffleLabel="Shuffle"
+                                          count={drawDeck.length}
+                                          onShuffle={() => shufflePile('drawDeck')}
+                                          onDownload={() => openOnlyFlatZone('drawDeck')}
+                                          onReveal={() => openOnlyRevealPanel('drawDeck')}
+                                        />
+                                        <div data-testid="draw-deck-column" className="flex flex-col items-center gap-1">
+                                          {/* The draw deck (#743): the same top/bottom drop-half split as the dilemma
                           pile, so a card dragged from any zone can be filed back in at either
                           end of the deck, not only drawn from the top. */}
-                      <DrawPileButton
-                        count={drawDeck.length}
-                        topCard={drawDeck[0]}
-                        onDraw={drawOne}
-                        showPositionLabel={draggingInstance !== null}
-                        shuffleCount={shuffleCounts.drawDeck}
-                        rowScale={bottomRowScale}
-                      />
-                    </div>
-                  </div>
+                                          <DrawPileButton
+                                            count={drawDeck.length}
+                                            topCard={drawDeck[0]}
+                                            onDraw={drawOne}
+                                            showPositionLabel={draggingInstance !== null}
+                                            shuffleCount={shuffleCounts.drawDeck}
+                                            rowScale={bottomRowScale}
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
 
-                </div>
-
-                {/* The core and the brig share the bottom row's free space (#1029), measured
+                                    {/* The core and the brig share the bottom row's free space (#1029), measured
                     here, and grow into it as cards are added. */}
-                <div ref={setFlatRows} data-testid="flat-rows" className="flex-1 min-w-0 flex flex-row items-end gap-2">
-                {/* Core: any card, usually events (#603). A tap on a card opens the core's own
+                                    <div ref={setFlatRows} data-testid="flat-rows" className="flex-1 min-w-0 flex flex-row items-end gap-2">
+                                      {/* Core: any card, usually events (#603). A tap on a card opens the core's own
                     card list panel (#640). */}
-                <FlatCardRow
-                  zone="core"
-                  label="Core"
-                  cards={core}
-                  maxWidth={flatWidths.core}
-                  maxOffset={flatRowMaxOffset(bottomRowScale)}
-                  rowScale={bottomRowScale}
-                  onOpen={() => openOnlyFlatZone('core')}
-                  onOpenPlacedOn={openOnlyPlacedOnPanel}
-                />
+                                      <FlatCardRow
+                                        zone="core"
+                                        label="Core"
+                                        cards={core}
+                                        maxWidth={flatWidths.core}
+                                        maxOffset={flatRowMaxOffset(bottomRowScale)}
+                                        rowScale={bottomRowScale}
+                                        onOpen={() => openOnlyFlatZone('core')}
+                                        onOpenPlacedOn={openOnlyPlacedOnPanel}
+                                      />
 
-                {/* Brig: captured personnel, though the zone accepts any card type (#603). A tap
+                                      {/* Brig: captured personnel, though the zone accepts any card type (#603). A tap
                     on a card opens the brig's own card list panel (#640). */}
-                <FlatCardRow
-                  zone="brig"
-                  label="Brig"
-                  cards={brig}
-                  maxWidth={flatWidths.brig}
-                  maxOffset={flatRowMaxOffset(bottomRowScale)}
-                  rowScale={bottomRowScale}
-                  onOpen={() => openOnlyFlatZone('brig')}
-                  onOpenPlacedOn={openOnlyPlacedOnPanel}
-                />
-                </div>
+                                      <FlatCardRow
+                                        zone="brig"
+                                        label="Brig"
+                                        cards={brig}
+                                        maxWidth={flatWidths.brig}
+                                        maxOffset={flatRowMaxOffset(bottomRowScale)}
+                                        rowScale={bottomRowScale}
+                                        onOpen={() => openOnlyFlatZone('brig')}
+                                        onOpenPlacedOn={openOnlyPlacedOnPanel}
+                                      />
+                                    </div>
 
-                {/* The dilemma pile stays the rightmost zone. */}
-                <div className="ml-auto flex flex-row items-end gap-2">
-                  {/* Dilemma pile, with the same stacked buttons as the draw deck (#1070). The
+                                    {/* The dilemma pile stays the rightmost zone. */}
+                                    <div className="ml-auto flex flex-row items-end gap-2">
+                                      {/* Dilemma pile, with the same stacked buttons as the draw deck (#1070). The
                       Shuffle button has its own accessible name, so it is told apart from the
                       draw deck's "Shuffle" button (#785). The arc of either open hand ends at the
                       left edge of this group, its buttons included (#1125, #1150). */}
-                  <div data-testid="dilemma-pile-group" className="flex flex-row items-end">
-                    <PileControls
-                      label="dilemma pile"
-                      shuffleLabel="Shuffle dilemma pile"
-                      count={dilemmaPile.length}
-                      onShuffle={() => shufflePile('dilemmaPile')}
-                      onDownload={() => openOnlyFlatZone('dilemmaPile')}
-                      onReveal={() => openOnlyRevealPanel('dilemmaPile')}
-                    />
-                    <DilemmaPileButton
-                      count={dilemmaPile.length}
-                      topCard={dilemmaPile[0]}
-                      showPositionLabel={draggingInstance?.card.type === 'dilemma'}
-                      shuffleCount={shuffleCounts.dilemmaPile}
-                      rowScale={bottomRowScale}
-                    />
-                  </div>
-                </div>
-                </TablePlane>
-              </div>
+                                      <div data-testid="dilemma-pile-group" className="flex flex-row items-end">
+                                        <PileControls
+                                          label="dilemma pile"
+                                          shuffleLabel="Shuffle dilemma pile"
+                                          count={dilemmaPile.length}
+                                          onShuffle={() => shufflePile('dilemmaPile')}
+                                          onDownload={() => openOnlyFlatZone('dilemmaPile')}
+                                          onReveal={() => openOnlyRevealPanel('dilemmaPile')}
+                                        />
+                                        <DilemmaPileButton
+                                          count={dilemmaPile.length}
+                                          topCard={dilemmaPile[0]}
+                                          showPositionLabel={draggingInstance?.card.type === 'dilemma'}
+                                          shuffleCount={shuffleCounts.dilemmaPile}
+                                          rowScale={bottomRowScale}
+                                        />
+                                      </div>
+                                    </div>
+                                  </TablePlane>
+                                </div>
 
-              {/* The two hands (#1489). Each draws its closed fan and its open arc in the game layer,
+                                {/* The two hands (#1489). Each draws its closed fan and its open arc in the game layer,
                   so neither takes a place in the bottom row. The dilemma hand shows only in the
                   dilemma choice (#1223), and there even with no cards (#631), as a drop target for a
                   dilemma dragged back from the stack. */}
-              {/* Hand. `selectedIds`/`onToggleSelect` let the player select more than one
+                                {/* Hand. `selectedIds`/`onToggleSelect` let the player select more than one
                   card here and drag them together (#691), the same as a card list panel (#677);
                   closing the hand clears the selection. */}
-              <CardHand
-                instances={hand}
-                open={openHand === 'hand'}
-                onOpen={() => {
-                  // One open hand at a time (#1489): opening it from the other hand's arc closes that one.
-                  if (openHand === 'dilemmaHand') setSelectedCardIds([]);
-                  setOpenHand('hand');
-                }}
-                onClose={() => {
-                  setOpenHand(null);
-                  setSelectedCardIds([]);
-                }}
-                dragging={draggingInstance !== null}
-                portalContainer={gameLayer}
-                passthroughZone={[
-                  DRAW_PILE_TOP_DROPPABLE_ID,
-                  DRAW_PILE_BOTTOM_DROPPABLE_ID,
-                  'attempt-draw-dilemma',
-                  // A tap on the closed dilemma hand opens it in place of this hand (#1489).
-                  'dilemmaHand',
-                ]}
-                selectedIds={selectedCardIds}
-                onToggleSelect={toggleCardSelection}
-                onSelectIds={setSelectedCardIds}
-                onSendSelected={(position) => sendHandSelectionToDeck('hand', position)}
-                openCardWidth={viewerCardWidth}
-                bottomInset={panelBottom}
-                arcBetween={HAND_ARC_BETWEEN}
-                finePointer={finePointer}
-                safeAreaBottom={safeArea.bottom}
-                rowScale={bottomRowScale}
-                closedFanAnchor={CLOSED_FAN_ANCHOR}
-                // Only the dilemma choice shows the dilemma hand, at the right end of the core and
-                // brig box, so only there the hand keeps the left end; elsewhere it sits in the
-                // middle of the screen (#1496).
-                closedFanSide={dilemmaHandShows ? 'left' : 'center'}
-                choice={
-                  promptStep?.step === 'bottom'
-                    ? { ids: bottomPicks, onToggle: toggleBottomPick }
-                    : discardPromptShows
-                      ? { ids: discardPicks, onToggle: toggleDiscardPick }
-                      : undefined
-                }
-              />
-              {dilemmaHandShows && (
-                <CardHand
-                  instances={dilemmaHand}
-                  open={openHand === 'dilemmaHand'}
-                  onOpen={() => {
-                    if (openHand === 'hand') setSelectedCardIds([]);
-                    setOpenHand('dilemmaHand');
-                  }}
-                  onClose={() => {
-                    setOpenHand(null);
-                    setSelectedCardIds([]);
-                  }}
-                  dragging={draggingInstance !== null}
-                  portalContainer={gameLayer}
-                  zone="dilemmaHand"
-                  label="dilemma hand"
-                  openCardWidth={viewerCardWidth}
-                  bottomInset={panelBottom}
-                  passthroughZone={[
-                    DRAW_PILE_TOP_DROPPABLE_ID,
-                    DRAW_PILE_BOTTOM_DROPPABLE_ID,
-                    'attempt-draw-dilemma',
-                    'hand',
-                  ]}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onSendSelected={(position) => sendHandSelectionToDeck('dilemmaHand', position)}
-                  deckLabel="dilemma pile"
-                  arcBetween={HAND_ARC_BETWEEN}
-                  finePointer={finePointer}
-                  safeAreaBottom={safeArea.bottom}
-                  rowScale={bottomRowScale}
-                  closedFanAnchor={CLOSED_FAN_ANCHOR}
-                  closedFanSide="right"
-                />
-              )}
+                                <CardHand
+                                  instances={hand}
+                                  open={openHand === 'hand'}
+                                  onOpen={() => {
+                                    // One open hand at a time (#1489): opening it from the other hand's arc closes that one.
+                                    if (openHand === 'dilemmaHand') setSelectedCardIds([]);
+                                    setOpenHand('hand');
+                                  }}
+                                  onClose={() => {
+                                    setOpenHand(null);
+                                    setSelectedCardIds([]);
+                                  }}
+                                  dragging={draggingInstance !== null}
+                                  portalContainer={gameLayer}
+                                  passthroughZone={[
+                                    DRAW_PILE_TOP_DROPPABLE_ID,
+                                    DRAW_PILE_BOTTOM_DROPPABLE_ID,
+                                    'attempt-draw-dilemma',
+                                    // A tap on the closed dilemma hand opens it in place of this hand (#1489).
+                                    'dilemmaHand',
+                                  ]}
+                                  selectedIds={selectedCardIds}
+                                  onToggleSelect={toggleCardSelection}
+                                  onSelectIds={setSelectedCardIds}
+                                  onSendSelected={(position) => sendHandSelectionToDeck('hand', position)}
+                                  openCardWidth={viewerCardWidth}
+                                  bottomInset={panelBottom}
+                                  arcBetween={HAND_ARC_BETWEEN}
+                                  finePointer={finePointer}
+                                  safeAreaBottom={safeArea.bottom}
+                                  rowScale={bottomRowScale}
+                                  closedFanAnchor={CLOSED_FAN_ANCHOR}
+                                  // Only the dilemma choice shows the dilemma hand, at the right end of the core and
+                                  // brig box, so only there the hand keeps the left end; elsewhere it sits in the
+                                  // middle of the screen (#1496).
+                                  closedFanSide={dilemmaHandShows ? 'left' : 'center'}
+                                  choice={
+                                    promptStep?.step === 'bottom'
+                                      ? { ids: bottomPicks, onToggle: toggleBottomPick }
+                                      : discardPromptShows
+                                        ? { ids: discardPicks, onToggle: toggleDiscardPick }
+                                        : undefined
+                                  }
+                                />
+                                {dilemmaHandShows && (
+                                  <CardHand
+                                    instances={dilemmaHand}
+                                    open={openHand === 'dilemmaHand'}
+                                    onOpen={() => {
+                                      if (openHand === 'hand') setSelectedCardIds([]);
+                                      setOpenHand('dilemmaHand');
+                                    }}
+                                    onClose={() => {
+                                      setOpenHand(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    dragging={draggingInstance !== null}
+                                    portalContainer={gameLayer}
+                                    zone="dilemmaHand"
+                                    label="dilemma hand"
+                                    openCardWidth={viewerCardWidth}
+                                    bottomInset={panelBottom}
+                                    passthroughZone={[
+                                      DRAW_PILE_TOP_DROPPABLE_ID,
+                                      DRAW_PILE_BOTTOM_DROPPABLE_ID,
+                                      'attempt-draw-dilemma',
+                                      'hand',
+                                    ]}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onSendSelected={(position) => sendHandSelectionToDeck('dilemmaHand', position)}
+                                    deckLabel="dilemma pile"
+                                    arcBetween={HAND_ARC_BETWEEN}
+                                    finePointer={finePointer}
+                                    safeAreaBottom={safeArea.bottom}
+                                    rowScale={bottomRowScale}
+                                    closedFanAnchor={CLOSED_FAN_ANCHOR}
+                                    closedFanSide="right"
+                                  />
+                                )}
 
-              {/* The large card preview, shown only while a card is held (`useCardHold`). It is
+                                {/* The large card preview, shown only while a card is held (`useCardHold`). It is
                   read-only and takes no pointer events. `hidden` hides it during a drag. A hover preview
                   does not dim the table (#985). */}
-              {held && (
-                <CardPreview
-                  instance={held.instance}
-                  hidden={draggingInstance !== null}
-                  side={heldCardId ? heldSide : hoveredSide}
-                  markFaceDown={!isAwayTeamZone(held.zone)}
-                  dim={heldCardId !== null}
-                />
-              )}
+                                {held && (
+                                  <CardPreview
+                                    instance={held.instance}
+                                    hidden={draggingInstance !== null}
+                                    side={heldCardId ? heldSide : hoveredSide}
+                                    markFaceDown={!isAwayTeamZone(held.zone)}
+                                    dim={heldCardId !== null}
+                                  />
+                                )}
 
-              {/* A mission's personnel or event card list panel (#602), opened by tapping its badge.
+                                {/* A mission's personnel or event card list panel (#602), opened by tapping its badge.
                   `selectedIds`/`onToggleSelect` let the player select more than one card here and
                   drag them together (#677); closing the panel clears the selection. */}
-              {openPile && carouselPile !== 'awayTeam' && (
-                <CardListPanel
-                  location={openPile.pile}
-                  cards={openPanelCards ?? []}
-                  onClose={() => {
-                    setOpenPile(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onShuffle={() =>
-                    dispatch({
-                      type: 'shuffle',
-                      location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: openPile.pile },
-                    })
-                  }
-                  onSetStopped={setStoppedForSelection}
-                  onFlip={flipSelection}
-                  onDiscard={discardSelection}
-                  onAttempt={
-                    openPile.pile === 'awayTeam'
-                      ? attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })
-                      : undefined
-                  }
-                  hidden={draggingInstance !== null}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  // #1071: on a phone or a tablet the crew and away team grids show the art crop.
-                  artCrop={!finePointer}
-                  bottomInset={panelBottom}
-                />
-              )}
+                                {openPile && carouselPile !== 'awayTeam' && (
+                                  <CardListPanel
+                                    location={openPile.pile}
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => {
+                                      setOpenPile(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onShuffle={() =>
+                                      dispatch({
+                                        type: 'shuffle',
+                                        location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: openPile.pile },
+                                      })
+                                    }
+                                    onSetStopped={setStoppedForSelection}
+                                    onFlip={flipSelection}
+                                    onDiscard={discardSelection}
+                                    onAttempt={
+                                      openPile.pile === 'awayTeam'
+                                        ? attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })
+                                        : undefined
+                                    }
+                                    hidden={draggingInstance !== null}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    // #1071: on a phone or a tablet the crew and away team grids show the art crop.
+                                    artCrop={!finePointer}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
 
-              {/* The core's or the brig's own card list panel (#640), opened by tapping a card
+                                {/* The core's or the brig's own card list panel (#640), opened by tapping a card
                   already sitting in that zone; or the draw pile's/the dilemma pile's own download
                   panel (#690), opened by the new download control beside each one. */}
-              {/* #1899, #1900, #1901: with "Search piles in a carousel" on, the search of the draw
+                                {/* #1899, #1900, #1901: with "Search piles in a carousel" on, the search of the draw
                   deck, the dilemma pile and the discard pile is a carousel with each panel's own
                   actions, and Top and Bottom for the two decks. The discard pile shows its newest card
                   first. */}
-              {(carouselPile === 'drawDeck' || carouselPile === 'dilemmaPile' || carouselPile === 'discard') && (
-                <PileCarousel
-                  pile={carouselPile}
-                  cards={carouselPile === 'discard' ? [...(openPanelCards ?? [])].reverse() : (openPanelCards ?? [])}
-                  onClose={() => {
-                    setOpenFlatLocation(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onShuffle={
-                    carouselPile === 'discard' ? undefined : () => dispatch({ type: 'shuffle', location: carouselPile })
-                  }
-                  // The dilemma pile's Download moves cards into the dilemma hand, so it is offered only
-                  // while the dilemma hand shows (#1223), as in the panel.
-                  onDownload={
-                    carouselPile === 'drawDeck' || (carouselPile === 'dilemmaPile' && dilemmaHandShows)
-                      ? (ids) => downloadSelection(carouselPile, ids)
-                      : undefined
-                  }
-                  onDiscard={carouselPile === 'discard' ? undefined : discardSelection}
-                  onSendToDeck={
-                    carouselPile === 'discard'
-                      ? undefined
-                      : (ids, position) => {
-                          sendCardsToDeck(carouselPile, ids, position);
-                          setSelectedCardIds([]);
-                        }
-                  }
-                  onSetRemovedFromGame={carouselPile === 'discard' ? setRemovedFromGameForSelection : undefined}
-                  hidden={draggingInstance !== null}
-                />
-              )}
-              {/* #2249: with the setting on, a ship's crew and a mission's away team show in the carousel
+                                {(carouselPile === 'drawDeck' || carouselPile === 'dilemmaPile' || carouselPile === 'discard') && (
+                                  <PileCarousel
+                                    pile={carouselPile}
+                                    cards={carouselPile === 'discard' ? [...(openPanelCards ?? [])].reverse() : (openPanelCards ?? [])}
+                                    onClose={() => {
+                                      setOpenFlatLocation(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onShuffle={
+                                      carouselPile === 'discard' ? undefined : () => dispatch({ type: 'shuffle', location: carouselPile })
+                                    }
+                                    // The dilemma pile's Download moves cards into the dilemma hand, so it is offered only
+                                    // while the dilemma hand shows (#1223), as in the panel.
+                                    onDownload={
+                                      carouselPile === 'drawDeck' || (carouselPile === 'dilemmaPile' && dilemmaHandShows)
+                                        ? (ids) => downloadSelection(carouselPile, ids)
+                                        : undefined
+                                    }
+                                    onDiscard={carouselPile === 'discard' ? undefined : discardSelection}
+                                    onSendToDeck={
+                                      carouselPile === 'discard'
+                                        ? undefined
+                                        : (ids, position) => {
+                                            sendCardsToDeck(carouselPile, ids, position);
+                                            setSelectedCardIds([]);
+                                          }
+                                    }
+                                    onSetRemovedFromGame={carouselPile === 'discard' ? setRemovedFromGameForSelection : undefined}
+                                    hidden={draggingInstance !== null}
+                                  />
+                                )}
+                                {/* #2249: with the setting on, a ship's crew and a mission's away team show in the carousel
                   too, with their panels' actions less Shuffle and Download, and without the ship's
                   own section. */}
-              {carouselPile === 'crew' && openCrewShip && (
-                <PileCarousel
-                  pile="crew"
-                  cards={openPanelCards ?? []}
-                  onClose={() => {
-                    setOpenCrewShipId(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onSetStopped={setStoppedForSelection}
-                  onDiscard={discardSelection}
-                  onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
-                  hidden={draggingInstance !== null}
-                />
-              )}
-              {/* #2250: the faced dilemma's choice: the eligible personnel, titled with the Resolve preview, with no
+                                {carouselPile === 'crew' && openCrewShip && (
+                                  <PileCarousel
+                                    pile="crew"
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => {
+                                      setOpenCrewShipId(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onSetStopped={setStoppedForSelection}
+                                    onDiscard={discardSelection}
+                                    onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                                    hidden={draggingInstance !== null}
+                                  />
+                                )}
+                                {/* #2250: the faced dilemma's choice: the eligible personnel, titled with the Resolve preview, with no
                   action. A close keeps the selection, which the Resolve reads as the choice. */}
-              {carouselPile === 'dilemmaChoice' && openChoice && (
-                <PileCarousel
-                  pile="dilemmaChoice"
-                  title={openChoice.title}
-                  cards={openPanelCards ?? []}
-                  onClose={() => setOpenChoice(null)}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  hidden={draggingInstance !== null}
-                />
-              )}
-              {carouselPile === 'awayTeam' && openPile && (
-                <PileCarousel
-                  pile="awayTeam"
-                  cards={openPanelCards ?? []}
-                  onClose={() => {
-                    setOpenPile(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onSetStopped={setStoppedForSelection}
-                  onFlip={flipSelection}
-                  onDiscard={discardSelection}
-                  onAttempt={attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })}
-                  hidden={draggingInstance !== null}
-                />
-              )}
-              {openFlatLocation && !carouselPile && (
-                <CardListPanel
-                  location={openFlatLocation}
-                  cards={openPanelCards ?? []}
-                  choosingDilemmas={table.attempt?.phase === 'choose'}
-                  onClose={() => {
-                    setOpenFlatLocation(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  // In the facing phase nothing reorders the dilemma stack, Shuffle neither (#1209).
-                  onShuffle={
-                    openFlatLocation === 'discard' ||
-                    (openFlatLocation === 'dilemmaStack' && table.attempt?.phase !== 'choose')
-                      ? undefined
-                      : () => dispatch({ type: 'shuffle', location: openFlatLocation })
-                  }
-                  // A card in a deck pile is never stopped (#902), so the draw deck's and the dilemma
-                  // pile's panels get no Stop button, and neither does the discard's.
-                  onSetStopped={
-                    openFlatLocation === 'discard' || isDownloadPile(openFlatLocation)
-                      ? undefined
-                      : setStoppedForSelection
-                  }
-                  onDiscard={openFlatLocation === 'discard' ? undefined : discardSelection}
-                  onSetRemovedFromGame={openFlatLocation === 'discard' ? setRemovedFromGameForSelection : undefined}
-                  // The dilemma pile's Download moves cards into the dilemma hand, so it is offered only
-                  // while the dilemma hand shows (#1223).
-                  onDownload={
-                    isDownloadPile(openFlatLocation) && (openFlatLocation === 'drawDeck' || dilemmaHandShows)
-                      ? (ids) => downloadSelection(openFlatLocation, ids)
-                      : undefined
-                  }
-                  hidden={draggingInstance !== null && !dragFromOrderedPanel}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  bottomInset={panelBottom}
-                />
-              )}
+                                {carouselPile === 'dilemmaChoice' && openChoice && (
+                                  <PileCarousel
+                                    pile="dilemmaChoice"
+                                    title={openChoice.title}
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => setOpenChoice(null)}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    hidden={draggingInstance !== null}
+                                  />
+                                )}
+                                {carouselPile === 'awayTeam' && openPile && (
+                                  <PileCarousel
+                                    pile="awayTeam"
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => {
+                                      setOpenPile(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onSetStopped={setStoppedForSelection}
+                                    onFlip={flipSelection}
+                                    onDiscard={discardSelection}
+                                    onAttempt={attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })}
+                                    hidden={draggingInstance !== null}
+                                  />
+                                )}
+                                {openFlatLocation && !carouselPile && (
+                                  <CardListPanel
+                                    location={openFlatLocation}
+                                    cards={openPanelCards ?? []}
+                                    choosingDilemmas={table.attempt?.phase === 'choose'}
+                                    onClose={() => {
+                                      setOpenFlatLocation(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    // In the facing phase nothing reorders the dilemma stack, Shuffle neither (#1209).
+                                    onShuffle={
+                                      openFlatLocation === 'discard' ||
+                                      (openFlatLocation === 'dilemmaStack' && table.attempt?.phase !== 'choose')
+                                        ? undefined
+                                        : () => dispatch({ type: 'shuffle', location: openFlatLocation })
+                                    }
+                                    // A card in a deck pile is never stopped (#902), so the draw deck's and the dilemma
+                                    // pile's panels get no Stop button, and neither does the discard's.
+                                    onSetStopped={
+                                      openFlatLocation === 'discard' || isDownloadPile(openFlatLocation)
+                                        ? undefined
+                                        : setStoppedForSelection
+                                    }
+                                    onDiscard={openFlatLocation === 'discard' ? undefined : discardSelection}
+                                    onSetRemovedFromGame={openFlatLocation === 'discard' ? setRemovedFromGameForSelection : undefined}
+                                    // The dilemma pile's Download moves cards into the dilemma hand, so it is offered only
+                                    // while the dilemma hand shows (#1223).
+                                    onDownload={
+                                      isDownloadPile(openFlatLocation) && (openFlatLocation === 'drawDeck' || dilemmaHandShows)
+                                        ? (ids) => downloadSelection(openFlatLocation, ids)
+                                        : undefined
+                                    }
+                                    hidden={draggingInstance !== null && !dragFromOrderedPanel}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
 
-              {/* The reveal panel of the draw deck's or the dilemma pile's top or bottom cards (#1070,
+                                {/* The reveal panel of the draw deck's or the dilemma pile's top or bottom cards (#1070,
                   #1078), opened by the eye beside the pile. It starts empty, and "Reveal top" or
                   "Reveal bottom" adds the next card from that end. Closing it forgets what was revealed. No Shuffle, no Discard, no
                   Download: only Top and Bottom act on the selection. */}
-              {openReveal && (
-                <CardListPanel
-                  location={`${openReveal.pile}Reveal`}
-                  cards={openPanelCards ?? []}
-                  onClose={() => {
-                    setOpenReveal(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  revealEnd={openReveal.end}
-                  onReveal={revealFrom}
-                  // The button for the end shown is enabled while a card is left unrevealed; the
-                  // other end's button, while the pile has a card, since its tap starts over.
-                  canRevealTop={
-                    openReveal.end === 'top'
-                      ? table[openReveal.pile].some((c) => !openReveal.ids.includes(c.id))
-                      : table[openReveal.pile].length > 0
-                  }
-                  canRevealBottom={
-                    openReveal.end === 'bottom'
-                      ? table[openReveal.pile].some((c) => !openReveal.ids.includes(c.id))
-                      : table[openReveal.pile].length > 0
-                  }
-                  onSendToDeck={sendRevealSelectionToDeck}
-                  hidden={draggingInstance !== null && !dragFromOrderedPanel}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  bottomInset={panelBottom}
-                />
-              )}
+                                {openReveal && (
+                                  <CardListPanel
+                                    location={`${openReveal.pile}Reveal`}
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => {
+                                      setOpenReveal(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    revealEnd={openReveal.end}
+                                    onReveal={revealFrom}
+                                    // The button for the end shown is enabled while a card is left unrevealed; the
+                                    // other end's button, while the pile has a card, since its tap starts over.
+                                    canRevealTop={
+                                      openReveal.end === 'top'
+                                        ? table[openReveal.pile].some((c) => !openReveal.ids.includes(c.id))
+                                        : table[openReveal.pile].length > 0
+                                    }
+                                    canRevealBottom={
+                                      openReveal.end === 'bottom'
+                                        ? table[openReveal.pile].some((c) => !openReveal.ids.includes(c.id))
+                                        : table[openReveal.pile].length > 0
+                                    }
+                                    onSendToDeck={sendRevealSelectionToDeck}
+                                    hidden={draggingInstance !== null && !dragFromOrderedPanel}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
 
-              {/* A ship's crew panel: opened by a tap on a ship (`handleShipClick`). It shows
+                                {/* A ship's crew panel: opened by a tap on a ship (`handleShipClick`). It shows
                   the ship in its own section above the crew (#832). */}
-              {openCrewShip && carouselPile !== 'crew' && (
-                <CardListPanel
-                  location="crew"
-                  cards={openPanelCards ?? []}
-                  host={openCrewShip}
-                  onClose={() => {
-                    setOpenCrewShipId(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onShuffle={() => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } })}
-                  onSetStopped={setStoppedForSelection}
-                  onDiscard={discardSelection}
-                  onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
-                  hidden={draggingInstance !== null}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  // #1071: on a phone or a tablet the crew and away team grids show the art crop.
-                  artCrop={!finePointer}
-                  bottomInset={panelBottom}
-                />
-              )}
+                                {openCrewShip && carouselPile !== 'crew' && (
+                                  <CardListPanel
+                                    location="crew"
+                                    cards={openPanelCards ?? []}
+                                    host={openCrewShip}
+                                    onClose={() => {
+                                      setOpenCrewShipId(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onShuffle={() => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } })}
+                                    onSetStopped={setStoppedForSelection}
+                                    onDiscard={discardSelection}
+                                    onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                                    hidden={draggingInstance !== null}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    // #1071: on a phone or a tablet the crew and away team grids show the art crop.
+                                    artCrop={!finePointer}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
 
-              {/* The cards placed on a card (#810): opened by a tap on a card in the core or the
+                                {/* The cards placed on a card (#810): opened by a tap on a card in the core or the
                   brig with cards on it, or by a tap on a mission card's counter of the cards on it
                   (#813). A mission card has two counters (#1081), one of its events and one of its
                   dilemmas, and each opens only its own group, with a title of its own. A ship has no second tap region (#963): the cards on a ship show in its
                   crew panel, as tiny cards below the ship, and leave the ship by a drag out of
                   there. A placed card leaves a card by a drag out of here.
                   No Shuffle: `shuffle` has no location for the placed cards. */}
-              {openPlacedOnTarget && (
-                <CardListPanel
-                  location={
-                    openPlacedOnGroup === 'events' ? 'onEvents' : openPlacedOnGroup === 'dilemmas' ? 'onDilemmas' : 'on'
-                  }
-                  cards={openPanelCards ?? []}
-                  host={openPlacedOnTarget}
-                  onClose={() => {
-                    setOpenPlacedOnTargetId(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onSetStopped={setStoppedForSelection}
-                  onDiscard={discardSelection}
-                  hidden={draggingInstance !== null}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  bottomInset={panelBottom}
-                />
-              )}
+                                {openPlacedOnTarget && (
+                                  <CardListPanel
+                                    location={
+                                      openPlacedOnGroup === 'events' ? 'onEvents' : openPlacedOnGroup === 'dilemmas' ? 'onDilemmas' : 'on'
+                                    }
+                                    cards={openPanelCards ?? []}
+                                    host={openPlacedOnTarget}
+                                    onClose={() => {
+                                      setOpenPlacedOnTargetId(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onSetStopped={setStoppedForSelection}
+                                    onDiscard={discardSelection}
+                                    hidden={draggingInstance !== null}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
 
-              {/* A mission's ship-row list panel (#713): opened by a tap on any ship once that
+                                {/* A mission's ship-row list panel (#713): opened by a tap on any ship once that
                   row holds more ships than fit without overlap (`ShipRow`), listing every ship on
                   it individually. A tap on a ship here selects it, the same as a tap inside any
                   other panel — it does not open a crew panel, since a second panel would break
                   the one-panel-at-a-time invariant of #711. */}
-              {openShipRowMissionIndex !== null && (
-                <CardListPanel
-                  location="shipRow"
-                  cards={openPanelCards ?? []}
-                  onClose={() => {
-                    setOpenShipRowMissionIndex(null);
-                    setSelectedCardIds([]);
-                  }}
-                  selectedIds={selectedCardIds}
-                  onToggleSelect={toggleCardSelection}
-                  onSelectIds={setSelectedCardIds}
-                  onShuffle={() =>
-                    dispatch({ type: 'shuffle', location: { zone: 'shipRow', missionIndex: openShipRowMissionIndex } })
-                  }
-                  onSetStopped={setStoppedForSelection}
-                  onDiscard={discardSelection}
-                  hidden={draggingInstance !== null}
-                  cardWidth={viewerCardWidth}
-                  cardHeight={viewerCardHeight}
-                  bottomInset={panelBottom}
-                />
-              )}
-            </div>
-            {/* The Play target (#1729), only while the pointer is above its line. */}
-            {playEligible && playTargetAt !== null && <PlayTarget line={playTargetAt} container={gameLayer} />}
-            {/* The resolving event (#1728): the panel, below the charge chip and the splash, or its small
+                                {openShipRowMissionIndex !== null && (
+                                  <CardListPanel
+                                    location="shipRow"
+                                    cards={openPanelCards ?? []}
+                                    onClose={() => {
+                                      setOpenShipRowMissionIndex(null);
+                                      setSelectedCardIds([]);
+                                    }}
+                                    selectedIds={selectedCardIds}
+                                    onToggleSelect={toggleCardSelection}
+                                    onSelectIds={setSelectedCardIds}
+                                    onShuffle={() =>
+                                      dispatch({ type: 'shuffle', location: { zone: 'shipRow', missionIndex: openShipRowMissionIndex } })
+                                    }
+                                    onSetStopped={setStoppedForSelection}
+                                    onDiscard={discardSelection}
+                                    hidden={draggingInstance !== null}
+                                    cardWidth={viewerCardWidth}
+                                    cardHeight={viewerCardHeight}
+                                    bottomInset={panelBottom}
+                                  />
+                                )}
+                              </div>
+                              {/* The Play target (#1729), only while the pointer is above its line. */}
+                              {playEligible && playTargetAt !== null && <PlayTarget line={playTargetAt} container={gameLayer} />}
+                              {/* The resolving event (#1728): the panel, below the charge chip and the splash, or its small
                 card, inside the DndContext and the hold provider, so its card drags and previews.
                 Resolved → Discard is a plain move; Resolved → Remove from game (#1730) is that move and the
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
-            {table.resolving && !resolvingCollapsed && !promptStep && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={table.resolving}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onCore={
-                  resolvesThenCore(table.resolving.card)
-                    ? () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'core' })
-                    : undefined
-                }
-                onDiscard={
-                  resolvingIsRecalled || resolvesThenCore(table.resolving.card) ? undefined : () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'discard' })
-                }
-                onRemoveFromGame={
-                  (removesItselfFromGame(table.resolving.card) && !resolvesThenCore(table.resolving.card)) || resolvingIsRecalled
-                    ? () => table.resolving && dispatch(resolvedRemoveFromGameAction(table.resolving.id))
-                    : undefined
-                }
-                onCancel={() => dispatch({ type: 'cancelResolving' })}
-                onViewTable={() => setResolvingCollapsed(true)}
-                step={resolvingStep}
-              />
-            )}
-            {table.resolving && (resolvingCollapsed || promptStep) && (
-              <ResolvingMini instance={table.resolving} raised={!!promptStep} onOpen={() => setResolvingCollapsed(false)} />
-            )}
-            {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
+                              {table.resolving && !resolvingCollapsed && !promptStep && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={table.resolving}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onCore={
+                                    resolvesThenCore(table.resolving.card)
+                                      ? () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'core' })
+                                      : undefined
+                                  }
+                                  onDiscard={
+                                    resolvingIsRecalled || resolvesThenCore(table.resolving.card)
+                                      ? undefined
+                                      : () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'discard' })
+                                  }
+                                  onRemoveFromGame={
+                                    (removesItselfFromGame(table.resolving.card) && !resolvesThenCore(table.resolving.card)) ||
+                                    resolvingIsRecalled
+                                      ? () => table.resolving && dispatch(resolvedRemoveFromGameAction(table.resolving.id))
+                                      : undefined
+                                  }
+                                  onCancel={() => dispatch({ type: 'cancelResolving' })}
+                                  onViewTable={() => setResolvingCollapsed(true)}
+                                  step={resolvingStep}
+                                />
+                              )}
+                              {table.resolving && (resolvingCollapsed || promptStep) && (
+                                <ResolvingMini
+                                  instance={table.resolving}
+                                  raised={!!promptStep}
+                                  onOpen={() => setResolvingCollapsed(false)}
+                                />
+                              )}
+                              {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
                 mode, over the small card; Close and Escape collapse it, and a tap on the small card reopens it. */}
-            {table.resolving && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
-              <ResolveChoiceCarousel
-                step={promptStep}
-                picks={resolveChoice}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onPicks={setResolveChoice}
-                onCollapse={() => setResolvingCollapsed(true)}
-                onCancel={() => dispatch({ type: 'cancelResolving' })}
-              />
-            )}
-            {/* The prompt of #1870, in place of the panel for These Are The Voyages: Escape collapses it to the
+                              {table.resolving && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
+                                <ResolveChoiceCarousel
+                                  step={promptStep}
+                                  picks={resolveChoice}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onPicks={setResolveChoice}
+                                  onCollapse={() => setResolvingCollapsed(true)}
+                                  onCancel={() => dispatch({ type: 'cancelResolving' })}
+                                />
+                              )}
+                              {/* The prompt of #1870, in place of the panel for These Are The Voyages: Escape collapses it to the
                 small card, which a tap opens again with the picks kept. */}
-            {table.resolving && promptStep && !promptInCarousel && !resolvingCollapsed && (
-              <>
-                <ResolvePrompt
-                  step={promptStep}
-                  picks={promptStep.step === 'bottom' ? bottomPicks : resolveChoice}
-                  chipShown={chargeChipShown}
-                  hidden={draggingInstance !== null}
-                  escapeActive={!gameMenuOpen}
-                  onCollapse={() => setResolvingCollapsed(true)}
-                  onCancel={() => dispatch({ type: 'cancelResolving' })}
-                />
-                {promptStep.step === 'draw' && (
-                  <ResolveCandidates
-                    step={promptStep}
-                    picked={resolveChoice[0] ?? null}
-                    bottom={panelBottom}
-                    hidden={draggingInstance !== null}
-                    onPick={(id) => setResolveChoice([id])}
-                  />
-                )}
-              </>
-            )}
-            {/* The discard segment's prompt (#1928): the excess cards, picked in the hand arc. */}
-            {discardPromptShows && (
-              <DiscardPrompt
-                count={discardExcess}
-                picks={discardPicks}
-                chipShown={chargeChipShown}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onDiscard={(ids) => {
-                  const actions: Extract<TableAction, { type: 'move' }>[] = ids.map((id) => ({ type: 'move', id, to: 'discard' }));
-                  dispatch({ type: 'batch', actions });
-                  markLanded(actions);
-                  setDiscardChoice([]);
-                  setOpenHand(null);
-                }}
-                onCancel={() => {
-                  setDiscardPromptClosed(true);
-                  setDiscardChoice([]);
-                }}
-              />
-            )}
-            {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
-            {pendingPlay && !resolvingCollapsed && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={pendingPlay.instance}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onViewTable={() => setResolvingCollapsed(true)}
-                step={playedStep}
-                played={{
-                  text: pendingPlay.model.text,
-                  condition: pendingPlay.condition ? playConditionLine(pendingPlay.model, pendingPlay.condition) : null,
-                  started: pendingPlay.steps.length > 0,
-                  // A first step that is no "may" (#1808) has no Skip; with an empty hand Done ends it.
-                  endable: pendingPlay.steps.length > 0 || pendingPlay.stage.may || table.hand.length === 0,
-                  skippable: pendingPlay.stage.may,
-                  onEnd: () => dispatch({ type: 'effectSkip' }),
-                }}
-              />
-            )}
-            {pendingPlay && resolvingCollapsed && (
-              <ResolvingMini instance={pendingPlay.instance} played onOpen={() => setResolvingCollapsed(false)} />
-            )}
-            {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
-            {choosingOrder && orderCostStep && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={choosingOrder.instance}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onCancel={() => setOrderChoice(null)}
-                onViewTable={() => setOrderChoice(null)}
-                step={orderCostStep}
-                played={{
-                  text: choosingOrder.model.text,
-                  condition: null,
-                  started: false,
-                  endable: false,
-                  skippable: false,
-                  onEnd: () => setOrderChoice(null),
-                }}
-              />
-            )}
-            {/* A "while facing a dilemma" ability (#1959): the pick of its cost, with Cancel; the use then needs no panel. */}
-            {choosingAbility && choosingAbilityInstance && abilityCostStep && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={choosingAbilityInstance}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onCancel={() => setAbilityChoice(null)}
-                onViewTable={() => setAbilityChoice(null)}
-                step={abilityCostStep}
-                played={{
-                  text: choosingAbility.ability.text,
-                  condition: null,
-                  started: false,
-                  endable: false,
-                  skippable: false,
-                  onEnd: () => setAbilityChoice(null),
-                }}
-              />
-            )}
-            {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
-            {examineStep && examineSource && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={examineSource}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onViewTable={closeExamine}
-                step={examineStep}
-                played={{
-                  text: examineText,
-                  condition: null,
-                  started: false,
-                  endable: false,
-                  skippable: false,
-                  onEnd: closeExamine,
-                }}
-              />
-            )}
-            {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
-            {choosingTrigger?.source && triggerCostStep && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={choosingTrigger.source}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onCancel={() => setTriggerChoice(null)}
-                onViewTable={() => setTriggerChoice(null)}
-                step={triggerCostStep}
-                played={{
-                  text: choosingTrigger.row.text,
-                  condition: null,
-                  started: false,
-                  endable: false,
-                  skippable: false,
-                  onEnd: () => setTriggerChoice(null),
-                }}
-              />
-            )}
-            {pendingOrder && !resolvingCollapsed && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={pendingOrder.instance}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onViewTable={() => setResolvingCollapsed(true)}
-                step={orderStep}
-                played={{
-                  text: pendingOrder.model.text,
-                  condition: pendingOrder.condition ? playConditionLine(pendingOrder.model, pendingOrder.condition) : null,
-                  started: pendingOrder.steps.length > 0,
-                  endable: true,
-                  skippable: true,
-                  onEnd: () => dispatch({ type: 'effectSkip' }),
-                }}
-              />
-            )}
-            {pendingOrder && resolvingCollapsed && (
-              <ResolvingMini instance={pendingOrder.instance} played onOpen={() => setResolvingCollapsed(false)} />
-            )}
-            {/* A trigger taken (#1904): its source card, the trigger's text and the step, with Skip or Done. */}
-            {pendingTrigger?.instance && !resolvingCollapsed && (
-              <ResolvingPanel
-                carouselOn={pileCarouselOn}
-                instance={pendingTrigger.instance}
-                hidden={draggingInstance !== null}
-                escapeActive={!gameMenuOpen}
-                onViewTable={() => setResolvingCollapsed(true)}
-                step={triggerStep}
-                played={{
-                  text: pendingTrigger.row.text,
-                  condition: null,
-                  started: pendingTrigger.steps.length > 0,
-                  // A first step that is no "may" (Li Nalas's discard) has no Skip; with an empty hand Done ends it.
-                  endable: pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || table.hand.length === 0,
-                  skippable: pendingTrigger.stage.may,
-                  onEnd: () => dispatch({ type: 'effectSkip' }),
-                }}
-              />
-            )}
-            {pendingTrigger?.instance && resolvingCollapsed && (
-              <ResolvingMini instance={pendingTrigger.instance} played onOpen={() => setResolvingCollapsed(false)} />
-            )}
-            {/* The trigger offers of the last action (#1904), below the charge chip. */}
-            <TriggerOffers
-              offers={triggerWindow?.offers ?? []}
-              waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
-              passable={(triggerWindow?.pass.length ?? 0) > 0}
-              onPass={() => dispatch({ type: 'passTriggers' })}
-              chipShown={chargeChipShown}
-              hidden={draggingInstance !== null}
-              escapeActive={!gameMenuOpen}
-              onUse={(offer) =>
-                triggerUseNeedsPick(offer, table) ? setTriggerChoice({ target: offer.target }) : dispatch({ type: 'useTrigger', target: offer.target })
-              }
-              onSkip={(offer) => dispatch({ type: 'skipTrigger', target: offer.target })}
-            />
-            </MissionSpendProvider>
-            </NamedCardProvider>
-            </TableCardUseProvider>
-            </RangeUsedProvider>
-            </PlaceOnHoldProvider>
-            </CardHoldProvider>
-            </LandedZoneProvider>
-            </PlayPlacesProvider>
+                              {table.resolving && promptStep && !promptInCarousel && !resolvingCollapsed && (
+                                <>
+                                  <ResolvePrompt
+                                    step={promptStep}
+                                    picks={promptStep.step === 'bottom' ? bottomPicks : resolveChoice}
+                                    chipShown={chargeChipShown}
+                                    hidden={draggingInstance !== null}
+                                    escapeActive={!gameMenuOpen}
+                                    onCollapse={() => setResolvingCollapsed(true)}
+                                    onCancel={() => dispatch({ type: 'cancelResolving' })}
+                                  />
+                                  {promptStep.step === 'draw' && (
+                                    <ResolveCandidates
+                                      step={promptStep}
+                                      picked={resolveChoice[0] ?? null}
+                                      bottom={panelBottom}
+                                      hidden={draggingInstance !== null}
+                                      onPick={(id) => setResolveChoice([id])}
+                                    />
+                                  )}
+                                </>
+                              )}
+                              {/* The discard segment's prompt (#1928): the excess cards, picked in the hand arc. */}
+                              {discardPromptShows && (
+                                <DiscardPrompt
+                                  count={discardExcess}
+                                  picks={discardPicks}
+                                  chipShown={chargeChipShown}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onDiscard={(ids) => {
+                                    const actions: Extract<TableAction, { type: 'move' }>[] = ids.map((id) => ({
+                                      type: 'move',
+                                      id,
+                                      to: 'discard',
+                                    }));
+                                    dispatch({ type: 'batch', actions });
+                                    markLanded(actions);
+                                    setDiscardChoice([]);
+                                    setOpenHand(null);
+                                  }}
+                                  onCancel={() => {
+                                    setDiscardPromptClosed(true);
+                                    setDiscardChoice([]);
+                                  }}
+                                />
+                              )}
+                              {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
+                              {pendingPlay && !resolvingCollapsed && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={pendingPlay.instance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onViewTable={() => setResolvingCollapsed(true)}
+                                  step={playedStep}
+                                  played={{
+                                    text: pendingPlay.model.text,
+                                    condition: pendingPlay.condition ? playConditionLine(pendingPlay.model, pendingPlay.condition) : null,
+                                    started: pendingPlay.steps.length > 0,
+                                    // A first step that is no "may" (#1808) has no Skip; with an empty hand Done ends it.
+                                    endable: pendingPlay.steps.length > 0 || pendingPlay.stage.may || table.hand.length === 0,
+                                    skippable: pendingPlay.stage.may,
+                                    onEnd: () => dispatch({ type: 'effectSkip' }),
+                                  }}
+                                />
+                              )}
+                              {pendingPlay && resolvingCollapsed && (
+                                <ResolvingMini instance={pendingPlay.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                              )}
+                              {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
+                              {choosingOrder && orderCostStep && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={choosingOrder.instance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onCancel={() => setOrderChoice(null)}
+                                  onViewTable={() => setOrderChoice(null)}
+                                  step={orderCostStep}
+                                  played={{
+                                    text: choosingOrder.model.text,
+                                    condition: null,
+                                    started: false,
+                                    endable: false,
+                                    skippable: false,
+                                    onEnd: () => setOrderChoice(null),
+                                  }}
+                                />
+                              )}
+                              {/* A "while facing a dilemma" ability (#1959): the pick of its cost, with Cancel; the use then needs no panel. */}
+                              {choosingAbility && choosingAbilityInstance && abilityCostStep && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={choosingAbilityInstance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onCancel={() => setAbilityChoice(null)}
+                                  onViewTable={() => setAbilityChoice(null)}
+                                  step={abilityCostStep}
+                                  played={{
+                                    text: choosingAbility.ability.text,
+                                    condition: null,
+                                    started: false,
+                                    endable: false,
+                                    skippable: false,
+                                    onEnd: () => setAbilityChoice(null),
+                                  }}
+                                />
+                              )}
+                              {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
+                              {examineStep && examineSource && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={examineSource}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onViewTable={closeExamine}
+                                  step={examineStep}
+                                  played={{
+                                    text: examineText,
+                                    condition: null,
+                                    started: false,
+                                    endable: false,
+                                    skippable: false,
+                                    onEnd: closeExamine,
+                                  }}
+                                />
+                              )}
+                              {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
+                              {choosingTrigger?.source && triggerCostStep && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={choosingTrigger.source}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onCancel={() => setTriggerChoice(null)}
+                                  onViewTable={() => setTriggerChoice(null)}
+                                  step={triggerCostStep}
+                                  played={{
+                                    text: choosingTrigger.row.text,
+                                    condition: null,
+                                    started: false,
+                                    endable: false,
+                                    skippable: false,
+                                    onEnd: () => setTriggerChoice(null),
+                                  }}
+                                />
+                              )}
+                              {pendingOrder && !resolvingCollapsed && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={pendingOrder.instance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onViewTable={() => setResolvingCollapsed(true)}
+                                  step={orderStep}
+                                  played={{
+                                    text: pendingOrder.model.text,
+                                    condition: pendingOrder.condition
+                                      ? playConditionLine(pendingOrder.model, pendingOrder.condition)
+                                      : null,
+                                    started: pendingOrder.steps.length > 0,
+                                    endable: true,
+                                    skippable: true,
+                                    onEnd: () => dispatch({ type: 'effectSkip' }),
+                                  }}
+                                />
+                              )}
+                              {pendingOrder && resolvingCollapsed && (
+                                <ResolvingMini instance={pendingOrder.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                              )}
+                              {/* A trigger taken (#1904): its source card, the trigger's text and the step, with Skip or Done. */}
+                              {pendingTrigger?.instance && !resolvingCollapsed && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={pendingTrigger.instance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!gameMenuOpen}
+                                  onViewTable={() => setResolvingCollapsed(true)}
+                                  step={triggerStep}
+                                  played={{
+                                    text: pendingTrigger.row.text,
+                                    condition: null,
+                                    started: pendingTrigger.steps.length > 0,
+                                    // A first step that is no "may" (Li Nalas's discard) has no Skip; with an empty hand Done ends it.
+                                    endable: pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || table.hand.length === 0,
+                                    skippable: pendingTrigger.stage.may,
+                                    onEnd: () => dispatch({ type: 'effectSkip' }),
+                                  }}
+                                />
+                              )}
+                              {pendingTrigger?.instance && resolvingCollapsed && (
+                                <ResolvingMini instance={pendingTrigger.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                              )}
+                              {/* The trigger offers of the last action (#1904), below the charge chip. */}
+                              <TriggerOffers
+                                offers={triggerWindow?.offers ?? []}
+                                waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
+                                passable={(triggerWindow?.pass.length ?? 0) > 0}
+                                onPass={() => dispatch({ type: 'passTriggers' })}
+                                chipShown={chargeChipShown}
+                                hidden={draggingInstance !== null}
+                                escapeActive={!gameMenuOpen}
+                                onUse={(offer) =>
+                                  triggerUseNeedsPick(offer, table)
+                                    ? setTriggerChoice({ target: offer.target })
+                                    : dispatch({ type: 'useTrigger', target: offer.target })
+                                }
+                                onSkip={(offer) => dispatch({ type: 'skipTrigger', target: offer.target })}
+                              />
+                            </MissionSpendProvider>
+                          </NamedCardProvider>
+                        </TableCardUseProvider>
+                      </RangeUsedProvider>
+                    </PlaceOnHoldProvider>
+                  </CardHoldProvider>
+                </LandedZoneProvider>
+              </PlayPlacesProvider>
             </DraggedCardTypeProvider>
 
             <DragOverlay modifiers={overlayModifiers}>

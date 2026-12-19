@@ -6,7 +6,7 @@ import posthog from 'posthog-js';
 const nonFilterColumns = ['ImageFile'];
 
 const useDataFetching = () => {
-  const [unparsedData, setUnparsedData] = useState('')
+  const [unparsedData, setUnparsedData] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -35,28 +35,24 @@ const useDataFetching = () => {
     const formattedData = parsedData.map((row) => {
       const newRow = Object.fromEntries(
         Object.entries(row).map(([key, value]) =>
-          nonFilterColumns.includes(key)
-            ? [key.toLowerCase(), value as number]
-            : [key.toLowerCase(), (value as string).toLowerCase()],
+          nonFilterColumns.includes(key) ? [key.toLowerCase(), value as number] : [key.toLowerCase(), (value as string).toLowerCase()],
         ),
-      )
-      newRow.originalName = row.Name
+      );
+      newRow.originalName = row.Name;
       // The card title and the subtitle in their printed case (#1971), as `parseCardData` gives them.
-      newRow.originalTitle = row.Title ?? ''
-      newRow.originalSubtitle = row.Subtitle ?? ''
+      newRow.originalTitle = row.Title ?? '';
+      newRow.originalSubtitle = row.Subtitle ?? '';
       return newRow;
     });
     const dataWithStrippedCollectorsInfo = formattedData.map((row) => {
       const paddedCollectorsInfo = row.collectorsinfo;
       row.collectorsinfo = paddedCollectorsInfo.replace(/(^|[^0-9])0+(\d+)/g, '$1$2');
-      return row
+      return row;
     });
     const dataWithDotlessCommanderKeywords = dataWithStrippedCollectorsInfo.map((row) => {
       const dottedCommanderKeywords = row.keywords;
-      row.keywords = dottedCommanderKeywords
-        .replace(/U\.S\.S./i, 'uss')
-        .replace(/I\.K\.S\./i, 'iks');
-      return row
+      row.keywords = dottedCommanderKeywords.replace(/U\.S\.S./i, 'uss').replace(/I\.K\.S\./i, 'iks');
+      return row;
     });
     const dataWithSingleImageFile = dataWithDotlessCommanderKeywords.map((row) => {
       const imageFile = row.imagefile;
@@ -64,13 +60,13 @@ const useDataFetching = () => {
       const [front, back] = imageFile.split(',');
       row.imagefile = front;
       row.backimagefile = back ?? '';
-      return row
-    })
+      return row;
+    });
     const dataWithSeparatedTypes = dataWithSingleImageFile.map((row) => {
       const type = (row.type as string).toLowerCase();
       row.missiontype = type === 'mission' ? ((row.mission as string) ?? '') : '';
       delete (row as Record<string, unknown>).mission;
-      if (type !== 'dilemma')  row.dilemmatype = '';
+      if (type !== 'dilemma') row.dilemmatype = '';
       return row;
     });
     // Extract column names

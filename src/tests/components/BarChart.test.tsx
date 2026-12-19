@@ -31,7 +31,7 @@ describe('BarChart', () => {
           { label: 'Deck 2', values: [3, 4] },
           { label: 'Deck 3', values: [5, 6] },
         ]}
-      />
+      />,
     );
     const datasets = capturedBarProps.data.datasets;
     expect(datasets).toHaveLength(3);
@@ -50,7 +50,7 @@ describe('BarChart', () => {
           { label: 'My deck', values: [1] },
           { label: 'My other deck', values: [2] },
         ]}
-      />
+      />,
     );
     expect(screen.getByText('My deck')).toBeInTheDocument();
     expect(screen.getByText('My other deck')).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('BarChart', () => {
           { label: 'Deck 2', values: [3, 4] },
         ]}
         type="line"
-      />
+      />,
     );
     const datasets = capturedBarProps.data.datasets;
     expect(datasets).toHaveLength(2);
@@ -85,7 +85,7 @@ describe('BarChart', () => {
           { label: 'My other deck', values: [2] },
         ]}
         type="line"
-      />
+      />,
     );
     expect(screen.getByText('My deck')).toBeInTheDocument();
     expect(screen.getByText('My other deck')).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('BarChart', () => {
           { label: 'My deck', values: [1] },
           { label: 'My other deck', values: [2] },
         ]}
-      />
+      />,
     );
     const button = screen.getByRole('button', { name: /My deck/ });
     expect(capturedBarProps.data.datasets[0].hidden).toBe(false);
@@ -121,7 +121,7 @@ describe('BarChart', () => {
           { label: 'Deck 2', values: [3, 4] },
         ]}
         type="line"
-      />
+      />,
     );
     expect(capturedBarProps.options.interaction).toMatchObject({ mode: 'index', intersect: false });
     expect(capturedBarProps.options.plugins.tooltip).toMatchObject({ mode: 'index' });
@@ -135,7 +135,7 @@ describe('BarChart', () => {
           { label: 'Deck 1', values: [1, 2] },
           { label: 'Deck 2', values: [3, 4] },
         ]}
-      />
+      />,
     );
     expect(capturedBarProps.options.interaction).toBeUndefined();
     expect(capturedBarProps.options.plugins).toBeUndefined();
@@ -150,7 +150,7 @@ describe('BarChart', () => {
           { label: 'My other deck', values: [2] },
         ]}
         type="line"
-      />
+      />,
     );
     const button = screen.getByRole('button', { name: /My other deck/ });
     fireEvent.click(button);

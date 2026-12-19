@@ -286,7 +286,9 @@ describe('handArcLayout on a touch screen (#1380)', () => {
     expect(floorOrBottom).toBe(true);
     expect(layout.visibleHeight).toBeCloseTo(highestCorner(layout, 375));
     expect(Math.min(...clearances)).toBeGreaterThan(
-      Math.min(...topClearances(handArcLayout({ count: 7, cardWidth: 126, maxStep: 135, left: 0, right: 160, bottom: 375, lower: 0.2 }), 375)),
+      Math.min(
+        ...topClearances(handArcLayout({ count: 7, cardWidth: 126, maxStep: 135, left: 0, right: 160, bottom: 375, lower: 0.2 }), 375),
+      ),
     );
   });
 
@@ -369,7 +371,12 @@ describe('the closed fan', () => {
 
   it('keeps every card above the touch floor on a touch screen', () => {
     const floor = arcTouchMinVisible(34);
-    const closed = handArcLayout({ ...closedOptions, sag: ARC_TOUCH_OPTIONS.sag, maxAngle: ARC_TOUCH_OPTIONS.maxAngle, minVisible: Math.max(half, floor) });
+    const closed = handArcLayout({
+      ...closedOptions,
+      sag: ARC_TOUCH_OPTIONS.sag,
+      maxAngle: ARC_TOUCH_OPTIONS.maxAngle,
+      minVisible: Math.max(half, floor),
+    });
     for (const clearance of topClearances(closed, 375)) expect(clearance).toBeGreaterThanOrEqual(floor - 0.01);
   });
 });

@@ -27,8 +27,7 @@ export default function IconPill({ icon, count, compareCount, onSearch, hqOption
   return (
     <div className="relative m-2 p-2 border border-white/[0.06] rounded surface-hover">
       <span className="px-1 text-text-secondary flex items-center gap-1">
-        {count}x<CompareDelta count={count} compareCount={compareCount} />{' '}
-        <IconGlyph icon={icon} />
+        {count}x<CompareDelta count={count} compareCount={compareCount} /> <IconGlyph icon={icon} />
         {hasSearch && (
           <button
             ref={btnRef}

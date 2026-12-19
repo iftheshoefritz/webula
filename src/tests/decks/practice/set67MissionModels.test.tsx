@@ -68,8 +68,7 @@ const lastText = (state: GameState) => logEntryText(state.log[state.log.length -
 
 describe('Cheron Aid Planetary Recovery (#1828)', () => {
   const cheron = () => inst(rowOf('Cheron Aid Planetary Recovery'));
-  const at = (awayTeam: CardInstance[]) =>
-    tableOf([{ mission: cheron(), awayTeam, involved: awayTeam.map((c) => c.id) }]);
+  const at = (awayTeam: CardInstance[]) => tableOf([{ mission: cheron(), awayTeam, involved: awayTeam.map((c) => c.id) }]);
 
   it('is a completion score of 5 for four different species, as the card reads', () => {
     const t = at([]);
@@ -98,8 +97,13 @@ describe('Cheron Aid Planetary Recovery (#1828)', () => {
     expect(scoreHolds(four, 0, effect)).toBe(true);
     // An attempt in progress counts the live row: a stopped personnel is not involved.
     const live = tableOf(
-      [{ mission: cheron(), awayTeam: [person('A', 'human'), person('B', 'vulcan'), person('C', 'klingon'), person('D', 'bajoran', { stopped: true })] }],
-      { attempt: { missionIndex: 0, personnel: 3, subtract: 0, draw: 3, spend: 3, phase: 'face', drawn: 0 } }
+      [
+        {
+          mission: cheron(),
+          awayTeam: [person('A', 'human'), person('B', 'vulcan'), person('C', 'klingon'), person('D', 'bajoran', { stopped: true })],
+        },
+      ],
+      { attempt: { missionIndex: 0, personnel: 3, subtract: 0, draw: 3, spend: 3, phase: 'face', drawn: 0 } },
     );
     expect(involvedSpecies(live, 0)).toEqual(['human', 'vulcan', 'klingon']);
   });
@@ -133,7 +137,13 @@ describe('Cheron Aid Planetary Recovery (#1828)', () => {
     const renderPanel = (table: TableState) => {
       const onComplete = jest.fn();
       const view = render(
-        <CompletionEffectPanel table={table} missionIndex={0} effect={completionEffectOf(table, 0)!} onComplete={onComplete} onClose={() => {}} />
+        <CompletionEffectPanel
+          table={table}
+          missionIndex={0}
+          effect={completionEffectOf(table, 0)!}
+          onComplete={onComplete}
+          onClose={() => {}}
+        />,
       );
       return { onComplete, view };
     };
@@ -142,7 +152,7 @@ describe('Cheron Aid Planetary Recovery (#1828)', () => {
     expect(confirm.textContent).toBe('Score 5');
     expect(confirm.disabled).toBe(false);
     expect(screen.getByTestId('completion-effect-species').textContent).toBe(
-      '4 different species involved: Human, Vulcan, Human/Vulcan, Bajoran.'
+      '4 different species involved: Human, Vulcan, Human/Vulcan, Bajoran.',
     );
     fireEvent.click(confirm);
     expect(four.onComplete).toHaveBeenCalledWith([{ type: 'adjustScore', delta: 5 }]);
@@ -151,7 +161,7 @@ describe('Cheron Aid Planetary Recovery (#1828)', () => {
     const three = renderPanel(at([person('A', 'human'), person('B', 'vulcan'), person('C', 'human/vulcan')]));
     expect((screen.getByTestId('completion-effect-confirm') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('completion-effect-species').textContent).toBe(
-      'Only 3 different species were involved: Human, Vulcan, Human/Vulcan; 4 are needed.'
+      'Only 3 different species were involved: Human, Vulcan, Human/Vulcan; 4 are needed.',
     );
     fireEvent.click(screen.getByTestId('completion-effect-skip'));
     expect(three.onComplete).toHaveBeenCalledWith([]);
@@ -165,7 +175,14 @@ describe('Cheron Aid Planetary Recovery (#1828)', () => {
 describe('Crescent Nebula Take Out the Trash (#1828)', () => {
   const nebula = () => rowOf('Crescent Nebula Take Out the Trash');
   const caldos = () => rowOf('Caldos IV Upgrade Colony');
-  const fedMission = { name: 'fed invented', originalName: 'Fed Invented', type: 'mission', missiontype: 'p', affiliation: '[fed]', skills: 'diplomacy, law' };
+  const fedMission = {
+    name: 'fed invented',
+    originalName: 'Fed Invented',
+    type: 'mission',
+    missiontype: 'p',
+    affiliation: '[fed]',
+    skills: 'diplomacy, law',
+  };
   const hq = { name: 'hq invented', originalName: 'HQ Invented', type: 'mission', missiontype: 'h', affiliation: '', skills: '' };
 
   it('adds Intelligence to each other non-[Fed] mission with requirements, as the card reads', () => {
@@ -191,13 +208,28 @@ describe('Crescent Nebula Take Out the Trash (#1828)', () => {
 
   it('a dilemma that reads a skill of the mission reads Intelligence: Dead Weight spares an Intelligence personnel', () => {
     const skilled = (name: string, skills: string) =>
-      inst({ name: name.toLowerCase(), originalName: name, type: 'personnel', species: 'human', affiliation: 'bajoran', cost: '2', skills, integrity: '5', cunning: '5', strength: '5' });
+      inst({
+        name: name.toLowerCase(),
+        originalName: name,
+        type: 'personnel',
+        species: 'human',
+        affiliation: 'bajoran',
+        cost: '2',
+        skills,
+        integrity: '5',
+        cunning: '5',
+        strength: '5',
+      });
     const crew = [skilled('Spy', 'intelligence'), skilled('Doc', 'medical'), skilled('Bio', 'biology')];
     const resolveAt = (first: Partial<MissionSlot>) => {
       const t = tableOf([first, { mission: inst(caldos()), awayTeam: crew }]);
       const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, 1));
       const ids = crew.map((c) => c.id);
-      const r = pileResolveOf(rowOf('Dead Weight'), attempt, { personnelIds, snapshotIds: ids, where: () => ({ at: 'row', stopped: false }) });
+      const r = pileResolveOf(rowOf('Dead Weight'), attempt, {
+        personnelIds,
+        snapshotIds: ids,
+        where: () => ({ at: 'row', stopped: false }),
+      });
       if (!r.resolvable) throw new Error(r.reason);
       return r;
     };
@@ -232,7 +264,7 @@ describe('Caldos IV Upgrade Colony (#1828)', () => {
 
   it('offers the download only with no dilemma beneath it and a copy in the draw deck, as the card reads', () => {
     expect(rowOf('Caldos IV Upgrade Colony').gametext).toBe(
-      'when you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {howard heirloom candle}.'
+      'when you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {howard heirloom candle}.',
     );
     const copy = candle();
     const t = tableOf([{ mission: caldos(), awayTeam: crew() }], { drawDeck: [invented('Filler', 'event'), copy] });
@@ -259,7 +291,7 @@ describe('Caldos IV Upgrade Colony (#1828)', () => {
     expect(done.table.drawDeck.map((c) => c.id)).toEqual(order);
     expect(done.log).toHaveLength(1);
     expect(lastText(done)).toBe(
-      `Attempted Caldos IV Upgrade Colony: 2 personnel − 0 = draw/spend 2 (downloaded ${CALDOS_IV_DOWNLOAD}, shuffled the draw deck)`
+      `Attempted Caldos IV Upgrade Colony: 2 personnel − 0 = draw/spend 2 (downloaded ${CALDOS_IV_DOWNLOAD}, shuffled the draw deck)`,
     );
     const undone = play(done, { type: 'undo' });
     expect(undone.table.attempt).toBeUndefined();

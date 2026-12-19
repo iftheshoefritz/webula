@@ -35,7 +35,14 @@ const KRIM = person('krim', 'Krim Thoughtful Tactician');
 const JOACHIM = person('joachim', 'Joachim Sensible Challenger');
 
 // Slot 0 a planet, slot 1 a space mission, slot 2 a planet; `completed` and `under` by slot.
-function table(opts: { score?: number; bot?: boolean; completed?: number[]; under?: Record<number, CardInstance[]>; pile?: CardInstance[]; awayTeam?: CardInstance[] }): TableState {
+function table(opts: {
+  score?: number;
+  bot?: boolean;
+  completed?: number[];
+  under?: Record<number, CardInstance[]>;
+  pile?: CardInstance[];
+  awayTeam?: CardInstance[];
+}): TableState {
   const types: ('p' | 's')[] = ['p', 's', 'p'];
   return {
     ...initialTableState,
@@ -61,9 +68,14 @@ const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const sorted = (list: string[]) => [...list].sort();
 
 // The bot's pile: two Echoes, a Trap and a Riddle.
-const PILE = () => [dilemma('e1', 'Invented Echoes'), dilemma('t1', 'Invented Trap'), dilemma('e2', 'Invented Echoes'), dilemma('r1', 'Invented Riddle')];
+const PILE = () => [
+  dilemma('e1', 'Invented Echoes'),
+  dilemma('t1', 'Invented Trap'),
+  dilemma('e2', 'Invented Echoes'),
+  dilemma('r1', 'Invented Riddle'),
+];
 
-describe('the orders on the bot\'s dilemma pile are offered in a bot game only (#2026)', () => {
+describe("the orders on the bot's dilemma pile are offered in a bot game only (#2026)", () => {
   it('neither order is a card order on a table with no opponent, and both are in a bot game', () => {
     expect(orderCardsOf(table({ bot: false })).map((o) => o.name)).toEqual([]);
     expect(orderCardsOf(table({})).map((o) => o.name)).toEqual(['Krim Thoughtful Tactician', 'Joachim Sensible Challenger']);
@@ -94,12 +106,15 @@ describe('the cost "stop this personnel" (#2026): Krim Thoughtful Tactician', ()
   });
 
   it('is drafted from the text', () => {
-    expect(draftOf('order', 'Order - Stop this personnel to draw a card.')?.row).toMatchObject({ cost: [{ kind: 'stop', of: { kind: 'thisCard' } }] });
+    expect(draftOf('order', 'Order - Stop this personnel to draw a card.')?.row).toMatchObject({
+      cost: [{ kind: 'stop', of: { kind: 'thisCard' } }],
+    });
   });
 });
 
 describe("Krim's take: each copy of the named dilemma beneath your completed mission, then the shuffle", () => {
-  const used = (opts: Parameters<typeof table>[0]) => dispatch(initialGameState(table({ pile: PILE(), ...opts })), { type: 'useOrder', id: 'krim', order: 0 });
+  const used = (opts: Parameters<typeof table>[0]) =>
+    dispatch(initialGameState(table({ pile: PILE(), ...opts })), { type: 'useOrder', id: 'krim', order: 0 });
 
   it('moves every copy, and only the copies, beneath the one completed mission, and shuffles the rest face down', () => {
     const start = used({ completed: [1] });
@@ -125,7 +140,7 @@ describe("Krim's take: each copy of the named dilemma beneath your completed mis
   it('with a name that has no copy, or no completed mission, moves no card and still shuffles', () => {
     const none = dispatch(used({ completed: [0] }), { type: 'effectStep', name: 'Invented Nothing' });
     expect(sorted(ids(none.table.dilemmaPile))).toEqual(['e1', 'e2', 'r1', 't1']);
-    expect(lastText(none)).toContain('named Invented Nothing, took no copy, shuffled the bot\'s dilemma pile');
+    expect(lastText(none)).toContain("named Invented Nothing, took no copy, shuffled the bot's dilemma pile");
     const nowhere = used({});
     expect(dispatch(nowhere, { type: 'effectStep', name: 'Invented Echoes', missionIndex: 0 })).toBe(nowhere);
     const kept = dispatch(nowhere, { type: 'effectStep', name: 'Invented Echoes' });
@@ -145,7 +160,10 @@ describe("Krim's take: each copy of the named dilemma beneath your completed mis
   });
 
   it('reads back a restored log the same, and a malformed record fails', () => {
-    const done = dispatch(dispatch(initialGameState(table({ completed: [0], pile: PILE() })), { type: 'useOrder', id: 'krim', order: 0 }), { type: 'effectStep', name: 'Invented Echoes' });
+    const done = dispatch(dispatch(initialGameState(table({ completed: [0], pile: PILE() })), { type: 'useOrder', id: 'krim', order: 0 }), {
+      type: 'effectStep',
+      name: 'Invented Echoes',
+    });
     const restored = JSON.parse(JSON.stringify(done.log[0]));
     expect(isRecordEntry(restored)).toBe(true);
     expect(isPlayEffectRecord(restored.effect)).toBe(true);
@@ -157,7 +175,8 @@ describe("Krim's take: each copy of the named dilemma beneath your completed mis
 });
 
 describe("Joachim's reveal: the top cards, one per completed planet mission, the copies removed from the game", () => {
-  const use = (opts: Parameters<typeof table>[0]) => dispatch(initialGameState(table({ pile: PILE(), ...opts })), { type: 'useOrder', id: 'joachim', order: 0 });
+  const use = (opts: Parameters<typeof table>[0]) =>
+    dispatch(initialGameState(table({ pile: PILE(), ...opts })), { type: 'useOrder', id: 'joachim', order: 0 });
 
   it('reveals exactly one card per completed planet mission, and a space mission does not count', () => {
     expect(ids(revealedDilemmasOf(table({ pile: PILE(), completed: [0, 1, 2] })).revealed)).toEqual(['e1', 't1']);
@@ -181,7 +200,9 @@ describe("Joachim's reveal: the top cards, one per completed planet mission, the
     const done = dispatch(use({ completed: [1] }), { type: 'effectStep' });
     expect(done.table.score).toBe(0);
     expect(done.table.discard).toEqual([]);
-    expect(lastText(done)).toBe("Used Joachim Sensible Challenger's order: lost 5 points, revealed no dilemma, shuffled the bot's dilemma pile");
+    expect(lastText(done)).toBe(
+      "Used Joachim Sensible Challenger's order: lost 5 points, revealed no dilemma, shuffled the bot's dilemma pile",
+    );
   });
 
   it('is taken back by one undo, and its restored log validates', () => {
@@ -198,7 +219,7 @@ describe("Joachim's reveal: the top cards, one per completed planet mission, the
   });
 });
 
-describe("Joachim recomposed of reveal, removeFromGame and shuffle (#2308, #2297): the same pile after undo, redo and a reload", () => {
+describe('Joachim recomposed of reveal, removeFromGame and shuffle (#2308, #2297): the same pile after undo, redo and a reload', () => {
   const under = { 0: [dilemma('u1', 'Invented Echoes', 'up')] };
   const begin = () => initialGameState(table({ completed: [0, 2], under, pile: PILE() }));
   const done = () => dispatch(dispatch(begin(), { type: 'useOrder', id: 'joachim', order: 0 }), { type: 'effectStep' });
@@ -229,7 +250,11 @@ describe("Joachim recomposed of reveal, removeFromGame and shuffle (#2308, #2297
     const game = done();
     const cards = [KRIM, JOACHIM, ...PILE(), under[0][0], mission(0, 'p'), mission(1, 's'), mission(2, 'p')];
     const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
-    const restored = fromSavedGame(JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log)), deck, toSavedHistory(game, deck))!;
+    const restored = fromSavedGame(
+      JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log)),
+      deck,
+      toSavedHistory(game, deck),
+    )!;
     expect(ids(restored.table.dilemmaPile)).toEqual(ids(game.table.dilemmaPile));
     expect(logEntryText(restored.log[restored.log.length - 1])).toBe(lastText(game));
     const reloaded: GameState = { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo };
@@ -239,7 +264,7 @@ describe("Joachim recomposed of reveal, removeFromGame and shuffle (#2308, #2297
   });
 });
 
-describe("Joachim's clause, with no dash after \"Order\", is filed and modelled as an order", () => {
+describe('Joachim\'s clause, with no dash after "Order", is filed and modelled as an order', () => {
   it('splits into one order clause, which the backlog counts as modelled', () => {
     const row = cardRows().find((r) => r.name === 'Joachim Sensible Challenger')!;
     const orders = clausesOf(row).filter((c) => c.concern === 'order');

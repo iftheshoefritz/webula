@@ -4,23 +4,67 @@
 import { cardTitleByRule } from './cardTitleRule.js';
 
 export const PLAYTEST_COLUMNS = [
-  'Name', 'Set', 'ImageFile', 'Rarity', 'Unique', 'CollectorsInfo', 'Type', 'Cost',
-  'Mission/DilemmaType', 'Span', 'Points', 'Quadrant', 'Affiliation', 'Icons', 'Staff',
-  'Keywords', 'Class', 'Species', 'Skills', 'Integrity/Range', 'Cunning/Weapons',
-  'Strength/Shields', 'Text',
+  'Name',
+  'Set',
+  'ImageFile',
+  'Rarity',
+  'Unique',
+  'CollectorsInfo',
+  'Type',
+  'Cost',
+  'Mission/DilemmaType',
+  'Span',
+  'Points',
+  'Quadrant',
+  'Affiliation',
+  'Icons',
+  'Staff',
+  'Keywords',
+  'Class',
+  'Species',
+  'Skills',
+  'Integrity/Range',
+  'Cunning/Weapons',
+  'Strength/Shields',
+  'Text',
 ] as const;
 
 // The header of `public/cards_with_processed_columns.txt`, in its order.
 export const CARD_DATA_COLUMNS = [
-  'Name', 'Set', 'ImageFile', 'Rarity', 'Unique', 'CollectorsInfo', 'Type', 'Cost',
-  'Mission', 'DilemmaType', 'Span', 'Points', 'Quadrant', 'Affiliation', 'Icons', 'Staff',
-  'Keywords', 'Class', 'Species', 'Skills', 'Integrity', 'Range', 'Cunning', 'Weapons',
-  'Strength', 'Shields', 'gametext', 'HoF', 'Title', 'Subtitle', 'Requirements',
+  'Name',
+  'Set',
+  'ImageFile',
+  'Rarity',
+  'Unique',
+  'CollectorsInfo',
+  'Type',
+  'Cost',
+  'Mission',
+  'DilemmaType',
+  'Span',
+  'Points',
+  'Quadrant',
+  'Affiliation',
+  'Icons',
+  'Staff',
+  'Keywords',
+  'Class',
+  'Species',
+  'Skills',
+  'Integrity',
+  'Range',
+  'Cunning',
+  'Weapons',
+  'Strength',
+  'Shields',
+  'gametext',
+  'HoF',
+  'Title',
+  'Subtitle',
+  'Requirements',
 ] as const;
 
-const KNOWN_TYPES = new Set([
-  'personnel', 'ship', 'mission', 'dilemma', 'equipment', 'event', 'interrupt',
-]);
+const KNOWN_TYPES = new Set(['personnel', 'ship', 'mission', 'dilemma', 'equipment', 'event', 'interrupt']);
 
 export const PLAYTEST_PREFIX = 'PT-';
 
@@ -72,7 +116,12 @@ const NO_OTHER_SETS: OtherPlaytestSets = { names: new Map(), keys: new Map() };
  */
 export function playtestSetAbbreviation(setName: string): string {
   const capitals = setName.replace(/[^A-Z0-9]/g, '');
-  return capitals.length >= 2 ? capitals : setName.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase();
+  return capitals.length >= 2
+    ? capitals
+    : setName
+        .replace(/[^A-Za-z0-9]/g, '')
+        .slice(0, 3)
+        .toUpperCase();
 }
 
 /**
@@ -80,8 +129,7 @@ export function playtestSetAbbreviation(setName: string): string {
  * `VERSION_SUFFIX` of `cardTitleRule.js` reads the suffix as a version suffix, so the card shows its
  * plain name and a deck line falls back to the real printing for a user who is not a playtester.
  */
-export const playtestReprintName = (name: string, setName: string) =>
-  `${name} (${PLAYTEST_PREFIX}${playtestSetAbbreviation(setName)})`;
+export const playtestReprintName = (name: string, setName: string) => `${name} (${PLAYTEST_PREFIX}${playtestSetAbbreviation(setName)})`;
 
 export interface NormaliseOptions {
   /**
@@ -107,7 +155,9 @@ export function normalisePlaytestTsv(
 ): PlaytestResult {
   const errors: Problem[] = [];
   const warnings: Problem[] = [];
-  const lines = text.split('\n').map((line, i) => ({ line: i + 1, text: line.replace(/\r/g, '') }))
+  const lines = text
+    .split('\n')
+    .map((line, i) => ({ line: i + 1, text: line.replace(/\r/g, '') }))
     .filter(({ text: line }) => line.trim() !== '');
 
   const empty: PlaytestResult = { tsv: `${CARD_DATA_COLUMNS.join('\t')}\n`, cards: 0, errors, warnings };

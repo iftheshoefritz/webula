@@ -34,13 +34,7 @@
 import { useEffect } from 'react';
 import { PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { isInScrollingPanel, panelGestureFor } from './panelGesture';
-import {
-  DRAG_ACTIVATION_DISTANCE,
-  currentHeldPress,
-  dragActivationDistanceFor,
-  isHeldPress,
-  isInHandArc,
-} from './useCardHold';
+import { DRAG_ACTIVATION_DISTANCE, currentHeldPress, dragActivationDistanceFor, isHeldPress, isInHandArc } from './useCardHold';
 
 // dnd-kit declares these members private, so the subclass reaches them through this shape.
 type SensorInternals = {

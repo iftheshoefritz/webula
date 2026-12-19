@@ -19,7 +19,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, row: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...row } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
   face: 'up',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -43,7 +53,11 @@ const pickOf = (t: TableState, sent: unknown) => ({ ids: sent, candidates: handP
 
 describe('the verb place of the hand to the bottom of the draw deck (#2354)', () => {
   it('is a row of a selector, waits for the pick, and keeps the record name of the kind it replaced', () => {
-    expect(bottomFromHand(3)).toEqual({ kind: 'place', of: { kind: 'fromHand', count: 3, text: 'three cards' }, to: { kind: 'drawDeckBottom' } });
+    expect(bottomFromHand(3)).toEqual({
+      kind: 'place',
+      of: { kind: 'fromHand', count: 3, text: 'three cards' },
+      to: { kind: 'drawDeckBottom' },
+    });
     expect(bottomFromHand(1).of).toEqual({ kind: 'fromHand', count: 1, text: 'a card' });
     expect(placeNeedsNoPick(bottomFromHand(1))).toBe(false);
     expect(isAutomaticStep(bottomFromHand(1))).toBe(false);
@@ -59,7 +73,15 @@ describe('the verb place of the hand to the bottom of the draw deck (#2354)', ()
     expect(ids(ran.table.drawDeck)).toEqual(['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'h3', 'h1']);
     expect(ran.record).toEqual({ step: 'bottom', count: 2 });
     expect(placedOf(ran.record, ran.table)).toEqual([
-      { kind: 'placed', cards: [{ id: 'h3', name: 'h3' }, { id: 'h1', name: 'h1' }], to: 'drawDeckBottom', step: 'cards.placed' },
+      {
+        kind: 'placed',
+        cards: [
+          { id: 'h3', name: 'h3' },
+          { id: 'h1', name: 'h1' },
+        ],
+        to: 'drawDeckBottom',
+        step: 'cards.placed',
+      },
     ]);
     expect(gameEventsOf(used(ran.record), ran.table).some((e) => e.kind === 'played')).toBe(false);
     expect(logEntryText(used(ran.record))).toContain('put 2 cards on the bottom of the draw deck');
@@ -89,7 +111,15 @@ describe('the verb place of the hand to the bottom of the draw deck (#2354)', ()
     const saved = { step: 'bottom', count: 2 } as EffectStepRecord;
     expect(logEntryText(used(saved))).toContain('put 2 cards on the bottom of the draw deck');
     expect(placedOf(saved, t)).toEqual([
-      { kind: 'placed', cards: [{ id: 'h2', name: 'h2' }, { id: 'h3', name: 'h3' }], to: 'drawDeckBottom', step: 'cards.placed' },
+      {
+        kind: 'placed',
+        cards: [
+          { id: 'h2', name: 'h2' },
+          { id: 'h3', name: 'h3' },
+        ],
+        to: 'drawDeckBottom',
+        step: 'cards.placed',
+      },
     ]);
   });
 });

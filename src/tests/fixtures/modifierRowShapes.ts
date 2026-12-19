@@ -24,7 +24,10 @@ export function contextsOf(tables: readonly Parameters<typeof tableViewOf>[0][])
     const range = (s: Parameters<typeof rangeOf>[1]) => rangeOf(view, s);
     const shared = (slot: ViewMission): ViewCard[] => [...(slot.card ? [slot.card] : []), ...slot.placedOn, ...view.core];
     for (const slot of view.missions) {
-      const groups: [ViewTableCard[], ViewShip | undefined][] = [[slot.awayTeam, undefined], ...slot.ships.map((s): [ViewTableCard[], ViewShip] => [s.crew, s])];
+      const groups: [ViewTableCard[], ViewShip | undefined][] = [
+        [slot.awayTeam, undefined],
+        ...slot.ships.map((s): [ViewTableCard[], ViewShip] => [s.crew, s]),
+      ];
       for (const [group, ship] of groups) {
         for (const target of group) {
           for (const source of [...group, ...(ship ? [ship] : []), ...shared(slot)]) {
@@ -33,7 +36,8 @@ export function contextsOf(tables: readonly Parameters<typeof tableViewOf>[0][])
         }
       }
       for (const ship of slot.ships) {
-        for (const source of [ship, ...ship.crew, ...ship.placedOn, ...shared(slot)]) amounts.push({ view, source, target: ship, slot, ship, rangeOf: range });
+        for (const source of [ship, ...ship.crew, ...ship.placedOn, ...shared(slot)])
+          amounts.push({ view, source, target: ship, slot, ship, rangeOf: range });
       }
     }
     const cards = view.missions.flatMap((m) => (m.card ? [m.card] : []));
@@ -77,10 +81,20 @@ function shapeOf(value: unknown, c: Contexts, key: string): unknown {
   }
   if (Array.isArray(value)) return value.map((v) => shapeOf(v, c, key));
   // The keys sorted: `defineCard` stamps the title after the other keys of a row.
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => [k, shapeOf(v, c, k)]));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([k, v]) => [k, shapeOf(v, c, k)]),
+    );
   return value === undefined ? null : value;
 }
 
 /** Each row of `rows`, in order: its title and the digest of its shape. */
 export const rowShapesOf = (rows: readonly ModifierRow[], c: Contexts): { title: string; digest: string }[] =>
-  rows.map((r) => ({ title: r.title, digest: createHash('sha1').update(JSON.stringify(shapeOf(r, c, ''))).digest('hex') }));
+  rows.map((r) => ({
+    title: r.title,
+    digest: createHash('sha1')
+      .update(JSON.stringify(shapeOf(r, c, '')))
+      .digest('hex'),
+  }));

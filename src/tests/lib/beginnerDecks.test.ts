@@ -61,8 +61,9 @@ describe('beginnerDecks (#1323)', () => {
   });
 
   it('encodes the file name in the URL', () => {
-    expect(beginnerDeckUrl('beginner:Klingon Beginner Deck - Lucas Thompson.txt'))
-      .toBe('/beginner-decks/Klingon%20Beginner%20Deck%20-%20Lucas%20Thompson.txt');
+    expect(beginnerDeckUrl('beginner:Klingon Beginner Deck - Lucas Thompson.txt')).toBe(
+      '/beginner-decks/Klingon%20Beginner%20Deck%20-%20Lucas%20Thompson.txt',
+    );
   });
 
   it('fetches the index once', async () => {
@@ -75,7 +76,8 @@ describe('beginnerDecks (#1323)', () => {
   });
 
   it('tries again after a failed fetch', async () => {
-    const fetchMock = jest.fn()
+    const fetchMock = jest
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 500 })
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([deck('A')]) });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -85,7 +87,8 @@ describe('beginnerDecks (#1323)', () => {
   });
 
   it('rejects an index body that is not a list, and tries again', async () => {
-    const fetchMock = jest.fn()
+    const fetchMock = jest
+      .fn()
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ files: [] }) })
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve([deck('A')]) });
     global.fetch = fetchMock as unknown as typeof fetch;

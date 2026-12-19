@@ -38,7 +38,8 @@ const WORDS = new Map<string, string>([
   ['revealed', 'a word of the log text'],
   ['rom', 'the Romulan affiliation code of the icon table'],
   ['earth', 'the old spend kind that the migration of `savedGame.ts` reads'],
-]);const CATEGORIES = new Set([...SETS.flatMap((s) => [s.label, s.value]), ...SHIP_CLASSES, ...SPECIES].map((v) => String(v).toLowerCase()));
+]);
+const CATEGORIES = new Set([...SETS.flatMap((s) => [s.label, s.value]), ...SHIP_CLASSES, ...SPECIES].map((v) => String(v).toLowerCase()));
 
 const filesUnder = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -52,7 +53,11 @@ function cardNames(): Set<string> {
   const columns = header.split('\t');
   const titleAt = columns.indexOf('Title');
   const subtitleAt = columns.indexOf('Subtitle');
-  const unquote = (cell: string | undefined) => (cell ?? '').trim().replace(/^"(.*)"$/, '$1').trim();
+  const unquote = (cell: string | undefined) =>
+    (cell ?? '')
+      .trim()
+      .replace(/^"(.*)"$/, '$1')
+      .trim();
   const names = new Set<string>();
   for (const row of rows) {
     const cells = row.split('\t');
@@ -131,7 +136,7 @@ describe('card logic outside the card definitions (#2105)', () => {
       "if (title === 'Quintessence') {}",
       "const a = 'Sylvia *VP';",
       "const b = name.startsWith('Chula');",
-      "const c = `Odo: Curzon Odo`;",
+      'const c = `Odo: Curzon Odo`;',
       "const d = 'Escape';",
     ].join('\n');
     expect(hitsIn('src/lib/example.ts', source, names, titles).map((h) => `${h.line} ${h.title}`)).toEqual([

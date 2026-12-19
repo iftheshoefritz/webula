@@ -108,7 +108,19 @@ describe('?fixture=costs (#1727)', () => {
     const cards = savedCards(saved.table);
     const numbers = cards.map((c) => idNumber(c.id)).sort((a, b) => a - b);
     const last = numbers[numbers.length - 1];
-    expect(hand.slice(-11).map((c) => idNumber(c.id))).toEqual([last - 10, last - 9, last - 8, last - 7, last - 6, last - 5, last - 4, last - 3, last - 2, last - 1, last]);
+    expect(hand.slice(-11).map((c) => idNumber(c.id))).toEqual([
+      last - 10,
+      last - 9,
+      last - 8,
+      last - 7,
+      last - 6,
+      last - 5,
+      last - 4,
+      last - 3,
+      last - 2,
+      last - 1,
+      last,
+    ]);
     const byNumber = new Map(cards.map((c) => [idNumber(c.id), nameOf(c.key)]));
     expect(byNumber.get(last - 11)).toBe('Delivery Boy');
     expect(byNumber.get(last - 12)).toBe('Annexation Drone');

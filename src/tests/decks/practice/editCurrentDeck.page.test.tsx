@@ -71,8 +71,7 @@ const makeCards = (n: number, prefix: string) =>
     count: 1,
   }));
 
-const deckOf = (cards: ReturnType<typeof makeCards>) =>
-  Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
+const deckOf = (cards: ReturnType<typeof makeCards>) => Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 // The builder's deck holds 10 cards and the Drive deck 20. A deal deals no hand and leaves every card
 // in the draw deck (#1115).
@@ -118,9 +117,7 @@ describe('Edit current deck in the practice game menu (#1407)', () => {
 
     (useDataFetching as jest.Mock).mockReturnValue({ data: builderCards, loading: false });
     (deckFromTsv as jest.Mock).mockReturnValue(driveDeck);
-    (extractDrawDeck as jest.Mock).mockImplementation((deck) =>
-      Object.values(deck).map((entry) => (entry as { row: unknown }).row),
-    );
+    (extractDrawDeck as jest.Mock).mockImplementation((deck) => Object.values(deck).map((entry) => (entry as { row: unknown }).row));
     (getSession as jest.Mock).mockResolvedValue(null);
     global.fetch = jest.fn((url: string) => {
       if (url.startsWith('/api/drive?')) {

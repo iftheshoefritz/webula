@@ -21,10 +21,11 @@ import { PlaytestCardsProvider } from '../../hooks/usePlaytestCards';
 import { setPlaytestImageVersions } from '../../lib/cardImageUrl';
 
 // Invented sets and cards only: no playtest card is ever committed (#1614, #1644).
-const tsvOf = (set: string, name: string, collectorsInfo: string) => [
-  ['Name', 'Set', 'ImageFile', 'Unique', 'CollectorsInfo', 'Type', 'Keywords', 'Mission', 'DilemmaType'].join('\t'),
-  [name, set, `PT-${collectorsInfo}`, 'Y', `PT-${collectorsInfo}`, 'Personnel', '', '', ''].join('\t'),
-].join('\n');
+const tsvOf = (set: string, name: string, collectorsInfo: string) =>
+  [
+    ['Name', 'Set', 'ImageFile', 'Unique', 'CollectorsInfo', 'Type', 'Keywords', 'Mission', 'DilemmaType'].join('\t'),
+    [name, set, `PT-${collectorsInfo}`, 'Y', `PT-${collectorsInfo}`, 'Personnel', '', '', ''].join('\t'),
+  ].join('\n');
 const SETS_ANSWER = {
   sets: [
     { name: 'TestSetB', version: 1, tsv: tsvOf('TestSetB', 'Widget Array', '2') },

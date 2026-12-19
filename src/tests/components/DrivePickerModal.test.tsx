@@ -131,15 +131,11 @@ describe('DrivePickerModal – deleting a folder in load mode', () => {
     confirmSpy.mockReturnValue(true);
     const deleteDriveFile = jest.fn();
     const emptyFolder = { id: 'f1', name: 'Empty Folder', mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] };
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={[emptyFolder]} deleteDriveFile={deleteDriveFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[emptyFolder]} deleteDriveFile={deleteDriveFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /delete empty folder/i }));
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'This will permanently delete "Empty Folder" from your Google Drive. Are you sure?'
-    );
+    expect(confirmSpy).toHaveBeenCalledWith('This will permanently delete "Empty Folder" from your Google Drive. Are you sure?');
     expect(deleteDriveFile).toHaveBeenCalledWith(emptyFolder);
   });
 
@@ -148,19 +144,12 @@ describe('DrivePickerModal – deleting a folder in load mode', () => {
     const deleteDriveFile = jest.fn();
     const nonEmptyFolder = { id: 'f1', name: 'Full Folder', mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] };
     const childDeck = { id: 'd1', name: 'Child Deck', mimeType: 'application/json', parents: ['f1'] };
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="load"
-        driveFiles={[nonEmptyFolder, childDeck]}
-        deleteDriveFile={deleteDriveFile}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[nonEmptyFolder, childDeck]} deleteDriveFile={deleteDriveFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /delete full folder/i }));
 
     expect(confirmSpy).toHaveBeenCalledWith(
-      'This will permanently delete "Full Folder" and everything inside it from your Google Drive. Are you sure?'
+      'This will permanently delete "Full Folder" and everything inside it from your Google Drive. Are you sure?',
     );
     expect(deleteDriveFile).toHaveBeenCalledWith(nonEmptyFolder);
   });
@@ -169,9 +158,7 @@ describe('DrivePickerModal – deleting a folder in load mode', () => {
     confirmSpy.mockReturnValue(false);
     const deleteDriveFile = jest.fn();
     const emptyFolder = { id: 'f1', name: 'Empty Folder', mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] };
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={[emptyFolder]} deleteDriveFile={deleteDriveFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[emptyFolder]} deleteDriveFile={deleteDriveFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /delete empty folder/i }));
 
@@ -189,9 +176,7 @@ describe('DrivePickerModal – renaming a folder in load mode', () => {
 
   it('renames a folder via the inline rename control', () => {
     const onRenameFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /rename my folder/i }));
     const input = screen.getByRole('textbox', { name: /rename my folder/i });
@@ -204,9 +189,7 @@ describe('DrivePickerModal – renaming a folder in load mode', () => {
 
   it('cancels a folder rename without calling onRenameFile', () => {
     const onRenameFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /rename my folder/i }));
     fireEvent.change(screen.getByRole('textbox', { name: /rename my folder/i }), { target: { value: 'Changed' } });
@@ -218,9 +201,7 @@ describe('DrivePickerModal – renaming a folder in load mode', () => {
 
   it('does not call onRenameFile when the name is unchanged', () => {
     const onRenameFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onRenameFile={onRenameFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /rename my folder/i }));
     fireEvent.click(screen.getByRole('button', { name: /save name for my folder/i }));
@@ -244,17 +225,13 @@ describe('DrivePickerModal – browsing a folder in load mode', () => {
 
   it('calls onBrowseFolder with the folder when a folder row is clicked', () => {
     const onBrowseFolder = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onBrowseFolder={onBrowseFolder} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onBrowseFolder={onBrowseFolder} />);
     fireEvent.click(screen.getByRole('button', { name: /^my folder$/i }));
     expect(onBrowseFolder).toHaveBeenCalledWith(folder);
   });
 
-  it('shows only the browsed folder\'s decks, not root decks or other folders, when browsing', () => {
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />
-    );
+  it("shows only the browsed folder's decks, not root decks or other folders, when browsing", () => {
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />);
     expect(screen.getByText('Folder Deck')).toBeInTheDocument();
     expect(screen.queryByText('Root Deck')).not.toBeInTheDocument();
     // The only folder button present is the back control; no clickable folder row is rendered in the list.
@@ -262,30 +239,18 @@ describe('DrivePickerModal – browsing a folder in load mode', () => {
   });
 
   it('does not show "New folder" while browsing a folder', () => {
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />);
     expect(screen.queryByText('New folder')).not.toBeInTheDocument();
   });
 
   it('shows a back control with the folder name while browsing', () => {
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} />);
     expect(screen.getByRole('button', { name: /my folder/i })).toBeInTheDocument();
   });
 
   it('calls onBrowseFolder with null when the back control is clicked', () => {
     const onBrowseFolder = jest.fn();
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="load"
-        driveFiles={driveFiles}
-        browsedFolder={folder}
-        onBrowseFolder={onBrowseFolder}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} browsedFolder={folder} onBrowseFolder={onBrowseFolder} />);
     fireEvent.click(screen.getByRole('button', { name: /my folder/i }));
     expect(onBrowseFolder).toHaveBeenCalledWith(null);
   });
@@ -306,30 +271,18 @@ describe.each(['compare', 'compare-multi'] as const)('DrivePickerModal – brows
 
   it('navigates into a folder and shows its decks, hiding root decks', () => {
     const onBrowseFolder = jest.fn();
-    const { rerender } = render(
-      <DrivePickerModal {...baseProps} mode={mode} driveFiles={driveFiles} onBrowseFolder={onBrowseFolder} />
-    );
+    const { rerender } = render(<DrivePickerModal {...baseProps} mode={mode} driveFiles={driveFiles} onBrowseFolder={onBrowseFolder} />);
     fireEvent.click(screen.getByRole('button', { name: /^my folder$/i }));
     expect(onBrowseFolder).toHaveBeenCalledWith(folder);
 
-    rerender(
-      <DrivePickerModal {...baseProps} mode={mode} driveFiles={driveFiles} browsedFolder={folder} />
-    );
+    rerender(<DrivePickerModal {...baseProps} mode={mode} driveFiles={driveFiles} browsedFolder={folder} />);
     expect(screen.getByText('Folder Deck')).toBeInTheDocument();
     expect(screen.queryByText('Root Deck')).not.toBeInTheDocument();
   });
 
   it('shows a back-to-root control that calls onBrowseFolder with null', () => {
     const onBrowseFolder = jest.fn();
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode={mode}
-        driveFiles={driveFiles}
-        browsedFolder={folder}
-        onBrowseFolder={onBrowseFolder}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode={mode} driveFiles={driveFiles} browsedFolder={folder} onBrowseFolder={onBrowseFolder} />);
     fireEvent.click(screen.getByRole('button', { name: /my folder/i }));
     expect(onBrowseFolder).toHaveBeenCalledWith(null);
   });
@@ -353,21 +306,15 @@ describe('DrivePickerModal – compare-multi selection persists across folder na
   const driveFiles = [folder, rootDeck, folderDeck];
 
   it('keeps a root deck checked and counted after navigating into and back out of a folder', () => {
-    const { rerender } = render(
-      <DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} />
-    );
+    const { rerender } = render(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /select root deck/i }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    rerender(
-      <DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} browsedFolder={folder} />
-    );
+    rerender(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} browsedFolder={folder} />);
     expect(screen.getByText('1 selected')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /select root deck/i })).not.toBeInTheDocument();
 
-    rerender(
-      <DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} />
-    );
+    rerender(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} />);
     expect(screen.getByRole('checkbox', { name: /select root deck/i })).toBeChecked();
     expect(screen.getByText('1 selected')).toBeInTheDocument();
   });
@@ -401,9 +348,7 @@ describe('DrivePickerModal – moving a deck via the folder-picker modal in load
 
   it('calls onMoveFile with the chosen destination and closes the modal', () => {
     const onMoveFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />);
     fireEvent.click(screen.getByRole('button', { name: /move root deck/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Move to My Folder' }));
 
@@ -413,9 +358,7 @@ describe('DrivePickerModal – moving a deck via the folder-picker modal in load
 
   it('does not call onMoveFile when the chosen destination matches the current folder', () => {
     const onMoveFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />);
     fireEvent.click(screen.getByRole('button', { name: /move root deck/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Move to Root' }));
 
@@ -424,9 +367,7 @@ describe('DrivePickerModal – moving a deck via the folder-picker modal in load
 
   it('closes the destination modal via the close button without calling onMoveFile', () => {
     const onMoveFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onMoveFile={onMoveFile} />);
     fireEvent.click(screen.getByRole('button', { name: /move root deck/i }));
     expect(screen.getByText('Move "Root Deck"')).toBeInTheDocument();
 
@@ -578,14 +519,7 @@ describe('DrivePickerModal – compare-multi mode', () => {
 
   it('confirms with an empty selection', () => {
     const onConfirmSelection = jest.fn();
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="compare-multi"
-        driveFiles={driveFiles}
-        onConfirmSelection={onConfirmSelection}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} onConfirmSelection={onConfirmSelection} />);
 
     fireEvent.click(screen.getByRole('button', { name: /compare 0 decks/i }));
 
@@ -594,14 +528,7 @@ describe('DrivePickerModal – compare-multi mode', () => {
 
   it('confirms with a single selected file', () => {
     const onConfirmSelection = jest.fn();
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="compare-multi"
-        driveFiles={driveFiles}
-        onConfirmSelection={onConfirmSelection}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} onConfirmSelection={onConfirmSelection} />);
 
     fireEvent.click(screen.getAllByRole('checkbox')[0]);
     fireEvent.click(screen.getByRole('button', { name: /compare 1 deck/i }));
@@ -611,14 +538,7 @@ describe('DrivePickerModal – compare-multi mode', () => {
 
   it('confirms with the full list of selected files and closes', () => {
     const onConfirmSelection = jest.fn();
-    render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="compare-multi"
-        driveFiles={driveFiles}
-        onConfirmSelection={onConfirmSelection}
-      />
-    );
+    render(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} onConfirmSelection={onConfirmSelection} />);
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[2]);
@@ -636,12 +556,7 @@ describe('DrivePickerModal – compare-multi mode', () => {
 
   it('pre-checks files passed in preSelectedFiles', () => {
     render(
-      <DrivePickerModal
-        {...baseProps}
-        mode="compare-multi"
-        driveFiles={driveFiles}
-        preSelectedFiles={[driveFiles[0], driveFiles[1]]}
-      />
+      <DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} preSelectedFiles={[driveFiles[0], driveFiles[1]]} />,
     );
     expect(screen.getByText('2 selected')).toBeInTheDocument();
     const checkboxes = screen.getAllByRole('checkbox');
@@ -678,9 +593,7 @@ describe('DrivePickerModal – reports mode', () => {
 
   it('renames a report via the inline rename control', () => {
     const onRenameFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="reports" driveFiles={driveFiles} onRenameFile={onRenameFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="reports" driveFiles={driveFiles} onRenameFile={onRenameFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /rename report one/i }));
     const input = screen.getByRole('textbox', { name: /rename report one/i });
@@ -693,9 +606,7 @@ describe('DrivePickerModal – reports mode', () => {
 
   it('cancels a rename without calling onRenameFile', () => {
     const onRenameFile = jest.fn();
-    render(
-      <DrivePickerModal {...baseProps} mode="reports" driveFiles={driveFiles} onRenameFile={onRenameFile} />
-    );
+    render(<DrivePickerModal {...baseProps} mode="reports" driveFiles={driveFiles} onRenameFile={onRenameFile} />);
 
     fireEvent.click(screen.getByRole('button', { name: /rename report one/i }));
     fireEvent.change(screen.getByRole('textbox', { name: /rename report one/i }), { target: { value: 'Changed' } });
@@ -831,9 +742,7 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
 
   it('confirms the checked Championship decks with the Drive decks in compare-multi mode (#1311)', () => {
     const onConfirmSelection = jest.fn();
-    render(
-      <DrivePickerModal {...gatedProps} mode="compare-multi" driveFiles={[driveDeck]} onConfirmSelection={onConfirmSelection} />
-    );
+    render(<DrivePickerModal {...gatedProps} mode="compare-multi" driveFiles={[driveDeck]} onConfirmSelection={onConfirmSelection} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Drive Deck' }));
     fireEvent.click(screen.getByRole('button', { name: 'Championship decks' }));
     fireEvent.click(screen.getByRole('button', { name: '2026 Worlds Day One' }));
@@ -848,14 +757,7 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
   it('checks a pre-selected Championship deck again, and keeps it on confirm (#1311)', () => {
     const onConfirmSelection = jest.fn();
     const borgRef = { id: `championship:${borg.file}`, name: 'Big Borg Worlds - Eric R - 2026 Trek Masters' };
-    render(
-      <DrivePickerModal
-        {...gatedProps}
-        mode="compare-multi"
-        preSelectedFiles={[borgRef]}
-        onConfirmSelection={onConfirmSelection}
-      />
-    );
+    render(<DrivePickerModal {...gatedProps} mode="compare-multi" preSelectedFiles={[borgRef]} onConfirmSelection={onConfirmSelection} />);
     fireEvent.click(screen.getByRole('button', { name: 'Championship decks' }));
     fireEvent.click(screen.getByRole('button', { name: '2026 Trek Masters' }));
     expect(screen.getByRole('checkbox', { name: 'Select Big Borg Worlds - Eric R' })).toBeChecked();
@@ -872,7 +774,7 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
         mode="compare-multi"
         preSelectedFiles={[{ id: `tournament:${borg.file}`, name }]}
         onConfirmSelection={onConfirmSelection}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Championship decks' }));
     fireEvent.click(screen.getByRole('button', { name: '2026 Trek Masters' }));
@@ -891,7 +793,7 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
         mode="compare-multi"
         preSelectedFiles={[borgRef]}
         onConfirmSelection={onConfirmSelection}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Compare 1 deck' }));
     expect(onConfirmSelection).toHaveBeenCalledWith([borgRef]);
@@ -911,10 +813,7 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
     expect(screen.queryByText(/sign in with google/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '2026 Worlds Day One' }));
     fireEvent.click(screen.getByRole('button', { name: 'Load Common Ledos Deck - Michael Van Breemen' }));
-    expect(loadDriveFile).toHaveBeenCalledWith(
-      expect.objectContaining({ id: `championship:${ledos.file}` }),
-      undefined,
-    );
+    expect(loadDriveFile).toHaveBeenCalledWith(expect.objectContaining({ id: `championship:${ledos.file}` }), undefined);
   });
 
   it('shows the folder to a signed-in user without Drive scope, in compare mode too (#1327)', () => {
@@ -928,7 +827,15 @@ describe('DrivePickerModal – the Championship decks folder (#1310)', () => {
 
   it('lets a signed-out user compare Championship decks in compare-multi mode (#1327)', () => {
     const onConfirmSelection = jest.fn();
-    render(<DrivePickerModal {...gatedProps} mode="compare-multi" isSignedIn={false} hasDriveScope={false} onConfirmSelection={onConfirmSelection} />);
+    render(
+      <DrivePickerModal
+        {...gatedProps}
+        mode="compare-multi"
+        isSignedIn={false}
+        hasDriveScope={false}
+        onConfirmSelection={onConfirmSelection}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Championship decks' }));
     fireEvent.click(screen.getByRole('button', { name: '2026 Trek Masters' }));
     fireEvent.click(screen.getByRole('checkbox'));
@@ -1048,9 +955,7 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
 
   it('confirms the checked Beginner decks with the Drive decks in compare-multi mode', () => {
     const onConfirmSelection = jest.fn();
-    render(
-      <DrivePickerModal {...gatedProps} mode="compare-multi" driveFiles={[driveDeck]} onConfirmSelection={onConfirmSelection} />
-    );
+    render(<DrivePickerModal {...gatedProps} mode="compare-multi" driveFiles={[driveDeck]} onConfirmSelection={onConfirmSelection} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Drive Deck' }));
     fireEvent.click(screen.getByRole('button', { name: 'Beginner decks' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Klingon Beginner Deck' }));
@@ -1068,20 +973,14 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
         mode="compare-multi"
         preSelectedFiles={[ref]}
         onConfirmSelection={onConfirmSelection}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Compare 1 deck' }));
     expect(onConfirmSelection).toHaveBeenCalledWith([ref]);
   });
 
   it('lists the Championship decks folder beside it, and each opens on its own', () => {
-    render(
-      <DrivePickerModal
-        {...gatedProps}
-        showChampionshipDecks
-        championshipEvents={[{ event: ledos.event, decks: [ledos] }]}
-      />
-    );
+    render(<DrivePickerModal {...gatedProps} showChampionshipDecks championshipEvents={[{ event: ledos.event, decks: [ledos] }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Championship decks' }));
     expect(screen.queryByRole('button', { name: 'Beginner decks' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: ledos.event }));
@@ -1101,12 +1000,7 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
 
     it.each(noDrive)('lists the folder below the sign-in rows and the Championship folder when %s', (_label, auth) => {
       render(
-        <DrivePickerModal
-          {...gatedProps}
-          {...auth}
-          showChampionshipDecks
-          championshipEvents={[{ event: ledos.event, decks: [ledos] }]}
-        />
+        <DrivePickerModal {...gatedProps} {...auth} showChampionshipDecks championshipEvents={[{ event: ledos.event, decks: [ledos] }]} />,
       );
       const championship = screen.getByRole('button', { name: 'Championship decks' });
       const beginner = screen.getByRole('button', { name: 'Beginner decks' });
@@ -1136,7 +1030,7 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
           hasDriveScope={false}
           mode="compare-multi"
           onConfirmSelection={onConfirmSelection}
-        />
+        />,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Beginner decks' }));
       fireEvent.click(screen.getByRole('checkbox', { name: 'Select Klingon Beginner Deck' }));
@@ -1154,4 +1048,3 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
     });
   });
 });
-

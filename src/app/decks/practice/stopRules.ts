@@ -17,9 +17,7 @@ export interface StopButtons {
 }
 
 export function stopButtons(cards: CardInstance[], selectedIds: string[]): StopButtons {
-  const selectedPersonnel = cards.filter(
-    (instance) => selectedIds.includes(instance.id) && instance.card.type === 'personnel'
-  );
+  const selectedPersonnel = cards.filter((instance) => selectedIds.includes(instance.id) && instance.card.type === 'personnel');
   const personnel = cards.filter((instance) => instance.card.type === 'personnel');
   const unstoppedPersonnel = personnel.filter((instance) => !instance.stopped);
   return {

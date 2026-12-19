@@ -100,7 +100,7 @@ export function usePracticeSave({
       setDealtDeck(restored.dealtDeck);
       setBotGame(restored.table.opponent === 'bot');
       setBotPile(restored.table.botPile);
-      setPlainDeck(restored.table.opponent === 'bot' ? restored.plainDeck ?? null : null);
+      setPlainDeck(restored.table.opponent === 'bot' ? (restored.plainDeck ?? null) : null);
       setDealtOffline(!isBrowserOnline());
       setDeckEmpty(isDeckEmpty(restored.dealtDeck));
       if (restored.source === 'drive') {
@@ -151,7 +151,7 @@ export function usePracticeSave({
       (keepUndo, keepRedo) => toSavedHistory(game, dealtDeck, keepUndo, keepRedo),
       (json) => localStorage.setItem(historyKey, json),
       () => localStorage.removeItem(historyKey),
-      historyLimitRef.current
+      historyLimitRef.current,
     );
   }, [table, game, dealtDeck, loadedDeck, driveFileId, dilemmaDriveFileId, driveFileName, plainDeck, gameKey, saveReadyRef]);
 }

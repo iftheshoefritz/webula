@@ -70,8 +70,7 @@ export function triggerUseStepOf(
       count: option.count,
       cards: triggerCostCandidates(offer, table, step, chosen ?? 0),
       options: payable.map((i) => ({ text: options[i].text, chosen: i === chosen, onChoose: () => onPick({ ...pick, option: i }) })),
-      onPay: (ids) =>
-        onUse({ type: 'useTrigger', target: offer.target, ids, ...(chosen !== undefined ? { option: chosen } : {}) }),
+      onPay: (ids) => onUse({ type: 'useTrigger', target: offer.target, ids, ...(chosen !== undefined ? { option: chosen } : {}) }),
     };
   }
   const upTo = offer.row.preventsUpTo;

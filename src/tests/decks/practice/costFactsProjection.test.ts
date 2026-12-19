@@ -22,7 +22,14 @@ import {
   PRACTICE_TAIN_HAND,
   PRACTICE_TAIN_TSV,
 } from '../../../lib/practiceDeck';
-import { CardInstance, MissionSlot, TableState, createCardInstances, initialTableState, tableReducer } from '../../../app/decks/practice/tableReducer';
+import {
+  CardInstance,
+  MissionSlot,
+  TableState,
+  createCardInstances,
+  initialTableState,
+  tableReducer,
+} from '../../../app/decks/practice/tableReducer';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
@@ -30,7 +37,16 @@ import { requirementTextsOf } from '../../../lib/requirementRules';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import { DECK_TOP_FACTS } from '../../../lib/costModels/model';
-import type { CommandedTraits, CostCoreCard, CostEventCard, CostFacts, CostMission, CostShip, CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
+import type {
+  CommandedTraits,
+  CostCoreCard,
+  CostEventCard,
+  CostFacts,
+  CostMission,
+  CostShip,
+  CostTurnPlay,
+  PendingDiscount,
+} from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import {
   Condition,
@@ -54,13 +70,18 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
 
 /** The icons of an affiliation field that is a list of icons, "[fed][sf]"; a sentence gives none (#1696). */
-const iconsOf = (affiliation: string): string[] => (/^(\[[a-z0-9]+\])+$/.test(affiliation) ? (affiliation.match(/\[[a-z0-9]+\]/g) ?? []) : []);
+const iconsOf = (affiliation: string): string[] =>
+  /^(\[[a-z0-9]+\])+$/.test(affiliation) ? (affiliation.match(/\[[a-z0-9]+\]/g) ?? []) : [];
 
 /** Every "Region: <name>." clause of a mission's keywords, lowercased (#1696). */
 const regionsOf = (keywords: string): string[] => [...keywords.matchAll(/region:\s*([^.;]+)/g)].map((m) => m[1].trim());
 
 const personnelTraitsOf = (cards: CardInstance[]): CommandedTraits[] =>
-  cards.flatMap((c) => (c.card?.type === 'personnel' ? [{ ...partnerTraitsOf(c.card), unique: String(c.card.unique ?? '').toLowerCase() === 'y', cardTitle: rowCardTitleOf(c.card) }] : []));
+  cards.flatMap((c) =>
+    c.card?.type === 'personnel'
+      ? [{ ...partnerTraitsOf(c.card), unique: String(c.card.unique ?? '').toLowerCase() === 'y', cardTitle: rowCardTitleOf(c.card) }]
+      : [],
+  );
 
 const slotCards = (s: MissionSlot): CardInstance[] => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])];
 
@@ -69,7 +90,7 @@ const slotPersonnelOf = (s: MissionSlot): CommandedTraits[] =>
   slotCards(s).flatMap((c) =>
     c.card?.type === 'personnel'
       ? [{ ...personnelTraitsOf([c])[0], id: c.id, title: cardTitleOf(cardDisplayName(c.card)), stopped: !!c.stopped }]
-      : []
+      : [],
   );
 
 const costShipOf = (c: CardInstance): CostShip[] =>
@@ -136,7 +157,7 @@ const keywordsOf = (c: CardInstance): string[] => [
     text(c.card?.keywords)
       .split('.')
       .map((k) => k.trim())
-      .filter(Boolean)
+      .filter(Boolean),
   ),
 ];
 
@@ -166,7 +187,7 @@ const printedCostOf = (c: CardInstance): number => {
 const commandedCostsOf = (table: TableState): number[] =>
   [
     ...table.missions.flatMap((s) =>
-      slotCards(s).filter((c) => (c.card?.type === 'personnel' && !c.stopped) || text(c.card?.type) === 'equipment')
+      slotCards(s).filter((c) => (c.card?.type === 'personnel' && !c.stopped) || text(c.card?.type) === 'equipment'),
     ),
     ...table.missions.flatMap((s) => s.ships.filter((c) => c.card)),
     ...commandedEventsOf(table),
@@ -227,7 +248,7 @@ interface Extras {
 function deal(deckTsv: string, extras: Extras = {}): TableState {
   const deck = deckFromTsv(deckTsv, data);
   const extra = new Set(
-    [...(extras.hand ?? []), ...(extras.crew ?? []), ...(extras.core ?? []), ...(extras.drawTop ?? [])].map((r) => r.originalName)
+    [...(extras.hand ?? []), ...(extras.crew ?? []), ...(extras.core ?? []), ...(extras.drawTop ?? [])].map((r) => r.originalName),
   );
   const cards = extractDrawDeck(deck).filter((r: any) => !extra.has(r.originalName));
   return tableReducer(initialTableState, {
@@ -289,7 +310,12 @@ function withTraps(table: TableState): TableState {
   const event = table.core.find((c) => c.card?.type === 'event');
   const rowless: CardInstance = { id: 'rowless-core', card: undefined as any, face: 'up' } as CardInstance;
   const missionsOf = table.missions.map((s, i): MissionSlot => {
-    if (i === 0) return { ...s, awayTeam, mission: s.mission && event ? { ...s.mission, placedOn: [...(s.mission.placedOn ?? []), event] } : s.mission };
+    if (i === 0)
+      return {
+        ...s,
+        awayTeam,
+        mission: s.mission && event ? { ...s.mission, placedOn: [...(s.mission.placedOn ?? []), event] } : s.mission,
+      };
     if (i === 1) return { ...s, completed: true, mission: s.mission ? { ...s.mission, flipped: true } : s.mission };
     return s;
   });
@@ -349,8 +375,17 @@ const SELECTIONS: [string, (r: TableReader) => unknown][] = [
   ['unstopped at each slot', (r) => [0, 1, 2, 3, 4].map((at) => personnel(r, { unstopped: true, at }).map((x) => x.id))],
   ['every personnel at each slot', (r) => [0, 1, 2, 3, 4].map((at) => personnel(r, { unstopped: false, at }).map((x) => x.id))],
   ['titled, stopped or not', (r) => personnel(r, { unstopped: false }).map((x) => cardTitleOf(x.name))],
-  ['the core', (r) => core(r).filter((c) => c.title).map((c) => [c.title, c.placed, c.id ?? null])],
-  ['each slot', (r) => [0, 1, 2, 3, 4].map((i) => [missionAt(r, i)?.completed, missionAt(r, i)?.flipped ?? false, missionAt(r, i)?.quadrant])],
+  [
+    'the core',
+    (r) =>
+      core(r)
+        .filter((c) => c.title)
+        .map((c) => [c.title, c.placed, c.id ?? null]),
+  ],
+  [
+    'each slot',
+    (r) => [0, 1, 2, 3, 4].map((i) => [missionAt(r, i)?.completed, missionAt(r, i)?.flipped ?? false, missionAt(r, i)?.quadrant]),
+  ],
   ['the missions', (r) => missions(r).map((m) => [m.index, m.name, m.regions])],
   ['the events', (r) => count(r, { of: 'events' })],
 ];

@@ -13,9 +13,7 @@ import { GET as getDeck } from '../../app/api/championship-decks/[file]/route';
 import type { ChampionshipDeck } from '../../lib/championshipDecks';
 
 // The real index of the top-level folder (#1327).
-const rows = JSON.parse(
-  readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8'),
-) as ChampionshipDeck[];
+const rows = JSON.parse(readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')) as ChampionshipDeck[];
 const permitted = rows.find((row) => row.authorizedUse)!;
 const hidden = rows.find((row) => !row.authorizedUse)!;
 
@@ -29,7 +27,9 @@ describe('/api/championship-decks (#1327)', () => {
     process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = 'early@example.com';
     mockGetToken.mockReset();
   });
-  afterAll(() => { process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original; });
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original;
+  });
 
   it('has a permitted and a hidden deck in the real index to test with', () => {
     expect(permitted).toBeDefined();

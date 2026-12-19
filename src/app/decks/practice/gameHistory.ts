@@ -111,7 +111,7 @@ export function writeSavedHistory(
   json: (keepUndo: number, keepRedo: boolean) => string,
   write: (json: string) => void,
   remove: () => void,
-  limit: number
+  limit: number,
 ): number {
   let keepUndo = Math.min(limit, game.undo.length);
   let keepRedo = true;
@@ -134,8 +134,7 @@ export function writeSavedHistory(
   }
 }
 
-const isObject = (value: unknown): value is Record<string, any> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, any> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 // Equal as JSON: the same values, in any key order, with a key whose value is undefined left out.
 const sameJson = (a: unknown, b: unknown): boolean => {
@@ -155,11 +154,7 @@ const isSide = (value: unknown): value is Side => isObject(value);
 const isPair = (value: unknown): value is [Side, Side] =>
   Array.isArray(value) && value.length === 2 && isSide(value[0]) && isSide(value[1]);
 const isDelta = (value: unknown): value is TableDelta =>
-  isObject(value) &&
-  isObject(value.f) &&
-  isObject(value.m) &&
-  Object.values(value.f).every(isPair) &&
-  Object.values(value.m).every(isPair);
+  isObject(value) && isObject(value.f) && isObject(value.m) && Object.values(value.f).every(isPair) && Object.values(value.m).every(isPair);
 
 const matches = (value: unknown, s: Side): boolean => ('v' in s ? sameJson(value, s.v) : value === undefined);
 
@@ -196,7 +191,7 @@ export function rebuildSavedHistory(
   table: SavedTable,
   json: string,
   log: RecordEntry[],
-  migrate: (entry: unknown) => unknown = (entry) => entry
+  migrate: (entry: unknown) => unknown = (entry) => entry,
 ): { undo: SavedTable[]; redo: { entry: RecordEntry; table: SavedTable }[] } | null {
   let parsed: unknown;
   try {
@@ -206,7 +201,9 @@ export function rebuildSavedHistory(
   }
   if (!isObject(parsed) || parsed.version !== SAVED_HISTORY_VERSION || parsed.logLength !== log.length) return null;
   const { undo } = parsed;
-  const redo: any[] | null = Array.isArray(parsed.redo) ? parsed.redo.map((s: unknown) => (isObject(s) ? { ...s, entry: migrate(s.entry) } : s)) : null;
+  const redo: any[] | null = Array.isArray(parsed.redo)
+    ? parsed.redo.map((s: unknown) => (isObject(s) ? { ...s, entry: migrate(s.entry) } : s))
+    : null;
   if (!Array.isArray(undo) || !redo || undo.length > log.length) return null;
   if (!undo.every(isDelta)) return null;
   if (!redo.every((s) => isObject(s) && isRecordEntry(s.entry) && isDelta(s.delta))) return null;

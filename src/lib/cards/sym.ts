@@ -25,8 +25,12 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [eachPlayerDraws(1)],
-        { may: true, useCost: [{ kind: 'reveal', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Earth' }, 'Earth') }
-      )
+        {
+          may: true,
+          useCost: [{ kind: 'reveal', of: { kind: 'thisCard' } }],
+          condition: commands({ of: 'missions', titled: 'Earth' }, 'Earth'),
+        },
+      ),
     ),
   ]),
   // The first-turn cards of the hand (#2148): each one's use discards it. Unicomplex, Ferenginar and Qo'noS are
@@ -39,8 +43,12 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [drawPerMission({ minPoints: 50 })],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Unicomplex' }, '{Unicomplex}') }
-      )
+        {
+          may: true,
+          useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
+          condition: commands({ of: 'missions', titled: 'Unicomplex' }, '{Unicomplex}'),
+        },
+      ),
     ),
   ]),
   defineCard('Levin', [
@@ -50,9 +58,16 @@ export const Sym: CardDefinition[] = [
         'At the start of your first turn, if you command {Ferenginar}, you may discard this card from hand to download a non-Artifact Commodity event.',
         'hand',
         { kind: 'turnStarted', where: firstTurn },
-        [download(1, 'a non-Artifact Commodity event', [{ types: ['event'], keywords: ['commodity'], notKeywords: ['artifact'] }]), shuffle()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}') }
-      )
+        [
+          download(1, 'a non-Artifact Commodity event', [{ types: ['event'], keywords: ['commodity'], notKeywords: ['artifact'] }]),
+          shuffle(),
+        ],
+        {
+          may: true,
+          useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
+          condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}'),
+        },
+      ),
     ),
   ]),
   defineCard('Ortakin', [
@@ -63,8 +78,12 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [drawPerMission({ nonHeadquarters: true, requires: 'treachery' })],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
-      )
+        {
+          may: true,
+          useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
+          condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}"),
+        },
+      ),
     ),
   ]),
   defineCard('Olamu', [
@@ -72,13 +91,13 @@ export const Sym: CardDefinition[] = [
     modifier(
       'While you command three [Baj] personnel, this personnel is attributes +1, gains Diplomacy, and becomes [Baj].',
       WHILE,
-      rowAt('self', 'self', attributes(when((c) => otherCommanded(c, (p) => hasAffiliation(p, 'bajoran')) >= 3, 1)))
+      rowAt('self', 'self', attributes(when((c) => otherCommanded(c, (p) => hasAffiliation(p, 'bajoran')) >= 3, 1))),
     ),
   ]),
   defineCard('Rodriguez', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'Rodriguez', family: 'ownCost' }, commandingTitled('Khan Noonien Singh', 2))
+      withRows({ title: 'Rodriguez', family: 'ownCost' }, commandingTitled('Khan Noonien Singh', 2)),
     ),
   ]),
   // (#2153) Not modelled: the play requirement, "limit one per mission", and "While your opponent commands a Commodity,
@@ -91,8 +110,8 @@ export const Sym: CardDefinition[] = [
         'missionCard',
         { kind: 'shipMoved', where: allOf(movesFromHere, movesToDifferentQuadrant) },
         [download(1, 'a Commodity', [{ keywords: ['commodity'] }]), shuffle()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
 ];

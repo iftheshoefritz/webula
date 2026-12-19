@@ -17,15 +17,52 @@ const FILES: string[] = JSON.parse(readFileSync(join(DIR, 'index.json'), 'utf-8'
 const deckText = (file: string) => readFileSync(join(DIR, file), 'utf-8');
 
 const BATCH_3 = [
-  'Skeleton Crew', 'The Dreamer and the Dream', 'Spatial Interphase', 'Unfair Terms', 'The Caretaker\'s "Guests"',
-  'The Clown: Go Away', 'Slightly Overbooked', 'Spatial Distortions', 'Staffing Shortage', 'Stripped Down',
-  'Suspected Minority', 'The Phage', 'Zero Hour', 'Shared Hallucination', 'Telepathology', 'Simulated Prey', 'Temptation',
-  'The Captain\'s "Guest"', 'The Clown: Cloaking Device', 'We\'ll Never Know', 'Shocking Betrayal', 'Tak Tak Negotiations',
-  'Soul Searching', 'Suspicion', 'The First Duty', 'Unknown Microorganism', 'V\'Ger', 'Two-Dimensional Creatures',
-  'Unbelievable Emergency', 'What Lies Beneath', 'Telepathic Deception', 'The Needs of the Many', 'Threading the Needle',
-  'Ungracious Hosts', 'Weight of Command', 'Shields Up!', 'Shipboard Fire', 'So Many Enemies', 'Standing Trial',
-  'Temporal Conduit', 'The Big Goodbye', 'The Clown: Bitter Medicine', 'The Clown: On His Throne', 'Vastly Outnumbered',
-  'Vian Test', 'Warm Welcome',
+  'Skeleton Crew',
+  'The Dreamer and the Dream',
+  'Spatial Interphase',
+  'Unfair Terms',
+  'The Caretaker\'s "Guests"',
+  'The Clown: Go Away',
+  'Slightly Overbooked',
+  'Spatial Distortions',
+  'Staffing Shortage',
+  'Stripped Down',
+  'Suspected Minority',
+  'The Phage',
+  'Zero Hour',
+  'Shared Hallucination',
+  'Telepathology',
+  'Simulated Prey',
+  'Temptation',
+  'The Captain\'s "Guest"',
+  'The Clown: Cloaking Device',
+  "We'll Never Know",
+  'Shocking Betrayal',
+  'Tak Tak Negotiations',
+  'Soul Searching',
+  'Suspicion',
+  'The First Duty',
+  'Unknown Microorganism',
+  "V'Ger",
+  'Two-Dimensional Creatures',
+  'Unbelievable Emergency',
+  'What Lies Beneath',
+  'Telepathic Deception',
+  'The Needs of the Many',
+  'Threading the Needle',
+  'Ungracious Hosts',
+  'Weight of Command',
+  'Shields Up!',
+  'Shipboard Fire',
+  'So Many Enemies',
+  'Standing Trial',
+  'Temporal Conduit',
+  'The Big Goodbye',
+  'The Clown: Bitter Medicine',
+  'The Clown: On His Throne',
+  'Vastly Outnumbered',
+  'Vian Test',
+  'Warm Welcome',
 ];
 
 interface PersonOptions {
@@ -40,7 +77,20 @@ interface PersonOptions {
   affiliation?: string;
 }
 
-function person(name: string, { attrs = [5, 5, 5], skills = {}, printedSkills, cost = 3, species = ['human'], icons, keywords, firstSkill, affiliation = 'federation' }: PersonOptions = {}): PilePersonnel {
+function person(
+  name: string,
+  {
+    attrs = [5, 5, 5],
+    skills = {},
+    printedSkills,
+    cost = 3,
+    species = ['human'],
+    icons,
+    keywords,
+    firstSkill,
+    affiliation = 'federation',
+  }: PersonOptions = {},
+): PilePersonnel {
   const levels = BOT_SKILLS.map((s) => skills[s] ?? 0);
   const printed = printedSkills ? BOT_SKILLS.map((s) => printedSkills[s] ?? 0) : levels.slice();
   return {
@@ -86,7 +136,11 @@ function attemptOf(
 }
 
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+  );
 
 const group = (n: number, opts: PersonOptions = {}) => Array.from({ length: n }, (_, k) => person(`P${k}`, opts));
 const cost = (title: string, attempt: PileAttempt) => costOf(REGISTRY.get(title)!, attempt);
@@ -125,7 +179,10 @@ describe('the bot-side titles of #1320', () => {
   });
 
   it('Spatial Interphase kills a personnel of three or fewer skill dots', () => {
-    const result = play(attemptOf([person('Four', { skills: { medical: 1, science: 1, honor: 1, law: 1 } }), person('One', { skills: { medical: 1 } })]), ['Spatial Interphase']);
+    const result = play(
+      attemptOf([person('Four', { skills: { medical: 1, science: 1, honor: 1, law: 1 } }), person('One', { skills: { medical: 1 } })]),
+      ['Spatial Interphase'],
+    );
     expect(result).toMatchObject({ killed: 1 });
   });
 
@@ -147,7 +204,9 @@ describe('the bot-side titles of #1320', () => {
     expect(result).toMatchObject({ fail: true, stopped: 0 });
     expect(labelsOf(result)).toEqual(['3 different equipment']);
     expect(REGISTRY.get('The Clown: Cloaking Device')).toMatchObject({ category: '5b', goesUnder: true });
-    expect(play(attemptOf(group(8, { attrs: [5, 5, 5] }), { requirements: 'Cunning>30' }), ['The Clown: Cloaking Device'])).toMatchObject({ fail: false });
+    expect(play(attemptOf(group(8, { attrs: [5, 5, 5] }), { requirements: 'Cunning>30' }), ['The Clown: Cloaking Device'])).toMatchObject({
+      fail: false,
+    });
   });
 
   it('Simulated Prey kills two personnel with a required skill and labels the discard', () => {
@@ -203,13 +262,17 @@ describe('the costs and the plays of their own', () => {
     expect(play(attemptOf(group(3, { icons: ['[cmd]'] })), ['Warm Welcome'])).toMatchObject({ killed: 0 });
   });
 
-  it('The Clown: Bitter Medicine lowers the attributes of the named skill\'s holders, the final check too', () => {
+  it("The Clown: Bitter Medicine lowers the attributes of the named skill's holders, the final check too", () => {
     // Cunning 3×11 = 33 > 30; with Medical named every holder is Cunning 9, 27, and the attempt fails.
     const attempt = attemptOf(group(3, { attrs: [5, 11, 5], skills: { medical: 1 } }), { requirements: 'Cunning>30' });
     const result = play(attempt, ['The Clown: Bitter Medicine']);
     expect(result).toMatchObject({ fail: true, stopped: 0 });
     expect(labelsOf(result)).toEqual(['Named Medical']);
-    expect(attempt.personnel.map((p) => p.attrs)).toEqual([[5, 11, 5], [5, 11, 5], [5, 11, 5]]);
+    expect(attempt.personnel.map((p) => p.attrs)).toEqual([
+      [5, 11, 5],
+      [5, 11, 5],
+      [5, 11, 5],
+    ]);
     expect(play(attempt, [])).toMatchObject({ fail: false });
   });
 
@@ -231,7 +294,9 @@ describe('the costs and the plays of their own', () => {
     const result = play(attemptOf(group(4, { skills: { security: 1 } })), ['Unbelievable Emergency']);
     expect(result).toMatchObject({ killed: 2, stopped: 0 });
     expect(labelsOf(result)).toEqual(['Named Security']);
-    const two = play(attemptOf([...group(4), person('Sec', { skills: { security: 1 } })], { table: { headquarters: 2 } }), ['Unbelievable Emergency']);
+    const two = play(attemptOf([...group(4), person('Sec', { skills: { security: 1 } })], { table: { headquarters: 2 } }), [
+      'Unbelievable Emergency',
+    ]);
     expect(two.killed + two.stopped).toBe(4);
   });
 
@@ -246,7 +311,14 @@ describe('the costs and the plays of their own', () => {
 
   it('Suspicion: the player stops two who share a skill with the chosen personnel when that saves the attempt', () => {
     // The bot chooses Doctor, the only Medical; Ann and Bob share Science with her, and stopping them keeps Medical.
-    const attempt = attemptOf([person('Doctor', { skills: { medical: 1, science: 1 } }), person('Ann', { skills: { science: 1 } }), person('Bob', { skills: { science: 1 } })], { requirements: 'Medical' });
+    const attempt = attemptOf(
+      [
+        person('Doctor', { skills: { medical: 1, science: 1 } }),
+        person('Ann', { skills: { science: 1 } }),
+        person('Bob', { skills: { science: 1 } }),
+      ],
+      { requirements: 'Medical' },
+    );
     expect(play(attempt, ['Suspicion'])).toMatchObject({ stopped: 2, fail: false });
     // With no one sharing a skill, the chosen personnel is stopped.
     const alone = attemptOf([person('Doctor', { skills: { medical: 1 } }), ...group(2)], { requirements: 'Medical' });
@@ -254,7 +326,8 @@ describe('the costs and the plays of their own', () => {
   });
 
   it('Zero Hour adds 3 to each attribute requirement for each event in your core', () => {
-    const attempt = (coreEvents?: number) => attemptOf(group(7, { attrs: [5, 5, 5] }), { requirements: 'Cunning>30', table: coreEvents === undefined ? {} : { coreEvents } });
+    const attempt = (coreEvents?: number) =>
+      attemptOf(group(7, { attrs: [5, 5, 5] }), { requirements: 'Cunning>30', table: coreEvents === undefined ? {} : { coreEvents } });
     expect(play(attempt(), ['Zero Hour'])).toMatchObject({ fail: false });
     expect(play(attempt(0), ['Zero Hour'])).toMatchObject({ fail: false });
     expect(play(attempt(2), ['Zero Hour'])).toMatchObject({ fail: true });
@@ -262,7 +335,7 @@ describe('the costs and the plays of their own', () => {
 });
 
 describe('the titles that fit a family', () => {
-  it('Spatial Distortions and The Phage discard the player\'s choice; Vian Test places it in the brig', () => {
+  it("Spatial Distortions and The Phage discard the player's choice; Vian Test places it in the brig", () => {
     expect(play(attemptOf(group(3)), ['Spatial Distortions'])).toMatchObject({ killed: 1 });
     expect(play(attemptOf(group(3)), ['The Phage'])).toMatchObject({ killed: 1 });
     expect(play(attemptOf(group(3)), ['Vian Test'])).toMatchObject({ brig: 1 });
@@ -280,7 +353,11 @@ describe('the titles that fit a family', () => {
   });
 
   it('Weight of Command stops the Officers selected and moves the unstopped Romulans', () => {
-    const personnel = [person('Officer', { skills: { officer: 1 }, affiliation: 'romulan' }), person('Rom', { affiliation: 'romulan' }), person('Fed')];
+    const personnel = [
+      person('Officer', { skills: { officer: 1 }, affiliation: 'romulan' }),
+      person('Rom', { affiliation: 'romulan' }),
+      person('Fed'),
+    ];
     expect(play(attemptOf(personnel), ['Weight of Command'])).toMatchObject({ stopped: 1, moved: 1 });
   });
 
@@ -291,11 +368,22 @@ describe('the titles that fit a family', () => {
 
   it('The Big Goodbye kills the selected and stops all unless the group meets its requirements', () => {
     expect(play(attemptOf(group(3)), ['The Big Goodbye'])).toMatchObject({ killed: 1, stopped: 2 });
-    expect(play(attemptOf(group(3, { skills: { diplomacy: 1, engineer: 1, medical: 1 } })), ['The Big Goodbye'])).toMatchObject({ killed: 0, stopped: 1 });
+    expect(play(attemptOf(group(3, { skills: { diplomacy: 1, engineer: 1, medical: 1 } })), ['The Big Goodbye'])).toMatchObject({
+      killed: 0,
+      stopped: 1,
+    });
   });
 
   it('places no title of no effect in a stack', () => {
-    for (const title of ['Skeleton Crew', 'The Dreamer and the Dream', 'The Clown: Go Away', 'Stripped Down', 'Temporal Conduit', 'Shipboard Fire', 'Shared Hallucination']) {
+    for (const title of [
+      'Skeleton Crew',
+      'The Dreamer and the Dream',
+      'The Clown: Go Away',
+      'Stripped Down',
+      'Temporal Conduit',
+      'Shipboard Fire',
+      'Shared Hallucination',
+    ]) {
       expect(REGISTRY.get(title)!.family).toBe('no-effect');
     }
   });

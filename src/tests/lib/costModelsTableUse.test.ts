@@ -39,7 +39,10 @@ describe('the models of the cards on the table that offer a use (#1713)', () => 
   });
 
   it('offers Delivery Boy in the core for a Q or a Temporal event, one use per copy', () => {
-    const core = facts({ core: ['Delivery Boy', 'Delivery Boy'], coreCards: [coreCard('d1', 'Delivery Boy'), coreCard('d2', 'Delivery Boy')] });
+    const core = facts({
+      core: ['Delivery Boy', 'Delivery Boy'],
+      coreCards: [coreCard('d1', 'Delivery Boy'), coreCard('d2', 'Delivery Boy')],
+    });
     expect(costUsesOf(event(['temporal']), core)).toEqual([
       { id: 'd1', title: 'Delivery Boy', label: 'Destroy Delivery Boy: −3', amount: 3, effect: 'destroy' },
       { id: 'd2', title: 'Delivery Boy', label: 'Destroy Delivery Boy: −3', amount: 3, effect: 'destroy' },

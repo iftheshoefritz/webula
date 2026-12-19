@@ -19,9 +19,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -42,10 +40,12 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // jsdom's FileReader doesn't read real contents from a File built in tests, so this stubs it
@@ -158,13 +158,14 @@ describe('DeckBuilderClient – bulk import from disk', () => {
   it('selecting multiple files opens the destination picker, then saves each and shows per-file results', async () => {
     mockSession();
 
-    const mockFetch = jest.fn()
+    const mockFetch = jest
+      .fn()
       .mockResolvedValueOnce(driveListResponse())
       .mockResolvedValueOnce(
         ndjsonResponse([
           { title: 'Deck A', status: 'created' },
           { title: 'Deck B', status: 'created' },
-        ])
+        ]),
       );
     global.fetch = mockFetch;
 
@@ -200,7 +201,8 @@ describe('DeckBuilderClient – bulk import from disk', () => {
   it('excludes a file that is not a recognized LackeyCCG export and reports it as skipped', async () => {
     mockSession();
 
-    const mockFetch = jest.fn()
+    const mockFetch = jest
+      .fn()
       .mockResolvedValueOnce(driveListResponse())
       .mockResolvedValueOnce(ndjsonResponse([{ title: 'Deck A', status: 'created' }]));
     global.fetch = mockFetch;
@@ -240,14 +242,15 @@ describe('DeckBuilderClient – bulk import from disk', () => {
     expect(signIn).toHaveBeenCalledWith(
       'google',
       expect.objectContaining({ callbackUrl: '/decks' }),
-      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') })
+      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') }),
     );
   });
 
   it('closing the results modal clears it so a new import can be started', async () => {
     mockSession();
 
-    const mockFetch = jest.fn()
+    const mockFetch = jest
+      .fn()
       .mockResolvedValueOnce(driveListResponse())
       .mockResolvedValueOnce(ndjsonResponse([{ title: 'Deck A', status: 'created' }]));
     global.fetch = mockFetch;

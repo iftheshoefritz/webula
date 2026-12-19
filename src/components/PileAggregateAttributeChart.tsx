@@ -18,7 +18,7 @@ interface PileAggregateAttributeChartProps {
 function attributeCounts(
   rows: Array<Record<string, any>>,
   filterFunction: (row: Record<string, any>) => boolean,
-  attribute: 'integrity' | 'cunning' | 'strength'
+  attribute: 'integrity' | 'cunning' | 'strength',
 ) {
   return rows
     .filter(filterFunction)
@@ -42,7 +42,5 @@ export default function PileAggregateAttributeChart({ decks, filterFunction, att
     return { labels, series };
   }, [decks, filterFunction, attribute]);
 
-  return (
-      <BarChart labels={labels} series={series} type={type}/>
-  );
+  return <BarChart labels={labels} series={series} type={type} />;
 }

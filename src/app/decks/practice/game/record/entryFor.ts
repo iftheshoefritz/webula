@@ -3,7 +3,20 @@
 // `entries.ts` describes the record.
 
 import { cardDisplayName } from '../../../../../lib/cardCount';
-import { applyResolveChange, cardsAt, drawReshuffles, findInstanceAnywhere, MoveTarget, moveRangeCost, ResolveOp, resolvableSnapshot, TableAction, TableState, TableZone, tableReducer } from '../../tableReducer';
+import {
+  applyResolveChange,
+  cardsAt,
+  drawReshuffles,
+  findInstanceAnywhere,
+  MoveTarget,
+  moveRangeCost,
+  ResolveOp,
+  resolvableSnapshot,
+  TableAction,
+  TableState,
+  TableZone,
+  tableReducer,
+} from '../../tableReducer';
 import { shipRangeOnTable } from '../../shipRange';
 import { completionEffectOf, involvedSpecies } from '../../completionEffects';
 import { defaultCoverOf } from '../../attempt';
@@ -17,7 +30,7 @@ import type { CompletionRecord, RecordEntry, RecordMove, RecordPlace } from './e
 const attemptStartFields = (
   before: TableState,
   after: TableState,
-  downloadId?: string
+  downloadId?: string,
 ): { draw?: number; spend?: number; drewCards?: number; downloaded?: string } => {
   const downloaded = downloadId ? before.drawDeck.find((c) => c.id === downloadId) : undefined;
   const got = downloaded && after.hand.some((c) => c.id === downloadId) ? downloaded : undefined;
@@ -93,7 +106,7 @@ export function moveEntry(
   before: TableState,
   moves: Extract<TableAction, { type: 'move' }>[],
   unseen: boolean,
-  removed: ReadonlySet<string> = new Set()
+  removed: ReadonlySet<string> = new Set(),
 ): RecordMove[] {
   const groups: RecordMove[] = [];
   let state = before;
@@ -103,7 +116,7 @@ export function moveEntry(
     if (found && next !== state && tableZoneKey(found.zone) !== tableZoneKey(move.to)) {
       const from = recordPlace(state, found.zone);
       const to = recordPlace(state, move.to);
-      const position = ORDERED_PLACES.has(move.to) ? move.position ?? 'bottom' : undefined;
+      const position = ORDERED_PLACES.has(move.to) ? (move.position ?? 'bottom') : undefined;
       const card = unseen ? null : cardDisplayName(found.instance.card);
       const used = moveRangeCost(state, found.zone, move.to, found.instance, !!move.cardText);
       // The Range is the ship's on the table after the move (#1635), as its card shows it.
@@ -126,7 +139,7 @@ export function moveEntry(
           placeKey(g.from) === placeKey(from) &&
           placeKey(g.to) === placeKey(to) &&
           g.position === position &&
-          !!g.removedFromGame === removedFromGame
+          !!g.removedFromGame === removedFromGame,
       );
       if (group) {
         if (cost !== null || group.costs) group.costs = [...(group.costs ?? group.cards.map(() => null)), cost];
@@ -164,7 +177,7 @@ export function moveEntry(
           ...(g.plays ? { plays: [...g.plays].reverse() } : {}),
           ...(g.uses ? { uses: [...g.uses].reverse() } : {}),
         }
-      : g
+      : g,
   );
 }
 
@@ -210,7 +223,13 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
     case 'flip': {
       const cards = flipEntry(before, [action]);
       const hooks = (after.attempt?.revealSnapshot?.dilemmaId === action.id ? after.attempt.revealSnapshot.hooks : undefined) ?? [];
-      return cards.length ? { kind: 'flip', cards, ...(hooks.length ? { hooks: hooks.map((h) => ({ by: h.by, cards: h.ids.map((id) => cardName(before, id)) })) } : {}) } : null;
+      return cards.length
+        ? {
+            kind: 'flip',
+            cards,
+            ...(hooks.length ? { hooks: hooks.map((h) => ({ by: h.by, cards: h.ids.map((id) => cardName(before, id)) })) } : {}),
+          }
+        : null;
     }
     case 'flipMission': {
       if (after === before) return null;
@@ -240,7 +259,11 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       const slot = before.missions[action.missionIndex];
       if (!slot?.mission || !!slot.completed === action.completed) return null;
       // The cover of a completion (#2262): the player's, or the default one.
-      const cover = action.completed ? (action.usedSkills ? { usedSkills: action.usedSkills, branch: action.branch } : defaultCoverOf(before, action.missionIndex)) : undefined;
+      const cover = action.completed
+        ? action.usedSkills
+          ? { usedSkills: action.usedSkills, branch: action.branch }
+          : defaultCoverOf(before, action.missionIndex)
+        : undefined;
       const entry = {
         kind: 'missionCompleted' as const,
         mission: missionName(before, action.missionIndex),
@@ -289,10 +312,12 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       // The dilemmas go under the mission face up, so the log names each one, a face-down one too.
       const moved = before.dilemmaStack.map((c) => cardDisplayName(c.card));
       const failed = !before.missions[before.attempt.missionIndex]?.completed;
-      const involved = failed ? (after.missions[before.attempt.missionIndex]?.involved ?? []).flatMap((id) => {
-        const found = findInstanceAnywhere(after, id);
-        return found ? [{ id, name: cardDisplayName(found.instance.card) }] : [];
-      }) : [];
+      const involved = failed
+        ? (after.missions[before.attempt.missionIndex]?.involved ?? []).flatMap((id) => {
+            const found = findInstanceAnywhere(after, id);
+            return found ? [{ id, name: cardDisplayName(found.instance.card) }] : [];
+          })
+        : [];
       return {
         kind: 'attemptEnded',
         mission: missionName(before, before.attempt.missionIndex),
@@ -309,7 +334,9 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
           : {}),
       };
     case 'failAttempt':
-      return after === before || !before.attempt ? null : { kind: 'attemptFailing', mission: missionName(before, before.attempt.missionIndex) };
+      return after === before || !before.attempt
+        ? null
+        : { kind: 'attemptFailing', mission: missionName(before, before.attempt.missionIndex) };
     case 'setAttemptPhase': {
       if (after === before || !before.attempt) return null;
       const unchosen = action.phase === 'face' ? before.dilemmaHand : [];
@@ -392,10 +419,15 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
         ...(() => {
           if (!done) return {};
-          const went = action.move && !after.dilemmaStack.some((c) => c.id === action.dilemmaId) ? wentText(before, action.move.to, action.move.position) : null;
+          const went =
+            action.move && !after.dilemmaStack.some((c) => c.id === action.dilemmaId)
+              ? wentText(before, action.move.to, action.move.position)
+              : null;
           const added = action.fetchedId && after.dilemmaStack[0]?.id === action.fetchedId ? cardName(after, action.fetchedId) : null;
           const restReturned = (action.restToPile ?? []).filter((id) => after.dilemmaPile.some((c) => c.id === id)).length;
-          const restUnder = action.overcome ? (action.restUnder ?? []).filter((id) => !after.dilemmaStack.some((c) => c.id === id)).length : 0;
+          const restUnder = action.overcome
+            ? (action.restUnder ?? []).filter((id) => !after.dilemmaStack.some((c) => c.id === id)).length
+            : 0;
           return {
             ...(went ? { went } : {}),
             ...(added ? { added } : {}),
@@ -441,7 +473,7 @@ function completionEntry(
   before: TableState,
   completion: Extract<TableAction, { type: 'setMissionCompleted' }>,
   rest: TableAction[],
-  after: TableState
+  after: TableState,
 ): EntryBody | null {
   const done = tableReducer(before, completion);
   const plain = singleEntry(before, completion, done);
@@ -454,7 +486,10 @@ function completionEntry(
   const flip = rest.find((a): a is Extract<TableAction, { type: 'flipMission' }> => a.type === 'flipMission');
   const flipped = flip ? !!after.missions[completion.missionIndex]?.mission?.flipped : false;
   const scored = after.score - done.score;
-  const killed = completionEffectOf(before, completion.missionIndex)?.kind === 'kill' ? logMoves.flatMap((m) => m.cards).filter((c): c is string => typeof c === 'string') : [];
+  const killed =
+    completionEffectOf(before, completion.missionIndex)?.kind === 'kill'
+      ? logMoves.flatMap((m) => m.cards).filter((c): c is string => typeof c === 'string')
+      : [];
   const effect: CompletionRecord = {
     ...plain.effect,
     ...(logMoves.length ? { moves: logMoves } : {}),
@@ -475,11 +510,7 @@ export type BatchAction = { type: 'batch'; actions: TableAction[]; unseen?: bool
 // The entry one player action makes, or null when it changed nothing the log records. `after` is
 // the table once every action of the batch applied. The entry belongs to the turn after the
 // action, so the entry of `nextTurn` heads the group of the new turn.
-export function recordEntryFor(
-  before: TableState,
-  action: TableAction | BatchAction,
-  after: TableState,
-): RecordEntry | null {
+export function recordEntryFor(before: TableState, action: TableAction | BatchAction, after: TableState): RecordEntry | null {
   let body: EntryBody | null;
   const completion = action.type === 'batch' ? completionOf(action.actions) : null;
   if (completion) {
@@ -489,15 +520,12 @@ export function recordEntryFor(
     const flips = action.actions.filter((a): a is Extract<TableAction, { type: 'flip' }> => a.type === 'flip');
     if (moves.length) {
       // A `setRemovedFromGame` after the moves marks the cards it removes on their move (#1730).
-      const removed = new Set(
-        action.actions.flatMap((a) => (a.type === 'setRemovedFromGame' && a.removedFromGame ? a.ids : []))
-      );
+      const removed = new Set(action.actions.flatMap((a) => (a.type === 'setRemovedFromGame' && a.removedFromGame ? a.ids : [])));
       const logMoves = moveEntry(before, moves, !!action.unseen, removed);
       // The shuffle of a download runs after its moves, so it shuffles what the moves left.
       const afterMoves = moves.reduce(tableReducer, before);
       const shuffle = action.actions.find((a): a is Extract<TableAction, { type: 'shuffle' }> => a.type === 'shuffle');
-      const shuffled =
-        shuffle && cardsAt(afterMoves, shuffle.location).length >= 2 ? recordPlace(afterMoves, shuffle.location) : undefined;
+      const shuffled = shuffle && cardsAt(afterMoves, shuffle.location).length >= 2 ? recordPlace(afterMoves, shuffle.location) : undefined;
       body = logMoves.length || shuffled ? { kind: 'move', moves: logMoves, ...(shuffled ? { shuffled } : {}) } : null;
     } else if (flips.length) {
       const cards = flipEntry(before, flips);

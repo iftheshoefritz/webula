@@ -268,7 +268,6 @@ export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
   return { missiontype: row.missiontype, quadrant: row.quadrant, points: row.points };
 }
 
-
 const CONDITION_OF_SPAN: Record<GainSpan, GainCondition> = { facingDilemma: 'facing', attemptingMission: 'attempting' };
 
 /** The `PersonnelGain` the bot reads of a `SelfGain` row (#2109). */
@@ -292,7 +291,9 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
  * a reprint ("*VP", "(Promo)", "(SS)") shares the definition of its title.
  */
 const changesOf = (card: { name: string; originalName?: string }) =>
-  (cardDefinitionOf(String(card.originalName ?? card.name))?.abilities ?? []).flatMap((a) => (a.model?.concern === 'modifier' ? [a.model.row.changes] : []));
+  (cardDefinitionOf(String(card.originalName ?? card.name))?.abilities ?? []).flatMap((a) =>
+    a.model?.concern === 'modifier' ? [a.model.row.changes] : [],
+  );
 
 /** The gains of a card row (#2109): the `selfGain` rows of its definition, in their order. A card with none gives `[]`. */
 export function personnelGainsOf(card: { name: string; originalName?: string }): PersonnelGain[] {

@@ -110,7 +110,9 @@ describe('an order with a cost (#1866): Damar Ambitious Glinn', () => {
     const play = initialGameState(table({ segment: 'playAndDraw' }));
     expect(dispatch(play, { type: 'useOrder', id: 'damar', order: 0, ids: ['hideki'] })).toBe(play);
     const attempt = initialGameState(
-      table({ attempt: { missionIndex: 0, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 1, spend: 1 } as TableState['attempt'] })
+      table({
+        attempt: { missionIndex: 0, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 1, spend: 1 } as TableState['attempt'],
+      }),
     );
     expect(dispatch(attempt, { type: 'useOrder', id: 'damar', order: 0, ids: ['hideki'] })).toBe(attempt);
     const second = person('damar2', 'Damar Ambitious Glinn', 'cardassian');
@@ -148,10 +150,12 @@ describe('a stopped card executes no order (#2034)', () => {
   });
 
   it('offers the order of an event of the core as before', () => {
-    expect(offered(initialGameState(table({ core: [coreEvent('debt', 'Indebtedness')] }, [{ ...DAMAR, stopped: true }])))).toEqual(['Indebtedness#0']);
+    expect(offered(initialGameState(table({ core: [coreEvent('debt', 'Indebtedness')] }, [{ ...DAMAR, stopped: true }])))).toEqual([
+      'Indebtedness#0',
+    ]);
   });
 
-  it('refuses the use of a stopped personnel\'s order', () => {
+  it("refuses the use of a stopped personnel's order", () => {
     const start = initialGameState(table({}, [{ ...DAMAR, stopped: true }]));
     expect(dispatch(start, { type: 'useOrder', id: 'damar', order: 0 })).toBe(start);
   });
@@ -186,7 +190,10 @@ describe('once each turn (#1866): Indebtedness', () => {
   });
 
   it('reads a malformed orderUsed as no order', () => {
-    const bad = { ...start, log: [{ kind: 'orderUsed', id: 'debt', card: 'Indebtedness', order: 'x', turn: 1, segment: 'orders' } as never] };
+    const bad = {
+      ...start,
+      log: [{ kind: 'orderUsed', id: 'debt', card: 'Indebtedness', order: 'x', turn: 1, segment: 'orders' } as never],
+    };
     expect(isRecordEntry(bad.log[0])).toBe(true);
     expect(pendingOrderOf(bad)).toBeNull();
   });
@@ -194,7 +201,8 @@ describe('once each turn (#1866): Indebtedness', () => {
 
 describe('a cost that sends the card away (#1866): Four of Nine Heuristics Drone', () => {
   const FOUR = person('four', 'Four of Nine Heuristics Drone', 'borg');
-  const uniqueBorg = (id: string, unique: string) => deckCard(id, { type: 'personnel', name: id, originalName: id, affiliation: 'borg', unique });
+  const uniqueBorg = (id: string, unique: string) =>
+    deckCard(id, { type: 'personnel', name: id, originalName: id, affiliation: 'borg', unique });
 
   it('places her on the bottom, stays pending, and downloads only unique [Bor] personnel, in the shuffle order', () => {
     const deck = [uniqueBorg('u1', 'y'), uniqueBorg('n1', 'n'), uniqueBorg('u2', 'y'), deckCard('d1')];
@@ -210,7 +218,7 @@ describe('a cost that sends the card away (#1866): Four of Nine Heuristics Drone
     expect(done.table.hand.map((c) => c.id)).toEqual(['hideki', 'reliant', 'u1', 'u2']);
     expect(done.table.drawDeck.map((c) => c.id)).toEqual(order);
     expect(lastText(done)).toBe(
-      "Used Four of Nine Heuristics Drone's order: placed Four of Nine Heuristics Drone on the bottom of the draw deck, downloaded u1 and u2, shuffled the draw deck"
+      "Used Four of Nine Heuristics Drone's order: placed Four of Nine Heuristics Drone on the bottom of the draw deck, downloaded u1 and u2, shuffled the draw deck",
     );
   });
 });
@@ -262,7 +270,7 @@ describe('a discard by title (#1960): Revised Doctor Mass Murderer', () => {
     expect(done.table.hand.map((c) => c.id)).toEqual(['other', 'i2']);
     expect(done.table.drawDeck.map((c) => c.id).sort()).toEqual(['e1', 'i1']);
     expect(lastText(done)).toBe(
-      "Used Revised Doctor Mass Murderer's order: discarded The Doctor Emergency Medical Hologram, downloaded Card i2, shuffled the draw deck"
+      "Used Revised Doctor Mass Murderer's order: discarded The Doctor Emergency Medical Hologram, downloaded Card i2, shuffled the draw deck",
     );
     expect(done.log).toHaveLength(1);
     expect(dispatch(done, { type: 'undo' }).table).toBe(start.table);
@@ -274,7 +282,12 @@ describe('a keyword with a value (#1960): Stewart Rivers Patriotic Engineer', ()
     const stewart = person('stewart', 'Stewart Rivers Patriotic Engineer', 'starfleet');
     const decay = card('decay', { type: 'event', name: 'rotting', originalName: 'Rotting', cost: '1', keywords: 'Decay: 3.' });
     const plain = card('plain', { type: 'event', name: 'plain', originalName: 'Plain', cost: '1' });
-    const deck = [deckCard('dd', { keywords: 'Decay: 3.' }), deckCard('e1'), deckCard('i1', { type: 'interrupt' }), deckCard('p1', { type: 'personnel' })];
+    const deck = [
+      deckCard('dd', { keywords: 'Decay: 3.' }),
+      deckCard('e1'),
+      deckCard('i1', { type: 'interrupt' }),
+      deckCard('p1', { type: 'personnel' }),
+    ];
     const start = initialGameState(table({ hand: [plain, decay], drawDeck: deck }, [stewart]));
     expect(dispatch(start, { type: 'useOrder', id: 'stewart', order: 0, ids: ['plain'] })).toBe(start);
     const used = dispatch(start, { type: 'useOrder', id: 'stewart', order: 0, ids: ['decay'] });
@@ -287,7 +300,9 @@ describe('a keyword with a value (#1960): Stewart Rivers Patriotic Engineer', ()
 
   it('reads a real "Decay: N" keyword of the card data as Decay', () => {
     const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-    const row = rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, ''))).find((c) => c[6] === 'Event' && /Decay: \d/.test(c[16] ?? ''));
+    const row = rows
+      .map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '')))
+      .find((c) => c[6] === 'Event' && /Decay: \d/.test(c[16] ?? ''));
     expect(row).toBeDefined();
     const real = { type: 'event', name: row![0], keywords: row![16] } as never;
     expect(downloadTakes({ test: [{ types: ['event'], keywords: ['decay'] }] }, real)).toBe(true);
@@ -318,11 +333,12 @@ describe('a cost that destroys the card and a step that removes a dilemma (#2013
     card(id, { type: 'dilemma', name: id, originalName: `Dilemma ${id}` }, extra);
   const OVERSEER = coreEvent('overseer', 'Invented Overseer');
   const withDilemmas = (awayTeam: CardInstance[] = [NANOPROBES]) => {
-    const base = table({ core: [dilemma('free'), dilemma('covered', { placedOn: [OVERSEER] }), coreEvent('ev', 'Invented Event')] }, awayTeam);
+    const base = table(
+      { core: [dilemma('free'), dilemma('covered', { placedOn: [OVERSEER] }), coreEvent('ev', 'Invented Event')] },
+      awayTeam,
+    );
     const missions = base.missions.map((s, i) =>
-      i === 0 && s.mission
-        ? { ...s, mission: { ...s.mission, placedOn: [dilemma('onMission')] }, underMission: [dilemma('under')] }
-        : s
+      i === 0 && s.mission ? { ...s, mission: { ...s.mission, placedOn: [dilemma('onMission')] }, underMission: [dilemma('under')] } : s,
     );
     return { ...base, missions };
   };
@@ -424,7 +440,7 @@ describe('a cost of cards from hand to the bottom, and a counted download (#2022
     expect(pendingOrderOf(skipped)).toBeNull();
     expect(skipped.table.hand.map((c) => c.id)).toEqual(['c']);
     expect(lastText(skipped)).toBe(
-      "Used Sulan Chief Surgeon's order: placed Invented A and Invented B on the bottom of the draw deck, skipped the download"
+      "Used Sulan Chief Surgeon's order: placed Invented A and Invented B on the bottom of the draw deck, skipped the download",
     );
   });
 
@@ -445,7 +461,7 @@ describe('a cost of cards from hand to the bottom, and a counted download (#2022
     expect(done.table.drawDeck.map((c) => c.id).sort()).toEqual(['a', 'b', 'plain', 'pun']);
     expect(done.log).toHaveLength(1);
     expect(lastText(done)).toBe(
-      "Used Sulan Chief Surgeon's order: placed Invented B and Invented A on the bottom of the draw deck, downloaded Card cap and Card cap2, shuffled the draw deck"
+      "Used Sulan Chief Surgeon's order: placed Invented B and Invented A on the bottom of the draw deck, downloaded Card cap and Card cap2, shuffled the draw deck",
     );
     const undone = dispatch(done, { type: 'undo' });
     expect(undone.table).toBe(start.table);

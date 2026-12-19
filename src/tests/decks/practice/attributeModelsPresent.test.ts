@@ -1,11 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  AttributeTable,
-  attributeModelOf,
-  personnelAttributesOnTable,
-} from '../../../app/decks/practice/attributeModels';
+import { AttributeTable, attributeModelOf, personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';
 import { skillsGainedOf } from '../../../lib/modifiers';
 import { cardTitleOf } from '../../../lib/cardTitle';
@@ -45,7 +41,13 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 });
 // One away team at mission 0, and a ship's crew at mission 1.
 const awayTeam = (cards: CardInstance[], crew: CardInstance[] = [], extra: Partial<AttributeTable> = {}) =>
-  tableOf(slotsOf([{ mission: mission('Here'), awayTeam: cards }, { mission: mission('There'), ships: [ship('Ship', crew)] }]), extra);
+  tableOf(
+    slotsOf([
+      { mission: mission('Here'), awayTeam: cards },
+      { mission: mission('There'), ships: [ship('Ship', crew)] },
+    ]),
+    extra,
+  );
 
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
@@ -65,7 +67,9 @@ describe('Akorem Laan Revered Poet (#1681)', () => {
 
   it('gives nothing with one [Baj] personnel and a [Baj] event there', () => {
     const a = akorem();
-    const table = awayTeam([a], [], { discard: [baj(), card('Event', 'event', { affiliation: 'bajoran' }), personnel('Fed', { affiliation: 'federation' })] });
+    const table = awayTeam([a], [], {
+      discard: [baj(), card('Event', 'event', { affiliation: 'bajoran' }), personnel('Fed', { affiliation: 'federation' })],
+    });
     expect(of(table, a)).toEqual(PRINTED);
   });
 });
@@ -176,7 +180,11 @@ describe('Jadzia Dax Sworn Ally (#1681)', () => {
 
   it('gives nothing with a Klingon without Honor and a Human with Honor', () => {
     const j = jadzia();
-    const table = awayTeam([j, personnel('Kor', { species: 'klingon', skills: 'security' }), personnel('Picard', { species: 'human', skills: 'honor' })]);
+    const table = awayTeam([
+      j,
+      personnel('Kor', { species: 'klingon', skills: 'security' }),
+      personnel('Picard', { species: 'human', skills: 'honor' }),
+    ]);
     expect(of(table, j)).toEqual(PRINTED);
   });
 });
@@ -232,7 +240,13 @@ describe('Korax Instigator (#1681)', () => {
   it('is Strength +1 for each other [Pa][Kli] personnel present', () => {
     const k = korax();
     const pakli = () => personnel('Pa Klingon', { affiliation: 'klingon', icons: '[pa]' });
-    const table = awayTeam([k, pakli(), pakli(), personnel('Kli', { affiliation: 'klingon' }), personnel('Pa', { affiliation: 'bajoran', icons: '[pa]' })]);
+    const table = awayTeam([
+      k,
+      pakli(),
+      pakli(),
+      personnel('Kli', { affiliation: 'klingon' }),
+      personnel('Pa', { affiliation: 'bajoran', icons: '[pa]' }),
+    ]);
     expect(of(table, k)).toEqual({ ...PRINTED, strength: 6 });
     expect(off(table, k)).toEqual(PRINTED);
   });

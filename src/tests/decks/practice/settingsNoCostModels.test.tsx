@@ -80,8 +80,6 @@ describe('the Settings view of the game menu (#1818)', () => {
     expect(screen.getByTestId('game-menu-turn-counters')).toHaveTextContent('Counters: On');
     expect(screen.queryByTestId('cost-model-coverage')).toBeNull();
     expect(screen.getByTestId('game-menu-settings')).not.toHaveTextContent('Cost models');
-    expect(screen.getByTestId('game-menu-turn-counters').nextElementSibling).toBe(
-      screen.getByTestId('game-menu-card-text-attributes')
-    );
+    expect(screen.getByTestId('game-menu-turn-counters').nextElementSibling).toBe(screen.getByTestId('game-menu-card-text-attributes'));
   });
 });

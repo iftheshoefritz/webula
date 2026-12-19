@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,10 +34,12 @@ jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -82,7 +82,7 @@ describe('DeckBuilderClient – Mission carousel', () => {
       JSON.stringify({
         '1U001': { count: 1, row: m1 },
         '1U002': { count: 1, row: m2 },
-      })
+      }),
     );
 
     await act(async () => {
@@ -118,7 +118,7 @@ describe('DeckBuilderClient – Mission carousel', () => {
       JSON.stringify({
         '1U001': { count: 1, row: m1 },
         '1U002': { count: 1, row: m2 },
-      })
+      }),
     );
 
     await act(async () => {
@@ -145,7 +145,7 @@ describe('DeckBuilderClient – Mission carousel', () => {
         '1U001': { count: 1, row: m1 },
         '1U002': { count: 1, row: m2 },
         '1U003': { count: 1, row: m3 },
-      })
+      }),
     );
 
     await act(async () => {

@@ -81,12 +81,7 @@ export function PlaytestCardsProvider({ children }: { children: React.ReactNode 
   const { data: session, status } = useSession();
   // Read once: a page that loaded offline keeps what it fetched then.
   const [offline] = useState(browserOffline);
-  const email =
-    status === 'authenticated'
-      ? (session?.user?.email ?? '')
-      : status === 'unauthenticated' && offline
-        ? OFFLINE_KEY
-        : null;
+  const email = status === 'authenticated' ? (session?.user?.email ?? '') : status === 'unauthenticated' && offline ? OFFLINE_KEY : null;
   const [loaded, setLoaded] = useState<{ email: string; cards: PlaytestCards } | null>(null);
 
   useEffect(() => {
@@ -99,7 +94,9 @@ export function PlaytestCardsProvider({ children }: { children: React.ReactNode 
       if (email !== OFFLINE_KEY && cards.sets.length > 0) markPlaytestDevice();
       setLoaded({ email, cards });
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [email]);
 
   // A session that reads as signed out after this page loaded the cards keeps them (#1625). Every

@@ -67,7 +67,7 @@ import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { PLAY_TARGET_MARGIN, playTargetEligible, playTargetLine } from '../../../app/decks/practice/playTargetRules';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 
-const event = (gametext: string): CardInstance => ({ id: 'e', key: 'e', card: { type: 'event', gametext } as any, faceUp: true } as any);
+const event = (gametext: string): CardInstance => ({ id: 'e', key: 'e', card: { type: 'event', gametext } as any, faceUp: true }) as any;
 const resolving = event('Draw two cards.');
 
 describe('playTargetEligible (#1729)', () => {
@@ -94,7 +94,10 @@ describe('playTargetEligible (#1729)', () => {
     ['the drag is not from the hand', { fromHand: false }],
     ['the drag carries two cards', { group: [resolving, resolving] }],
     ['the event plays in the core', { group: [event('Plays in your core.')] }],
-    ['a core event with play text is not from the hand', { group: [event('Plays in your core. When you play this event, name a skill.')], fromHand: false, fromDiscard: true }],
+    [
+      'a core event with play text is not from the hand',
+      { group: [event('Plays in your core. When you play this event, name a skill.')], fromHand: false, fromDiscard: true },
+    ],
   ])('is false when %s', (_, change) => {
     expect(playTargetEligible({ ...base, ...change })).toBe(false);
   });
@@ -110,8 +113,7 @@ describe('playTargetLine (#1729)', () => {
 
 const KEY = 'practiceGame:fixture=costs';
 const saved = () => JSON.parse(localStorage.getItem(KEY)!);
-const handIdOf = (name: string): string =>
-  saved().table.hand.find((c: any) => saved().dealtDeck[c.key].row.originalName === name).id;
+const handIdOf = (name: string): string => saved().table.hand.find((c: any) => saved().dealtDeck[c.key].row.originalName === name).id;
 
 // Every element sits at a top of 500 in this test, so the line is 500 less the margin.
 const LINE = 500 - PLAY_TARGET_MARGIN;

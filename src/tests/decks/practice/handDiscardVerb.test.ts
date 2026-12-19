@@ -33,7 +33,14 @@ const table = (): TableState => ({
   drawDeck: [card('d0', 'event'), card('d1', 'event')],
 });
 
-const orderUsed = (record: EffectStepRecord): RecordEntry => ({ kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: { steps: [record] } });
+const orderUsed = (record: EffectStepRecord): RecordEntry => ({
+  kind: 'orderUsed',
+  turn: 1,
+  id: 'src',
+  card: 'src',
+  order: 0,
+  effect: { steps: [record] },
+});
 const order = (steps: EffectStep[]) => ({ kind: 'order' as const, pending: { id: 'src' } as PendingOrder, stage: stagesOf(steps)[0] });
 
 describe('the verb discard on the hand (#2353)', () => {
@@ -79,7 +86,8 @@ describe('the verb discard on the hand (#2353)', () => {
 
   it('refuses a pick that does not fit, and a discard of no card that is a cost, and leaves the table unchanged', () => {
     const t = table();
-    for (const pick of [['h1'], ['h1', 'h1'], ['h1', 'd0'], ['gone', 'h1'], []]) expect(runDiscardFromHand(t, discardFromHand(2).of, pick, false)).toBeNull();
+    for (const pick of [['h1'], ['h1', 'h1'], ['h1', 'd0'], ['gone', 'h1'], []])
+      expect(runDiscardFromHand(t, discardFromHand(2).of, pick, false)).toBeNull();
     const empty = { ...t, hand: [] };
     // An empty hand: the discard of "discard a card to draw" is the draw's cost (#1745), and a tested one the rest's (#1904).
     expect(runDiscardFromHand(empty, discardFromHand(1).of, [], true)).toBeNull();

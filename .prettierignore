@@ -1,0 +1,16 @@
+# Prettier formats TypeScript, JavaScript, JSON and CSS (#2424). Markdown stays out:
+# docs/rulebook/ is verbatim text, and AGENTS.md has a byte budget.
+*.md
+.next/
+public/
+node_modules/
+coverage/
+stats/
+data/
+championship-decks/
+yarn.lock
+next-env.d.ts
+*.yml
+*.yaml
+# Written by the tests with JSON.stringify: a rewrite must not fail the check.
+src/tests/fixtures/*.json

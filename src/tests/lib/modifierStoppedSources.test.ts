@@ -46,7 +46,13 @@ describe('a stopped source changes nothing (#1942)', () => {
   it('commanded: a stopped A. G. Robinson Prototype Captain gives no [SF] ship +1', () => {
     const robinson = personnel('A. G. Robinson Prototype Captain', { affiliation: 'starfleet', icons: '[cmd][pa]' });
     const far = ship('Far', [], { affiliation: 'starfleet' });
-    const at = (r: CardInstance) => tableOf(slotsOf([{ mission: mission('One'), awayTeam: [r] }, { mission: mission('Two'), ships: [far] }]));
+    const at = (r: CardInstance) =>
+      tableOf(
+        slotsOf([
+          { mission: mission('One'), awayTeam: [r] },
+          { mission: mission('Two'), ships: [far] },
+        ]),
+      );
     expect(shipRead(at(robinson), far)).toEqual(shipPlus(1));
     expect(shipRead(at(stop(robinson)), far)).toEqual(SHIP_PRINTED);
   });
@@ -66,7 +72,8 @@ describe('a stopped source changes nothing (#1942)', () => {
   it('self: a stopped Brennan Scott shows his printed attributes, and an unstopped teammate still changes them', () => {
     const brennan = personnel('Brennan Scott');
     const hand = [card('Filler', 'event'), card('Filler', 'event')];
-    const at = (b: CardInstance, team: CardInstance[] = []) => tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [b, ...team] }]), { hand });
+    const at = (b: CardInstance, team: CardInstance[] = []) =>
+      tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [b, ...team] }]), { hand });
     expect(personnelAttributesOnTable(at(brennan), brennan)).toEqual({ integrity: 3, cunning: 4, strength: 2 });
     const stopped = stop(brennan);
     expect(personnelAttributesOnTable(at(stopped), stopped)).toEqual(PRINTED);

@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
-    "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit -p ."
+    "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit -p .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -54,6 +56,7 @@
     "agent-browser": "0.39.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "prettier": "3.10.3",
     "serwist": "^9.5.13",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",

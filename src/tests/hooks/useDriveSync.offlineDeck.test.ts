@@ -80,7 +80,9 @@ describe('useDriveSync – an offline deck (#2276)', () => {
     (global as any).caches = {
       open: jest.fn(async () => ({
         match: jest.fn(async (url: string) => store.get(url)),
-        put: jest.fn(async (url: string, response: unknown) => { store.set(url, response); }),
+        put: jest.fn(async (url: string, response: unknown) => {
+          store.set(url, response);
+        }),
         delete: jest.fn(async (url: string) => store.delete(url)),
       })),
     };
@@ -108,17 +110,31 @@ describe('useDriveSync – an offline deck (#2276)', () => {
   };
 
   it('loads the handoff under the record name, linked to the Drive file and the record', async () => {
-    const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint });
+    const { result } = await openFromHandoff({
+      name: 'Klingons',
+      contents: TSV,
+      driveFileId: 'drive-1',
+      offlineFingerprint: RECORD.fingerprint,
+    });
     expect(Object.keys(result.current.deck.currentDeck).sort()).toEqual(['1E1', '1M1']);
     expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Klingons', offlineFingerprint: RECORD.fingerprint });
   });
 
   it('writes the Drive file, then replaces the record and links to the new one', async () => {
-    const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint });
+    const { result } = await openFromHandoff({
+      name: 'Klingons',
+      contents: TSV,
+      driveFileId: 'drive-1',
+      offlineFingerprint: RECORD.fingerprint,
+    });
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
 
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
 
     const puts = driveCalls(fetchMock, 'PUT');
     expect(puts).toHaveLength(1);
@@ -132,9 +148,13 @@ describe('useDriveSync – an offline deck (#2276)', () => {
     (getSession as jest.Mock).mockResolvedValue(null);
     const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, offlineFingerprint: RECORD.fingerprint });
     expect(result.current.drive.deckFile.id).toBeNull();
-    act(() => { result.current.deck.setDeckTitle('Klingons II'); });
+    act(() => {
+      result.current.deck.setDeckTitle('Klingons II');
+    });
 
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
 
     expect(signIn).not.toHaveBeenCalled();
     expect(driveCalls(fetchMock, 'PUT')).toEqual([]);
@@ -147,11 +167,20 @@ describe('useDriveSync – an offline deck (#2276)', () => {
       if (!String(url).startsWith('/api/drive')) return Promise.reject(new TypeError('Failed to fetch'));
       return init?.method === 'PUT' ? ok({ id: 'drive-1', modifiedTime: 't2' }) : ok({ files: [] });
     });
-    const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint });
+    const { result } = await openFromHandoff({
+      name: 'Klingons',
+      contents: TSV,
+      driveFileId: 'drive-1',
+      offlineFingerprint: RECORD.fingerprint,
+    });
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
 
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
 
     expect(driveCalls(fetchMock, 'PUT')).toHaveLength(1);
     const { pendingEdit, ...kept } = readOfflineDecks()[0];
@@ -164,10 +193,14 @@ describe('useDriveSync – an offline deck (#2276)', () => {
   it('opens a record from the load picker, linked to it', async () => {
     const { result } = renderHook(() => useBuilder());
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
     expect(result.current.drive.offlineDecks).toEqual([RECORD]);
 
-    act(() => { result.current.drive.loadOfflineDeck(result.current.drive.offlineDecks[0]); });
+    act(() => {
+      result.current.drive.loadOfflineDeck(result.current.drive.offlineDecks[0]);
+    });
 
     expect(result.current.deck.deckTitle).toBe('Klingons');
     expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Klingons', offlineFingerprint: RECORD.fingerprint });
@@ -175,23 +208,44 @@ describe('useDriveSync – an offline deck (#2276)', () => {
   });
 
   it('drops the link on another load', async () => {
-    const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint });
-    act(() => { result.current.deck.handleFileLoad('From disk', TSV); });
+    const { result } = await openFromHandoff({
+      name: 'Klingons',
+      contents: TSV,
+      driveFileId: 'drive-1',
+      offlineFingerprint: RECORD.fingerprint,
+    });
+    act(() => {
+      result.current.deck.handleFileLoad('From disk', TSV);
+    });
     expect(result.current.drive.deckFile).not.toHaveProperty('offlineFingerprint');
   });
 
   it('moves the record to the new file of a conflict Save As (#2277)', async () => {
-    localStorage.setItem(PENDING_DRIVE_SAVES_KEY, JSON.stringify([
-      { driveId: 'drive-1', title: 'Klingons', contents: TSV, savedAt: 1, driveModifiedTime: 't1', conflict: true },
-    ]));
-    const { result } = await openFromHandoff({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint });
+    localStorage.setItem(
+      PENDING_DRIVE_SAVES_KEY,
+      JSON.stringify([{ driveId: 'drive-1', title: 'Klingons', contents: TSV, savedAt: 1, driveModifiedTime: 't1', conflict: true }]),
+    );
+    const { result } = await openFromHandoff({
+      name: 'Klingons',
+      contents: TSV,
+      driveFileId: 'drive-1',
+      offlineFingerprint: RECORD.fingerprint,
+    });
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
     expect(result.current.drive.driveConflict).toBe(true);
 
-    await act(async () => { await result.current.drive.saveConflictUnderTitle('Klingons B'); });
-    await act(async () => { await result.current.drive.confirmSaveAs('appDataFolder'); });
+    await act(async () => {
+      await result.current.drive.saveConflictUnderTitle('Klingons B');
+    });
+    await act(async () => {
+      await result.current.drive.confirmSaveAs('appDataFolder');
+    });
 
     expect(driveCalls(fetchMock, 'POST')).toHaveLength(1);
     const newKey = fingerprint(result.current.deck.currentDeck);
@@ -219,7 +273,9 @@ describe('useDriveSync – an offline deck edited offline (#2277)', () => {
     (global as any).caches = {
       open: jest.fn(async () => ({
         match: jest.fn(async (url: string) => store.get(url)),
-        put: jest.fn(async (url: string, response: unknown) => { store.set(url, response); }),
+        put: jest.fn(async (url: string, response: unknown) => {
+          store.set(url, response);
+        }),
         delete: jest.fn(async (url: string) => store.delete(url)),
       })),
       delete: jest.fn(async () => true),
@@ -240,7 +296,10 @@ describe('useDriveSync – an offline deck edited offline (#2277)', () => {
   });
 
   const openOffline = async () => {
-    sessionStorage.setItem(EDIT_DECK_HANDOFF_KEY, JSON.stringify({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint }));
+    sessionStorage.setItem(
+      EDIT_DECK_HANDOFF_KEY,
+      JSON.stringify({ name: 'Klingons', contents: TSV, driveFileId: 'drive-1', offlineFingerprint: RECORD.fingerprint }),
+    );
     window.history.replaceState({}, '', '/decks?editDeck=1');
     const hook = renderHook(() => useBuilder());
     await waitFor(() => expect(hook.result.current.deck.deckTitle).toBe('Klingons'));
@@ -249,9 +308,13 @@ describe('useDriveSync – an offline deck edited offline (#2277)', () => {
 
   it('keeps the old record and the edit beside the pending Drive save', async () => {
     const { result } = await openOffline();
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
 
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
 
     const [stored] = readOfflineDecks();
     expect(stored.fingerprint).toBe(RECORD.fingerprint);
@@ -263,13 +326,20 @@ describe('useDriveSync – an offline deck edited offline (#2277)', () => {
   });
 
   it('keeps no Drive save for a record with no Drive file', async () => {
-    sessionStorage.setItem(EDIT_DECK_HANDOFF_KEY, JSON.stringify({ name: 'Klingons', contents: TSV, offlineFingerprint: RECORD.fingerprint }));
+    sessionStorage.setItem(
+      EDIT_DECK_HANDOFF_KEY,
+      JSON.stringify({ name: 'Klingons', contents: TSV, offlineFingerprint: RECORD.fingerprint }),
+    );
     window.history.replaceState({}, '', '/decks?editDeck=1');
     const { result } = renderHook(() => useBuilder());
     await waitFor(() => expect(result.current.deck.deckTitle).toBe('Klingons'));
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
 
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
 
     expect(readOfflineDecks()[0].pendingEdit).toBeDefined();
     expect(result.current.drive.pendingSaves).toEqual([]);
@@ -277,28 +347,43 @@ describe('useDriveSync – an offline deck edited offline (#2277)', () => {
 
   it('completes the edit back online and links the builder to the new record', async () => {
     const { result } = await openOffline();
-    act(() => { result.current.deck.incrementIncluded(data[2] as unknown as CardDef); });
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    act(() => {
+      result.current.deck.incrementIncluded(data[2] as unknown as CardDef);
+    });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
     const newKey = fingerprint(result.current.deck.currentDeck);
 
     online = true;
     (getSession as jest.Mock).mockResolvedValue(SESSION);
-    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
 
-    await waitFor(() => expect(readOfflineDecks()).toEqual([
-      expect.objectContaining({ fingerprint: newKey, name: 'Klingons', driveFileId: 'drive-1', deck: result.current.deck.currentDeck }),
-    ]));
+    await waitFor(() =>
+      expect(readOfflineDecks()).toEqual([
+        expect.objectContaining({ fingerprint: newKey, name: 'Klingons', driveFileId: 'drive-1', deck: result.current.deck.currentDeck }),
+      ]),
+    );
     expect(readOfflineDecks()[0].pendingEdit).toBeUndefined();
     await waitFor(() => expect(result.current.drive.deckFile.offlineFingerprint).toBe(newKey));
   });
 
   it('opens the pending edit of a record from the load picker', async () => {
     const edited = deckFromTsv('Deck:\n1\tEvent One\n1\tEvent Two\nMissions:\n1\tMission One', data);
-    localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...RECORD, pendingEdit: { name: 'Klingons II', deck: edited, savedAt: 'x' } }]));
+    localStorage.setItem(
+      OFFLINE_DECKS_KEY,
+      JSON.stringify([{ ...RECORD, pendingEdit: { name: 'Klingons II', deck: edited, savedAt: 'x' } }]),
+    );
     const { result } = renderHook(() => useBuilder());
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
 
-    act(() => { result.current.drive.loadOfflineDeck(result.current.drive.offlineDecks[0]); });
+    act(() => {
+      result.current.drive.loadOfflineDeck(result.current.drive.offlineDecks[0]);
+    });
 
     expect(result.current.deck.deckTitle).toBe('Klingons II');
     expect(Object.keys(result.current.deck.currentDeck).sort()).toEqual(['1E1', '1E2', '1M1']);

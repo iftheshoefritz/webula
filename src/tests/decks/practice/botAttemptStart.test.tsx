@@ -72,7 +72,13 @@ import { PileSearchResult } from '../../../lib/dilemmaBot/pile/search';
 
 // --- The reducer and the log -------------------------------------------------------------------
 
-const slot = (overrides: Partial<MissionSlot> = {}): MissionSlot => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...overrides });
+const slot = (overrides: Partial<MissionSlot> = {}): MissionSlot => ({
+  mission: null,
+  ships: [],
+  awayTeam: [],
+  underMission: [],
+  ...overrides,
+});
 const dilemma = (i: number): CardInstance => ({
   id: `d${i}`,
   card: { name: `dilemma ${i}`, originalName: `Dilemma ${i}`, type: 'dilemma' },
@@ -83,7 +89,10 @@ const botTable = (): TableState => ({
   opponent: 'bot',
   dilemmaPile: Array.from({ length: 12 }, (_, i) => dilemma(i)),
   missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-    slot({ mission: i === 0 ? { id: 'm0', card: { name: 'moab iv', originalName: 'Moab IV', type: 'mission', missiontype: 'p' }, face: 'up' } : null })
+    slot({
+      mission:
+        i === 0 ? { id: 'm0', card: { name: 'moab iv', originalName: 'Moab IV', type: 'mission', missiontype: 'p' }, face: 'up' } : null,
+    }),
   ),
 });
 const botAction = (table: TableState, stack: string[]) => {
@@ -158,7 +167,9 @@ describe('the botAttempt action (#1299)', () => {
     const before = botTable();
     expect(tableReducer(before, botAction(before, [])).attempt).toMatchObject({ phase: 'face', botChoseNone: true });
     expect(tableReducer(before, botAction(before, ['d4'])).attempt).not.toHaveProperty('botChoseNone');
-    expect(tableReducer(before, { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3 }).attempt).not.toHaveProperty('botChoseNone');
+    expect(tableReducer(before, { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3 }).attempt).not.toHaveProperty(
+      'botChoseNone',
+    );
   });
 
   it('records the chosen stack, and each card the table reveals in the facing phase (#1556)', () => {
@@ -171,7 +182,10 @@ describe('the botAttempt action (#1299)', () => {
     const again = tableReducer(tableReducer(first, { type: 'flip', id: 'd4' }), { type: 'flip', id: 'd4' });
     expect(again.attempt!.botRevealed).toEqual(['d4']);
     // A fetched card: it enters the stack face down, and its reveal is recorded too.
-    const fetched = tableReducer(tableReducer(first, { type: 'move', id: 'd9', to: 'dilemmaStack', position: 'top' }), { type: 'flip', id: 'd9' });
+    const fetched = tableReducer(tableReducer(first, { type: 'move', id: 'd9', to: 'dilemmaStack', position: 'top' }), {
+      type: 'flip',
+      id: 'd9',
+    });
     expect(fetched.attempt!.botRevealed).toEqual(['d4', 'd9']);
     expect(fetched.attempt!.botStack).toEqual(['d4', 'd1', 'd7']);
     // A flip off the stack records nothing.
@@ -180,7 +194,10 @@ describe('the botAttempt action (#1299)', () => {
 
   it('records no reveal outside a bot attempt, or in the dilemma choice (#1556)', () => {
     const plain = { ...botTable(), dilemmaStack: [dilemma(20)] };
-    const facing = tableReducer(tableReducer(plain, { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3 }), { type: 'setAttemptPhase', phase: 'face' });
+    const facing = tableReducer(tableReducer(plain, { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3 }), {
+      type: 'setAttemptPhase',
+      phase: 'face',
+    });
     expect(tableReducer(facing, { type: 'flip', id: 'd20' }).attempt).not.toHaveProperty('botRevealed');
     const choosing = tableReducer(plain, { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3, botDraw: 9, botSpend: 9 });
     expect(tableReducer(choosing, { type: 'flip', id: 'd20' }).attempt).not.toHaveProperty('botRevealed');
@@ -204,7 +221,10 @@ describe('the botAttempt action (#1299)', () => {
 
 // --- Unexpected Difficulties (#1563, #2113) --------------------------------------------------
 
-const udTable = (): TableState => ({ ...botTable(), botPile: { id: 'beginner:tos.txt', name: 'TOS', triggers: ['Unexpected Difficulties'] } });
+const udTable = (): TableState => ({
+  ...botTable(),
+  botPile: { id: 'beginner:tos.txt', name: 'TOS', triggers: ['Unexpected Difficulties'] },
+});
 // The page's redraw: the first draw goes to the bottom of the pile, face up, and as many are drawn again.
 const redrawAction = (table: TableState, count = 6) => {
   const first = drawFromDilemmaPile(table.dilemmaPile, count);
@@ -219,8 +239,7 @@ const redrawAction = (table: TableState, count = 6) => {
   };
 };
 // The attempt ended and the next turn begun, so the bot may attempt again.
-const nextTurnOf = (game: GameState): GameState =>
-  gameReducer(gameReducer(game, { type: 'endAttempt' }), { type: 'nextTurn' });
+const nextTurnOf = (game: GameState): GameState => gameReducer(gameReducer(game, { type: 'endAttempt' }), { type: 'nextTurn' });
 const sameTurnOf = (game: GameState): GameState => gameReducer(game, { type: 'endAttempt' });
 
 describe('the botAttempt action with Unexpected Difficulties (#1563)', () => {
@@ -343,7 +362,9 @@ const mockAttemptDeck = (skills: string) => {
 const saved = (fixture: string) => JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).table;
 // Whether the saved log holds a redraw of the bot (#2113).
 const savedRedrew = (fixture: string): boolean =>
-  (JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).log as RecordEntry[]).some((e) => e.kind === 'botAttempt' && !!e.redrew);
+  (JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).log as RecordEntry[]).some(
+    (e) => e.kind === 'botAttempt' && !!e.redrew,
+  );
 
 const openPopup = async (fixture: string, skills = 'Physics, 2 Science') => {
   mockAttemptDeck(skills);
@@ -456,7 +477,16 @@ describe('Start in a bot game (#1299)', () => {
     // The seed is random, and the empty stack is one of the legal stacks, so the stack may be empty:
     // `tableAttempt.test.ts` checks the map from titles back to the drawn cards.
     expect(titles.every((t: string | undefined) => typeof t === 'string')).toBe(true);
-    const { attempt } = pileAttemptOf({ cards: [], mission: { missiontype: 's' }, placedOn: [], underMission: [], missions: [], hand: [], discard: [], turn: 1 });
+    const { attempt } = pileAttemptOf({
+      cards: [],
+      mission: { missiontype: 's' },
+      placedOn: [],
+      underMission: [],
+      missions: [],
+      hand: [],
+      discard: [],
+      turn: 1,
+    });
     expect(isLegalPileStack(attempt, titles, titles, 6)).toBe(true);
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', expect.stringMatching(/in the stack at random/));
   });
@@ -504,7 +534,7 @@ describe('Start in a bot game (#1299)', () => {
     expect(document.querySelector('[data-zone="dilemmaStack"]')).not.toHaveTextContent('No dilemmas chosen');
   });
 
-  it('in a game with a deck\'s dilemmas, Start opens the dilemma choice with nothing drawn, as before', async () => {
+  it("in a game with a deck's dilemmas, Start opens the dilemma choice with nothing drawn, as before", async () => {
     await openPopup('piles');
     await start();
     expect(mockRequests).toHaveLength(0);
@@ -600,7 +630,10 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     expect(savedRedrew('bot')).toBe(true);
     expect(table.attempt).toMatchObject({ phase: 'face', drawn: 9 });
     expect(table.dilemmaPile.length + table.dilemmaStack.length).toBe(pileBefore);
-    expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', expect.stringMatching(/used Unexpected Difficulties to return them and draw 9 more/));
+    expect(screen.getByTestId('undo-button')).toHaveAttribute(
+      'aria-label',
+      expect.stringMatching(/used Unexpected Difficulties to return them and draw 9 more/),
+    );
 
     // A second attempt in the same game does not redraw.
     await attemptDoneThenUnstop();

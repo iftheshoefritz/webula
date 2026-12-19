@@ -31,11 +31,25 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
 });
 // A Unicomplex names its card title, "Unicomplex" (#1985).
 const mission = (id: string, name: string, missiontype = 'p') =>
-  card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype, ...(name.startsWith('Unicomplex ') ? { title: 'Unicomplex' } : {}) });
+  card(id, {
+    type: 'mission',
+    name: name.toLowerCase(),
+    originalName: name,
+    missiontype,
+    ...(name.startsWith('Unicomplex ') ? { title: 'Unicomplex' } : {}),
+  });
 // A personnel names its card title, the name less its subtitle (#1971): "Korrd" for Korrd Obsolete Consul.
 const TITLES: Record<string, string> = { 'Korrd Obsolete Consul': 'korrd', 'St. John Talbot Embittered Consul': 'st. john talbot' };
 const person = (id: string, name: string, icons = '', cost = 1) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: String(cost), icons, affiliation: 'federation', ...(TITLES[name] ? { title: TITLES[name] } : {}) });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    cost: String(cost),
+    icons,
+    affiliation: 'federation',
+    ...(TITLES[name] ? { title: TITLES[name] } : {}),
+  });
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
 const ship = (id: string) => card(id, { type: 'ship', name: 'an invented ship', originalName: 'An Invented Ship', cost: '3' });
 
@@ -63,11 +77,9 @@ function table(missions: (CardInstance | null)[], extra: Partial<TableState> = {
   } as TableState;
 }
 
-const earthTable = (extra: Partial<TableState> = {}) =>
-  table([mission('earth', EARTH, 'h'), mission('other', 'Invented Planet')], extra);
+const earthTable = (extra: Partial<TableState> = {}) => table([mission('earth', EARTH, 'h'), mission('other', 'Invented Planet')], extra);
 
-const act = (state: GameState, action: GameAction): GameState =>
-  gameReducer(state, withShuffleOrders(state.table, action, state.log));
+const act = (state: GameState, action: GameAction): GameState => gameReducer(state, withShuffleOrders(state.table, action, state.log));
 const play = (state: GameState, id: string, to: MoveTarget): GameState => act(state, { type: 'move', id, to });
 const awayTeam = (missionIndex: number): MoveTarget => ({ zone: 'missionPile', missionIndex, pile: 'awayTeam' });
 const spent = (state: GameState) => turnCounters(state.log, state.table.turn).spent;
@@ -104,7 +116,9 @@ describe("Earth's spend (#1754)", () => {
     // No Earth on the table: nothing.
     expect(earthSpendOf(play(initialGameState(table([mission('x', 'Invented HQ', 'h')])), 'tos', awayTeam(0)))).toBeNull();
     // Another Earth: nothing.
-    expect(earthSpendOf(play(initialGameState(table([mission('x', 'Earth Cradle of the Federation', 'h')])), 'tos', awayTeam(0)))).toBeNull();
+    expect(
+      earthSpendOf(play(initialGameState(table([mission('x', 'Earth Cradle of the Federation', 'h')])), 'tos', awayTeam(0))),
+    ).toBeNull();
   });
 
   it('works on every version of the mission', () => {
@@ -192,7 +206,9 @@ describe("Nimbus III's spend (#1754)", () => {
     expect(order).not.toContain('talbot');
     expect(spent(after)).toBe(3);
     expect(after.log).toHaveLength(1);
-    expect(logEntryText(after.log[0])).toBe(`Spent 3 counters at ${NIMBUS}, and downloaded St. John Talbot Embittered Consul into its away team`);
+    expect(logEntryText(after.log[0])).toBe(
+      `Spent 3 counters at ${NIMBUS}, and downloaded St. John Talbot Embittered Consul into its away team`,
+    );
     expect(segmentCounters(after.log)).toEqual({ cards: 3, draws: 0 });
     expect(gameReducer(after, { type: 'undo' }).table).toBe(start.table);
   });
@@ -202,7 +218,9 @@ describe("Nimbus III's spend (#1754)", () => {
     expect(act(start, { type: 'missionSpend', slot: 1, ids: ['d1'] })).toBe(start);
     expect(act(start, { type: 'missionSpend', slot: 1, ids: ['nobody'] })).toBe(start);
     expect(act(start, { type: 'missionSpend', slot: 0, ids: ['korrd'] })).toBe(start);
-    const uni = initialGameState(nimbusTable({}, [mission('uni', 'Unicomplex Root of the Hive Mind (MAH)', 'h'), mission('nimbus', NIMBUS)]));
+    const uni = initialGameState(
+      nimbusTable({}, [mission('uni', 'Unicomplex Root of the Hive Mind (MAH)', 'h'), mission('nimbus', NIMBUS)]),
+    );
     expect(act(uni, { type: 'missionSpend', slot: 1, ids: ['korrd'] })).toBe(uni);
   });
 });
@@ -303,7 +321,11 @@ describe('an invented mission with a spend row (#2098)', () => {
       {
         trigger: 'spend',
         text: 'While you do not command {Invented Rival}, you may spend two counters to draw a card.',
-        spend: { counters: 2, condition: { kind: 'notCommanding', title: 'Invented Rival' }, steps: [{ kind: 'draw', count: { kind: 'fixed', count: 1 } }] },
+        spend: {
+          counters: 2,
+          condition: { kind: 'notCommanding', title: 'Invented Rival' },
+          steps: [{ kind: 'draw', count: { kind: 'fixed', count: 1 } }],
+        },
       },
     ],
   };
@@ -329,25 +351,43 @@ describe('an invented mission with a spend row (#2098)', () => {
 });
 
 describe('a save from before #2098 (#2098)', () => {
-  const row = (collectorsinfo: string, type: string) => ({ collectorsinfo, name: `Card ${collectorsinfo}`, imagefile: collectorsinfo, type });
+  const row = (collectorsinfo: string, type: string) => ({
+    collectorsinfo,
+    name: `Card ${collectorsinfo}`,
+    imagefile: collectorsinfo,
+    type,
+  });
   const deck: DeckList = { mission: { count: 1, row: row('1M1', 'mission') }, event: { count: 3, row: row('1E1', 'event') } };
   const inst = (id: string, c: any): CardInstance => ({ id, card: { ...c }, face: 'down' });
   const startTable = (): TableState => ({
     ...initialTableState,
     drawDeck: [inst('card-1', deck.event.row), inst('card-2', deck.event.row), inst('card-3', deck.event.row)],
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? { ...inst('card-10', deck.mission.row), face: 'up' as const } : null, ships: [], awayTeam: [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? { ...inst('card-10', deck.mission.row), face: 'up' as const } : null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+    })),
   });
 
   it('loads its old missionSpend entries, in the log and in a redo step, with the lines and the use of before', () => {
     // Two draws, the second undone, so the save has a log of one entry and one redo step.
-    const drawn = [{ type: 'drawCard', from: 'drawDeck', to: 'hand' } as const, { type: 'drawCard', from: 'drawDeck', to: 'hand' } as const].reduce(
-      (state, action) => gameReducer(state, withShuffleOrders(state.table, action)),
-      initialGameState(startTable())
-    );
+    const drawn = [
+      { type: 'drawCard', from: 'drawDeck', to: 'hand' } as const,
+      { type: 'drawCard', from: 'drawDeck', to: 'hand' } as const,
+    ].reduce((state, action) => gameReducer(state, withShuffleOrders(state.table, action)), initialGameState(startTable()));
     const game = gameReducer(drawn, { type: 'undo' });
     const turn = game.table.turn;
     const oldEarth = { kind: 'missionSpend', mission: EARTH, spend: 'earth', cost: 1, drew: 2, turn, segment: 'playAndDraw' };
-    const oldNimbus = { kind: 'missionSpend', mission: NIMBUS, spend: 'nimbus', cost: 3, downloaded: 'Korrd Obsolete Consul', turn, segment: 'playAndDraw' };
+    const oldNimbus = {
+      kind: 'missionSpend',
+      mission: NIMBUS,
+      spend: 'nimbus',
+      cost: 3,
+      downloaded: 'Korrd Obsolete Consul',
+      turn,
+      segment: 'playAndDraw',
+    };
     const saved = toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log);
     const savedJson = JSON.stringify({ ...saved, log: [oldEarth] });
     const history = JSON.parse(toSavedHistory(game, deck));
@@ -360,7 +400,9 @@ describe('a save from before #2098 (#2098)', () => {
     expect(segmentCounters(restored.log)).toEqual({ cards: 0, draws: 1 });
     expect(abilityUsable(restored.log, turn, { kind: 'missionSpend', mission: EARTH }, ONCE_EACH_TURN)).toBe(false);
     expect(restored.redo).toHaveLength(1);
-    expect(logEntryText(restored.redo[0].entry)).toBe(`Spent 3 counters at ${NIMBUS}, and downloaded Korrd Obsolete Consul into its away team`);
+    expect(logEntryText(restored.redo[0].entry)).toBe(
+      `Spent 3 counters at ${NIMBUS}, and downloaded Korrd Obsolete Consul into its away team`,
+    );
     expect(missionSpendLabelOf(restored.redo[0].entry)).toBe(`${NIMBUS}: Korrd Obsolete Consul`);
   });
 });

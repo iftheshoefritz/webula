@@ -38,8 +38,7 @@ jest.mock('next/link', () => {
 // directly. Only the pile-art draggables (`data.showBack`) are recorded here, keyed by id, so
 // each test can pick the top card of either pile.
 const mockPileDraggableIds: string[] = [];
-let mockOnDragStart: ((event: { active: { id: string; data?: { current?: { showBack?: boolean } } } }) => void) | null =
-  null;
+let mockOnDragStart: ((event: { active: { id: string; data?: { current?: { showBack?: boolean } } } }) => void) | null = null;
 let mockOnDragEnd: ((event: { active: { id: string }; over: { id: string } | null }) => void) | null = null;
 jest.mock('@dnd-kit/core', () => {
   const actual = jest.requireActual('@dnd-kit/core');
@@ -68,7 +67,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 // 8 draw cards: the test draws 7 into the hand, leaving exactly one ("Card 8") in the draw deck.
@@ -181,7 +188,10 @@ describe('Practice table: dragging the top card off the draw deck or the dilemma
 
   it("keeps the dilemma pile's top card face down when it lands in a face-down zone", async () => {
     // The stack mounts only in the attempt layout (#1170), and takes only a dilemma (#1369).
-    localStorage.setItem('currentDeck', JSON.stringify({ ...mockDeck, [mockAttemptMission.collectorsinfo]: { count: 1, row: mockAttemptMission } }));
+    localStorage.setItem(
+      'currentDeck',
+      JSON.stringify({ ...mockDeck, [mockAttemptMission.collectorsinfo]: { count: 1, row: mockAttemptMission } }),
+    );
     (useDataFetching as jest.Mock).mockReturnValue({ data: mockCardData, loading: false });
     (extractDrawDeck as jest.Mock).mockReturnValue(mockDrawCards);
     await act(async () => {

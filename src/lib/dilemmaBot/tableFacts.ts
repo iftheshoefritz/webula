@@ -23,12 +23,11 @@ export function botTableFactsOfView(view: TableView, keywordChangesOf: (c: ViewT
     completedMissions: view.missions.flatMap((m) => (m.completed && m.card?.row ? [String(m.card.row.missiontype)] : [])),
     discardPile: view.discard.flatMap((c) => (c.row ? [{ ...partnerTraitsOf(c.row), type: String(c.row.type) }] : [])),
     coreEvents: view.core.filter((c) => c.row?.type === 'event').length,
-    commanded: commandedViewCards(view)
-      .flatMap((c) => {
-        if (c.row?.type !== 'personnel') return [];
-        const traits = partnerTraitsOf(c.row);
-        const changes = keywordChangesOf(c);
-        return [changes.length ? { ...traits, keywords: withKeywordChanges(traits.keywords, changes) } : traits];
-      }),
+    commanded: commandedViewCards(view).flatMap((c) => {
+      if (c.row?.type !== 'personnel') return [];
+      const traits = partnerTraitsOf(c.row);
+      const changes = keywordChangesOf(c);
+      return [changes.length ? { ...traits, keywords: withKeywordChanges(traits.keywords, changes) } : traits];
+    }),
   };
 }

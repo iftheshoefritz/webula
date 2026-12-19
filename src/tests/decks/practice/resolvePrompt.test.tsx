@@ -1,13 +1,23 @@
 // The prompt mode of a resolving event (#1870): `presentationOf`, the candidate row and the prompt alone.
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt, presentationOf } from '../../../app/decks/practice/ResolvePrompt';
+import {
+  DiscardPrompt,
+  ResolveCandidates,
+  ResolveChoiceCarousel,
+  ResolvePrompt,
+  presentationOf,
+} from '../../../app/decks/practice/ResolvePrompt';
 import type { ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { resolveModelOf } from '../../../lib/resolveModels';
 
 const personnel = (id: string, name: string, cost: string): CardInstance =>
-  ({ id, key: id, card: { type: 'personnel', name: name.toLowerCase(), originalName: name, cost, affiliation: 'federation' } as any } as any);
+  ({
+    id,
+    key: id,
+    card: { type: 'personnel', name: name.toLowerCase(), originalName: name, cost, affiliation: 'federation' } as any,
+  }) as any;
 
 const drawStep = (onDraw = jest.fn()): Extract<ResolveStep, { step: 'draw' }> => ({
   step: 'draw',
@@ -34,7 +44,9 @@ describe('presentationOf (#1870)', () => {
   it('is the panel for Miracle Working, of the same kind, for every other model, and with no step', () => {
     expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} })).toBe('panel');
     expect(presentationOf(resolveModelOf('Miracle Working'), bottom)).toBe('panel');
-    expect(presentationOf(resolveModelOf('Days of Atonement'), { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} })).toBe('panel');
+    expect(presentationOf(resolveModelOf('Days of Atonement'), { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} })).toBe(
+      'panel',
+    );
     expect(presentationOf(resolveModelOf('These Are The Voyages'), undefined)).toBe('panel');
     expect(presentationOf(undefined, drawStep())).toBe('panel');
   });
@@ -45,9 +57,11 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(voyages, bottom, true)).toBe('prompt');
     expect(presentationOf(voyages, bottom, false)).toBe('prompt');
     expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, true)).toBe('panel');
-    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, false)).toBe('panel');
+    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, false)).toBe(
+      'panel',
+    );
   });
-  it('reads the row\'s `prompt` field, not the title (#2112)', () => {
+  it("reads the row's `prompt` field, not the title (#2112)", () => {
     const steps = resolveModelOf('These Are The Voyages')!.steps;
     expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, drawStep())).toBe('prompt');
     expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, bottom)).toBe('prompt');
@@ -65,7 +79,7 @@ describe('the candidate row and the prompt (#1870)', () => {
       <>
         <ResolvePrompt step={step} picks={[]} chipShown={false} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
         <ResolveCandidates step={step} picked={null} bottom={100} hidden={false} onPick={onPick} />
-      </>
+      </>,
     );
     const zero = screen.getAllByTestId('resolve-candidate')[0];
     expect(zero).toHaveAttribute('data-card-id', 'p0');
@@ -77,7 +91,7 @@ describe('the candidate row and the prompt (#1870)', () => {
       <>
         <ResolvePrompt step={step} picks={['p0']} chipShown={false} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
         <ResolveCandidates step={step} picked="p0" bottom={100} hidden={false} onPick={onPick} />
-      </>
+      </>,
     );
     const done = screen.getByTestId('resolve-prompt-done');
     expect(done).toHaveTextContent('Draw 0');
@@ -97,7 +111,7 @@ describe('the candidate row and the prompt (#1870)', () => {
         escapeActive
         onCollapse={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
     expect(screen.queryByTestId('resolve-prompt-cancel')).toBeNull();
     expect(screen.getByTestId('resolve-prompt-count')).toHaveTextContent('3 of 3');
@@ -120,14 +134,18 @@ describe('the candidate row and the prompt (#1870)', () => {
 // Issue #1928: the discard segment's prompt.
 describe('the discard prompt (#1928)', () => {
   const prompt = (picks: string[], onDiscard = jest.fn(), onCancel = jest.fn()) =>
-    render(<DiscardPrompt count={2} picks={picks} chipShown={false} hidden={false} escapeActive onDiscard={onDiscard} onCancel={onCancel} />);
+    render(
+      <DiscardPrompt count={2} picks={picks} chipShown={false} hidden={false} escapeActive onDiscard={onDiscard} onCancel={onCancel} />,
+    );
 
   it('asks for the excess, counts the picks, and enables Discard only at the count', () => {
     const { rerender } = prompt([]);
     expect(screen.getByTestId('discard-prompt-task')).toHaveTextContent('Discard 2 cards');
     expect(screen.getByTestId('discard-prompt-count')).toHaveTextContent('0 of 2');
     expect(screen.getByTestId('discard-prompt-done')).toBeDisabled();
-    rerender(<DiscardPrompt count={2} picks={['a']} chipShown={false} hidden={false} escapeActive onDiscard={() => {}} onCancel={() => {}} />);
+    rerender(
+      <DiscardPrompt count={2} picks={['a']} chipShown={false} hidden={false} escapeActive onDiscard={() => {}} onCancel={() => {}} />,
+    );
     expect(screen.getByTestId('discard-prompt-count')).toHaveTextContent('1 of 2');
     expect(screen.getByTestId('discard-prompt-done')).toBeDisabled();
   });
@@ -167,9 +185,27 @@ describe('the draw step in the carousel (#2380)', () => {
     if (clientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight);
   });
 
-  function Harness({ step, onCollapse = () => {}, onCancel = () => {} }: { step: Extract<ResolveStep, { step: 'draw' }>; onCollapse?: () => void; onCancel?: () => void }) {
+  function Harness({
+    step,
+    onCollapse = () => {},
+    onCancel = () => {},
+  }: {
+    step: Extract<ResolveStep, { step: 'draw' }>;
+    onCollapse?: () => void;
+    onCancel?: () => void;
+  }) {
     const [picks, setPicks] = React.useState<string[]>([]);
-    return <ResolveChoiceCarousel step={step} picks={picks} hidden={false} escapeActive onPicks={setPicks} onCollapse={onCollapse} onCancel={onCancel} />;
+    return (
+      <ResolveChoiceCarousel
+        step={step}
+        picks={picks}
+        hidden={false}
+        escapeActive
+        onPicks={setPicks}
+        onCollapse={onCollapse}
+        onCancel={onCancel}
+      />
+    );
   }
   const middle = () => document.querySelector('[data-carousel-distance="0"] button') as HTMLElement;
 

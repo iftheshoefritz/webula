@@ -203,7 +203,14 @@ async function main() {
   // `agent-browser set viewport` sizes the layout but not always the surface the screencast
   // captures: with the browser's window at 800x600, the frames showed only the top-left 800x513
   // of a 1280x720 page. The override on this session sizes both, for as long as it stays open.
-  await page('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false, screenWidth: WIDTH, screenHeight: HEIGHT });
+  await page('Emulation.setDeviceMetricsOverride', {
+    width: WIDTH,
+    height: HEIGHT,
+    deviceScaleFactor: 1,
+    mobile: false,
+    screenWidth: WIDTH,
+    screenHeight: HEIGHT,
+  });
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await page('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (exceptionDetails) throw new Error(`page error: ${exceptionDetails.exception?.description || exceptionDetails.text}`);
@@ -211,7 +218,9 @@ async function main() {
   };
   const input = (...args) => run('bash', [path.join(SCRIPTS, 'cdp_input.sh'), ...args]);
   const drag = async (cardId, targetName) => {
-    const out = await run('bash', [path.join(SCRIPTS, 'practice_drag.sh'), ...(MODE === 'touch' ? ['--touch'] : []), cardId, targetName], { allowFail: true });
+    const out = await run('bash', [path.join(SCRIPTS, 'practice_drag.sh'), ...(MODE === 'touch' ? ['--touch'] : []), cardId, targetName], {
+      allowFail: true,
+    });
     const last = out.split('\n').pop();
     console.log(`  drag ${cardId} -> ${targetName}: ${last}`);
     return last;
@@ -248,11 +257,16 @@ async function main() {
   // The pointer glides to the target and rests there for `hover` seconds first, so a viewer sees
   // what is about to be pressed.
   const press = async (target, hover = HOVER_S) => {
-    const find = typeof target === 'string'
-      ? `document.querySelector(${JSON.stringify(target)})`
-      : `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(target.text)})`;
+    const find =
+      typeof target === 'string'
+        ? `document.querySelector(${JSON.stringify(target)})`
+        : `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(target.text)})`;
     await waitFor(`!!${find}`);
-    const [x, y] = JSON.parse(await evaluate(`(() => { const r = ${find}.getBoundingClientRect(); return JSON.stringify([Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]); })()`));
+    const [x, y] = JSON.parse(
+      await evaluate(
+        `(() => { const r = ${find}.getBoundingClientRect(); return JSON.stringify([Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]); })()`,
+      ),
+    );
     if (MODE === 'mouse') await glideTo(x, y);
     await pause(hover);
     await input(MODE === 'touch' ? 'tap' : 'click', String(x), String(y));
@@ -300,7 +314,9 @@ async function main() {
     await pressOnPicker(`button[aria-label="Load the missions and draw deck of TNG Beginner Deck - Lucas Thompson"]`);
     await pressOnPicker(`[data-testid="practice-deck-picker-play-bot"]`);
     await pressOnPicker(`[aria-label="Play against the bot with the dilemmas of Klingon Beginner Deck - Lucas Thompson"]`);
-    await waitFor(`!document.querySelector('[data-testid="practice-deck-picker"]') && JSON.parse(localStorage.getItem('practiceGame') || '{}').table?.opponent === 'bot'`);
+    await waitFor(
+      `!document.querySelector('[data-testid="practice-deck-picker"]') && JSON.parse(localStorage.getItem('practiceGame') || '{}').table?.opponent === 'bot'`,
+    );
     await sleep(2500);
 
     const state = async () => JSON.parse(await evaluate(STATE));
@@ -370,7 +386,8 @@ async function main() {
         } else if (ship) {
           console.log(`  play the ship ${ship.id} (cost ${ship.cost})`);
           await openHand();
-          if ((await drag(ship.id, `ship-row-${HEADQUARTERS}`)) !== `crew-${ship.id}`) throw new Error('the ship did not reach the headquarters');
+          if ((await drag(ship.id, `ship-row-${HEADQUARTERS}`)) !== `crew-${ship.id}`)
+            throw new Error('the ship did not reach the headquarters');
           counters -= ship.cost;
         } else {
           const group = [];
@@ -427,7 +444,9 @@ async function main() {
     console.log('move the ship');
     await closeHand();
     await drag(ship, `ship-row-${TARGET_MISSION}`);
-    const at = await evaluate(`JSON.parse(localStorage.getItem('practiceGame')).table.missions.findIndex((m) => m.ships.some((s) => s.id === '${ship}'))`);
+    const at = await evaluate(
+      `JSON.parse(localStorage.getItem('practiceGame')).table.missions.findIndex((m) => m.ships.some((s) => s.id === '${ship}'))`,
+    );
     if (at !== TARGET_MISSION) throw new Error(`the ship is at mission ${at}`);
     await sleep(1000);
 
@@ -436,7 +455,10 @@ async function main() {
     await press(`[data-card-id="${ship}"]`);
     await press(`[data-testid="attempt-button"]`, ATTEMPT_PAUSE_S);
     await press(`[data-testid="attempt-start"]`, ATTEMPT_PAUSE_S);
-    await waitFor(`!!document.querySelector('[data-testid="attempt-layout"]') && !document.querySelector('[data-testid="attempt-dialog"]')`, 60000);
+    await waitFor(
+      `!!document.querySelector('[data-testid="attempt-layout"]') && !document.querySelector('[data-testid="attempt-dialog"]')`,
+      60000,
+    );
     await sleep(1500);
     const stack = await evaluate(`JSON.parse(localStorage.getItem('practiceGame')).table.dilemmaStack.length`);
     console.log(`  the bot chose ${stack} dilemmas`);
@@ -461,7 +483,7 @@ async function main() {
   // Each gap is cut to MAX_GAP_S, plus the time of any pause inside it.
   const paused = (from, to) => holds.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
   const durations = frames.map((f, i) =>
-    i + 1 < frames.length ? Math.min(frames[i + 1].t - f.t, MAX_GAP_S + paused(f.t, frames[i + 1].t)) : HOLD_END_S
+    i + 1 < frames.length ? Math.min(frames[i + 1].t - f.t, MAX_GAP_S + paused(f.t, frames[i + 1].t)) : HOLD_END_S,
   );
   durations[0] = Math.max(durations[0], LEAD_IN_S);
   const total = durations.reduce((a, b) => a + b, 0);
@@ -471,7 +493,23 @@ async function main() {
   const filter = `scale=${WIDTH}:-2:flags=lanczos,fps=${FPS}`;
   const inputArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile];
   const base = path.join(OUT_DIR, `bot-attempt-${MODE}`);
-  await run('ffmpeg', [...inputArgs, '-vf', filter, '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${base}.mp4`]);
+  await run('ffmpeg', [
+    ...inputArgs,
+    '-vf',
+    filter,
+    '-an',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '24',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    `${base}.mp4`,
+  ]);
   await rm(framesDir, { recursive: true, force: true });
   const { size } = await stat(`${base}.mp4`);
   console.log(`${base}.mp4  ${(size / 1024).toFixed(0)} KB, ${total.toFixed(1)} s, ${frames.length} frames`);

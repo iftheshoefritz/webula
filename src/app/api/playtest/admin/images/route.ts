@@ -1,7 +1,13 @@
 import { callerEmail } from '../../../../../lib/callerEmail';
 import { isPlaytestOwner } from '../../../../../lib/playtestAccess';
 import { playtestAdminJson, playtestBadRequest, playtestNotFound, playtestUnreachable } from '../../../../../lib/playtestResponses';
-import { getPlaytestAdminStore, isPlaytestImageFile, isPlaytestSetName, playtestSetKey, type PlaytestImage } from '../../../../../lib/playtestStore';
+import {
+  getPlaytestAdminStore,
+  isPlaytestImageFile,
+  isPlaytestSetName,
+  playtestSetKey,
+  type PlaytestImage,
+} from '../../../../../lib/playtestStore';
 import { IMAGE_BATCH_MAX_IMAGES } from '../../../../../lib/playtestUpload';
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -38,7 +44,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    await getPlaytestAdminStore().writeImages(playtestSetKey(set), images.map(({ imageFile, base64 }) => ({ imageFile, base64 })));
+    await getPlaytestAdminStore().writeImages(
+      playtestSetKey(set),
+      images.map(({ imageFile, base64 }) => ({ imageFile, base64 })),
+    );
   } catch (error) {
     return playtestUnreachable(error);
   }

@@ -123,17 +123,17 @@ const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   "Keiko O'Brien Botanist": '#2293',
   'U.S.S. Enterprise Where She Belongs': '#2294',
   'Enabran Tain "Retired" Spymaster': '#2297',
-  'Borven': '#2297',
+  Borven: '#2297',
   'Damar Martyred Outlaw': '#2297',
   'Elim Garak Imposing Patriot': '#2297',
   'Jake Sisko Reporter Behind the Lines': '#2297',
   'Kira Nerys Reformed Collaborator': '#2297',
   'Leeta Rebel Supporter': '#2297',
-  'Marris': '#2297',
+  Marris: '#2297',
   'Natima Lang Professor of Political Ethics': '#2297',
   'Odo Wayward Link': '#2297',
   'Quark Resistance Informant': '#2297',
-  'Rekelen': '#2297',
+  Rekelen: '#2297',
   'Rom Undercover Spy': '#2297',
   'Tekeny Ghemor Prominent Official': '#2297',
   'Tora Ziyal Beloved Daughter': '#2297',
@@ -147,18 +147,36 @@ describe('the registries hold the same rows after their move into the card defin
   it('the play models: the rows recorded before the move, each condition by what it reads', () => {
     expect(now.play.filter((p) => p.title in PLAYS_ADDED_SINCE).map((p) => p.title)).toEqual(Object.keys(PLAYS_ADDED_SINCE));
     const recomposed = (p: Shape) => p.title in PLAYS_RECOMPOSED_SINCE;
-    expect(now.play.filter(recomposed).map((p) => p.title).sort()).toEqual(Object.keys(PLAYS_RECOMPOSED_SINCE).sort());
-    expectSameRegistry(old.play.filter((p) => !recomposed(p)), now.play.filter((p) => !(p.title in PLAYS_ADDED_SINCE) && !recomposed(p)), {
-      orderFree: '`playModelOf` reads by title, one model per title',
-    });
+    expect(
+      now.play
+        .filter(recomposed)
+        .map((p) => p.title)
+        .sort(),
+    ).toEqual(Object.keys(PLAYS_RECOMPOSED_SINCE).sort());
+    expectSameRegistry(
+      old.play.filter((p) => !recomposed(p)),
+      now.play.filter((p) => !(p.title in PLAYS_ADDED_SINCE) && !recomposed(p)),
+      {
+        orderFree: '`playModelOf` reads by title, one model per title',
+      },
+    );
   });
 
   it('the resolve models', () => {
     const recomposed = (r: Shape) => r.title in RESOLVES_RECOMPOSED_SINCE;
-    expect(now.resolve.filter(recomposed).map((r) => r.title).sort()).toEqual(Object.keys(RESOLVES_RECOMPOSED_SINCE).sort());
-    expectSameRegistry(old.resolve.filter((r) => !recomposed(r)), now.resolve.filter((r) => !recomposed(r)), {
-      orderFree: '`resolveModelOf` reads by title, one model per title',
-    });
+    expect(
+      now.resolve
+        .filter(recomposed)
+        .map((r) => r.title)
+        .sort(),
+    ).toEqual(Object.keys(RESOLVES_RECOMPOSED_SINCE).sort());
+    expectSameRegistry(
+      old.resolve.filter((r) => !recomposed(r)),
+      now.resolve.filter((r) => !recomposed(r)),
+      {
+        orderFree: '`resolveModelOf` reads by title, one model per title',
+      },
+    );
   });
 
   it('the orders, each with its index', () => {
@@ -170,10 +188,14 @@ describe('the registries hold the same rows after their move into the card defin
     const costOnly = (o: Shape) => ORDERS_RECOMPOSED_SINCE[orderKey(o)] === COST_STEPS;
     const kept = (o: Shape): Shape => (costOnly(o) ? ({ ...o, cost: undefined } as Shape) : o);
     const compared = (o: Shape) => !recomposed(o) || costOnly(o);
-    expectSameRegistry(old.order.filter(compared).map(kept), now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE) && compared(o)).map(kept), {
-      titleOf: orderKey,
-      orderFree: '`orderModelOf` reads by title and index',
-    });
+    expectSameRegistry(
+      old.order.filter(compared).map(kept),
+      now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE) && compared(o)).map(kept),
+      {
+        titleOf: orderKey,
+        orderFree: '`orderModelOf` reads by title and index',
+      },
+    );
   });
 
   it('the fixture tables make some condition hold and some fail', () => {

@@ -21,8 +21,17 @@ const row = (name: string) => {
   if (!found) throw new Error(`no card ${name}`);
   return found;
 };
-const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({ id, card: row(name), face: 'up', ...extra });
-const filler = (id: string): CardInstance => ({ id, card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, face: 'down' });
+const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: row(name),
+  face: 'up',
+  ...extra,
+});
+const filler = (id: string): CardInstance => ({
+  id,
+  card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' },
+  face: 'down',
+});
 
 const SICKBAY = 'Sickbay';
 const TRAP = 'Sensing a Trap';
@@ -35,8 +44,19 @@ const EARTH = 'Earth Cradle of the Federation';
 const FERENGINAR = 'Ferenginar Financial Hub';
 
 // Earth (0), or Ferenginar with `ferenginar`; the events of `core` in the core, each by its own title as id.
-function table(options: { core?: string[]; score?: number; ferenginar?: boolean; discard?: CardInstance[]; deck?: number; awayTeam?: CardInstance[] } = {}): TableState {
-  const slots: Partial<MissionSlot>[] = [{ mission: instance('m0', options.ferenginar ? FERENGINAR : EARTH), awayTeam: options.awayTeam ?? [] }];
+function table(
+  options: {
+    core?: string[];
+    score?: number;
+    ferenginar?: boolean;
+    discard?: CardInstance[];
+    deck?: number;
+    awayTeam?: CardInstance[];
+  } = {},
+): TableState {
+  const slots: Partial<MissionSlot>[] = [
+    { mission: instance('m0', options.ferenginar ? FERENGINAR : EARTH), awayTeam: options.awayTeam ?? [] },
+  ];
   return {
     ...initialTableState,
     segment: 'orders',
@@ -117,7 +137,9 @@ describe('Sensing a Trap (#2190)', () => {
   it('offers every title of the card data, not only dilemmas and events', () => {
     const titles = nameableCardTitles(table(), cardData);
     const of = (name: string) => rowPrintedCardTitleOf(row(name));
-    expect(titles).toEqual(expect.arrayContaining([of('Tosk Noble Prey'), of(SICKBAY), of(EARTH), of('U.S.S. Enterprise-E Federation Envoy')]));
+    expect(titles).toEqual(
+      expect.arrayContaining([of('Tosk Noble Prey'), of(SICKBAY), of(EARTH), of('U.S.S. Enterprise-E Federation Envoy')]),
+    );
   });
 });
 
@@ -214,9 +236,21 @@ describe('Oo-mox (#2190)', () => {
   });
 
   it('makes each [Fer] personnel attributes +1, and no other', () => {
-    const ferengi = { id: 'fer', card: cardData.find((r) => r.type === 'personnel' && r.affiliation === 'ferengi')!, face: 'up' } as CardInstance;
-    const other = { id: 'fed', card: cardData.find((r) => r.type === 'personnel' && r.affiliation === 'federation')!, face: 'up' } as CardInstance;
-    const printed = (c: CardInstance) => ({ integrity: Number(c.card.integrity), cunning: Number(c.card.cunning), strength: Number(c.card.strength) });
+    const ferengi = {
+      id: 'fer',
+      card: cardData.find((r) => r.type === 'personnel' && r.affiliation === 'ferengi')!,
+      face: 'up',
+    } as CardInstance;
+    const other = {
+      id: 'fed',
+      card: cardData.find((r) => r.type === 'personnel' && r.affiliation === 'federation')!,
+      face: 'up',
+    } as CardInstance;
+    const printed = (c: CardInstance) => ({
+      integrity: Number(c.card.integrity),
+      cunning: Number(c.card.cunning),
+      strength: Number(c.card.strength),
+    });
     const plus = (a: ReturnType<typeof printed>) => ({ integrity: a.integrity + 1, cunning: a.cunning + 1, strength: a.strength + 1 });
     const t = table({ core: [OOMOX], awayTeam: [ferengi, other] });
     expect(personnelAttributesOnTable(t, ferengi)).toEqual(plus(printed(ferengi)));

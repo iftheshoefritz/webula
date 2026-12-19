@@ -20,7 +20,9 @@ export function inPlayRowOf(c: Pick<CardInstance, 'card' | 'keptAffiliation'>): 
 
 /** The affiliation of a card as play reads it, lowercased as the card data writes it; '' for none. */
 export const affiliationOf = (c: Pick<CardInstance, 'card' | 'keptAffiliation'>): string =>
-  String(inPlayRowOf(c)?.affiliation ?? '').toLowerCase().trim();
+  String(inPlayRowOf(c)?.affiliation ?? '')
+    .toLowerCase()
+    .trim();
 
 /** An affiliation as the card data writes it, for a label: "non-aligned" is "Non-Aligned". */
 export const affiliationLabel = (affiliation: string): string =>

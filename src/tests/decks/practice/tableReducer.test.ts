@@ -31,7 +31,7 @@ const missionSlots = (
   missions: (CardInstance | null)[],
   shipsByIndex: Record<number, CardInstance[]> = {},
   awayTeamByIndex: Record<number, CardInstance[]> = {},
-  underMissionByIndex: Record<number, CardInstance[]> = {}
+  underMissionByIndex: Record<number, CardInstance[]> = {},
 ): MissionSlot[] =>
   Array.from({ length: MISSION_SLOTS }, (_, i) => ({
     mission: missions[i] ?? null,
@@ -52,7 +52,7 @@ describe('tableReducer', () => {
           discard: [instance('y', card('old2'))],
           missions: missionSlots([]),
         },
-        { type: 'reset', cards, missions: [], dilemmas: [] }
+        { type: 'reset', cards, missions: [], dilemmas: [] },
       );
 
       expect(state.hand).toEqual([]);
@@ -161,11 +161,7 @@ describe('tableReducer', () => {
 
     // The page chooses the order of the shuffle (#1401), and the draw carries it.
     const order = ['d2', 'd3', 'd1'];
-    const pile = () => [
-      instance('d1', card('A'), 'up'),
-      instance('d2', card('B'), 'down'),
-      instance('d3', card('C'), 'up'),
-    ];
+    const pile = () => [instance('d1', card('A'), 'up'), instance('d2', card('B'), 'down'), instance('d3', card('C'), 'up')];
 
     it('shuffles the whole pile face down, then draws the new top card', () => {
       const random = jest.spyOn(Math, 'random');
@@ -271,10 +267,7 @@ describe('tableReducer', () => {
     it('moves the top pile card into the hand and flips its face up', () => {
       const top = instance('a', card('Tricorder'), 'down');
       const rest = instance('b', card('Phaser'), 'down');
-      const state = tableReducer(
-        { ...initialTableState, drawDeck: [top, rest] },
-        { type: 'drawCard', from: 'drawDeck', to: 'hand' }
-      );
+      const state = tableReducer({ ...initialTableState, drawDeck: [top, rest] }, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
 
       expect(state.drawDeck).toEqual([rest]);
       expect(state.hand).toEqual([{ ...top, face: 'up' }]);
@@ -359,7 +352,7 @@ describe('tableReducer', () => {
       expect(state).toBe(start);
     });
 
-    it('moves a hand card to a mission\'s ship row, face up', () => {
+    it("moves a hand card to a mission's ship row, face up", () => {
       const ship = instance('s0', card('U.S.S. Relativity'), 'down');
       const start = { ...initialTableState, hand: [ship], missions: missionSlots([]) };
       const state = tableReducer(start, { type: 'move', id: 's0', to: { zone: 'shipRow', missionIndex: 2 } });
@@ -378,7 +371,7 @@ describe('tableReducer', () => {
       expect(state.missions[0].ships).toEqual([{ ...ship, face: 'up' }]);
     });
 
-    it('moves a ship from one mission\'s ship row to another, leaving the source ship row empty', () => {
+    it("moves a ship from one mission's ship row to another, leaving the source ship row empty", () => {
       const ship = instance('s0', card('U.S.S. Relativity'), 'up');
       const other = instance('s1', card('I.K.S. Somraw'), 'up');
       const start = { ...initialTableState, missions: missionSlots([], { 0: [ship, other] }) };
@@ -419,7 +412,7 @@ describe('tableReducer', () => {
       expect(state.missions[0].ships[0].crew).toEqual([{ ...moved, face: 'up' }]);
     });
 
-    it("keeps two copies of the same personnel card aboard one ship as separate crew members", () => {
+    it('keeps two copies of the same personnel card aboard one ship as separate crew members', () => {
       const ship = instance('s0', card('U.S.S. Relativity'), 'up');
       const copy1 = instance('p1', card('Tribble Handler'), 'up');
       const copy2 = instance('p2', card('Tribble Handler'), 'up');
@@ -481,7 +474,7 @@ describe('tableReducer', () => {
       expect(state.missions[0].ships).toEqual([ship, other]);
     });
 
-    it('files a hand card into a mission\'s Away team, face down (#602)', () => {
+    it("files a hand card into a mission's Away team, face down (#602)", () => {
       const moved = instance('p0', card('Data'), 'up');
       const start = { ...initialTableState, hand: [moved], missions: missionSlots([]) };
       const state = tableReducer(start, {
@@ -494,7 +487,7 @@ describe('tableReducer', () => {
       expect(state.missions[1].awayTeam).toEqual([{ ...moved, face: 'down' }]);
     });
 
-    it('moves a card from one mission\'s pile to another mission\'s pile', () => {
+    it("moves a card from one mission's pile to another mission's pile", () => {
       const moved = instance('p0', card('Data'), 'down');
       const start = { ...initialTableState, missions: missionSlots([], {}, { 0: [moved] }) };
       const state = tableReducer(start, {
@@ -683,9 +676,7 @@ describe('tableReducer', () => {
 
       expect(state.core).toHaveLength(cards.length);
       expect(new Set(state.core.map((c) => c.id))).toEqual(new Set(cards.map((c) => c.id)));
-      expect(state.core.every((c) => cards.some((orig) => orig.id === c.id && orig.card === c.card && orig.face === c.face))).toBe(
-        true
-      );
+      expect(state.core.every((c) => cards.some((orig) => orig.id === c.id && orig.card === c.card && orig.face === c.face))).toBe(true);
       expect(state.brig).toEqual([untouched]);
     });
 
@@ -757,19 +748,19 @@ describe('tableReducer', () => {
     });
   });
 
-    it('turns every face-up dilemma in the dilemma pile face down (#987)', () => {
-      const dilemmaPile = [
-        instance('d0', card('Dilemma 0'), 'down'),
-        instance('d1', card('Dilemma 1'), 'up'),
-        instance('d2', card('Dilemma 2'), 'up'),
-      ];
-      const start = { ...initialTableState, dilemmaPile };
+  it('turns every face-up dilemma in the dilemma pile face down (#987)', () => {
+    const dilemmaPile = [
+      instance('d0', card('Dilemma 0'), 'down'),
+      instance('d1', card('Dilemma 1'), 'up'),
+      instance('d2', card('Dilemma 2'), 'up'),
+    ];
+    const start = { ...initialTableState, dilemmaPile };
 
-      const state = tableReducer(start, { type: 'shuffle', location: 'dilemmaPile' });
+    const state = tableReducer(start, { type: 'shuffle', location: 'dilemmaPile' });
 
-      expect(state.dilemmaPile).toHaveLength(3);
-      expect(state.dilemmaPile.every((c) => c.face === 'down')).toBe(true);
-    });
+    expect(state.dilemmaPile).toHaveLength(3);
+    expect(state.dilemmaPile.every((c) => c.face === 'down')).toBe(true);
+  });
 
   describe('reorder (#632, #1070)', () => {
     it('moves the last card to the first position, leaving the rest in order', () => {
@@ -927,7 +918,6 @@ describe('tableReducer', () => {
 
       expect(state.missions[0].awayTeam).toEqual([{ ...flipped, face: 'up' }, untouched]);
     });
-
   });
 
   describe('setMissionCompleted (#991)', () => {
@@ -1016,7 +1006,10 @@ describe('tableReducer', () => {
     const event = instance('d0', card('Kris'), 'up');
     const other = instance('d1', card('Data'), 'up');
     const removed = (state: TableState) => state.discard.filter((c) => c.removedFromGame).map((c) => c.id);
-    const start = tableReducer({ ...initialTableState, discard: [event, other] }, { type: 'setRemovedFromGame', ids: ['d0'], removedFromGame: true });
+    const start = tableReducer(
+      { ...initialTableState, discard: [event, other] },
+      { type: 'setRemovedFromGame', ids: ['d0'], removedFromGame: true },
+    );
 
     it('marks and clears cards in the discard pile, and keeps them there', () => {
       expect(removed(start)).toEqual(['d0']);
@@ -1109,7 +1102,7 @@ describe('tableReducer', () => {
 
         expect(moved[to]).toHaveLength(1);
         expect(moved[to][0].stopped).toBeFalsy();
-      }
+      },
     );
 
     it('leaves a card unstopped when it is played again from the hand (#903)', () => {
@@ -1170,7 +1163,10 @@ describe('tableReducer', () => {
       const start = { ...initialTableState, hand: [stopped, alreadyUnstopped] };
       const state = tableReducer(start, { type: 'setStopped', ids: ['p0', 'p1'], stopped: false });
 
-      expect(state.hand).toEqual([{ ...stopped, stopped: false }, { ...alreadyUnstopped, stopped: false }]);
+      expect(state.hand).toEqual([
+        { ...stopped, stopped: false },
+        { ...alreadyUnstopped, stopped: false },
+      ]);
     });
   });
 
@@ -1367,9 +1363,7 @@ describe('resetWithPiles (#802)', () => {
   const payload = () => ({
     cards: createCardInstances(deck),
     missions: createCardInstances([card('m0'), card('m1'), card('m2')], 'up'),
-    dilemmas: createCardInstances(
-      Array.from({ length: 10 }, (_, i) => ({ collectorsinfo: `d${i}`, name: `d${i}`, type: 'dilemma' }))
-    ),
+    dilemmas: createCardInstances(Array.from({ length: 10 }, (_, i) => ({ collectorsinfo: `d${i}`, name: `d${i}`, type: 'dilemma' }))),
   });
   const allCards = (state: ReturnType<typeof tableReducer>) =>
     [
@@ -1448,12 +1442,7 @@ describe('resetWithPiles (#802)', () => {
     expect(state.dilemmaStack).toEqual([]);
     // The dilemmas the stack held before #1170 stay on top of the pile, in deck order.
     expect(state.dilemmaPile).toHaveLength(10 - FIXTURE_UNDER_MISSION);
-    expect(state.dilemmaPile.slice(0, FIXTURE_DILEMMA_STACK).map((c) => c.card.collectorsinfo)).toEqual([
-      'd3',
-      'd4',
-      'd5',
-      'd6',
-    ]);
+    expect(state.dilemmaPile.slice(0, FIXTURE_DILEMMA_STACK).map((c) => c.card.collectorsinfo)).toEqual(['d3', 'd4', 'd5', 'd6']);
     expect(state.dilemmaPile.every((c) => c.face === 'down')).toBe(true);
   });
 
@@ -1494,10 +1483,7 @@ describe('cards placed on a card (#809)', () => {
   it('moves a card onto a card in the core, out of its old place', () => {
     const target = instance('target', card('Target'), 'up');
     const moved = instance('m', card('Moved'), 'up');
-    const state = tableReducer(
-      { ...initialTableState, core: [target], hand: [moved] },
-      { type: 'move', id: 'm', to: on('target') }
-    );
+    const state = tableReducer({ ...initialTableState, core: [target], hand: [moved] }, { type: 'move', id: 'm', to: on('target') });
 
     expect(state.hand).toEqual([]);
     // A card placed from the hand is not in play (#1943).
@@ -1511,7 +1497,7 @@ describe('cards placed on a card (#809)', () => {
     const second = instance('b', card('B'));
     let state = tableReducer(
       { ...initialTableState, drawDeck: [first, second], missions: missionSlots([mission], { 1: [ship] }) },
-      { type: 'move', id: 'a', to: on('mission') }
+      { type: 'move', id: 'a', to: on('mission') },
     );
     state = tableReducer(state, { type: 'move', id: 'b', to: on('ship') });
 
@@ -1542,7 +1528,7 @@ describe('cards placed on a card (#809)', () => {
     const target = { ...instance('target', card('Target'), 'up'), placedOn: [placed] };
     const state = tableReducer(
       { ...initialTableState, core: [target], missions: missionSlots([]) },
-      { type: 'move', id: 'target', to: { zone: 'shipRow', missionIndex: 2 } }
+      { type: 'move', id: 'target', to: { zone: 'shipRow', missionIndex: 2 } },
     );
 
     expect(state.core).toEqual([]);
@@ -1555,7 +1541,7 @@ describe('cards placed on a card (#809)', () => {
     const target = { ...instance('target', card('Target'), 'up'), placedOn: [placed] };
     const state = tableReducer(
       { ...initialTableState, core: [target], missions: missionSlots([]) },
-      { type: 'move', id: 'target', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } }
+      { type: 'move', id: 'target', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } },
     );
 
     expect(state.core).toEqual([]);
@@ -1580,7 +1566,7 @@ describe('cards placed on a card (#809)', () => {
     const ship = { ...instance('ship', card('Ship'), 'up'), placedOn: [first, second], crew: [crewman] };
     const state = tableReducer(
       { ...initialTableState, missions: missionSlots([], { 0: [ship] }) },
-      { type: 'move', id: 'ship', to: { zone: 'shipRow', missionIndex: 1 } }
+      { type: 'move', id: 'ship', to: { zone: 'shipRow', missionIndex: 1 } },
     );
 
     expect(state.missions[0].ships).toEqual([]);
@@ -1595,7 +1581,7 @@ describe('cards placed on a card (#809)', () => {
     const ship = { ...instance('ship', card('Ship'), 'up'), placedOn: [placed] };
     const state = tableReducer(
       { ...initialTableState, missions: missionSlots([], { 0: [ship] }) },
-      { type: 'move', id: 'ship', to: 'discard' }
+      { type: 'move', id: 'ship', to: 'discard' },
     );
 
     expect(state.missions[0].ships).toEqual([]);
@@ -1617,7 +1603,7 @@ describe('cards placed on a card (#809)', () => {
     const ship = { ...instance('ship', card('Ship'), 'up'), placedOn: [placed] };
     const state = tableReducer(
       { ...initialTableState, missions: missionSlots([], { 3: [ship] }) },
-      { type: 'move', id: 'placed', to: 'core' }
+      { type: 'move', id: 'placed', to: 'core' },
     );
 
     expect(state.missions[3].ships[0].placedOn).toBeUndefined();
@@ -1643,10 +1629,9 @@ describe('cards placed on a card (#809)', () => {
       ...initialTableState,
       core: [{ ...instance('c', card('C'), 'up'), placedOn: [inCore] }],
       brig: [{ ...instance('b', card('B'), 'up'), placedOn: [inBrig] }],
-      missions: missionSlots(
-        [{ ...instance('m', card('M'), 'up'), placedOn: [onMission] }],
-        { 4: [{ ...instance('s', card('S'), 'up'), placedOn: [onShip] }] }
-      ),
+      missions: missionSlots([{ ...instance('m', card('M'), 'up'), placedOn: [onMission] }], {
+        4: [{ ...instance('s', card('S'), 'up'), placedOn: [onShip] }],
+      }),
     };
 
     expect(findInstanceAnywhere(state, 'p1')).toEqual({ instance: inCore, zone: on('c') });

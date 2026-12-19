@@ -15,10 +15,18 @@ describe('the titles a dilemma is named from (#1761)', () => {
       ...initialTableState,
       opponent: 'bot',
       dilemmaStack: [card('d1', 'dilemma', 'Wall of Fire')],
-      dilemmaPile: [card('d2', 'dilemma', 'Racial Tension'), card('d3', 'dilemma', 'Racial Tension'), card('d4', 'dilemma', 'Environmental Contaminants')],
+      dilemmaPile: [
+        card('d2', 'dilemma', 'Racial Tension'),
+        card('d3', 'dilemma', 'Racial Tension'),
+        card('d4', 'dilemma', 'Environmental Contaminants'),
+      ],
     };
     expect(nameableDilemmaTitles(table, [])).toEqual(['Environmental Contaminants', 'Racial Tension', 'Wall of Fire']);
-    const all = [card('x', 'dilemma', 'Zeta Dilemma').card, card('y', 'personnel', 'Alpha').card, card('z', 'dilemma', 'Alpha Dilemma').card];
+    const all = [
+      card('x', 'dilemma', 'Zeta Dilemma').card,
+      card('y', 'personnel', 'Alpha').card,
+      card('z', 'dilemma', 'Alpha Dilemma').card,
+    ];
     expect(nameableDilemmaTitles({ ...table, opponent: undefined }, all)).toEqual(['Alpha Dilemma', 'Zeta Dilemma']);
   });
 });

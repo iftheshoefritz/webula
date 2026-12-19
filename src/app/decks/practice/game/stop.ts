@@ -60,7 +60,10 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
     const found = findInstanceAnywhere(table, id)?.instance;
     return !!found && found.card?.type === 'personnel' && !found.stopped;
   });
-  return { table: setStatus(table, ids, { stopped: true }), record: { step: stopRecordName(step.of), cards: ids.map((id) => cardName(table, id)) } };
+  return {
+    table: setStatus(table, ids, { stopped: true }),
+    record: { step: stopRecordName(step.of), cards: ids.map((id) => cardName(table, id)) },
+  };
 }
 
 /**
@@ -68,13 +71,27 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
  * takes (`upTo`, twice that for Fel Hands-on's two groups, every candidate for `each`), and in two equal groups for
  * `pairedWith`. Null for a pick that does not fit, which changes nothing. A pick of none is a use that unstops no one.
  */
-export function runUnstop(table: TableState, step: UnstopStep, candidates: readonly CardInstance[], picked: unknown): { table: TableState; record: EffectStepRecord } | null {
+export function runUnstop(
+  table: TableState,
+  step: UnstopStep,
+  candidates: readonly CardInstance[],
+  picked: unknown,
+): { table: TableState; record: EffectStepRecord } | null {
   if (!Array.isArray(picked)) return null;
   const ids = [...new Set(picked as unknown[])];
   const allowed = new Map(candidates.map((c) => [c.id, c]));
   const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
   if (ids.length !== picked.length || ids.length > most || !ids.every((id) => typeof id === 'string' && allowed.has(id))) return null;
   const unstopped = ids as string[];
-  if (!pairedPickFits(step, unstopped.map((id) => allowed.get(id)!.card))) return null;
-  return { table: setStatus(table, unstopped, { stopped: false }), record: { step: 'unstop', cards: unstopped.map((id) => cardName(table, id)) } };
+  if (
+    !pairedPickFits(
+      step,
+      unstopped.map((id) => allowed.get(id)!.card),
+    )
+  )
+    return null;
+  return {
+    table: setStatus(table, unstopped, { stopped: false }),
+    record: { step: 'unstop', cards: unstopped.map((id) => cardName(table, id)) },
+  };
 }

@@ -31,10 +31,7 @@ export function pressGeometryFrom(activatorEvent: Event | null | undefined): Pre
 
 // True when the release point (the press point plus the drag's delta) lies within the cancel
 // radius of the press point.
-export function isReleaseInCancelRadius(
-  press: PressGeometry | null,
-  delta: { x: number; y: number } | null | undefined
-): boolean {
+export function isReleaseInCancelRadius(press: PressGeometry | null, delta: { x: number; y: number } | null | undefined): boolean {
   if (!press || !delta) return false;
   return Math.hypot(delta.x, delta.y) < CANCEL_RADIUS;
 }

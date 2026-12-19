@@ -45,7 +45,9 @@ describe('the counter limit models, batch 11 (#1704)', () => {
   });
 
   it('caps the limit at 7 while Code of the Ushaan is in the core', () => {
-    expect(limitCapsOf(facts({ core: ['Code of the Ushaan'] }))).toEqual([{ title: 'Code of the Ushaan', amount: 7, reason: 'in your core' }]);
+    expect(limitCapsOf(facts({ core: ['Code of the Ushaan'] }))).toEqual([
+      { title: 'Code of the Ushaan', amount: 7, reason: 'in your core' },
+    ]);
     expect(limitCapsOf(facts({ hand: [{ id: 'u1', title: 'Code of the Ushaan', type: 'event' }] }))).toEqual([]);
     expect(cappedLimit(13, limitCapsOf(facts({ core: ['Code of the Ushaan'] })))).toBe(7);
     expect(cappedLimit(5, limitCapsOf(facts({ core: ['Code of the Ushaan'] })))).toBe(5);
@@ -62,7 +64,7 @@ describe('the counter limit models, batch 11 (#1704)', () => {
     expect(limitCapsOf(facts({ hand: [{ id: 'b1', title: 'Blue Skies', type: 'event' }] }))).toEqual([]);
     expect(cappedLimit(13, caps)).toBe(7);
     expect(limitPartsText({ spent: 0, limit: 7, grants: [{ title: 'Surprise Party', amount: 1 }], caps, uncapped: 8 } as never)).toBe(
-      '7 + 1 Surprise Party, capped at 7 (Blue Skies)'
+      '7 + 1 Surprise Party, capped at 7 (Blue Skies)',
     );
   });
 
@@ -100,7 +102,12 @@ describe('the counter limit models, batch 11 (#1704)', () => {
   it('makes Unimatrix Zero cost −1 per unique Borg commanded, each name once, and grants +1 in the core', () => {
     const model = costModelOf('Unimatrix Zero')!;
     const play = printed('Unimatrix Zero', 6);
-    const borg = [personnel('seven of nine', 'Borg'), personnel('seven of nine', 'Borg'), personnel('hugh', 'Borg'), personnel('drone', 'Borg', false)];
+    const borg = [
+      personnel('seven of nine', 'Borg'),
+      personnel('seven of nine', 'Borg'),
+      personnel('hugh', 'Borg'),
+      personnel('drone', 'Borg', false),
+    ];
     expect(model.playCost!(play, facts({ commanded: [...borg, personnel('data', 'Android')] }))).toEqual({
       cost: 4,
       reason: 'you command 2 unique Borg',
@@ -128,7 +135,11 @@ describe('the counter limit models, batch 11 (#1704)', () => {
 
   it('offers Par Lenor one choice per Rule event of the core, at its cost, none at cost 0', () => {
     const parLenor = personnel('par lenor lascivious emissary', 'Ferengi');
-    const coreCards = [rule('Rule of Acquisition #144', 3), rule('Rule of Acquisition #6', 0), { title: 'Surprise Party', type: 'event', keywords: [], cost: 2 }];
+    const coreCards = [
+      rule('Rule of Acquisition #144', 3),
+      rule('Rule of Acquisition #6', 0),
+      { title: 'Surprise Party', type: 'event', keywords: [], cost: 2 },
+    ];
     expect(turnChoicesOf(facts({ commanded: [parLenor], coreCards, missions: [{ ...empty, personnel: [parLenor] }] }))).toEqual([
       { title: 'Par Lenor', label: 'Destroy Rule of Acquisition #144: +3', limit: 3 },
     ]);

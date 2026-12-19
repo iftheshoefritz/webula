@@ -17,10 +17,23 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' ? 'up' : 'down',
 });
-const person = (id: string) => ({ ...card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' }), face: 'up' as const });
+const person = (id: string) => ({
+  ...card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' }),
+  face: 'up' as const,
+});
 
 function soloTable(): TableState {
   return {
@@ -70,7 +83,9 @@ describe("a solo game's overcome by hand (#2168)", () => {
   it('gives one dilemmaOvercome when the faced dilemma moves from the stack beneath the attempted mission (4.a)', () => {
     const facing = run(soloFacing(), [{ type: 'flip', id: 'pit' }]);
     const game = gameReducer(facing, { type: 'move', id: 'pit', to: under0 });
-    expect(overcomes(game)).toEqual([{ kind: 'dilemmaOvercome', dilemma: { id: 'pit', name: 'pit' }, missionIndex: 0, how: 'faced', step: 'dilemma.overcome' }]);
+    expect(overcomes(game)).toEqual([
+      { kind: 'dilemmaOvercome', dilemma: { id: 'pit', name: 'pit' }, missionIndex: 0, how: 'faced', step: 'dilemma.overcome' },
+    ]);
     expect(timingOf(game.log, game.table).step).toBe('dilemma.overcome');
   });
 
@@ -88,7 +103,10 @@ describe("a solo game's overcome by hand (#2168)", () => {
   it('gives one event per dilemma when Attempt done moves the rest of the stack beneath the mission (p. 12)', () => {
     // "If all the personnel you have attempting a mission are killed, stopped, or otherwise removed … the remaining
     // dilemmas in your opponent's dilemma stack are overcome" (2. Execute Orders › Facing Dilemmas, p. 12).
-    const facing = run(soloFacing(), [{ type: 'flip', id: 'pit' }, { type: 'move', id: 'pit', to: under0 }]);
+    const facing = run(soloFacing(), [
+      { type: 'flip', id: 'pit' },
+      { type: 'move', id: 'pit', to: under0 },
+    ]);
     const game = gameReducer(facing, { type: 'endAttempt' });
     expect(overcomes(game).map((e) => [e.dilemma.id, e.missionIndex, e.how])).toEqual([
       ['wall', 0, 'noOneLeft'],
@@ -112,11 +130,28 @@ describe("the bot's Resolve (#2168)", () => {
     const top = table.dilemmaStack[0];
     const r = botResolveOf(table);
     if (!r.resolvable) throw new Error(r.reason);
-    const game = gameReducer(initialGameState(table), { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Conflict of Interests', changes: r.changes, notes: r.notes, move: r.move });
+    const game = gameReducer(initialGameState(table), {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Conflict of Interests',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
     const missionIndex = table.attempt!.missionIndex;
-    expect(lastEvents(game).filter((e) => !e.kind.startsWith('segment')).map((e) => e.kind)).toEqual(['dilemmaResolved', 'dilemmaOvercome']);
+    expect(
+      lastEvents(game)
+        .filter((e) => !e.kind.startsWith('segment'))
+        .map((e) => e.kind),
+    ).toEqual(['dilemmaResolved', 'dilemmaOvercome']);
     expect(overcomes(game)).toEqual([
-      { kind: 'dilemmaOvercome', dilemma: { id: top.id, name: 'Conflict of Interests' }, missionIndex, how: 'faced', step: 'dilemma.overcome' },
+      {
+        kind: 'dilemmaOvercome',
+        dilemma: { id: top.id, name: 'Conflict of Interests' },
+        missionIndex,
+        how: 'faced',
+        step: 'dilemma.overcome',
+      },
     ]);
   });
 
@@ -125,7 +160,9 @@ describe("the bot's Resolve (#2168)", () => {
     const top = table.dilemmaStack[0];
     const r = botResolveOf(table);
     if (!r.resolvable) throw new Error(r.reason);
-    const crew = table.missions[table.attempt!.missionIndex].ships.find((s) => s.id === table.attempt!.shipId)!.crew!.filter((c) => c.card.type === 'personnel');
+    const crew = table.missions[table.attempt!.missionIndex].ships
+      .find((s) => s.id === table.attempt!.shipId)!
+      .crew!.filter((c) => c.card.type === 'personnel');
     const game = gameReducer(initialGameState(table), {
       type: 'resolveDilemma',
       dilemmaId: top.id,
@@ -136,16 +173,28 @@ describe("the bot's Resolve (#2168)", () => {
       ],
       move: r.move,
     });
-    expect(overcomes(game)).toMatchObject([{ how: 'faced', killed: [cardDisplayName(crew[0].card)], stopped: [cardDisplayName(crew[1].card)] }]);
+    expect(overcomes(game)).toMatchObject([
+      { how: 'faced', killed: [cardDisplayName(crew[0].card)], stopped: [cardDisplayName(crew[1].card)] },
+    ]);
   });
 
   it('gives none for a dilemma the Resolve places in the core or returns to the pile', () => {
     const { table } = dealRevealFixtureWithDeck('bot-resolve-noeffect');
     const top = table.dilemmaStack[0];
     for (const move of [{ to: 'core' as const }, { to: 'dilemmaPile' as const, position: 'bottom' as const }]) {
-      const game = gameReducer(initialGameState(table), { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Conflict of Interests', changes: [], move });
+      const game = gameReducer(initialGameState(table), {
+        type: 'resolveDilemma',
+        dilemmaId: top.id,
+        dilemma: 'Conflict of Interests',
+        changes: [],
+        move,
+      });
       expect(overcomes(game)).toEqual([]);
-      expect(lastEvents(game).filter((e) => !e.kind.startsWith('segment')).map((e) => e.kind)).toEqual(['dilemmaResolved']);
+      expect(
+        lastEvents(game)
+          .filter((e) => !e.kind.startsWith('segment'))
+          .map((e) => e.kind),
+      ).toEqual(['dilemmaResolved']);
     }
   });
 

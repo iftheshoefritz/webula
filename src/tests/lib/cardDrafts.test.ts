@@ -10,13 +10,21 @@ import { ONCE_EACH_TURN } from '../../lib/useLimit';
 import { cardRows } from './backlogData';
 
 // The clause of `concern` of `title`, as the backlog splits its text.
-const clauseOf = (title: string, concern: Concern) => clausesOf(cardRows().find((r) => r.name === title)!).find((c) => c.concern === concern)!.text;
+const clauseOf = (title: string, concern: Concern) =>
+  clausesOf(cardRows().find((r) => r.name === title)!).find((c) => c.concern === concern)!.text;
 
 describe('phraseTest', () => {
   it('reads counts, icons, types, skills, keywords and titles', () => {
-    expect(phraseTest('a [Baj] personnel')).toEqual({ upTo: 1, test: [{ affiliations: ['bajoran'], types: ['personnel'] }], testText: 'a [Baj] personnel' });
+    expect(phraseTest('a [Baj] personnel')).toEqual({
+      upTo: 1,
+      test: [{ affiliations: ['bajoran'], types: ['personnel'] }],
+      testText: 'a [Baj] personnel',
+    });
     expect(phraseTest('up to three [TNG] personnel')?.test).toEqual([{ icons: ['[tng]'], types: ['personnel'] }]);
-    expect(phraseTest('two unique [Bor] personnel')).toMatchObject({ upTo: 2, test: [{ unique: true, affiliations: ['borg'], types: ['personnel'] }] });
+    expect(phraseTest('two unique [Bor] personnel')).toMatchObject({
+      upTo: 2,
+      test: [{ unique: true, affiliations: ['borg'], types: ['personnel'] }],
+    });
     expect(phraseTest('an equipment, event, or ship')?.test).toEqual([{ types: ['equipment', 'event', 'ship'] }]);
     expect(phraseTest('up to two non-Artifact Hand Weapons')?.test).toEqual([{ notKeywords: ['artifact'], keywords: ['hand weapon'] }]);
     expect(phraseTest('a Treachery personnel')?.test).toEqual([{ skills: ['treachery'], types: ['personnel'] }]);
@@ -37,10 +45,9 @@ describe('chainSteps', () => {
       { kind: 'discard', of: { kind: 'fromHand', count: 1 } },
     ]);
     expect(chainSteps('Discard a card from hand to draw two cards')?.map((s) => s.kind)).toEqual(['discard', 'draw']);
-    expect(chainSteps('draw three cards, then place three cards from hand on the bottom of your deck in any order')?.map((s) => s.kind)).toEqual([
-      'draw',
-      'place',
-    ]);
+    expect(
+      chainSteps('draw three cards, then place three cards from hand on the bottom of your deck in any order')?.map((s) => s.kind),
+    ).toEqual(['draw', 'place']);
   });
 
   it('gives none when a part is not a step', () => {
@@ -60,7 +67,14 @@ describe('a draft of a modelled card equals its registry row', () => {
   it('an order with a cost (Damar Ambitious Glinn)', () => {
     const draft = draftOf('order', clauseOf('Damar Ambitious Glinn', 'order'));
     const model = orderModelOf('Damar Ambitious Glinn', 0)!;
-    expect(draft?.row).toEqual({ registry: 'ORDER_MODELS', index: 0, text: model.text, cost: model.cost, oncePerTurn: true, steps: model.steps });
+    expect(draft?.row).toEqual({
+      registry: 'ORDER_MODELS',
+      index: 0,
+      text: model.text,
+      cost: model.cost,
+      oncePerTurn: true,
+      steps: model.steps,
+    });
   });
 
   it('an event that resolves (Days of Atonement)', () => {
@@ -79,7 +93,9 @@ describe('the draft report', () => {
     coverageReport([{ name: title, type, gametext } as never], [`Deck:\n1\t${title}\n`], () => false);
 
   it('drafts the matched clauses and counts the rest by concern', () => {
-    const r = draftReport(report('Tester', 'When you play this personnel, you may draw two cards. When this personnel is stopped, score 5 points.'));
+    const r = draftReport(
+      report('Tester', 'When you play this personnel, you may draw two cards. When this personnel is stopped, score 5 points.'),
+    );
     expect(r.drafts.map((d) => [d.title, d.concern, d.template])).toEqual([['Tester', 'whenPlayed', 'play-effect']]);
     expect(r.counts).toEqual([
       { concern: 'response', matched: 0, unmatched: 1 },
@@ -102,24 +118,46 @@ describe('the draft report', () => {
       model: { concern: 'play', row: { text: 'You may draw two cards.' } },
     });
     expect(draftAbility(play)).not.toHaveProperty('mandatory');
-    const [order] = draftReport(report('Two Orders', 'Order - Shuffle your dilemma pile. Order - Discard a card from hand to draw a card. You may do this only once each turn.')).drafts;
-    expect(draftAbility(order)).toMatchObject({ is: 'action', opens: { order: true }, limit: ONCE_EACH_TURN, model: { concern: 'order', row: { limit: ONCE_EACH_TURN } } });
+    const [order] = draftReport(
+      report(
+        'Two Orders',
+        'Order - Shuffle your dilemma pile. Order - Discard a card from hand to draw a card. You may do this only once each turn.',
+      ),
+    ).drafts;
+    expect(draftAbility(order)).toMatchObject({
+      is: 'action',
+      opens: { order: true },
+      limit: ONCE_EACH_TURN,
+      model: { concern: 'order', row: { limit: ONCE_EACH_TURN } },
+    });
     expect(draftAbility(order).model).not.toHaveProperty('row.index');
     expect(draftSource(order)).toContain('// Order 2 of the card');
     const [resolved] = draftReport(report('Boon', 'Draw two cards. Destroy this event.', 'Event')).drafts;
     expect(draftAbility(resolved)).toMatchObject({ is: 'action', opens: { play: true }, model: { concern: 'resolve' } });
     // The block parses as the source of a definition.
-    const ability = JSON.parse(draftSource(play).replace(/^defineCard\("Tester", \[\s*/, '').replace(/,\s*\]\),$/, ''));
+    const ability = JSON.parse(
+      draftSource(play)
+        .replace(/^defineCard\("Tester", \[\s*/, '')
+        .replace(/,\s*\]\),$/, ''),
+    );
     expect(defineCard('Tester', [ability]).abilities[0].model?.row).toMatchObject({ title: 'Tester' });
   });
 
-  it('numbers each order by its place among the card\'s orders', () => {
+  it("numbers each order by its place among the card's orders", () => {
     const r = draftReport(report('Two Orders', 'Order - Shuffle your dilemma pile. Order - Discard a card from hand to draw a card.'));
     expect(r.drafts.map((d) => d.row)).toEqual([expect.objectContaining({ registry: 'ORDER_MODELS', index: 1 })]);
   });
 
   it('writes only steps the engine stages', () => {
-    const all = coverageReport(cardRows(), [`Deck:\n${cardRows().map((r) => `1\t${r.name}`).join('\n')}\n`], () => false);
+    const all = coverageReport(
+      cardRows(),
+      [
+        `Deck:\n${cardRows()
+          .map((r) => `1\t${r.name}`)
+          .join('\n')}\n`,
+      ],
+      () => false,
+    );
     const { drafts } = draftReport(all);
     expect(drafts.length).toBeGreaterThan(30);
     for (const d of drafts) expect(stagesOf(d.row.steps).length).toBeGreaterThan(0);

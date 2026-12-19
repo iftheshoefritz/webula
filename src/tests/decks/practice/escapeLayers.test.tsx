@@ -42,7 +42,9 @@ describe('Escape on the practice table (#1467)', () => {
 
   it('does not close a card list panel during a drag', () => {
     const onClose = jest.fn();
-    render(<CardListPanel location="awayTeam" cards={[instance('a')]} onClose={onClose} selectedIds={[]} onToggleSelect={() => {}} hidden />);
+    render(
+      <CardListPanel location="awayTeam" cards={[instance('a')]} onClose={onClose} selectedIds={[]} onToggleSelect={() => {}} hidden />,
+    );
     pressEscape();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -79,20 +81,20 @@ describe('Escape on the practice table (#1467)', () => {
     const closePanel = jest.fn();
     const closeLog = jest.fn();
     const { rerender } = render(
-      <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={closePanel} selectedIds={[]} onToggleSelect={() => {}} />
+      <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={closePanel} selectedIds={[]} onToggleSelect={() => {}} />,
     );
     rerender(
       <>
         <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={closePanel} selectedIds={[]} onToggleSelect={() => {}} />
         <GameLogPanel log={[]} onClose={closeLog} />
-      </>
+      </>,
     );
     pressEscape();
     expect(closeLog).toHaveBeenCalledTimes(1);
     expect(closePanel).not.toHaveBeenCalled();
 
     rerender(
-      <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={closePanel} selectedIds={[]} onToggleSelect={() => {}} />
+      <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={closePanel} selectedIds={[]} onToggleSelect={() => {}} />,
     );
     pressEscape();
     expect(closePanel).toHaveBeenCalledTimes(1);

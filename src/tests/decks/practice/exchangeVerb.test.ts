@@ -8,14 +8,36 @@ import { exchangeRecordName, runExchange } from '../../../app/decks/practice/gam
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type Attempt, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { exchangeWithPileTop, exchangePersonnelFromHand, exchangeWithDualUnder, exchangeWithTop, isAutomaticStep } from '../../../lib/effectSteps';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type Attempt,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
+import {
+  exchangeWithPileTop,
+  exchangePersonnelFromHand,
+  exchangeWithDualUnder,
+  exchangeWithTop,
+  isAutomaticStep,
+} from '../../../lib/effectSteps';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' || type === 'personnel' ? 'up' : 'down',
 });
 const dilemma = (id: string, dilemmatype = 'd') => card(id, 'dilemma', { dilemmatype });
@@ -24,7 +46,9 @@ const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const attempt: Attempt = { missionIndex: 0, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 0, spend: 0 };
 
 // A table with an attempt at the rock: `stack` in the dilemma stack, `under` beneath the rock, `pile` the dilemma pile.
-function attemptTable(over: { stack?: CardInstance[]; under?: CardInstance[]; pile?: CardInstance[]; attempt?: Partial<Attempt> } = {}): TableState {
+function attemptTable(
+  over: { stack?: CardInstance[]; under?: CardInstance[]; pile?: CardInstance[]; attempt?: Partial<Attempt> } = {},
+): TableState {
   return {
     ...initialTableState,
     dilemmaStack: over.stack ?? [],
@@ -40,10 +64,21 @@ function attemptTable(over: { stack?: CardInstance[]; under?: CardInstance[]; pi
 }
 
 const target = { entry: 0, source: 'src', row: 0, event: 0 };
-const used = (fields: { dilemmaId?: string; eventDilemma?: string }): RecordEntry => ({ kind: 'triggerUsed', turn: 1, target, card: 'src', effect: { steps: [] }, ...fields });
+const used = (fields: { dilemmaId?: string; eventDilemma?: string }): RecordEntry => ({
+  kind: 'triggerUsed',
+  turn: 1,
+  target,
+  card: 'src',
+  effect: { steps: [] },
+  ...fields,
+});
 
 describe('the move primitive (#2302)', () => {
-  const table: TableState = { ...initialTableState, hand: [card('h1', 'event'), card('h2', 'event')], drawDeck: [card('d1', 'event'), card('d2', 'event')] };
+  const table: TableState = {
+    ...initialTableState,
+    hand: [card('h1', 'event'), card('h2', 'event')],
+    drawDeck: [card('d1', 'event'), card('d2', 'event')],
+  };
 
   it('moves cards to a zone, on top or at the bottom', () => {
     expect(ids(moveCards(table, ['h1'], { to: 'drawDeck', position: 'top' })!.drawDeck)).toEqual(['h1', 'd1', 'd2']);
@@ -76,16 +111,17 @@ describe('the verb exchange (#2302)', () => {
   });
 
   it('records each pair of places in the shape it had before the verb', () => {
-    expect([exchangeWithPileTop(), exchangeWithDualUnder(), exchangeWithTop(), exchangePersonnelFromHand()].map(exchangeRecordName)).toEqual([
-      'exchangeDilemma',
-      'exchangeFacedDilemma',
-      'exchangeTop',
-      'exchange',
-    ]);
+    expect(
+      [exchangeWithPileTop(), exchangeWithDualUnder(), exchangeWithTop(), exchangePersonnelFromHand()].map(exchangeRecordName),
+    ).toEqual(['exchangeDilemma', 'exchangeFacedDilemma', 'exchangeTop', 'exchange']);
   });
 
   describe('the dilemma about to be overcome with the top of the dilemma pile', () => {
-    const t = attemptTable({ stack: [{ ...dilemma('pit'), face: 'up' }, dilemma('wall')], pile: [dilemma('snare'), dilemma('trap')], attempt: { revealSnapshot: { dilemmaId: 'pit', personnel: [] } } });
+    const t = attemptTable({
+      stack: [{ ...dilemma('pit'), face: 'up' }, dilemma('wall')],
+      pile: [dilemma('snare'), dilemma('trap')],
+      attempt: { revealSnapshot: { dilemmaId: 'pit', personnel: [] } },
+    });
 
     it('puts the dilemma on top of the pile and the top card beneath the mission, overcome, its snapshot resolved', () => {
       const ran = runExchange(t, [], used({ eventDilemma: 'pit', dilemmaId: 'pit' }), exchangeWithPileTop(), {})!;
@@ -116,7 +152,10 @@ describe('the verb exchange (#2302)', () => {
   describe('the dilemma about to be faced with a dual one beneath the mission', () => {
     const t = attemptTable({
       stack: [{ ...dilemma('pit'), face: 'up' }, dilemma('wall')],
-      under: [{ ...dilemma('maze'), face: 'up' }, { ...dilemma('fog', 'p'), face: 'up' }],
+      under: [
+        { ...dilemma('maze'), face: 'up' },
+        { ...dilemma('fog', 'p'), face: 'up' },
+      ],
       attempt: { revealSnapshot: { dilemmaId: 'pit', personnel: [] }, botRevealed: ['pit'] },
     });
     const faced = used({ dilemmaId: 'pit' });
@@ -137,14 +176,24 @@ describe('the verb exchange (#2302)', () => {
     });
 
     it('has no effect with no pick, or the faced dilemma no longer on top', () => {
-      expect(runExchange(t, [], faced, exchangeWithDualUnder(), { ids: [] })).toEqual({ table: t, record: { step: 'exchangeFacedDilemma' } });
+      expect(runExchange(t, [], faced, exchangeWithDualUnder(), { ids: [] })).toEqual({
+        table: t,
+        record: { step: 'exchangeFacedDilemma' },
+      });
       const moved = { ...t, dilemmaStack: [...t.dilemmaStack].reverse() };
-      expect(runExchange(moved, [], faced, exchangeWithDualUnder(), { ids: ['maze'] })).toEqual({ table: moved, record: { step: 'exchangeFacedDilemma' } });
+      expect(runExchange(moved, [], faced, exchangeWithDualUnder(), { ids: ['maze'] })).toEqual({
+        table: moved,
+        record: { step: 'exchangeFacedDilemma' },
+      });
     });
   });
 
   describe('a hand card with the top of the draw deck', () => {
-    const t: TableState = { ...initialTableState, hand: [card('h1', 'event'), card('h2', 'event')], drawDeck: [card('d1', 'event'), card('d2', 'event')] };
+    const t: TableState = {
+      ...initialTableState,
+      hand: [card('h1', 'event'), card('h2', 'event')],
+      drawDeck: [card('d1', 'event'), card('d2', 'event')],
+    };
 
     it('reads the top card before either move', () => {
       const ran = runExchange(t, [], undefined, exchangeWithTop(), { handId: 'h2' })!;
@@ -176,7 +225,9 @@ describe('the verb exchange (#2302)', () => {
 
     it('is refused without both picks, or with another affiliation', () => {
       expect(runExchange(t, [], undefined, exchangePersonnelFromHand({ affiliation: 'vidiian' }), { handId: 'bo' })).toBeNull();
-      expect(runExchange(t, [], undefined, exchangePersonnelFromHand({ affiliation: 'romulan' }), { handId: 'bo', tableId: 'ann' })).toBeNull();
+      expect(
+        runExchange(t, [], undefined, exchangePersonnelFromHand({ affiliation: 'romulan' }), { handId: 'bo', tableId: 'ann' }),
+      ).toBeNull();
     });
   });
 });
@@ -184,8 +235,14 @@ describe('the verb exchange (#2302)', () => {
 describe('the record shapes of a save from before the verb (#2302)', () => {
   const records: [EffectStepRecord, string][] = [
     [{ step: 'exchangeTop', card: 'h2' }, 'put h2 on top of the draw deck and took the top card into hand'],
-    [{ step: 'exchangeDilemma', card: 'pit', took: 'snare', mission: 'rock' }, 'exchanged pit with snare from the top of the dilemma pile; snare is overcome beneath rock'],
-    [{ step: 'exchangeFacedDilemma', card: 'pit', took: 'maze', mission: 'rock' }, 'exchanged pit with maze from beneath rock; pit goes beneath it'],
+    [
+      { step: 'exchangeDilemma', card: 'pit', took: 'snare', mission: 'rock' },
+      'exchanged pit with snare from the top of the dilemma pile; snare is overcome beneath rock',
+    ],
+    [
+      { step: 'exchangeFacedDilemma', card: 'pit', took: 'maze', mission: 'rock' },
+      'exchanged pit with maze from beneath rock; pit goes beneath it',
+    ],
     [{ step: 'exchange', fromHand: 'bo', fromTable: 'ann' }, 'exchanged bo for ann'],
   ];
 
@@ -198,6 +255,8 @@ describe('the record shapes of a save from before the verb (#2302)', () => {
   it('gives the exchanged overcome of an exchangeDilemma record', () => {
     const table = attemptTable({ under: [dilemma('snare')] });
     const entry: RecordEntry = { kind: 'triggerUsed', turn: 1, target, card: 'src', effect: { steps: [records[1][0]] } };
-    expect(gameEventsOf(entry, table)).toContainEqual(expect.objectContaining({ kind: 'dilemmaOvercome', how: 'exchanged', dilemma: expect.objectContaining({ id: 'snare' }) }));
+    expect(gameEventsOf(entry, table)).toContainEqual(
+      expect.objectContaining({ kind: 'dilemmaOvercome', how: 'exchanged', dilemma: expect.objectContaining({ id: 'snare' }) }),
+    );
   });
 });

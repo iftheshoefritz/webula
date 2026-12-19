@@ -128,7 +128,10 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
     affiliation: String(card.affiliation ?? '').toLowerCase(),
     species: listOf(card.species, '/'),
     keywords: listOf(card.keywords, '.'),
-    icons: String(card.icons ?? '').toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [],
+    icons:
+      String(card.icons ?? '')
+        .toLowerCase()
+        .match(/\[[a-z0-9]+\]/g) ?? [],
     skills,
   };
 }
@@ -146,16 +149,21 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
  * condition still holds. A row that carries `gains` and `loss`, the lab's, already projected from the card's
  * definition (#2111), is read as it is; any other row's are read from its definition.
  */
-export function botPersonnelOf(card: TraitsRow & {
-  originalName?: string;
-  cost: string | number;
-  integrity: string | number;
-  cunning: string | number;
-  strength: string | number;
-  skills: string | number;
-  gains?: PersonnelGain[];
-  loss?: SkillLoss | null;
-}, mission?: AttemptedMission, facts?: BotTableFacts, lossSuspended = false): BotPersonnel {
+export function botPersonnelOf(
+  card: TraitsRow & {
+    originalName?: string;
+    cost: string | number;
+    integrity: string | number;
+    cunning: string | number;
+    strength: string | number;
+    skills: string | number;
+    gains?: PersonnelGain[];
+    loss?: SkillLoss | null;
+  },
+  mission?: AttemptedMission,
+  facts?: BotTableFacts,
+  lossSuspended = false,
+): BotPersonnel {
   const skills = baseSkillsOf(card.skills);
   const attrs: [number, number, number] = [Number(card.integrity) || 0, Number(card.cunning) || 0, Number(card.strength) || 0];
   // Both profiles are built here, once, never per play: `choosePileStack` plays one attempt thousands of times.
@@ -245,7 +253,9 @@ export function partnerGroupOf<P extends BotPersonnel>(group: P[]): { personnel:
         gains: [],
       });
     }
-    live.get(k)!.gains.push({ skills: gain.skills.slice(), attrs: [...gain.attrs] as [number, number, number], attempting, partners, count });
+    live
+      .get(k)!
+      .gains.push({ skills: gain.skills.slice(), attrs: [...gain.attrs] as [number, number, number], attempting, partners, count });
   }
   return { personnel: out, livePartners: Array.from(live.values()) };
 }
@@ -254,4 +264,3 @@ export function partnerGroupOf<P extends BotPersonnel>(group: P[]): { personnel:
 export function withPartnerGains(group: BotPersonnel[]): BotPersonnel[] {
   return partnerGroupOf(group).personnel;
 }
-

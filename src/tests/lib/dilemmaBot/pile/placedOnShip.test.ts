@@ -40,9 +40,18 @@ const spaceAttempt = (onShip: string[] = [], personnel = crew(), shields = 7): P
 });
 
 // A dilemma that does nothing, so every stop of the play is the filament's.
-const QUIET: DilemmaModel = { title: 'Invented Quiet', kind: 'dual', printedCost: 0, family: 'own', status: 'play', goesUnder: true, play: () => {} };
+const QUIET: DilemmaModel = {
+  title: 'Invented Quiet',
+  kind: 'dual',
+  printedCost: 0,
+  family: 'own',
+  status: 'play',
+  goesUnder: true,
+  play: () => {},
+};
 
-const play = (attempt: PileAttempt, stack: DilemmaModel[]) => playPileStack(attempt, stack, seededRandom(3), undefined, 0, { effects: () => {} });
+const play = (attempt: PileAttempt, stack: DilemmaModel[]) =>
+  playPileStack(attempt, stack, seededRandom(3), undefined, 0, { effects: () => {} });
 
 describe('Quantum Filament (#2187)', () => {
   it('is placed on the ship when the unless fails, and not when it holds', () => {
@@ -77,7 +86,7 @@ describe('Quantum Filament (#2187)', () => {
     expect(['a', 'b', 'c', 'd']).toContain(hooks[0].ids[0]);
   });
 
-  it('does not act at a planet attempt: the table passes the ship\'s dilemmas only at a space mission', () => {
+  it("does not act at a planet attempt: the table passes the ship's dilemmas only at a space mission", () => {
     const input = (missiontype: string): PileTableInput => ({
       cards: [],
       mission: { missiontype, skills: 'Cunning>0' } as never,

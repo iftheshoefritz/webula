@@ -25,7 +25,12 @@ export const SB: CardDefinition[] = [
       mission: { where: (m) => m.quadrant !== 'a' },
       who: [{ types: ['personnel'], affiliations: ['klingon'] }],
       steps: [
-        { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1), by: { perCoreCard: [{ types: ['event'], keywords: ['assault', 'maneuver'] }], max: 5 } },
+        {
+          kind: 'modify',
+          target: 'chosenPersonnel',
+          changes: PERSONNEL_PLUS(1),
+          by: { perCoreCard: [{ types: ['event'], keywords: ['assault', 'maneuver'] }], max: 5 },
+        },
       ],
     }),
   ]),
@@ -37,15 +42,20 @@ export const SB: CardDefinition[] = [
       rowAt(
         'group',
         'group',
-        attributes(when((c) => isPersonnel(c.target) && hasAffiliation(c.target, 'federation') && others(c, (p) => hasAffiliation(p, 'bajoran')) > 0, 1))
-      )
+        attributes(
+          when(
+            (c) => isPersonnel(c.target) && hasAffiliation(c.target, 'federation') && others(c, (p) => hasAffiliation(p, 'bajoran')) > 0,
+            1,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Expedient Opportunity', [
     modifier(
       'Plays in your core. When a ship is about to move between missions in different quadrants, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
-      rowAt('core', 'move', { quadrantWaiver: () => true })
+      rowAt('core', 'move', { quadrantWaiver: () => true }),
     ),
   ]),
   defineCard('Spiteful Strategy', [
@@ -60,8 +70,8 @@ export const SB: CardDefinition[] = [
           inCore(({ play, source }) => {
             const n = core(source, { title: 'Spiteful Strategy' }).length;
             return n > 0 && play.type === 'event' ? { cost: play.printed + n, reason: `+${n} on an event${times(n)}` } : null;
-          })
-        )
+          }),
+        ),
       ),
       rank: 20,
     },
@@ -71,20 +81,39 @@ export const SB: CardDefinition[] = [
       'While at a [GQ] planet mission, each of your Engineer personnel present gain Anthropology and Geology.',
       WHILE,
       rowAt('group', 'group', {
-        skills: { gain: ['Anthropology', 'Geology'], who: { skill: 'engineer' }, where: (c) => c.slot?.quadrant === 'g' && c.slot.type === 'p' },
-      })
+        skills: {
+          gain: ['Anthropology', 'Geology'],
+          who: { skill: 'engineer' },
+          where: (c) => c.slot?.quadrant === 'g' && c.slot.type === 'p',
+        },
+      }),
     ),
   ]),
   defineCard('Stakoron II Mine Miszinite', [
-    missionAbility('Stakoron II', 'When a dual dilemma is revealed here, it is cost +1.', REVEALED, { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: 1, dilemma: { kind: 'dual' } } }, 'costModifier'),
+    missionAbility(
+      'Stakoron II',
+      'When a dual dilemma is revealed here, it is cost +1.',
+      REVEALED,
+      { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: 1, dilemma: { kind: 'dual' } } },
+      'costModifier',
+    ),
   ]),
   defineCard('Stakoron Strait Patrol Shipping Lane', [
-    missionAbility('Stakoron Strait', 'When a dual dilemma is revealed here, it is cost +1.', REVEALED, { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: 1, dilemma: { kind: 'dual' } } }, 'costModifier'),
+    missionAbility(
+      'Stakoron Strait',
+      'When a dual dilemma is revealed here, it is cost +1.',
+      REVEALED,
+      { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: 1, dilemma: { kind: 'dual' } } },
+      'costModifier',
+    ),
   ]),
   defineCard('Lwaxana Troi Extraordinary Ambassador', [
     costAction(
       'When you play this personnel, she is cost -1 for each non-[Fed] personnel you command.',
-      withRows({ title: 'Lwaxana Troi Extraordinary Ambassador', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ where: (p) => p.affiliation !== 'federation' }), 'non-[Fed] personnel'))
+      withRows(
+        { title: 'Lwaxana Troi Extraordinary Ambassador', family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ where: (p) => p.affiliation !== 'federation' }), 'non-[Fed] personnel'),
+      ),
     ),
   ]),
   defineCard('Elizabeth Lense Valedictorian', [
@@ -93,11 +122,11 @@ export const SB: CardDefinition[] = [
       withRows(
         { title: 'Elizabeth Lense Valedictorian', label: 'Elizabeth Lense', family: 'pendingDiscount' },
         nextPlay({
-        label: 'next [Baj][DS9] personnel',
-        amount: 2,
-        applies: (play) => personnelWith(play, '[ds9]') && !!play.affiliation?.includes('bajoran'),
-        })
-      )
+          label: 'next [Baj][DS9] personnel',
+          amount: 2,
+          applies: (play) => personnelWith(play, '[ds9]') && !!play.affiliation?.includes('bajoran'),
+        }),
+      ),
     ),
   ]),
   defineCard('Sarish Rez Ministerial Adjutant', [
@@ -111,13 +140,11 @@ export const SB: CardDefinition[] = [
           label: 'next [Fed][DS9] personnel',
           amount: 2,
           applies: (play) => play.type === 'personnel' && !!play.affiliation?.includes('federation') && !!play.icons?.includes('[ds9]'),
-        })
-      )
+        }),
+      ),
     ),
   ]),
-  defineCard("Founders' Homeworld Contingent Refuge", [
-    printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.'),
-  ]),
+  defineCard("Founders' Homeworld Contingent Refuge", [printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.')]),
   defineCard('Common Enemy', [
     // An interrupt of the hand (#2399), a "While" one. The count is read at the use, over the attempting group, the
     // target's personnel present, and the change keeps it until the end of the attempt, not of the dilemma.
@@ -126,7 +153,15 @@ export const SB: CardDefinition[] = [
       label: 'Attributes +1 per affiliation',
       window: 'facingDilemma',
       source: 'hand',
-      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1), by: { differentAffiliations: 'present', max: 8 }, until: 'attempt' }],
+      steps: [
+        {
+          kind: 'modify',
+          target: 'chosenPersonnel',
+          changes: PERSONNEL_PLUS(1),
+          by: { differentAffiliations: 'present', max: 8 },
+          until: 'attempt',
+        },
+      ],
     }),
   ]),
 ];

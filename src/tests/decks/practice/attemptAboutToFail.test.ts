@@ -24,7 +24,17 @@ const ARCHER = 'Archer IV Survey New World';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, stopped = false): CardInstance => ({
@@ -38,7 +48,10 @@ const real = (id: string, name: string): CardInstance => {
 };
 
 // A solo table: an away team of Ann, Bob (already stopped) and `extra` at `mission` in slot 0, the rock in slot 1.
-function soloTable(extra: CardInstance[] = [], mission: CardInstance = card('pit', 'mission', { missiontype: 'p', quadrant: 'a' })): TableState {
+function soloTable(
+  extra: CardInstance[] = [],
+  mission: CardInstance = card('pit', 'mission', { missiontype: 'p', quadrant: 'a' }),
+): TableState {
   return {
     ...initialTableState,
     segment: 'orders',
@@ -52,7 +65,8 @@ function soloTable(extra: CardInstance[] = [], mission: CardInstance = card('pit
   };
 }
 
-const run = (state: GameState, actions: GameAction[]): GameState => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+const run = (state: GameState, actions: GameAction[]): GameState =>
+  actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
 const attempting = (extra: CardInstance[] = [], mission?: CardInstance): GameState =>
   run(initialGameState(soloTable(extra, mission)), [{ type: 'startAttempt', missionIndex: 0, personnel: 1 + extra.length, subtract: 0 }]);
 const stoppedOf = (game: GameState) => Object.fromEntries(game.table.missions[0].awayTeam.map((c) => [c.id, !!c.stopped]));
@@ -60,7 +74,12 @@ const offerOf = (game: GameState, name: string) => aboutToFailTriggersOf(game).f
 
 describe('the aboutToFail event (#2196)', () => {
   it('is at step attempt.aboutToFail, before attempt.failed, about the personnel the stop would stop, at its mission', () => {
-    const event: GameEvent = { kind: 'aboutToFail', missionIndex: 1, cards: [{ id: 'ann', name: 'ann' }], involved: [{ id: 'ann', name: 'ann' }] };
+    const event: GameEvent = {
+      kind: 'aboutToFail',
+      missionIndex: 1,
+      cards: [{ id: 'ann', name: 'ann' }],
+      involved: [{ id: 'ann', name: 'ann' }],
+    };
     expect(STEP_OF_EVENT.aboutToFail).toBe('attempt.aboutToFail');
     expect(eventSubjects(event)).toEqual([{ id: 'ann', name: 'ann' }]);
     expect(eventMissionIndex(event)).toBe(1);
@@ -70,7 +89,12 @@ describe('the aboutToFail event (#2196)', () => {
     const game = attempting();
     expect(aboutToFailEventOf(game.table)).toBeNull();
     const failing = gameReducer(game, { type: 'failAttempt' });
-    expect(aboutToFailEventOf(failing.table)).toMatchObject({ kind: 'aboutToFail', missionIndex: 0, cards: [{ id: 'ann' }], involved: [{ id: 'ann' }] });
+    expect(aboutToFailEventOf(failing.table)).toMatchObject({
+      kind: 'aboutToFail',
+      missionIndex: 0,
+      cards: [{ id: 'ann' }],
+      involved: [{ id: 'ann' }],
+    });
   });
 });
 

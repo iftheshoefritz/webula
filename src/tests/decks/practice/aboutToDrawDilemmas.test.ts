@@ -5,9 +5,22 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { abilityUsesThisGame } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
-import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  drawFromDilemmaPile,
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type TableAction,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
-import { aboutToDrawTriggersOf, botDrawWaiting, botStartSplits, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
+import {
+  aboutToDrawTriggersOf,
+  botDrawWaiting,
+  botStartSplits,
+  pendingTriggersOf,
+  triggerWindowOf,
+} from '../../../app/decks/practice/triggers';
 import type { DeckList } from '../../../types';
 
 // Issue #2151 (part A of #2086): step 2.a of a mission attempt, "about to draw dilemmas", and the bot's Start split.
@@ -28,18 +41,28 @@ jest.mock('../../../lib/triggers', () => {
       'table',
       { kind: 'aboutToDrawDilemmas', self: true },
       [steps.changeDraw(-1)],
-      { may: true }
+      { may: true },
     ),
     title: 'Invented Adjutant',
   };
   const mediator = {
-    ...triggerRow('When your personnel begin a mission attempt, you may add one to the total cost.', 'table', { kind: 'attemptStarted' }, [steps.changeSpend(1)], {
-      may: true,
-    }),
+    ...triggerRow(
+      'When your personnel begin a mission attempt, you may add one to the total cost.',
+      'table',
+      { kind: 'attemptStarted' },
+      [steps.changeSpend(1)],
+      {
+        may: true,
+      },
+    ),
     title: 'Invented Mediator',
   };
   const of = (name: string) =>
-    name.toLowerCase().startsWith('invented adjutant') ? [adjutant] : name.toLowerCase().startsWith('invented mediator') ? [mediator] : actual.triggerRowsOf(name);
+    name.toLowerCase().startsWith('invented adjutant')
+      ? [adjutant]
+      : name.toLowerCase().startsWith('invented mediator')
+        ? [mediator]
+        : actual.triggerRowsOf(name);
   const extra = (kind: string) => (kind === 'aboutToDrawDilemmas' ? [adjutant] : kind === 'attemptStarted' ? [mediator] : []);
   return {
     ...actual,
@@ -50,11 +73,32 @@ jest.mock('../../../lib/triggers', () => {
 });
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
-const card = (id: string, row: Record<string, unknown>): CardInstance => ({ id, card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'], face: 'up' });
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+});
 const person = (id: string, name: string) =>
   card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', cost: '2', skills: 'Diplomacy' });
-const FAR = card('far', { type: 'mission', name: 'far rock', originalName: 'Far Rock', missiontype: 'p', quadrant: 'a', affiliation: '[Fed]', skills: 'Diplomacy', points: '35' });
-const dilemma = (id: string) => card(id, { type: 'dilemma', name: `snare ${id}`, originalName: `Snare ${id}`, dilemmatype: 'p', cost: '1', gametext: 'Randomly select a personnel to be stopped.' });
+const FAR = card('far', {
+  type: 'mission',
+  name: 'far rock',
+  originalName: 'Far Rock',
+  missiontype: 'p',
+  quadrant: 'a',
+  affiliation: '[Fed]',
+  skills: 'Diplomacy',
+  points: '35',
+});
+const dilemma = (id: string) =>
+  card(id, {
+    type: 'dilemma',
+    name: `snare ${id}`,
+    originalName: `Snare ${id}`,
+    dilemmatype: 'p',
+    cost: '1',
+    gametext: 'Randomly select a personnel to be stopped.',
+  });
 const PILE = ['d1', 'd2', 'd3', 'd4', 'd5'].map(dilemma);
 
 function table(awayTeam: CardInstance[], bot = false): TableState {
@@ -62,12 +106,18 @@ function table(awayTeam: CardInstance[], bot = false): TableState {
     ...initialTableState,
     ...(bot ? { opponent: 'bot' as const } : {}),
     dilemmaPile: PILE.map((c) => ({ ...c, face: 'down' as const })),
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? FAR : null, ships: [], awayTeam: i === 0 ? awayTeam : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? FAR : null,
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
   };
 }
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const run = (game: GameState, ...actions: GameAction[]) => actions.reduce(send, game);
-const start = (game: GameState, personnel: number, subtract = 0) => send(game, { type: 'startAttempt', missionIndex: 0, personnel, subtract });
+const start = (game: GameState, personnel: number, subtract = 0) =>
+  send(game, { type: 'startAttempt', missionIndex: 0, personnel, subtract });
 const offerNamed = (game: GameState, name: string) => pendingTriggersOf(game).find((o) => o.name === name);
 const drawDilemma: GameAction = { type: 'drawCard', from: 'dilemmaPile', to: 'dilemmaHand', counted: true };
 
@@ -77,7 +127,13 @@ describe('step 2.a, "about to draw dilemmas", in a solo game (#2151)', () => {
   it('offers a 2.a row after the start and before the first draw; its changeDraw(-1) lowers the draw, and the draw ends the window', () => {
     const started = start(initialGameState(table(team())), 3);
     const offer = offerNamed(started, ADJUTANT);
-    expect(offer?.event).toMatchObject({ kind: 'aboutToDrawDilemmas', missionIndex: 0, draw: 3, spend: 3, step: 'attempt.aboutToDrawDilemmas' });
+    expect(offer?.event).toMatchObject({
+      kind: 'aboutToDrawDilemmas',
+      missionIndex: 0,
+      draw: 3,
+      spend: 3,
+      step: 'attempt.aboutToDrawDilemmas',
+    });
     expect(offer?.event.kind === 'aboutToDrawDilemmas' && offer.event.personnel.map((c) => c.id)).toEqual(['adj', 'b', 'c']);
     expect(timingOf(started.log, started.table).step).toBe('attempt.aboutToDrawDilemmas');
     const used = send(started, { type: 'useTrigger', target: offer!.target });
@@ -174,7 +230,18 @@ describe("the bot's Start split (#2151)", () => {
   });
 
   it("counts a redraw of the split draw as a use of the bot's row, once a game (#2113)", () => {
-    const entry = { kind: 'botDrew', mission: 'Far Rock', draw: 3, spend: 3, drew: 3, stacked: 2, redrew: 3, trigger: { title: 'Unexpected Difficulties', row: 0 }, turn: 1, segment: 'orders' };
+    const entry = {
+      kind: 'botDrew',
+      mission: 'Far Rock',
+      draw: 3,
+      spend: 3,
+      drew: 3,
+      stacked: 2,
+      redrew: 3,
+      trigger: { title: 'Unexpected Difficulties', row: 0 },
+      turn: 1,
+      segment: 'orders',
+    };
     expect(abilityUsesThisGame([entry as RecordEntry], { kind: 'botDeck', title: 'Unexpected Difficulties', index: 0 })).toBe(1);
   });
 });

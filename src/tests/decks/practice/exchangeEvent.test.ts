@@ -17,7 +17,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' || type === 'personnel' ? 'up' : 'down',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -72,13 +82,20 @@ describe('the exchange of the discard pile with the draw deck (#2303, Observatio
     ]) {
       expect(runExchange(t, [], undefined, step, input)).toBeNull();
     }
-    const four = { ...t, discard: [...t.discard, card('d3', 'event'), card('d4', 'event')], drawDeck: [...t.drawDeck, card('k4', 'event')] };
+    const four = {
+      ...t,
+      discard: [...t.discard, card('d3', 'event'), card('d4', 'event')],
+      drawDeck: [...t.drawDeck, card('k4', 'event')],
+    };
     expect(runExchange(four, [], undefined, step, { ids: ['d1', 'd2', 'd3', 'd4'], deckIds: ['k1', 'k2', 'k3', 'k4'] })).toBeNull();
   });
 
   it('takes a pick of none, and changes nothing', () => {
     const t = table();
-    expect(runExchange(t, [], undefined, step, { ids: [], deckIds: [] })).toEqual({ table: t, record: { step: 'fromDiscard', cards: [], fromDeck: [] } });
+    expect(runExchange(t, [], undefined, step, { ids: [], deckIds: [] })).toEqual({
+      table: t,
+      record: { step: 'fromDiscard', cards: [], fromDeck: [] },
+    });
   });
 
   it('replays a saved stage of the old shape, ids, deckIds and the shuffle order, to the same table', () => {
@@ -127,7 +144,11 @@ describe('the exchange event (#2303)', () => {
   it('is derived from a resolve: a playEffect entry and a move that carries the step', () => {
     // Vidiian Organ Bank, after the exchange: ann in the hand, h1 in the away team.
     const t = table();
-    const after = { ...t, hand: [t.missions[0].awayTeam[0]], missions: t.missions.map((m, i) => (i === 0 ? { ...m, awayTeam: [t.hand[0]] } : m)) };
+    const after = {
+      ...t,
+      hand: [t.missions[0].awayTeam[0]],
+      missions: t.missions.map((m, i) => (i === 0 ? { ...m, awayTeam: [t.hand[0]] } : m)),
+    };
     const record: EffectStepRecord = { step: 'exchange', fromHand: 'h1', fromTable: 'ann' };
     const target = { entry: 0, move: 0, card: 0 };
     const resolve: RecordEntry = { kind: 'playEffect', turn: 1, target, card: 'ev', effect: effect(record) };
@@ -150,9 +171,19 @@ describe('the exchange event (#2303)', () => {
   it('is derived from a trigger entry, before the overcome it transferred', () => {
     // The Trial Never Ended: the faced dilemma (pit) went to the top of the dilemma pile, its top card beneath the rock.
     const t = table();
-    const after = { ...t, dilemmaPile: [t.missions[0].underMission[0]], missions: t.missions.map((m, i) => (i === 0 ? { ...m, underMission: [t.dilemmaPile[0]] } : m)) };
+    const after = {
+      ...t,
+      dilemmaPile: [t.missions[0].underMission[0]],
+      missions: t.missions.map((m, i) => (i === 0 ? { ...m, underMission: [t.dilemmaPile[0]] } : m)),
+    };
     const record: EffectStepRecord = { step: 'exchangeDilemma', card: 'pit', took: 'top', mission: 'rock' };
-    const used: RecordEntry = { kind: 'triggerUsed', turn: 1, target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'src', effect: effect(record) };
+    const used: RecordEntry = {
+      kind: 'triggerUsed',
+      turn: 1,
+      target: { entry: 0, source: 'src', row: 0, event: 0 },
+      card: 'src',
+      effect: effect(record),
+    };
     expect(gameEventsOf(used, after).map((e) => e.kind)).toEqual(['exchanged', 'dilemmaOvercome']);
     expect(exchangedOf(used, after)[0]).toMatchObject({
       original: [{ id: 'pit', name: 'pit' }],
@@ -160,14 +191,34 @@ describe('the exchange event (#2303)', () => {
       originalPlace: 'eventDilemma',
       replacementPlace: 'dilemmaPileTop',
     });
-    const more: RecordEntry = { kind: 'triggerEffect', turn: 1, target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'src', effect: effect(record) };
+    const more: RecordEntry = {
+      kind: 'triggerEffect',
+      turn: 1,
+      target: { entry: 0, source: 'src', row: 0, event: 0 },
+      card: 'src',
+      effect: effect(record),
+    };
     expect(exchangedOf(more, after)).toHaveLength(1);
   });
 
   it('names no card taken from the top of the draw deck, as a draw names none', () => {
-    const used: RecordEntry = { kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: effect({ step: 'exchangeTop', card: 'h1' }) };
+    const used: RecordEntry = {
+      kind: 'orderUsed',
+      turn: 1,
+      id: 'src',
+      card: 'src',
+      order: 0,
+      effect: effect({ step: 'exchangeTop', card: 'h1' }),
+    };
     const after = { ...table(), hand: [], drawDeck: [card('h1', 'personnel'), ...table().drawDeck] };
-    expect(exchangedOf(used, after)).toEqual([expect.objectContaining({ original: [{ id: 'h1', name: 'h1' }], replacement: [], originalPlace: 'hand', replacementPlace: 'drawDeckTop' })]);
+    expect(exchangedOf(used, after)).toEqual([
+      expect.objectContaining({
+        original: [{ id: 'h1', name: 'h1' }],
+        replacement: [],
+        originalPlace: 'hand',
+        replacementPlace: 'drawDeckTop',
+      }),
+    ]);
   });
 
   it('is absent for a stage with no exchange, an exchange with no effect, and a pick of none', () => {

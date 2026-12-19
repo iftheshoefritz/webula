@@ -56,7 +56,11 @@ const cost = (title: string, printed: number, f: CostFacts) => costModelOf(title
 
 describe('the models (#1744)', () => {
   it('Alliance Galor counts the Human personnel of the top three and lists them to discard', () => {
-    const top = [deckCard('a', 'personnel', ['human']), deckCard('b', 'personnel', ['vulcan']), deckCard('c', 'personnel', ['klingon', 'human'])];
+    const top = [
+      deckCard('a', 'personnel', ['human']),
+      deckCard('b', 'personnel', ['vulcan']),
+      deckCard('c', 'personnel', ['klingon', 'human']),
+    ];
     expect(cost('Alliance Galor', 5, facts(top))).toEqual({
       cost: 3,
       reason: '2 Human personnel of 3 cards discarded',
@@ -76,7 +80,10 @@ describe('the models (#1744)', () => {
 
   it('Type III Galor offers its choice only while the draw deck holds three cards', () => {
     const three = [deckCard('a', 'event'), deckCard('b', 'event'), deckCard('c', 'event')];
-    expect(cost('Type III Galor', 6, facts(three))).toMatchObject({ cost: 6, choice: { label: 'Discard the top 3: −2', cost: 4, discardTop: 3 } });
+    expect(cost('Type III Galor', 6, facts(three))).toMatchObject({
+      cost: 6,
+      choice: { label: 'Discard the top 3: −2', cost: 4, discardTop: 3 },
+    });
     expect(cost('Type III Galor', 6, facts(three.slice(0, 2)))).toBeNull();
   });
 
@@ -122,7 +129,7 @@ describe('a play of Alliance Galor (#1744)', () => {
   });
 });
 
-describe('Type III Galor\'s choice (#1744)', () => {
+describe("Type III Galor's choice (#1744)", () => {
   const target = { entry: 0, move: 0, card: 0 };
   const discard: GameAction = { type: 'discardForCharge', target, source: 'Type III Galor' };
 
@@ -140,7 +147,7 @@ describe('Type III Galor\'s choice (#1744)', () => {
     expect(after.table.discard.map((c) => c.id)).toEqual(['d1', 'd2', 'd3']);
     expect(after.log).toHaveLength(2);
     expect(logEntryText(after.log[1])).toBe(
-      'Discarded Person d1, Event d2 and Person d3 from the top of the draw deck: charged Type III Galor 4 counters (was 6) (Type III Galor)'
+      'Discarded Person d1, Event d2 and Person d3 from the top of the draw deck: charged Type III Galor 4 counters (was 6) (Type III Galor)',
     );
     expect(turnCharges(after.log, 1)[0]).toMatchObject({ cost: 4, choiceTaken: true });
     expect(gameReducer(after, discard)).toBe(after);

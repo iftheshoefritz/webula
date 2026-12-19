@@ -16,25 +16,14 @@ const INTERACTION_TYPE_APPLICATION_COMMAND = 2;
 const RESPONSE_TYPE_PONG = 1;
 const RESPONSE_TYPE_CHANNEL_MESSAGE = 4;
 
-async function verifyDiscordSignature(
-  publicKey: string,
-  signature: string,
-  timestamp: string,
-  body: string,
-): Promise<boolean> {
+async function verifyDiscordSignature(publicKey: string, signature: string, timestamp: string, body: string): Promise<boolean> {
   try {
     const encoder = new TextEncoder();
     const keyData = hexToUint8Array(publicKey);
     const sigData = hexToUint8Array(signature);
     const message = encoder.encode(timestamp + body);
 
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      keyData,
-      { name: 'Ed25519' },
-      false,
-      ['verify'],
-    );
+    const cryptoKey = await crypto.subtle.importKey('raw', keyData, { name: 'Ed25519' }, false, ['verify']);
 
     return crypto.subtle.verify('Ed25519', cryptoKey, sigData, message);
   } catch {
@@ -80,9 +69,7 @@ export async function POST(req: NextRequest) {
   if (interaction.type === INTERACTION_TYPE_APPLICATION_COMMAND) {
     const commandName = interaction.data?.name;
     if (commandName === 'card2e') {
-      const query: string = interaction.data?.options?.find(
-        (o: { name: string }) => o.name === 'query',
-      )?.value ?? '';
+      const query: string = interaction.data?.options?.find((o: { name: string }) => o.name === 'query')?.value ?? '';
 
       const { data, columns } = loadCards();
       const results = filterCards(data, columns, query);
@@ -99,9 +86,7 @@ export async function POST(req: NextRequest) {
 
       if (results.length === 1) {
         const card = results[0];
-        const imageUrl = card.imagefile
-          ? `${BASE_URL}${cardImageUrl(card)}`
-          : null;
+        const imageUrl = card.imagefile ? `${BASE_URL}${cardImageUrl(card)}` : null;
 
         const embed: Record<string, unknown> = {
           title: card.originalName,

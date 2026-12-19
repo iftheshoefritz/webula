@@ -32,11 +32,14 @@ export const pendingSaveKey = (save: { driveId: string | null; title: string }):
 
 const isPendingDriveSave = (value: unknown): value is PendingDriveSave => {
   const save = value as PendingDriveSave;
-  return typeof save === 'object' && save !== null
-    && (save.driveId === null || typeof save.driveId === 'string')
-    && typeof save.title === 'string'
-    && typeof save.contents === 'string'
-    && typeof save.savedAt === 'number';
+  return (
+    typeof save === 'object' &&
+    save !== null &&
+    (save.driveId === null || typeof save.driveId === 'string') &&
+    typeof save.title === 'string' &&
+    typeof save.contents === 'string' &&
+    typeof save.savedAt === 'number'
+  );
 };
 
 /** The stored entries, read directly, so an async sync sees the latest list. */

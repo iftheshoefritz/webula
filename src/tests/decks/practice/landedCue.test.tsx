@@ -64,7 +64,15 @@ import { LANDED_CUE_MS } from '../../../app/decks/practice/LandedZoneContext';
 import { landedZoneKey } from '../../../app/decks/practice/landedZoneKey';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockEquipmentCard = {
@@ -115,9 +123,7 @@ describe('landedZoneKey (#778)', () => {
     expect(landedZoneKey({ zone: 'shipRow', missionIndex: 2 })).toBe('ship-row-2');
     expect(landedZoneKey({ zone: 'crew', shipId: 'card-4' })).toBe('crew-card-4');
     expect(landedZoneKey({ zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' })).toBe('mission-pile-awayTeam-1');
-    expect(landedZoneKey({ zone: 'missionPile', missionIndex: 0, pile: 'underMission' })).toBe(
-      'mission-pile-underMission-0'
-    );
+    expect(landedZoneKey({ zone: 'missionPile', missionIndex: 0, pile: 'underMission' })).toBe('mission-pile-underMission-0');
   });
 });
 
@@ -196,8 +202,7 @@ describe('Practice table: the zone a dropped card lands in plays a cue (#778)', 
 
   const landedElements = () => Array.from(document.body.querySelectorAll('[data-landed]'));
   const zone = (name: string) => document.body.querySelector(`[data-zone="${name}"]`);
-  const awayTeamBadge = (missionIndex: number) =>
-    document.body.querySelector(`[data-testid="mission-pile-awayTeam-${missionIndex}"]`);
+  const awayTeamBadge = (missionIndex: number) => document.body.querySelector(`[data-testid="mission-pile-awayTeam-${missionIndex}"]`);
 
   it('marks the away team badge for an equipment dropped on the mission card (#870)', async () => {
     await setup();
@@ -331,5 +336,4 @@ describe('Practice table: the zone a dropped card lands in plays a cue (#778)', 
     expect(zone('discard')).not.toHaveAttribute('data-landed');
     expect(landedElements()).toHaveLength(0);
   });
-
 });

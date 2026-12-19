@@ -30,10 +30,16 @@ describe('the result record parser', () => {
     total_cost_usd_estimate: 0.6852023999999999,
     models: {
       'claude-haiku-4-5-20251001': {
-        input_tokens: 2480, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: 15,
+        input_tokens: 2480,
+        cache_creation_input_tokens: null,
+        cache_read_input_tokens: null,
+        output_tokens: 15,
       },
       'claude-opus-5-5': {
-        input_tokens: 28, cache_creation_input_tokens: 41250, cache_read_input_tokens: 703097, output_tokens: 7222,
+        input_tokens: 28,
+        cache_creation_input_tokens: 41250,
+        cache_read_input_tokens: 703097,
+        output_tokens: 7222,
       },
     },
   };
@@ -71,7 +77,10 @@ describe('the result record parser', () => {
     });
     expect(claude?.models).toEqual({
       'claude-opus-5-5': {
-        input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null,
+        input_tokens: null,
+        cache_creation_input_tokens: null,
+        cache_read_input_tokens: null,
+        output_tokens: null,
       },
     });
   });
@@ -83,7 +92,10 @@ describe('the result record parser', () => {
       claude: {
         models: {
           'claude-opus-5-5': {
-            input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null,
+            input_tokens: null,
+            cache_creation_input_tokens: null,
+            cache_read_input_tokens: null,
+            output_tokens: null,
           },
         },
       },
@@ -106,7 +118,10 @@ describe('the result record parser', () => {
         total_cost_usd_estimate: 4.98,
         models: {
           'claude-opus-5-5': {
-            input_tokens: 120, cache_creation_input_tokens: 50000, cache_read_input_tokens: 900000, output_tokens: 20200,
+            input_tokens: 120,
+            cache_creation_input_tokens: 50000,
+            cache_read_input_tokens: 900000,
+            output_tokens: 20200,
           },
         },
         result_records: 3,
@@ -136,13 +151,20 @@ describe('the result record parser', () => {
     });
 
     it('nulls the turns and duration of an expired record and keeps the rest', () => {
-      const models = { 'claude-opus-5-5': { input_tokens: 1, cache_creation_input_tokens: 2, cache_read_input_tokens: 3, output_tokens: 4 } };
+      const models = {
+        'claude-opus-5-5': { input_tokens: 1, cache_creation_input_tokens: 2, cache_read_input_tokens: 3, output_tokens: 4 },
+      };
       const filed = {
         run_id: 7,
         created_at: '2026-08-30T10:00:00Z',
         claude: {
-          subtype: 'success', is_error: false, num_turns: 1, duration_ms: 1972, duration_api_ms: 379853,
-          total_cost_usd_estimate: 4.98, models,
+          subtype: 'success',
+          is_error: false,
+          num_turns: 1,
+          duration_ms: 1972,
+          duration_api_ms: 379853,
+          total_cost_usd_estimate: 4.98,
+          models,
         },
       };
       const nulled = withoutSessionTotals(filed);
@@ -245,7 +267,13 @@ describe('the month files', () => {
     const twice = mergeLines('runs', once, records);
     expect(twice).toBe(once);
     expect(parseLines(once).map((r) => r.run_id)).toEqual([1, 2]);
-    expect(once).toBe(once.split('\n').filter(Boolean).map((line) => line + '\n').join(''));
+    expect(once).toBe(
+      once
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => line + '\n')
+        .join(''),
+    );
     expect(once).not.toContain('  ');
 
     const rerun = run(2, 2, '2026-10-30T10:00:00Z');
@@ -363,7 +391,17 @@ describe('the item records (#2122)', () => {
   });
 
   it('drops the issues filed as PRs at every merge, and keeps the real PRs', () => {
-    const misfiled = { repository: 'r', kind: 'pr', number: 1996, opened_at: 'a', closed_at: '2026-11-20T22:50:00Z', state_reason: null, first_label_at: null, pushes: 0, ci_runs: 0 };
+    const misfiled = {
+      repository: 'r',
+      kind: 'pr',
+      number: 1996,
+      opened_at: 'a',
+      closed_at: '2026-11-20T22:50:00Z',
+      state_reason: null,
+      first_label_at: null,
+      pushes: 0,
+      ci_runs: 0,
+    };
     const issue = itemRecord('r', issueNode);
     const pr = { ...itemRecord('r', prNode), pushes: 2, ci_runs: 3 };
     expect(isMisfiledItem(misfiled)).toBe(true);

@@ -37,7 +37,9 @@ export function MissionSpendPicker({
         className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2 overflow-y-auto rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
         style={{ maxHeight: safeModalMaxHeight(90), width: safeModalWidth('20rem') }}
       >
-        <h2 className="text-sm font-semibold text-text-primary">{title}: spend {counters} to download</h2>
+        <h2 className="text-sm font-semibold text-text-primary">
+          {title}: spend {counters} to download
+        </h2>
         {choices.map((c) => (
           <button
             key={c.id}

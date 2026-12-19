@@ -5,9 +5,7 @@ import { join } from 'path';
 // image files exist.
 describe('the double-sided missions in the card data', () => {
   const root = join(__dirname, '../../..');
-  const [header, ...lines] = readFileSync(join(root, 'public/cards_with_processed_columns.txt'), 'utf8')
-    .split('\n')
-    .filter(Boolean);
+  const [header, ...lines] = readFileSync(join(root, 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').filter(Boolean);
   // The fields are quoted.
   const fields = (line: string) => line.split('\t').map((f) => f.replace(/^"|"$/g, ''));
   const columns = fields(header);

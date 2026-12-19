@@ -15,8 +15,14 @@ const person = (row: Partial<TraitsRow>, unique = false): CommandedTraits => ({
 const facts = (...commanded: CommandedTraits[]): CostFacts => ({ commanded, core: [], hand: [] });
 const times = (n: number, p: CommandedTraits): CommandedTraits[] => Array.from({ length: n }, () => p);
 
-const play = (name: string, cost: number, type = 'personnel') => ({ name: name.toLowerCase(), originalName: name, type, cost: String(cost) });
-const charge = (name: string, cost: number, f: CostFacts, type = 'personnel') => moveCharge('playAndDraw', 'hand', 'awayTeam', play(name, cost, type), f);
+const play = (name: string, cost: number, type = 'personnel') => ({
+  name: name.toLowerCase(),
+  originalName: name,
+  type,
+  cost: String(cost),
+});
+const charge = (name: string, cost: number, f: CostFacts, type = 'personnel') =>
+  moveCharge('playAndDraw', 'hand', 'awayTeam', play(name, cost, type), f);
 
 const traitor = person({ skills: 'Treachery' });
 const officer = person({ skills: 'Officer' });
@@ -85,14 +91,26 @@ describe('the cost models of commanded personnel (#1693)', () => {
     const name = 'Lwaxana Troi Extraordinary Ambassador';
     const romulan = person({ affiliation: 'romulan' });
     expect(charge(name, 3, facts(plain, plain))).toEqual({ kind: 'play', cost: 3 });
-    expect(charge(name, 3, facts(plain, romulan))).toEqual({ kind: 'play', cost: 2, source: { title: name, reason: 'you command 1 non-[Fed] personnel' } });
-    expect(charge(name, 3, facts(...times(5, romulan)))).toEqual({ kind: 'play', cost: 0, source: { title: name, reason: 'you command 5 non-[Fed] personnel' } });
+    expect(charge(name, 3, facts(plain, romulan))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title: name, reason: 'you command 1 non-[Fed] personnel' },
+    });
+    expect(charge(name, 3, facts(...times(5, romulan)))).toEqual({
+      kind: 'play',
+      cost: 0,
+      source: { title: name, reason: 'you command 5 non-[Fed] personnel' },
+    });
   });
 
   it('charges Lwaxana Troi Extravagant Ambassador −5 at three [Fed] personnel', () => {
     const name = 'Lwaxana Troi Extravagant Ambassador';
     expect(charge(name, 6, facts(plain, plain))).toEqual({ kind: 'play', cost: 6 });
-    expect(charge(name, 6, facts(plain, plain, plain))).toEqual({ kind: 'play', cost: 1, source: { title: name, reason: 'you command 3 [Fed] personnel' } });
+    expect(charge(name, 6, facts(plain, plain, plain))).toEqual({
+      kind: 'play',
+      cost: 1,
+      source: { title: name, reason: 'you command 3 [Fed] personnel' },
+    });
   });
 
   it('charges Six of Ten −1 while a unique personnel is commanded', () => {
@@ -128,8 +146,16 @@ describe('the cost models of commanded personnel (#1693)', () => {
   it('charges Jadzia Dax Elder −1 for each Vedek', () => {
     const vedek = person({ keywords: 'Vedek' });
     expect(charge('Jadzia Dax Elder', 4, facts(plain))).toEqual({ kind: 'play', cost: 4 });
-    expect(charge('Jadzia Dax Elder', 4, facts(vedek))).toEqual({ kind: 'play', cost: 3, source: { title: 'Jadzia Dax', reason: 'you command 1 Vedek' } });
-    expect(charge('Jadzia Dax Elder', 4, facts(vedek, vedek))).toEqual({ kind: 'play', cost: 2, source: { title: 'Jadzia Dax', reason: 'you command 2 Vedek' } });
+    expect(charge('Jadzia Dax Elder', 4, facts(vedek))).toEqual({
+      kind: 'play',
+      cost: 3,
+      source: { title: 'Jadzia Dax', reason: 'you command 1 Vedek' },
+    });
+    expect(charge('Jadzia Dax Elder', 4, facts(vedek, vedek))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title: 'Jadzia Dax', reason: 'you command 2 Vedek' },
+    });
   });
 
   it('charges Paul Mayweather −3 at three [SF] Dissident personnel, both on each', () => {
@@ -150,8 +176,16 @@ describe('the cost models of commanded personnel (#1693)', () => {
     const ship = (f: CostFacts) => charge(name, 7, f, 'ship');
     expect(ship(facts(plain))).toEqual({ kind: 'play', cost: 7 });
     expect(ship(facts(borg))).toEqual({ kind: 'play', cost: 6, source: { title: 'Assimilator', reason: 'you command 1 Borg' } });
-    expect(ship(facts(...times(5, borg)))).toEqual({ kind: 'play', cost: 2, source: { title: 'Assimilator', reason: 'you command 5 Borg' } });
-    expect(ship(facts(...times(7, borg)))).toEqual({ kind: 'play', cost: 2, source: { title: 'Assimilator', reason: 'you command 7 Borg (limit 5)' } });
+    expect(ship(facts(...times(5, borg)))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title: 'Assimilator', reason: 'you command 5 Borg' },
+    });
+    expect(ship(facts(...times(7, borg)))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title: 'Assimilator', reason: 'you command 7 Borg (limit 5)' },
+    });
   });
 
   it('charges Rekar −1 while an Intelligence personnel is commanded', () => {

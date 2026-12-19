@@ -84,7 +84,11 @@ export interface PlayConditionState {
  * mission" condition reads the personnel of the slot the card stands at, not the card itself; with no slot it
  * is not met.
  */
-export function playConditionOf(model: Pick<PlayModel, 'condition'>, facts: PlayConditionFacts, at: PlayedAt = {}): PlayConditionState | null {
+export function playConditionOf(
+  model: Pick<PlayModel, 'condition'>,
+  facts: PlayConditionFacts,
+  at: PlayedAt = {},
+): PlayConditionState | null {
   const condition = model.condition;
   if (!condition) return null;
   if (condition.kind === 'unchecked') return { status: 'unchecked', text: condition.text };

@@ -69,7 +69,15 @@ import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/d
 import { panelDraggableId } from '../../../app/decks/practice/panelDragId';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockShipCard = {
@@ -122,8 +130,7 @@ const mockEventCard = {
   count: 1,
 };
 
-const deckOf = (...cards: any[]) =>
-  Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
+const deckOf = (...cards: any[]) => Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 describe('Practice draw: dropping a card on a ship', () => {
   beforeEach(() => {
@@ -202,7 +209,7 @@ describe('Practice draw: dropping a card on a ship', () => {
     }
   };
 
-  it("moves a dragged personnel card off the hand and aboard a ship when dropped on the ship", async () => {
+  it('moves a dragged personnel card off the hand and aboard a ship when dropped on the ship', async () => {
     await setupOpenHand([mockShipCard, mockPersonnelCard]);
     const [shipId, personnelId] = mockDraggableIds;
     await placeShipOnMission(shipId, 2, 1);
@@ -229,7 +236,7 @@ describe('Practice draw: dropping a card on a ship', () => {
     expect(screen.queryByTestId('card-preview')).toBeNull();
   });
 
-  it("moves a dragged equipment card off the hand and aboard a ship when dropped on the ship", async () => {
+  it('moves a dragged equipment card off the hand and aboard a ship when dropped on the ship', async () => {
     await setupOpenHand([mockShipCard, mockEquipmentCard]);
     const [shipId, equipmentId] = mockDraggableIds;
     await placeShipOnMission(shipId, 1, 1);

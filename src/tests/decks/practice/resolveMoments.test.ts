@@ -17,7 +17,7 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
 const press = (s: GameState) => run(s, botResolveStepOf(s)!.press);
 
-describe('?fixture=bot-drills: Bynars\' Password stops Data, then is overcome', () => {
+describe("?fixture=bot-drills: Bynars' Password stops Data, then is overcome", () => {
   const dealt = () => {
     const core = extractDrawDeck(deckFromTsv(PRACTICE_BOT_DRILLS_TSV, cardData));
     return dealRevealFixtureWithDeck('bot-drills', false, { core });
@@ -27,7 +27,14 @@ describe('?fixture=bot-drills: Bynars\' Password stops Data, then is overcome', 
   const fedOf = (s: GameState) => s.table.hand.find((c) => c.card?.affiliation === 'federation')!.id;
   const useDrills = (s: GameState) => {
     const offer = attemptAbilitiesOf(s).find((o) => o.id === drillsOf(s).id && o.targetName.startsWith('Seven of Nine'))!;
-    return run(s, { type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: offer.targetId, skill: 'Engineer', ids: [fedOf(s)] });
+    return run(s, {
+      type: 'useAttemptAbility',
+      id: drillsOf(s).id,
+      index: 0,
+      targetId: offer.targetId,
+      skill: 'Engineer',
+      ids: [fedOf(s)],
+    });
   };
 
   it('stops after the stop, with Drills offered again and the overcome next', () => {
@@ -70,7 +77,9 @@ describe('?fixture=bot-drills: Bynars\' Password stops Data, then is overcome', 
   it('holds a Drills skill used at the start through the middle actions, and drops it after the last one', () => {
     // A gain that does not meet "2 Engineer or 2 Programming", so Data is still stopped before the overcome.
     const s = deal();
-    const offer = attemptAbilitiesOf(s).find((o) => o.id === drillsOf(s).id && !o.targetName.startsWith('Seven of Nine') && !o.targetName.startsWith('Data'))!;
+    const offer = attemptAbilitiesOf(s).find(
+      (o) => o.id === drillsOf(s).id && !o.targetName.startsWith('Seven of Nine') && !o.targetName.startsWith('Data'),
+    )!;
     const skill = gainSkillOptionsOf(s.table, offer.targetId).find((k) => k !== 'Engineer' && k !== 'Programming')!;
     const used = run(s, { type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: offer.targetId, skill, ids: [fedOf(s)] });
     expect(used.table.attempt?.timed).toHaveLength(1);
@@ -137,7 +146,11 @@ describe('a press split at every moment (#2070)', () => {
 
   it('applies the modifiers with the first part, and the entry names them once', () => {
     const s = deal();
-    const first = { ...always(s).press, modifiers: { abilitiesOff: true as const }, modifiersClause: 'abilities off for the rest of the attempt' };
+    const first = {
+      ...always(s).press,
+      modifiers: { abilitiesOff: true as const },
+      modifiersClause: 'abilities off for the rest of the attempt',
+    };
     const started = run(s, first);
     expect(started.table.attempt?.revealSnapshot?.resolved).toBeUndefined();
     expect(started.table.attempt?.modifiers).toEqual({ abilitiesOff: true });

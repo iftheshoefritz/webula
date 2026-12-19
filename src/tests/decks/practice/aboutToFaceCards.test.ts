@@ -87,14 +87,30 @@ describe("Telle Macet's Aide at 3.g (#2187)", () => {
   };
 
   it('is offered with a dual dilemma beneath the mission, and not without one', () => {
-    expect(offersOf(deal({ crew: [rowOf(TELLE)] }, (t) => withUnder(t)), TELLE)).toHaveLength(1);
-    expect(offersOf(deal({ crew: [rowOf(TELLE)] }, (t) => withUnder(t, null)), TELLE)).toEqual([]);
+    expect(
+      offersOf(
+        deal({ crew: [rowOf(TELLE)] }, (t) => withUnder(t)),
+        TELLE,
+      ),
+    ).toHaveLength(1);
+    expect(
+      offersOf(
+        deal({ crew: [rowOf(TELLE)] }, (t) => withUnder(t, null)),
+        TELLE,
+      ),
+    ).toEqual([]);
   });
 
   it('is not offered for a dilemma beneath the mission that an attempt faced this turn', () => {
     const under = DUAL_UNDER();
     const s = deal({ crew: [rowOf(TELLE)] }, (t) => withUnder(t, under));
-    const faced = { kind: 'dilemmaResolved', turn: s.table.turn, dilemmaId: under.id, dilemma: 'Chula: Echoes', ops: [] } as unknown as RecordEntry;
+    const faced = {
+      kind: 'dilemmaResolved',
+      turn: s.table.turn,
+      dilemmaId: under.id,
+      dilemma: 'Chula: Echoes',
+      ops: [],
+    } as unknown as RecordEntry;
     expect(aboutToFaceEventOf(s.table, [faced])?.underUnfaced).toEqual([]);
     expect(offersOf({ ...s, log: [faced] }, TELLE)).toEqual([]);
   });
@@ -109,7 +125,11 @@ describe("Telle Macet's Aide at 3.g (#2187)", () => {
     expect(run(s, { type: 'useTrigger', target: offer.target, ids: hand.slice(0, 2) })).toBe(s);
     const used = run(s, { type: 'useTrigger', target: offer.target, ids: hand });
     expect(hand.every((id) => used.table.discard.some((c) => c.id === id))).toBe(true);
-    expect(pendingTriggerOf(used)?.stage.lead).toMatchObject({ kind: 'exchange', replacement: { place: { kind: 'beneathMission' } }, filter: [{ kind: 'dual' }, { kind: 'notFacedThisTurn' }] });
+    expect(pendingTriggerOf(used)?.stage.lead).toMatchObject({
+      kind: 'exchange',
+      replacement: { place: { kind: 'beneathMission' } },
+      filter: [{ kind: 'dual' }, { kind: 'notFacedThisTurn' }],
+    });
     const done = run(used, { type: 'effectStep', ids: [under.id] } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
     const at = done.table.attempt!.missionIndex;
@@ -126,7 +146,10 @@ describe("Telle Macet's Aide at 3.g (#2187)", () => {
 
   it('is not offered for a dilemma that is not dual', () => {
     const s = deal({ crew: [rowOf(TELLE)] }, (t) =>
-      withUnder({ ...t, dilemmaStack: [{ ...t.dilemmaStack[0], card: { ...t.dilemmaStack[0].card, dilemmatype: 'S' } }, ...t.dilemmaStack.slice(1)] })
+      withUnder({
+        ...t,
+        dilemmaStack: [{ ...t.dilemmaStack[0], card: { ...t.dilemmaStack[0].card, dilemmatype: 'S' } }, ...t.dilemmaStack.slice(1)],
+      }),
     );
     expect(offersOf(s, TELLE)).toEqual([]);
   });
@@ -141,7 +164,9 @@ describe('Quantum Filament at the 3.g moment of the table (#2187)', () => {
     const filament = createCardInstances([rowOf(FILAMENT)], 'up')[0];
     const top = table.dilemmaStack[0];
     const missions = table.missions.map((m, i) =>
-      i === at && onShip ? { ...m, ships: m.ships.map((s) => (s.id === table.attempt!.shipId ? { ...s, placedOn: [...(s.placedOn ?? []), filament] } : s)) } : m
+      i === at && onShip
+        ? { ...m, ships: m.ships.map((s) => (s.id === table.attempt!.shipId ? { ...s, placedOn: [...(s.placedOn ?? []), filament] } : s)) }
+        : m,
     );
     return {
       ...table,
@@ -163,7 +188,7 @@ describe('Quantum Filament at the 3.g moment of the table (#2187)', () => {
     expect(logEntryText(last(game))).toContain(`${FILAMENT} stopped`);
   });
 
-  it('stops one personnel for one filament when the rest of the stack shares the top card\'s title', () => {
+  it("stops one personnel for one filament when the rest of the stack shares the top card's title", () => {
     // The stack after Becalmed is three Chula: Echoes: the hooks before the two after the top are not the top's.
     const table = beforeFlip(true);
     const echoes = { ...table, dilemmaStack: [{ ...table.dilemmaStack[1], face: 'down' as const }, ...table.dilemmaStack.slice(2)] };

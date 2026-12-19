@@ -39,9 +39,11 @@ describe('the counters under a cap and with a choice of the turn (#1704)', () =>
     render(<TurnCounterButton counters={{ spent: 0, limit: 7, grants, caps, uncapped: 8 }} className="" onOpen={() => {}} />);
     expect(screen.getByTestId('turn-counters')).toHaveAttribute(
       'aria-label',
-      'Counters 0 of 7 (Surprise Party +1), capped at 7 (Code of the Ushaan)'
+      'Counters 0 of 7 (Surprise Party +1), capped at 7 (Code of the Ushaan)',
     );
-    expect(limitPartsText({ spent: 0, limit: 7, grants, caps, uncapped: 8 })).toBe('7 + 1 Surprise Party, capped at 7 (Code of the Ushaan)');
+    expect(limitPartsText({ spent: 0, limit: 7, grants, caps, uncapped: 8 })).toBe(
+      '7 + 1 Surprise Party, capped at 7 (Code of the Ushaan)',
+    );
     expect(limitPartsText({ spent: 0, limit: 5, grants: [], caps, uncapped: 5 })).toBeNull();
   });
 

@@ -14,10 +14,9 @@ export function useMediaQuery<S extends boolean | null>(query: string, serverVal
       mql?.addEventListener?.('change', onChange);
       return () => mql?.removeEventListener?.('change', onChange);
     },
-    [query]
+    [query],
   );
-  const getSnapshot = () =>
-    typeof window.matchMedia === 'function' && Boolean(window.matchMedia(query)?.matches);
+  const getSnapshot = () => typeof window.matchMedia === 'function' && Boolean(window.matchMedia(query)?.matches);
   return useSyncExternalStore<boolean | S>(subscribe, getSnapshot, () => serverValue);
 }
 
@@ -28,5 +27,9 @@ const subscribeNothing = () => () => {};
  * `document.body`, which the server does not have.
  */
 export function useIsClient(): boolean {
-  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 }

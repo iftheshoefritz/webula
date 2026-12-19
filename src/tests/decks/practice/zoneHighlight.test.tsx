@@ -71,7 +71,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockShipCard = {
@@ -200,7 +208,7 @@ describe('Practice table: valid-zone highlight during a drag (#608)', () => {
     expect(highlightOf('dilemma-pile-bottom')).toBeNull();
   });
 
-  it('also highlights a ship\'s crew zone and the brig while dragging a personnel card', async () => {
+  it("also highlights a ship's crew zone and the brig while dragging a personnel card", async () => {
     await setupOpenHand([mockShipCard, mockPersonnelCard]);
     const [shipId, personnelId] = mockDraggableIds;
 

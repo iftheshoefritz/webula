@@ -119,8 +119,13 @@ describe('a save of version 2 (#2220)', () => {
       return rest;
     };
     return toSavedHistory(
-      { ...game, table: stripped(game.table), undo: game.undo.map(stripped), redo: game.redo.map((s) => ({ ...s, table: stripped(s.table) })) },
-      deck
+      {
+        ...game,
+        table: stripped(game.table),
+        undo: game.undo.map(stripped),
+        redo: game.redo.map((s) => ({ ...s, table: stripped(s.table) })),
+      },
+      deck,
     );
   };
 

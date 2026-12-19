@@ -37,4 +37,8 @@ export const ownModel = (title: string, label: string | undefined, change: CostC
 
 // "When you play this personnel, he (she) is cost +2 for each planet mission you command."
 export const plusTwoPerPlanet = (title: string, label: string): CostModel =>
-  ownModel(title, label, perMission(2, isPlanet, (n) => `you command ${plural(n, 'planet mission', 'planet missions')}`));
+  ownModel(
+    title,
+    label,
+    perMission(2, isPlanet, (n) => `you command ${plural(n, 'planet mission', 'planet missions')}`),
+  );

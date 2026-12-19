@@ -48,7 +48,10 @@ function mockInventedDefinitions(): CardDefinition[] {
   return [
     defineCard('Invented Outpost', [turnStart('At the start of your turn, you may draw a card.', 'mission', { may: true })]),
     defineCard('Invented Ruin', [
-      turnStart('At the start of your turn, if this mission is complete, you may draw a card.', 'mission', { may: true, condition: thisMissionComplete() }),
+      turnStart('At the start of your turn, if this mission is complete, you may draw a card.', 'mission', {
+        may: true,
+        condition: thisMissionComplete(),
+      }),
     ]),
     defineCard('Invented Beacon', [turnStart('At the start of your turn, draw a card.', 'core', {})]),
     defineCard('Invented Lantern', [turnStart('At the start of your turn, you may draw a card.', 'core', { may: true })]),
@@ -83,7 +86,12 @@ function table(missions: (CardInstance | null)[], extra: Partial<TableState> = {
   return {
     ...initialTableState,
     drawDeck: Array.from({ length: 12 }, (_, i) => deckCard(`d${i + 1}`)),
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: missions[i] ?? null, ships: [], awayTeam: [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: missions[i] ?? null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+    })),
     ...extra,
   };
 }
@@ -96,7 +104,8 @@ const offered = (game: GameState) => pendingTriggersOf(game).map((o) => `${o.nam
 const indexOfOffer = (game: GameState, source: string) => pendingTriggersOf(game).findIndex((o) => o.target.source === source);
 const take = (game: GameState, source: string, ids?: string[]) =>
   send(game, { type: 'useTrigger', target: pendingTriggersOf(game)[indexOfOffer(game, source)].target, ...(ids ? { ids } : {}) });
-const skip = (game: GameState, source: string) => send(game, { type: 'skipTrigger', target: pendingTriggersOf(game)[indexOfOffer(game, source)].target });
+const skip = (game: GameState, source: string) =>
+  send(game, { type: 'skipTrigger', target: pendingTriggersOf(game)[indexOfOffer(game, source)].target });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 
 describe('the start of the turn (#2149)', () => {
@@ -134,7 +143,9 @@ describe('the start of the turn (#2149)', () => {
     expect(offered(nextTurn(game))).toEqual([]);
     // Another mission complete: not this one.
     expect(offered(nextTurn(send(game, { type: 'setMissionCompleted', missionIndex: 2, completed: true })))).toEqual([]);
-    expect(offered(nextTurn(send(game, { type: 'setMissionCompleted', missionIndex: 1, completed: true })))).toEqual(['Invented Ruin@ruin']);
+    expect(offered(nextTurn(send(game, { type: 'setMissionCompleted', missionIndex: 1, completed: true })))).toEqual([
+      'Invented Ruin@ruin',
+    ]);
   });
 
   it('keeps a mandatory row in the mandatory stage, with Skip, ahead of an optional one; Pass leaves it', () => {
@@ -195,7 +206,7 @@ describe('Ceti Alpha V Forge Settlement (#2149)', () => {
 describe('Boreth Place of Questions (#2149)', () => {
   const deck = [...Array.from({ length: 7 }, (_, i) => deckCard(`h${i + 1}`)), KAHLESS, deckCard('d1')];
 
-  it('is offered at Draw 7 with Qo\'noS, and downloads Kahless into the hand', () => {
+  it("is offered at Draw 7 with Qo'noS, and downloads Kahless into the hand", () => {
     const opening = draw7(table([QONOS, BORETH], { drawDeck: deck }));
     expect(offered(opening)).toEqual(['Boreth Place of Questions@boreth']);
     const downloaded = send(take(opening, 'boreth'), { type: 'effectStep', ids: ['kahless'] });
@@ -214,7 +225,8 @@ describe('Boreth Place of Questions (#2149)', () => {
 describe('the other start-of-turn missions (#2150)', () => {
   const hand = (n: number) => Array.from({ length: n }, (_, i) => deckCard(`h${i + 1}`, {}));
   const inHand = (n: number) => hand(n).map((c) => ({ ...c, face: 'up' as const }));
-  const named = (id: string, name: string, extra: Record<string, unknown> = {}) => deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
+  const named = (id: string, name: string, extra: Record<string, unknown> = {}) =>
+    deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
 
   // "At the start of your turn, you may discard six cards from hand to draw five cards."
   it('Ceti Alpha V Find Lifeless World: discards six cards from hand to draw five', () => {
@@ -245,7 +257,11 @@ describe('the other start-of-turn missions (#2150)', () => {
   // copy spells it "of your".
   it("Caretaker's Array Protect Ocampa: from every copy, downloads Finding Our Way into the hand", () => {
     const deck = [deckCard('d1'), named('fow', 'Finding Our Way'), deckCard('d2')];
-    for (const name of ["Caretaker's Array Protect Ocampa", "Caretaker's Array Protect Ocampa (MAH)", "Caretaker's Array Protect Ocampa (Promo)"]) {
+    for (const name of [
+      "Caretaker's Array Protect Ocampa",
+      "Caretaker's Array Protect Ocampa (MAH)",
+      "Caretaker's Array Protect Ocampa (Promo)",
+    ]) {
       const game = nextTurn(initialGameState(table([HQ, mission('array', name, 's')], { drawDeck: deck, hand: inHand(1) })));
       expect(offered(game)).toEqual(["Caretaker's Array Protect Ocampa@array"]);
       const downloaded = send(take(game, 'array', ['h1']), { type: 'effectStep', ids: ['fow'] });
@@ -270,7 +286,8 @@ describe('the other start-of-turn missions (#2150)', () => {
   it('Soltok IV: offered only with a staffed [Maq] ship at its slot, and draws a card', () => {
     const SOLTOK = mission('soltok', 'Soltok IV Transport "Medical Supplies"');
     const crewman = card('crewman', { type: 'personnel', name: 'crewman', originalName: 'Crewman' });
-    const ship = (id: string, icons: string, crew: CardInstance[]) => card(id, { type: 'ship', name: id, originalName: id, icons }, { crew });
+    const ship = (id: string, icons: string, crew: CardInstance[]) =>
+      card(id, { type: 'ship', name: id, originalName: id, icons }, { crew });
     const withShips = (slot: number, ships: CardInstance[]) => {
       const t = table([HQ, SOLTOK, NEAR]);
       return { ...t, missions: t.missions.map((m, i) => (i === slot ? { ...m, ships } : m)) };
@@ -317,8 +334,10 @@ describe('the other start-of-turn missions (#2150)', () => {
 // hand, and none is offered at the turnStarted of turn 2.
 describe('the first-turn cards of the hand (#2148)', () => {
   const hand = (n: number, from = 1) => Array.from({ length: n }, (_, i) => deckCard(`h${i + from}`));
-  const personnelCard = (id: string, name: string) => deckCard(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2' });
-  const headquarters = (id: string, name: string, title: string, extra: Record<string, unknown> = {}) => mission(id, name, 'h', { title, ...extra });
+  const personnelCard = (id: string, name: string) =>
+    deckCard(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2' });
+  const headquarters = (id: string, name: string, title: string, extra: Record<string, unknown> = {}) =>
+    mission(id, name, 'h', { title, ...extra });
   const FERENGINAR = headquarters('ferenginar', 'Ferenginar Financial Center', 'ferenginar');
   const UNICOMPLEX = headquarters('unicomplex', 'Unicomplex Root of the Hive Mind', 'unicomplex');
   const CARDASSIA = headquarters('cardassia', 'Cardassia Prime Hub of Government', 'cardassia prime');
@@ -336,7 +355,9 @@ describe('the first-turn cards of the hand (#2148)', () => {
     expect(taken.table.discard.map((c) => c.id)).toEqual(['obrist']);
     expect(taken.table.hand).toHaveLength(6);
     expect(taken.table.drawDeck).toHaveLength(opening.table.drawDeck.length);
-    expect(lastText(taken)).toBe('Obrist Temporal Tactician: discarded Obrist Temporal Tactician, then shuffled 6 cards of the hand into the draw deck, drew 6 cards');
+    expect(lastText(taken)).toBe(
+      'Obrist Temporal Tactician: discarded Obrist Temporal Tactician, then shuffled 6 cards of the hand into the draw deck, drew 6 cards',
+    );
     expect(pendingTriggerOf(taken)).toBeNull();
     // "Your first turn": not at turn 2, after a skip nor with the card in the hand from the start.
     expect(offered(nextTurn(skip(opening, 'obrist')))).toEqual([]);
@@ -398,7 +419,12 @@ describe('the first-turn cards of the hand (#2148)', () => {
     const ORTAKIN = personnelCard('ortakin', 'Ortakin');
     const requiring = (id: string, skills: string) => mission(id, `Mission ${id}`, 'p', { skills });
     const qonos = { ...QONOS, card: { ...QONOS.card, skills: 'Treachery' } };
-    const missions = [qonos, requiring('t1', 'Treachery, Cunning>30'), requiring('t2', 'Honor, Security'), requiring('t3', 'Diplomacy or Treachery')];
+    const missions = [
+      qonos,
+      requiring('t1', 'Treachery, Cunning>30'),
+      requiring('t2', 'Honor, Security'),
+      requiring('t3', 'Diplomacy or Treachery'),
+    ];
     expect(offered(draw7(table([HQ, ...missions.slice(1)], { drawDeck: deckWith(ORTAKIN) })))).toEqual([]);
     const opening = draw7(table(missions, { drawDeck: deckWith(ORTAKIN) }));
     expect(offered(opening)).toEqual(['Ortakin@ortakin']);
@@ -412,7 +438,8 @@ describe('the first-turn cards of the hand (#2148)', () => {
 // Issue #2175: U.S.S. Oberth, Plasma Storm Depths, Briori Sector and Kreetassa, each with its real definition.
 describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () => {
   const hand = (n: number, from = 1) => Array.from({ length: n }, (_, i) => deckCard(`h${i + from}`));
-  const named = (id: string, name: string, extra: Record<string, unknown> = {}) => deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
+  const named = (id: string, name: string, extra: Record<string, unknown> = {}) =>
+    deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
   const personnelCard = (id: string) => named(id, `Crewman ${id}`, { type: 'personnel', cost: '2' });
 
   // "At the start of your first turn, if you command Earth, you may reveal this card from hand to make each player
@@ -457,7 +484,9 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       expect(offered(draw7(table([HQ, PLASMA, delta('m2')], { drawDeck: deckOf([]) })))).toEqual([]);
       expect(offered(draw7(table([NEAR, PLASMA, delta('m2')], { drawDeck: deckOf([]) })))).toEqual([]);
       // Not at turn 2.
-      expect(offered(nextTurn(initialGameState(table([delta('m1'), PLASMA], { hand: hand(3).map((c) => ({ ...c, face: 'up' as const })) }))))).toEqual([]);
+      expect(
+        offered(nextTurn(initialGameState(table([delta('m1'), PLASMA], { hand: hand(3).map((c) => ({ ...c, face: 'up' as const })) })))),
+      ).toEqual([]);
     });
 
     it('discards three cards, or two personnel, from hand to download a [Voy] ship', () => {
@@ -493,7 +522,7 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       expect(offered(opening)).toEqual(['Briori Sector Investigate Corrosion@briori']);
       const revealed = take(opening, 'briori');
       expect(lastText(revealed)).toBe(
-        'Briori Sector Investigate Corrosion: revealed the hand: Card h1, Card h2, Card h3, Card h4, Card h5, Card h6 and Card h7'
+        'Briori Sector Investigate Corrosion: revealed the hand: Card h1, Card h2, Card h3, Card h4, Card h5, Card h6 and Card h7',
       );
       expect(revealed.table.hand).toEqual(opening.table.hand);
       const pending = pendingTriggerOf(revealed);
@@ -503,7 +532,7 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       expect(redrawn.table.hand).toHaveLength(7);
       expect(redrawn.table.drawDeck).toHaveLength(opening.table.drawDeck.length);
       expect([...redrawn.table.hand, ...redrawn.table.drawDeck].map((c) => c.id).sort()).toEqual(
-        [...opening.table.hand, ...opening.table.drawDeck].map((c) => c.id).sort()
+        [...opening.table.hand, ...opening.table.drawDeck].map((c) => c.id).sort(),
       );
       expect(lastText(redrawn)).toContain('shuffled 7 cards of the hand into the draw deck, drew 7 cards');
       expect(pendingTriggerOf(redrawn)).toBeNull();
@@ -541,7 +570,9 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       expect(done.table.core.map((c) => c.id)).toEqual(['r2']);
       expect(done.table.discard.map((c) => c.id)).toEqual(['r1']);
       expect(done.table.hand).toHaveLength(7);
-      expect(lastText(done)).toBe('Kreetassa Perform Intricate Ritual: downloaded Ritual r2 and Ritual r1, shuffled the draw deck, placed Ritual r2 in the core, discarded Ritual r1');
+      expect(lastText(done)).toBe(
+        'Kreetassa Perform Intricate Ritual: downloaded Ritual r2 and Ritual r1, shuffled the draw deck, placed Ritual r2 in the core, discarded Ritual r1',
+      );
       // One Ritual goes into the core.
       const one = send(taken, { type: 'effectStep', ids: ['r1'] });
       expect(one.table.core.map((c) => c.id)).toEqual(['r1']);

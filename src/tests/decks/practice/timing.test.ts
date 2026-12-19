@@ -16,7 +16,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' ? 'up' : 'down',
 });
 const person = (id: string) => card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' });
@@ -113,7 +123,10 @@ describe('timingOf (#2005)', () => {
 
   it('counts only the unstopped personnel as attempting', () => {
     const t = after['the attempt'].table;
-    const stopped = { ...t, missions: t.missions.map((s, i) => (i === 0 ? { ...s, awayTeam: s.awayTeam.map((c) => ({ ...c, stopped: true })) } : s)) };
+    const stopped = {
+      ...t,
+      missions: t.missions.map((s, i) => (i === 0 ? { ...s, awayTeam: s.awayTeam.map((c) => ({ ...c, stopped: true })) } : s)),
+    };
     expect(spansOf(stopped)).toEqual([{ span: 'attemptingMission', missionIndex: 0, personnel: [] }]);
   });
 
@@ -123,7 +136,14 @@ describe('timingOf (#2005)', () => {
     expect(spansOf(dealt).map((s) => s.span)).toEqual(['attemptingMission', 'facingDilemma']);
     const r = botResolveOf(dealt);
     if (!r.resolvable) throw new Error('not resolvable');
-    const game = gameReducer(initialGameState(dealt), { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Conflict of Interests', changes: r.changes, notes: r.notes, move: r.move });
+    const game = gameReducer(initialGameState(dealt), {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Conflict of Interests',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
     // 3.i done, then 4.a: the Resolve puts the dilemma beneath the mission, so it is overcome last (#2168).
     expect(game.log[game.log.length - 1].kind).toBe('dilemmaResolved');
     expect(timingOf(game.log, game.table).step).toBe('dilemma.overcome');
@@ -146,7 +166,21 @@ describe('the step of each game event (#2005)', () => {
       });
     });
     expect([...kinds].sort()).toEqual(
-      ['attemptStarted', 'dilemmaOvercome', 'dilemmaRevealed', 'dilemmasChosen', 'dilemmasDrawn', 'drew', 'missionCompleted', 'played', 'segmentEnded', 'segmentStarted', 'stopped', 'turnEnding', 'turnStarted'].sort()
+      [
+        'attemptStarted',
+        'dilemmaOvercome',
+        'dilemmaRevealed',
+        'dilemmasChosen',
+        'dilemmasDrawn',
+        'drew',
+        'missionCompleted',
+        'played',
+        'segmentEnded',
+        'segmentStarted',
+        'stopped',
+        'turnEnding',
+        'turnStarted',
+      ].sort(),
     );
   });
 });

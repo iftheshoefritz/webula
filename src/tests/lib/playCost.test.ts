@@ -32,7 +32,7 @@ describe('moveCharge (#1606)', () => {
     'a card from %s to the table costs nothing in any segment',
     (from) => {
       for (const segment of SEGMENTS) for (const to of plays) expect(moveCharge(segment, from, to, ship)).toBeNull();
-    }
+    },
   );
 
   it('a dilemma costs nothing, from anywhere to anywhere', () => {

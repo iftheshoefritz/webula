@@ -1,5 +1,5 @@
-import { NextAuthOptions } from "next-auth"
-import GoogleProvider from "next-auth/providers/google"
+import { NextAuthOptions } from 'next-auth';
+import GoogleProvider from 'next-auth/providers/google';
 import { refreshAccessToken } from './refreshToken';
 
 export const SESSION_MAX_AGE = 90 * 24 * 60 * 60;
@@ -15,37 +15,30 @@ export const authOptions: NextAuthOptions = {
           scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
           access_type: 'offline',
           include_granted_scopes: true,
-        }
-      }
-    })
+        },
+      },
+    }),
   ],
   secret: process.env.NEXTAUTH_SECRET as string,
   // 90 days, rolled forward once a day by an active user (#1660), so a playtester who comes back
   // stays signed in.
   session: { strategy: 'jwt', maxAge: SESSION_MAX_AGE, updateAge: 24 * 60 * 60 },
   callbacks: {
-    async jwt(
-      {
-        token,
-        account
-      }
-    ) {
+    async jwt({ token, account }) {
       // If account exists, it means it's a sign-in
-      console.log('token in jwt callback=', token)
-      console.log('account in jwt callback=', account)
+      console.log('token in jwt callback=', token);
+      console.log('account in jwt callback=', account);
       if (account) {
         delete token.error;
         delete token.refreshRetryAt;
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
         token.hasDriveScope = account.scope?.includes('drive.appdata') ?? false;
-        token.accessTokenExpires = account.expires_at
-          ? account.expires_at * 1000
-          : Date.now() + 3600 * 1000;
+        token.accessTokenExpires = account.expires_at ? account.expires_at * 1000 : Date.now() + 3600 * 1000;
       }
 
       // Return previous token if it hasn't expired yet
-      if (Date.now() < (token as { accessTokenExpires: number} ).accessTokenExpires) {
+      if (Date.now() < (token as { accessTokenExpires: number }).accessTokenExpires) {
         return token;
       }
 
@@ -81,6 +74,6 @@ export const authOptions: NextAuthOptions = {
       if (url.startsWith('/')) return `${baseUrl}${url}`;
       if (url.startsWith(baseUrl)) return url;
       return `${baseUrl}/decks`;
-    }
+    },
   },
-}
+};

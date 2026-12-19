@@ -20,7 +20,7 @@ const gametextOf = (collectorsInfo: string): string => cardData.find((r) => r.co
 describe('the Security Drills row (#1959)', () => {
   const row = ATTEMPT_ABILITIES.find((a) => a.title === SECURITY_DRILLS_TITLE)!;
 
-  it("is its game text: in the core, while facing a dilemma, a [Fed] card from hand, a skill the personnel has", () => {
+  it('is its game text: in the core, while facing a dilemma, a [Fed] card from hand, a skill the personnel has', () => {
     for (const info of ['5p12', '0vp107']) expect(gametextOf(info)).toBe(`plays in your core. ${row.text}`.toLowerCase());
     expect(row).toMatchObject({
       window: 'facingDilemma',
@@ -71,14 +71,25 @@ describe('?fixture=bot-drills (#1959)', () => {
     expect(used.table.hand.map((c) => c.id)).not.toContain(fed);
     expect(drillsOf(used).placedOn?.map((c) => c.id)).toEqual([fed]);
     expect(drillsOf(used).placedOn?.[0].notInPlay).toBe(true);
-    expect(used.table.attempt?.timed).toEqual([expect.objectContaining({ targetId: offer.targetId, skills: ['Engineer'], untilDilemma: used.table.dilemmaStack[0].id })]);
-    expect(logEntryText(used.log.at(-1)!)).toMatch(/^Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password$/);
+    expect(used.table.attempt?.timed).toEqual([
+      expect.objectContaining({ targetId: offer.targetId, skills: ['Engineer'], untilDilemma: used.table.dilemmaStack[0].id }),
+    ]);
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /^Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password$/,
+    );
     expect(preview(used)).toBe('No effect');
 
     const r = botResolveOf(used.table);
     if (!r.resolvable) throw new Error('not resolvable');
     const top = used.table.dilemmaStack[0];
-    const resolve: TableAction = { type: 'resolveDilemma', dilemmaId: top.id, dilemma: "Bynars' Password", changes: r.changes, notes: r.notes, ...(r.move ? { move: r.move } : {}) };
+    const resolve: TableAction = {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: "Bynars' Password",
+      changes: r.changes,
+      notes: r.notes,
+      ...(r.move ? { move: r.move } : {}),
+    };
     const resolved = run(used, resolve);
     expect(resolved.table.attempt?.timed).toBeUndefined();
     expect(attemptAbilitiesOf(resolved).filter((o) => o.id === drills.id)).toEqual([]);
@@ -88,15 +99,31 @@ describe('?fixture=bot-drills (#1959)', () => {
   it('gives the event skillGained, at the step skill.gained', () => {
     const s = deal();
     const offer = seven(s);
-    const used = run(s, { type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: offer.targetId, skill: 'Engineer', ids: [fedOf(s)] });
+    const used = run(s, {
+      type: 'useAttemptAbility',
+      id: drillsOf(s).id,
+      index: 0,
+      targetId: offer.targetId,
+      skill: 'Engineer',
+      ids: [fedOf(s)],
+    });
     const events = gameEventsOf(used.log.at(-1)!, used.table).filter((e) => e.kind === 'skillGained');
-    expect(events).toEqual([{ kind: 'skillGained', cards: [{ id: offer.targetId, name: offer.targetName }], skill: 'Engineer', step: 'skill.gained' }]);
+    expect(events).toEqual([
+      { kind: 'skillGained', cards: [{ id: offer.targetId, name: offer.targetName }], skill: 'Engineer', step: 'skill.gained' },
+    ]);
   });
 
   it('is not usable without a [Fed] card', () => {
     const s = deal();
     const offer = seven(s);
-    const used = run(s, { type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: offer.targetId, skill: 'Engineer', ids: [eventOf(s)] });
+    const used = run(s, {
+      type: 'useAttemptAbility',
+      id: drillsOf(s).id,
+      index: 0,
+      targetId: offer.targetId,
+      skill: 'Engineer',
+      ids: [eventOf(s)],
+    });
     expect(used).toBe(s);
   });
 });

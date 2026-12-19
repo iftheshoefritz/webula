@@ -51,7 +51,8 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 });
 
 // A table with `s` on the ship row of the first slot.
-const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) => tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
+const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
+  tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
 
 // The ship's Range, Weapons and Shields on the table, with the setting on and off.
 const read = (table: AttributeTable, s: CardInstance, cardText = true) => ({
@@ -70,7 +71,10 @@ describe('Bird-of-Prey (#1684)', () => {
     [3, 10, 9],
     [4, 10, 9],
   ])('with %i [Pa][Rom] personnel aboard is Weapons %i and Shields %i', (n, weapons, shields) => {
-    const b = ship('Bird-of-Prey *VP', crewOf(n, () => paRom()));
+    const b = ship(
+      'Bird-of-Prey *VP',
+      crewOf(n, () => paRom()),
+    );
     expect(read(withShip(b), b)).toEqual({ range: 7, weapons, shields });
     expect(read(withShip(b), b, false)).toEqual(PRINTED);
   });
@@ -86,7 +90,7 @@ describe('Bird-of-Prey (#1684)', () => {
 describe('Dominion Battleship (#1684)', () => {
   const of = (species: string) => personnel('Soldier', { affiliation: 'dominion', species });
 
-  it('is +1 for each of Changeling, Jem\'Hadar and Vorta aboard, each species once', () => {
+  it("is +1 for each of Changeling, Jem'Hadar and Vorta aboard, each species once", () => {
     const all = ship('Dominion Battleship (BP)', [of('changeling'), of("jem'hadar"), of("jem'hadar"), of('vorta')]);
     expect(read(withShip(all), all)).toEqual(plus(3));
     expect(read(withShip(all), all, false)).toEqual(PRINTED);
@@ -151,7 +155,7 @@ describe("I.K.S. Qel'Poh Clandestine Vessel (#1684)", () => {
     expect(read(withShip(q), q)).toEqual(PRINTED);
     const table = tableOf(
       slotsOf([{ mission: mission('One', { points: '40' }), ships: [q] }, { mission: mission('Two', { points: '45' }) }]),
-      { brig: [personnel('Captive')] }
+      { brig: [personnel('Captive')] },
     );
     expect(read(table, q)).toEqual({ range: 11, weapons: 9, shields: 8 });
   });
@@ -169,7 +173,12 @@ describe('I.K.S. Vorn Ship of Traitors (#1684)', () => {
     const spy = personnel('Spy', { affiliation: 'romulan', skills: 'treachery' });
     const honest = personnel('Honest', { affiliation: 'klingon', skills: 'honor' });
     const far = personnel('Far', { skills: 'treachery' });
-    const table = tableOf(slotsOf([{ mission: mission('Here'), ships: [v], awayTeam: [spy, honest] }, { mission: mission('There'), awayTeam: [far] }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('Here'), ships: [v], awayTeam: [spy, honest] },
+        { mission: mission('There'), awayTeam: [far] },
+      ]),
+    );
     expect(read(table, v)).toEqual(plus(2));
     expect(personnelAttributesOnTable(table, crew[0])).toEqual({ integrity: 6, cunning: 7, strength: 5 });
     expect(personnelAttributesOnTable(table, spy)).toEqual({ integrity: 6, cunning: 7, strength: 5 });
@@ -207,7 +216,11 @@ describe("Te'nari Resistance Flagship (#1684)", () => {
   });
 
   it('is printed with two, or a Bajoran without the keyword', () => {
-    const t = ship("Te'nari Resistance Flagship", [fighter(), fighter(), personnel('Vedek', { affiliation: 'bajoran', keywords: 'vedek.' })]);
+    const t = ship("Te'nari Resistance Flagship", [
+      fighter(),
+      fighter(),
+      personnel('Vedek', { affiliation: 'bajoran', keywords: 'vedek.' }),
+    ]);
     expect(read(withShip(t), t)).toEqual(PRINTED);
   });
 });
@@ -255,7 +268,12 @@ describe('U.S.S. Valiant Red Squad Training Ship (#1684)', () => {
 describe('Vidiian Interceptor (#1684)', () => {
   it('is Weapons +1 and Range -1 for each completed mission, Shields printed', () => {
     const v = ship('Vidiian Interceptor', [], { range: '10', weapons: '8', shields: '7' });
-    const table = tableOf(slotsOf([{ mission: mission('One'), ships: [v], completed: true }, { mission: mission('Two'), completed: true }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('One'), ships: [v], completed: true },
+        { mission: mission('Two'), completed: true },
+      ]),
+    );
     expect(read(table, v)).toEqual({ range: 8, weapons: 10, shields: 7 });
     expect(read(table, v, false)).toEqual({ range: 10, weapons: 8, shields: 7 });
     expect(read(withShip(v), v)).toEqual({ range: 10, weapons: 8, shields: 7 });

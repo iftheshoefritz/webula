@@ -59,7 +59,6 @@ jest.mock('@dnd-kit/core', () => {
   };
 });
 
-
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
@@ -71,9 +70,7 @@ import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 // #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
 // itself, the one inside the open card list panel rather than its copy on the table.
 const panelCard = (name: string) => {
-  const card = screen
-    .getAllByRole('button', { name })
-    .find((button) => button.closest('[data-testid^="card-list-panel-"]'));
+  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
   if (!card) throw new Error(`No card named ${name} in an open card list panel`);
   return card;
 };
@@ -232,7 +229,9 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
   it('flips a selected away team card, beside the Stop button, keeps the selection, and shows no mark either way', async () => {
     await openAwayTeam();
 
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     expect(screen.getByRole('button', { name: /^stop$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^flip$/i })).toBeInTheDocument();
 
@@ -250,7 +249,9 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
 
     expect(hasMark('underMission', 'Cardassian Trap')).toBe(false);
 
-    await act(async () => { fireEvent.click(panelCard('Cardassian Trap')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Cardassian Trap'));
+    });
     await click(/^flip$/i);
 
     expect(panelImage('underMission', 'Cardassian Trap')).toHaveAttribute('src', '/cardimages/cardassian_trap.jpg');
@@ -265,9 +266,13 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
   it('turns each card of a mixed selection over on its own', async () => {
     await openUnderMission();
 
-    await act(async () => { fireEvent.click(panelCard('Cardassian Trap')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Cardassian Trap'));
+    });
     await click(/^flip$/i);
-    await act(async () => { fireEvent.click(panelCard('Hard Time')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Hard Time'));
+    });
     await click(/^flip$/i);
 
     expect(hasMark('underMission', 'Cardassian Trap')).toBe(false);
@@ -277,7 +282,9 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
   it('gives a stopped away team card the stopped look and no mark', async () => {
     await openAwayTeam();
 
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     await click(/^stop$/i);
 
     expect(panelImage('awayTeam', 'Personnel 1')).toHaveClass('grayscale');
@@ -290,7 +297,9 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
     await drop(cardIdFor('Personnel 1'), 'core');
     await click('Personnel 1');
 
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
 
     expect(screen.getByRole('button', { name: /^stop$/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^flip$/i })).not.toBeInTheDocument();
@@ -316,7 +325,9 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
 
     expect(document.body.querySelector('[data-testid="face-down-mark"]')).not.toBeInTheDocument();
 
-    await act(async () => { fireEvent.click(panelCard('Cardassian Trap')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Cardassian Trap'));
+    });
     expect(screen.queryByRole('button', { name: /^flip$/i })).not.toBeInTheDocument();
     expect(panelImage('dilemmaStack', 'Cardassian Trap')).toHaveAttribute('src', '/cardimages/cardassian_trap.jpg');
 

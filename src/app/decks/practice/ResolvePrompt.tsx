@@ -37,7 +37,7 @@ import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 export function presentationOf(
   model: ResolveModel | undefined,
   step: ResolveStep | undefined,
-  carouselOn = false
+  carouselOn = false,
 ): 'panel' | 'prompt' | 'carousel' {
   if (!model || !step || model.prompt !== 'inPlace') return 'panel';
   if (step.step === 'draw' && step.fixed === undefined) return carouselOn ? 'carousel' : 'prompt';
@@ -231,7 +231,17 @@ const LABEL_HEIGHT = 26; // px
 
 // A card of the candidate row: the cropped table card, its place and its printed cost. A tap picks it, a hold
 // previews it. It is no draggable: the same instance is a card of the table, and of a card list panel.
-function CandidateCard({ candidate, place, picked, onPick }: { candidate: PersonnelCandidate; place: string; picked: boolean; onPick: () => void }) {
+function CandidateCard({
+  candidate,
+  place,
+  picked,
+  onPick,
+}: {
+  candidate: PersonnelCandidate;
+  place: string;
+  picked: boolean;
+  onPick: () => void;
+}) {
   const hold = useCardHold(candidate.id);
   const cost = printedCost(candidate.card.card);
   return (

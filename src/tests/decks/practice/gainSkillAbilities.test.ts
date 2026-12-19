@@ -35,7 +35,8 @@ const FACING: AttemptAbility = {
 
 jest.mock('../../../lib/attemptAbilities', () => {
   const actual = jest.requireActual('../../../lib/attemptAbilities');
-  const rows = (name: string): AttemptAbility[] | undefined => (name === 'Invented Practice' ? [ATTEMPTING] : name === 'Invented Drills' ? [FACING] : undefined);
+  const rows = (name: string): AttemptAbility[] | undefined =>
+    name === 'Invented Practice' ? [ATTEMPTING] : name === 'Invented Drills' ? [FACING] : undefined;
   return { ...actual, attemptAbilitiesOfTitle: (name: string) => rows(name) ?? actual.attemptAbilitiesOfTitle(name) };
 });
 
@@ -46,20 +47,40 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, skills: string, extra: Partial<CardInstance> = {}) =>
-  card(id, { type: 'personnel', name: `crewman ${id}`, originalName: `Crewman ${id}`, skills, integrity: '5', cunning: '5', strength: '5' }, extra);
-const dilemma = (id: string, name: string) => card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name, cost: '1' }, { face: 'down' });
+  card(
+    id,
+    { type: 'personnel', name: `crewman ${id}`, originalName: `Crewman ${id}`, skills, integrity: '5', cunning: '5', strength: '5' },
+    extra,
+  );
+const dilemma = (id: string, name: string) =>
+  card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name, cost: '1' }, { face: 'down' });
 const practice = card('practice', { type: 'event', name: 'invented practice', originalName: 'Invented Practice' });
 const drills = card('drills', { type: 'event', name: 'invented drills', originalName: 'Invented Drills' });
-const planet = card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a', skills: '2 Security' });
+const planet = card('m0', {
+  type: 'mission',
+  name: 'moab iv',
+  originalName: 'Moab IV',
+  missiontype: 'p',
+  quadrant: 'a',
+  skills: '2 Security',
+});
 
-function table({ phase = 'face' as 'face' | 'choose', team = [person('p1', 'Security, Diplomacy'), person('p2', 'Medical'), person('p3', 'Science', { stopped: true })] } = {}): TableState {
+function table({
+  phase = 'face' as 'face' | 'choose',
+  team = [person('p1', 'Security, Diplomacy'), person('p2', 'Medical'), person('p3', 'Science', { stopped: true })],
+} = {}): TableState {
   const stack = [dilemma('d1', 'Invented Snare'), dilemma('d2', 'Invented Trap')];
   return {
     ...initialTableState,
     segment: 'playAndDraw',
     opponent: 'bot',
     core: [practice, drills],
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? planet : null, ships: [], awayTeam: i === 0 ? team : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? planet : null,
+      ships: [],
+      awayTeam: i === 0 ? team : [],
+      underMission: [],
+    })),
     dilemmaStack: stack,
     attempt: {
       missionIndex: 0,
@@ -79,7 +100,13 @@ function table({ phase = 'face' as 'face' | 'choose', team = [person('p1', 'Secu
 }
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
-const gain = (targetId: string, skill?: string, id = 'practice'): GameAction => ({ type: 'useAttemptAbility', id, index: 0, targetId, ...(skill ? { skill } : {}) });
+const gain = (targetId: string, skill?: string, id = 'practice'): GameAction => ({
+  type: 'useAttemptAbility',
+  id,
+  index: 0,
+  targetId,
+  ...(skill ? { skill } : {}),
+});
 const under: MoveTarget = { zone: 'missionPile', missionIndex: 0, pile: 'underMission' };
 const SECURITY = SKILL_INDEX.security;
 
@@ -107,7 +134,11 @@ describe('the skills offered (#1958)', () => {
 
   it('refuse a skill it lacks, a stopped personnel and a use with no skill', () => {
     const s = initialGameState(table());
-    expect(attemptAbilitiesOf(s).filter((o) => o.id === 'practice').map((o) => o.targetId)).toEqual(['p1', 'p2']);
+    expect(
+      attemptAbilitiesOf(s)
+        .filter((o) => o.id === 'practice')
+        .map((o) => o.targetId),
+    ).toEqual(['p1', 'p2']);
     expect(run(s, gain('p1', 'Medical'))).toBe(s);
     expect(run(s, gain('p1', 'Plasma'))).toBe(s);
     expect(run(s, gain('p3', 'Science'))).toBe(s);
@@ -127,7 +158,9 @@ describe('a gained level (#1958)', () => {
 
   it('is kept as a timed change and logged', () => {
     const s = used();
-    expect(s.table.attempt?.timed).toEqual([{ title: 'Invented Practice', sourceId: 'practice', targetId: 'p1', changes: {}, skills: ['Security'] }]);
+    expect(s.table.attempt?.timed).toEqual([
+      { title: 'Invented Practice', sourceId: 'practice', targetId: 'p1', changes: {}, skills: ['Security'] },
+    ]);
     expect(s.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed', skill: 'Security' });
     expect(logEntryText(s.log.at(-1)!)).toBe('Invented Practice: made Crewman p1 gain Security until the end of this mission attempt');
   });
@@ -171,7 +204,16 @@ describe('a gained level (#1958)', () => {
 
   it('is kept by a save, and a save with an unknown skill drops it', () => {
     const s = used();
-    const cards = [planet, practice, drills, person('p1', 'Security, Diplomacy'), person('p2', 'Medical'), person('p3', 'Science'), dilemma('d1', 'Invented Snare'), dilemma('d2', 'Invented Trap')];
+    const cards = [
+      planet,
+      practice,
+      drills,
+      person('p1', 'Security, Diplomacy'),
+      person('p2', 'Medical'),
+      person('p3', 'Science'),
+      dilemma('d1', 'Invented Snare'),
+      dilemma('d2', 'Invented Trap'),
+    ];
     const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
     const save = () => JSON.parse(JSON.stringify(toSavedGame(s.table, deck, 'builder', undefined, undefined, s.log)));
     expect(fromSavedGame(JSON.stringify(save()), deck)?.table.attempt?.timed).toEqual(s.table.attempt?.timed);
@@ -188,7 +230,9 @@ describe('a gain in the facing-dilemma window (#1958, #1956)', () => {
 
   it('counts in the revealed dilemma reads, and ends with its dilemma', () => {
     const s = facing();
-    expect(s.table.attempt?.timed).toEqual([{ title: 'Invented Drills', sourceId: 'drills', targetId: 'p1', changes: {}, skills: ['Security'], untilDilemma: 'd1' }]);
+    expect(s.table.attempt?.timed).toEqual([
+      { title: 'Invented Drills', sourceId: 'drills', targetId: 'p1', changes: {}, skills: ['Security'], untilDilemma: 'd1' },
+    ]);
     expect(logEntryText(s.log.at(-1)!)).toBe('Invented Drills: made Crewman p1 gain Security until the end of Invented Snare');
     expect(revealedPileAttemptOf(s.table)?.personnel[0].skills[SECURITY]).toBe(2);
     const moved = run(s, { type: 'move', id: 'd1', to: under });

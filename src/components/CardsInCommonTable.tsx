@@ -21,10 +21,7 @@ interface CardsInCommonRow {
 
 type SortKey = 'name' | 'numDecks' | string;
 
-export function aggregateCardsInCommon(
-  decks: ComparedDeck[],
-  filterFunction: (row: any) => boolean = () => true
-): CardsInCommonRow[] {
+export function aggregateCardsInCommon(decks: ComparedDeck[], filterFunction: (row: any) => boolean = () => true): CardsInCommonRow[] {
   const countsByName = new Map<string, Record<string, number>>();
 
   decks.forEach((deck) => {
@@ -58,10 +55,7 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-  const filteredRows = useMemo(
-    () => rows.filter((row) => row.numDecks > effectiveThreshold),
-    [rows, effectiveThreshold]
-  );
+  const filteredRows = useMemo(() => rows.filter((row) => row.numDecks > effectiveThreshold), [rows, effectiveThreshold]);
 
   const sortedRows = useMemo(() => {
     if (!sortKey) return filteredRows;
@@ -127,11 +121,7 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
             </th>
             {decks.map((deck) => (
               <th key={deck.id} className="text-right text-text-secondary font-normal py-1 px-2">
-                <button
-                  type="button"
-                  onClick={() => handleHeaderClick(deck.id)}
-                  className="hover:text-text-primary"
-                >
+                <button type="button" onClick={() => handleHeaderClick(deck.id)} className="hover:text-text-primary">
                   {deck.name}
                   {sortKey === deck.id && (sortDirection === 'desc' ? ' \u2193' : ' \u2191')}
                 </button>
@@ -148,14 +138,9 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
         <tbody>
           {sortedRows.map((row) => (
             <tr key={row.name} className="group border-t border-white/10">
-              <td className="text-text-primary py-1 pr-4 rounded-l transition-colors group-hover:bg-white/[0.04]">
-                {row.name}
-              </td>
+              <td className="text-text-primary py-1 pr-4 rounded-l transition-colors group-hover:bg-white/[0.04]">{row.name}</td>
               {decks.map((deck) => (
-                <td
-                  key={deck.id}
-                  className="text-right text-text-secondary py-1 px-2 transition-colors group-hover:bg-white/[0.04]"
-                >
+                <td key={deck.id} className="text-right text-text-secondary py-1 px-2 transition-colors group-hover:bg-white/[0.04]">
                   {row.countsByDeckId[deck.id] ?? 0}
                 </td>
               ))}

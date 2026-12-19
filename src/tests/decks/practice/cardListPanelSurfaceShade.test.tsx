@@ -33,7 +33,7 @@ const renderPanel = (location: 'core' | 'dilemmaStack', type?: string) =>
       onClose={() => {}}
       selectedIds={[]}
       onToggleSelect={() => {}}
-    />
+    />,
   );
 
 const expectPanelSurface = (className: string) => {

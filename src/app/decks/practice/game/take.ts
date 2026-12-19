@@ -22,8 +22,8 @@ import { showCards } from './show';
 
 /** The cards a take may take (#2360): those of its source, then those of `orFrom`, each that passes its test. */
 export const takeCandidates = (table: TableState, of: TakeOf): CardInstance[] =>
-  [...sourceCardsOf(table, of.source), ...(of.kind === 'pickedFromSource' && of.orFrom ? sourceCardsOf(table, of.orFrom) : [])].filter((c) =>
-    downloadTakes({ test: of.test }, c.card)
+  [...sourceCardsOf(table, of.source), ...(of.kind === 'pickedFromSource' && of.orFrom ? sourceCardsOf(table, of.orFrom) : [])].filter(
+    (c) => downloadTakes({ test: of.test }, c.card),
   );
 
 /**
@@ -36,9 +36,15 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
   const picked = [...new Set(ids as unknown[])];
   const candidates = takeCandidates(table, step.of);
   if (picked.length !== ids.length || !picked.every((id) => candidates.some((c) => c.id === id))) return null;
-  if (step.of.kind === 'eachFromSource' ? picked.length !== candidates.length : picked.length > step.of.upTo || (!picked.length && candidates.length)) return null;
+  if (
+    step.of.kind === 'eachFromSource'
+      ? picked.length !== candidates.length
+      : picked.length > step.of.upTo || (!picked.length && candidates.length)
+  )
+    return null;
   const taken = picked as string[];
-  const moved = step.to.kind === 'hand' ? showCards(table, taken, 'allPlayers', { to: 'hand' })?.table : moveCards(table, taken, { to: 'drawDeck' });
+  const moved =
+    step.to.kind === 'hand' ? showCards(table, taken, 'allPlayers', { to: 'hand' })?.table : moveCards(table, taken, { to: 'drawDeck' });
   if (!moved) return null;
   // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
   const fromBrig = taken.filter((id) => table.botBrig.some((c) => c.id === id));

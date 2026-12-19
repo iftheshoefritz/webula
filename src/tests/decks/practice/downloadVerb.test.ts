@@ -21,7 +21,16 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+  } as CardInstance['card'],
   face: 'down',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -33,8 +42,19 @@ const table = (): TableState => ({
   drawDeck: [card('d0', 'event'), card('q0', 'equipment'), card('d1', 'event')],
 });
 
-const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({ kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: { steps } });
-const order = (steps: EffectStep[], i = 0) => ({ kind: 'order' as const, pending: { id: 'src' } as PendingOrder, stage: stagesOf(steps)[i] });
+const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({
+  kind: 'orderUsed',
+  turn: 1,
+  id: 'src',
+  card: 'src',
+  order: 0,
+  effect: { steps },
+});
+const order = (steps: EffectStep[], i = 0) => ({
+  kind: 'order' as const,
+  pending: { id: 'src' } as PendingOrder,
+  stage: stagesOf(steps)[i],
+});
 const events = (upTo: number) => download(upTo, 'an event', [{ types: ['event'] }]);
 const onTop: DownloadStep = { ...events(1), to: { kind: 'drawDeckTop' } };
 
@@ -71,9 +91,9 @@ describe('the verb download into the hand and onto the draw deck (#2357)', () =>
     expect(downloadedEventsOf(inHand, { steps: [{ step: 'download', cards: ['d0'] } as EffectStepRecord] })).toEqual([
       { kind: 'downloaded', cards: [{ id: 'd0', name: 'd0' }], to: 'hand' },
     ]);
-    expect(downloadedEventsOf(t, { steps: [{ step: 'download', cards: ['d1'], placed: 'on top of the draw deck' } as EffectStepRecord] })).toEqual([
-      { kind: 'downloaded', cards: [{ id: 'd1', name: 'd1' }], to: 'drawDeckTop' },
-    ]);
+    expect(
+      downloadedEventsOf(t, { steps: [{ step: 'download', cards: ['d1'], placed: 'on top of the draw deck' } as EffectStepRecord] }),
+    ).toEqual([{ kind: 'downloaded', cards: [{ id: 'd1', name: 'd1' }], to: 'drawDeckTop' }]);
     expect(gameEventsOf(orderUsed({ step: 'download', cards: ['d0'], shuffled: false } as EffectStepRecord), inHand)).toEqual([
       { kind: 'downloaded', cards: [{ id: 'd0', name: 'd0' }], to: 'hand', step: 'cards.downloaded' },
     ]);
@@ -93,7 +113,12 @@ describe('the verb download into the hand and onto the draw deck (#2357)', () =>
     expect(isPlayEffectRecord({ steps: [old] })).toBe(true);
     expect(logEntryText(orderUsed(old))).toContain('downloaded d0');
     expect(logEntryText(orderUsed(old))).toContain('placed it on top of the draw deck');
-    expect(gameEventsOf(orderUsed(old), ran.table)).toContainEqual({ kind: 'downloaded', cards: [{ id: 'd0', name: 'd0' }], to: 'drawDeckTop', step: 'cards.downloaded' });
+    expect(gameEventsOf(orderUsed(old), ran.table)).toContainEqual({
+      kind: 'downloaded',
+      cards: [{ id: 'd0', name: 'd0' }],
+      to: 'drawDeckTop',
+      step: 'cards.downloaded',
+    });
   });
 
   it('refuses a stage whose pick does not fit, and leaves the table unchanged', () => {
@@ -186,7 +211,9 @@ describe('the verb download to a place and with play (#2358)', () => {
     ]);
     // One into the core and the other to the discard pile (`each`, `discarded`).
     const both = moveCards(moveCards(t, ['d0'], { to: 'core' })!, ['d1'], { to: 'discard' })!;
-    expect(downloadedOf(both, { step: 'download', cards: ['d0', 'd1'], placed: 'in the core', discarded: 'd1' } as EffectStepRecord)).toEqual([
+    expect(
+      downloadedOf(both, { step: 'download', cards: ['d0', 'd1'], placed: 'in the core', discarded: 'd1' } as EffectStepRecord),
+    ).toEqual([
       { kind: 'downloaded', cards: [{ id: 'd0', name: 'd0' }], to: 'core' },
       { kind: 'downloaded', cards: [{ id: 'd1', name: 'd1' }], to: 'discardPile' },
     ]);
@@ -201,10 +228,16 @@ describe('the verb download to a place and with play (#2358)', () => {
       kind: 'move',
       turn: 1,
       moves: [{ cards: ['q0'], from: { kind: 'drawDeck' }, to: { kind: 'crew', ship: 's1' }, costs: [0] } as never],
-      effectOf: { target: { entry: 0 } as never, card: 'src', effect: { steps: [{ step: 'download', cards: ['q0'], shuffled: false } as EffectStepRecord] } },
+      effectOf: {
+        target: { entry: 0 } as never,
+        card: 'src',
+        effect: { steps: [{ step: 'download', cards: ['q0'], shuffled: false } as EffectStepRecord] },
+      },
     };
     const events = gameEventsOf(entry, after);
-    expect(events.filter((e) => e.kind === 'downloaded')).toEqual([{ kind: 'downloaded', cards: [{ id: 'q0', name: 'q0' }], to: 'aboard', step: 'cards.downloaded' }]);
+    expect(events.filter((e) => e.kind === 'downloaded')).toEqual([
+      { kind: 'downloaded', cards: [{ id: 'q0', name: 'q0' }], to: 'aboard', step: 'cards.downloaded' },
+    ]);
     expect(events.filter((e) => e.kind === 'played')).toHaveLength(1);
   });
 
@@ -217,7 +250,12 @@ describe('the verb download to a place and with play (#2358)', () => {
     expect(ran.record).toEqual(old);
     expect(logEntryText(orderUsed(old))).toContain('downloaded d0');
     expect(logEntryText(orderUsed(old))).toContain('into its away team');
-    expect(gameEventsOf(orderUsed(old), ran.table)).toContainEqual({ kind: 'downloaded', cards: [{ id: 'd0', name: 'd0' }], to: 'awayTeam', step: 'cards.downloaded' });
+    expect(gameEventsOf(orderUsed(old), ran.table)).toContainEqual({
+      kind: 'downloaded',
+      cards: [{ id: 'd0', name: 'd0' }],
+      to: 'awayTeam',
+      step: 'cards.downloaded',
+    });
   });
 
   it('replays a saved copy of a commanded personnel into the hand', () => {
@@ -225,7 +263,12 @@ describe('the verb download to a place and with play (#2358)', () => {
     const ran = runStage(initialGameState(placesTable()), order([copy]), { personnelId: 'p1' })!;
     expect(ids(ran.table.hand)).toEqual(['h1', 'o2']);
     expect(ran.record).toEqual({ step: 'download', cards: ['Odo'], copyOf: 'Odo', shuffled: false });
-    expect(gameEventsOf(orderUsed(ran.record), ran.table)).toContainEqual({ kind: 'downloaded', cards: [{ id: 'o2', name: 'Odo' }], to: 'hand', step: 'cards.downloaded' });
+    expect(gameEventsOf(orderUsed(ran.record), ran.table)).toContainEqual({
+      kind: 'downloaded',
+      cards: [{ id: 'o2', name: 'Odo' }],
+      to: 'hand',
+      step: 'cards.downloaded',
+    });
   });
 
   it('refuses a stage whose pick does not fit, and leaves the table unchanged', () => {

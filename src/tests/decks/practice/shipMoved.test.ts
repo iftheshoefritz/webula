@@ -70,7 +70,8 @@ function table(slots: Partial<TableState['missions'][number]>[], extra: Partial<
 }
 
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
-const moveShip = (game: GameState, id: string, missionIndex: number) => send(game, { type: 'move', id, to: { zone: 'shipRow', missionIndex } });
+const moveShip = (game: GameState, id: string, missionIndex: number) =>
+  send(game, { type: 'move', id, to: { zone: 'shipRow', missionIndex } });
 const offered = (game: GameState) => pendingTriggersOf(game).map((o) => `${o.name}@${o.target.source}`);
 const lastEvents = (game: GameState) => {
   const log = game.log;
@@ -103,7 +104,9 @@ describe('the shipMoved event (#2153)', () => {
       const fix = initialGameState(table([{ ships: [ship('s1', 'Trader', [quark])] }], { segment }));
       expect(lastEvents(moveShip(fix, 's1', 2))).toEqual([]);
     }
-    const two = initialGameState(table([{ ships: [ship('s1', 'Trader', [quark])], awayTeam: [person('rom', 'Rom')] }, { ships: [ship('s2', 'Hauler')] }]));
+    const two = initialGameState(
+      table([{ ships: [ship('s1', 'Trader', [quark])], awayTeam: [person('rom', 'Rom')] }, { ships: [ship('s2', 'Hauler')] }]),
+    );
     expect(lastEvents(send(two, { type: 'move', id: 'quark', to: { zone: 'crew', shipId: 's2' } }))).toEqual([]);
     expect(lastEvents(send(two, { type: 'move', id: 'rom', to: { zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' } }))).toEqual([]);
   });
@@ -136,7 +139,13 @@ describe('Donatu Corridor Cargo Haul (#2153)', () => {
     expect(triggerCostCandidates(offer, moved.table, offer.row.useCost![0]).map((c) => c.id)).toEqual(['quark']);
     expect(triggerUseNeedsPick(offer, moved.table)).toBe(true);
     let used: GameAction | undefined;
-    const step = triggerUseStepOf(offer, moved.table, { target: offer.target }, () => {}, (a) => (used = a));
+    const step = triggerUseStepOf(
+      offer,
+      moved.table,
+      { target: offer.target },
+      () => {},
+      (a) => (used = a),
+    );
     expect(step?.cards.map((c) => c.id)).toEqual(['quark']);
     step!.onPay(['quark']);
     // Not Rom, who has no Acquisition.

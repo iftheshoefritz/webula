@@ -6,8 +6,95 @@
 // the cards a piles deal adds to its places (`extras`). Both take the card data. `PracticeDrawContent` deals it.
 
 import { type AttemptPhase, FIXTURE_SHIP_SLOT } from './tableReducer';
-import { BOT_DAMAR_CREW, BOT_DRILLS_CREW, BOT_INTERRUPT_PREVENTS_CREW, BOT_INTERRUPTS_CREW, BOT_REPLACE_CREW, BOT_REPLACE_DISCARD, BOT_RESPONSES_CREW, PRACTICE_60S_CORE, PRACTICE_60S_DRAW_TOP, PRACTICE_60S_HAND, PRACTICE_60S_TSV, PRACTICE_ABOUT_TO_FAIL_CREW, PRACTICE_ABOUT_TO_FAIL_DECK_TSV, PRACTICE_ABOUT_TO_FAIL_TSV, PRACTICE_ATTEMPT_TRIAL_CORE, PRACTICE_ATTEMPT_TRIAL_TSV, PRACTICE_ATTRIBUTES_CORE, PRACTICE_ATTRIBUTES_STORIL_TSV, PRACTICE_ATTRIBUTES_TSV, PRACTICE_BOT_COSTS_TSV, PRACTICE_BOT_DAMAR_TSV, PRACTICE_BOT_DRILLS_TSV,
-  PRACTICE_BOT_DRILLS_HAND_TSV, PRACTICE_BOT_REQUIREMENTS_TSV, PRACTICE_BOT_INTERRUPT_PREVENTS_TSV, PRACTICE_BOT_INTERRUPTS_TSV, PRACTICE_BOT_ORDERS_TSV, PRACTICE_BOT_REPLACE_TSV, PRACTICE_BOT_RESPONSES_TSV, PRACTICE_BOT_ROADBLOCK_TSV, PRACTICE_BOT_SELECT_AGAIN_TSV, PRACTICE_COMPLETION_CREW_TSV, PRACTICE_COMPLETION_TSV, PRACTICE_COSTS_CORE, PRACTICE_COSTS_CREW, PRACTICE_COSTS_LATE_HAND, PRACTICE_COSTS_TSV, PRACTICE_DECK_TSV, PRACTICE_DISSIDENT_CORE, PRACTICE_DISSIDENT_DRAW_TOP, PRACTICE_DISSIDENT_HAND, PRACTICE_DISSIDENT_TSV, PRACTICE_DOWNLOADS_DRAW_TOP, PRACTICE_DOWNLOADS_HAND, PRACTICE_DOWNLOADS_TSV, PRACTICE_KMTAR_HAND, PRACTICE_KMTAR_TSV, PRACTICE_MISSIONS_HAND, PRACTICE_MISSIONS_TSV, PRACTICE_ORDERS_CORE, PRACTICE_ORDERS_CORE_DILEMMA, PRACTICE_ORDERS_CREW, PRACTICE_ORDERS_CREW_LATE, PRACTICE_ORDERS_DISCARD, PRACTICE_ORDERS_DRAW_TOP, PRACTICE_ORDERS_HAND, PRACTICE_ORDERS_ON_SHIP_TSV, PRACTICE_ORDERS_TSV, PRACTICE_PERMISSIONS_CORE, PRACTICE_PERMISSIONS_HAND, PRACTICE_PERMISSIONS_TSV, PRACTICE_PLAYABLE_CREW, PRACTICE_PLAYABLE_DAMAGED_SHIP, PRACTICE_PLAYABLE_DAMAGE_TSV, PRACTICE_PLAYABLE_HAND, PRACTICE_PLAYABLE_ON_DAMAGED_SHIP, PRACTICE_PLAYABLE_ON_SHIP, PRACTICE_PLAYABLE_SHIP, PRACTICE_PLAYABLE_SHIP_SLOT, PRACTICE_PLAYABLE_TSV, PRACTICE_RECALL_TSV, PRACTICE_SET67_TSV, PRACTICE_TAIN_HAND, PRACTICE_TAIN_TSV, PRACTICE_TRIGGERS_CORE, PRACTICE_TRIGGERS_CREW, PRACTICE_TRIGGERS_HAND, PRACTICE_TRIGGERS_SHIP, PRACTICE_TRIGGERS_SHIP_SLOT, PRACTICE_TRIGGERS_TSV, PRACTICE_TURNSTART_TSV, PRACTICE_UNIQUE_DISCARDED, PRACTICE_UNIQUE_HAND, PRACTICE_UNIQUE_IN_PLAY, PRACTICE_UNIQUE_TSV, SECURITY_DRILLS_TITLE, SELECT_AGAIN_FIXTURE_TITLE } from '../../../lib/practiceDeck';
+import {
+  BOT_DAMAR_CREW,
+  BOT_DRILLS_CREW,
+  BOT_INTERRUPT_PREVENTS_CREW,
+  BOT_INTERRUPTS_CREW,
+  BOT_REPLACE_CREW,
+  BOT_REPLACE_DISCARD,
+  BOT_RESPONSES_CREW,
+  PRACTICE_60S_CORE,
+  PRACTICE_60S_DRAW_TOP,
+  PRACTICE_60S_HAND,
+  PRACTICE_60S_TSV,
+  PRACTICE_ABOUT_TO_FAIL_CREW,
+  PRACTICE_ABOUT_TO_FAIL_DECK_TSV,
+  PRACTICE_ABOUT_TO_FAIL_TSV,
+  PRACTICE_ATTEMPT_TRIAL_CORE,
+  PRACTICE_ATTEMPT_TRIAL_TSV,
+  PRACTICE_ATTRIBUTES_CORE,
+  PRACTICE_ATTRIBUTES_STORIL_TSV,
+  PRACTICE_ATTRIBUTES_TSV,
+  PRACTICE_BOT_COSTS_TSV,
+  PRACTICE_BOT_DAMAR_TSV,
+  PRACTICE_BOT_DRILLS_TSV,
+  PRACTICE_BOT_DRILLS_HAND_TSV,
+  PRACTICE_BOT_REQUIREMENTS_TSV,
+  PRACTICE_BOT_INTERRUPT_PREVENTS_TSV,
+  PRACTICE_BOT_INTERRUPTS_TSV,
+  PRACTICE_BOT_ORDERS_TSV,
+  PRACTICE_BOT_REPLACE_TSV,
+  PRACTICE_BOT_RESPONSES_TSV,
+  PRACTICE_BOT_ROADBLOCK_TSV,
+  PRACTICE_BOT_SELECT_AGAIN_TSV,
+  PRACTICE_COMPLETION_CREW_TSV,
+  PRACTICE_COMPLETION_TSV,
+  PRACTICE_COSTS_CORE,
+  PRACTICE_COSTS_CREW,
+  PRACTICE_COSTS_LATE_HAND,
+  PRACTICE_COSTS_TSV,
+  PRACTICE_DECK_TSV,
+  PRACTICE_DISSIDENT_CORE,
+  PRACTICE_DISSIDENT_DRAW_TOP,
+  PRACTICE_DISSIDENT_HAND,
+  PRACTICE_DISSIDENT_TSV,
+  PRACTICE_DOWNLOADS_DRAW_TOP,
+  PRACTICE_DOWNLOADS_HAND,
+  PRACTICE_DOWNLOADS_TSV,
+  PRACTICE_KMTAR_HAND,
+  PRACTICE_KMTAR_TSV,
+  PRACTICE_MISSIONS_HAND,
+  PRACTICE_MISSIONS_TSV,
+  PRACTICE_ORDERS_CORE,
+  PRACTICE_ORDERS_CORE_DILEMMA,
+  PRACTICE_ORDERS_CREW,
+  PRACTICE_ORDERS_CREW_LATE,
+  PRACTICE_ORDERS_DISCARD,
+  PRACTICE_ORDERS_DRAW_TOP,
+  PRACTICE_ORDERS_HAND,
+  PRACTICE_ORDERS_ON_SHIP_TSV,
+  PRACTICE_ORDERS_TSV,
+  PRACTICE_PERMISSIONS_CORE,
+  PRACTICE_PERMISSIONS_HAND,
+  PRACTICE_PERMISSIONS_TSV,
+  PRACTICE_PLAYABLE_CREW,
+  PRACTICE_PLAYABLE_DAMAGED_SHIP,
+  PRACTICE_PLAYABLE_DAMAGE_TSV,
+  PRACTICE_PLAYABLE_HAND,
+  PRACTICE_PLAYABLE_ON_DAMAGED_SHIP,
+  PRACTICE_PLAYABLE_ON_SHIP,
+  PRACTICE_PLAYABLE_SHIP,
+  PRACTICE_PLAYABLE_SHIP_SLOT,
+  PRACTICE_PLAYABLE_TSV,
+  PRACTICE_RECALL_TSV,
+  PRACTICE_SET67_TSV,
+  PRACTICE_TAIN_HAND,
+  PRACTICE_TAIN_TSV,
+  PRACTICE_TRIGGERS_CORE,
+  PRACTICE_TRIGGERS_CREW,
+  PRACTICE_TRIGGERS_HAND,
+  PRACTICE_TRIGGERS_SHIP,
+  PRACTICE_TRIGGERS_SHIP_SLOT,
+  PRACTICE_TRIGGERS_TSV,
+  PRACTICE_TURNSTART_TSV,
+  PRACTICE_UNIQUE_DISCARDED,
+  PRACTICE_UNIQUE_HAND,
+  PRACTICE_UNIQUE_IN_PLAY,
+  PRACTICE_UNIQUE_TSV,
+  SECURITY_DRILLS_TITLE,
+  SELECT_AGAIN_FIXTURE_TITLE,
+} from '../../../lib/practiceDeck';
 import { BOT_REVEAL_FIXTURES, type BotRevealFixture } from './attempt';
 import type { DeckList } from '../../../types';
 import { cardPileFor, deckFromTsv, extractDilemmas, extractDrawDeck, mergeDeckPiles } from '../deckBuilderUtils';
@@ -205,7 +292,22 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}` : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}` : fixture === 'bot-damar' ? PRACTICE_BOT_DAMAR_TSV : null;
+  const botExtraTsv =
+    fixture === 'bot-costs'
+      ? PRACTICE_BOT_COSTS_TSV
+      : fixture === 'bot-orders'
+        ? PRACTICE_BOT_ORDERS_TSV
+        : fixture === 'bot-roadblock'
+          ? PRACTICE_BOT_ROADBLOCK_TSV
+          : fixture === 'bot-select-again'
+            ? PRACTICE_BOT_SELECT_AGAIN_TSV
+            : fixture === 'bot-drills'
+              ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}`
+              : fixture === 'bot-responses'
+                ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}`
+                : fixture === 'bot-damar'
+                  ? PRACTICE_BOT_DAMAR_TSV
+                  : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -250,270 +352,305 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
-  // The deck of the fixture route, which the deal and the restore share. The bot fixture's holds the
-  // Chula pile in place of the fixture deck's dilemmas (#1289).
-  // The cards `?fixture=costs` adds (#1654), split into the hand's, the crew's and the core's (#1713).
-  const costsFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_COSTS_TSV, data));
-    const crew = (row: any) => row.originalName === PRACTICE_COSTS_CREW;
-    const core = (row: any) => row.originalName === PRACTICE_COSTS_CORE;
-    const late = (row: any) => PRACTICE_COSTS_LATE_HAND.includes(row.originalName);
-    return {
-      hand: rows.filter((r) => !crew(r) && !core(r) && !late(r)),
-      crew: rows.filter(crew),
-      core: rows.filter(core),
-      // The hand's last cards (#1727), in the order of `PRACTICE_COSTS_LATE_HAND`.
-      lateHand: PRACTICE_COSTS_LATE_HAND.flatMap((name) => rows.filter((r) => r.originalName === name)),
-      ...(isRecallFixture ? { discard: extractDrawDeck(deckFromTsv(PRACTICE_RECALL_TSV, data)) } : {}),
+    // The deck of the fixture route, which the deal and the restore share. The bot fixture's holds the
+    // Chula pile in place of the fixture deck's dilemmas (#1289).
+    // The cards `?fixture=costs` adds (#1654), split into the hand's, the crew's and the core's (#1713).
+    const costsFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_COSTS_TSV, data));
+      const crew = (row: any) => row.originalName === PRACTICE_COSTS_CREW;
+      const core = (row: any) => row.originalName === PRACTICE_COSTS_CORE;
+      const late = (row: any) => PRACTICE_COSTS_LATE_HAND.includes(row.originalName);
+      return {
+        hand: rows.filter((r) => !crew(r) && !core(r) && !late(r)),
+        crew: rows.filter(crew),
+        core: rows.filter(core),
+        // The hand's last cards (#1727), in the order of `PRACTICE_COSTS_LATE_HAND`.
+        lateHand: PRACTICE_COSTS_LATE_HAND.flatMap((name) => rows.filter((r) => r.originalName === name)),
+        ...(isRecallFixture ? { discard: extractDrawDeck(deckFromTsv(PRACTICE_RECALL_TSV, data)) } : {}),
+      };
     };
-  };
-  // The cards `?fixture=attributes` adds (#1666), split into the crew's and the core's.
-  const attributesFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data));
-    const core = (row: any) => PRACTICE_ATTRIBUTES_CORE.includes(row.originalName);
-    return {
+    // The cards `?fixture=attributes` adds (#1666), split into the crew's and the core's.
+    const attributesFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data));
+      const core = (row: any) => PRACTICE_ATTRIBUTES_CORE.includes(row.originalName);
+      return {
+        hand: [] as any[],
+        crew: rows.filter((r) => !core(r)),
+        core: PRACTICE_ATTRIBUTES_CORE.flatMap((name) => rows.filter((r) => r.originalName === name)),
+        lateHand: [] as any[],
+      };
+    };
+    // The card `?fixture=missions` adds to the end of the hand (#1754): Robert Tomlinson, a [TOS] personnel.
+    const missionsFixtureExtras = () => ({
       hand: [] as any[],
-      crew: rows.filter((r) => !core(r)),
-      core: PRACTICE_ATTRIBUTES_CORE.flatMap((name) => rows.filter((r) => r.originalName === name)),
+      crew: [] as any[],
+      core: [] as any[],
+      lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
+    });
+    // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
+    // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
+    // and on the [Rom] ship.
+    const playableFixtureExtras = () => {
+      const deck = { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
+      const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_PLAYABLE_CREW),
+        core: [] as any[],
+        lateHand: named(PRACTICE_PLAYABLE_HAND),
+        ships: [
+          ...named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({
+            slot: PRACTICE_PLAYABLE_SHIP_SLOT,
+            row,
+            placedOn: named(PRACTICE_PLAYABLE_ON_SHIP),
+          })),
+          ...named([PRACTICE_PLAYABLE_DAMAGED_SHIP]).map((row) => ({
+            slot: FIXTURE_SHIP_SLOT,
+            row,
+            placedOn: named(PRACTICE_PLAYABLE_ON_DAMAGED_SHIP),
+          })),
+        ],
+      };
+    };
+    // The card `?fixture=kmtar` adds to the end of the hand (#1762): K'mtar.
+    const kmtarFixtureExtras = () => ({
+      hand: [] as any[],
+      crew: [] as any[],
+      core: [] as any[],
+      lateHand: extractDrawDeck(deckFromTsv(PRACTICE_KMTAR_TSV, data)).filter((r: any) => r.originalName === PRACTICE_KMTAR_HAND),
+    });
+    // The cards `?fixture=tain` adds to the end of the hand (#1800): Enabran Tain "Retired" Spymaster, then the
+    // three personnel that examine the top of the draw deck (#1809).
+    const tainFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_TAIN_TSV, data));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: [] as any[],
+        lateHand: PRACTICE_TAIN_HAND.flatMap((name) => rows.filter((r: any) => r.originalName === name)),
+      };
+    };
+    // The cards `?fixture=dissident` adds (#1763): The New Resistance to the core, Leeta to the end of the hand,
+    // and Damar on top of the draw deck.
+    const dissidentFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_DISSIDENT_TSV, data));
+      const named = (name: string) => rows.filter((r: any) => r.originalName === name);
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: named(PRACTICE_DISSIDENT_CORE),
+        lateHand: named(PRACTICE_DISSIDENT_HAND),
+        drawTop: named(PRACTICE_DISSIDENT_DRAW_TOP),
+      };
+    };
+    // The cards `?fixture=permissions` adds (#1916): Rule of Acquisition #6 to the core, Particle 010 to the end of the hand.
+    const permissionsFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_PERMISSIONS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
+    };
+    // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
+    // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
+    // hand (#2016). Geordi La Forge and Brunt (#2021) follow in the crew. Sulan (#2022) ends the crew, and a Capture and
+    // a Punishment interrupt go on top of the draw deck.
+    const ordersFixtureExtras = () => {
+      const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
+      const rows = extractDrawDeck(deck);
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named([...PRACTICE_ORDERS_CREW, ...PRACTICE_ORDERS_CREW_LATE]),
+        core: [
+          ...named(PRACTICE_ORDERS_CORE),
+          ...extractDilemmas(deck).filter((r: any) => r.originalName === PRACTICE_ORDERS_CORE_DILEMMA),
+        ],
+        lateHand: named(PRACTICE_ORDERS_HAND),
+        discard: named(PRACTICE_ORDERS_DISCARD),
+        drawTop: named(PRACTICE_ORDERS_DRAW_TOP),
+        // Part of the dealt deck (#2019), so a save names them, but kept out of its piles by the deal.
+        placedOnShip: [
+          ...extractDilemmas(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)),
+          ...extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)),
+        ],
+      };
+    };
+    // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
+    // of Moab IV, a personnel to the end of the hand.
+    // The card `?fixture=attempt-trial` adds (#2170): The Trial Never Ended at the end of the core.
+    const attemptTrialFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: rows.filter((r: any) => PRACTICE_ATTEMPT_TRIAL_CORE.includes(r.originalName)),
+        lateHand: [] as any[],
+      };
+    };
+    // The card `?fixture=about-to-fail` adds (#2196): Five of Twelve at the end of the crew; the deal moves him to the away team.
+    const aboutToFailFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data));
+      return {
+        hand: [] as any[],
+        crew: rows.filter((r: any) => PRACTICE_ABOUT_TO_FAIL_CREW.includes(r.originalName)),
+        core: [] as any[],
+        lateHand: [] as any[],
+      };
+    };
+    const triggersFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_TRIGGERS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_TRIGGERS_CREW),
+        core: named(PRACTICE_TRIGGERS_CORE),
+        lateHand: named(PRACTICE_TRIGGERS_HAND),
+        ships: named([PRACTICE_TRIGGERS_SHIP]).map((row) => ({ slot: PRACTICE_TRIGGERS_SHIP_SLOT, row })),
+      };
+    };
+    // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun and Heyath Yar.
+    const completionFixtureExtras = () => ({
+      hand: [] as any[],
+      crew: extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data)),
+      core: [] as any[],
       lateHand: [] as any[],
+    });
+    // The cards `?fixture=unique` adds (#1821): one Yarka to the crew at Bilana System, one Vina to the discard
+    // pile, and the other copies to the end of the hand.
+    const uniqueFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_UNIQUE_TSV, data));
+      const first = (name: string) => rows.filter((r: any) => r.originalName === name).slice(0, 1);
+      const crew = first(PRACTICE_UNIQUE_IN_PLAY);
+      const discard = first(PRACTICE_UNIQUE_DISCARDED);
+      return {
+        hand: [] as any[],
+        crew,
+        core: [] as any[],
+        lateHand: PRACTICE_UNIQUE_HAND.flatMap((name) =>
+          rows.filter((r: any) => r.originalName === name && !crew.includes(r) && !discard.includes(r)),
+        ),
+        discard,
+      };
     };
-  };
-  // The card `?fixture=missions` adds to the end of the hand (#1754): Robert Tomlinson, a [TOS] personnel.
-  const missionsFixtureExtras = () => ({
-    hand: [] as any[],
-    crew: [] as any[],
-    core: [] as any[],
-    lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
-  });
-  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
-  // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
-  // and on the [Rom] ship.
-  const playableFixtureExtras = () => {
-    const deck = { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
-    const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return {
-      hand: [] as any[],
-      crew: named(PRACTICE_PLAYABLE_CREW),
-      core: [] as any[],
-      lateHand: named(PRACTICE_PLAYABLE_HAND),
-      ships: [
-        ...named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_SHIP) })),
-        ...named([PRACTICE_PLAYABLE_DAMAGED_SHIP]).map((row) => ({ slot: FIXTURE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_DAMAGED_SHIP) })),
-      ],
+    // The cards `?fixture=downloads` adds (#1810): Opaka and Picard to the end of the hand, and two [Baj] personnel
+    // on top of the draw deck.
+    const downloadsFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_DOWNLOADS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: [] as any[],
+        lateHand: named(PRACTICE_DOWNLOADS_HAND),
+        drawTop: named(PRACTICE_DOWNLOADS_DRAW_TOP),
+      };
     };
-  };
-  // The card `?fixture=kmtar` adds to the end of the hand (#1762): K'mtar.
-  const kmtarFixtureExtras = () => ({
-    hand: [] as any[],
-    crew: [] as any[],
-    core: [] as any[],
-    lateHand: extractDrawDeck(deckFromTsv(PRACTICE_KMTAR_TSV, data)).filter((r: any) => r.originalName === PRACTICE_KMTAR_HAND),
-  });
-  // The cards `?fixture=tain` adds to the end of the hand (#1800): Enabran Tain "Retired" Spymaster, then the
-  // three personnel that examine the top of the draw deck (#1809).
-  const tainFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_TAIN_TSV, data));
-    return {
-      hand: [] as any[],
-      crew: [] as any[],
-      core: [] as any[],
-      lateHand: PRACTICE_TAIN_HAND.flatMap((name) => rows.filter((r: any) => r.originalName === name)),
+    // The cards `?fixture=60s` adds (#1826): Blue Skies to the core, four cards to the end of the hand, and two on
+    // top of the draw deck.
+    const sixtySFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_60S_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: named(PRACTICE_60S_CORE),
+        lateHand: named(PRACTICE_60S_HAND),
+        drawTop: named(PRACTICE_60S_DRAW_TOP),
+      };
     };
-  };
-  // The cards `?fixture=dissident` adds (#1763): The New Resistance to the core, Leeta to the end of the hand,
-  // and Damar on top of the draw deck.
-  const dissidentFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_DISSIDENT_TSV, data));
-    const named = (name: string) => rows.filter((r: any) => r.originalName === name);
-    return {
-      hand: [] as any[],
-      crew: [] as any[],
-      core: named(PRACTICE_DISSIDENT_CORE),
-      lateHand: named(PRACTICE_DISSIDENT_HAND),
-      drawTop: named(PRACTICE_DISSIDENT_DRAW_TOP),
+    // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
+    // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
+    // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
+    // Counseling (#2401) and Fitting In (#2398) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
+    // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`).
+    // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
+    // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397.
+    // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
+    const botCostsFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
+      const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
+      if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
+      const inCrew = (r: any) =>
+        (fixture === 'bot-responses' &&
+          [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW, ...BOT_REPLACE_CREW, ...BOT_INTERRUPT_PREVENTS_CREW].includes(r.originalName)) ||
+        (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName));
+      const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
+      return {
+        hand: [] as any[],
+        crew: rows.filter(inCrew),
+        core: rows.filter(inCore),
+        lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r)),
+        discard: rows.filter(inDiscard),
+      };
     };
-  };
-  // The cards `?fixture=permissions` adds (#1916): Rule of Acquisition #6 to the core, Particle 010 to the end of the hand.
-  const permissionsFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_PERMISSIONS_TSV, data));
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
-  };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
-  // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
-  // hand (#2016). Geordi La Forge and Brunt (#2021) follow in the crew. Sulan (#2022) ends the crew, and a Capture and
-  // a Punishment interrupt go on top of the draw deck.
-  const ordersFixtureExtras = () => {
-    const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
-    const rows = extractDrawDeck(deck);
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return {
-      hand: [] as any[],
-      crew: named([...PRACTICE_ORDERS_CREW, ...PRACTICE_ORDERS_CREW_LATE]),
-      core: [...named(PRACTICE_ORDERS_CORE), ...extractDilemmas(deck).filter((r: any) => r.originalName === PRACTICE_ORDERS_CORE_DILEMMA)],
-      lateHand: named(PRACTICE_ORDERS_HAND),
-      discard: named(PRACTICE_ORDERS_DISCARD),
-      drawTop: named(PRACTICE_ORDERS_DRAW_TOP),
-      // Part of the dealt deck (#2019), so a save names them, but kept out of its piles by the deal.
-      placedOnShip: [...extractDilemmas(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)), ...extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data))],
+    const fixtureDeck = (): DeckList => {
+      if (isCompletionFixture) return { ...deckFromTsv(PRACTICE_COMPLETION_TSV, data), ...deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data) };
+      if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
+      if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
+      if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
+      if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
+      if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
+      if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);
+      if (isAboutToFailFixture)
+        return { ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_DECK_TSV, data), ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data) };
+      const deck = deckFromTsv(PRACTICE_DECK_TSV, data);
+      if (isRecallFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data), ...deckFromTsv('1\tMiracle Working', data) };
+      if (isCostsFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data) };
+      if (isAttributesFixture) return { ...deck, ...deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data) };
+      if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
+      if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
+      if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
+      if (isAttemptTrialFixture) return { ...deck, ...deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data) };
+      if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
+      if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
+      if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };
+      if (isPermissionsFixture) return { ...deck, ...deckFromTsv(PRACTICE_PERMISSIONS_TSV, data) };
+      if (!isBotFixture) return deck;
+      const botDeck = {
+        ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
+        ...(botExtraTsv ? deckFromTsv(botExtraTsv, data) : {}),
+      };
+      // The dilemma a revealing bot fixture adds, by its collector's info as `parseCardData` stores it.
+      const labelled = botRevealFixture
+        ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.collectorsInfo))
+        : undefined;
+      // The fixture's second dilemma (#1598), when it has one.
+      const next = botRevealFixture?.next
+        ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.next!.collectorsInfo))
+        : undefined;
+      // The fixture's dilemma on the attempted mission (#2169), when it has one.
+      const placed = botRevealFixture?.placed
+        ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.placed!.collectorsInfo))
+        : undefined;
+      const dealt: DeckList = {
+        ...botDeck,
+        // Two copies for a fixture with one beneath the attempted mission (#2397).
+        ...(labelled
+          ? {
+              [labelled.collectorsinfo]: {
+                count: botRevealFixture?.beneath ? 2 : 1,
+                row: { ...labelled, count: botRevealFixture?.beneath ? 2 : 1, pile: 'dilemmaPile' },
+              },
+            }
+          : {}),
+        ...(next ? { [next.collectorsinfo]: { count: 1, row: { ...next, count: 1, pile: 'dilemmaPile' } } } : {}),
+        ...(placed ? { [placed.collectorsinfo]: { count: 1, row: { ...placed, count: 1, pile: 'dilemmaPile' } } } : {}),
+      };
+      // The fixture's mission (#1760) takes the place of the attempted slot's, in deck order.
+      const mission = botRevealFixture?.mission
+        ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.mission!))
+        : undefined;
+      if (!mission) return dealt;
+      let slot = 0;
+      return Object.fromEntries(
+        Object.entries(dealt).map(([key, entry]) =>
+          cardPileFor(entry.row) === 'mission' && slot++ === (botRevealFixture?.awayTeamSlot ?? FIXTURE_SHIP_SLOT)
+            ? [mission.collectorsinfo, { count: 1, row: { ...mission, count: 1, pile: 'mission' } }]
+            : [key, entry],
+        ),
+      );
     };
-  };
-  // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
-  // of Moab IV, a personnel to the end of the hand.
-  // The card `?fixture=attempt-trial` adds (#2170): The Trial Never Ended at the end of the core.
-  const attemptTrialFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data));
-    return { hand: [] as any[], crew: [] as any[], core: rows.filter((r: any) => PRACTICE_ATTEMPT_TRIAL_CORE.includes(r.originalName)), lateHand: [] as any[] };
-  };
-  // The card `?fixture=about-to-fail` adds (#2196): Five of Twelve at the end of the crew; the deal moves him to the away team.
-  const aboutToFailFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data));
-    return { hand: [] as any[], crew: rows.filter((r: any) => PRACTICE_ABOUT_TO_FAIL_CREW.includes(r.originalName)), core: [] as any[], lateHand: [] as any[] };
-  };
-  const triggersFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_TRIGGERS_TSV, data));
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return {
-      hand: [] as any[],
-      crew: named(PRACTICE_TRIGGERS_CREW),
-      core: named(PRACTICE_TRIGGERS_CORE),
-      lateHand: named(PRACTICE_TRIGGERS_HAND),
-      ships: named([PRACTICE_TRIGGERS_SHIP]).map((row) => ({ slot: PRACTICE_TRIGGERS_SHIP_SLOT, row })),
-    };
-  };
-  // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun and Heyath Yar.
-  const completionFixtureExtras = () => ({
-    hand: [] as any[],
-    crew: extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data)),
-    core: [] as any[],
-    lateHand: [] as any[],
-  });
-  // The cards `?fixture=unique` adds (#1821): one Yarka to the crew at Bilana System, one Vina to the discard
-  // pile, and the other copies to the end of the hand.
-  const uniqueFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_UNIQUE_TSV, data));
-    const first = (name: string) => rows.filter((r: any) => r.originalName === name).slice(0, 1);
-    const crew = first(PRACTICE_UNIQUE_IN_PLAY);
-    const discard = first(PRACTICE_UNIQUE_DISCARDED);
-    return {
-      hand: [] as any[],
-      crew,
-      core: [] as any[],
-      lateHand: PRACTICE_UNIQUE_HAND.flatMap((name) => rows.filter((r: any) => r.originalName === name && !crew.includes(r) && !discard.includes(r))),
-      discard,
-    };
-  };
-  // The cards `?fixture=downloads` adds (#1810): Opaka and Picard to the end of the hand, and two [Baj] personnel
-  // on top of the draw deck.
-  const downloadsFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_DOWNLOADS_TSV, data));
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return {
-      hand: [] as any[],
-      crew: [] as any[],
-      core: [] as any[],
-      lateHand: named(PRACTICE_DOWNLOADS_HAND),
-      drawTop: named(PRACTICE_DOWNLOADS_DRAW_TOP),
-    };
-  };
-  // The cards `?fixture=60s` adds (#1826): Blue Skies to the core, four cards to the end of the hand, and two on
-  // top of the draw deck.
-  const sixtySFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_60S_TSV, data));
-    const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-    return {
-      hand: [] as any[],
-      crew: [] as any[],
-      core: named(PRACTICE_60S_CORE),
-      lateHand: named(PRACTICE_60S_HAND),
-      drawTop: named(PRACTICE_60S_DRAW_TOP),
-    };
-  };
-  // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
-  // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
-  // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
-  // Counseling (#2401) and Fitting In (#2398) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
-  // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`).
-  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
-  // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397.
-  // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
-  const botCostsFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
-    const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
-    if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
-    const inCrew = (r: any) =>
-      (fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW, ...BOT_REPLACE_CREW, ...BOT_INTERRUPT_PREVENTS_CREW].includes(r.originalName)) ||
-      (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
-      (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName));
-    const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
-    return {
-      hand: [] as any[],
-      crew: rows.filter(inCrew),
-      core: rows.filter(inCore),
-      lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r)),
-      discard: rows.filter(inDiscard),
-    };
-  };
-  const fixtureDeck = (): DeckList => {
-    if (isCompletionFixture) return { ...deckFromTsv(PRACTICE_COMPLETION_TSV, data), ...deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data) };
-    if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
-    if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
-    if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
-    if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
-    if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
-    if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);
-    if (isAboutToFailFixture) return { ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_DECK_TSV, data), ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data) };
-    const deck = deckFromTsv(PRACTICE_DECK_TSV, data);
-    if (isRecallFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data), ...deckFromTsv('1\tMiracle Working', data) };
-    if (isCostsFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data) };
-    if (isAttributesFixture) return { ...deck, ...deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data) };
-    if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
-    if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
-    if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
-    if (isAttemptTrialFixture) return { ...deck, ...deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data) };
-    if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
-    if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
-    if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };
-    if (isPermissionsFixture) return { ...deck, ...deckFromTsv(PRACTICE_PERMISSIONS_TSV, data) };
-    if (!isBotFixture) return deck;
-    const botDeck = {
-      ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
-      ...(botExtraTsv ? deckFromTsv(botExtraTsv, data) : {}),
-    };
-    // The dilemma a revealing bot fixture adds, by its collector's info as `parseCardData` stores it.
-    const labelled = botRevealFixture
-      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.collectorsInfo))
-      : undefined;
-    // The fixture's second dilemma (#1598), when it has one.
-    const next = botRevealFixture?.next
-      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.next!.collectorsInfo))
-      : undefined;
-    // The fixture's dilemma on the attempted mission (#2169), when it has one.
-    const placed = botRevealFixture?.placed
-      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.placed!.collectorsInfo))
-      : undefined;
-    const dealt: DeckList = {
-      ...botDeck,
-      // Two copies for a fixture with one beneath the attempted mission (#2397).
-      ...(labelled ? { [labelled.collectorsinfo]: { count: botRevealFixture?.beneath ? 2 : 1, row: { ...labelled, count: botRevealFixture?.beneath ? 2 : 1, pile: 'dilemmaPile' } } } : {}),
-      ...(next ? { [next.collectorsinfo]: { count: 1, row: { ...next, count: 1, pile: 'dilemmaPile' } } } : {}),
-      ...(placed ? { [placed.collectorsinfo]: { count: 1, row: { ...placed, count: 1, pile: 'dilemmaPile' } } } : {}),
-    };
-    // The fixture's mission (#1760) takes the place of the attempted slot's, in deck order.
-    const mission = botRevealFixture?.mission
-      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.mission!))
-      : undefined;
-    if (!mission) return dealt;
-    let slot = 0;
-    return Object.fromEntries(
-      Object.entries(dealt).map(([key, entry]) =>
-        cardPileFor(entry.row) === 'mission' && slot++ === (botRevealFixture?.awayTeamSlot ?? FIXTURE_SHIP_SLOT)
-          ? [mission.collectorsinfo, { count: 1, row: { ...mission, count: 1, pile: 'mission' } }]
-          : [key, entry]
-      )
-    );
-  };
     const extras = (): FixtureExtras | null =>
       piles
         ? isCostsFixture
@@ -526,29 +663,29 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                 ? missionsFixtureExtras()
                 : isPlayableFixture
                   ? playableFixtureExtras()
-                : isKmtarFixture
-                  ? kmtarFixtureExtras()
-                  : isTainFixture
-                    ? tainFixtureExtras()
-                  : isDissidentFixture
-                    ? dissidentFixtureExtras()
-                    : isOrdersFixture
-                      ? ordersFixtureExtras()
-                    : isTriggersFixture
-                      ? triggersFixtureExtras()
-                    : isUniqueFixture
-                      ? uniqueFixtureExtras()
-                    : isDownloadsFixture
-                      ? downloadsFixtureExtras()
-                      : is60sFixture
-                        ? sixtySFixtureExtras()
-                        : isPermissionsFixture
-                          ? permissionsFixtureExtras()
-                          : isAttemptTrialFixture
-                            ? attemptTrialFixtureExtras()
-                            : isAboutToFailFixture
-                              ? aboutToFailFixtureExtras()
-                              : null
+                  : isKmtarFixture
+                    ? kmtarFixtureExtras()
+                    : isTainFixture
+                      ? tainFixtureExtras()
+                      : isDissidentFixture
+                        ? dissidentFixtureExtras()
+                        : isOrdersFixture
+                          ? ordersFixtureExtras()
+                          : isTriggersFixture
+                            ? triggersFixtureExtras()
+                            : isUniqueFixture
+                              ? uniqueFixtureExtras()
+                              : isDownloadsFixture
+                                ? downloadsFixtureExtras()
+                                : is60sFixture
+                                  ? sixtySFixtureExtras()
+                                  : isPermissionsFixture
+                                    ? permissionsFixtureExtras()
+                                    : isAttemptTrialFixture
+                                      ? attemptTrialFixtureExtras()
+                                      : isAboutToFailFixture
+                                        ? aboutToFailFixtureExtras()
+                                        : null
         : null;
     return { fixtureDeck, extras };
   };

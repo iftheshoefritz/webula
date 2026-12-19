@@ -11,7 +11,16 @@ import { initialGameState } from '../../../app/decks/practice/game/state';
 import { gameEventsOf, shuffledEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { draw, isAutomaticStep, mayShuffleHandIntoDeckUnless, shuffle, shuffleDilemmaPile, shuffleHandIntoDeck, stagesOf, type EffectStep } from '../../../lib/effectSteps';
+import {
+  draw,
+  isAutomaticStep,
+  mayShuffleHandIntoDeckUnless,
+  shuffle,
+  shuffleDilemmaPile,
+  shuffleHandIntoDeck,
+  stagesOf,
+  type EffectStep,
+} from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 import { TIMING_EVENTS } from '../../../lib/cards';
 
@@ -19,7 +28,16 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+  } as CardInstance['card'],
   face: 'up',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -32,8 +50,19 @@ const table = (hand: CardInstance[] = [card('h1', 'event'), card('h2', 'equipmen
   dilemmaPile: ['p0', 'p1'].map((id) => ({ ...card(id, 'dilemma'), face: 'down' as const })),
 });
 
-const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({ kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: { steps } });
-const order = (steps: EffectStep[], i = 0) => ({ kind: 'order' as const, pending: { id: 'src' } as PendingOrder, stage: stagesOf(steps)[i] });
+const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({
+  kind: 'orderUsed',
+  turn: 1,
+  id: 'src',
+  card: 'src',
+  order: 0,
+  effect: { steps },
+});
+const order = (steps: EffectStep[], i = 0) => ({
+  kind: 'order' as const,
+  pending: { id: 'src' } as PendingOrder,
+  stage: stagesOf(steps)[i],
+});
 const drawDeckEvent = (withHand: boolean) => ({ kind: 'shuffled', pile: 'drawDeck', withHand, step: 'cards.shuffled' });
 
 describe('the verb shuffle (#2356)', () => {
@@ -65,14 +94,18 @@ describe('the verb shuffle (#2356)', () => {
   });
 
   it('reads its event from each record shape the kind wrote', () => {
-    expect(shuffledEventsOf({ steps: [{ step: 'shuffle', hand: 2 } as EffectStepRecord] })).toEqual([{ kind: 'shuffled', pile: 'drawDeck', withHand: true }]);
+    expect(shuffledEventsOf({ steps: [{ step: 'shuffle', hand: 2 } as EffectStepRecord] })).toEqual([
+      { kind: 'shuffled', pile: 'drawDeck', withHand: true },
+    ]);
     expect(gameEventsOf(orderUsed({ step: 'shuffle', hand: 0 } as EffectStepRecord), table())).toEqual([drawDeckEvent(true)]);
     expect(gameEventsOf(orderUsed({ step: 'shuffle', shuffled: true } as EffectStepRecord), table())).toEqual([drawDeckEvent(false)]);
     expect(gameEventsOf(orderUsed({ step: 'shuffle', dilemmaPileShuffled: true } as EffectStepRecord), table())).toEqual([
       { kind: 'shuffled', pile: 'dilemmaPile', withHand: false, step: 'cards.shuffled' },
     ]);
     // A draw after the shuffle of its stage (`shuffled` on the draw's record).
-    expect(gameEventsOf(orderUsed({ step: 'draw', count: 1, shuffled: true } as EffectStepRecord), table())).toContainEqual(drawDeckEvent(false));
+    expect(gameEventsOf(orderUsed({ step: 'draw', count: 1, shuffled: true } as EffectStepRecord), table())).toContainEqual(
+      drawDeckEvent(false),
+    );
     // A download with no shuffle in its stage says so; a skipped stage shuffled nothing.
     expect(shuffledEventsOf({ steps: [{ step: 'download', cards: [], shuffled: false } as EffectStepRecord] })).toEqual([]);
     expect(shuffledEventsOf({ steps: [{ step: 'shuffle', skipped: true } as EffectStepRecord] })).toEqual([]);

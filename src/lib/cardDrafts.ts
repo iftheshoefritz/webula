@@ -113,7 +113,19 @@ const SKILLS = new Set([
 
 // The species and keywords a test reads by name, plurals folded. A capitalised word that is none of these, nor a
 // skill, has no place in a test, so its phrase gets no draft; a reviewer adds the word here when it is one.
-const SPECIES = new Set(['bajoran', 'borg', 'cardassian', 'changeling', 'ferengi', 'human', "jem'hadar", 'klingon', 'romulan', 'vorta', 'vulcan']);
+const SPECIES = new Set([
+  'bajoran',
+  'borg',
+  'cardassian',
+  'changeling',
+  'ferengi',
+  'human',
+  "jem'hadar",
+  'klingon',
+  'romulan',
+  'vorta',
+  'vulcan',
+]);
 const KEYWORDS = new Set([
   'artifact',
   'assault',
@@ -144,10 +156,20 @@ export function phraseTest(phrase: string): { upTo: number; test: DownloadTest[]
   const titles = [...testText.matchAll(/\{([^}]+)\}/g)].map((m) => m[1].toLowerCase());
   if (titles.length) {
     // "{A}", "{A} or {B}": one card of one of those titles.
-    if (testText.replace(/\{[^}]+\}/g, '').replace(/\b(a|an|or|and\/or)\b|,/gi, '').trim()) return null;
+    if (
+      testText
+        .replace(/\{[^}]+\}/g, '')
+        .replace(/\b(a|an|or|and\/or)\b|,/gi, '')
+        .trim()
+    )
+      return null;
     return { upTo: 1, test: [{ titles }], testText };
   }
-  const words = testText.replace(/,/g, ' ').replace(/\bHand Weapons?\b/gi, 'hand_weapon').split(/\s+/).filter(Boolean);
+  const words = testText
+    .replace(/,/g, ' ')
+    .replace(/\bHand Weapons?\b/gi, 'hand_weapon')
+    .split(/\s+/)
+    .filter(Boolean);
   let upTo: number | null;
   if (words[0]?.toLowerCase() === 'up' && words[1]?.toLowerCase() === 'to') {
     upTo = countOf(words[2] ?? '');
@@ -220,7 +242,9 @@ export function chainSteps(text: string, may = false): EffectStep[] | null {
   const parts = text
     .trim()
     .replace(/\.$/, '')
-    .split(/\.\s+If you do,\s+|,?\s+then\s+|\.\s+|\s+and then\s+|\s+and\s+(?=(?:draw|discard|download|score|place)\b)|\s+to\s+(?=(?:draw|download|score)\b)/i);
+    .split(
+      /\.\s+If you do,\s+|,?\s+then\s+|\.\s+|\s+and then\s+|\s+and\s+(?=(?:draw|discard|download|score|place)\b)|\s+to\s+(?=(?:draw|download|score)\b)/i,
+    );
   const steps: EffectStep[] = [];
   for (const [i, part] of parts.entries()) {
     const s = stepsOf(part, may && i === 0);
@@ -244,7 +268,8 @@ function orderCost(cost: string): Cost | null {
     const of = phraseTest(`a ${m[1]}`);
     return of && of.upTo === 1 ? [{ kind: 'stop', of: { kind: 'yourPersonnel', test: of.test, text: m[1] } }] : null;
   }
-  if (/^Place this (?:personnel|card) on the bottom of (?:his|her|its) owner's deck$/i.test(c)) return [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }];
+  if (/^Place this (?:personnel|card) on the bottom of (?:his|her|its) owner's deck$/i.test(c))
+    return [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }];
   // "Lose 5 points" (#2020).
   m = /^Lose (\d+) points?$/i.exec(c);
   if (m && Number(m[1]) > 0) return [{ kind: 'score', points: -Number(m[1]) }];
@@ -252,12 +277,17 @@ function orderCost(cost: string): Cost | null {
   // "stop this personnel" (#2026, Krim).
   if (/^Stop this (?:personnel|ship|card)$/i.test(c)) return [{ kind: 'stop', of: { kind: 'thisCard' } }];
   // "return this personnel to his owner's hand", "return him to his owner's hand" (#2021).
-  if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c)) return [{ kind: 'return', of: { kind: 'thisCard' } }];
+  if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c))
+    return [{ kind: 'return', of: { kind: 'thisCard' } }];
   return null;
 }
 
 /** A condition a reviewer writes: the draft names it, as not checked, so the panel shows it until then. */
-const unchecked = (condition: string): PlayCondition => ({ kind: 'unchecked', needs: 'a condition of the table, to write on review', text: condition });
+const unchecked = (condition: string): PlayCondition => ({
+  kind: 'unchecked',
+  needs: 'a condition of the table, to write on review',
+  text: condition,
+});
 
 /** The templates of today: a "when you play" effect, an order, and an event that resolves and destroys itself. */
 export const DRAFT_TEMPLATES: DraftTemplate[] = [
@@ -339,7 +369,15 @@ export function draftReport(report: CoverageReport): DraftReport {
       const count = counts.get(clause.concern)!;
       if (draft) {
         count.matched++;
-        drafts.push({ title: row.title, type: row.type, decks: row.decks, concern: clause.concern, template: draft.template, clause: clause.text, row: draft.row });
+        drafts.push({
+          title: row.title,
+          type: row.type,
+          decks: row.decks,
+          concern: clause.concern,
+          template: draft.template,
+          clause: clause.text,
+          row: draft.row,
+        });
       } else count.unmatched++;
     }
   }
@@ -386,7 +424,9 @@ export function draftSource(draft: CardDraft): string {
   const ability = JSON.stringify(draftAbility(draft), null, 2).replace(/\n/g, '\n    ');
   const lines = [`defineCard(${JSON.stringify(draft.title)}, [`];
   if (draft.row.registry === 'ORDER_MODELS' && draft.row.index > 0) {
-    lines.push(`    // Order ${draft.row.index + 1} of the card: the orders before it come first, \`unmodelledOrder\` for one with no row.`);
+    lines.push(
+      `    // Order ${draft.row.index + 1} of the card: the orders before it come first, \`unmodelledOrder\` for one with no row.`,
+    );
   }
   lines.push(`    ${ability},`, ']),');
   return lines.join('\n');
@@ -397,7 +437,7 @@ export function draftMarkdown(report: DraftReport): string {
   const lines = [
     '# Card drafts',
     '',
-    'Drafts from game text (#1869). Check each against the card, then paste its `defineCard` block into the card\'s set file in `src/lib/cards/`, or its ability into the card\'s definition when it has one, with a test.',
+    "Drafts from game text (#1869). Check each against the card, then paste its `defineCard` block into the card's set file in `src/lib/cards/`, or its ability into the card's definition when it has one, with a test.",
     '',
     '| Concern | Matched | Unmatched |',
     '| --- | --- | --- |',
@@ -406,7 +446,18 @@ export function draftMarkdown(report: DraftReport): string {
     `${report.drafts.length} drafts.`,
   ];
   for (const d of report.drafts) {
-    lines.push('', `## ${d.title} (${d.type}, ${d.decks} decks)`, '', `${d.concern}, template \`${d.template}\`, a \`${CONCERN_OF[d.row.registry]}\` ability:`, '', `> ${d.clause}`, '', '```ts', draftSource(d), '```');
+    lines.push(
+      '',
+      `## ${d.title} (${d.type}, ${d.decks} decks)`,
+      '',
+      `${d.concern}, template \`${d.template}\`, a \`${CONCERN_OF[d.row.registry]}\` ability:`,
+      '',
+      `> ${d.clause}`,
+      '',
+      '```ts',
+      draftSource(d),
+      '```',
+    );
   }
   return lines.join('\n') + '\n';
 }

@@ -81,7 +81,9 @@ describe('every printed "(limit N)" of a modelled title has its row limit (#1833
     expect(printedLimits('Integrity -1 and Strength +1 for each non-Bajoran present (limit -3/+3).')).toEqual([-3, 3]);
     expect(printedLimits('When you play this ship, it is cost -1 for each Borg you command (limit 5).')).toEqual([-5]);
     expect(printedLimits('Plays on your ship (limit one per ship). Order - (Limit 2 per turn)')).toEqual([]);
-    expect(printedLimits('Order - Discard a card from hand to make this ship attributes +1 (limit +2) until the end of the turn.')).toEqual([]);
+    expect(printedLimits('Order - Discard a card from hand to make this ship attributes +1 (limit +2) until the end of the turn.')).toEqual(
+      [],
+    );
   });
 
   it('finds the capped titles in the card data', () => {

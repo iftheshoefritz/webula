@@ -104,9 +104,7 @@ describe('Dark Dissension (#1664)', () => {
   const tnShip = ship('Tn Ship', { icons: '[tn]' });
   const weakShip = ship('Weak Ship', { icons: '[tn]', shields: '0' });
   const tngShip = ship('Tng Ship', { icons: '[tng]' });
-  const missions = slotsOf([
-    { mission: mission('Here', '35'), awayTeam: [tn, tng, plain], ships: [tnShip, weakShip, tngShip] },
-  ]);
+  const missions = slotsOf([{ mission: mission('Here', '35'), awayTeam: [tn, tng, plain], ships: [tnShip, weakShip, tngShip] }]);
 
   it('gives a [TN] personnel Integrity -1 and Cunning +1, and no other personnel anything', () => {
     const core = [darkDissension()];

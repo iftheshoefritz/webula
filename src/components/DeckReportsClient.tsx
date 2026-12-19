@@ -56,11 +56,7 @@ function rowsFromTsv(tsv: string, data: CardData[]): CardDef[] {
 // a deck that's already in state. A ref whose file can no longer be fetched (e.g. deleted
 // from Drive since a Report was saved) surfaces as a per-deck load error rather than
 // failing the whole load. A public deck's ref loads from its folder under `public/` (#1311, #1323).
-async function fetchDeckRefs(
-  files: { id: string; name: string }[],
-  data: CardData[],
-  cachedDecks: LoadedDeck[]
-): Promise<LoadedDeck[]> {
+async function fetchDeckRefs(files: { id: string; name: string }[], data: CardData[], cachedDecks: LoadedDeck[]): Promise<LoadedDeck[]> {
   return Promise.all(
     files.map(async (file) => {
       const existing = cachedDecks.find((d) => d.id === file.id);
@@ -77,7 +73,7 @@ async function fetchDeckRefs(
       } catch {
         return { id: file.id, name: file.name, rows: [], error: 'Failed to load this deck' };
       }
-    })
+    }),
   );
 }
 
@@ -99,16 +95,16 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
   const [reportName, setReportName] = useState('');
   const [savingReport, setSavingReport] = useState(false);
   // The index rows the API route gave, and the email they were fetched for (#1327).
-  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
-    useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
+  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] = useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
   const championshipEmail = session?.user?.email ?? '';
 
   // The "Championship decks" folder shows to every user, a signed-out user too, when it holds a deck
   // that `visibleChampionshipDecks` lets the user see (#1327). The route filters the index already;
   // the filter here is a second line. Rows fetched for another email do not show.
-  const championshipDecks = fetchedChampionshipDecks?.email === championshipEmail
-    ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, championshipEmail)
-    : [];
+  const championshipDecks =
+    fetchedChampionshipDecks?.email === championshipEmail
+      ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, championshipEmail)
+      : [];
   const showChampionshipDecks = championshipDecks.length > 0;
 
   // The index is fetched only when the folder can show: the deck picker is open. It is fetched again
@@ -130,9 +126,11 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
 
   useEffect(() => {
     if (!showDrivePicker || allBeginnerDecks.length > 0) return;
-    fetchBeginnerDecks().then(setAllBeginnerDecks).catch(() => {
-      // The folder stays hidden, and the Drive files still list.
-    });
+    fetchBeginnerDecks()
+      .then(setAllBeginnerDecks)
+      .catch(() => {
+        // The folder stays hidden, and the Drive files still list.
+      });
   }, [showDrivePicker, allBeginnerDecks.length]);
 
   // The fixture decks are built in render from the card data, once for each `data`. The decks can
@@ -249,9 +247,10 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
     const name = reportName.trim();
     if (!name || decks.length === 0) return;
     if (!session) {
-      signIn('google',
+      signIn(
+        'google',
         { callbackUrl: '/decks/reports' },
-        { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' }
+        { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' },
       );
       return;
     }
@@ -265,9 +264,10 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
       const json = await response.json();
       if (!response.ok) {
         if (json?.error === 'drive_scope_missing') {
-          signIn('google',
+          signIn(
+            'google',
             { callbackUrl: '/decks/reports' },
-            { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' }
+            { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' },
           );
         }
         return;
@@ -527,7 +527,10 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
           loadDriveFile={() => {}}
           deleteDriveFile={deleteDriveFile}
           inProgress={loadingFromGDrive}
-          onClose={() => { setShowDrivePicker(false); setBrowsedFolder(null); }}
+          onClose={() => {
+            setShowDrivePicker(false);
+            setBrowsedFolder(null);
+          }}
           isSignedIn={!!session}
           hasDriveScope={session?.hasDriveScope ?? false}
           driveAccessExpired={session?.driveAccessExpired ?? false}
@@ -540,10 +543,13 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
           preSelectedFiles={decks.map((d) => ({ id: d.id, name: d.name }))}
           browsedFolder={browsedFolder}
           onBrowseFolder={setBrowsedFolder}
-          onSignIn={() => signIn('google',
-            { callbackUrl: '/decks/reports?openPicker=true' },
-            { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' }
-          )}
+          onSignIn={() =>
+            signIn(
+              'google',
+              { callbackUrl: '/decks/reports?openPicker=true' },
+              { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' },
+            )
+          }
         />
       )}
 
@@ -559,10 +565,13 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
           hasDriveScope={session?.hasDriveScope ?? false}
           driveAccessExpired={session?.driveAccessExpired ?? false}
           mode="reports"
-          onSignIn={() => signIn('google',
-            { callbackUrl: '/decks/reports?openReports=true' },
-            { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' }
-          )}
+          onSignIn={() =>
+            signIn(
+              'google',
+              { callbackUrl: '/decks/reports?openReports=true' },
+              { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' },
+            )
+          }
         />
       )}
     </div>

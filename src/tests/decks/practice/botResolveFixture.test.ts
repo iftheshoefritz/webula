@@ -1,6 +1,14 @@
 // Issue #1589: `?fixture=bot-resolve-noeffect` reveals a dilemma whose `unless` check the Bilana
 // System crew of the fixture meets, so its Resolve reads "No effect" and changes no zone.
-import { BOT_REVEAL_FIXTURES, BotRevealFixture, attemptDonePrompt, attemptDonePromptText, attemptModifiersText, botLabelOf, botResolveOf } from '../../../app/decks/practice/attempt';
+import {
+  BOT_REVEAL_FIXTURES,
+  BotRevealFixture,
+  attemptDonePrompt,
+  attemptDonePromptText,
+  attemptModifiersText,
+  botLabelOf,
+  botResolveOf,
+} from '../../../app/decks/practice/attempt';
 import { findInstanceAnywhere, revealSnapshotOf, tableReducer, TableAction, TableState } from '../../../app/decks/practice/tableReducer';
 import { BOT_SKILLS } from '../../../lib/dilemmaBot/requirements';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
@@ -82,10 +90,13 @@ describe('?fixture=bot-resolve-choice (#1593)', () => {
     const name = (id: string) => crew.find((c) => c.id === id)!.card.originalName as string;
     // A selected personnel the dilemma does not allow keeps the Resolve pending.
     const press = (selected: string[]) => botResolveOf(table, undefined, selected);
-    const allowed = crew.filter((c) => c.card.type === 'personnel').map((c) => c.id).filter((id) => {
-      const r = press([id]);
-      return r.resolvable && !r.pending;
-    });
+    const allowed = crew
+      .filter((c) => c.card.type === 'personnel')
+      .map((c) => c.id)
+      .filter((id) => {
+        const r = press([id]);
+        return r.resolvable && !r.pending;
+      });
     expect(allowed.length).toBeGreaterThan(0);
     expect(allowed.length).toBeLessThan(crew.filter((c) => c.card.type === 'personnel').length);
     // #2250: the pending Resolve names the same personnel as its candidates, for the leaned attempt's carousel.
@@ -100,7 +111,14 @@ describe('?fixture=bot-resolve-choice (#1593)', () => {
     if (!r.resolvable) throw new Error(r.reason);
     expect(r.changes).toEqual([{ op: 'stop', ids: [chosen] }]);
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Covert Extraction', changes: r.changes, notes: r.notes, move: r.move });
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Covert Extraction',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
     expect(game.table.dilemmaStack).toHaveLength(table.dilemmaStack.length - 1);
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(game.log[game.log.length - 1])).toContain(name(chosen));
@@ -202,7 +220,14 @@ describe('?fixture=bot-resolve-pattern (#1594)', () => {
     expect(r.changes).toEqual([{ op: 'stop', ids: [chosen] }]);
     expect(r.preview).toBe('Stops 1');
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'A Pattern of Lies', changes: r.changes, notes: r.notes, move: r.move });
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'A Pattern of Lies',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
     expect(game.table.dilemmaStack).toHaveLength(table.dilemmaStack.length - 1);
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(game.log[game.log.length - 1])).toContain(nameOf(table, chosen));
@@ -239,8 +264,17 @@ describe('?fixture=bot-resolve-becalmed (#1628)', () => {
 
     // The press stops exactly the personnel the preview names, in one log entry that one undo takes back.
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Becalmed', changes: r.changes, notes: r.notes, move: r.move });
-    const stoppedNow = crewOf(game.table).filter((c) => c.stopped && !crewOf(table).find((b) => b.id === c.id)?.stopped).map((c) => c.id);
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Becalmed',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
+    const stoppedNow = crewOf(game.table)
+      .filter((c) => c.stopped && !crewOf(table).find((b) => b.id === c.id)?.stopped)
+      .map((c) => c.id);
     expect(stoppedNow.sort()).toEqual(met.slice().sort());
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(table);
@@ -255,14 +289,26 @@ describe('?fixture=bot-resolve-becalmed (#1628)', () => {
     const names = table.attempt!.revealSnapshot!.picks![0].map(displayOf);
     const met = r.steps!.checks[0].met.map(displayOf);
     const game = gameReducer(initialGameState(table), {
-      type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Becalmed', changes: r.changes, notes: r.notes, move: r.move, steps: r.steps,
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Becalmed',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+      steps: r.steps,
     });
     const entry = game.log[game.log.length - 1];
     expect(entry).toMatchObject({ kind: 'dilemmaResolved', selected: [names] });
-    const check = met.length ? `${met.join(', ')} ${met.length === 1 ? 'has' : 'have'} Integrity, Cunning or Strength > 6` : 'none has Integrity, Cunning or Strength > 6';
-    const result = met.length ? `stopped ${met.length === 1 ? met[0] : `${met.slice(0, -1).join(', ')} and ${met[met.length - 1]}`}` : 'no effect';
+    const check = met.length
+      ? `${met.join(', ')} ${met.length === 1 ? 'has' : 'have'} Integrity, Cunning or Strength > 6`
+      : 'none has Integrity, Cunning or Strength > 6';
+    const result = met.length
+      ? `stopped ${met.length === 1 ? met[0] : `${met.slice(0, -1).join(', ')} and ${met[met.length - 1]}`}`
+      : 'no effect';
     // The mission's name in the log carries its subtitle.
-    expect(logEntryText(entry).startsWith(`Resolved Becalmed: selected ${names.join(', ')}; ${check}; ${result}; it goes under Bilana System`)).toBe(true);
+    expect(
+      logEntryText(entry).startsWith(`Resolved Becalmed: selected ${names.join(', ')}; ${check}; ${result}; it goes under Bilana System`),
+    ).toBe(true);
   });
 
   it('a plain flip with no roll gives no Resolve', () => {
@@ -301,7 +347,13 @@ describe('the modifiers a Resolve keeps for the rest of the attempt (#1597)', ()
     expect(r.modifiers).toEqual({ firstSkillOff: true });
 
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Accelerated Aging', changes: r.changes, modifiers: r.modifiers });
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Accelerated Aging',
+      changes: r.changes,
+      modifiers: r.modifiers,
+    });
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(game.table.attempt?.modifiers).toEqual({ firstSkillOff: true });
     expect(game.table.attempt?.revealSnapshot?.resolved).toBe(true);
@@ -333,7 +385,11 @@ describe('the modifiers a Resolve keeps for the rest of the attempt (#1597)', ()
 
     const malformed = {
       ...withModifiers,
-      attempt: { ...withModifiers.attempt!, modifiers: { attrBonus: 'two' }, revealSnapshot: { ...withModifiers.attempt!.revealSnapshot!, modifiers: { blockedSkills: 'all' } } },
+      attempt: {
+        ...withModifiers.attempt!,
+        modifiers: { attrBonus: 'two' },
+        revealSnapshot: { ...withModifiers.attempt!.revealSnapshot!, modifiers: { blockedSkills: 'all' } },
+      },
     } as unknown as TableState;
     const repaired = restore(malformed);
     expect(repaired.attempt).toBeDefined();
@@ -365,7 +421,9 @@ describe('?fixture=bot-resolve-modifier (#1598)', () => {
       modifiersClause: r.modifiersClause,
       move: r.move,
     });
-    expect(logEntryText(game.log[game.log.length - 1])).toMatch(/^Resolved Accelerated Aging: first skill off for the rest of the attempt; it goes under /);
+    expect(logEntryText(game.log[game.log.length - 1])).toMatch(
+      /^Resolved Accelerated Aging: first skill off for the rest of the attempt; it goes under /,
+    );
     expect(attemptModifiersText(game.table)).toBe('First skill off');
 
     // The player moves the resolved card off the stack and reveals Dead Weight: without its first-listed
@@ -422,7 +480,13 @@ describe('the Resolve moves the dilemma (#1599)', () => {
     const top = table.dilemmaStack[0];
     const r = botResolveOf(table);
     if (!r.resolvable) throw new Error(r.reason);
-    const action: TableAction = { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Well-Prepared Defenses', changes: r.changes, move: r.move };
+    const action: TableAction = {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Well-Prepared Defenses',
+      changes: r.changes,
+      move: r.move,
+    };
     const resolved = tableReducer(table, action);
     const under = resolved.missions[2].underMission;
     expect(under[under.length - 1]).toMatchObject({ id: top.id, face: 'up' });
@@ -441,7 +505,15 @@ describe('the Resolve changes the stack (#1600)', () => {
   const press = (table: TableState, dilemma: string): TableAction => {
     const r = botResolveOf(table);
     if (!r.resolvable) throw new Error(r.reason);
-    return { type: 'resolveDilemma', dilemmaId: table.dilemmaStack[0].id, dilemma, changes: r.changes, move: r.move, fetchedId: r.fetchedId, restToPile: r.restToPile };
+    return {
+      type: 'resolveDilemma',
+      dilemmaId: table.dilemmaStack[0].id,
+      dilemma,
+      changes: r.changes,
+      move: r.move,
+      fetchedId: r.fetchedId,
+      restToPile: r.restToPile,
+    };
   };
 
   it('puts the dilemma Vault of Tomorrow fetches from the pile on top of the stack, face down, and returns Vault to the pile', () => {
@@ -465,7 +537,10 @@ describe('the Resolve changes the stack (#1600)', () => {
     const flipped = tableReducer(game.table, { type: 'flip', id: action.fetchedId });
     expect(flipped.attempt?.botRevealed).toContain(action.fetchedId);
     expect(flipped.attempt?.botStack ?? []).not.toContain(action.fetchedId);
-    const chosen: TableState = { ...flipped, attempt: { ...flipped.attempt!, botStack: [...(flipped.attempt!.botStack ?? []), action.fetchedId] } };
+    const chosen: TableState = {
+      ...flipped,
+      attempt: { ...flipped.attempt!, botStack: [...(flipped.attempt!.botStack ?? []), action.fetchedId] },
+    };
     expect(botLabelOf(flipped)).toBe(botLabelOf(chosen));
   });
 
@@ -496,7 +571,9 @@ describe('the Resolve changes the stack (#1600)', () => {
     expect(game.table.dilemmaStack).toEqual([]);
     const pile = game.table.dilemmaPile;
     expect(pile.slice(-table.dilemmaStack.length).map((c) => [c.id, c.face])).toEqual(table.dilemmaStack.map((c) => [c.id, 'up']));
-    expect(logEntryText(game.log[game.log.length - 1])).toMatch(/; it returns to the dilemma pile; the rest of the stack returns to the dilemma pile$/);
+    expect(logEntryText(game.log[game.log.length - 1])).toMatch(
+      /; it returns to the dilemma pile; the rest of the stack returns to the dilemma pile$/,
+    );
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(table);
   });
 });
@@ -600,7 +677,14 @@ describe('?fixture=bot-resolve-60s (#1845)', () => {
     expect(table.attempt?.revealSnapshot?.picks).toHaveLength(1);
     expect(r.preview).toMatch(/^(Stops |No effect)/);
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Urgent Search', changes: r.changes, notes: r.notes, move: r.move });
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Urgent Search',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(table);
   });
@@ -614,15 +698,30 @@ describe('?fixture=bot-resolve-jailbreak (#1846)', () => {
     expect(dealt.attempt?.revealSnapshot?.picks?.[0]).toHaveLength(2);
     // Two Simmons of the Bilana System crew, who have neither Physics nor Cunning>13, as the kept roll.
     const ship = dealt.missions[dealt.attempt!.missionIndex].ships.find((s) => s.id === dealt.attempt!.shipId)!;
-    const simmons = ship.crew!.filter((c) => c.card.originalName === 'Simmons').slice(0, 2).map((c) => c.id);
+    const simmons = ship
+      .crew!.filter((c) => c.card.originalName === 'Simmons')
+      .slice(0, 2)
+      .map((c) => c.id);
     const snapshot = dealt.attempt!.revealSnapshot!;
     const table: TableState = { ...dealt, attempt: { ...dealt.attempt!, revealSnapshot: { ...snapshot, picks: [simmons] } } };
     const r = botResolveOf(table);
     if (!r.resolvable) throw new Error(r.reason);
     expect(r.preview).toMatch(/^The selected personnel do not have Physics or Cunning>13: places 2 on top of the draw deck/);
     const start = initialGameState(table);
-    const game = gameReducer(start, { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Jailbreak', changes: r.changes, notes: r.notes, move: r.move });
-    expect(game.table.drawDeck.slice(0, 2).map((c) => c.id).sort()).toEqual([...simmons].sort());
+    const game = gameReducer(start, {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Jailbreak',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
+    expect(
+      game.table.drawDeck
+        .slice(0, 2)
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual([...simmons].sort());
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(game.log[game.log.length - 1])).toContain('put on top of the draw deck Simmons');
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(table);

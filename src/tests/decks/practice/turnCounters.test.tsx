@@ -48,7 +48,7 @@ const deck = {
   '1P001': { count: 10, row: { ...row('1P001', 'Test Personnel', 'personnel'), cost: '2' } },
 };
 
-describe('the counter of the turn\'s counters (#1607)', () => {
+describe("the counter of the turn's counters (#1607)", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();

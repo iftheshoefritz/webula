@@ -16,7 +16,11 @@ import type { ResolveModel } from '../../../lib/resolveModels';
 // registries, their keys. Two invented titles are rows of a new order of steps, added below by mocking the
 // registries' lookups only: no new action, entry or panel.
 
-const NEW_PLAY: PlayModel = { title: 'Invented Discarder', text: 'Discard a card from hand to draw two cards.', steps: [discardFromHand(1), draw(2)] };
+const NEW_PLAY: PlayModel = {
+  title: 'Invented Discarder',
+  text: 'Discard a card from hand to draw two cards.',
+  steps: [discardFromHand(1), draw(2)],
+};
 const NEW_EVENT: ResolveModel = { title: 'Invented Insight', steps: [drawUpTo(3, false), bottomFromHand(1)] };
 
 jest.mock('../../../lib/playModels', () => {
@@ -38,7 +42,8 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
-const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
+const event = (id: string, name: string) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
 const person = (id: string, name: string, cost: number) =>
   card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: String(cost), affiliation: 'federation' });
 const TRICORDER = card('h1', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder', cost: '1' });
@@ -81,7 +86,8 @@ describe('the registries as lists of steps (#1863)', () => {
   });
 
   it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages and Miracle Working 2, the other events 1', () => {
-    for (const model of PLAY_MODELS) expect([model.title, stageCount(model.steps)]).toEqual([model.title, model.title.startsWith('Enabran Tain') ? 2 : 1]);
+    for (const model of PLAY_MODELS)
+      expect([model.title, stageCount(model.steps)]).toEqual([model.title, model.title.startsWith('Enabran Tain') ? 2 : 1]);
     for (const model of RESOLVE_MODELS) {
       const two = model.title === 'These Are The Voyages' || model.title === 'Miracle Working';
       expect([model.title, stageCount(model.steps)]).toEqual([model.title, two ? 2 : 1]);
@@ -101,7 +107,9 @@ describe('a save from before #1863 (#1863)', () => {
 
   it('reads a resolveDrew mid-way through These Are The Voyages as its first stage, and the next stage applies', () => {
     const start = resolvingGame(table(TATV));
-    const old = at(start, [{ kind: 'resolveDrew', event: 'These Are The Voyages', count: 4, personnel: 'Data', personnelCost: 4, ...stamp }]);
+    const old = at(start, [
+      { kind: 'resolveDrew', event: 'These Are The Voyages', count: 4, personnel: 'Data', personnelCost: 4, ...stamp },
+    ]);
     expect(lastText(old)).toBe('Drew 4 cards (These Are The Voyages, Data cost 4)');
     expect(resolveStageOf(old)?.lead.kind).toBe('place');
     const placed = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
@@ -131,13 +139,20 @@ describe('a save from before #1863 (#1863)', () => {
   it('reads the old step names of a play record, and its next stage applies', () => {
     const tain = person('tain', 'Enabran Tain "Retired" Spymaster', 3);
     const t = table(null, [TRICORDER, PHASER, tain]);
-    const played = dispatch(initialGameState(t), { type: 'move', id: 'tain', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
+    const played = dispatch(initialGameState(t), {
+      type: 'move',
+      id: 'tain',
+      to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+    });
     const last = played.log[played.log.length - 1];
     if (last.kind !== 'move') throw new Error('no move');
     // The record as a save from before #1863 holds it, the draw step taken.
     // A save that old has no plays on the table (#2220): the restore takes them from the record.
     const { effect: _none, ...saved } = played.table;
-    const log = [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw' as const, count: 0 }] }] }] }];
+    const log = [
+      ...played.log.slice(0, -1),
+      { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw' as const, count: 0 }] }] }] },
+    ];
     const old: GameState = withSavedEffects({ ...played, table: saved, log }, 4);
     expect(pendingPlayEffectOf(old)?.stage.lead.kind).toBe('discard');
     const discarded = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
@@ -149,7 +164,11 @@ describe('a save from before #1863 (#1863)', () => {
 describe('a new order of existing steps is a data row (#1863)', () => {
   it('plays a "when you play" row of a discard, then a draw, in one stage that amends the play', () => {
     const t = table(null, [TRICORDER, PHASER, person('inv', 'Invented Discarder', 2)]);
-    const played = dispatch(initialGameState(t), { type: 'move', id: 'inv', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
+    const played = dispatch(initialGameState(t), {
+      type: 'move',
+      id: 'inv',
+      to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+    });
     expect(pendingPlayEffectOf(played)?.stage.steps.map((s) => s.kind)).toEqual(['discard', 'draw']);
     // No Skip of a first stage that is no "may" while the hand holds a card.
     expect(dispatch(played, { type: 'effectSkip' })).toBe(played);

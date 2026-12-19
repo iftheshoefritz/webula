@@ -36,9 +36,11 @@ jest.mock('../../../lib/triggers', () => {
   const actual = jest.requireActual('../../../lib/triggers');
   return {
     ...actual,
-    triggerRowsAtStep: (step: TimingEvent, kind: GameEventKind) => (step === 'dilemma.action' && kind === 'aboutTo' ? [ENSIGN_ROW] : actual.triggerRowsAtStep(step, kind)),
+    triggerRowsAtStep: (step: TimingEvent, kind: GameEventKind) =>
+      step === 'dilemma.action' && kind === 'aboutTo' ? [ENSIGN_ROW] : actual.triggerRowsAtStep(step, kind),
     triggerRowsOf: (name: string) => (name.startsWith(ENSIGN) ? [ENSIGN_ROW] : actual.triggerRowsOf(name)),
-    responseOfRow: (row: TriggerRow): RowResponse => (row === ENSIGN_ROW ? { kind: 'prevent', mandatory: false } : actual.responseOfRow(row)),
+    responseOfRow: (row: TriggerRow): RowResponse =>
+      row === ENSIGN_ROW ? { kind: 'prevent', mandatory: false } : actual.responseOfRow(row),
   };
 });
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -62,7 +64,11 @@ const deal = (): GameState => {
     c.id === ensign ? { ...c, card: { ...c.card!, name: ENSIGN.toLowerCase(), originalName: ENSIGN } as CardInstance['card'] } : c;
   const table: TableState = {
     ...dealt.table,
-    missions: dealt.table.missions.map((m) => ({ ...m, awayTeam: m.awayTeam.map(rename), ships: m.ships.map((sh) => ({ ...sh, crew: sh.crew?.map(rename) })) })),
+    missions: dealt.table.missions.map((m) => ({
+      ...m,
+      awayTeam: m.awayTeam.map(rename),
+      ships: m.ships.map((sh) => ({ ...sh, crew: sh.crew?.map(rename) })),
+    })),
   };
   spare = table.hand[0].id;
   const top = table.dilemmaStack[0];
@@ -121,7 +127,9 @@ describe('Command Decisions and a prevented stop (#2077)', () => {
     expect(placeOf(done, victim)).toBe('discard');
     expect(placeOf(done, spare)).toBe('discard');
     expect(dilemmaEntries(done)).toHaveLength(1);
-    expect(done.log.map(logEntryText)).toContain(`${ENSIGN}: discarded ${cardName(chosen, spare)}, then prevented ${ENSIGN} from being stopped`);
+    expect(done.log.map(logEntryText)).toContain(
+      `${ENSIGN}: discarded ${cardName(chosen, spare)}, then prevented ${ENSIGN} from being stopped`,
+    );
   });
 
   it('is taken back by one undo: the table, the picks and the log', () => {

@@ -46,7 +46,9 @@ export function resolvingRecalled(state: { table: TableState; log: RecordEntry[]
 // then removed from the game there, as Resolved → Remove from game leaves it.
 export function finishResolving(table: TableState, id: string, recalled: boolean): TableState {
   const discarded = tableReducer(table, { type: 'move', id, to: 'discard' });
-  return recalled && discarded !== table ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
+  return recalled && discarded !== table
+    ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true })
+    : discarded;
 }
 
 // A Cancel of the resolving event (#1728): it goes to the end of the hand, uncharged, and the entry names
@@ -130,7 +132,17 @@ export function withPreventUse(state: GameState, action: GameAction, entry: Reco
 }
 
 // The fields a dispatch sets only once the dilemma is resolved, with its last action (#2069).
-const RESOLVE_END_FIELDS = ['modifiers', 'went', 'added', 'restReturned', 'overcome', 'restUnder', 'prevented', 'returned', 'warnings'] as const;
+const RESOLVE_END_FIELDS = [
+  'modifiers',
+  'went',
+  'added',
+  'restReturned',
+  'overcome',
+  'restUnder',
+  'prevented',
+  'returned',
+  'warnings',
+] as const;
 
 // `entry` with the record of a later dispatch (#2069): its ops merged by op, in order, its selections, checks and
 // notes after the entry's, its progress, or none once it completes the dilemma, and its end fields.

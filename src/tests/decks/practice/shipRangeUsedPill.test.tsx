@@ -64,7 +64,7 @@ const renderRow = (
   missions: MissionSlot[],
   rangeUsed: Record<string, number> | undefined,
   desktop: boolean,
-  ranges?: Record<string, number>
+  ranges?: Record<string, number>,
 ) =>
   render(
     <RangeUsedProvider value={{ used: rangeUsed, ranges }}>
@@ -76,7 +76,7 @@ const renderRow = (
         onOpenPlacedOn={() => {}}
         desktop={desktop}
       />
-    </RangeUsedProvider>
+    </RangeUsedProvider>,
   );
 
 describe('the RNG value of a cropped ship card (#1636)', () => {
@@ -168,7 +168,12 @@ describe('the range left on the whole ship card of the desktop table (#1636)', (
     // and y 437.5 to 452.5, with the plain part of the box, x 93 to 102.5, of the card's own image,
     // stretched across, so the printed frame shows on every side.
     render(
-      <ShipRangeLeftBox imageSrc="/cardimages/ship.jpg" width={357} height={496} range={{ text: '4', ariaValue: '4 left of 8', label: 'Range 4 left of 8' }} />
+      <ShipRangeLeftBox
+        imageSrc="/cardimages/ship.jpg"
+        width={357}
+        height={496}
+        range={{ text: '4', ariaValue: '4 left of 8', label: 'Range 4 left of 8' }}
+      />,
     );
     const box = screen.getByTestId('ship-range-left');
     const stretch = 16 / 9.5;
@@ -203,7 +208,7 @@ describe('the range left in the crew panel (#1636)', () => {
           cardWidth={108}
           cardHeight={150}
         />
-      </RangeUsedProvider>
+      </RangeUsedProvider>,
     );
 
   it('shows the range left over the ship once it has moved', () => {
@@ -255,7 +260,7 @@ describe('the range left on a ship of the attempt layout (#1636)', () => {
           onDrawDilemma={noop}
           onSetPhase={noop}
         />
-      </RangeUsedProvider>
+      </RangeUsedProvider>,
     );
     const ships = screen.getByTestId('attempt-ships');
     expect(within(ships).getByTestId('ship-range')).toHaveTextContent(/^4$/);

@@ -44,16 +44,51 @@ import { PRACTICE_DECK_TSV } from '../../../lib/practiceDeck';
 import { HOLD_DELAY_MS } from '../../../app/decks/practice/useCardHold';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
-  { collectorsinfo: '2C002', originalName: 'Test Personnel', type: 'personnel', name: 'test personnel', imagefile: 'test_personnel', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
+  {
+    collectorsinfo: '2C002',
+    originalName: 'Test Personnel',
+    type: 'personnel',
+    name: 'test personnel',
+    imagefile: 'test_personnel',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockDeck = {
-  '1U001': { count: 1, row: { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 } },
+  '1U001': {
+    count: 1,
+    row: {
+      collectorsinfo: '1U001',
+      originalName: 'Tricorder',
+      type: 'equipment',
+      name: 'tricorder',
+      imagefile: 'tricorder',
+      pile: 'drawDeck',
+      count: 1,
+    },
+  },
 };
 
 const mockExpandedCards = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 // A deck large enough to test draw mechanics (10 cards)
@@ -70,12 +105,7 @@ const makeManyCards = (n: number) =>
 
 const mockManyCards = makeManyCards(10);
 
-const mockManyDeck = Object.fromEntries(
-  mockManyCards.map((c) => [
-    c.collectorsinfo,
-    { count: 1, row: c },
-  ]),
-);
+const mockManyDeck = Object.fromEntries(mockManyCards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 describe('PracticeDrawPage', () => {
   beforeEach(() => {
@@ -175,7 +205,14 @@ describe('PracticeDrawPage', () => {
   // #765: a deck saved before the loaders kept the back image has no `backimagefile` on its
   // missions. The page fills it in from the loaded card data when it deals the deck.
   it('fills in the back image of a double-sided mission from a deck saved before #765', async () => {
-    const savedMission = { collectorsinfo: '29V35', originalName: 'Ceti Alpha V', type: 'mission', name: 'ceti alpha v', imagefile: 'STVE-EN29035ab', count: 1 };
+    const savedMission = {
+      collectorsinfo: '29V35',
+      originalName: 'Ceti Alpha V',
+      type: 'mission',
+      name: 'ceti alpha v',
+      imagefile: 'STVE-EN29035ab',
+      count: 1,
+    };
     const loadedMission = { ...savedMission, backimagefile: 'STVE-EN29035R' };
     localStorage.setItem('currentDeck', JSON.stringify({ '29V35': { count: 1, row: savedMission } }));
     (extractDrawDeck as jest.Mock).mockReturnValue([]);
@@ -999,9 +1036,9 @@ describe('PracticeDrawPage', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
     });
-    const idsBefore = Array.from(
-      document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')
-    ).map((el) => el.getAttribute('data-card-id'));
+    const idsBefore = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')).map((el) =>
+      el.getAttribute('data-card-id'),
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /^close draw deck$/i }));
     });
@@ -1022,9 +1059,9 @@ describe('PracticeDrawPage', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
     });
-    const idsAfter = Array.from(
-      document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')
-    ).map((el) => el.getAttribute('data-card-id'));
+    const idsAfter = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')).map((el) =>
+      el.getAttribute('data-card-id'),
+    );
 
     expect(new Set(idsAfter)).toEqual(new Set(idsBefore));
     expect(idsAfter).not.toEqual(idsBefore);

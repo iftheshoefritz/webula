@@ -27,37 +27,43 @@ export const VP: CardDefinition[] = [
       label: 'Examine top dilemma',
       presentWith: { count: 3, test: [{ types: ['personnel'], cost: 2 }] },
       limit: ONCE_EACH_TURN,
-      steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', top: true } }, { kind: 'cannotUseAbilities', scope: 'examinedAboutToBeRevealed' }],
+      steps: [
+        { kind: 'examine', of: { kind: 'dilemmaStack', top: true } },
+        { kind: 'cannotUseAbilities', scope: 'examinedAboutToBeRevealed' },
+      ],
     }),
   ]),
   defineCard('Elim Garak Federation Agent', [
     modifier(
       'Your Intelligence personnel present are each attributes +1.',
       ALWAYS,
-      rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && hasSkill(target, 'intelligence'), 1)))
+      rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && hasSkill(target, 'intelligence'), 1))),
     ),
   ]),
   defineCard("S'rrel", [
-    selfGain(
-      'While this personnel is present with your Honor personnel, he is Integrity +2.',
-      { span: 'attemptingMission', attrs: { integrity: 2 }, partner: { anyOf: [{ skills: [SKILL_INDEX.honor] }], count: 1 } }
-    ),
-    selfGain(
-      'While this personnel is present with your Treachery personnel, he is Strength +2.',
-      { span: 'attemptingMission', attrs: { strength: 2 }, partner: { anyOf: [{ skills: [SKILL_INDEX.treachery] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with your Honor personnel, he is Integrity +2.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2 },
+      partner: { anyOf: [{ skills: [SKILL_INDEX.honor] }], count: 1 },
+    }),
+    selfGain('While this personnel is present with your Treachery personnel, he is Strength +2.', {
+      span: 'attemptingMission',
+      attrs: { strength: 2 },
+      partner: { anyOf: [{ skills: [SKILL_INDEX.treachery] }], count: 1 },
+    }),
   ]),
   defineCard('Stefan DeSeve Disillusioned Expatriate', [
     // He is a Dissident himself, and is not present with himself.
-    selfGain(
-      'While this personnel is present with a {Dissident} or a [Fed][Cmd] personnel, he is attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, partner: { anyOf: [{ traits: ['dissident'] }, { affiliation: 'federation', icons: ['[cmd]'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with a {Dissident} or a [Fed][Cmd] personnel, he is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      partner: { anyOf: [{ traits: ['dissident'] }, { affiliation: 'federation', icons: ['[cmd]'] }], count: 1 },
+    }),
   ]),
   defineCard('Jean-Luc Picard Genial Captain', [
     whenPlayed(
       'When you play this personnel, you may download {U.S.S. Enterprise-D}.',
-      playDownload('U.S.S. Enterprise-D', titled('U.S.S. Enterprise-D'))
+      playDownload('U.S.S. Enterprise-D', titled('U.S.S. Enterprise-D')),
     ),
   ]),
   defineCard('Indebtedness', [
@@ -72,7 +78,10 @@ export const VP: CardDefinition[] = [
   defineCard('Assimilator Rogue Borg Vessel', [
     costAction(
       'When you play this ship, it is cost -1 for each Borg you command (limit 5).',
-      withRows({ title: 'Assimilator Rogue Borg Vessel', label: 'Assimilator', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ species: 'borg' }), 'Borg', 5))
+      withRows(
+        { title: 'Assimilator Rogue Borg Vessel', label: 'Assimilator', family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ species: 'borg' }), 'Borg', 5),
+      ),
     ),
   ]),
   defineCard('Surprise Party', [
@@ -81,7 +90,7 @@ export const VP: CardDefinition[] = [
     {
       ...costRule(
         'You may spend an additional counter each turn.',
-        withRows({ title: 'Surprise Party', family: 'limit' }, onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) }))
+        withRows({ title: 'Surprise Party', family: 'limit' }, onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) })),
       ),
       rank: 10,
     },
@@ -91,17 +100,14 @@ export const VP: CardDefinition[] = [
     // personnel. Spend that many additional counters this turn." The printed cost, and a choice of the
     // personnel to stop (#1712): the table counts their affiliations and raises this turn's limit by it.
     // Each personnel has one printed affiliation. "Remove this event from the game" stays with the player.
-    costRule(
-      'Spend that many additional counters this turn.',
-      {
-        family: 'limit',
-        playCost: (play) => ({
-          cost: play.printed,
-          reason: 'stop personnel: +1 counter per affiliation',
-          choice: { label: 'Stop personnel…', personnel: 'stopAffiliations' },
-        }),
-      }
-    ),
+    costRule('Spend that many additional counters this turn.', {
+      family: 'limit',
+      playCost: (play) => ({
+        cost: play.printed,
+        reason: 'stop personnel: +1 counter per affiliation',
+        choice: { label: 'Stop personnel…', personnel: 'stopAffiliations' },
+      }),
+    }),
   ]),
   defineCard('Shelley', [
     costAction(
@@ -109,17 +115,18 @@ export const VP: CardDefinition[] = [
       withRows(
         { title: 'Shelley', family: 'pendingDiscount' },
         nextPlay({
-        label: 'next [AU][TNG] or [Pa][TNG] personnel',
-        amount: 3,
-        applies: (play) => personnelWith(play, '[au]', '[tng]') || personnelWith(play, '[pa]', '[tng]'),
-        })
-      )
+          label: 'next [AU][TNG] or [Pa][TNG] personnel',
+          amount: 3,
+          applies: (play) => personnelWith(play, '[au]', '[tng]') || personnelWith(play, '[pa]', '[tng]'),
+        }),
+      ),
     ),
   ]),
   defineCard('Selar Frontier Physician', [
-    selfGain(
-      'While this personnel is attempting a planet mission, she gains Programming.',
-      { span: 'attemptingMission', skills: ['Programming'], mission: { missiontype: 'p' } }
-    ),
+    selfGain('While this personnel is attempting a planet mission, she gains Programming.', {
+      span: 'attemptingMission',
+      skills: ['Programming'],
+      mission: { missiontype: 'p' },
+    }),
   ]),
 ];

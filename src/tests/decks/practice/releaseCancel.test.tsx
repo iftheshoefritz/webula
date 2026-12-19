@@ -66,7 +66,15 @@ import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/d
 import { isReleaseInCancelRadius, PressGeometry } from '../../../app/decks/practice/releaseCancel';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockEventCard = {
@@ -225,7 +233,7 @@ describe('Practice draw: a release near the press point cancels the drag (#774)'
   it('lands a fan card released 30 px above the press point on the mission under the fan', async () => {
     localStorage.setItem(
       'currentDeck',
-      JSON.stringify({ ...mockDeck, [mockMissionCard.collectorsinfo]: { count: 1, row: mockMissionCard } })
+      JSON.stringify({ ...mockDeck, [mockMissionCard.collectorsinfo]: { count: 1, row: mockMissionCard } }),
     );
     await act(async () => {
       render(<PracticeDrawPage />);

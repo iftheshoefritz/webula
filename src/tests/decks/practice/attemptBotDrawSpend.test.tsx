@@ -65,7 +65,7 @@ describe('AttemptDialog in a bot game (#1291)', () => {
     expect(onStart).not.toHaveBeenCalled();
   });
 
-  it('shows neither field in a game with a deck\'s dilemmas, and starts with no bot numbers', () => {
+  it("shows neither field in a game with a deck's dilemmas, and starts with no bot numbers", () => {
     const onStart = renderDialog(false);
     expect(screen.queryByTestId('attempt-bot-draw')).toBeNull();
     expect(screen.queryByTestId('attempt-bot-spend')).toBeNull();
@@ -74,7 +74,13 @@ describe('AttemptDialog in a bot game (#1291)', () => {
   });
 });
 
-const slot = (overrides: Partial<MissionSlot> = {}): MissionSlot => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...overrides });
+const slot = (overrides: Partial<MissionSlot> = {}): MissionSlot => ({
+  mission: null,
+  ships: [],
+  awayTeam: [],
+  underMission: [],
+  ...overrides,
+});
 
 describe('the attempt keeps the bot numbers (#1291)', () => {
   const deck = {
@@ -83,7 +89,7 @@ describe('the attempt keeps the bot numbers (#1291)', () => {
   const dealt = (): TableState => ({
     ...initialTableState,
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null })
+      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null }),
     ),
   });
   const start = { type: 'startAttempt', missionIndex: 0, personnel: 12, subtract: 3 } as const;
@@ -103,9 +109,12 @@ describe('the attempt keeps the bot numbers (#1291)', () => {
     expect(fromSavedGame(JSON.stringify(bad), deck)!.table.attempt).toBeUndefined();
   });
 
-  it('round-trips a bot attempt\'s record of its stack, and restores an older save with neither list (#1556)', () => {
+  it("round-trips a bot attempt's record of its stack, and restores an older save with neither list (#1556)", () => {
     const started = tableReducer(dealt(), { ...start, botDraw: 9, botSpend: 6 });
-    const t = { ...started, attempt: { ...started.attempt!, phase: 'face' as const, botStack: ['card-7', 'card-8'], botRevealed: ['card-7', 'card-9'] } };
+    const t = {
+      ...started,
+      attempt: { ...started.attempt!, phase: 'face' as const, botStack: ['card-7', 'card-8'], botRevealed: ['card-7', 'card-9'] },
+    };
     expect(fromSavedGame(JSON.stringify(toSavedGame(t, deck, 'builder')), deck)!.table.attempt).toEqual(t.attempt);
     const older = fromSavedGame(JSON.stringify(toSavedGame(started, deck, 'builder')), deck)!.table.attempt!;
     expect(older.botStack ?? []).toEqual([]);
@@ -117,7 +126,9 @@ describe('the attempt keeps the bot numbers (#1291)', () => {
 });
 
 describe('the attempt strip in a bot game (#1291)', () => {
-  const mission = slot({ mission: { id: 'm2', card: { name: 'Bilana System', originalName: 'Bilana System', imagefile: 'm2' }, face: 'up' } as any });
+  const mission = slot({
+    mission: { id: 'm2', card: { name: 'Bilana System', originalName: 'Bilana System', imagefile: 'm2' }, face: 'up' } as any,
+  });
   const face = computeAttemptLayout(667, 280, false, 0, 1);
   const sizes = { ...face, choice: computeAttemptChoiceLayout(667, 280, false, 0, 1, face, true) };
   const noop = () => {};
@@ -150,7 +161,7 @@ describe('the attempt strip in a bot game (#1291)', () => {
         canDrawDilemma
         onDrawDilemma={noop}
         onSetPhase={noop}
-      />
+      />,
     );
   const base: Attempt = { missionIndex: 2, personnel: 12, subtract: 3, draw: 9, spend: 9, phase: 'choose', drawn: 0 };
 

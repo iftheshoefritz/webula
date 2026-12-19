@@ -4,16 +4,37 @@
 import { PileAction, PileResolve, PileResolveWhere, isPileAction, pileResolveOf } from '../../../../lib/dilemmaBot/pile/resolve';
 import { PileCardRow, PileTableInput, pileAttemptOf } from '../../../../lib/dilemmaBot/pile/tableAttempt';
 
-const mission: PileCardRow = { type: 'mission', name: 'mission p', originalName: 'Mission p', missiontype: 'p', skills: 'Physics', points: 35, span: 3 };
+const mission: PileCardRow = {
+  type: 'mission',
+  name: 'mission p',
+  originalName: 'Mission p',
+  missiontype: 'p',
+  skills: 'Physics',
+  points: 35,
+  span: 3,
+};
 const IDS = ['card-1', 'card-2', 'card-3', 'card-4'];
 const inRow = (): PileResolveWhere => ({ at: 'row', stopped: false });
 
 // A fresh attempt for every play, as `revealedPlayOf` builds one: the play caches profiles by attempt.
-function resolve(title: string, skills: string[], options: { revealPicks?: string[][]; applied?: PileAction[]; integrity?: number } = {}): PileResolve {
+function resolve(
+  title: string,
+  skills: string[],
+  options: { revealPicks?: string[][]; applied?: PileAction[]; integrity?: number } = {},
+): PileResolve {
   const input: PileTableInput = {
     cards: IDS.map((id, i) => ({
       id,
-      card: { type: 'personnel', name: `p${i}`, originalName: `P${i}`, skills: skills[i], integrity: options.integrity ?? 5, cunning: 5, strength: 5, cost: 2 },
+      card: {
+        type: 'personnel',
+        name: `p${i}`,
+        originalName: `P${i}`,
+        skills: skills[i],
+        integrity: options.integrity ?? 5,
+        cunning: 5,
+        strength: 5,
+        cost: 2,
+      },
     })),
     mission,
     placedOn: [],
@@ -68,7 +89,10 @@ describe('the actions of a dilemma (#2059)', () => {
     // The changes and the steps come from the list, as before.
     if (!r.resolvable) return;
     expect(r.changes).toEqual([{ op: 'kill', ids: actionsOf(r)[2].ids }]);
-    expect(r.steps).toEqual({ selects: [['card-1', 'card-2', 'card-3']], checks: [{ ids: check.ids, met: [], text: 'Biology or Medical' }] });
+    expect(r.steps).toEqual({
+      selects: [['card-1', 'card-2', 'card-3']],
+      checks: [{ ids: check.ids, met: [], text: 'Biology or Medical' }],
+    });
   });
 
   it('lists no action for a modifier, a continuous effect (3.i)', () => {
@@ -79,7 +103,8 @@ describe('the actions of a dilemma (#2059)', () => {
   });
 
   it('reads a saved action, and refuses a malformed one', () => {
-    for (const a of actionsOf(resolve('Emergency Surgery', PLAIN, { revealPicks: [['card-1', 'card-2', 'card-3']] }))) expect(isPileAction(a)).toBe(true);
+    for (const a of actionsOf(resolve('Emergency Surgery', PLAIN, { revealPicks: [['card-1', 'card-2', 'card-3']] })))
+      expect(isPileAction(a)).toBe(true);
     expect(isPileAction({ kind: 'dance', ids: [] })).toBe(false);
     expect(isPileAction({ kind: 'check', ids: ['card-1'], met: [1] })).toBe(false);
     expect(isPileAction({ kind: 'place', ids: [], op: 'move' })).toBe(false);

@@ -37,8 +37,7 @@ export const PREVIEW_MAX_HEIGHT_VAR = '--preview-max-h';
 export const PREVIEW_IMAGE_SIZE_CLASSNAME = 'h-[90%] [@media(pointer:fine)]:max-h-(--preview-max-h)';
 // The black card border (#983), at the width of the desktop preview.
 const PREVIEW_BORDER_STYLE = cardBorderStyle(previewMaxWidth());
-export const PREVIEW_BADGE_TOP_CLASSNAME =
-  'top-[6%] [@media(pointer:fine)]:top-[max(6%,calc(50%_-_var(--preview-max-h)/2_+_8px))]';
+export const PREVIEW_BADGE_TOP_CLASSNAME = 'top-[6%] [@media(pointer:fine)]:top-[max(6%,calc(50%_-_var(--preview-max-h)/2_+_8px))]';
 const PREVIEW_ROOT_STYLE = { [PREVIEW_MAX_HEIGHT_VAR]: `${PREVIEW_MAX_HEIGHT}px` } as CSSProperties;
 
 export default function CardPreview({

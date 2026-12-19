@@ -19,7 +19,15 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { findInstanceAnywhere, initialTableState, MISSION_SLOTS, tableReducer, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  findInstanceAnywhere,
+  initialTableState,
+  MISSION_SLOTS,
+  tableReducer,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { coverOf } from '../../../lib/dilemmaBot/cover';
 import type { PlayContext } from '../../../lib/dilemmaBot/pile/model';
@@ -36,7 +44,17 @@ const URGENCY = 'Urgency';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string): CardInstance =>
@@ -175,11 +193,13 @@ describe('Urgency (#2263)', () => {
   });
 
   it('does not ask when the involved personnel cannot meet the skills one each', () => {
-    const alone = attempted([{ mission: planet('rock', 'Diplomacy, Science', [real('ur', URGENCY)]), awayTeam: [person('ann', 'Diplomacy Science')] }]);
+    const alone = attempted([
+      { mission: planet('rock', 'Diplomacy, Science', [real('ur', URGENCY)]), awayTeam: [person('ann', 'Diplomacy Science')] },
+    ]);
     expect(asksForCover(alone.table, 0)).toBe(false);
   });
 
-  it("finds the cover a greedy pick would miss: the one personnel a rarer skill needs", () => {
+  it('finds the cover a greedy pick would miss: the one personnel a rarer skill needs', () => {
     const branch = parseRequirementBranches('Diplomacy, Science')![0];
     const skills = [[SKILL_INDEX.science, SKILL_INDEX.diplomacy], [SKILL_INDEX.science]];
     const level = (k: number, i: number) => (skills[k].includes(i) ? 1 : 0);

@@ -101,7 +101,9 @@ describe('Shadows of the Night (#1827)', () => {
     const m = missions();
     expect(moveSpanTotal(m, 1, 3, costly(), core())).toBe(6);
     expect(moveSpanTotal(m, 1, 2, costly(), core())).toBe(6);
-    expect(moveSpanTotal(slotsOf([{ mission: mission('A', 'p', '1') }, { mission: mission('B', 'h', '1') }]), 0, 1, costly(), core())).toBe(2);
+    expect(moveSpanTotal(slotsOf([{ mission: mission('A', 'p', '1') }, { mission: mission('B', 'h', '1') }]), 0, 1, costly(), core())).toBe(
+      2,
+    );
     expect(moveSpanTotal(m, 0, 1, cheap(), core())).toBe(3);
   });
 
@@ -135,13 +137,7 @@ describe('Shadows of the Night (#1827)', () => {
 
   it('charges 5 to rangeUsed for the move', () => {
     const s = costly();
-    const t = tableOf(
-      [
-        { mission: mission('Space', 's', '1'), ships: [s] },
-        { mission: mission('Planet', 'p', '2') },
-      ],
-      { core: core() }
-    );
+    const t = tableOf([{ mission: mission('Space', 's', '1'), ships: [s] }, { mission: mission('Planet', 'p', '2') }], { core: core() });
     const moved = gameReducer(initialGameState(t), { type: 'move', id: s.id, to: { zone: 'shipRow', missionIndex: 1 }, cardText: true });
     expect(moved.table.rangeUsed).toEqual({ [s.id]: 5 });
   });
@@ -198,7 +194,7 @@ describe('the cards of set 67 against the card data (#1827)', () => {
         expect(rangeSpanModelOf(instance(row))).toBeUndefined();
         expect(attributeModelOf(instance(row))).toBeUndefined();
       }
-    }
+    },
   );
 });
 

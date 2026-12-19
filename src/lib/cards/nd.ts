@@ -17,35 +17,36 @@ export const ND: CardDefinition[] = [
     modifier(
       'While this personnel is equipped with an Orb, he is Integrity +2 and gains Anthropology.',
       WHILE,
-      rowAt('self', 'self', { integrity: when(({ group }) => (group ?? []).some((c) => isEquipment(c) && hasKeyword(c, 'orb')), 2) })
+      rowAt('self', 'self', { integrity: when(({ group }) => (group ?? []).some((c) => isEquipment(c) && hasKeyword(c, 'orb')), 2) }),
     ),
   ]),
   defineCard('Universal Translator', [
-    modifier('Each of your Officer personnel present gains Diplomacy.', ALWAYS, rowAt('group', 'group', { skills: { gain: ['Diplomacy'], who: { skill: 'officer' } } })),
+    modifier(
+      'Each of your Officer personnel present gains Diplomacy.',
+      ALWAYS,
+      rowAt('group', 'group', { skills: { gain: ['Diplomacy'], who: { skill: 'officer' } } }),
+    ),
   ]),
   defineCard("Chu'lak Calculating Killer", [
     whenPlayed(
       'When you play this personnel, you may download a Hand Weapon.',
-      playDownload('a Hand Weapon', { keywords: ['hand weapon'] })
+      playDownload('a Hand Weapon', { keywords: ['hand weapon'] }),
     ),
   ]),
   defineCard('Ekoor', [
-    whenPlayed(
-      'When you play this personnel, you may download {Arrest Order}.',
-      playDownload('Arrest Order', titled('Arrest Order'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Arrest Order}.', playDownload('Arrest Order', titled('Arrest Order'))),
   ]),
   defineCard('Keevan', [
     // "When you play this equipment, if you command a Ferengi Engineer personnel, it is cost -1."
     costAction(
       'When you play this equipment, if you command a Ferengi Engineer personnel, it is cost &ndash;1.',
-      withRows({ title: 'Keevan', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'ferengi', skill: 'engineer' }), 'a Ferengi Engineer personnel'), 1))
+      withRows(
+        { title: 'Keevan', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ species: 'ferengi', skill: 'engineer' }), 'a Ferengi Engineer personnel'), 1),
+      ),
     ),
   ]),
   defineCard('One Peerless', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills.',
-      false
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills.', false),
   ]),
 ];

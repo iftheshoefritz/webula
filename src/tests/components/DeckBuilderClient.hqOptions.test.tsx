@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,10 +34,12 @@ jest.mock('../../components/Help', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // Spy on SkillsChart so we can capture the hqOptions and callback props
@@ -57,12 +57,7 @@ import DeckBuilderClient from '../../components/DeckBuilderClient';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const makeMission = (
-  collectorsinfo: string,
-  name: string,
-  missiontype = 'h',
-  extra: Record<string, any> = {}
-) => ({
+const makeMission = (collectorsinfo: string, name: string, missiontype = 'h', extra: Record<string, any> = {}) => ({
   collectorsinfo,
   originalName: name,
   type: 'mission',
@@ -134,28 +129,20 @@ describe('DeckBuilderClient – hqOptions computation', () => {
     it('includes a regular HQ mission as an hqOption', async () => {
       const hqMission = makeMission('1U001', 'bajor', 'h');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U001': { count: 1, row: hqMission } })
-      );
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: hqMission } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[hqMission] as any} columns={[]} />);
       });
 
       const props = lastSkillsChartProps();
-      expect(props.hqOptions).toEqual(
-        expect.arrayContaining([{ label: 'bajor', value: 'bajor' }])
-      );
+      expect(props.hqOptions).toEqual(expect.arrayContaining([{ label: 'bajor', value: 'bajor' }]));
     });
 
     it('does not include non-HQ missions as hqOptions', async () => {
       const sMission = makeMission('1U002', 'rescue prisoners', 's');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U002': { count: 1, row: sMission } })
-      );
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U002': { count: 1, row: sMission } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[sMission] as any} columns={[]} />);
@@ -170,7 +157,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
   describe("Caretaker's Array combos", () => {
     const caretakers = makeMission('7U001', "caretaker's array", 's');
 
-    it('adds equinox option when deck has Caretaker\'s Array + U.S.S. Equinox', async () => {
+    it("adds equinox option when deck has Caretaker's Array + U.S.S. Equinox", async () => {
       const equinox = makeShip('7U100', 'u.s.s. equinox determined to get home');
 
       localStorage.setItem(
@@ -178,7 +165,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
         JSON.stringify({
           '7U001': { count: 1, row: caretakers },
           '7U100': { count: 1, row: equinox },
-        })
+        }),
       );
 
       await act(async () => {
@@ -187,13 +174,11 @@ describe('DeckBuilderClient – hqOptions computation', () => {
 
       const props = lastSkillsChartProps();
       expect(props.hqOptions).toEqual(
-        expect.arrayContaining([
-          { label: "Caretaker's Array (Equinox)", value: "caretaker's array equinox" },
-        ])
+        expect.arrayContaining([{ label: "Caretaker's Array (Equinox)", value: "caretaker's array equinox" }]),
       );
     });
 
-    it('adds voyager option when deck has Caretaker\'s Array + U.S.S. Voyager', async () => {
+    it("adds voyager option when deck has Caretaker's Array + U.S.S. Voyager", async () => {
       const voyager = makeShip('7U200', 'u.s.s. voyager home away from home');
 
       localStorage.setItem(
@@ -201,7 +186,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
         JSON.stringify({
           '7U001': { count: 1, row: caretakers },
           '7U200': { count: 1, row: voyager },
-        })
+        }),
       );
 
       await act(async () => {
@@ -210,17 +195,12 @@ describe('DeckBuilderClient – hqOptions computation', () => {
 
       const props = lastSkillsChartProps();
       expect(props.hqOptions).toEqual(
-        expect.arrayContaining([
-          { label: "Caretaker's Array (Voyager)", value: "caretaker's array voyager" },
-        ])
+        expect.arrayContaining([{ label: "Caretaker's Array (Voyager)", value: "caretaker's array voyager" }]),
       );
     });
 
-    it('does not add combo options when Caretaker\'s Array has no matching ship', async () => {
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '7U001': { count: 1, row: caretakers } })
-      );
+    it("does not add combo options when Caretaker's Array has no matching ship", async () => {
+      localStorage.setItem('currentDeck', JSON.stringify({ '7U001': { count: 1, row: caretakers } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[caretakers] as any} columns={[]} />);
@@ -244,7 +224,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
         JSON.stringify({
           '9U001': { count: 1, row: preventHistorical },
           '9U100': { count: 1, row: relativity },
-        })
+        }),
       );
 
       await act(async () => {
@@ -255,15 +235,12 @@ describe('DeckBuilderClient – hqOptions computation', () => {
       expect(props.hqOptions).toEqual(
         expect.arrayContaining([
           { label: 'Prevent Historical Disruption (Relativity)', value: 'prevent historical disruption relativity' },
-        ])
+        ]),
       );
     });
 
     it('does not add relativity option when Prevent Historical Disruption has no Relativity ship', async () => {
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '9U001': { count: 1, row: preventHistorical } })
-      );
+      localStorage.setItem('currentDeck', JSON.stringify({ '9U001': { count: 1, row: preventHistorical } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[preventHistorical] as any} columns={[]} />);
@@ -285,7 +262,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
         JSON.stringify({
           '8U001': { count: 1, row: cetiAlphaV },
           '8U200': { count: 1, row: toRuleInHell },
-        })
+        }),
       );
 
       await act(async () => {
@@ -293,18 +270,11 @@ describe('DeckBuilderClient – hqOptions computation', () => {
       });
 
       const props = lastSkillsChartProps();
-      expect(props.hqOptions).toEqual(
-        expect.arrayContaining([
-          { label: 'Ceti Alpha V (Khan)', value: 'ceti alpha v khan' },
-        ])
-      );
+      expect(props.hqOptions).toEqual(expect.arrayContaining([{ label: 'Ceti Alpha V (Khan)', value: 'ceti alpha v khan' }]));
     });
 
     it('does not add Khan option when Ceti Alpha V is present but To Rule In Hell is absent', async () => {
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '8U001': { count: 1, row: cetiAlphaV } })
-      );
+      localStorage.setItem('currentDeck', JSON.stringify({ '8U001': { count: 1, row: cetiAlphaV } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[cetiAlphaV] as any} columns={[]} />);
@@ -316,10 +286,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
     });
 
     it('does not add Khan option when To Rule In Hell is present but Ceti Alpha V is absent', async () => {
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '8U200': { count: 1, row: toRuleInHell } })
-      );
+      localStorage.setItem('currentDeck', JSON.stringify({ '8U200': { count: 1, row: toRuleInHell } }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[toRuleInHell] as any} columns={[]} />);
@@ -345,10 +312,7 @@ describe('DeckBuilderClient – handleSkillSearch / skill search query', () => {
   it('builds a plain skills query when onSkillSearch is called with null hq', async () => {
     const hqMission = makeMission('1U001', 'bajor', 'h');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U001': { count: 1, row: hqMission } })
-    );
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: hqMission } }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[hqMission] as any} columns={[]} />);
@@ -367,10 +331,7 @@ describe('DeckBuilderClient – handleSkillSearch / skill search query', () => {
   it('includes reportsto in the query when onSkillSearch is called with a specific HQ', async () => {
     const hqMission = makeMission('1U001', 'bajor', 'h');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U001': { count: 1, row: hqMission } })
-    );
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: hqMission } }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[hqMission] as any} columns={[]} />);
@@ -389,10 +350,7 @@ describe('DeckBuilderClient – handleSkillSearch / skill search query', () => {
   it('includes playable:currentDeck in the query when onSkillSearch is called with hq "currentDeck"', async () => {
     const hqMission = makeMission('1U001', 'bajor', 'h');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U001': { count: 1, row: hqMission } })
-    );
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: hqMission } }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[hqMission] as any} columns={[]} />);
@@ -411,18 +369,13 @@ describe('DeckBuilderClient – handleSkillSearch / skill search query', () => {
   it('passes hqOptions to SkillsChart', async () => {
     const hqMission = makeMission('1U001', 'bajor', 'h');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U001': { count: 1, row: hqMission } })
-    );
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: hqMission } }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[hqMission] as any} columns={[]} />);
     });
 
     const props = lastSkillsChartProps();
-    expect(props.hqOptions).toEqual(
-      expect.arrayContaining([{ label: 'bajor', value: 'bajor' }])
-    );
+    expect(props.hqOptions).toEqual(expect.arrayContaining([{ label: 'bajor', value: 'bajor' }]));
   });
 });

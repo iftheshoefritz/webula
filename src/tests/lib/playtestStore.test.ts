@@ -34,8 +34,12 @@ const TIME = '2026-11-01T00:00:00.000Z';
 describe('the keys of a set', () => {
   it('pins the key names', () => {
     expect([A.version, A.uploadedAt, A.cards, A.image('X1'), PLAYTEST_SETS_KEY, PLAYTEST_EMAILS_KEY]).toEqual([
-      'playtest:set:testseta:version', 'playtest:set:testseta:uploadedAt', 'playtest:set:testseta:cards',
-      'playtest:set:testseta:img:X1', 'playtest:sets', 'playtest:emails',
+      'playtest:set:testseta:version',
+      'playtest:set:testseta:uploadedAt',
+      'playtest:set:testseta:cards',
+      'playtest:set:testseta:img:X1',
+      'playtest:sets',
+      'playtest:emails',
     ]);
   });
 });
@@ -44,7 +48,10 @@ describe('redisPlaytestStore: sets', () => {
   async function publishAB() {
     const fake = fakeRedis();
     const store = redisPlaytestStore(fake.redis);
-    await store.writeImages('testseta', [{ imageFile: 'A1', base64: 'AAAA' }, { imageFile: 'A2', base64: 'AAAB' }]);
+    await store.writeImages('testseta', [
+      { imageFile: 'A1', base64: 'AAAA' },
+      { imageFile: 'A2', base64: 'AAAB' },
+    ]);
     await store.publishSet({ name: 'TestSetA', tsv: A_TSV, uploadedAt: TIME, replaces: null });
     await store.writeImages('testsetb', [{ imageFile: 'B1', base64: 'BBBB' }]);
     await store.publishSet({ name: 'TestSetB', tsv: B_TSV, uploadedAt: TIME, replaces: null });
@@ -65,7 +72,10 @@ describe('redisPlaytestStore: sets', () => {
     ]);
     await store.writeImages('testseta', [{ imageFile: 'A3', base64: 'AAAC' }]);
     expect(await store.publishSet({ name: 'TestSetA', tsv: A2_TSV, uploadedAt: TIME, replaces: 'testseta' })).toBe(2);
-    expect((await store.readSets()).map((s) => [s.name, s.version])).toEqual([['TestSetA', 2], ['TestSetB', 1]]);
+    expect((await store.readSets()).map((s) => [s.name, s.version])).toEqual([
+      ['TestSetA', 2],
+      ['TestSetB', 1],
+    ]);
     // Only the image the new TSV no longer names goes.
     expect(fake.strings.has(A.image('A1'))).toBe(true);
     expect(fake.strings.has(A.image('A2'))).toBe(false);
@@ -92,9 +102,7 @@ describe('redisPlaytestStore: sets', () => {
     const fake = fakeRedis();
     await redisPlaytestStore(fake.redis).publishSet({ name: 'TestSetA', tsv: A_TSV, uploadedAt: TIME, replaces: null });
     const writes = fake.log.filter((c) => /^(set|incr|sadd) /.test(c));
-    expect(writes).toEqual([
-      `set ${A.cards}`, `set ${A.uploadedAt}`, `incr ${A.version}`, `sadd ${PLAYTEST_SETS_KEY} TestSetA`,
-    ]);
+    expect(writes).toEqual([`set ${A.cards}`, `set ${A.uploadedAt}`, `incr ${A.version}`, `sadd ${PLAYTEST_SETS_KEY} TestSetA`]);
   });
 
   it('replaces A with B: B is listed first, then A, its cards, version, time and images go', async () => {
@@ -159,10 +167,7 @@ describe('redisPlaytestStore: the migration of the keys of before #1644', () => 
 
   it('gives the same data when two requests run it at once', async () => {
     const fake = fakeRedis(legacy(A_TSV));
-    const [first, second] = await Promise.all([
-      redisPlaytestStore(fake.redis).readSets(),
-      redisPlaytestStore(fake.redis).readSets(),
-    ]);
+    const [first, second] = await Promise.all([redisPlaytestStore(fake.redis).readSets(), redisPlaytestStore(fake.redis).readSets()]);
     expect(first).toEqual([{ key: 'testseta', name: 'TestSetA', version: 7, tsv: A_TSV }]);
     expect(second).toEqual(first);
     expect(fake.strings.get(A.image('A1'))).toBe('AAAA');

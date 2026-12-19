@@ -3,7 +3,14 @@
 // [Stf] one, each in one log entry that one undo takes back.
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { cardPileFor, deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions, mergeDeckPiles } from '../../../app/decks/deckBuilderUtils';
+import {
+  cardPileFor,
+  deckFromTsv,
+  extractDilemmas,
+  extractDrawDeck,
+  extractMissions,
+  mergeDeckPiles,
+} from '../../../app/decks/deckBuilderUtils';
 import {
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_DECK_TSV,
@@ -72,7 +79,10 @@ function dealSelectAgain(withCards = true, seed = 7): TableState {
     dilemmas: createCardInstances(extractDilemmas(deck)),
     opponent: 'bot',
     ...(withCards
-      ? { extraCore: createCardInstances(extras.filter((c: any) => c.type === 'event')), extraHand: createCardInstances(extras.filter((c: any) => c.type !== 'event')) }
+      ? {
+          extraCore: createCardInstances(extras.filter((c: any) => c.type === 'event')),
+          extraHand: createCardInstances(extras.filter((c: any) => c.type !== 'event')),
+        }
       : {}),
   };
   let table = tableReducer(initialTableState, deal);
@@ -81,7 +91,11 @@ function dealSelectAgain(withCards = true, seed = 7): TableState {
   table = tableReducer(table, attempt.start);
   table = tableReducer(table, { type: 'setAttemptPhase', phase: 'face' });
   for (const move of attempt.stack) table = tableReducer(table, move);
-  const flip: TableAction = { type: 'flip', id: attempt.revealId, picks: revealPicksOf(tableReducer(table, { type: 'flip', id: attempt.revealId }), seeded(seed)) };
+  const flip: TableAction = {
+    type: 'flip',
+    id: attempt.revealId,
+    picks: revealPicksOf(tableReducer(table, { type: 'flip', id: attempt.revealId }), seeded(seed)),
+  };
   return tableReducer(table, flip);
 }
 
@@ -118,7 +132,9 @@ describe("Let's Try That Again, Shall We? (#1847)", () => {
     expect(game.table.core.some((c) => c.id === event.id)).toBe(false);
     expect(game.table.discard[game.table.discard.length - 1].id).toBe(event.id);
     expect(game.log).toHaveLength(1);
-    expect(logEntryText(game.log[0])).toBe(`${SELECT_AGAIN_TITLE}: Hard of Heart selected again, and ${SELECT_AGAIN_TITLE} went to the discard pile`);
+    expect(logEntryText(game.log[0])).toBe(
+      `${SELECT_AGAIN_TITLE}: Hard of Heart selected again, and ${SELECT_AGAIN_TITLE} went to the discard pile`,
+    );
     // The Resolve reads the new roll.
     const changed = idsOfChanges(game.table);
     expect(changed.every((id) => picks!.flat().includes(id))).toBe(true);
@@ -144,13 +160,17 @@ describe("Let's Try That Again, Shall We? (#1847)", () => {
 
   it('is absent once the revealed dilemma is resolved', () => {
     const table = dealSelectAgain();
-    const resolved = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...table.attempt!.revealSnapshot!, resolved: true as const } } };
+    const resolved = {
+      ...table,
+      attempt: { ...table.attempt!, revealSnapshot: { ...table.attempt!.revealSnapshot!, resolved: true as const } },
+    };
     expect(selectAgainEventOf(resolved)).toBeUndefined();
   });
 });
 
 describe('Dessert Disaster (#1847)', () => {
-  const hasIcon = (table: TableState, id: string, icon: RegExp) => icon.test(String(findInstanceAnywhere(table, id)?.instance.card.icons ?? ''));
+  const hasIcon = (table: TableState, id: string, icon: RegExp) =>
+    icon.test(String(findInstanceAnywhere(table, id)?.instance.card.icons ?? ''));
 
   // A seed whose kept roll picks a personnel with no staffing icon while a [Stf] one stays unpicked.
   const dealWithOptions = () => {
@@ -168,11 +188,16 @@ describe('Dessert Disaster (#1847)', () => {
     const options = replacePickOptionsOf(table)!;
     const event = selectAgainEventOf(table)!;
     const snapshot = table.attempt!.revealSnapshot!;
-    const progressed: TableState = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'select', ids: snapshot.picks![0] }] } } };
+    const progressed: TableState = {
+      ...table,
+      attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'select', ids: snapshot.picks![0] }] } },
+    };
     expect(selectAgainEventOf(progressed)).toBeUndefined();
     expect(replacePickOptionsOf(progressed)).toBeNull();
     expect(tableReducer(progressed, { type: 'selectAgain', eventId: event.id, picks: picksOf(table) })).toBe(progressed);
-    expect(tableReducer(progressed, { type: 'replacePick', cardId: options.cardId, from: options.from[0], to: options.to[0] })).toBe(progressed);
+    expect(tableReducer(progressed, { type: 'replacePick', cardId: options.cardId, from: options.from[0], to: options.to[0] })).toBe(
+      progressed,
+    );
   });
 
   it('offers the selected personnel with no staffing icon and the unselected [Stf] ones', () => {
@@ -192,7 +217,11 @@ describe('Dessert Disaster (#1847)', () => {
 
   it('puts the [Stf] personnel in the picks, the Resolve acts on it, and one undo restores both', () => {
     const table = dealWithOptions();
-    const { cardId, from: [from], to: [to] } = replacePickOptionsOf(table)!;
+    const {
+      cardId,
+      from: [from],
+      to: [to],
+    } = replacePickOptionsOf(table)!;
     const game = gameReducer(initialGameState(table), { type: 'replacePick', cardId, from, to });
     expect(picksOf(game.table).flat()).toContain(to);
     expect(picksOf(game.table).flat()).not.toContain(from);
@@ -207,7 +236,10 @@ describe('Dessert Disaster (#1847)', () => {
 
   it('refuses a swap of a personnel the roll did not pick', () => {
     const table = dealWithOptions();
-    const { cardId, to: [to] } = replacePickOptionsOf(table)!;
+    const {
+      cardId,
+      to: [to],
+    } = replacePickOptionsOf(table)!;
     expect(tableReducer(table, { type: 'replacePick', cardId, from: to, to })).toBe(table);
     expect(replacePickOptionsOf(dealSelectAgain(false))).toBeNull();
   });
@@ -225,8 +257,18 @@ describe('the reveal trigger rows (#1905)', () => {
     const replace = triggerRowsOf(REPLACE_PICK_TITLE);
     expect(select).toHaveLength(1);
     expect(replace).toHaveLength(1);
-    expect(select[0]).toMatchObject({ source: 'core', may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], event: { kind: 'dilemmaRevealed' } });
-    expect(replace[0]).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], event: { kind: 'dilemmaRevealed' } });
+    expect(select[0]).toMatchObject({
+      source: 'core',
+      may: true,
+      useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      event: { kind: 'dilemmaRevealed' },
+    });
+    expect(replace[0]).toMatchObject({
+      source: 'hand',
+      may: true,
+      useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
+      event: { kind: 'dilemmaRevealed' },
+    });
     expect(onRevealedCard(select[0])).toBe(true);
     expect(onRevealedCard(replace[0])).toBe(true);
     expect(TRIGGER_TITLES).toEqual(expect.arrayContaining([SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]));

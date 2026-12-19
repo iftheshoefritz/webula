@@ -32,7 +32,11 @@ const SHIP = card('ship', { type: 'ship', name: 'invented cruiser', originalName
 function table(overrides: Partial<TableState> = {}): TableState {
   return {
     ...initialTableState,
-    hand: [person('hal', 'Hal Invented'), person('fed', 'Fed Invented', 'federation'), card('h1', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder' })],
+    hand: [
+      person('hal', 'Hal Invented'),
+      person('fed', 'Fed Invented', 'federation'),
+      card('h1', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder' }),
+    ],
     drawDeck: [card('d1', { type: 'event', name: 'card d1', originalName: 'Card d1' }, { face: 'down' })],
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission:
@@ -62,7 +66,17 @@ const exchange = (game: GameState, handId: string, tableId: string) => gameReduc
 
 describe('the Vidiian Organ Bank model (#1765)', () => {
   it('is an exchange of Vidiian personnel, with the one step', () => {
-    expect(resolveModelOf('Vidiian Organ Bank')).toEqual({ title: 'Vidiian Organ Bank', steps: [{ kind: 'exchange', original: { place: { kind: 'commandedPersonnel' }, pick: 'player' }, replacement: { place: { kind: 'hand' }, pick: 'player' }, filter: [{ kind: 'affiliation', affiliation: 'vidiian' }] }] });
+    expect(resolveModelOf('Vidiian Organ Bank')).toEqual({
+      title: 'Vidiian Organ Bank',
+      steps: [
+        {
+          kind: 'exchange',
+          original: { place: { kind: 'commandedPersonnel' }, pick: 'player' },
+          replacement: { place: { kind: 'hand' }, pick: 'player' },
+          filter: [{ kind: 'affiliation', affiliation: 'vidiian' }],
+        },
+      ],
+    });
     expect(resolveStageOf(resolvingGame(table()))?.lead.kind).toBe('exchange');
   });
 
@@ -127,7 +141,13 @@ describe('the exchange (#1765)', () => {
   });
 
   it('reads a malformed entry with its defaults', () => {
-    const entry = { kind: 'resolveExchanged', event: 1, fromHand: null, turn: 1, segment: 'playAndDraw' } as unknown as GameState['log'][number];
+    const entry = {
+      kind: 'resolveExchanged',
+      event: 1,
+      fromHand: null,
+      turn: 1,
+      segment: 'playAndDraw',
+    } as unknown as GameState['log'][number];
     expect(logEntryText(entry)).toBe('Exchanged a personnel for a personnel, and the event went to the discard pile');
   });
 });
@@ -136,8 +156,16 @@ describe('the panel step (#1765)', () => {
   const panel = (step: ResolveStep) =>
     render(
       <DndContext>
-        <ResolvingPanel instance={ORGAN_BANK} hidden={false} escapeActive={false} onDiscard={jest.fn()} onCancel={jest.fn()} onViewTable={jest.fn()} step={step} />
-      </DndContext>
+        <ResolvingPanel
+          instance={ORGAN_BANK}
+          hidden={false}
+          escapeActive={false}
+          onDiscard={jest.fn()}
+          onCancel={jest.fn()}
+          onViewTable={jest.fn()}
+          step={step}
+        />
+      </DndContext>,
     );
 
   it('enables Exchange only with one of each picked', () => {
@@ -177,7 +205,18 @@ describe('The Crossing (#1826)', () => {
   const crossing = (overrides: Partial<TableState> = {}) => table({ resolving: CROSSING, ...overrides });
 
   it('is an exchange of any matching affiliation, whose replaced personnel goes to the discard pile', () => {
-    expect(resolveModelOf('The Crossing')).toEqual({ title: 'The Crossing', steps: [{ kind: 'exchange', original: { place: { kind: 'commandedPersonnel' }, pick: 'player' }, replacement: { place: { kind: 'hand' }, pick: 'player' }, filter: [{ kind: 'sameAffiliation' }], originalTo: 'discard' }] });
+    expect(resolveModelOf('The Crossing')).toEqual({
+      title: 'The Crossing',
+      steps: [
+        {
+          kind: 'exchange',
+          original: { place: { kind: 'commandedPersonnel' }, pick: 'player' },
+          replacement: { place: { kind: 'hand' }, pick: 'player' },
+          filter: [{ kind: 'sameAffiliation' }],
+          originalTo: 'discard',
+        },
+      ],
+    });
     expect(resolveStageOf(resolvingGame(crossing()))?.lead.kind).toBe('exchange');
   });
 
@@ -186,7 +225,9 @@ describe('The Crossing (#1826)', () => {
     const { hand, groups } = exchangeCandidatesOf(crossing());
     expect(hand.map((c) => c.id)).toEqual(['hal']);
     expect(groups.map((g) => g.cards.map((c) => c.id))).toEqual([['amo'], ['cru']]);
-    const withKlingon = exchangeCandidatesOf(crossing({ hand: [person('kh', 'Klingon Hand', 'klingon'), person('fed', 'Fed Invented', 'federation')] }));
+    const withKlingon = exchangeCandidatesOf(
+      crossing({ hand: [person('kh', 'Klingon Hand', 'klingon'), person('fed', 'Fed Invented', 'federation')] }),
+    );
     expect(withKlingon.hand.map((c) => c.id)).toEqual(['kh']);
     expect(withKlingon.groups.map((g) => g.cards.map((c) => c.id))).toEqual([['kor']]);
   });
@@ -200,7 +241,9 @@ describe('The Crossing (#1826)', () => {
     expect(after.table.resolving).toBeNull();
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
-    expect(logEntryText(entry)).toBe('Replaced Cru Invented with Hal Invented, Cru Invented went to the discard pile, and The Crossing went to the discard pile');
+    expect(logEntryText(entry)).toBe(
+      'Replaced Cru Invented with Hal Invented, Cru Invented went to the discard pile, and The Crossing went to the discard pile',
+    );
     expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
     const undone = gameReducer(after, { type: 'undo' });
     expect(undone.table).toBe(game.table);
@@ -227,7 +270,8 @@ describe('The Crossing (#1826)', () => {
 
   describe('the panel', () => {
     const panel = (t: TableState, onExchange = jest.fn()) => {
-      const all = (id: string) => t.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((sh) => sh.crew ?? [])]).find((c) => c.id === id);
+      const all = (id: string) =>
+        t.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((sh) => sh.crew ?? [])]).find((c) => c.id === id);
       const matches = (handId: string, tableId: string) =>
         String(t.hand.find((c) => c.id === handId)?.card.affiliation) === String(all(tableId)?.card.affiliation);
       render(
@@ -241,7 +285,7 @@ describe('The Crossing (#1826)', () => {
             onViewTable={jest.fn()}
             step={{ step: 'exchange', ...exchangeCandidatesOf(t), onExchange, replace: { matches } }}
           />
-        </DndContext>
+        </DndContext>,
       );
       return onExchange;
     };

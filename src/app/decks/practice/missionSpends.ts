@@ -55,11 +55,13 @@ const stepPhrases = (steps: EffectStep[]): string[] =>
   });
 
 /** The label of a spend's button: "spend 1 counter to draw 2 cards". */
-export const spendLabelOf = (spend: MissionSpendModel): string => `spend ${countersText(spend.counters)} to ${stepPhrases(spend.steps).join(' and ') || 'use it'}`;
+export const spendLabelOf = (spend: MissionSpendModel): string =>
+  `spend ${countersText(spend.counters)} to ${stepPhrases(spend.steps).join(' and ') || 'use it'}`;
 
 /** The short text of a spend's button: "Spend 1: draw 2", "Spend 3: download". */
 export function spendShortOf(spend: MissionSpendModel): string {
   const lead = spend.steps.find((s) => s.kind === 'draw' || s.kind === 'download');
-  const what = lead?.kind === 'draw' && lead.count.kind === 'fixed' ? `draw ${lead.count.count}` : lead?.kind === 'download' ? 'download' : 'use';
+  const what =
+    lead?.kind === 'draw' && lead.count.kind === 'fixed' ? `draw ${lead.count.count}` : lead?.kind === 'download' ? 'download' : 'use';
   return `Spend ${spend.counters}: ${what}`;
 }

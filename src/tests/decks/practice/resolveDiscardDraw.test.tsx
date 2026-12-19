@@ -22,7 +22,8 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
-const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
+const event = (id: string, name: string) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
 const TRICORDER = card('h1', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder', cost: '1' });
 const PHASER = card('h2', { type: 'equipment', name: 'phaser', originalName: 'Phaser', cost: '1' });
 
@@ -60,7 +61,10 @@ describe('the discard-to-draw models (#1745)', () => {
     ["That's the Last Time", 2, undefined],
     ['Downfallen Civilization', 2, 3],
   ])('%s discards a card to draw %i', (title, draw_, drawWithoutCompleted) => {
-    expect(resolveModelOf(title)).toEqual({ title, steps: [discardFromHand(1), draw(draw_, drawWithoutCompleted ? { withoutCompleted: drawWithoutCompleted } : {})] });
+    expect(resolveModelOf(title)).toEqual({
+      title,
+      steps: [discardFromHand(1), draw(draw_, drawWithoutCompleted ? { withoutCompleted: drawWithoutCompleted } : {})],
+    });
   });
 
   it('has the one step, discardDraw, while such an event resolves', () => {
@@ -97,7 +101,9 @@ describe('the step (#1745)', () => {
 
   it('a short draw deck draws what it holds, and the entry gives the real count', () => {
     const short = gameReducer(resolvingGame(table(ATONEMENT, { deck: 1 })), { type: 'effectStep', ids: ['h1'] });
-    expect(logEntryText(short.log[short.log.length - 1])).toBe('Discarded Tricorder, drew 1 card, and Days of Atonement went to the discard pile');
+    expect(logEntryText(short.log[short.log.length - 1])).toBe(
+      'Discarded Tricorder, drew 1 card, and Days of Atonement went to the discard pile',
+    );
     const empty = gameReducer(resolvingGame(table(ATONEMENT, { deck: 0 })), { type: 'effectStep', ids: ['h1'] });
     expect(logEntryText(empty.log[empty.log.length - 1])).toContain('drew 0 cards');
     expect(empty.table.resolving).toBeNull();
@@ -114,7 +120,14 @@ describe('the step (#1745)', () => {
   });
 
   it('reads a malformed entry with its defaults', () => {
-    const entry = { kind: 'resolveDiscardDraw', event: 7, discarded: null, count: 'x', turn: 1, segment: 'playAndDraw' } as unknown as GameState['log'][number];
+    const entry = {
+      kind: 'resolveDiscardDraw',
+      event: 7,
+      discarded: null,
+      count: 'x',
+      turn: 1,
+      segment: 'playAndDraw',
+    } as unknown as GameState['log'][number];
     expect(logEntryText(entry)).toBe('Discarded a card, drew 0 cards, and the event went to the discard pile');
   });
 });
@@ -123,8 +136,16 @@ describe('the panel step (#1745)', () => {
   const panel = (step: ResolveStep) =>
     render(
       <DndContext>
-        <ResolvingPanel instance={ATONEMENT} hidden={false} escapeActive={false} onDiscard={jest.fn()} onCancel={jest.fn()} onViewTable={jest.fn()} step={step} />
-      </DndContext>
+        <ResolvingPanel
+          instance={ATONEMENT}
+          hidden={false}
+          escapeActive={false}
+          onDiscard={jest.fn()}
+          onCancel={jest.fn()}
+          onViewTable={jest.fn()}
+          step={step}
+        />
+      </DndContext>,
     );
 
   it('picks one card, moves the pick on another tap, and discards it with the button', () => {

@@ -38,7 +38,12 @@ export function DilemmaNamePicker({
   }, [query, titles]);
   return (
     <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onClose} aria-label="Cancel naming a dilemma" />
+      <button
+        type="button"
+        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
+        onClick={onClose}
+        aria-label="Cancel naming a dilemma"
+      />
       <div
         role="dialog"
         aria-label={`${title}: name a dilemma`}

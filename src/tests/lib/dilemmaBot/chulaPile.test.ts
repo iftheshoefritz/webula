@@ -39,7 +39,7 @@ describe('chulaPileDeck', () => {
       expect(deck[collectorsKey(other)]).toBeUndefined();
     }
     expect(Object.values(deck).map((e) => e.row.originalName)).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/Promo|\*A|\*VP/)])
+      expect.arrayContaining([expect.stringMatching(/Promo|\*A|\*VP/)]),
     );
   });
 

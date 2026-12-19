@@ -21,10 +21,20 @@ export function fakeRedis(strings: Record<string, string> = {}, sets: Record<str
   const commands = {
     get: (key: string) => s.get(key) ?? null,
     mget: (...keys: string[]) => keys.map((k) => s.get(k) ?? null),
-    set: (key: string, value: string) => { s.set(key, value); return 'OK'; },
-    mset: (values: Record<string, string>) => { Object.entries(values).forEach(([k, v]) => s.set(k, v)); return 'OK'; },
+    set: (key: string, value: string) => {
+      s.set(key, value);
+      return 'OK';
+    },
+    mset: (values: Record<string, string>) => {
+      Object.entries(values).forEach(([k, v]) => s.set(k, v));
+      return 'OK';
+    },
     del: (...keys: string[]) => keys.filter((k) => s.delete(k) || z.delete(k)).length,
-    incr: (key: string) => { const next = Number(s.get(key) ?? 0) + 1; s.set(key, String(next)); return next; },
+    incr: (key: string) => {
+      const next = Number(s.get(key) ?? 0) + 1;
+      s.set(key, String(next));
+      return next;
+    },
     exists: (...keys: string[]) => keys.filter((k) => s.has(k) || z.has(k)).length,
     copy: (from: string, to: string) => {
       if (!s.has(from)) return 'NOT_COPIED';
@@ -51,7 +61,10 @@ export function fakeRedis(strings: Record<string, string> = {}, sets: Record<str
       exec: async () => queued.map(([name, args]) => run(name, args)),
     };
     for (const name of Object.keys(commands) as Name[]) {
-      pipeline[name] = (...args: unknown[]) => { queued.push([name, args]); return pipeline; };
+      pipeline[name] = (...args: unknown[]) => {
+        queued.push([name, args]);
+        return pipeline;
+      };
     }
     return pipeline;
   };

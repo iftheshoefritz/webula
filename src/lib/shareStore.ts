@@ -64,9 +64,7 @@ export const SHARE_STORE_ENV_PAIRS: readonly (readonly [string, string])[] = [
 ];
 
 /** The URL and token of the first pair that has both set, or null. */
-export function shareStoreCredentials(
-  env: Record<string, string | undefined> = process.env,
-): { url: string; token: string } | null {
+export function shareStoreCredentials(env: Record<string, string | undefined> = process.env): { url: string; token: string } | null {
   for (const [urlName, tokenName] of SHARE_STORE_ENV_PAIRS) {
     const url = env[urlName];
     const token = env[tokenName];
@@ -82,9 +80,7 @@ export function getShareStore(): ShareStore {
   if (!store) {
     const credentials = shareStoreCredentials();
     if (!credentials) {
-      throw new Error(
-        `Share store not configured: set one of ${SHARE_STORE_ENV_PAIRS.map((p) => p.join(' + ')).join(', ')}`,
-      );
+      throw new Error(`Share store not configured: set one of ${SHARE_STORE_ENV_PAIRS.map((p) => p.join(' + ')).join(', ')}`);
     }
     store = redisShareStore(new Redis(credentials));
   }

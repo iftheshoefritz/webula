@@ -24,14 +24,7 @@ import { cardPileFor, mergeDeckPiles, withBackImageFiles } from '../deckBuilderU
 import { fingerprint, isValidBotPile } from './savedGame';
 import { CHULA_BOT_PILE, migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
-import {
-  CARD_BACK_URL,
-  CARD_DATA_URL,
-  OFFLINE_CACHE_NAME,
-  PLAYTEST_API_PATH,
-  PLAYTEST_CARDS_URL,
-  versionOf,
-} from './offlineCache';
+import { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_API_PATH, PLAYTEST_CARDS_URL, versionOf } from './offlineCache';
 import { cardImageUrl, isPlaytestCard } from '../../../lib/cardImageUrl';
 
 export { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_CARDS_URL };
@@ -102,17 +95,16 @@ export interface FailedUrl {
   name: string;
 }
 
-export type MakeOfflineResult =
-  | { offline: true; record: OfflineDeck }
-  | { offline: false; failed: FailedUrl[] };
-
+export type MakeOfflineResult = { offline: true; record: OfflineDeck } | { offline: false; failed: FailedUrl[] };
 
 // Every URL the deck needs offline, with no duplicates: each front, each back (filled from
 // `data` for a mission of a deck saved before #765), the card back and the card data file. A deck
 // with a playtest card needs the playtest cards too (#1615), so an offline load merges them.
 export function deckUrls(deck: DeckList, data: any[]): string[] {
   const rows = withBackImageFiles(
-    Object.values(deck).filter((entry) => (entry?.count ?? 0) > 0).map((entry) => entry.row),
+    Object.values(deck)
+      .filter((entry) => (entry?.count ?? 0) > 0)
+      .map((entry) => entry.row),
     data,
   );
   const urls = new Set<string>();
@@ -133,7 +125,10 @@ const urlNames = (deck: DeckList, data: any[]): Map<string, string> => {
     [CARD_DATA_URL, 'Card data'],
     [PLAYTEST_CARDS_URL, 'Playtest cards'],
   ]);
-  withBackImageFiles(Object.values(deck).map((entry) => entry.row), data).forEach((row) => {
+  withBackImageFiles(
+    Object.values(deck).map((entry) => entry.row),
+    data,
+  ).forEach((row) => {
     const name = row?.originalName ?? row?.name ?? row?.imagefile;
     if (row?.imagefile) names.set(cardImageUrl(row), name);
     if (row?.backimagefile) names.set(cardImageUrl(row, 'back'), `${name} (back)`);
@@ -149,9 +144,7 @@ const isObject = (value: unknown): value is Record<string, any> => typeof value 
 
 // The entry of a bot pile: the Chula pile when `botPile` is absent.
 const botPileEntry = (botPile: BotPileInfo | undefined, dilemmas: DeckList): OfflineBotPile =>
-  botPile
-    ? { id: botPile.id, name: botPile.name, botPile, dilemmas }
-    : { id: CHULA_BOT_PILE.id, name: CHULA_BOT_PILE.name, dilemmas };
+  botPile ? { id: botPile.id, name: botPile.name, botPile, dilemmas } : { id: CHULA_BOT_PILE.id, name: CHULA_BOT_PILE.name, dilemmas };
 
 // A bot pile entry is untrusted JSON: one with no id, name or dilemmas is dropped, and a `botPile`
 // that fails the saved game's shape check makes the entry the Chula pile, as a save does.
@@ -174,8 +167,10 @@ const isPendingEdit = (value: unknown): value is PendingOfflineEdit =>
 // record with that pile. A record of #2119 made during a plain game is already in this shape.
 const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
   if (!isObject(record)) return record;
-  const { opponent, botPile, botPiles, botOnly, driveFileId, pendingEdit, ...rest } =
-    record as OfflineDeck & { opponent?: unknown; botPile?: unknown };
+  const { opponent, botPile, botPiles, botOnly, driveFileId, pendingEdit, ...rest } = record as OfflineDeck & {
+    opponent?: unknown;
+    botPile?: unknown;
+  };
   if (opponent === 'bot') {
     const legacyPile = isValidBotPile(botPile) ? migratedBotPile(botPile as BotPileInfo) : undefined;
     return { ...rest, botOnly: true, botPiles: [botPileEntry(legacyPile, isObject(rest.deck) ? dilemmasOf(rest.deck) : {})] };
@@ -199,9 +194,11 @@ export const botGameDeck = (record: OfflineDeck, pile: OfflineBotPile): DeckList
 // the rest by name. A pile leaves the list once no record holds it.
 export function offlineBotPiles(decks: OfflineDeck[]): OfflineBotPile[] {
   const byId = new Map<string, OfflineBotPile>();
-  decks.forEach((d) => (d.botPiles ?? []).forEach((p) => {
-    if (!byId.has(p.id)) byId.set(p.id, p);
-  }));
+  decks.forEach((d) =>
+    (d.botPiles ?? []).forEach((p) => {
+      if (!byId.has(p.id)) byId.set(p.id, p);
+    }),
+  );
   return Array.from(byId.values()).sort((a, b) =>
     a.id === CHULA_BOT_PILE.id ? -1 : b.id === CHULA_BOT_PILE.id ? 1 : a.name.localeCompare(b.name),
   );
@@ -475,9 +472,7 @@ async function refreshUnlocked(onProgress?: (progress: DownloadProgress) => void
   // seen does not match, so the worker sends the request to the network, and the response is
   // stored under the plain URL.
   const stamp = encodeURIComponent(live);
-  const { failed, sizes } = await downloadInto(staging, urls, onProgress, (url) =>
-    fetch(`${url}?v=${stamp}`, { cache: 'no-store' }),
-  );
+  const { failed, sizes } = await downloadInto(staging, urls, onProgress, (url) => fetch(`${url}?v=${stamp}`, { cache: 'no-store' }));
   if (failed.length > 0) {
     await caches.delete(OFFLINE_REFRESH_CACHE_NAME).catch(() => false);
     return { refreshed: false, reason: 'failed', failed };
@@ -529,15 +524,12 @@ export async function makeDeckOffline(
   botGame?: OfflineBotGame,
   driveFileId?: string,
 ): Promise<MakeOfflineResult> {
-  const plainDeck = botGame ? botGame.plainDeck ?? null : deck;
+  const plainDeck = botGame ? (botGame.plainDeck ?? null) : deck;
   const recordDeck = plainDeck ?? deck;
   const key = fingerprint(recordDeck);
   const existing = readOfflineDecks().find((d) => d.fingerprint === key);
   const newPile = botGame ? botPileEntry(botGame.botPile, dilemmasOf(deck)) : null;
-  const botPiles = [
-    ...(existing?.botPiles ?? []).filter((p) => p.id !== newPile?.id),
-    ...(newPile ? [newPile] : []),
-  ];
+  const botPiles = [...(existing?.botPiles ?? []).filter((p) => p.id !== newPile?.id), ...(newPile ? [newPile] : [])];
   const decks = [recordDeck, ...botPiles.map((p) => p.dilemmas)];
   const urls = Array.from(new Set(decks.flatMap((d) => deckUrls(d, data))));
   const { bytes, failed } = await downloadUrls(urls, onProgress);
@@ -545,7 +537,7 @@ export async function makeDeckOffline(
     const names = new Map(decks.flatMap((d) => Array.from(urlNames(d, data))));
     return { offline: false, failed: failed.map((url) => ({ url, name: names.get(url) ?? url })) };
   }
-  const fileId = plainDeck ? driveFileId ?? existing?.driveFileId : undefined;
+  const fileId = plainDeck ? (driveFileId ?? existing?.driveFileId) : undefined;
   const record: OfflineDeck = {
     fingerprint: key,
     name,
@@ -623,13 +615,15 @@ async function replaceUnlocked(
   const all = readOfflineDecks();
   const current = findPlainRecord(all, oldFingerprint);
   if (!current) {
-    await deleteUnusedUrls(urls.filter((u) => !old.urls.includes(u)), all);
+    await deleteUnusedUrls(
+      urls.filter((u) => !old.urls.includes(u)),
+      all,
+    );
     return { replaced: false, missing: true };
   }
   // A pending edit saved while the download ran is newer than `deck`, so the new record keeps it.
-  const newerEdit = current.pendingEdit && JSON.stringify(current.pendingEdit) !== JSON.stringify(old.pendingEdit)
-    ? current.pendingEdit
-    : undefined;
+  const newerEdit =
+    current.pendingEdit && JSON.stringify(current.pendingEdit) !== JSON.stringify(old.pendingEdit) ? current.pendingEdit : undefined;
   const record: OfflineDeck = {
     fingerprint: key,
     name,
@@ -645,7 +639,10 @@ async function replaceUnlocked(
   const dropped = all.filter((d) => d.fingerprint === oldFingerprint || d.fingerprint === key);
   const kept = [...all.filter((d) => d.fingerprint !== oldFingerprint && d.fingerprint !== key), record];
   writeOfflineDecks(kept);
-  await deleteUnusedUrls(dropped.flatMap((d) => d.urls), kept);
+  await deleteUnusedUrls(
+    dropped.flatMap((d) => d.urls),
+    kept,
+  );
   return { replaced: true, record };
 }
 
@@ -657,9 +654,8 @@ export function setPendingOfflineEdit(oldFingerprint: string, name: string, deck
   const old = findPlainRecord(all, oldFingerprint);
   if (!old) return null;
   const { pendingEdit: _replaced, ...rest } = old;
-  const record: OfflineDeck = fingerprint(deck) === oldFingerprint
-    ? { ...rest, name }
-    : { ...rest, pendingEdit: { name, deck, savedAt: new Date().toISOString() } };
+  const record: OfflineDeck =
+    fingerprint(deck) === oldFingerprint ? { ...rest, name } : { ...rest, pendingEdit: { name, deck, savedAt: new Date().toISOString() } };
   writeOfflineDecks(all.map((d) => (d === old ? record : d)));
   return record;
 }
@@ -679,10 +675,7 @@ export interface CompletedOfflineEdit {
 
 // Completes each pending edit whose images all download (#2277), and returns the records it
 // replaced. An edit whose images fail stays pending for the next online load.
-export function completePendingEdits(
-  data: any[],
-  onProgress?: (progress: DownloadProgress) => void,
-): Promise<CompletedOfflineEdit[]> {
+export function completePendingEdits(data: any[], onProgress?: (progress: DownloadProgress) => void): Promise<CompletedOfflineEdit[]> {
   return serialised(async () => {
     const completed: CompletedOfflineEdit[] = [];
     for (const d of readOfflineDecks()) {

@@ -15,7 +15,14 @@ import {
   PRACTICE_TAIN_HAND,
   PRACTICE_TAIN_TSV,
 } from '../../../lib/practiceDeck';
-import { CardInstance, MissionSlot, TableState, createCardInstances, initialTableState, tableReducer } from '../../../app/decks/practice/tableReducer';
+import {
+  CardInstance,
+  MissionSlot,
+  TableState,
+  createCardInstances,
+  initialTableState,
+  tableReducer,
+} from '../../../app/decks/practice/tableReducer';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { commandedPersonnel } from '../../../app/decks/practice/rangeModels';
@@ -180,7 +187,7 @@ describe.each(TABLES)('tableViewOf on the %s fixture (#1875)', (_name, tableOf) 
     const view = tableViewOf(table);
     const facts = costFactsOf(table);
     expect(view.missions.map((m) => [m.name, m.requirements, m.type, m.points, m.quadrant, m.icons, m.regions])).toEqual(
-      facts.missions!.map((m) => [m.name, m.requirements, m.type, m.points, m.quadrant, m.icons, m.regions])
+      facts.missions!.map((m) => [m.name, m.requirements, m.type, m.points, m.quadrant, m.icons, m.regions]),
     );
     expect(events(view).map((e) => [e.title, e.keywords])).toEqual(facts.events!.map((e) => [e.title, e.keywords]));
   });
@@ -190,9 +197,15 @@ describe('events() (#1875)', () => {
   it('holds the core, a mission card and a ship, never an event placed on a core card', () => {
     const table = costsTable();
     const coreEvent = table.core.find((c) => c.card?.type === 'event')!;
-    const event = (id: string): CardInstance => ({ id, face: 'up', card: { name: `invented ${id}`, originalName: `Invented ${id}`, type: 'event' } });
+    const event = (id: string): CardInstance => ({
+      id,
+      face: 'up',
+      card: { name: `invented ${id}`, originalName: `Invented ${id}`, type: 'event' },
+    });
     const [onCore, onMission] = [event('on-core'), event('on-mission')];
-    const missions: MissionSlot[] = table.missions.map((s, i) => (i === 0 ? { ...s, mission: { ...s.mission!, placedOn: [onMission] } } : s));
+    const missions: MissionSlot[] = table.missions.map((s, i) =>
+      i === 0 ? { ...s, mission: { ...s.mission!, placedOn: [onMission] } } : s,
+    );
     const core: CardInstance[] = table.core.map((c) => (c.id === coreEvent.id ? { ...c, placedOn: [onCore] } : c));
     const view = tableViewOf({ ...table, missions, core });
     const selected = ids(events(view));
@@ -200,7 +213,11 @@ describe('events() (#1875)', () => {
     expect(selected).toContain(onMission.id);
     expect(events(view).find((e) => e.id === onMission.id)).toMatchObject({ place: 'missionCard', missionIndex: 0 });
     const onShip = table.missions[2].ships[0].placedOn![0];
-    expect(events(view).find((e) => e.id === onShip.id)).toMatchObject({ place: 'ship', missionIndex: 2, shipId: table.missions[2].ships[0].id });
+    expect(events(view).find((e) => e.id === onShip.id)).toMatchObject({
+      place: 'ship',
+      missionIndex: 2,
+      shipId: table.missions[2].ships[0].id,
+    });
     expect(selected).not.toContain(onCore.id);
     expect(view.core.find((c) => c.id === coreEvent.id)?.placedOn.map((c) => c.id)).toEqual([onCore.id]);
   });
@@ -245,7 +262,9 @@ describe('commands (#1875)', () => {
 
   it('takes an override of its words', () => {
     const view = tableViewOf(costsTable());
-    expect(commands({ of: 'personnel', unstopped: true }, 'anyone', { text: 'you command someone' }).text(view)).toBe('you command someone');
+    expect(commands({ of: 'personnel', unstopped: true }, 'anyone', { text: 'you command someone' }).text(view)).toBe(
+      'you command someone',
+    );
   });
 });
 
@@ -281,7 +300,11 @@ describe('commandsEvents (#1875)', () => {
 
   it('reads as forEachEvent: Jorem "you command 1 Assault event"', () => {
     const table = costsTable();
-    const assault: CardInstance = { id: 'assault', face: 'up', card: { name: 'invented assault', originalName: 'Invented Assault', type: 'event', keywords: 'Assault.' } };
+    const assault: CardInstance = {
+      id: 'assault',
+      face: 'up',
+      card: { name: 'invented assault', originalName: 'Invented Assault', type: 'event', keywords: 'Assault.' },
+    };
     const withAssault = { ...table, core: [...table.core, assault] };
     const c = commandsEvents({ keyword: 'assault', what: 'Assault' });
     expect(c.holds(tableViewOf(withAssault))).toBe(true);
@@ -303,7 +326,7 @@ describe('missionRequires (#1875)', () => {
     expect(c.text(tableViewOf(table))).toBe(playConditionLine(tain(), state).replace(/^Condition met: /, ''));
   });
 
-  it('does not hold where Enabran Tain\'s condition is not met', () => {
+  it("does not hold where Enabran Tain's condition is not met", () => {
     const table = costsTable();
     const state = playConditionOf(tain(), costFactsOf(table))!;
     expect(state.status).toBe('notMet');
@@ -358,7 +381,14 @@ describe('atThisMission and aboardThisShip (#1875)', () => {
   const person = (id: string, row: Record<string, string>, stopped = false): CardInstance => ({
     id,
     face: 'up',
-    card: { name: `invented ${id}`, originalName: `Invented ${id}`, type: 'personnel', affiliation: 'cardassian', species: 'cardassian', ...row },
+    card: {
+      name: `invented ${id}`,
+      originalName: `Invented ${id}`,
+      type: 'personnel',
+      affiliation: 'cardassian',
+      species: 'cardassian',
+      ...row,
+    },
     ...(stopped ? { stopped: true } : {}),
   });
   const ship: CardInstance = { id: 'ship', face: 'up', card: { name: 'invented ship', originalName: 'Invented Ship', type: 'ship' } };
@@ -373,7 +403,10 @@ describe('atThisMission and aboardThisShip (#1875)', () => {
 
   it('reads as Ari: "a Gul or Legate at this mission", a stopped one counting', () => {
     const table = tableWith([person('gul', { keywords: 'Gul.' }, true)]);
-    const c = atThisMission({ unstopped: false, where: (p) => p.keywords.includes('gul') || p.keywords.includes('legate') }, 'a Gul or Legate');
+    const c = atThisMission(
+      { unstopped: false, where: (p) => p.keywords.includes('gul') || p.keywords.includes('legate') },
+      'a Gul or Legate',
+    );
     expect(c.holds(tableViewOf(table), { missionIndex: 1 })).toBe(true);
     expect(c.holds(tableViewOf(table), { missionIndex: 0 })).toBe(false);
     expect(c.holds(tableViewOf(table))).toBe(false);
@@ -383,14 +416,19 @@ describe('atThisMission and aboardThisShip (#1875)', () => {
   it('reads as Scimitar with a count: "2 Remans at this mission"', () => {
     const table = tableWith([person('r1', { species: 'reman' })], [person('r2', { species: 'reman' })]);
     const c = atThisMission({ unstopped: false, species: 'reman' }, (n) => (n === 1 ? '1 Reman' : `${n} Remans`));
-    expect(c.text(tableViewOf(table), { missionIndex: 1 })).toBe(reasonOf('Scimitar Reman Warbird', table, play(5, { type: 'ship', missionIndex: 1 })));
+    expect(c.text(tableViewOf(table), { missionIndex: 1 })).toBe(
+      reasonOf('Scimitar Reman Warbird', table, play(5, { type: 'ship', missionIndex: 1 })),
+    );
     expect(c.text(tableViewOf(table), { missionIndex: 1 })).toBe('2 Remans at this mission');
   });
 
   it('reads and holds as Mavek\'s condition: "your non-Cardassian is at this mission", the card itself left out', () => {
     const model = playModelOf('Mavek Science Officer')!;
     const c = atThisMission({ unstopped: false, where: (p) => !p.species.includes('cardassian') }, 'your non-Cardassian is');
-    for (const awayTeam of [[person('mavek', { species: 'vulcan' })], [person('mavek', { species: 'vulcan' }), person('other', { species: 'human' })]]) {
+    for (const awayTeam of [
+      [person('mavek', { species: 'vulcan' })],
+      [person('mavek', { species: 'vulcan' }), person('other', { species: 'human' })],
+    ]) {
       const table = tableWith(awayTeam);
       const at = { missionIndex: 1, id: 'mavek' };
       const state = playConditionOf(model, costFactsOf(table), at)!;
@@ -399,8 +437,11 @@ describe('atThisMission and aboardThisShip (#1875)', () => {
     }
   });
 
-  it('aboardThisShip reads the crew of the played card\'s ship only', () => {
-    const table = tableWith([person('down', { skills: 'Engineer' })], [person('up', { skills: 'Engineer' }), person('played', { skills: 'Engineer' })]);
+  it("aboardThisShip reads the crew of the played card's ship only", () => {
+    const table = tableWith(
+      [person('down', { skills: 'Engineer' })],
+      [person('up', { skills: 'Engineer' }), person('played', { skills: 'Engineer' })],
+    );
     const c = aboardThisShip({ unstopped: true, skill: 'engineer' }, (n) => `${n} Engineer personnel`);
     expect(c.holds(tableViewOf(table), { shipId: 'ship', id: 'played' })).toBe(true);
     expect(c.text(tableViewOf(table), { shipId: 'ship', id: 'played' })).toBe('1 Engineer personnel aboard this ship');
@@ -408,13 +449,13 @@ describe('atThisMission and aboardThisShip (#1875)', () => {
   });
 });
 
-describe('the selectors\' options (#1875)', () => {
+describe("the selectors' options (#1875)", () => {
   it('match a skill, a keyword, an icon, a place and a ship', () => {
     const table = costsTable();
     const view = tableViewOf(table);
     const shipId = table.missions[2].ships[0].id;
     expect(ids(personnel(view, { unstopped: false, aboard: shipId }))).toEqual(
-      ids((table.missions[2].ships[0].crew ?? []).filter((c) => c.card?.type === 'personnel'))
+      ids((table.missions[2].ships[0].crew ?? []).filter((c) => c.card?.type === 'personnel')),
     );
     expect(personnel(view, { unstopped: false, at: 0 }).every((p) => p.missionIndex === 0 && p.shipId === undefined)).toBe(true);
     const withIcon = personnel(view, { unstopped: false, icon: '[DS9]' });

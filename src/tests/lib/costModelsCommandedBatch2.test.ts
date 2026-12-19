@@ -11,8 +11,14 @@ import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot } from '../
 const person = (row: Partial<TraitsRow>): CommandedTraits => partnerTraitsOf({ name: 'an invented personnel', ...row });
 const facts = (commanded: CommandedTraits[], extra: Partial<CostFacts> = {}): CostFacts => ({ commanded, core: [], hand: [], ...extra });
 const event = (...keywords: string[]) => ({ title: 'An Invented Event', keywords });
-const play = (name: string, cost: number, type = 'personnel') => ({ name: name.toLowerCase(), originalName: name, type, cost: String(cost) });
-const charge = (name: string, cost: number, f: CostFacts, type = 'personnel') => moveCharge('playAndDraw', 'hand', 'awayTeam', play(name, cost, type), f)!;
+const play = (name: string, cost: number, type = 'personnel') => ({
+  name: name.toLowerCase(),
+  originalName: name,
+  type,
+  cost: String(cost),
+});
+const charge = (name: string, cost: number, f: CostFacts, type = 'personnel') =>
+  moveCharge('playAndDraw', 'hand', 'awayTeam', play(name, cost, type), f)!;
 const mission = (regions: string[] = [], extra: Partial<CostMission> = {}): CostMission => ({
   completed: false,
   name: 'An Invented Mission',
@@ -58,7 +64,11 @@ describe('the cards cheaper while you command certain cards, batch 2 (#1749)', (
   });
 
   it('a stopped personnel meets no condition: it is not in the commanded facts', () => {
-    const vorta = { id: 'v1', card: { name: 'a vorta', originalName: 'A Vorta', type: 'personnel', species: 'Vorta' }, face: 'up' } as CardInstance;
+    const vorta = {
+      id: 'v1',
+      card: { name: 'a vorta', originalName: 'A Vorta', type: 'personnel', species: 'Vorta' },
+      face: 'up',
+    } as CardInstance;
     const table = (stopped: boolean) => ({
       ...initialTableState,
       missions: Array.from({ length: MISSION_SLOTS }, (_, i): MissionSlot => ({
@@ -72,7 +82,7 @@ describe('the cards cheaper while you command certain cards, batch 2 (#1749)', (
     expect(charge('Deyos Ruthless Administrator', 4, costFactsOf(table(false))).cost).toBe(3);
   });
 
-  it('Subek\'somac costs −1 for each Alpha Jem\'Hadar', () => {
+  it("Subek'somac costs −1 for each Alpha Jem'Hadar", () => {
     const alpha = person({ keywords: 'Alpha.', species: "Jem'Hadar" });
     const gamma = person({ keywords: 'Gamma.', species: "Jem'Hadar" });
     expect(charge("Subek'somac Alpha Attack Ship", 7, facts([alpha, alpha, gamma]), 'ship')).toEqual({
@@ -91,8 +101,16 @@ describe('the cards cheaper while you command certain cards, batch 2 (#1749)', (
     });
     expect(charge('Gowron Celebrated Leader', 4, facts([], { events: [event(), event()] })).cost).toBe(4);
     const three = facts([], { events: [event('assault'), event('assault', 'maneuver'), event('assault')] });
-    expect(charge('Jorem', 2, three)).toEqual({ kind: 'play', cost: 0, source: { title: 'Jorem', reason: 'you command 3 Assault events' } });
-    expect(charge('Mullen', 2, three)).toEqual({ kind: 'play', cost: 1, source: { title: 'Mullen', reason: 'you command 1 Maneuver event' } });
+    expect(charge('Jorem', 2, three)).toEqual({
+      kind: 'play',
+      cost: 0,
+      source: { title: 'Jorem', reason: 'you command 3 Assault events' },
+    });
+    expect(charge('Mullen', 2, three)).toEqual({
+      kind: 'play',
+      cost: 1,
+      source: { title: 'Mullen', reason: 'you command 1 Maneuver event' },
+    });
     expect(charge('Nerot', 2, three)).toEqual({ kind: 'play', cost: 2 });
   });
 
@@ -127,7 +145,10 @@ describe('the cards cheaper while you command certain cards, batch 2 (#1749)', (
       core: [{ ...card('e1', 'event', 'Assault.'), placedOn: [card('e9', 'event')] }],
       brig: [card('e8', 'event')],
       missions: Array.from({ length: MISSION_SLOTS }, (_, i): MissionSlot => ({
-        mission: i === 0 ? { ...card('m0', 'mission'), placedOn: [card('e2', 'event', 'Maneuver. Assault. Assault.'), card('d1', 'dilemma')] } : null,
+        mission:
+          i === 0
+            ? { ...card('m0', 'mission'), placedOn: [card('e2', 'event', 'Maneuver. Assault. Assault.'), card('d1', 'dilemma')] }
+            : null,
         ships: i === 0 ? [{ ...card('s1', 'ship'), placedOn: [card('e3', 'event')] }] : [],
         awayTeam: [],
         underMission: [],

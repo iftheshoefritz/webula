@@ -18,13 +18,13 @@ export const TSOP: CardDefinition[] = [
     modifier(
       'To play this event, you must command a Thief.',
       PLAYED,
-      toPlay(commands({ of: 'personnel', unstopped: true, keyword: 'thief' }, 'a Thief', { text: 'you must command a Thief' }))
+      toPlay(commands({ of: 'personnel', unstopped: true, keyword: 'thief' }, 'a Thief', { text: 'you must command a Thief' })),
     ),
   ]),
   defineCard('Number One Reputable Officer', [
     costAction(
       "You may play this personnel at cost +2 to choose up to three of your personnel in your opponents' brigs and place them at your headquarters mission.",
-      mayCostModel(2, 'Free three from brigs')
+      mayCostModel(2, 'Free three from brigs'),
     ),
   ]),
   defineCard('Old Feelings', [
@@ -37,11 +37,14 @@ export const TSOP: CardDefinition[] = [
       cost: [STOP_ONE, STOP_ONE],
       steps: [
         chooseOne(
-          { text: 'remove a dilemma that has no cards on it in your core from the game', steps: [{ kind: 'removeFromGame', of: { kind: 'pickedDilemma', inCore: true } }] },
+          {
+            text: 'remove a dilemma that has no cards on it in your core from the game',
+            steps: [{ kind: 'removeFromGame', of: { kind: 'pickedDilemma', inCore: true } }],
+          },
           {
             text: "take a personnel from your discard pile and place him or her on the bottom of his or her owner's deck",
             steps: [fromDiscardToDeckBottom('a personnel', [{ types: ['personnel'] }])],
-          }
+          },
         ),
       ],
     }),

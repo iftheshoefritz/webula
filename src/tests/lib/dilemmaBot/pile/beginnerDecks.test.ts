@@ -13,12 +13,20 @@ import { beamPileSearch, choosePileStack, isLegalPileStack, legalPileStacks } fr
 
 const ROOT = process.cwd();
 const DIR = join(ROOT, 'public/beginner-decks');
-const DECKS = readdirSync(DIR).filter((f) => f.endsWith('.txt')).sort();
+const DECKS = readdirSync(DIR)
+  .filter((f) => f.endsWith('.txt'))
+  .sort();
 const deckText = (file: string) => readFileSync(join(DIR, file), 'utf-8');
 
 function person(
   name: string,
-  { attrs = [5, 5, 5] as [number, number, number], skills = {} as Record<string, number>, cost = 3, species = ['human'], affiliation = 'federation' } = {},
+  {
+    attrs = [5, 5, 5] as [number, number, number],
+    skills = {} as Record<string, number>,
+    cost = 3,
+    species = ['human'],
+    affiliation = 'federation',
+  } = {},
 ): PilePersonnel {
   const levels = BOT_SKILLS.map((s) => skills[s] ?? 0);
   return {
@@ -62,7 +70,11 @@ function attemptOf(
 }
 
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+  );
 
 const group = (n: number, opts: Parameters<typeof person>[1] = {}) => Array.from({ length: n }, (_, k) => person(`P${k}`, opts));
 const ix = (skill: string) => BOT_SKILLS.indexOf(skill);
@@ -83,7 +95,10 @@ describe('the registry against the beginner decks', () => {
   it.each(DECKS)('chooses a legal stack from a draw of 12 of %s, at a planet and at a space mission', (file) => {
     const pile = botPileOf(deckText(file)).played;
     const rand = seededRandom(DECKS.indexOf(file) + 1);
-    const order = pile.map((t) => ({ t, r: rand() })).sort((a, b) => a.r - b.r).map((x) => x.t);
+    const order = pile
+      .map((t) => ({ t, r: rand() }))
+      .sort((a, b) => a.r - b.r)
+      .map((x) => x.t);
     const drawn = order.slice(0, 12);
     const crew = [person('Doc', { skills: { medical: 1, science: 1 } }), person('Pilot', { skills: { navigation: 1 } }), ...group(6)];
     for (const mission of [undefined, SPACE]) {
@@ -93,15 +108,20 @@ describe('the registry against the beginner decks', () => {
     }
   });
 
-  it('reads the affiliations of the personnel of a deck\'s Deck: section, by name and subtitle', () => {
+  it("reads the affiliations of the personnel of a deck's Deck: section, by name and subtitle", () => {
     const lines = readFileSync(join(ROOT, 'public/cards_with_processed_columns.txt'), 'utf-8').split('\n');
     const cell = (c: string) => c.replace(/^"|"$/g, '');
     const head = lines[0].split('\t').map(cell);
-    const rows = lines.slice(1).filter(Boolean).map((l) => l.split('\t').map(cell))
+    const rows = lines
+      .slice(1)
+      .filter(Boolean)
+      .map((l) => l.split('\t').map(cell))
       .map((r) => ({ originalName: r[head.indexOf('Name')], type: r[head.indexOf('Type')], affiliation: r[head.indexOf('Affiliation')] }));
     const text = 'Deck:\n1\tData Proud Father\n1\tSoong-type Android\n2\tU.S.S. Oberth\nDilemmas:\n1\tNo Kill I\n';
     const row = (name: string) => rows.find((r) => r.originalName === name)!;
-    const expected = Array.from(new Set([row('Data Proud Father').affiliation, row('Soong-type Android').affiliation].map((a) => a.toLowerCase()))).sort();
+    const expected = Array.from(
+      new Set([row('Data Proud Father').affiliation, row('Soong-type Android').affiliation].map((a) => a.toLowerCase())),
+    ).sort();
     expect(botAffiliationsOf(text, rows)).toEqual(expected);
     expect(botAffiliationsOf(deckText('Klingon Beginner Deck - Lucas Thompson.txt'), rows)).toContain('klingon');
   });
@@ -130,7 +150,9 @@ describe('the titles with a play of their own', () => {
   it('The Clown: Guillotine names a skill the mission needs, kills one with an attribute above 6, else two', () => {
     const strong = [person('A', { attrs: [7, 5, 5], skills: { medical: 1 } }), person('B', { attrs: [5, 7, 5], skills: { medical: 1 } })];
     const weak = [person('A', { skills: { medical: 1 } }), person('B', { skills: { medical: 1 } })];
-    const strongResult = play(attemptOf([...strong, person('C', { skills: { law: 1 } })], { requirements: 'Medical' }), ['The Clown: Guillotine']);
+    const strongResult = play(attemptOf([...strong, person('C', { skills: { law: 1 } })], { requirements: 'Medical' }), [
+      'The Clown: Guillotine',
+    ]);
     expect(strongResult.killed).toBe(1);
     expect(labelsOf(strongResult)).toEqual(['Named Medical']);
     expect(play(attemptOf([...weak, ...group(2)], { requirements: 'Medical' }), ['The Clown: Guillotine']).killed).toBe(2);
@@ -151,7 +173,10 @@ describe('the titles with a play of their own', () => {
   it('The Needs of the Few kills an Engineer or Security personnel once a planet mission is complete, and stops one before', () => {
     const crew = [person('Eng', { skills: { engineer: 1 } }), ...group(2)];
     expect(play(attemptOf(crew, { mission: SPACE }), ['The Needs of the Few'])).toMatchObject({ stopped: 1, killed: 0 });
-    expect(play(attemptOf(crew, { mission: SPACE, table: { completedPlanetMission: true } }), ['The Needs of the Few'])).toMatchObject({ stopped: 0, killed: 1 });
+    expect(play(attemptOf(crew, { mission: SPACE, table: { completedPlanetMission: true } }), ['The Needs of the Few'])).toMatchObject({
+      stopped: 0,
+      killed: 1,
+    });
   });
 });
 
@@ -180,7 +205,12 @@ describe('the assumptions of #1320 for the beginner decks', () => {
     const drawn = ['Space Seed', 'Entanglement'];
     expect(isLegalPileStack(onTurn(1), ['Space Seed'], drawn, 4)).toBe(false);
     expect(isLegalPileStack(onTurn(1), ['Space Seed', 'Entanglement'], drawn, 4)).toBe(true);
-    expect(legalPileStacks(onTurn(1), drawn, 4)).toEqual(expect.arrayContaining([['Space Seed', 'Entanglement'], ['Entanglement', 'Space Seed']]));
+    expect(legalPileStacks(onTurn(1), drawn, 4)).toEqual(
+      expect.arrayContaining([
+        ['Space Seed', 'Entanglement'],
+        ['Entanglement', 'Space Seed'],
+      ]),
+    );
   });
 
   it('finds a stack that only the discount of Peremptory Plea makes legal, and rejects the other order', () => {
@@ -194,7 +224,10 @@ describe('the assumptions of #1320 for the beginner decks', () => {
   });
 
   it('Brothers adds 10 to its attribute requirements: Integrity>40 with an Engineer', () => {
-    const crew = (integrity: number) => [person('Eng', { attrs: [integrity, 5, 5], skills: { engineer: 1 } }), ...group(5, { attrs: [5, 5, 5] })];
+    const crew = (integrity: number) => [
+      person('Eng', { attrs: [integrity, 5, 5], skills: { engineer: 1 } }),
+      ...group(5, { attrs: [5, 5, 5] }),
+    ];
     // Integrity 15 + 25 = 40 meets the printed Integrity>30 but not Integrity>40.
     const raised = play(attemptOf(crew(15), { mission: SPACE }), ['Brothers']);
     expect(raised.stopped).toBe(6);
@@ -223,7 +256,7 @@ describe('the labels of the bot-side titles', () => {
     expect(labelsOf(result)).toEqual(["Bot's missions: more span", 'Chose P0']);
   });
 
-  it('Cardassian Processing places a personnel in the bot\'s brig unless the group meets it', () => {
+  it("Cardassian Processing places a personnel in the bot's brig unless the group meets it", () => {
     const result = play(attemptOf(group(3)), ['Cardassian Processing']);
     expect(result.brig).toBe(1);
     expect(labelsOf(result)).toEqual(['Commands Cardassia Prime']);
@@ -232,7 +265,10 @@ describe('the labels of the bot-side titles', () => {
   });
 
   it('Know Thy Enemy: the bot reveals 1 more Strength than the personnel of the hand', () => {
-    const hand = [{ skills: [], strength: 6 }, { skills: [], strength: 7 }];
+    const hand = [
+      { skills: [], strength: 6 },
+      { skills: [], strength: 7 },
+    ];
     const result = play(attemptOf(group(3), { table: { hand } }), ['Know Thy Enemy']);
     expect(result).toMatchObject({ killed: 1, stopped: 2 });
     expect(labelsOf(result)).toEqual(['Revealed personnel with Strength 14']);
@@ -245,7 +281,7 @@ describe('the labels of the bot-side titles', () => {
     expect(labelsOf(result)).toEqual(['Discarded a personnel with Acquisition, Anthropology']);
   });
 
-  it('Abrasive Allies compares the affiliations with the bot deck\'s', () => {
+  it("Abrasive Allies compares the affiliations with the bot deck's", () => {
     const result = play(attemptOf(group(3), { botAffiliations: ['bajoran', 'federation'] }), ['Abrasive Allies']);
     expect(result.stopped).toBe(1);
     expect(labelsOf(result)).toEqual(['Affiliations: Bajoran, Federation', 'Chose P0']);

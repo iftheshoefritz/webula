@@ -9,26 +9,36 @@ import { CostMission } from '../costModels/model';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { hasIcon, ownModel, plural } from '../costModels/titles/missionCount';
-import { hasKeyword, isCompleted, isEvent, isPersonnelPlay, keywordEventRule, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
+import {
+  hasKeyword,
+  isCompleted,
+  isEvent,
+  isPersonnelPlay,
+  keywordEventRule,
+  minusFor,
+  missionRuleModel,
+} from '../costModels/titles/missionRule';
 import { missions } from '../tableView';
 import { printedHeadquartersRule } from './placeAbilities';
 
 export const ATtS: CardDefinition[] = [
   defineCard('Nadia Myers', [
-    selfGain(
-      'While you command a completed space mission, this personnel gains Navigation.',
-      { span: 'attemptingMission', skills: ['Navigation'], table: { count: 'completedMissions', missiontype: 's', min: 1 } }
-    ),
-    selfGain(
-      'While you command two completed space missions, this personnel is attributes +2.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, table: { count: 'completedMissions', missiontype: 's', min: 2 } }
-    ),
+    selfGain('While you command a completed space mission, this personnel gains Navigation.', {
+      span: 'attemptingMission',
+      skills: ['Navigation'],
+      table: { count: 'completedMissions', missiontype: 's', min: 1 },
+    }),
+    selfGain('While you command two completed space missions, this personnel is attributes +2.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      table: { count: 'completedMissions', missiontype: 's', min: 2 },
+    }),
   ]),
   defineCard("B'hava'el Prevent Systemic Annihilation", [
     keywordEvent("B'hava'el", 'When you play a Paranoia event, if this mission is complete, that event is cost -1.'),
     costAction(
       'When you play a Paranoia event, if this mission is complete, that event is cost -1.',
-      keywordEventRule("B'hava'el Prevent Systemic Annihilation", "B'hava'el", 'paranoia')
+      keywordEventRule("B'hava'el Prevent Systemic Annihilation", "B'hava'el", 'paranoia'),
     ),
   ]),
   defineCard('Deep Space Station K-7 Monitor Federation Commerce', [
@@ -36,7 +46,7 @@ export const ATtS: CardDefinition[] = [
     standingCost(
       'Deep Space Station K-7',
       "When you play an Infiltrator, if this mission is complete, that personnel is cost -1 and you may place him or her on an opponent's planet mission or aboard an opponent's ship.",
-      COST_RELATED
+      COST_RELATED,
     ),
     // "When you play an Infiltrator, if this mission is complete, that personnel is cost -1 and you may place
     // him or her on an opponent's planet mission or aboard an opponent's ship." The table has no opponent's
@@ -46,12 +56,17 @@ export const ATtS: CardDefinition[] = [
       missionRuleModel('Deep Space Station K-7 Monitor Federation Commerce', 'Deep Space Station K-7', (play, facts, slot) =>
         isCompleted(facts, slot) && isPersonnelPlay(play) && hasKeyword(play, 'infiltrator')
           ? minusFor(play, 1, 'Infiltrator, mission completed')
-          : null)
+          : null,
+      ),
     ),
   ]),
   defineCard('Quatal Prime Quiet Mining Colony', [
     printedHeadquartersRule('You may play [Maq] cards and equipment at this mission.'),
-    standingCost('Quatal Prime', 'When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is cost -1.', COST_RELATED),
+    standingCost(
+      'Quatal Prime',
+      'When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is cost -1.',
+      COST_RELATED,
+    ),
     // "When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is
     // cost -1." An event placed on a mission card.
     costAction(
@@ -64,13 +79,13 @@ export const ATtS: CardDefinition[] = [
           slots.every((m) => m.regions.includes('demilitarized zone'))
           ? minusFor(play, 1, 'event on a mission, every mission in the Demilitarized Zone')
           : null;
-      })
+      }),
     ),
   ]),
   defineCard('Vance Sympathetic Pilot', [
     whenPlayed(
       'When you play this personnel, you may download {Not Easily Taken}.',
-      playDownload('Not Easily Taken', titled('Not Easily Taken'))
+      playDownload('Not Easily Taken', titled('Not Easily Taken')),
     ),
   ]),
   defineCard('Accumulated Knowledge', [
@@ -79,7 +94,7 @@ export const ATtS: CardDefinition[] = [
       ownModel('Accumulated Knowledge', undefined, ({ play, facts }) => {
         const n = (facts.missions ?? []).filter(hasIcon('[sf]')).reduce((sum, m) => sum + m.dilemmasUnder, 0);
         return n > 0 ? { cost: play.printed - n, reason: `${plural(n, 'dilemma', 'dilemmas')} beneath your [SF] missions` } : null;
-      })
+      }),
     ),
   ]),
   defineCard('Danica Erickson Well Read', [
@@ -94,7 +109,7 @@ export const ATtS: CardDefinition[] = [
         return best && best.dilemmasUnder > 0
           ? { cost: play.printed - best.dilemmasUnder, reason: `${plural(best.dilemmasUnder, 'dilemma', 'dilemmas')} beneath ${best.name}` }
           : null;
-      })
+      }),
     ),
   ]),
   defineCard('Grid 296 Holographic Training Facility', [

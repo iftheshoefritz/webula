@@ -19,21 +19,24 @@ export const In: CardDefinition[] = [
       'While an opponent does not command a ship at a Region: Neutral Zone mission, for each Region: Neutral Zone mission you command, this ship is Range +1 (limit +3).',
       WHILE,
       rowAt('self', 'self', {
-        range: counted(({ view }) => viewMissions(view).filter((m) => String(m.card?.row?.keywords ?? '').toLowerCase().includes('region: neutral zone')).length, 1, 3),
-      })
+        range: counted(
+          ({ view }) =>
+            viewMissions(view).filter((m) =>
+              String(m.card?.row?.keywords ?? '')
+                .toLowerCase()
+                .includes('region: neutral zone'),
+            ).length,
+          1,
+          3,
+        ),
+      }),
     ),
   ]),
   defineCard('Dulmer Temporal Investigator', [
-    whenPlayed(
-      'When you play this personnel, you may download {Lucsly}.',
-      playDownload('Lucsly', titled('Lucsly'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Lucsly}.', playDownload('Lucsly', titled('Lucsly'))),
   ]),
   defineCard('Lucsly Temporal Investigator', [
-    whenPlayed(
-      'When you play this personnel, you may download {Dulmer}.',
-      playDownload('Dulmer', titled('Dulmer'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Dulmer}.', playDownload('Dulmer', titled('Dulmer'))),
   ]),
   defineCard('Borg Nanoprobes', [
     // "Order - Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove
@@ -48,7 +51,7 @@ export const In: CardDefinition[] = [
     // "When you play this equipment, if you command a Borg personnel, it is cost -2." The table checks it.
     costAction(
       'When you play this equipment, if you command a Borg personnel, it is cost -2.',
-      withRows({ title: 'Borg Nanoprobes', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'borg' }), 'a Borg'), 2))
+      withRows({ title: 'Borg Nanoprobes', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'borg' }), 'a Borg'), 2)),
     ),
   ]),
 ];

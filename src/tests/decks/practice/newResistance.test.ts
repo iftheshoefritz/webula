@@ -20,11 +20,30 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const dissident = (id: string, cost: number, face: 'up' | 'down' = 'up') =>
-  card(id, { type: 'personnel', name: `rebel ${id}`, originalName: `Rebel ${id}`, cost: String(cost), keywords: 'Dissident.', affiliation: 'bajoran' }, { face });
-const plain = (id: string, cost: number) => card(id, { type: 'personnel', name: `plain ${id}`, originalName: `Plain ${id}`, cost: String(cost), affiliation: 'bajoran' }, { face: 'down' });
+  card(
+    id,
+    {
+      type: 'personnel',
+      name: `rebel ${id}`,
+      originalName: `Rebel ${id}`,
+      cost: String(cost),
+      keywords: 'Dissident.',
+      affiliation: 'bajoran',
+    },
+    { face },
+  );
+const plain = (id: string, cost: number) =>
+  card(
+    id,
+    { type: 'personnel', name: `plain ${id}`, originalName: `Plain ${id}`, cost: String(cost), affiliation: 'bajoran' },
+    { face: 'down' },
+  );
 const RESISTANCE = card('nr', { type: 'event', name: 'the new resistance', originalName: 'The New Resistance', cost: '3' });
 
-function table({ core = [RESISTANCE], deck = [dissident('top', 4, 'down'), plain('p2', 2)] }: { core?: CardInstance[]; deck?: CardInstance[] } = {}): TableState {
+function table({
+  core = [RESISTANCE],
+  deck = [dissident('top', 4, 'down'), plain('p2', 2)],
+}: { core?: CardInstance[]; deck?: CardInstance[] } = {}): TableState {
   return {
     ...initialTableState,
     hand: [dissident('h', 2), plain('hp', 2)],
@@ -39,15 +58,19 @@ function table({ core = [RESISTANCE], deck = [dissident('top', 4, 'down'), plain
   };
 }
 
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+const play = (state: GameState, ...actions: GameAction[]) =>
+  actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
 const toAway = (id: string): GameAction => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
 const reveal: GameAction = { type: 'useCard', target: { entry: 0, move: 0, card: 0 }, id: 'nr' };
 
 describe('the offer (#1763)', () => {
-  const uses = (id: string, t = table()) => costUsesOf(costPlayOf(t.hand.find((c) => c.id === id)?.card ?? dissident(id, 2).card, id), costFactsOf(t));
+  const uses = (id: string, t = table()) =>
+    costUsesOf(costPlayOf(t.hand.find((c) => c.id === id)?.card ?? dissident(id, 2).card, id), costFactsOf(t));
 
   it('offers one reveal for a Dissident personnel while The New Resistance is in the core and the deck has a card', () => {
-    expect(uses('h')).toEqual([{ id: 'nr', title: 'The New Resistance', label: 'Reveal the top card (The New Resistance)', amount: 0, effect: 'revealTop' }]);
+    expect(uses('h')).toEqual([
+      { id: 'nr', title: 'The New Resistance', label: 'Reveal the top card (The New Resistance)', amount: 0, effect: 'revealTop' },
+    ]);
     const two = table({ core: [RESISTANCE, { ...RESISTANCE, id: 'nr2' }] });
     expect(uses('h', two)).toHaveLength(1);
   });
@@ -96,7 +119,13 @@ describe('the play from the draw deck (#1763)', () => {
   it('charges the revealed Dissident its cost −3, as a play, with The New Resistance as its source, once', () => {
     const before = revealed();
     expect(pendingDiscountsOf(before.log, 1)).toEqual([
-      expect.objectContaining({ title: 'The New Resistance', label: 'revealed Rebel top', amount: 3, origin: { entry: 1 }, fromDrawDeck: true }),
+      expect.objectContaining({
+        title: 'The New Resistance',
+        label: 'revealed Rebel top',
+        amount: 3,
+        origin: { entry: 1 },
+        fromDrawDeck: true,
+      }),
     ]);
     const after = play(before, toAway('top'));
     expect(after.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['h', 'top']);

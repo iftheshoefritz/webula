@@ -29,7 +29,9 @@ const readFileAsText = (file: File): Promise<UploadedFile> =>
 
 const DeckUploader: FunctionComponent<DeckUploaderProps> = ({ onFilesLoad }) => {
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!event.target.files || event.target.files.length === 0) {return;}
+    if (!event.target.files || event.target.files.length === 0) {
+      return;
+    }
     const files = Array.from(event.target.files);
 
     Promise.all(files.map(readFileAsText))
@@ -45,7 +47,7 @@ const DeckUploader: FunctionComponent<DeckUploaderProps> = ({ onFilesLoad }) => 
       data-tooltip-content="Load a decklist from one or more LackeyCCG files"
     >
       <input id="fileInput" type="file" multiple onChange={handleFileUpload} className="hidden" />
-      <FaFileUpload/>
+      <FaFileUpload />
     </label>
   );
 };

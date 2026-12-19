@@ -90,8 +90,7 @@ async function dealChoice() {
   return save.table.dilemmaStack.map((c: { id: string }) => c.id) as string[];
 }
 
-const stackCards = () =>
-  Array.from(document.querySelectorAll<HTMLElement>('[data-zone="dilemmaStack"] [data-card-id]'));
+const stackCards = () => Array.from(document.querySelectorAll<HTMLElement>('[data-zone="dilemmaStack"] [data-card-id]'));
 
 describe('the cards of the dilemma choice stack (#1498)', () => {
   beforeEach(() => {

@@ -35,7 +35,7 @@ export default function IconCompareTable({
     characteristicName,
     filterFunction,
     splitFunction,
-    assembleCounts
+    assembleCounts,
   );
 
   return (
@@ -45,13 +45,8 @@ export default function IconCompareTable({
           <th className="text-left text-text-secondary font-normal py-1 pr-4">{label}</th>
           {deckCounts.map(({ deck }) => (
             <th key={deck.id} className="text-right text-text-secondary font-normal py-1 px-2">
-              <button
-                type="button"
-                onClick={() => handleHeaderClick(deck.id)}
-                className="hover:text-text-primary"
-              >
-                {deck.name} ({countDrawPileCards(deck.rows)})
-                {sortDeckId === deck.id && (sortDirection === 'desc' ? ' \u2193' : ' \u2191')}
+              <button type="button" onClick={() => handleHeaderClick(deck.id)} className="hover:text-text-primary">
+                {deck.name} ({countDrawPileCards(deck.rows)}){sortDeckId === deck.id && (sortDirection === 'desc' ? ' \u2193' : ' \u2191')}
               </button>
             </th>
           ))}

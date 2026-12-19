@@ -81,8 +81,7 @@ export function useTableScale(gameLayer: HTMLElement | null, insetBottom = 0, in
 
   useEffect(() => {
     if (!gameLayer) return;
-    const measure = () =>
-      setScale(computeTableScale(gameLayer.clientWidth, gameLayer.clientHeight, insetBottom, insetSides));
+    const measure = () => setScale(computeTableScale(gameLayer.clientWidth, gameLayer.clientHeight, insetBottom, insetSides));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(gameLayer);
@@ -165,8 +164,7 @@ export const DESKTOP_RESERVED_SHIP_ROWS = 2;
 // free past the content padding: `DESKTOP_FULL_TABLE_RESERVE` on the full table, where the turn and
 // score column sits left of the row (#1451), and 0 in the attempt layout, which has no column.
 export function desktopMissionSlotBudget(gameLayerWidth: number, insetSides = 0, sideReserve = 0): number {
-  const availableWidth =
-    gameLayerWidth - insetSides - CONTENT_PADDING - sideReserve - MISSION_ROW_GAP * (MISSION_SLOTS - 1);
+  const availableWidth = gameLayerWidth - insetSides - CONTENT_PADDING - sideReserve - MISSION_ROW_GAP * (MISSION_SLOTS - 1);
   return availableWidth / MISSION_SLOTS;
 }
 
@@ -177,8 +175,7 @@ export function computeDesktopTableScale(
   insetSides = 0,
   sideReserve = 0,
 ): number {
-  const widthScale =
-    desktopMissionSlotBudget(gameLayerWidth, insetSides, sideReserve) / fullCardHeight(TABLE_CARD_WIDTH);
+  const widthScale = desktopMissionSlotBudget(gameLayerWidth, insetSides, sideReserve) / fullCardHeight(TABLE_CARD_WIDTH);
   return fitColumnScale(widthScale, availableHeight, columnHeight);
 }
 
@@ -221,12 +218,7 @@ export function computeTouchMissionScale(
 // The scale at which the five touch mission slots, art crops, fill the width.
 function touchMissionWidthScale(gameLayerWidth: number, leftReserve: number, insetSides: number): number {
   const availableWidth =
-    gameLayerWidth -
-    insetSides -
-    CONTENT_PADDING -
-    leftReserve -
-    MENU_BUTTON_GUTTER -
-    MISSION_ROW_GAP * (MISSION_SLOTS - 1);
+    gameLayerWidth - insetSides - CONTENT_PADDING - leftReserve - MENU_BUTTON_GUTTER - MISSION_ROW_GAP * (MISSION_SLOTS - 1);
   return availableWidth / MISSION_SLOTS / TABLE_CARD_WIDTH;
 }
 
@@ -266,11 +258,7 @@ export function computeBottomRowScale({
   insetSides?: number;
 }): number {
   const missionScale = desktop
-    ? Math.max(
-        1,
-        desktopMissionSlotBudget(gameLayerWidth, insetSides, DESKTOP_FULL_TABLE_RESERVE) /
-          fullCardHeight(TABLE_CARD_WIDTH),
-      )
+    ? Math.max(1, desktopMissionSlotBudget(gameLayerWidth, insetSides, DESKTOP_FULL_TABLE_RESERVE) / fullCardHeight(TABLE_CARD_WIDTH))
     : Math.max(tableScale, touchMissionWidthScale(gameLayerWidth, TOUCH_CONTROLS_COLUMN, insetSides));
   const room = gameLayerHeight - insetTop - insetBottom - CONTENT_PADDING - columnHeight(missionScale);
   const guard = room / PILE_CARD_HEIGHT;
@@ -279,11 +267,7 @@ export function computeBottomRowScale({
 
 // The largest scale, up to `widthScale`, at which `columnHeight` fits `availableHeight`, and never
 // below 1.
-export function fitColumnScale(
-  widthScale: number,
-  availableHeight: number,
-  columnHeight: (scale: number) => number,
-): number {
+export function fitColumnScale(widthScale: number, availableHeight: number, columnHeight: (scale: number) => number): number {
   if (widthScale <= 1 || columnHeight(1) >= availableHeight) return 1;
   // The column height only grows with the scale, so a bisection finds the largest scale that fits.
   let low = 1;
@@ -331,21 +315,8 @@ export function useMissionScale(
         missionRows.getBoundingClientRect().top;
       setMeasured({
         value: desktop
-          ? computeDesktopTableScale(
-              gameLayer.clientWidth,
-              availableHeight,
-              desktopColumnHeight,
-              insetSides,
-              DESKTOP_FULL_TABLE_RESERVE,
-            )
-          : computeTouchMissionScale(
-              gameLayer.clientWidth,
-              availableHeight,
-              touchColumnHeight,
-              scale,
-              TOUCH_CONTROLS_COLUMN,
-              insetSides,
-            ),
+          ? computeDesktopTableScale(gameLayer.clientWidth, availableHeight, desktopColumnHeight, insetSides, DESKTOP_FULL_TABLE_RESERVE)
+          : computeTouchMissionScale(gameLayer.clientWidth, availableHeight, touchColumnHeight, scale, TOUCH_CONTROLS_COLUMN, insetSides),
         elements,
       });
     };
@@ -502,8 +473,7 @@ export interface AttemptPersonnel {
 }
 
 // The height of the art crop of a table card `cardWidth` wide.
-export const attemptPersonnelCropHeight = (cardWidth: number): number =>
-  Math.round((cardWidth * TABLE_CARD_ART_HEIGHT) / TABLE_CARD_WIDTH);
+export const attemptPersonnelCropHeight = (cardWidth: number): number => Math.round((cardWidth * TABLE_CARD_ART_HEIGHT) / TABLE_CARD_WIDTH);
 
 // The height of `rows` whole rows of crops `cardWidth` wide.
 export const attemptPersonnelHeight = (cardWidth: number, rows: number): number =>
@@ -515,16 +485,11 @@ export const attemptPersonnelWidth = (cardWidth: number, columns = ATTEMPT_PERSO
 
 // The crops `cardWidth` wide a row of an area `room` px across holds, never fewer than 3 (#1365).
 export const attemptPersonnelColumnsFit = (room: number, cardWidth: number): number =>
-  Math.max(
-    ATTEMPT_PERSONNEL_COLUMNS,
-    Math.floor((room + ATTEMPT_PERSONNEL_GAP) / (cardWidth + ATTEMPT_PERSONNEL_GAP)),
-  );
+  Math.max(ATTEMPT_PERSONNEL_COLUMNS, Math.floor((room + ATTEMPT_PERSONNEL_GAP) / (cardWidth + ATTEMPT_PERSONNEL_GAP)));
 
 // The widest crop whose area fits `room` px across.
 export const attemptPersonnelWidthFit = (room: number): number =>
-  Math.floor(
-    (room - (ATTEMPT_PERSONNEL_COLUMNS - 1) * ATTEMPT_PERSONNEL_GAP) / ATTEMPT_PERSONNEL_COLUMNS,
-  );
+  Math.floor((room - (ATTEMPT_PERSONNEL_COLUMNS - 1) * ATTEMPT_PERSONNEL_GAP) / ATTEMPT_PERSONNEL_COLUMNS);
 
 // The height `count` crops `cardWidth` wide, `columns` to a row, need: one row, and when they need
 // more than one, the gap and the peek of the second row too.
@@ -691,12 +656,7 @@ export const attemptColumnHeight = (availableHeight: number, missionScale: numbe
 // which it fits, never below the table scale unless the card does not fit at the table scale either
 // (#1203). The mission row gives the dilemma stack no width (#1170), so on a short screen, the
 // minimum one too, its missions draw at a scale at which the whole card does not fit below the strip.
-export function attemptFloorScale(
-  missionScale: number,
-  availableHeight: number,
-  tableScale: number,
-  desktop = false,
-): number {
+export function attemptFloorScale(missionScale: number, availableHeight: number, tableScale: number, desktop = false): number {
   const columnHeight = (scale: number) => attemptMissionColumnHeight(scale, desktop);
   return Math.min(
     Math.max(tableScale, fitColumnScale(missionScale, availableHeight, columnHeight)),
@@ -725,11 +685,7 @@ export function computeAttemptLayout(
   const placedOnWidth = placedOn ? attemptPlacedOnWidth(floor) : 0;
   // The width of the mission, the middle column and the dilemma stack.
   const availableWidth =
-    gameLayerWidth -
-    CONTENT_PADDING -
-    MENU_BUTTON_GUTTER -
-    2 * ATTEMPT_GAP -
-    (placedOnWidth > 0 ? placedOnWidth + ATTEMPT_GAP : 0);
+    gameLayerWidth - CONTENT_PADDING - MENU_BUTTON_GUTTER - 2 * ATTEMPT_GAP - (placedOnWidth > 0 ? placedOnWidth + ATTEMPT_GAP : 0);
   const minShipsWidth = shipRowWidth(floor, 2);
   const space = personnel?.space ?? false;
   const count = personnel?.count ?? 0;
@@ -742,9 +698,7 @@ export function computeAttemptLayout(
   const personnelHeightRoom = space
     ? columnHeight - badgeStripHeight(floor) - MISSION_COLUMN_GAP - buttonsRoom
     : columnHeight - MISSION_COLUMN_GAP - shipRowLineHeight(floor, desktop) - buttonsRoom;
-  const targetPersonnelWidth = personnel
-    ? attemptPersonnelWidth(attemptPersonnelCardWidth(count, personnelHeightRoom, panelCardWidth))
-    : 0;
+  const targetPersonnelWidth = personnel ? attemptPersonnelWidth(attemptPersonnelCardWidth(count, personnelHeightRoom, panelCardWidth)) : 0;
 
   // The width the mission, the middle column and the stack take at a scale. It only grows with the
   // scale, so a bisection finds the largest scale whose width fits.
@@ -769,7 +723,10 @@ export function computeAttemptLayout(
   }
   const missionScale = Math.min(
     heightScale,
-    Math.max(floor, fitColumnScale(missionWidthScale, availableHeight, (scale) => attemptMissionColumnHeight(scale, desktop))),
+    Math.max(
+      floor,
+      fitColumnScale(missionWidthScale, availableHeight, (scale) => attemptMissionColumnHeight(scale, desktop)),
+    ),
   );
   const missionWidth = Math.round(TABLE_CARD_WIDTH * missionScale);
   const { stackWidth, stackHeight, stackCardWidth } = attemptFacingStackSize(missionScale, columnHeight);
@@ -963,9 +920,7 @@ export function leanedStackSizes(
 } {
   const stackHeight = missionCardHeight(missionScale, desktop);
   const faceCardWidth = Math.max(1, Math.floor((stackHeight * 120) / 167));
-  const { stackCardWidth, stackCardHeight } = desktop
-    ? attemptStackWholeSize(missionScale)
-    : attemptStackCropSize(stackHeight, slotWidth);
+  const { stackCardWidth, stackCardHeight } = desktop ? attemptStackWholeSize(missionScale) : attemptStackCropSize(stackHeight, slotWidth);
   return {
     face: { stackWidth: faceCardWidth + attemptStackSliverRoom(faceCardWidth), stackHeight, stackCardWidth: faceCardWidth },
     choice: { stackWidth: Math.max(stackCardWidth, slotWidth), stackHeight, stackCardWidth, stackCardHeight, stackWholeCards: desktop },
@@ -1007,7 +962,12 @@ export function computeAttemptChoiceLayout(
     const pileCardHeight = stackHeight;
     const rightWidth = pileCardWidth + ATTEMPT_GAP + shipColumnWidth;
     const stackRoom = Math.max(1, Math.floor(availableWidth - missionWidth - rightWidth));
-    const { stackCardWidth, stackCardHeight } = attemptStackCardSize(desktop, missionScale, stackHeight, Math.max(1, Math.floor(stackRoom / 3)));
+    const { stackCardWidth, stackCardHeight } = attemptStackCardSize(
+      desktop,
+      missionScale,
+      stackHeight,
+      Math.max(1, Math.floor(stackRoom / 3)),
+    );
     const rowsFitting = Math.max(1, Math.floor((columnHeight + SHIP_ROW_GAP) / (shipLine + SHIP_ROW_GAP)));
     const rowsNeeded = Math.max(1, Math.ceil(shipCount / shipsPerRow(floor, shipColumnWidth)));
     return {
@@ -1037,7 +997,12 @@ export function computeAttemptChoiceLayout(
   // cards are art crops (#1221) that take the height the line of the end labels leaves, no wider than
   // lets 3 of them sit edge to edge (#1220), or with a fine pointer whole cards the mission card's size (#1498, #1505).
   const stackWidth = Math.max(1, Math.floor(availableWidth - missionWidth - rightWidth));
-  const { stackCardWidth, stackCardHeight } = attemptStackCardSize(desktop, missionScale, stackHeight, Math.max(1, Math.floor(stackWidth / 3)));
+  const { stackCardWidth, stackCardHeight } = attemptStackCardSize(
+    desktop,
+    missionScale,
+    stackHeight,
+    Math.max(1, Math.floor(stackWidth / 3)),
+  );
   return {
     missionScale,
     stackWidth: Math.max(stackCardWidth, stackWidth),
@@ -1085,8 +1050,7 @@ export function useAttemptLayout(
   const personnelSpace = personnel?.space;
 
   useEffect(() => {
-    const personnel =
-      personnelCount === undefined ? undefined : { count: personnelCount, space: personnelSpace ?? false };
+    const personnel = personnelCount === undefined ? undefined : { count: personnelCount, space: personnelSpace ?? false };
     if (!gameLayer || !layout || !strip || !bottomRow) return;
     const elements = [gameLayer, layout, strip, bottomRow];
     const measure = () => {
@@ -1110,15 +1074,7 @@ export function useAttemptLayout(
         placedOn,
         viewerCardSize(scale, desktop).width,
       );
-      const choice = computeAttemptChoiceLayout(
-        safeWidth,
-        availableHeight,
-        desktop,
-        shipCount,
-        floor,
-        face,
-        personnel?.space ?? false,
-      );
+      const choice = computeAttemptChoiceLayout(safeWidth, availableHeight, desktop, shipCount, floor, face, personnel?.space ?? false);
       setMeasured({ value: { ...face, choice }, elements });
     };
     measure();
@@ -1271,7 +1227,11 @@ export function turnScoreColumnHeight(layout: TurnScoreColumnLayout): number {
   const label = layout.labels ? TURN_SCORE_LABEL_LINE : 0;
   const turnGroup =
     (layout.labels ? label + TURN_SCORE_ROW_GAP : 0) +
-    layout.tapRow + TURN_SCORE_ROW_GAP + 3 * layout.listRow + TURN_SCORE_ROW_GAP + layout.tapRow;
+    layout.tapRow +
+    TURN_SCORE_ROW_GAP +
+    3 * layout.listRow +
+    TURN_SCORE_ROW_GAP +
+    layout.tapRow;
   const scoreGroup = label + layout.numberLine + TURN_SCORE_ROW_GAP + layout.tapRow;
   return turnGroup + TURN_SCORE_GROUP_GAP + scoreGroup;
 }
@@ -1291,8 +1251,7 @@ export function turnScoreColumnLayout({
   roomBottom: number;
 }): TurnScoreColumnLayout {
   if (roomBottom <= 0) return turnScoreLayoutAt(TURN_SCORE_TAP_ROW_MIN, true);
-  const fits = (layout: TurnScoreColumnLayout) =>
-    top + turnScoreColumnHeight(layout) + TURN_SCORE_COLUMN_CLEARANCE <= roomBottom;
+  const fits = (layout: TurnScoreColumnLayout) => top + turnScoreColumnHeight(layout) + TURN_SCORE_COLUMN_CLEARANCE <= roomBottom;
   for (let tapRow = TURN_SCORE_TAP_ROW_MAX; tapRow >= TURN_SCORE_TAP_ROW_MIN; tapRow--) {
     const layout = turnScoreLayoutAt(tapRow, true);
     if (fits(layout)) return layout;

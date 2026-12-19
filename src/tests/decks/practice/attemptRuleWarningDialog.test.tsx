@@ -6,7 +6,9 @@ import { AttemptDialog } from '../../../app/decks/practice/AttemptPanel';
 // its own, and Start still starts the attempt.
 describe('the attempt popup warning (#1917)', () => {
   const warningsFor = (personnel: number) =>
-    personnel < 6 ? [{ rule: 'attempt', text: "They're Still Coming Through!: you cannot begin a mission attempt with fewer than six personnel" }] : [];
+    personnel < 6
+      ? [{ rule: 'attempt', text: "They're Still Coming Through!: you cannot begin a mission attempt with fewer than six personnel" }]
+      : [];
 
   it('shows the warning for five personnel, none for six, and Start still starts', () => {
     const onStart = jest.fn();

@@ -15,7 +15,7 @@ export const OD: CardDefinition[] = [
     modifier(
       'Each Think Tank personnel aboard this ship gains Telepathy.',
       ALWAYS,
-      rowAt('shipRow', 'crew', { skills: { gain: ['Telepathy'], who: { keyword: 'think tank' } } })
+      rowAt('shipRow', 'crew', { skills: { gain: ['Telepathy'], who: { keyword: 'think tank' } } }),
     ),
   ]),
   defineCard('Bassen Rift Interdict Genocidal Praetor', [
@@ -23,14 +23,14 @@ export const OD: CardDefinition[] = [
       'Bassen Rift',
       "When you complete this mission, each ship here is destroyed unless you place a personnel involved who costs 4 or more in their owner's discard pile.",
       COMPLETED,
-      { trigger: 'onComplete', completion: { kind: 'discardOrDestroy', min: 4 } }
+      { trigger: 'onComplete', completion: { kind: 'discardOrDestroy', min: 4 } },
     ),
   ]),
   defineCard('Parliament Attend Diplomatic Conference', [
     standingCost(
       'Parliament',
       'While there are three personnel of different affiliations on this planet, the first Diplomacy personnel played each turn is cost -2.',
-      WHILE_COST
+      WHILE_COST,
     ),
     // "While there are three personnel of different affiliations on this planet, the first Diplomacy
     // personnel played each turn is cost -2." The personnel on the planet are the unstopped personnel of the
@@ -45,25 +45,31 @@ export const OD: CardDefinition[] = [
           ? minusFor(play, 2, `${firstDiplomacyPersonnel.text(costFactsSource(facts))}, 3 affiliations at Parliament`)
           : null;
       }),
-      WHILE_COST
+      WHILE_COST,
     ),
   ]),
   defineCard('Bevvox Ancient Intellect', [
-    selfGain(
-      'While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Anthropology.',
-      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Anthropology', 'Anthropology'], mission: { minPoints: 50 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Anthropology.', {
+      span: 'attemptingMission',
+      attrs: { cunning: 1 },
+      skills: ['Anthropology', 'Anthropology'],
+      mission: { minPoints: 50 },
+    }),
   ]),
   defineCard('Kurros Brilliant Tactician', [
-    selfGain(
-      'While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Leadership.',
-      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Leadership', 'Leadership'], mission: { minPoints: 50 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Leadership.', {
+      span: 'attemptingMission',
+      attrs: { cunning: 1 },
+      skills: ['Leadership', 'Leadership'],
+      mission: { minPoints: 50 },
+    }),
   ]),
   defineCard('Sullin Gifted Researcher', [
-    selfGain(
-      'While this personnel is attempting a mission worth 50 or more points, she is Cunning +1 and gains 2 Transporters.',
-      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Transporters', 'Transporters'], mission: { minPoints: 50 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 50 or more points, she is Cunning +1 and gains 2 Transporters.', {
+      span: 'attemptingMission',
+      attrs: { cunning: 1 },
+      skills: ['Transporters', 'Transporters'],
+      mission: { minPoints: 50 },
+    }),
   ]),
 ];

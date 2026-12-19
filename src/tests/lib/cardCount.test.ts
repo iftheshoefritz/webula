@@ -1,4 +1,11 @@
-import { getCardCounts, formatCardCountLabel, stripVersionSuffix, versionSuffixOf, cardDisplayName, cardTitleDisplay } from '../../lib/cardCount';
+import {
+  getCardCounts,
+  formatCardCountLabel,
+  stripVersionSuffix,
+  versionSuffixOf,
+  cardDisplayName,
+  cardTitleDisplay,
+} from '../../lib/cardCount';
 
 describe('stripVersionSuffix', () => {
   it('removes a trailing *VP suffix', () => {
@@ -62,11 +69,7 @@ describe('getCardCounts', () => {
   });
 
   it('collapses *VP versions into a single unique entry while still counting them in total', () => {
-    const cards = [
-      { originalName: 'Ezri Dax' },
-      { originalName: 'Ezri Dax *VP' },
-      { originalName: 'Benjamin Sisko' },
-    ];
+    const cards = [{ originalName: 'Ezri Dax' }, { originalName: 'Ezri Dax *VP' }, { originalName: 'Benjamin Sisko' }];
     expect(getCardCounts(cards)).toEqual({ total: 3, unique: 2 });
   });
 
@@ -118,11 +121,7 @@ describe('getCardCounts by title (#1976)', () => {
   });
 
   it('falls back to the name less its suffix for a row without a title', () => {
-    const cards = [
-      { originalName: 'Zorbo', title: 'zorbo' },
-      { originalName: 'Quux Plinth *VP' },
-      { originalName: 'Quux Plinth' },
-    ];
+    const cards = [{ originalName: 'Zorbo', title: 'zorbo' }, { originalName: 'Quux Plinth *VP' }, { originalName: 'Quux Plinth' }];
     expect(getCardCounts(cards)).toEqual({ total: 3, unique: 2 });
   });
 });
@@ -151,7 +150,9 @@ describe('cardDisplayName', () => {
   });
 
   it('removes a version suffix from the printed name', () => {
-    expect(cardDisplayName({ name: "t'pol austere commander *ap", originalName: "T'Pol Austere Commander *AP" })).toBe("T'Pol Austere Commander");
+    expect(cardDisplayName({ name: "t'pol austere commander *ap", originalName: "T'Pol Austere Commander *AP" })).toBe(
+      "T'Pol Austere Commander",
+    );
   });
 
   it('falls back to name when the row has no originalName', () => {

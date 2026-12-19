@@ -27,11 +27,22 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}, more: Partial<CardInstance> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
   ...more,
 });
-const damage = (id: string, type: 'dilemma' | 'event') => card(id, type, { gametext: 'Place this on your ship. Damage - This ship is Range -2.' });
+const damage = (id: string, type: 'dilemma' | 'event') =>
+  card(id, type, { gametext: 'Place this on your ship. Damage - This ship is Range -2.' });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 
 // The core holds the dilemma free and the dilemma covered with a card on it; the dilemma pile p1 to p3; at mission 1 the
@@ -44,7 +55,16 @@ function table(): TableState {
     dilemmaPile: ['p1', 'p2', 'p3'].map((id) => card(id, 'dilemma', {}, { face: 'down' })),
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission: card(`m${i}`, 'mission', { missiontype: 's' }),
-      ships: i === 1 ? [{ ...card('ship1', 'ship'), crew: [card('eng', 'personnel')], placedOn: [card('boost', 'event'), damage('rift', 'dilemma'), damage('scorch', 'event')] }] : [],
+      ships:
+        i === 1
+          ? [
+              {
+                ...card('ship1', 'ship'),
+                crew: [card('eng', 'personnel')],
+                placedOn: [card('boost', 'event'), damage('rift', 'dilemma'), damage('scorch', 'event')],
+              },
+            ]
+          : [],
       awayTeam: [],
       underMission: [],
     })),
@@ -52,7 +72,14 @@ function table(): TableState {
 }
 
 const effect = (...steps: EffectStepRecord[]) => ({ steps });
-const orderUsed = (record: EffectStepRecord): RecordEntry => ({ kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: effect(record) });
+const orderUsed = (record: EffectStepRecord): RecordEntry => ({
+  kind: 'orderUsed',
+  turn: 1,
+  id: 'src',
+  card: 'src',
+  order: 0,
+  effect: effect(record),
+});
 const kinds = (entry: RecordEntry, t: TableState) => gameEventsOf(entry, t).map((e) => e.kind);
 const stage = (step: EffectStep): EffectStage => ({ index: 0, lead: step, steps: [step], may: false });
 const spend = (step: EffectStep) => ({ kind: 'spend' as const, slot: 0, stage: stage(step) });
@@ -62,7 +89,10 @@ describe('the verb remove from the game (#2297)', () => {
   it('is one verb with three selectors, and keeps the record name of the kind it replaced', () => {
     expect(removeDilemmaFromGame()).toEqual({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
     expect(removeTopDilemmasFromGame(2)).toEqual({ kind: 'removeFromGame', of: { kind: 'dilemmaPileTop', count: 2 } });
-    expect(removeRevealedDilemmasFromGame('planet')).toEqual({ kind: 'removeFromGame', of: { kind: 'revealedThisWay', withCopyBeneath: 'planet' } });
+    expect(removeRevealedDilemmasFromGame('planet')).toEqual({
+      kind: 'removeFromGame',
+      of: { kind: 'revealedThisWay', withCopyBeneath: 'planet' },
+    });
     expect(isAutomaticStep(removeDilemmaFromGame())).toBe(false);
     expect(isAutomaticStep(removeTopDilemmasFromGame(2))).toBe(true);
     expect(isAutomaticStep(removeRevealedDilemmasFromGame('planet'))).toBe(true);
@@ -87,7 +117,15 @@ describe('the verb remove from the game (#2297)', () => {
     expect(ids(ran.table.dilemmaPile)).toEqual(['p3']);
     expect(ran.record).toEqual({ step: 'remove', cards: ['p1', 'p2'] });
     expect(gameEventsOf(orderUsed(ran.record!), ran.table)).toEqual([
-      { kind: 'removedFromGame', from: 'dilemmaPileTop', cards: [{ id: 'p1', name: 'p1' }, { id: 'p2', name: 'p2' }], step: 'cards.removedFromGame' },
+      {
+        kind: 'removedFromGame',
+        from: 'dilemmaPileTop',
+        cards: [
+          { id: 'p1', name: 'p1' },
+          { id: 'p2', name: 'p2' },
+        ],
+        step: 'cards.removedFromGame',
+      },
     ]);
     const bot = { ...table(), opponent: 'bot' as const };
     const none = runRemoveFromGame(bot, removeTopDilemmasFromGame(2), undefined, [])!;
@@ -111,7 +149,8 @@ describe('the verb remove from the game (#2297)', () => {
 
   it('refuses a pick that is not a candidate, and leaves the table unchanged', () => {
     const t = table();
-    for (const pick of [['covered'], ['on1'], ['free', 'covered'], [], undefined]) expect(runRemoveFromGame(t, removeDilemmaFromGame(), pick, [])).toBeNull();
+    for (const pick of [['covered'], ['on1'], ['free', 'covered'], [], undefined])
+      expect(runRemoveFromGame(t, removeDilemmaFromGame(), pick, [])).toBeNull();
     expect(runStage(initialGameState(t), spend(removeDilemmaFromGame()), { ids: ['covered'] })).toBeNull();
     expect(removeFromGame(t, ['gone'])).toBeNull();
   });
@@ -146,7 +185,13 @@ describe('the verb remove damage (#2297)', () => {
     expect(ids(ran.table.dilemmaPile)).toEqual(['p1', 'p2', 'p3', 'rift']);
     expect(ran.record).toEqual({ step: 'removeDamage', card: 'rift', ship: 'ship1', to: 'dilemmaPile' });
     expect(gameEventsOf(orderUsed(ran.record), ran.table)).toEqual([
-      { kind: 'damageRemoved', cards: [{ id: 'rift', name: 'rift' }], ship: { id: 'ship1', name: 'ship1' }, to: 'dilemmaPileBottom', step: 'damage.removed' },
+      {
+        kind: 'damageRemoved',
+        cards: [{ id: 'rift', name: 'rift' }],
+        ship: { id: 'ship1', name: 'ship1' },
+        to: 'dilemmaPileBottom',
+        step: 'damage.removed',
+      },
     ]);
   });
 
@@ -159,7 +204,10 @@ describe('the verb remove damage (#2297)', () => {
 
   it('takes no pick with no Damage card, and gives no event', () => {
     const t = table();
-    const bare = { ...t, missions: t.missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...m.ships[0], placedOn: [card('boost', 'event')] }] } : m)) };
+    const bare = {
+      ...t,
+      missions: t.missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...m.ships[0], placedOn: [card('boost', 'event')] }] } : m)),
+    };
     const ran = runRemoveDamage(bare, removeDamage(), 'eng', [])!;
     expect(ran).toEqual({ table: bare, record: { step: 'removeDamage', ship: 'ship1' } });
     expect(kinds(orderUsed(ran.record), ran.table)).toEqual([]);

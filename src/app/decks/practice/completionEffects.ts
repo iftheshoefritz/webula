@@ -10,7 +10,14 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { hqRowOf, reportsToMatches } from '../../../lib/reportsToOptions';
 import { AFFILIATION_ABBREVIATIONS } from '../../../lib/missionRequirements';
 import { downloadTakes, scorePoints, type DownloadTest } from '../../../lib/effectSteps';
-import { abilityOf, missionModelOfCard, missionModelsWith, type CompletionCondition, type CompletionWatch, type MissionCompletion } from '../../../lib/missionModels';
+import {
+  abilityOf,
+  missionModelOfCard,
+  missionModelsWith,
+  type CompletionCondition,
+  type CompletionWatch,
+  type MissionCompletion,
+} from '../../../lib/missionModels';
 import { missionAt, personnel } from '../../../lib/tableView';
 import type { GameAction } from './game/state';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
@@ -51,7 +58,13 @@ export interface CompletionEffect {
 
 // The completion of each row of the mission registry with an `onComplete` ability (#1907), in the shape the
 // panel and the log read.
-function completionEffect(title: string, label: string, text: string, completion: MissionCompletion, watches?: CompletionWatch): CompletionEffect {
+function completionEffect(
+  title: string,
+  label: string,
+  text: string,
+  completion: MissionCompletion,
+  watches?: CompletionWatch,
+): CompletionEffect {
   const base = { title, label, text, kind: completion.kind, ...(watches ? { watches } : {}) };
   switch (completion.kind) {
     case 'download': {
@@ -81,7 +94,7 @@ function completionEffect(title: string, label: string, text: string, completion
 }
 
 const EFFECTS: CompletionEffect[] = missionModelsWith('onComplete').map(({ model, ability }) =>
-  completionEffect(model.title, model.label, ability.text, ability.completion, ability.watches)
+  completionEffect(model.title, model.label, ability.text, ability.completion, ability.watches),
 );
 
 export const COMPLETION_EFFECTS: ReadonlyMap<string, CompletionEffect> = new Map(EFFECTS.map((e) => [e.title, e]));
@@ -92,7 +105,9 @@ const titleOf = (card: CardInstance['card'] | null | undefined): string => (card
 export const costOf = (c: CardInstance): number => Number(c.card?.cost) || 0;
 
 const missionTypeOf = (table: TableState, missionIndex: number): string =>
-  String(table.missions[missionIndex]?.mission?.card?.missiontype ?? '').toLowerCase().charAt(0);
+  String(table.missions[missionIndex]?.mission?.card?.missiontype ?? '')
+    .toLowerCase()
+    .charAt(0);
 
 /**
  * The effect of completing the mission of slot `missionIndex`, or undefined for a mission with none: its own,
@@ -144,7 +159,11 @@ export function involvedPersonnel(table: TableState, missionIndex: number): Card
  * species counts none.
  */
 export function involvedSpecies(table: TableState, missionIndex: number): string[] {
-  const species = involvedPersonnel(table, missionIndex).map((c) => String(c.card?.species ?? '').trim().toLowerCase());
+  const species = involvedPersonnel(table, missionIndex).map((c) =>
+    String(c.card?.species ?? '')
+      .trim()
+      .toLowerCase(),
+  );
   return [...new Set(species.filter(Boolean))];
 }
 
@@ -152,7 +171,9 @@ export function involvedSpecies(table: TableState, missionIndex: number): string
 function skillCount(cards: CardInstance[], skill: string): number {
   let sum = 0;
   for (const c of cards) {
-    for (const [, count, name] of String(c.card?.skills ?? '').toLowerCase().matchAll(/(?:(\d+)\s+)?([a-z]+)/g)) {
+    for (const [, count, name] of String(c.card?.skills ?? '')
+      .toLowerCase()
+      .matchAll(/(?:(\d+)\s+)?([a-z]+)/g)) {
       if (name === skill) sum += Number(count) || 1;
     }
   }
@@ -162,7 +183,10 @@ function skillCount(cards: CardInstance[], skill: string): number {
 // The icons of a personnel, its affiliation's and its card's: "[kli]", "[maq]".
 function iconsOfPersonnel(c: CardInstance): string[] {
   const affiliation = affiliationOf(c);
-  const own = String(c.card?.icons ?? '').toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [];
+  const own =
+    String(c.card?.icons ?? '')
+      .toLowerCase()
+      .match(/\[[a-z0-9]+\]/g) ?? [];
   const icon = AFFILIATION_ABBREVIATIONS[affiliation];
   return [...(icon ? [icon] : []), ...(affiliation.match(/\[[a-z0-9]+\]/g) ?? []), ...own];
 }
@@ -200,7 +224,10 @@ export function scoreHolds(table: TableState, missionIndex: number, effect: Comp
       return personnelHere(table, missionIndex).filter((c) => iconsOfPersonnel(c).includes(condition.icon)).length >= condition.count;
     case 'noOtherCompleted':
       return !table.missions.some(
-        (slot, i) => i !== missionIndex && slot.completed && (condition.missionType === undefined || missionTypeOf(table, i) === condition.missionType)
+        (slot, i) =>
+          i !== missionIndex &&
+          slot.completed &&
+          (condition.missionType === undefined || missionTypeOf(table, i) === condition.missionType),
       );
   }
 }
@@ -299,7 +326,11 @@ export const totalCost = (cards: CardInstance[]): number => cards.reduce((sum, c
 const complete = (missionIndex: number): TableAction => ({ type: 'setMissionCompleted', missionIndex, completed: true });
 
 /** The batch of a completion and its effect's `actions`; `completion`, the completion with its cover (#2269). */
-export const completionBatch = (missionIndex: number, actions: TableAction[], completion: TableAction = complete(missionIndex)): GameAction => ({
+export const completionBatch = (
+  missionIndex: number,
+  actions: TableAction[],
+  completion: TableAction = complete(missionIndex),
+): GameAction => ({
   type: 'batch',
   actions: [completion, ...actions],
 });

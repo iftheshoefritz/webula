@@ -39,7 +39,8 @@ export interface BotPileInfo extends BotPileChoice {
 }
 
 /** The trigger titles a bot pile holds (#1906): its `triggers`, each once. */
-export const botPileTriggerTitles = (pile: Pick<BotPileInfo, 'triggers'> | undefined): string[] => (pile ? [...new Set(pile.triggers ?? [])] : []);
+export const botPileTriggerTitles = (pile: Pick<BotPileInfo, 'triggers'> | undefined): string[] =>
+  pile ? [...new Set(pile.triggers ?? [])] : [];
 
 /** Whether the bot pile holds a trigger row of the registry for an event of `kind` (#1906). */
 export const botPileHasTrigger = (pile: Pick<BotPileInfo, 'triggers'> | undefined, kind: GameEventKind): boolean =>
@@ -54,7 +55,9 @@ export function migratedBotPile<P extends object>(pile: P): P {
   if (!('unexpectedDifficulties' in pile)) return pile;
   const { unexpectedDifficulties, ...rest } = pile as P & { unexpectedDifficulties?: unknown; triggers?: string[] };
   if (unexpectedDifficulties !== true) return rest as P;
-  const titles = triggerRowsFor('dilemmasDrawn').filter((r) => r.source === 'botDeck').map((r) => r.title);
+  const titles = triggerRowsFor('dilemmasDrawn')
+    .filter((r) => r.source === 'botDeck')
+    .map((r) => r.title);
   return { ...rest, triggers: [...new Set([...(rest.triggers ?? []), ...titles])] } as P;
 }
 

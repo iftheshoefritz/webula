@@ -20,8 +20,8 @@ export const SL: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { type: 's' } },
         [draw(2)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
     ),
   ]),
   defineCard('Sonak Recommended Science Officer', [
@@ -33,26 +33,24 @@ export const SL: CardDefinition[] = [
         'self',
         { kind: 'killed', self: true },
         [download(1, 'a [TOS] personnel', [{ types: ['personnel'], icons: ['[tos]'] }]), shuffle()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Kaga Melodious Epicure', [
-    whenPlayed(
-      'When you play this personnel, you may download {Gagh Tek Or}.',
-      playDownload('Gagh Tek Or', titled('Gagh Tek Or'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Gagh Tek Or}.', playDownload('Gagh Tek Or', titled('Gagh Tek Or'))),
   ]),
   defineCard('Spock Flirting with Danger', [
     costAction(
       "You may play this personnel at cost +1 to reveal a player's hand and choose a non-ship card to be shuffled into its owner's deck.",
-      mayCostModel(1, 'Reveal a hand')
+      mayCostModel(1, 'Reveal a hand'),
     ),
   ]),
   defineCard('Cyber Drone', [
-    selfGain(
-      'While this personnel is attempting a [DQ] mission, he is attributes +2.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, mission: { quadrant: 'd' } }
-    ),
+    selfGain('While this personnel is attempting a [DQ] mission, he is attributes +2.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      mission: { quadrant: 'd' },
+    }),
   ]),
 ];

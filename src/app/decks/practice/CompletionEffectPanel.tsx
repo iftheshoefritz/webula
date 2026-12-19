@@ -29,7 +29,8 @@ import { useEscapeLayer } from './useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 // The card data is lowercased: "human/vulcan" shows as "Human/Vulcan".
-const speciesLabel = (species: string): string => species.replace(/(^|[\s/'-])([a-z])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
+const speciesLabel = (species: string): string =>
+  species.replace(/(^|[\s/'-])([a-z])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
 
 // The panel of a mission's completion effect (#1757): it names the mission and quotes its effect, and
 // offers its choice. Confirm completes the mission with the effect, Skip completes it with none, and
@@ -138,7 +139,11 @@ export function CompletionEffectPanel({
           {effect.text}
         </p>
         {effect.cap !== undefined && (
-          <p data-testid="completion-effect-total" data-over={overCap ? 'true' : undefined} className={`text-xs ${overCap ? 'text-amber-400' : 'text-text-muted'}`}>
+          <p
+            data-testid="completion-effect-total"
+            data-over={overCap ? 'true' : undefined}
+            className={`text-xs ${overCap ? 'text-amber-400' : 'text-text-muted'}`}
+          >
             Total cost {total} of {effect.cap}
           </p>
         )}
@@ -148,7 +153,11 @@ export function CompletionEffectPanel({
           </p>
         )}
         {effect.kind === 'score' && !bySpecies && effect.condition && (
-          <p data-testid="completion-effect-condition" data-met={scores ? 'true' : 'false'} className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}>
+          <p
+            data-testid="completion-effect-condition"
+            data-met={scores ? 'true' : 'false'}
+            className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}
+          >
             {`Condition ${scores ? 'met' : 'not met'}: ${completionConditionText(effect.condition)}.`}
           </p>
         )}
@@ -158,7 +167,11 @@ export function CompletionEffectPanel({
           </p>
         )}
         {bySpecies && (
-          <p data-testid="completion-effect-species" data-count={species.length} className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}>
+          <p
+            data-testid="completion-effect-species"
+            data-count={species.length}
+            className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}
+          >
             {involvedPersonnel(table, missionIndex).length === 0
               ? 'No personnel involved.'
               : scores
@@ -221,7 +234,12 @@ export function CompletionEffectPanel({
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-2">
-          <button type="button" data-testid="completion-effect-skip" onClick={() => onComplete([])} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button
+            type="button"
+            data-testid="completion-effect-skip"
+            onClick={() => onComplete([])}
+            className="btn-icon min-h-11 w-auto px-3 text-sm"
+          >
             Skip
           </button>
           {effect.kind === 'discardOrDestroy' && (

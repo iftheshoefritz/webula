@@ -13,7 +13,16 @@ import { MISSION_MODELS } from '../../../lib/missionModels';
 import { COST_REGISTRY, costModelOf } from '../../../lib/costModels/registry';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { clauseUseLimit, isUseLimit, limitPerDilemma, limitPerTurn, ONCE_EACH_TURN, ONCE_PER_DILEMMA, ONCE_PER_GAME, withinUseLimit } from '../../../lib/useLimit';
+import {
+  clauseUseLimit,
+  isUseLimit,
+  limitPerDilemma,
+  limitPerTurn,
+  ONCE_EACH_TURN,
+  ONCE_PER_DILEMMA,
+  ONCE_PER_GAME,
+  withinUseLimit,
+} from '../../../lib/useLimit';
 
 // Issue #1834: one use limit for every ability the table offers, and one reader of the log that counts its uses this
 // turn. With invented cards, and the titles of the registries as their keys.
@@ -22,9 +31,13 @@ describe('the use limit (#1834)', () => {
   it('reads the limit of a clause', () => {
     expect(clauseUseLimit('Discard a card from hand to draw three cards. You may do this only once each turn.')).toEqual(ONCE_EACH_TURN);
     expect(clauseUseLimit('You can do this only once per turn.')).toEqual(ONCE_EACH_TURN);
-    expect(clauseUseLimit('Place the Drone you replaced in their owner\'s discard pile. You may do this only once each dilemma.')).toEqual(ONCE_PER_DILEMMA);
+    expect(clauseUseLimit("Place the Drone you replaced in their owner's discard pile. You may do this only once each dilemma.")).toEqual(
+      ONCE_PER_DILEMMA,
+    );
     expect(clauseUseLimit('Order - Discard a card from hand to draw a card (limit three per turn).')).toEqual(limitPerTurn(3));
-    expect(clauseUseLimit('The first dilemma your personnel face here each turn that has a cost of 1 or more is prevented.')).toEqual(ONCE_EACH_TURN);
+    expect(clauseUseLimit('The first dilemma your personnel face here each turn that has a cost of 1 or more is prevented.')).toEqual(
+      ONCE_EACH_TURN,
+    );
     // A limit of cards, not of uses.
     expect(clauseUseLimit('You may play up to two events (limit two cards per turn).')).toBeNull();
     expect(clauseUseLimit('Order - Stop one of your [Fer] personnel to draw a card.')).toBeNull();
@@ -62,7 +75,15 @@ describe('the use limit (#1834)', () => {
   it('counts a per-dilemma limit by the faced dilemma that the use entries record (#2075)', () => {
     const key = { kind: 'trigger' as const, id: 'src', index: 0 };
     const used = (dilemmaId?: string): RecordEntry =>
-      ({ kind: 'triggerUsed', target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'X', effect: { steps: [] }, turn: 1, segment: 'orders', ...(dilemmaId ? { dilemmaId } : {}) }) as RecordEntry;
+      ({
+        kind: 'triggerUsed',
+        target: { entry: 0, source: 'src', row: 0, event: 0 },
+        card: 'X',
+        effect: { steps: [] },
+        turn: 1,
+        segment: 'orders',
+        ...(dilemmaId ? { dilemmaId } : {}),
+      }) as RecordEntry;
     const log = [used('d1')];
     expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd1')).toBe(false);
     expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd2')).toBe(true);
@@ -78,7 +99,14 @@ describe('the reader of the log (#1834)', () => {
   const order = (turn: number, id = 'damar', index = 0) =>
     ({ kind: 'orderUsed', id, order: index, card: 'Damar Ambitious Glinn', effect: {}, turn, segment: 'orders' }) as unknown as RecordEntry;
   const triggered = (turn: number, source = 'li') =>
-    ({ kind: 'triggerUsed', target: { entry: 0, source, row: 0, event: 0 }, card: 'Li Nalas', effect: {}, turn, segment: 'playAndDraw' }) as unknown as RecordEntry;
+    ({
+      kind: 'triggerUsed',
+      target: { entry: 0, source, row: 0, event: 0 },
+      card: 'Li Nalas',
+      effect: {},
+      turn,
+      segment: 'playAndDraw',
+    }) as unknown as RecordEntry;
   const orderKey = { kind: 'order', id: 'damar', index: 0 } as const;
 
   it('counts the uses of one card instance and ability index this turn', () => {
@@ -106,7 +134,15 @@ describe('the reader of the log (#1834)', () => {
   });
 
   it('counts a mission spend by mission', () => {
-    const spend = (turn: number) => ({ kind: 'missionSpend', mission: 'Earth', cost: 1, steps: [{ step: 'draw', count: 2 }], turn, segment: 'playAndDraw' }) as unknown as RecordEntry;
+    const spend = (turn: number) =>
+      ({
+        kind: 'missionSpend',
+        mission: 'Earth',
+        cost: 1,
+        steps: [{ step: 'draw', count: 2 }],
+        turn,
+        segment: 'playAndDraw',
+      }) as unknown as RecordEntry;
     const key = { kind: 'missionSpend', mission: 'Earth' } as const;
     expect(abilityUsable([spend(1)], 1, key, ONCE_EACH_TURN)).toBe(false);
     expect(abilityUsable([spend(1)], 2, key, ONCE_EACH_TURN)).toBe(true);
@@ -124,7 +160,11 @@ describe('a table use of a play cost with a limit (#1834)', () => {
     ...extra,
   });
   const dissident = (id: string, face: 'up' | 'down' = 'up') =>
-    card(id, { type: 'personnel', name: `rebel ${id}`, originalName: `Rebel ${id}`, cost: '2', keywords: 'Dissident.', affiliation: 'bajoran' }, { face });
+    card(
+      id,
+      { type: 'personnel', name: `rebel ${id}`, originalName: `Rebel ${id}`, cost: '2', keywords: 'Dissident.', affiliation: 'bajoran' },
+      { face },
+    );
   const RESISTANCE = card('nr', { type: 'event', name: 'the new resistance', originalName: 'The New Resistance', cost: '3' });
   const table = (): TableState => ({
     ...initialTableState,
@@ -138,7 +178,8 @@ describe('a table use of a play cost with a limit (#1834)', () => {
       underMission: [],
     })),
   });
-  const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+  const play = (state: GameState, ...actions: GameAction[]) =>
+    actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
   const toAway = (id: string): GameAction => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
   const lastCharge = (game: GameState) => turnCharges(game.log, game.table.turn).at(-1)!;
   const useOn = (game: GameState): GameAction => ({ type: 'useCard', target: lastCharge(game).target, id: 'nr' });
@@ -175,7 +216,11 @@ describe('a table use of a play cost with a limit (#1834)', () => {
 
 describe('the use limits of the registries (#1834)', () => {
   const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"'))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
+  const cards = new Map(
+    rows
+      .map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')))
+      .map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]),
+  );
   const textOf = (title: string) => {
     const data = cards.get(title);
     expect([title, data !== undefined]).toEqual([title, true]);

@@ -179,7 +179,10 @@ async function offlineReload(send, page, evaluate, url) {
 
 async function main() {
   const [url, command, ...rest] = process.argv.slice(2);
-  if (!url || !command) fail('usage: bash scripts/cdp_input.sh <tap|double-tap|pan|touch-drag|click|double-click|mouse-drag|mouse-path|touch-path|offline-reload> ...');
+  if (!url || !command)
+    fail(
+      'usage: bash scripts/cdp_input.sh <tap|double-tap|pan|touch-drag|click|double-click|mouse-drag|mouse-path|touch-path|offline-reload> ...',
+    );
 
   let modifiers = 0;
   let toEval = null;
@@ -223,7 +226,7 @@ async function main() {
     const selector = args.shift();
     if (!selector) fail(`${command} needs a point: <x> <y> or a selector.`);
     const p = await evaluate(
-      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`
+      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`,
     );
     if (!p) fail(`no element matches ${selector}.`);
     return p;
@@ -391,7 +394,9 @@ async function main() {
     await mouse('mouseReleased', p, false);
     lines.push(`double-click at ${p.x} ${p.y} in ${Date.now() - start} ms`);
   } else {
-    fail(`unknown command "${command}". Use tap, double-tap, pan, touch-drag, click, double-click, mouse-drag, mouse-path, touch-path or offline-reload.`);
+    fail(
+      `unknown command "${command}". Use tap, double-tap, pan, touch-drag, click, double-click, mouse-drag, mouse-path, touch-path or offline-reload.`,
+    );
   }
 
   await sleep(200);

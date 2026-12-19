@@ -12,9 +12,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,10 +34,16 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
-    return <a href={href} {...rest}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
+      return (
+        <a href={href} {...rest}>
+          {children}
+        </a>
+      );
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -58,7 +62,7 @@ function storeDeck(type: string, pile: string) {
         count: 1,
         row: { collectorsinfo: 'test-card-1', count: 1, type, pile, name: 'Test Card', originalName: 'Test Card', imagefile: 'test' },
       },
-    })
+    }),
   );
 }
 

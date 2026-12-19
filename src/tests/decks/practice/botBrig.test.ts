@@ -24,11 +24,9 @@ describe("the bot's brig on a dealt table", () => {
     cards: createCardInstances(deck),
     missions: createCardInstances(
       [0, 1, 2].map((i) => ({ collectorsinfo: `m${i}`, name: `m${i}`, type: 'mission' })),
-      'up'
+      'up',
     ),
-    dilemmas: createCardInstances(
-      Array.from({ length: 10 }, (_, i) => ({ collectorsinfo: `d${i}`, name: `d${i}`, type: 'dilemma' }))
-    ),
+    dilemmas: createCardInstances(Array.from({ length: 10 }, (_, i) => ({ collectorsinfo: `d${i}`, name: `d${i}`, type: 'dilemma' }))),
   });
   const dealt = () => tableReducer(initialTableState, { type: 'resetWithPiles', ...payload() });
 
@@ -84,7 +82,7 @@ describe("the bot's brig in the log, undo, redo and the save", () => {
   });
   const captured = () => gameReducer(initialGameState(startTable()), { type: 'move', id: 'card-2', to: 'botBrig' });
 
-  it('logs the move as one entry that names the bot\'s brig', () => {
+  it("logs the move as one entry that names the bot's brig", () => {
     const game = captured();
     expect(game.log).toHaveLength(1);
     expect(logEntryText(game.log[0])).toMatch(/to the bot's brig$/);
@@ -106,10 +104,7 @@ describe("the bot's brig in the log, undo, redo and the save", () => {
     expect(restored.table).toEqual(game.table);
     expect(restored.table.botBrig.map((c) => c.id)).toEqual(['card-2']);
 
-    const undone = gameReducer(
-      { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo },
-      { type: 'undo' }
-    );
+    const undone = gameReducer({ table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo }, { type: 'undo' });
     expect(undone.table.botBrig).toEqual([]);
     expect(undone.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['card-2', 'card-3']);
   });

@@ -32,7 +32,18 @@ export const DAMAGE_RULE_ROW: TriggerRow = {
  */
 export const PLACED_DILEMMA_ROWS: readonly TriggerRow[] = [...REGISTRY.values()].flatMap((model) => {
   const hook = model.placed?.['turn.end'];
-  return hook ? [{ title: model.title, text: hook.text, source: 'placedBotDilemma' as const, event: { kind: 'turnEnding' as const }, may: hook.may, steps: [] }] : [];
+  return hook
+    ? [
+        {
+          title: model.title,
+          text: hook.text,
+          source: 'placedBotDilemma' as const,
+          event: { kind: 'turnEnding' as const },
+          may: hook.may,
+          steps: [],
+        },
+      ]
+    : [];
 });
 
 /** Every row of a rule of the table. */

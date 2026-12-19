@@ -60,6 +60,12 @@ export function answerSearch(request: SearchRequest): SearchResponse {
   const result = choosePileStack(attempt, drawn, n, seed);
   const ms = performance.now() - start;
   // The baseline sees the same "not in the stack" count as the beam did.
-  const baseline = scorePileStack(attemptAtSpend(attempt, n), randomLegalPileStack(attempt, drawn, n, seededRandom(seed)), 2000, seed + 1, drawn.length);
+  const baseline = scorePileStack(
+    attemptAtSpend(attempt, n),
+    randomLegalPileStack(attempt, drawn, n, seededRandom(seed)),
+    2000,
+    seed + 1,
+    drawn.length,
+  );
   return { id, kind, result, baseline, ms };
 }

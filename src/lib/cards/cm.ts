@@ -18,7 +18,7 @@ export const CM: CardDefinition[] = [
         trigger: 'onAttemptStart',
         condition: { kind: 'attempting', query: { min: 6, keywords: ['dabo girl', 'waiter'] } },
         change: { steps: [changeSpend(-1)], offer: { key: 'mouth-of-the-wormhole', label: 'Spend −1' } },
-      }
+      },
     ),
   ]),
   defineCard('Wadi Homeworld Dominate Gaming Championship', [
@@ -27,7 +27,7 @@ export const CM: CardDefinition[] = [
       'Each dilemma whose title begins with "Chula" revealed here is cost -1.',
       REVEALED,
       { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: -1, dilemma: { titleStartsWith: 'Chula' } } },
-      'costModifier'
+      'costModifier',
     ),
   ]),
   defineCard('Nimbus III Staff Backwater Embassy', [
@@ -44,7 +44,11 @@ export const CM: CardDefinition[] = [
           steps: [
             {
               kind: 'download',
-              of: { kind: 'test', test: [{ types: ['personnel'], titles: ['caithlin dar', 'korrd', 'st. john talbot'] }], testText: 'Caithlin Dar, Korrd, or St. John Talbot' },
+              of: {
+                kind: 'test',
+                test: [{ types: ['personnel'], titles: ['caithlin dar', 'korrd', 'st. john talbot'] }],
+                testText: 'Caithlin Dar, Korrd, or St. John Talbot',
+              },
               upTo: 1,
               to: { kind: 'thisAwayTeam' },
               may: true,
@@ -52,7 +56,7 @@ export const CM: CardDefinition[] = [
             shuffle(),
           ],
         },
-      }
+      },
     ),
   ]),
   defineCard('Hogan', [
@@ -63,7 +67,7 @@ export const CM: CardDefinition[] = [
       ownModel('Hogan', undefined, ({ play, facts }) => {
         const n = countOf(facts, inRegion('demilitarized zone'));
         return n >= 3 ? { cost: play.printed - 1, reason: `you command ${n} Demilitarized Zone missions` } : null;
-      })
+      }),
     ),
   ]),
 ];

@@ -14,10 +14,7 @@ const BASE_URL =
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const q = searchParams.get('q') ?? '';
-  const limit = Math.min(
-    parseInt(searchParams.get('limit') ?? String(DEFAULT_LIMIT), 10),
-    MAX_LIMIT,
-  );
+  const limit = Math.min(parseInt(searchParams.get('limit') ?? String(DEFAULT_LIMIT), 10), MAX_LIMIT);
 
   const { data, columns } = loadCards();
   const allResults = filterCards(data, columns, q);
@@ -29,8 +26,5 @@ export async function GET(req: NextRequest) {
     imageUrl: card.imagefile ? `${BASE_URL}${cardImageUrl(card)}` : null,
   }));
 
-  return NextResponse.json(
-    { q, total: allResults.length, cards },
-    { headers: { 'Cache-Control': 'public, max-age=3600' } },
-  );
+  return NextResponse.json({ q, total: allResults.length, cards }, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 }

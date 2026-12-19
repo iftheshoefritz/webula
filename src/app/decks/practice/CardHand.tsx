@@ -66,7 +66,6 @@ import CardImage from '../../../components/CardImage';
 // inset (#1384).
 const SAFE_TOP_CLAMP = `calc(${VIEWER_TOP_INSET}px + ${SAFE_INSET_CSS.top})`;
 
-
 // Issue #802: the open fan's cards are the viewer size every card list panel uses, 1.5x the shared
 // table card (`viewerCardSize.ts`), not a size of the fan's own. The fan draws the full card
 // image, and so does every card list panel since #806, so both take their height from the shared
@@ -145,12 +144,7 @@ export function closedFanSpan(
 // resize of the screen or of the anchor, and whenever `deps` change. Without the anchor (a test that
 // renders the hand alone) the gap is measured from the screen. jsdom has no layout, so an anchor of
 // no width gives the whole `maxWidth`.
-function useClosedFanBounds(
-  anchor: string | undefined,
-  side: ClosedFanSide,
-  maxWidth: number,
-  deps: unknown[],
-): ArcBounds | null {
+function useClosedFanBounds(anchor: string | undefined, side: ClosedFanSide, maxWidth: number, deps: unknown[]): ArcBounds | null {
   const [bounds, setBounds] = React.useState<ArcBounds | null>(null);
   React.useLayoutEffect(() => {
     const measure = () => {
@@ -160,9 +154,7 @@ function useClosedFanBounds(
         ...closedFanSpan(side, rect ?? null, maxWidth, window.innerWidth),
         bottom: window.innerHeight,
       };
-      setBounds((prev) =>
-        prev && prev.left === next.left && prev.right === next.right && prev.bottom === next.bottom ? prev : next,
-      );
+      setBounds((prev) => (prev && prev.left === next.left && prev.right === next.right && prev.bottom === next.bottom ? prev : next));
     };
     measure();
     window.addEventListener('resize', measure);
@@ -184,9 +176,7 @@ function useClosedFanBounds(
 // backdrop and fan.
 function cardUnderBackdrop(x: number, y: number, backdrop: Element, fan: Element | null): Element | null {
   if (typeof document.elementsFromPoint !== 'function') return null;
-  const under = document
-    .elementsFromPoint(x, y)
-    .find((el) => el !== backdrop && !backdrop.contains(el) && !fan?.contains(el));
+  const under = document.elementsFromPoint(x, y).find((el) => el !== backdrop && !backdrop.contains(el) && !fan?.contains(el));
   return under?.closest(`[${PREVIEW_CARD_ID_ATTRIBUTE}]`) ?? null;
 }
 
@@ -429,10 +419,7 @@ export default function CardHand({
         maxStep: openMaxOffset(closedCardWidth),
         ...closedBounds,
         ...(finePointer ? {} : { sag: ARC_TOUCH_OPTIONS.sag, maxAngle: ARC_TOUCH_OPTIONS.maxAngle }),
-        minVisible: Math.max(
-          Math.round(CLOSED_FAN_VISIBLE * closedCardHeight),
-          finePointer ? 0 : arcTouchMinVisible(safeAreaBottom),
-        ),
+        minVisible: Math.max(Math.round(CLOSED_FAN_VISIBLE * closedCardHeight), finePointer ? 0 : arcTouchMinVisible(safeAreaBottom)),
       })
     : null;
   const closedBox = closedFan && closedBounds ? arcVisibleBox(closedFan, closedBounds.bottom) : null;
@@ -511,11 +498,7 @@ export default function CardHand({
   };
 
   const handleBackdropClick = (event: React.MouseEvent) => {
-    const passthroughZones = passthroughZone
-      ? Array.isArray(passthroughZone)
-        ? passthroughZone
-        : [passthroughZone]
-      : [];
+    const passthroughZones = passthroughZone ? (Array.isArray(passthroughZone) ? passthroughZone : [passthroughZone]) : [];
     for (const zoneName of passthroughZones) {
       const target =
         document.querySelector<HTMLElement>(`[data-zone="${zoneName}"]`) ??

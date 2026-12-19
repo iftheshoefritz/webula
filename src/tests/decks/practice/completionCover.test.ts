@@ -15,7 +15,13 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { completionReadsCover, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { defineCard, indexOf } from '../../../lib/cards';
 import { triggered } from '../../../lib/cards/actionAbilities';
@@ -35,7 +41,17 @@ const IXTANA = "Ixtana'Rax Honored Elder";
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -45,7 +61,8 @@ const real = (id: string, name: string): CardInstance => {
   if (!row) throw new Error(`no row ${name}`);
   return { id, card: { ...row, count: 1 }, face: 'up' };
 };
-const planet = (id: string, skills: string, extra: Record<string, unknown> = {}) => card(id, 'mission', { missiontype: 'p', quadrant: 'a', points: '30', skills, ...extra });
+const planet = (id: string, skills: string, extra: Record<string, unknown> = {}) =>
+  card(id, 'mission', { missiontype: 'p', quadrant: 'a', points: '30', skills, ...extra });
 
 function soloTable(slots: Partial<MissionSlot>[]): TableState {
   return {
@@ -60,7 +77,11 @@ const run = (game: GameState, ...actions: GameAction[]): GameState => actions.re
 const complete: GameAction = { type: 'setMissionCompleted', missionIndex: 0, completed: true };
 // An attempt at slot 0 by its away team, then the completion.
 const completed = (mission: CardInstance, team: CardInstance[]): GameState =>
-  run(initialGameState(soloTable([{ mission, awayTeam: team }])), { type: 'startAttempt', missionIndex: 0, personnel: team.length, subtract: 0 }, complete);
+  run(
+    initialGameState(soloTable([{ mission, awayTeam: team }])),
+    { type: 'startAttempt', missionIndex: 0, personnel: team.length, subtract: 0 },
+    complete,
+  );
 const lastEntry = (game: GameState) => game.log[game.log.length - 1] as Extract<RecordEntry, { kind: 'missionCompleted' }>;
 const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
 
@@ -69,7 +90,13 @@ describe('the cover of a completion (#2262)', () => {
     // Cat has no skill the mission names: her Integrity counts toward the total, and she uses no skill.
     const team = [person('ann', 'Diplomacy Science'), person('bob', 'Science'), person('cat', 'Medical', { integrity: '9' })];
     const game = completed(planet('rock', 'Diplomacy, 2 Science, and Integrity>14'), team);
-    expect(lastEntry(game)).toMatchObject({ kind: 'missionCompleted', usedSkills: [{ id: 'ann', skills: ['Diplomacy', 'Science'] }, { id: 'bob', skills: ['Science'] }] });
+    expect(lastEntry(game)).toMatchObject({
+      kind: 'missionCompleted',
+      usedSkills: [
+        { id: 'ann', skills: ['Diplomacy', 'Science'] },
+        { id: 'bob', skills: ['Science'] },
+      ],
+    });
     expect(lastEntry(game).branch).toBeUndefined();
     // The log reads as before the cover.
     expect(logEntryText(lastEntry(game))).toBe(logEntryText({ ...lastEntry(game), usedSkills: undefined }));
@@ -78,7 +105,13 @@ describe('the cover of a completion (#2262)', () => {
   it('records the met branch of an "or" requirement', () => {
     const team = [person('ann', 'Medical'), person('bob', 'Science')];
     const game = completed(planet('rock', 'Honor, Security or Medical, Science'), team);
-    expect(lastEntry(game)).toMatchObject({ usedSkills: [{ id: 'ann', skills: ['Medical'] }, { id: 'bob', skills: ['Science'] }], branch: 1 });
+    expect(lastEntry(game)).toMatchObject({
+      usedSkills: [
+        { id: 'ann', skills: ['Medical'] },
+        { id: 'bob', skills: ['Science'] },
+      ],
+      branch: 1,
+    });
   });
 
   it('records no users with no one involved, and nothing for a mission marked not complete', () => {
@@ -88,11 +121,14 @@ describe('the cover of a completion (#2262)', () => {
     expect(lastEntry(undone)).toEqual(expect.not.objectContaining({ usedSkills: expect.anything() }));
   });
 
-  it('agrees with the bot\'s PlayState.skillUsers for the same personnel, gained skills included', () => {
+  it("agrees with the bot's PlayState.skillUsers for the same personnel, gained skills included", () => {
     // Beverly Crusher Captain Picard: "While this personnel is attempting a mission worth 40 or more points, she … gains
     // Medical." With the gain she covers 2 Medical alone; without it Dan's Medical is needed too.
     const team = () => [person('dan', 'Medical'), real('bev', 'Beverly Crusher Captain Picard')];
-    for (const [points, users] of [['40', ['bev']], ['30', ['bev', 'dan']]] as const) {
+    for (const [points, users] of [
+      ['40', ['bev']],
+      ['30', ['bev', 'dan']],
+    ] as const) {
       const table = run(initialGameState(soloTable([{ mission: planet('rock', '2 Medical', { points }), awayTeam: team() }])), {
         type: 'startAttempt',
         missionIndex: 0,
@@ -121,9 +157,14 @@ describe('the cover of a completion (#2262)', () => {
 });
 
 describe('the missionCompleted event carries the cover (#2262)', () => {
-  const table = soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')], involved: ['ann'], completed: true }]);
+  const table = soloTable([
+    { mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')], involved: ['ann'], completed: true },
+  ]);
   const event = (body: object) =>
-    gameEventsOf({ turn: 1, kind: 'missionCompleted', mission: 'rock', completed: true, ...body } as RecordEntry, table)[0] as GameEventOf<'missionCompleted'>;
+    gameEventsOf(
+      { turn: 1, kind: 'missionCompleted', mission: 'rock', completed: true, ...body } as RecordEntry,
+      table,
+    )[0] as GameEventOf<'missionCompleted'>;
 
   it('from an entry with usedSkills', () => {
     expect(event({ usedSkills: [{ id: 'ann', skills: ['Diplomacy'] }] }).usedSkills).toEqual([{ id: 'ann', skills: ['Diplomacy'] }]);
@@ -183,18 +224,28 @@ describe('completionReadsCover (#2262)', () => {
     const invented = defineCard('Invented Cover Reader', [
       triggered(
         { when: 'mission.completed' },
-        triggerRow('When this personnel uses a skill to complete a mission, you may draw a card.', 'table', { kind: 'missionCompleted', cover: 'user' }, [draw(1)], { may: true })
+        triggerRow(
+          'When this personnel uses a skill to complete a mission, you may draw a card.',
+          'table',
+          { kind: 'missionCompleted', cover: 'user' },
+          [draw(1)],
+          { may: true },
+        ),
       ),
     ]);
     const rows = indexOf('trigger', [invented]);
     const reader = person('reader', 'Diplomacy', { name: 'Invented Cover Reader', originalName: 'Invented Cover Reader' });
     expect(completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [reader] }]), 0, rows)).toBe(true);
-    expect(completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')] }]), 0, rows)).toBe(false);
+    expect(
+      completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')] }]), 0, rows),
+    ).toBe(false);
   });
 
   it("says yes with Risa Shore Leave or Ixtana'Rax on the table, and no on a table with no such row", () => {
     expect(completionReadsCover(soloTable([{ mission: real('risa', RISA) }]), 0)).toBe(true);
     expect(completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [real('ix', IXTANA)] }]), 0)).toBe(true);
-    expect(completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')] }]), 0)).toBe(false);
+    expect(completionReadsCover(soloTable([{ mission: planet('rock', 'Diplomacy'), awayTeam: [person('ann', 'Diplomacy')] }]), 0)).toBe(
+      false,
+    );
   });
 });

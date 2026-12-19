@@ -10,7 +10,14 @@ import { ordered, whenPlayed } from './effectAbilities';
 import { aboardKlingonOutsideAlpha } from '../costModels/titles/ownCostPlace';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
-import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
+import {
+  firstDeltaPersonnel,
+  isCompleted,
+  isPersonnelPlay,
+  landingQuadrant,
+  minusFor,
+  missionRuleModel,
+} from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
 import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, unstop } from '../effectSteps';
@@ -24,7 +31,7 @@ import { ONE_COPY_EACH_TURN } from '../useLimit';
 // Homeward Bound's play requirement (#2402); a stopped personnel's icons cannot be used (Glossary › stopped, p. 20).
 const HOMEWARD_BOUND_HOLDS = allConditions(
   completedMissions({ query: { quadrant: 'd', type: 's' } }),
-  commands(commandedPersonnel({ icon: '[voy]' }), '[Voy] personnel', { min: 3 })
+  commands(commandedPersonnel({ icon: '[voy]' }), '[Voy] personnel', { min: 3 }),
 ).holds;
 const HOMEWARD_BOUND_REQUIREMENT: Condition = {
   holds: HOMEWARD_BOUND_HOLDS,
@@ -41,9 +48,13 @@ export const LD: CardDefinition[] = [
         'At the start of your first turn, you may reveal your hand. If you do not reveal an interrupt, you may shuffle your hand into your deck, then draw seven cards.',
         'mission',
         { kind: 'turnStarted', where: firstTurn },
-        [revealCards({ kind: 'hand' }), mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'), draw(7)],
-        { may: true }
-      )
+        [
+          revealCards({ kind: 'hand' }),
+          mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'),
+          draw(7),
+        ],
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Orlitus Cluster Astronomical Survey', [
@@ -58,13 +69,17 @@ export const LD: CardDefinition[] = [
         attributes(({ view, slot, target }) => {
           const cost = String(target.row?.cost ?? '').trim();
           return isPersonnel(target) && cost !== '' && Number(cost) <= 1 && hereAt(view, slot!.index, target) ? 1 : 0;
-        })
-      )
+        }),
+      ),
     ),
     missionAttributes('Orlitus Cluster', 'Each of your personnel here with a cost of 1 or less is attributes +1.'),
   ]),
   defineCard('Kelsid II Establish Settlement', [
-    standingCost('Kelsid II', 'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.', WHILE_COST),
+    standingCost(
+      'Kelsid II',
+      'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.',
+      WHILE_COST,
+    ),
     costRule(
       'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.',
       missionRuleModel('Kelsid II Establish Settlement', 'Kelsid II', (play, facts, slot) =>
@@ -73,8 +88,9 @@ export const LD: CardDefinition[] = [
         landingQuadrant(play, facts) === 'd' &&
         firstDeltaPersonnel.holds(costFactsSource(facts))
           ? minusFor(play, 1, firstDeltaPersonnel.text(costFactsSource(facts)))
-          : null),
-      WHILE_COST
+          : null,
+      ),
+      WHILE_COST,
     ),
   ]),
   defineCard('Harry Kim Remorseful Survivor', [
@@ -82,45 +98,60 @@ export const LD: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may examine the top four cards of your deck. You may reveal an interrupt or a Temporal card and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
       {
-        steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: false, test: [{ types: ['interrupt'] }, { keywords: ['temporal'] }], testText: 'an interrupt or a Temporal card', rest: 'bottomOrdered', may: true }],
+        steps: [
+          {
+            kind: 'examine',
+            count: 4,
+            take: { kind: 'fixed', count: 1 },
+            mustTake: false,
+            test: [{ types: ['interrupt'] }, { keywords: ['temporal'] }],
+            testText: 'an interrupt or a Temporal card',
+            rest: 'bottomOrdered',
+            may: true,
+          },
+        ],
         text: 'You may examine the top four cards of your deck. You may reveal an interrupt or a Temporal card and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
-      }
+      },
     ),
   ]),
   defineCard('Penk Unscrupulous Promoter', [
     whenPlayed(
       'When you play this personnel, you may download a Tsunkatse card.',
-      playDownload('a Tsunkatse card', { keywords: ['tsunkatse'] })
+      playDownload('a Tsunkatse card', { keywords: ['tsunkatse'] }),
     ),
   ]),
   defineCard('Mitchell', [
     costAction(
       'When you play this personnel, he is cost +2 for each planet mission you command.',
-      plusTwoPerPlanet('Mitchell', 'Mitchell')
+      plusTwoPerPlanet('Mitchell', 'Mitchell'),
     ),
   ]),
   defineCard('Mortimer Harren Reclusive Genius', [
     costAction(
       'When you play this personnel, he is cost +2 for each planet mission you command.',
-      plusTwoPerPlanet('Mortimer Harren Reclusive Genius', 'Mortimer Harren')
+      plusTwoPerPlanet('Mortimer Harren Reclusive Genius', 'Mortimer Harren'),
     ),
   ]),
   defineCard('Tal Celes Imprecise Analyst', [
     costAction(
       'When you play this personnel, she is cost +2 for each planet mission you command.',
-      plusTwoPerPlanet('Tal Celes Imprecise Analyst', 'Tal Celes')
+      plusTwoPerPlanet('Tal Celes Imprecise Analyst', 'Tal Celes'),
     ),
   ]),
   defineCard('William Telfer Misguided Hypochondriac', [
     costAction(
       'When you play this personnel, he is cost +2 for each planet mission you command.',
-      plusTwoPerPlanet('William Telfer Misguided Hypochondriac', 'William Telfer')
+      plusTwoPerPlanet('William Telfer Misguided Hypochondriac', 'William Telfer'),
     ),
   ]),
   defineCard('Thirst for Knowledge', [
     costAction(
       'When you play this event, it is cost -1 for each space mission you command.',
-      ownModel('Thirst for Knowledge', undefined, perMission(-1, isSpace, (n) => `you command ${plural(n, 'space mission', 'space missions')}`))
+      ownModel(
+        'Thirst for Knowledge',
+        undefined,
+        perMission(-1, isSpace, (n) => `you command ${plural(n, 'space mission', 'space missions')}`),
+      ),
     ),
   ]),
   defineCard('Kamok', [
@@ -128,26 +159,27 @@ export const LD: CardDefinition[] = [
     // applies it wherever the play lands aboard such a ship.
     costAction(
       'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
-      withRows({ title: 'Kamok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+      withRows({ title: 'Kamok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha)),
     ),
   ]),
   defineCard("Kar'meth", [
     costAction(
       'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
-      withRows({ title: "Kar'meth", family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+      withRows({ title: "Kar'meth", family: 'ownCost' }, own(aboardKlingonOutsideAlpha)),
     ),
   ]),
   defineCard('Nirok', [
     costAction(
       'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
-      withRows({ title: 'Nirok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+      withRows({ title: 'Nirok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha)),
     ),
   ]),
   defineCard('Isotope Drone', [
-    selfGain(
-      'While this personnel is attempting a mission worth 50 or more points, he is attributes +2.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, mission: { minPoints: 50 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 50 or more points, he is attributes +2.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      mission: { minPoints: 50 },
+    }),
   ]),
   defineCard('Cold Calculations', [
     // Rulebook v4, Glossary › attempting missions, p. 16: "d. Opponent selects any number (0 or more) of dilemmas from
@@ -168,8 +200,8 @@ export const LD: CardDefinition[] = [
             min: 3,
             text: 'you must command three [Voy] Treachery personnel',
           }),
-        }
-      )
+        },
+      ),
     ),
   ]),
   defineCard('Homeward Bound', [
@@ -179,7 +211,7 @@ export const LD: CardDefinition[] = [
       ...modifier(
         'To play this interrupt, you must command a completed [DQ] space mission and three [Voy] personnel. You may only play one copy of this interrupt each turn.',
         PLAYED,
-        toPlay(HOMEWARD_BOUND_REQUIREMENT)
+        toPlay(HOMEWARD_BOUND_REQUIREMENT),
       ),
       limit: ONE_COPY_EACH_TURN,
     },
@@ -197,7 +229,10 @@ export const LD: CardDefinition[] = [
         removeFromGame: true,
         steps: [
           { kind: 'score', points: -5, ifCommandsMission: 'planet' },
-          unstop(0, 'stopped personnel at a [DQ] space mission', [{ types: ['personnel'] }], { each: true, atMissions: { quadrant: 'd', missionType: 'space' } }),
+          unstop(0, 'stopped personnel at a [DQ] space mission', [{ types: ['personnel'] }], {
+            each: true,
+            atMissions: { quadrant: 'd', missionType: 'space' },
+          }),
         ],
       }),
       // The clause of the order states no limit: the play requirement's does.

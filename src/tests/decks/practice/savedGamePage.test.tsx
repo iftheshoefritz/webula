@@ -68,8 +68,7 @@ const makeCards = (n: number, prefix: string) =>
     count: 1,
   }));
 
-const deckOf = (cards: ReturnType<typeof makeCards>) =>
-  Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
+const deckOf = (cards: ReturnType<typeof makeCards>) => Object.fromEntries(cards.map((c) => [c.collectorsinfo, { count: 1, row: c }]));
 
 // The builder's deck holds 10 cards and the Drive deck 20. A new game deals no hand and leaves every
 // card in the draw deck (#1115).
@@ -162,9 +161,7 @@ describe('Saved practice game (#976)', () => {
 
     (useDataFetching as jest.Mock).mockReturnValue({ data: builderCards, loading: false });
     (deckFromTsv as jest.Mock).mockReturnValue(driveDeck);
-    (extractDrawDeck as jest.Mock).mockImplementation((deck) =>
-      Object.values(deck).map((entry) => (entry as { row: unknown }).row),
-    );
+    (extractDrawDeck as jest.Mock).mockImplementation((deck) => Object.values(deck).map((entry) => (entry as { row: unknown }).row));
     (getSession as jest.Mock).mockResolvedValue(null);
 
     Object.defineProperty(window, 'matchMedia', {
@@ -273,7 +270,7 @@ describe('Saved practice game (#976)', () => {
     const { attempt: _attempt, dilemmaStack, ...rest } = dealt;
     // The stack holds the top 4 dilemmas of the piles table's dilemma pile, face down (#1170).
     expect(dilemmaStack.map((c: { key: string; face: string }) => [c.key, c.face])).toEqual(
-      ['D3', 'D4', 'D5', 'D6'].map((key) => [key, 'down'])
+      ['D3', 'D4', 'D5', 'D6'].map((key) => [key, 'down']),
     );
     // The rest of the table is the piles table, apart from the instance ids of the second deal.
     const withoutIds = (table: unknown) => JSON.stringify(table).replace(/"id":"[^"]*"/g, '"id"');
@@ -282,7 +279,12 @@ describe('Saved practice game (#976)', () => {
     // The next 2 dilemmas of the pile and the first 2 events of the core are placed on Bilana System,
     // face up (#1180): this deck's draw deck holds no event.
     const placed = rest.missions[2].mission.placedOn as { key: string; face: string }[];
-    expect(placed.map((c) => [c.key, c.face])).toEqual([['D7', 'up'], ['D8', 'up'], ['E0', 'up'], ['E1', 'up']]);
+    expect(placed.map((c) => [c.key, c.face])).toEqual([
+      ['D7', 'up'],
+      ['D8', 'up'],
+      ['E0', 'up'],
+      ['E1', 'up'],
+    ]);
     const { placedOn: _placedOn, ...bilana } = rest.missions[2].mission;
     const missions = rest.missions.map((s: object, i: number) => (i === 2 ? { ...s, mission: bilana } : s));
     const pile = [...dilemmaStack, ...placed.slice(0, 2).map((c) => ({ ...c, face: 'down' })), ...rest.dilemmaPile];
@@ -370,7 +372,7 @@ describe('Saved practice game (#976)', () => {
     const ended = JSON.parse(localStorage.getItem('practiceGame:fixture=attempt')!).table;
     expect(ended.dilemmaStack).toEqual([]);
     expect(ended.missions[2].underMission.map((c: { key: string; face: string }) => [c.key, c.face])).toEqual(
-      ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6'].map((key) => [key, 'up'])
+      ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6'].map((key) => [key, 'up']),
     );
   });
 
@@ -415,10 +417,8 @@ describe('Saved practice game (#976)', () => {
       type: 'dilemma',
     }));
     const chulaKeys = new Set(chulaRows.map((r) => r.collectorsinfo));
-    const dilemmaKeys = (save: any) => [
-      ...save.table.dilemmaPile,
-      ...save.table.missions.flatMap((slot: any) => slot.underMission),
-    ].map((c: any) => c.key);
+    const dilemmaKeys = (save: any) =>
+      [...save.table.dilemmaPile, ...save.table.missions.flatMap((slot: any) => slot.underMission)].map((c: any) => c.key);
     const openMenuAndReset = async () => {
       // The splash opens on every load (#781), so the button opens it only when it is closed.
       if (!screen.queryByTestId('game-menu-splash')) {
@@ -436,7 +436,7 @@ describe('Saved practice game (#976)', () => {
       (useDataFetching as jest.Mock).mockReturnValue({ data: [...builderCards, ...chulaRows], loading: false });
     });
 
-    it('deals ?fixture=bot with the Chula pile in place of the deck\'s dilemmas, keeps it on a reload, and Reset deals it again', async () => {
+    it("deals ?fixture=bot with the Chula pile in place of the deck's dilemmas, keeps it on a reload, and Reset deals it again", async () => {
       mockAttemptDeck();
       jest.spyOn(window, 'confirm').mockReturnValue(true);
       mockSearchParamsValue = new URLSearchParams('fixture=bot&reset=1');
@@ -490,8 +490,8 @@ describe('Saved practice game (#976)', () => {
       expect(reset.table.opponent).toBe('bot');
       expect(dilemmaKeys(reset)).toHaveLength(27);
       expect(dilemmaKeys(reset).every((k: string) => chulaKeys.has(k))).toBe(true);
-      const shuffledDilemmas = (shuffleArray as jest.Mock).mock.calls.find(([cards]) =>
-        cards.length === 27 && cards.every((c: any) => chulaKeys.has(c.collectorsinfo)),
+      const shuffledDilemmas = (shuffleArray as jest.Mock).mock.calls.find(
+        ([cards]) => cards.length === 27 && cards.every((c: any) => chulaKeys.has(c.collectorsinfo)),
       );
       expect(shuffledDilemmas).toBeDefined();
     });

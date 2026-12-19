@@ -13,7 +13,15 @@
 // completion's batch, and the `missionCompleted` record names the killed (`effect.killed`).
 
 import { printedCost } from '../../../../lib/playCost';
-import { discardableFromHand, handCount, type DestroyStep, type DiscardOf, type DiscardStep, type FromHand, type KillOf } from '../../../../lib/effectSteps';
+import {
+  discardableFromHand,
+  handCount,
+  type DestroyStep,
+  type DiscardOf,
+  type DiscardStep,
+  type FromHand,
+  type KillOf,
+} from '../../../../lib/effectSteps';
 import { type CardInstance, type TableAction, tableReducer, type TableState } from '../tableReducer';
 import { faceKillCandidatesOf } from '../triggers';
 import type { EffectRecordStepName, EffectStepRecord } from './record/entries';
@@ -41,9 +49,19 @@ export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: r
 }
 
 /** Discards the cards of the step's selector; the stage's record counts them (`discardedTop`). */
-export function runDiscard(table: TableState, step: DiscardStep, downloaded: readonly CardInstance[]): { table: TableState; discardedTop: number } {
+export function runDiscard(
+  table: TableState,
+  step: DiscardStep,
+  downloaded: readonly CardInstance[],
+): { table: TableState; discardedTop: number } {
   const cards = discardedCardsOf(table, step.of, downloaded);
-  return { table: toDiscardPile(table, cards.map((c) => c.id)), discardedTop: cards.length };
+  return {
+    table: toDiscardPile(
+      table,
+      cards.map((c) => c.id),
+    ),
+    discardedTop: cards.length,
+  };
 }
 
 /** The player's pick of a destroy whose selector waits for one (`destroyNeedsNoPick`): the ids sent, and the cards it may take. */
@@ -63,7 +81,7 @@ export function runDiscardFromHand(
   table: TableState,
   of: FromHand,
   ids: readonly string[],
-  costOf: boolean
+  costOf: boolean,
 ): { table: TableState; record: EffectStepRecord } | null {
   const picked = [...new Set(ids)];
   const allowed = discardableFromHand(of, table.hand);
@@ -83,17 +101,26 @@ export function runDiscardFromHand(
  *   cards placed on them. Exactly `count` distinct events with `exactly`; else one, or none while no event is in play.
  *   A pick that does not fit, or a move the table refuses, changes nothing.
  */
-export function runDestroy(table: TableState, step: DestroyStep, source: string | undefined, pick?: DestroyPick): { table: TableState; record: EffectStepRecord } | null {
+export function runDestroy(
+  table: TableState,
+  step: DestroyStep,
+  source: string | undefined,
+  pick?: DestroyPick,
+): { table: TableState; record: EffectStepRecord } | null {
   switch (step.of.kind) {
     case 'thisCard': {
       const here = source !== undefined && table.core.some((c) => c.id === source);
-      return { table: here ? toDiscardPile(table, [source]) : table, record: { step: 'destroy', cards: here ? [cardName(table, source)] : [] } };
+      return {
+        table: here ? toDiscardPile(table, [source]) : table,
+        record: { step: 'destroy', cards: here ? [cardName(table, source)] : [] },
+      };
     }
     case 'eventsInPlay': {
       if (!pick || !Array.isArray(pick.ids)) return null;
       const ids = [...new Set(pick.ids as unknown[])];
       const wanted = step.of.exactly ? step.of.exactly.count : Math.min(1, pick.candidates.length);
-      if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+      if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+        return null;
       const picked = ids as string[];
       const moved = picked.length ? moveCards(table, picked, { to: 'discard' }) : table;
       if (!moved) return null;
@@ -103,7 +130,8 @@ export function runDestroy(table: TableState, step: DestroyStep, source: string 
 }
 
 /** The name of a kill's record, by its selector: the record name of the one-card kind it replaced. */
-export const killRecordName = (of: KillOf): Extract<EffectRecordStepName, 'kill' | 'killRandom'> => (of.kind === 'randomAboutToFace' ? 'killRandom' : 'kill');
+export const killRecordName = (of: KillOf): Extract<EffectRecordStepName, 'kill' | 'killRandom'> =>
+  of.kind === 'randomAboutToFace' ? 'killRandom' : 'kill';
 
 /**
  * Kills the personnel the page rolled for a random selector (#2185, Empok Nor Deadly Salvage), `ids`, one of those about

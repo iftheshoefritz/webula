@@ -33,21 +33,25 @@ export const WNOHGB: CardDefinition[] = [
     }),
   ]),
   defineCard('Latara', [
-    selfGain(
-      'While this personnel is attempting a [GQ] mission, she gains Honor and Security.',
-      { span: 'attemptingMission', skills: ['Honor', 'Security'], mission: { quadrant: 'g' } }
-    ),
+    selfGain('While this personnel is attempting a [GQ] mission, she gains Honor and Security.', {
+      span: 'attemptingMission',
+      skills: ['Honor', 'Security'],
+      mission: { quadrant: 'g' },
+    }),
   ]),
   defineCard('Weyoun Faithful Servant', [
-    selfGain(
-      'While this personnel is present with {Odo}, he is attributes +2 and gains Honor.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Honor'], partner: { anyOf: [{ title: 'odo' }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with {Odo}, he is attributes +2 and gains Honor.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      skills: ['Honor'],
+      partner: { anyOf: [{ title: 'odo' }], count: 1 },
+    }),
   ]),
   defineCard('The Doctor Shmullus', [
-    selfGain(
-      'While you do not command a completed mission, this personnel gains Medical and Programming.',
-      { span: 'attemptingMission', skills: ['Medical', 'Programming'], table: { count: 'completedMissions', max: 0 } }
-    ),
+    selfGain('While you do not command a completed mission, this personnel gains Medical and Programming.', {
+      span: 'attemptingMission',
+      skills: ['Medical', 'Programming'],
+      table: { count: 'completedMissions', max: 0 },
+    }),
   ]),
 ];

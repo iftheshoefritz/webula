@@ -33,9 +33,20 @@ const deckCard = (id: string, name: string, type: string) =>
   card(id, { type, name: name.toLowerCase(), originalName: name }, { face: 'down' });
 
 // "When you play this personnel, you may download {The Warrior's Anthem}."
-const TAVANA = card('tavana', { type: 'personnel', name: 'tavana reinvigorated soldier', originalName: 'Tavana Reinvigorated Soldier', affiliation: 'klingon' });
+const TAVANA = card('tavana', {
+  type: 'personnel',
+  name: 'tavana reinvigorated soldier',
+  originalName: 'Tavana Reinvigorated Soldier',
+  affiliation: 'klingon',
+});
 // "When you play this ship, you may download {Latinum Storage}. While this ship is staffed, …"
-const QARTUM = card('qartum', { type: 'ship', name: 'qartum delegation transport', originalName: 'Qartum Delegation Transport', affiliation: 'ferengi', cost: '6' });
+const QARTUM = card('qartum', {
+  type: 'ship',
+  name: 'qartum delegation transport',
+  originalName: 'Qartum Delegation Transport',
+  affiliation: 'ferengi',
+  cost: '6',
+});
 
 const DECK = [
   deckCard('i1', 'Invented Interrupt', 'interrupt'),
@@ -76,20 +87,36 @@ describe('the 60S downloads (#1826)', () => {
 
   it('counts both as modelled', () => {
     const coverage = playModelCoverage([
-      { name: 'tavana reinvigorated soldier', originalName: 'Tavana Reinvigorated Soldier', type: 'personnel', gametext: "When you play this personnel, you may download {The Warrior's Anthem}." },
-      { name: 'qartum delegation transport', originalName: 'Qartum Delegation Transport', type: 'ship', gametext: 'When you play this ship, you may download {Latinum Storage}.' },
+      {
+        name: 'tavana reinvigorated soldier',
+        originalName: 'Tavana Reinvigorated Soldier',
+        type: 'personnel',
+        gametext: "When you play this personnel, you may download {The Warrior's Anthem}.",
+      },
+      {
+        name: 'qartum delegation transport',
+        originalName: 'Qartum Delegation Transport',
+        type: 'ship',
+        gametext: 'When you play this ship, you may download {Latinum Storage}.',
+      },
     ] as never);
     expect(coverage).toEqual({ modelled: ['qartum delegation transport', 'tavana reinvigorated soldier'], missing: [] });
   });
 
-  it('a play of Tavana into an away team leaves the download pending, and it takes The Warrior\'s Anthem', () => {
-    const start = dispatch(initialGameState(table()), { type: 'move', id: 'tavana', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
+  it("a play of Tavana into an away team leaves the download pending, and it takes The Warrior's Anthem", () => {
+    const start = dispatch(initialGameState(table()), {
+      type: 'move',
+      id: 'tavana',
+      to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+    });
     expect(pendingPlayEffectOf(start)).toMatchObject({ id: 'tavana', stage: { lead: { kind: 'download' } } });
     const done = dispatch(start, { type: 'effectStep', ids: ['anthem'] });
     expect(ids(done.table.hand)).toEqual(['qartum', 'anthem']);
     expect([...ids(done.table.drawDeck)].sort()).toEqual(['e1', 'i1', 'latinum']);
     expect(pendingPlayEffectOf(done)).toBeNull();
-    expect(logEntryText(done.log[done.log.length - 1])).toBe("Played Tavana Reinvigorated Soldier at Mission 0 (cost 2); downloaded The Warrior's Anthem, shuffled the draw deck");
+    expect(logEntryText(done.log[done.log.length - 1])).toBe(
+      "Played Tavana Reinvigorated Soldier at Mission 0 (cost 2); downloaded The Warrior's Anthem, shuffled the draw deck",
+    );
     expect(gameReducer(done, { type: 'undo' }).table).toEqual(table());
   });
 

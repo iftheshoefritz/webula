@@ -21,7 +21,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, row: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type: 'event', name: id, originalName: id, ...row } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type: 'event',
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, row: Record<string, unknown> = {}) =>
@@ -32,7 +42,13 @@ const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 // draw deck k0; the bot's brig b1.
 const table = (): TableState => ({
   ...initialTableState,
-  discard: [card('e1'), person('p1'), card('e2'), { ...person('gone'), removedFromGame: true }, { ...person('human', { species: 'human' }), removedFromGame: true }],
+  discard: [
+    card('e1'),
+    person('p1'),
+    card('e2'),
+    { ...person('gone'), removedFromGame: true },
+    { ...person('human', { species: 'human' }), removedFromGame: true },
+  ],
   drawDeck: [card('k0')],
   botBrig: [person('b1')],
 });
@@ -48,7 +64,8 @@ const entry = (record: EffectStepRecord): RecordEntry => ({
   card: 'src',
   effect: { steps: [record] },
 });
-const eventsOf = (record: EffectStepRecord, t: TableState, kind: 'taken' | 'placed') => gameEventsOf(entry(record), t).filter((e) => e.kind === kind);
+const eventsOf = (record: EffectStepRecord, t: TableState, kind: 'taken' | 'placed') =>
+  gameEventsOf(entry(record), t).filter((e) => e.kind === kind);
 
 describe('the verb take (#2360)', () => {
   it('is a row of a selector and a destination, and keeps the record name of the kind it replaced', () => {
@@ -58,7 +75,11 @@ describe('the verb take (#2360)', () => {
       to: { kind: 'hand' },
     });
     expect(kira.of).toMatchObject({ source: { kind: 'discardPile' }, orFrom: { kind: 'botBrig' } });
-    expect(removed).toMatchObject({ kind: 'take', of: { kind: 'eachFromSource', source: { kind: 'removedFromGame' } }, to: { kind: 'drawDeck' } });
+    expect(removed).toMatchObject({
+      kind: 'take',
+      of: { kind: 'eachFromSource', source: { kind: 'removedFromGame' } },
+      to: { kind: 'drawDeck' },
+    });
     for (const step of [toHand, kira, removed]) {
       expect(recordStepName(step)).toBe('fromDiscard');
       expect(isAutomaticStep(step)).toBe(false);
@@ -78,7 +99,9 @@ describe('the verb take (#2360)', () => {
     expect(ids(ran.table.hand)).toEqual(['e2']);
     expect(ids(ran.table.discard)).toEqual(['e1', 'p1', 'gone', 'human']);
     expect(ran.record).toEqual({ step: 'fromDiscard', cards: ['e2'], to: 'hand' });
-    expect(eventsOf(ran.record, ran.table, 'taken')).toEqual([{ kind: 'taken', cards: [{ id: 'e2', name: 'e2' }], to: 'hand', step: 'cards.taken' }]);
+    expect(eventsOf(ran.record, ran.table, 'taken')).toEqual([
+      { kind: 'taken', cards: [{ id: 'e2', name: 'e2' }], to: 'hand', step: 'cards.taken' },
+    ]);
     expect(eventsOf(ran.record, ran.table, 'placed')).toEqual([]);
     expect(logEntryText(entry(ran.record))).toContain('took e2 from the discard pile into hand');
   });
@@ -88,7 +111,9 @@ describe('the verb take (#2360)', () => {
     expect(ids(ran.table.hand)).toEqual(['b1']);
     expect(ran.table.botBrig).toEqual([]);
     expect(ran.record).toEqual({ step: 'fromDiscard', cards: ['b1'], to: 'hand', fromBotBrig: ['b1'] });
-    expect(eventsOf(ran.record, ran.table, 'taken')).toEqual([{ kind: 'taken', cards: [{ id: 'b1', name: 'b1' }], to: 'hand', step: 'cards.taken' }]);
+    expect(eventsOf(ran.record, ran.table, 'taken')).toEqual([
+      { kind: 'taken', cards: [{ id: 'b1', name: 'b1' }], to: 'hand', step: 'cards.taken' },
+    ]);
     expect(logEntryText(entry(ran.record))).toContain("took b1 from the opponent's brig into hand");
   });
 
@@ -98,7 +123,9 @@ describe('the verb take (#2360)', () => {
     expect(ran.table.drawDeck.find((c) => c.id === 'gone')?.removedFromGame).toBeFalsy();
     expect(ran.record).toEqual({ step: 'fromDiscard', cards: ['gone'] });
     // The record is the one a place into the draw deck writes (#2359), so it reads back as that place.
-    expect(eventsOf(ran.record, ran.table, 'placed')).toEqual([{ kind: 'placed', cards: [{ id: 'gone', name: 'gone' }], to: 'drawDeck', step: 'cards.placed' }]);
+    expect(eventsOf(ran.record, ran.table, 'placed')).toEqual([
+      { kind: 'placed', cards: [{ id: 'gone', name: 'gone' }], to: 'drawDeck', step: 'cards.placed' },
+    ]);
     expect(eventsOf(ran.record, ran.table, 'taken')).toEqual([]);
   });
 
@@ -123,8 +150,13 @@ describe('a save from before the verb (#2360)', () => {
   // T'Pol Non-believer's row (#2264): "When this personnel uses a skill to complete a mission, you may take an Artifact
   // or event from your discard pile into hand." The row is the card's, the other cards invented.
   const TPOL = "T'Pol Non-believer";
-  const real = (id: string, name: string): CardInstance => ({ id, card: { ...cardData.find((r) => r.originalName === name)!, count: 1 }, face: 'up' });
-  const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+  const real = (id: string, name: string): CardInstance => ({
+    id,
+    card: { ...cardData.find((r) => r.originalName === name)!, count: 1 },
+    face: 'up',
+  });
+  const play = (state: GameState, ...actions: GameAction[]) =>
+    actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
   const start = (): GameState =>
     play(
       initialGameState({
@@ -132,14 +164,17 @@ describe('a save from before the verb (#2360)', () => {
         segment: 'orders',
         discard: [card('ship1', { type: 'ship' }), card('ev')],
         missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
-          mission: i === 0 ? card('m0', { type: 'mission', missiontype: 'p', quadrant: 'a', points: '30', affiliation: '', skills: 'Leadership' }) : null,
+          mission:
+            i === 0
+              ? card('m0', { type: 'mission', missiontype: 'p', quadrant: 'a', points: '30', affiliation: '', skills: 'Leadership' })
+              : null,
           ships: [],
           awayTeam: i === 0 ? [real('tp', TPOL)] : [],
           underMission: [],
         })),
       }),
       { type: 'startAttempt', missionIndex: 0, personnel: 1, subtract: 0 },
-      { type: 'setMissionCompleted', missionIndex: 0, completed: true }
+      { type: 'setMissionCompleted', missionIndex: 0, completed: true },
     );
   const used = () => {
     const game = start();
@@ -156,11 +191,14 @@ describe('a save from before the verb (#2360)', () => {
     expect(logEntryText(last)).toContain('took ev from the discard pile into hand');
     // The record of the old shape, read back as a save holds it.
     const saved = JSON.parse(JSON.stringify(last)) as RecordEntry;
-    expect(gameEventsOf(saved, done.table).filter((e) => e.kind === 'taken')).toEqual([{ kind: 'taken', cards: [{ id: 'ev', name: 'ev' }], to: 'hand', step: 'cards.taken' }]);
+    expect(gameEventsOf(saved, done.table).filter((e) => e.kind === 'taken')).toEqual([
+      { kind: 'taken', cards: [{ id: 'ev', name: 'ev' }], to: 'hand', step: 'cards.taken' },
+    ]);
   });
 
   it('refuses a stage the verb does not take, the state unchanged', () => {
     const before = used();
-    for (const picked of [['ship1'], ['ev', 'ev'], [], ['tp']]) expect(gameReducer(before, { type: 'effectStep', ids: picked })).toBe(before);
+    for (const picked of [['ship1'], ['ev', 'ev'], [], ['tp']])
+      expect(gameReducer(before, { type: 'effectStep', ids: picked })).toBe(before);
   });
 });

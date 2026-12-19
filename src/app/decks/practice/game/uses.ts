@@ -8,9 +8,26 @@ import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
+import {
+  EffectStage,
+  destroyNeedsNoPick,
+  exchangeNeedsNoPick,
+  placeNeedsNoPick,
+  stagesOf,
+  type UnstopStep,
+} from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
-import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
+import {
+  offerCardOf,
+  offerInWindow,
+  offerSkippable,
+  preventableSubjectsOf,
+  preventerOf,
+  preventsRevealedDilemma,
+  triggerCostGroupOf,
+  triggerRandomCandidatesOf,
+  triggerWindowOf,
+} from '../triggers';
 import {
   attemptAbilitiesOf,
   attemptingGroupOf,
@@ -58,7 +75,10 @@ import { shipAttributesOnTable } from '../attributeModels';
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
 // charge: it spends no counter.
-export function orderUseState(state: GameState, action: { id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }): GameState {
+export function orderUseState(
+  state: GameState,
+  action: { id: string; order: number; ids?: string[]; picks?: string[][]; option?: number },
+): GameState {
   const order = availableOrdersOf(state).find((o) => o.instance.id === action.id && o.model.index === action.order);
   if (!order || orderCardOf(state.table, action.id, action.order) === null) return state;
   const { cost } = order.model;
@@ -122,7 +142,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'kill' && stage.lead.of.kind === 'randomAboutToFace') ||
   // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
   stage.lead.kind === 'unrevealedDilemma' ||
-  (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
+  (stage.lead.kind === 'draw' &&
+    (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
 
 // The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
 // before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card
@@ -141,7 +162,8 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'discard') return step.of.kind === 'drawDeckTop' ? { ...record, discardedTop: names } : discarded(names);
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
-    if (step.kind === 'kill') return step.of.kind === 'randomAboutToFace' ? { ...record, killedPersonnel: names } : { ...record, killed: true };
+    if (step.kind === 'kill')
+      return step.of.kind === 'randomAboutToFace' ? { ...record, killedPersonnel: names } : { ...record, killed: true };
     if (step.kind === 'remove') return { ...record, removed: true };
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
@@ -155,7 +177,15 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
 // once into that entry, so one undo takes back the cost and those stages.
 export function triggerUseState(
   state: GameState,
-  action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
+  action: {
+    target: TriggerTarget;
+    ids?: string[];
+    picks?: string[][];
+    subject?: string;
+    subjects?: string[];
+    option?: number;
+    order?: string[];
+  },
 ): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
@@ -173,7 +203,12 @@ export function triggerUseState(
           ? candidates
           : [];
     const distinct = [...new Set(named)];
-    if (!distinct.length || distinct.length !== named.length || distinct.length > count || !distinct.every((id) => typeof id === 'string' && candidates.includes(id))) {
+    if (
+      !distinct.length ||
+      distinct.length !== named.length ||
+      distinct.length > count ||
+      !distinct.every((id) => typeof id === 'string' && candidates.includes(id))
+    ) {
       return state;
     }
     subjects = distinct as string[];
@@ -209,17 +244,29 @@ export function triggerUseState(
   // game, p. 19). A cost that already moved it, Dessert Disaster's discard of itself, leaves nothing to play.
   // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand.
   const interrupt =
-    offer.row.source === 'hand' && !useCost.some((st) => st.kind === 'reveal') && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
+    offer.row.source === 'hand' &&
+    !useCost.some((st) => st.kind === 'reveal') &&
+    offer.source &&
+    table.hand.some((c) => c.id === offer.source!.id)
+      ? offer.source
+      : null;
   if (interrupt) {
     const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
-    table = tableReducer(table, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+    table = tableReducer(table, {
+      type: 'move',
+      id: interrupt.id,
+      to: 'discard',
+      ...(charge?.kind === 'play' ? { cost: charge.cost } : {}),
+    });
     if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
     cost = { ...cost, played: offer.row.removeFromGame ? 'removed' : 'discarded' };
   }
   // A bot dilemma's end-of-turn clause (#2191) runs its pile model's hook with the roll the page made.
   let placedDilemma: PlacedTurnEndRecord | undefined;
   if (offer.row.source === 'placedBotDilemma') {
-    const applied = offer.source && applyPlacedTurnEnd(table, offer.source.id, Array.isArray(action.picks) && action.picks.every(isNames) ? action.picks : []);
+    const applied =
+      offer.source &&
+      applyPlacedTurnEnd(table, offer.source.id, Array.isArray(action.picks) && action.picks.every(isNames) ? action.picks : []);
     if (!applied) return state;
     table = applied.table;
     placedDilemma = applied.record;
@@ -253,7 +300,13 @@ export function triggerUseState(
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
     const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};
-    table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record], ...picks } } };
+    table = {
+      ...table,
+      attempt: {
+        ...table.attempt,
+        revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record], ...picks },
+      },
+    };
     // Escape's "Those personnel are stopped instead." (#2083): the prevent stops them at once, in the action's place, as
     // the card's effect and not the dilemma's (`byDilemma: false`), so the re-play leaves them untouched. The prevented
     // action still counts as not performed: "Only the word "prevent" will prevent a dilemma effect from occurring in the
@@ -268,7 +321,8 @@ export function triggerUseState(
   // mission attempt involving this personnel, he is not stopped." The fail goes on.
   const failingAttempt = table.attempt;
   if (offer.event.kind === 'aboutToFail' && responseOfRow(offer.row).kind === 'prevent' && failingAttempt?.failing) {
-    const ids = subjects ?? (offer.row.event.self && offer.source ? [offer.source.id] : offer.event.cards.flatMap((c) => (c.id ? [c.id] : [])));
+    const ids =
+      subjects ?? (offer.row.event.self && offer.source ? [offer.source.id] : offer.event.cards.flatMap((c) => (c.id ? [c.id] : [])));
     const notStopped = [...new Set([...(failingAttempt.failing.notStopped ?? []), ...ids])];
     table = { ...table, attempt: { ...failingAttempt, failing: { ...failingAttempt.failing, notStopped } } };
     prevented = { op: 'stop', cards: ids.map((id) => cardName(start, id)) };
@@ -277,19 +331,34 @@ export function triggerUseState(
   // Resolve then overcomes the dilemma with no effect (`revealedPreventionOf`).
   const revealing = table.attempt;
   const revealSnapshot = revealing?.revealSnapshot;
-  if (revealing && revealSnapshot && offer.event.kind === 'dilemmaRevealed' && preventsRevealedDilemma(offer.row) && revealSnapshot.dilemmaId === offer.event.dilemma.id) {
-    table = { ...table, attempt: { ...revealing, revealSnapshot: { ...revealSnapshot, preventedBy: preventerOf(offer.source, offer.row) } } };
+  if (
+    revealing &&
+    revealSnapshot &&
+    offer.event.kind === 'dilemmaRevealed' &&
+    preventsRevealedDilemma(offer.row) &&
+    revealSnapshot.dilemmaId === offer.event.dilemma.id
+  ) {
+    table = {
+      ...table,
+      attempt: { ...revealing, revealSnapshot: { ...revealSnapshot, preventedBy: preventerOf(offer.source, offer.row) } },
+    };
   }
   // The dilemma the event names (#2166), for a step that acts on it.
   const e = offer.event;
   const eventDilemma =
-    e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' || e.kind === 'commandLost' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
+    e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' || e.kind === 'commandLost'
+      ? e.dilemma?.id
+      : e.kind === 'aboutToOvercome'
+        ? e.dilemma.id
+        : undefined;
   // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
-  const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
+  const eventUnchosen =
+    e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
   // The users of a completion's cover (#2262), for a step that reads them.
   const eventUsers = e.kind === 'missionCompleted' && e.usedSkills?.length ? e.usedSkills.map((u) => u.id) : undefined;
   // The skills the trigger's card used in that cover (#2284), for a download "with that skill".
-  const eventSkills = e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
+  const eventSkills =
+    e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -317,20 +386,39 @@ export function triggerUseState(
       ...e,
       uses: [
         ...(e.uses ?? []),
-        { ...use, at: { ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length), selected: e.selected?.length ?? 0, checks: e.checks?.length ?? 0 } },
+        {
+          ...use,
+          at: {
+            ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length),
+            selected: e.selected?.length ?? 0,
+            checks: e.checks?.length ?? 0,
+          },
+        },
       ],
     }));
     if (nested) return nested;
   }
   // The trigger is in progress from its take (#2220) while its row has a stage the player runs; one with none ends
   // with its take.
-  const inProgress = stagesOf(triggerPlayerSteps(offer.row))[0] ? { entry: state.log.length, target: { ...action.target }, card: entry.card, steps: [] } : undefined;
-  let next: GameState = { table: withTriggerInProgress(table, inProgress), log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+  const inProgress = stagesOf(triggerPlayerSteps(offer.row))[0]
+    ? { entry: state.log.length, target: { ...action.target }, card: entry.card, steps: [] }
+    : undefined;
+  let next: GameState = {
+    table: withTriggerInProgress(table, inProgress),
+    log: [...state.log, entry],
+    undo: [...state.undo, state.table],
+    redo: [],
+  };
   // The stages that need no input, in order, each amending the entry.
   for (;;) {
     const pending = pendingTriggerOf(next);
     if (!pending || pending.entry !== next.log.length - 1 || !stageNeedsNoInput(pending.stage)) break;
-    const input = (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order ? { order: action.order } : pending.stage.lead.kind === 'kill' && action.ids ? { ids: action.ids } : {};
+    const input =
+      (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order
+        ? { order: action.order }
+        : pending.stage.lead.kind === 'kill' && action.ids
+          ? { ids: action.ids }
+          : {};
     const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, input);
     if (!ran) break;
     next = withTriggerSteps(next, pending, [ran.record], ran.table);
@@ -352,7 +440,9 @@ function withFacingGroup(table: TableState, picks: string[][] | undefined): Tabl
   const snapshot = attempt?.revealSnapshot;
   if (!attempt || !snapshot || snapshot.resolved) return table;
   const personnel = revealSnapshotOf(table, snapshot.dilemmaId).personnel;
-  const same = personnel.length === snapshot.personnel.length && personnel.every((p, i) => p.id === snapshot.personnel[i].id && p.stopped === snapshot.personnel[i].stopped);
+  const same =
+    personnel.length === snapshot.personnel.length &&
+    personnel.every((p, i) => p.id === snapshot.personnel[i].id && p.stopped === snapshot.personnel[i].stopped);
   if (same) return table;
   const { picks: _rolled, ...rest } = snapshot;
   const kept = Array.isArray(picks) && picks.every(isNames) ? { picks: picks.map((p) => [...p]) } : {};
@@ -364,7 +454,13 @@ function withFacingGroup(table: TableState, picks: string[][] | undefined): Tabl
 export function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer || !offerSkippable(offer)) return state;
-  const entry: RecordEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offerCardOf(offer), turn: state.table.turn, segment: state.table.segment };
+  const entry: RecordEntry = {
+    kind: 'triggerSkipped',
+    target: { ...action.target },
+    card: offerCardOf(offer),
+    turn: state.table.turn,
+    segment: state.table.segment,
+  };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -441,7 +537,12 @@ export function attemptAbilityUseState(
   if (played) {
     const card = afterCost.hand.find((c) => c.id === offer.id)!;
     const charge = moveCharge(afterCost.segment, 'hand', 'discard', card.card);
-    afterCost = tableReducer(afterCost, { type: 'move', id: offer.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+    afterCost = tableReducer(afterCost, {
+      type: 'move',
+      id: offer.id,
+      to: 'discard',
+      ...(charge?.kind === 'play' ? { cost: charge.cost } : {}),
+    });
   }
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
   const examine = examineStepOf(offer.ability);
@@ -460,7 +561,12 @@ export function attemptAbilityUseState(
   }
   // The change and each gain (#2331, #2398) on the set primitive, each until its end.
   let changed: TableState = afterCost;
-  const set = (changes: Partial<Record<AmountQuantity, number>>, more: { skills?: string[]; keywords?: string[]; losesSkills?: true }, until: GainUntil, targetId = offer.targetId) => {
+  const set = (
+    changes: Partial<Record<AmountQuantity, number>>,
+    more: { skills?: string[]; keywords?: string[]; losesSkills?: true },
+    until: GainUntil,
+    targetId = offer.targetId,
+  ) => {
     if (!Object.keys(changes).length && !more.skills?.length && !more.keywords?.length && !more.losesSkills) return;
     changed = setUntil(
       changed,
@@ -487,9 +593,17 @@ export function attemptAbilityUseState(
   const lose = loseStepOf(offer.ability);
   if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
   // The verb replace on the faced dilemma's requirements (#2400): a change keyed to that dilemma, until its end.
-  const replaced = requirement && facedNow ? { skill: action.requirementSkill!, with: requirement.with.skill, level: requirement.with.level } : undefined;
+  const replaced =
+    requirement && facedNow ? { skill: action.requirementSkill!, with: requirement.with.skill, level: requirement.with.level } : undefined;
   if (replaced && facedNow) {
-    changed = setUntil(changed, { title: offer.ability.title, sourceId: offer.id, targetId: facedNow.id, changes: {}, requirement: replaced, untilDilemma: facedNow.id });
+    changed = setUntil(changed, {
+      title: offer.ability.title,
+      sourceId: offer.id,
+      targetId: facedNow.id,
+      changes: {},
+      requirement: replaced,
+      untilDilemma: facedNow.id,
+    });
   }
   const changes = [modified, ...gained.map((g) => g.option.changes)].reduce<Partial<Record<AmountQuantity, number>>>((sum, c) => {
     for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
@@ -500,7 +614,11 @@ export function attemptAbilityUseState(
   const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));
   // One skill and nothing more keeps the record of a `skillItHas` gain from before #2398.
   const oneSkill = skills.length === 1 && !keywords.length && !from.length && gained.every((g) => !Object.keys(g.option.changes).length);
-  const untils = new Set([...gained.map((g) => g.until), ...(step && Object.keys(modified).length ? [modifiedUntil] : []), ...(lose ? [stepUntilOf(offer.ability, lose)] : [])]);
+  const untils = new Set([
+    ...gained.map((g) => g.until),
+    ...(step && Object.keys(modified).length ? [modifiedUntil] : []),
+    ...(lose ? [stepUntilOf(offer.ability, lose)] : []),
+  ]);
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
   const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
@@ -535,7 +653,14 @@ export function attemptAbilityUseState(
       ...e,
       uses: [
         ...(e.uses ?? []),
-        { ...use, at: { ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length), selected: e.selected?.length ?? 0, checks: e.checks?.length ?? 0 } },
+        {
+          ...use,
+          at: {
+            ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length),
+            selected: e.selected?.length ?? 0,
+            checks: e.checks?.length ?? 0,
+          },
+        },
       ],
     }));
     if (nested) return nested;
@@ -564,7 +689,15 @@ function resolvedChanges(step: ModifyStep, before: TableState, after: TableState
 // stopped personnel is still present (Other Important Rules › Present, p. 13), so it counts.
 function differentAffiliationsPresent(table: TableState): number {
   const cards = (attemptingGroupOf(table)?.cards ?? []).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
-  return new Set(cards.flatMap((c) => String(c.card?.affiliation ?? '').toLowerCase().split('/').map((a) => a.trim()).filter(Boolean))).size;
+  return new Set(
+    cards.flatMap((c) =>
+      String(c.card?.affiliation ?? '')
+        .toLowerCase()
+        .split('/')
+        .map((a) => a.trim())
+        .filter(Boolean),
+    ),
+  ).size;
 }
 
 // An attribute of the ship the attempting group is aboard, as the table reads it (#2399, Relative Dimensions' "add that
@@ -578,7 +711,11 @@ function shipAttributeOf(table: TableState, q: 'range' | 'weapons' | 'shields'):
 // The numbers of `changes` times the printed cost of the cards that went from the hand of `before` to the discard pile
 // of `after` (#2085): Mardel Overseer's "discard a personnel from hand to add his or her cost". The printed cost, with
 // no modifier: none applies to a card in hand.
-function timesDiscardedCost(changes: Partial<Record<AmountQuantity, number>>, before: TableState, after: TableState): Partial<Record<AmountQuantity, number>> {
+function timesDiscardedCost(
+  changes: Partial<Record<AmountQuantity, number>>,
+  before: TableState,
+  after: TableState,
+): Partial<Record<AmountQuantity, number>> {
   const discarded = new Set(after.discard.map((c) => c.id));
   const cost = before.hand.filter((c) => discarded.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
   return Object.fromEntries(Object.entries(changes).map(([q, d]) => [q, (d ?? 0) * cost]));
@@ -607,10 +744,13 @@ function replacedTable(table: TableState, replacedId: string, replacementId: str
     ships: slot.ships.map((ship) => (ship.crew ? { ...ship, crew: joined(ship.crew) } : ship)),
   }));
   if (!found) return null;
-  const moved = tableReducer({ ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) }, { type: 'move', id: replacedId, to: 'discard' });
+  const moved = tableReducer(
+    { ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) },
+    { type: 'move', id: replacedId, to: 'discard' },
+  );
   const snapshot = moved.attempt?.revealSnapshot;
   if (!snapshot || !moved.attempt) return moved;
-  const rename = <T,>(value: T): T =>
+  const rename = <T>(value: T): T =>
     (Array.isArray(value)
       ? value.map(rename)
       : value && typeof value === 'object'

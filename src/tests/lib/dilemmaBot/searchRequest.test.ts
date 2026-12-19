@@ -9,7 +9,9 @@ import { seededRandom } from '../../../lib/dilemmaBot/simulator';
 
 // The practice table's request (#1508): the pile bot's attempt, over titles.
 const pileAttempt = pileAttemptOf({
-  cards: [1, 2, 3, 4].map((k) => ({ card: { type: 'personnel', name: `p${k}`, skills: 'Physics, Science', integrity: 5, cunning: 5, strength: 5, cost: 2 } })),
+  cards: [1, 2, 3, 4].map((k) => ({
+    card: { type: 'personnel', name: `p${k}`, skills: 'Physics, Science', integrity: 5, cunning: 5, strength: 5, cost: 2 },
+  })),
   mission: { missiontype: 'p', skills: 'Physics, 2 Science' },
   placedOn: [],
   underMission: [],
@@ -49,7 +51,12 @@ describe('useSearchWorker (#1298)', () => {
   it("answers a 'table' request on the main thread when there is no Worker", () => {
     expect(typeof Worker).toBe('undefined');
     const responses: ThreadedSearchResponse[] = [];
-    const { result } = renderHook(() => useSearchWorker((r) => responses.push(r), () => {}));
+    const { result } = renderHook(() =>
+      useSearchWorker(
+        (r) => responses.push(r),
+        () => {},
+      ),
+    );
 
     act(() => result.current({ id: 7, kind: 'table', attempt: pileAttempt, drawn: titles, n: 4, seed: 3 }));
 

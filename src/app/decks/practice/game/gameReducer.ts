@@ -25,7 +25,17 @@ import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
 import { withEffectEnds, withPlaysRecorded } from './effectInProgress';
 import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
-import { cardUseState, chargeCorrectionEntry, choosePersonnelState, counterLimitEntry, discardForChargeState, discountDismissedEntry, downloadForChargeState, setNamedState, withChargeNamed } from './costs';
+import {
+  cardUseState,
+  chargeCorrectionEntry,
+  choosePersonnelState,
+  counterLimitEntry,
+  discardForChargeState,
+  discountDismissedEntry,
+  downloadForChargeState,
+  setNamedState,
+  withChargeNamed,
+} from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
 import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseState, triggersPassState } from './uses';
 
@@ -103,7 +113,10 @@ function reduce(state: GameState, action: GameAction): GameState {
   }
   // The turn waits while a "when you play" effect is pending (#1800), as it does for a resolving event, and while
   // an order is (#1866).
-  if ((action.type === 'advanceSegment' || action.type === 'nextTurn') && (pendingPlayEffectOf(state) || pendingOrderOf(state) || pendingTriggerOf(state)))
+  if (
+    (action.type === 'advanceSegment' || action.type === 'nextTurn') &&
+    (pendingPlayEffectOf(state) || pendingOrderOf(state) || pendingTriggerOf(state))
+  )
     return state;
   // An end-of-turn offer (#1946, #2188) takes the turn through its discard segment, where it is offered; the page reads
   // the same `endOfTurnOffered` for the button's label.
@@ -112,9 +125,9 @@ function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'restore') {
     return {
       table: tableReducer(state.table, action),
-      log: 'log' in action ? action.log ?? [] : [],
-      undo: 'undo' in action ? action.undo ?? [] : [],
-      redo: 'redo' in action ? action.redo ?? [] : [],
+      log: 'log' in action ? (action.log ?? []) : [],
+      undo: 'undo' in action ? (action.undo ?? []) : [],
+      redo: 'redo' in action ? (action.redo ?? []) : [],
     };
   }
   if (action.type === 'reset' || action.type === 'resetWithPiles') {

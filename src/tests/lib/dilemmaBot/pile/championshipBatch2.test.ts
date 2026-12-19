@@ -18,14 +18,54 @@ const FILES: string[] = JSON.parse(readFileSync(join(DIR, 'index.json'), 'utf-8'
 const deckText = (file: string) => readFileSync(join(DIR, file), 'utf-8');
 
 const BATCH_2 = [
-  'Rapid Progress', 'Morphogenic Virus', 'Gorgan', 'Overindulgence', 'Pivotal Destiny', 'Infestation', 'Prisoner of the Exile',
-  'New Face', 'Neurogenic Field', 'If Shoe Fits, Wear It!', 'Night Terrors', 'Local Trouble', 'Infinite Diversity',
-  'Parallel Romance', 'Greater Needs', 'Hazardous Materials', 'Organ Theft', 'Overwhelmed', 'Interstellar Exigence',
-  'Reflections', 'Picking Up the Pieces', 'Psychokinetic Control', 'Rush Job', 'Malfunctioning Generator', 'Revealed',
-  'Hall of Mirrors', 'Isolated Detachment', 'Lending a Hand', 'Mr. Tricorder', 'Mugato', 'Murder Investigation',
-  'Pest Control', 'Rascals', 'Heart to Heart', 'Information Extraction', 'Journey to the Past', 'Lack of Preparation',
-  'Left Behind', 'Logical Solution', 'Macrovirus', 'Manufactured Triumph', 'Name and Shame', 'Neural Parasites',
-  'Nose to Nose', 'Oh No!', 'Ostensible Malfunction', 'Pattern Loss', 'Quarren Labor Shortage',
+  'Rapid Progress',
+  'Morphogenic Virus',
+  'Gorgan',
+  'Overindulgence',
+  'Pivotal Destiny',
+  'Infestation',
+  'Prisoner of the Exile',
+  'New Face',
+  'Neurogenic Field',
+  'If Shoe Fits, Wear It!',
+  'Night Terrors',
+  'Local Trouble',
+  'Infinite Diversity',
+  'Parallel Romance',
+  'Greater Needs',
+  'Hazardous Materials',
+  'Organ Theft',
+  'Overwhelmed',
+  'Interstellar Exigence',
+  'Reflections',
+  'Picking Up the Pieces',
+  'Psychokinetic Control',
+  'Rush Job',
+  'Malfunctioning Generator',
+  'Revealed',
+  'Hall of Mirrors',
+  'Isolated Detachment',
+  'Lending a Hand',
+  'Mr. Tricorder',
+  'Mugato',
+  'Murder Investigation',
+  'Pest Control',
+  'Rascals',
+  'Heart to Heart',
+  'Information Extraction',
+  'Journey to the Past',
+  'Lack of Preparation',
+  'Left Behind',
+  'Logical Solution',
+  'Macrovirus',
+  'Manufactured Triumph',
+  'Name and Shame',
+  'Neural Parasites',
+  'Nose to Nose',
+  'Oh No!',
+  'Ostensible Malfunction',
+  'Pattern Loss',
+  'Quarren Labor Shortage',
 ];
 
 interface PersonOptions {
@@ -37,7 +77,10 @@ interface PersonOptions {
   affiliation?: string;
 }
 
-function person(name: string, { attrs = [5, 5, 5], skills = {}, printedSkills, cost = 3, species = ['human'], affiliation = 'federation' }: PersonOptions = {}): PilePersonnel {
+function person(
+  name: string,
+  { attrs = [5, 5, 5], skills = {}, printedSkills, cost = 3, species = ['human'], affiliation = 'federation' }: PersonOptions = {},
+): PilePersonnel {
   const levels = BOT_SKILLS.map((s) => skills[s] ?? 0);
   const printed = printedSkills ? BOT_SKILLS.map((s) => printedSkills[s] ?? 0) : levels.slice();
   return {
@@ -83,7 +126,11 @@ const space = (personnel: PilePersonnel[], over: Parameters<typeof attemptOf>[1]
   attemptOf(personnel, { mission: { kind: 'space', points: 35, span: 2, nebula: false }, ship: ship(), ...over });
 
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+  );
 
 const group = (n: number, opts: PersonOptions = {}) => Array.from({ length: n }, (_, k) => person(`P${k}`, opts));
 const cost = (title: string, attempt: PileAttempt) => costOf(REGISTRY.get(title)!, attempt);
@@ -118,7 +165,10 @@ describe('the bot-side titles of #1320', () => {
     const result = play(attemptOf(group(3)), ['Rapid Progress']);
     expect(result).toMatchObject({ stopped: 3 });
     expect(labelsOf(result)).toEqual(['Removed 2 card types. Named Anthropology, Archaeology']);
-    expect(REGISTRY.get('Rapid Progress')).toMatchObject({ category: '6', assumption: 'the bot removes 2 card types and names 2 skills you lack' });
+    expect(REGISTRY.get('Rapid Progress')).toMatchObject({
+      category: '6',
+      assumption: 'the bot removes 2 card types and names 2 skills you lack',
+    });
   });
 
   it('Gorgan stops all and labels a card one more than the dearest in the hand', () => {
@@ -126,7 +176,10 @@ describe('the bot-side titles of #1320', () => {
     expect(result).toMatchObject({ stopped: 3 });
     expect(labelsOf(result)).toEqual(['Discarded a card of cost 7']);
     expect(labelsOf(play(attemptOf(group(3)), ['Gorgan']))).toEqual(['Discarded a card']);
-    expect(REGISTRY.get('Gorgan')).toMatchObject({ category: '4d', assumption: 'the bot discards a card one more than the dearest card in your hand, so all are stopped' });
+    expect(REGISTRY.get('Gorgan')).toMatchObject({
+      category: '4d',
+      assumption: 'the bot discards a card one more than the dearest card in your hand, so all are stopped',
+    });
   });
 
   it('Infinite Diversity names a skill the group lacks and stops all', () => {
@@ -134,7 +187,10 @@ describe('the bot-side titles of #1320', () => {
     const result = play(attempt, ['Infinite Diversity']);
     expect(result).toMatchObject({ stopped: 3 });
     expect(labelsOf(result)).toEqual(['Discarded 2 cards. Named Archaeology']);
-    expect(REGISTRY.get('Infinite Diversity')).toMatchObject({ category: '4b', assumption: 'the bot always discards 2 cards and names a skill you lack' });
+    expect(REGISTRY.get('Infinite Diversity')).toMatchObject({
+      category: '4b',
+      assumption: 'the bot always discards 2 cards and names a skill you lack',
+    });
   });
 
   it('Infinite Diversity has no effect on a group with Anthropology and every skill', () => {
@@ -150,17 +206,25 @@ describe('the bot-side titles of #1320', () => {
     expect(labelsOf(one)).toEqual(['Discarded 2 personnel: Acamarian, Aenar']);
     const two = play(attemptOf([...group(2), person('V', { species: ['vulcan'] })]), ['Manufactured Triumph']);
     expect(labelsOf(two)).toEqual(['Discarded 3 personnel: Acamarian, Aenar, Alien']);
-    const three = play(attemptOf([...group(2), person('V', { species: ['vulcan'] }), person('B', { species: ['bajoran'] })]), ['Manufactured Triumph']);
+    const three = play(attemptOf([...group(2), person('V', { species: ['vulcan'] }), person('B', { species: ['bajoran'] })]), [
+      'Manufactured Triumph',
+    ]);
     expect(three).toMatchObject({ stopped: 0 });
     expect(labelsOf(three)).toEqual([]);
-    expect(REGISTRY.get('Manufactured Triumph')).toMatchObject({ category: '4b', assumption: 'the bot discards one more species than you have, up to 3' });
+    expect(REGISTRY.get('Manufactured Triumph')).toMatchObject({
+      category: '4b',
+      assumption: 'the bot discards one more species than you have, up to 3',
+    });
   });
 
   it('Hazardous Materials kills two for 2 Trellium-D', () => {
     const result = play(space(group(4)), ['Hazardous Materials']);
     expect(result).toMatchObject({ killed: 2 });
     expect(labelsOf(result)).toEqual(['2 Trellium-D']);
-    expect(REGISTRY.get('Hazardous Materials')).toMatchObject({ category: '5b', assumption: 'the bot commands 2 Trellium-D, so two personnel are killed' });
+    expect(REGISTRY.get('Hazardous Materials')).toMatchObject({
+      category: '5b',
+      assumption: 'the bot commands 2 Trellium-D, so two personnel are killed',
+    });
   });
 
   it('Organ Theft kills one only when a copy is on the mission', () => {
@@ -192,7 +256,10 @@ describe('the bot-side titles of #1320', () => {
     const result = play(attempt, ['Information Extraction']);
     expect(result).toMatchObject({ stopped: 1, fail: true });
     expect(labelsOf(result)).toEqual(['Lost 5 points']);
-    expect(REGISTRY.get('Information Extraction')).toMatchObject({ category: '2', assumption: 'the bot loses 5 points whenever the mission has an attribute requirement' });
+    expect(REGISTRY.get('Information Extraction')).toMatchObject({
+      category: '2',
+      assumption: 'the bot loses 5 points whenever the mission has an attribute requirement',
+    });
   });
 
   it('Information Extraction takes no option with no attribute requirement, and reads no gained skill', () => {
@@ -209,8 +276,13 @@ describe('the bot-side titles of #1320', () => {
     const all = play(space(group(12), { table: { turn: 3, drawDeck: { size: 20, eventsAndInterrupts: 20 } } }), ['Reflections']);
     expect(all).toMatchObject({ stopped: 9 });
     expect(labelsOf(all)).toEqual(['9 [AU] cards', 'Chose P0, P1, P2, P3, P4, P5, P6, P7, P8']);
-    expect(play(space(group(12), { table: { turn: 3, drawDeck: { size: 20, eventsAndInterrupts: 0 } } }), ['Reflections'])).toMatchObject({ stopped: 0 });
-    expect(REGISTRY.get('Reflections')).toMatchObject({ category: '5b', assumption: 'the bot commands 3 [AU] cards for each turn of the game' });
+    expect(play(space(group(12), { table: { turn: 3, drawDeck: { size: 20, eventsAndInterrupts: 0 } } }), ['Reflections'])).toMatchObject({
+      stopped: 0,
+    });
+    expect(REGISTRY.get('Reflections')).toMatchObject({
+      category: '5b',
+      assumption: 'the bot commands 3 [AU] cards for each turn of the game',
+    });
   });
 
   it('Revealed stops the two the player chooses with a ship at the mission, and kills them with none', () => {
@@ -246,14 +318,22 @@ describe('the plays of their own', () => {
     // Two of Cunning 5 left: 10 with no bonus, 14 with +2.
     const result = play(attemptOf(group(4), { requirements: 'Cunning>12' }), ['Parallel Romance']);
     expect(result).toMatchObject({ stopped: 2, fail: false });
-    expect(play(attemptOf(group(4), { requirements: 'Cunning>12' }), ['Psychokinetic Control', 'Parallel Romance'])).toMatchObject({ fail: true });
+    expect(play(attemptOf(group(4), { requirements: 'Cunning>12' }), ['Psychokinetic Control', 'Parallel Romance'])).toMatchObject({
+      fail: true,
+    });
   });
 
   it('Lack of Preparation ends the stack unless the group has the skills of the mission', () => {
-    const lacking = play(attemptOf(group(3), { requirements: 'Medical and Cunning>100', table: { handCostMax: 2 } }), ['Lack of Preparation', 'Gorgan']);
+    const lacking = play(attemptOf(group(3), { requirements: 'Medical and Cunning>100', table: { handCostMax: 2 } }), [
+      'Lack of Preparation',
+      'Gorgan',
+    ]);
     expect(lacking).toMatchObject({ stopped: 0, fail: true });
     expect(labelsOf(lacking)).toEqual([]);
-    const ready = play(attemptOf(group(3, { skills: { medical: 1 } }), { requirements: 'Medical and Cunning>100' }), ['Lack of Preparation', 'Gorgan']);
+    const ready = play(attemptOf(group(3, { skills: { medical: 1 } }), { requirements: 'Medical and Cunning>100' }), [
+      'Lack of Preparation',
+      'Gorgan',
+    ]);
     expect(ready).toMatchObject({ stopped: 3 });
   });
 
@@ -274,10 +354,17 @@ describe('the plays of their own', () => {
   });
 
   it('Logical Solution discards the hand, else loses the personnel with the most skill dots, else stops all', () => {
-    const crew = [person('Many', { skills: { medical: 1, science: 1, biology: 1 } }), person('Some', { skills: { science: 1 } }), person('None')];
+    const crew = [
+      person('Many', { skills: { medical: 1, science: 1, biology: 1 } }),
+      person('Some', { skills: { science: 1 } }),
+      person('None'),
+    ];
     expect(play(space(crew), ['Logical Solution'])).toMatchObject({ stopped: 0, killed: 0 });
     expect(play(space(crew, { table: { handSize: 0 } }), ['Logical Solution'])).toMatchObject({ stopped: 0, killed: 1 });
-    expect(play(space(crew, { requirements: 'Medical', table: { handSize: 0 } }), ['Logical Solution'])).toMatchObject({ stopped: 3, killed: 0 });
+    expect(play(space(crew, { requirements: 'Medical', table: { handSize: 0 } }), ['Logical Solution'])).toMatchObject({
+      stopped: 3,
+      killed: 0,
+    });
   });
 
   it('Rush Job stops one more for fewer than four icons, and the bot one more with no [Cmd]', () => {
@@ -289,7 +376,7 @@ describe('the plays of their own', () => {
     expect(staffed(['[stf]'])).toMatchObject({ stopped: 3 });
   });
 
-  it('Mr. Tricorder places the bot\'s choice aboard when the rest still meet the requirements', () => {
+  it("Mr. Tricorder places the bot's choice aboard when the rest still meet the requirements", () => {
     expect(play(attemptOf(group(4)), ['Mr. Tricorder'])).toMatchObject({ stopped: 1 });
     const medic = person('Medic', { skills: { medical: 1 } });
     expect(play(attemptOf([medic, ...group(3)], { requirements: 'Medical' }), ['Mr. Tricorder'])).toMatchObject({ stopped: 2 });
@@ -310,18 +397,22 @@ describe('the new families and the other titles', () => {
   });
 
   it('Murder Investigation stops all three when one has Security, else a random one', () => {
-    expect(play(attemptOf([person('Sec', { skills: { security: 1 } }), ...group(2)]), ['Murder Investigation'])).toMatchObject({ stopped: 3 });
+    expect(play(attemptOf([person('Sec', { skills: { security: 1 } }), ...group(2)]), ['Murder Investigation'])).toMatchObject({
+      stopped: 3,
+    });
     expect(play(attemptOf(group(3)), ['Murder Investigation'])).toMatchObject({ stopped: 1 });
   });
 
-  it('Prisoner of the Exile and If Shoe Fits, Wear It! place one personnel in the bot\'s brig', () => {
+  it("Prisoner of the Exile and If Shoe Fits, Wear It! place one personnel in the bot's brig", () => {
     expect(play(attemptOf(group(3)), ['Prisoner of the Exile'])).toMatchObject({ brig: 1 });
     expect(play(space(group(3)), ['If Shoe Fits, Wear It!'])).toMatchObject({ brig: 1 });
   });
 
   it('Heart to Heart and Nose to Nose stop both when they share a skill or a cost', () => {
     expect(play(attemptOf(group(2, { skills: { medical: 1 } })), ['Heart to Heart'])).toMatchObject({ stopped: 2 });
-    expect(play(attemptOf([person('A', { skills: { medical: 1 } }), person('B', { skills: { science: 1 } })]), ['Heart to Heart'])).toMatchObject({ stopped: 0 });
+    expect(
+      play(attemptOf([person('A', { skills: { medical: 1 } }), person('B', { skills: { science: 1 } })]), ['Heart to Heart']),
+    ).toMatchObject({ stopped: 0 });
     expect(play(attemptOf(group(2)), ['Nose to Nose'])).toMatchObject({ stopped: 2 });
     expect(play(attemptOf([person('A', { cost: 2 }), person('B', { cost: 3 })]), ['Nose to Nose'])).toMatchObject({ stopped: 0 });
   });
@@ -337,9 +428,11 @@ describe('the new families and the other titles', () => {
     expect(play(attemptOf(group(6), { table: { headquarters: 2 } }), ['Rascals'])).toMatchObject({ killed: 2 });
   });
 
-  it('Local Trouble reads the ship\'s Weapons and a headquarters in another quadrant', () => {
+  it("Local Trouble reads the ship's Weapons and a headquarters in another quadrant", () => {
     const armed = ship({ weapons: 8 });
-    expect(play(space(group(4), { ship: armed, table: { headquartersOtherQuadrant: true } }), ['Local Trouble'])).toMatchObject({ killed: 0 });
+    expect(play(space(group(4), { ship: armed, table: { headquartersOtherQuadrant: true } }), ['Local Trouble'])).toMatchObject({
+      killed: 0,
+    });
     expect(play(space(group(4), { ship: armed }), ['Local Trouble'])).toMatchObject({ killed: 2 });
   });
 
@@ -358,7 +451,8 @@ describe('the new families and the other titles', () => {
   });
 
   it('Pivotal Destiny and Ostensible Malfunction are drawn and never stacked', () => {
-    for (const title of ['Pivotal Destiny', 'Ostensible Malfunction']) expect(REGISTRY.get(title)).toMatchObject({ family: 'no-effect', status: 'play', goesUnder: false });
+    for (const title of ['Pivotal Destiny', 'Ostensible Malfunction'])
+      expect(REGISTRY.get(title)).toMatchObject({ family: 'no-effect', status: 'play', goesUnder: false });
   });
 });
 

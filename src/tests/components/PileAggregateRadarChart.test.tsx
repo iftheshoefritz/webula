@@ -33,13 +33,7 @@ describe('PileAggregateRadarChart', () => {
       render(<PileAggregateRadarChart decks={[]} />);
       expect(capturedRadarChartProps).not.toBeNull();
       expect(capturedRadarChartProps!.series).toEqual([]);
-      expect(capturedRadarChartProps!.labels).toEqual([
-        'Avg. Cost',
-        'Avg. Integrity',
-        'Avg. Cunning',
-        'Avg. Strength',
-        'Draw Deck Size',
-      ]);
+      expect(capturedRadarChartProps!.labels).toEqual(['Avg. Cost', 'Avg. Integrity', 'Avg. Cunning', 'Avg. Strength', 'Draw Deck Size']);
     });
   });
 
@@ -63,7 +57,7 @@ describe('PileAggregateRadarChart', () => {
               makeRow({ integrity: '2', cunning: '8', strength: '6', count: 1 }),
             ]),
           ]}
-        />
+        />,
       );
       const series = capturedRadarChartProps!.series[0];
       // avgCost = (2*2 + 4*2) / 4 = 3
@@ -84,7 +78,7 @@ describe('PileAggregateRadarChart', () => {
               makeRow({ integrity: '5', count: 2 }),
             ]),
           ]}
-        />
+        />,
       );
       const series = capturedRadarChartProps!.series[0];
       expect(series.rawValues[1]).toBe(5); // avgIntegrity
@@ -99,7 +93,7 @@ describe('PileAggregateRadarChart', () => {
               makeRow({ cost: '3', integrity: '3', count: 1 }),
             ]),
           ]}
-        />
+        />,
       );
       const series = capturedRadarChartProps!.series[0];
       expect(series.rawValues[0]).toBe(3); // avgCost only counts the draw-pile row
@@ -116,7 +110,7 @@ describe('PileAggregateRadarChart', () => {
             makeDeck('a', 'Deck A', [makeRow({ cost: '2', count: 1 })]),
             makeDeck('b', 'Deck B', [makeRow({ integrity: '10', count: 1 })]),
           ]}
-        />
+        />,
       );
       const [a, b] = capturedRadarChartProps!.series;
       expect(a.rawValues).toEqual([2, 0, 0, 0, 1]);
@@ -140,7 +134,7 @@ describe('PileAggregateRadarChart', () => {
             makeDeck('b', 'Deck B', [makeRow({ cost: '4', count: 1 })]),
             makeDeck('c', 'Deck C', [makeRow({ cost: '8', count: 1 })]),
           ]}
-        />
+        />,
       );
       const series = capturedRadarChartProps!.series;
       expect(series.map((s) => s.label)).toEqual(['Deck A', 'Deck B', 'Deck C']);

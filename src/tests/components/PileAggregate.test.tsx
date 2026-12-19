@@ -2,7 +2,11 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import PileAggregate from '../../components/PileAggregate';
 
-const splitFunction = (value: string) => value.split('.').map((v) => v.trim()).filter((v) => v.length > 0);
+const splitFunction = (value: string) =>
+  value
+    .split('.')
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
 const assembleCounts = (counts: Record<string, number>, item: string, count: number) => {
   counts[item] = (counts[item] || 0) + count;
   return counts;
@@ -28,7 +32,7 @@ describe('PileAggregate', () => {
           assembleCounts={assembleCounts}
         >
           {children}
-        </PileAggregate>
+        </PileAggregate>,
       );
       expect(children).toHaveBeenCalledWith(['Officer', 2], undefined, 0);
     });
@@ -45,7 +49,7 @@ describe('PileAggregate', () => {
           assembleCounts={assembleCounts}
         >
           {children}
-        </PileAggregate>
+        </PileAggregate>,
       );
       expect(children).toHaveBeenCalledWith(['Officer', 2], 5, 0);
     });
@@ -62,7 +66,7 @@ describe('PileAggregate', () => {
           assembleCounts={assembleCounts}
         >
           {children}
-        </PileAggregate>
+        </PileAggregate>,
       );
       expect(children).toHaveBeenCalledWith(['Officer', 2], 0, 0);
     });

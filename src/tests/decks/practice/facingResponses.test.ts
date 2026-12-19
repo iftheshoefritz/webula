@@ -55,7 +55,14 @@ const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReduc
 const press = (s: GameState) => run(s, botResolveStepOf(s)!.press);
 const nerves: CardInstance = {
   id: 'nerves',
-  card: { collectorsinfo: 'nerves', imagefile: 'nerves', type: 'event', name: NERVES.toLowerCase(), originalName: NERVES, cost: '0' } as CardInstance['card'],
+  card: {
+    collectorsinfo: 'nerves',
+    imagefile: 'nerves',
+    type: 'event',
+    name: NERVES.toLowerCase(),
+    originalName: NERVES,
+    cost: '0',
+  } as CardInstance['card'],
   face: 'up',
 };
 const withNerves = (table: TableState): TableState => ({ ...table, core: [...table.core, nerves] });
@@ -129,11 +136,17 @@ describe('a skill gained at the moment after a select meets the check after it (
   // Security Drills cannot meet: Drills gives "a skill he or she already has".
   const TITLE = 'Emergency Surgery';
   const { models, dilemma } = dilemmaList();
-  dilemma(TITLE, D, 1, 'random-select', selectRandom(3, (s, sel) => {
-    const engineers = sel.reduce((n, k) => n + s.skill(k, sk('engineer')), 0);
-    if (s.checkTogether(sel, engineers >= 3, '3 Engineer', 'the selected personnel')) return;
-    s.kill(s.botChoice(sel));
-  }));
+  dilemma(
+    TITLE,
+    D,
+    1,
+    'random-select',
+    selectRandom(3, (s, sel) => {
+      const engineers = sel.reduce((n, k) => n + s.skill(k, sk('engineer')), 0);
+      if (s.checkTogether(sel, engineers >= 3, '3 Engineer', 'the selected personnel')) return;
+      s.kill(s.botChoice(sel));
+    }),
+  );
   const real = REGISTRY.get(TITLE)!;
   beforeAll(() => (REGISTRY as Map<string, unknown>).set(TITLE, models[0]));
   afterAll(() => (REGISTRY as Map<string, unknown>).set(TITLE, real));
@@ -154,7 +167,8 @@ describe('a skill gained at the moment after a select meets the check after it (
   };
   const drillsOf = (s: GameState) => s.table.core.find((c) => c.card?.originalName === SECURITY_DRILLS_TITLE)!;
   const fedOf = (s: GameState) => s.table.hand.find((c) => c.card?.affiliation === 'federation')!.id;
-  const killed = (s: GameState) => s.log.some((e) => e.kind === 'dilemmaResolved' && e.ops.some((o) => o.op === 'kill' && o.cards.length > 0));
+  const killed = (s: GameState) =>
+    s.log.some((e) => e.kind === 'dilemmaResolved' && e.ops.some((o) => o.op === 'kill' && o.cards.length > 0));
 
   it('stops after the select, at the Drills offer', () => {
     const s = deal();
@@ -166,7 +180,14 @@ describe('a skill gained at the moment after a select meets the check after it (
   it('meets the check with the gain', () => {
     const selected = press(deal());
     const offer = attemptAbilitiesOf(selected).find((o) => o.id === drillsOf(selected).id && o.targetId === simmons)!;
-    const gained = run(selected, { type: 'useAttemptAbility', id: offer.id, index: 0, targetId: simmons, skill: 'Engineer', ids: [fedOf(selected)] });
+    const gained = run(selected, {
+      type: 'useAttemptAbility',
+      id: offer.id,
+      index: 0,
+      targetId: simmons,
+      skill: 'Engineer',
+      ids: [fedOf(selected)],
+    });
     expect(gained).not.toBe(selected);
     let game = gained;
     for (let i = 0; i < 10 && !game.table.attempt?.revealSnapshot?.resolved; i++) game = press(game);

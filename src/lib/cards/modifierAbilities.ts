@@ -25,10 +25,12 @@ export const modifier = (clause: string, opens: Opener, row: ModifierRowInput): 
  * "While …, this personnel is attributes +1 and gains Diplomacy." (#2109): the personnel's gain to itself, as plain
  * data the dilemma bot reads (`personnelGainsOf`).
  */
-export const selfGain = (clause: string, gain: SelfGain): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { selfGain: gain }));
+export const selfGain = (clause: string, gain: SelfGain): AbilityInput =>
+  modifier(clause, WHILE, rowAt('self', 'self', { selfGain: gain }));
 
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
-export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
+export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
+  modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
 
 /** "While facing a dilemma." The span of a row the dilemma bot reads only while the personnel faces one. */
 export const FACING_DILEMMA: Opener = { while: 'inChange', during: 'facingDilemma' };
@@ -64,7 +66,12 @@ export const mustPlayToBakuPlanet = (): AbilityInput =>
   modifier(
     "This personnel may (and must) play to {Ba'ku Planet}.",
     PLAYED,
-    rowAt('played', 'play', { playPlace: 'forbid' }, { playTo: "Ba'ku Planet", words: "this personnel may (and must) play to {Ba'ku Planet}" })
+    rowAt(
+      'played',
+      'play',
+      { playPlace: 'forbid' },
+      { playTo: "Ba'ku Planet", words: "this personnel may (and must) play to {Ba'ku Planet}" },
+    ),
   );
 
 /** "When … is about to move …": a span waiver or a change of the span total, read as the move adds it up. */

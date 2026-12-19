@@ -53,7 +53,11 @@ const subscribeNothing = () => () => {};
 
 /** False in the server render and the hydrating render, true from then on. */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 }
 
 function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
@@ -69,7 +73,7 @@ function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<Re
       ownListener.current = listener;
       return subscribeKey(key, listener);
     },
-    [key]
+    [key],
   );
   const getSnapshot = useCallback(() => readStored(key, initialDefault), [key, initialDefault]);
   const getServerSnapshot = useCallback(() => initialDefault, [initialDefault]);
@@ -87,7 +91,7 @@ function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<Re
       rerender();
       notify(key, ownListener.current);
     },
-    [key, initialDefault]
+    [key, initialDefault],
   );
 
   return [value, setValue];

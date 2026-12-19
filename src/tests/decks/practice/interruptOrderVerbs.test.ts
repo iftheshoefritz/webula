@@ -26,17 +26,38 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
 });
 const interrupt = (id: string, name: string) => card(id, { type: 'interrupt', name: name.toLowerCase(), originalName: name });
 const person = (id: string, name: string, row: Record<string, unknown> = {}) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', integrity: '5', cunning: '5', strength: '5', ...row });
-const equipment = (id: string, name: string, keywords = '') => card(id, { type: 'equipment', name: name.toLowerCase(), originalName: name, keywords });
-const event = (id: string, name: string, keywords = '') => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, keywords });
-const mission = (id: string, name: string) => card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype: 'P', quadrant: 'A' });
-const ship = (id: string, name: string, crew: CardInstance[]): CardInstance => ({ ...card(id, { type: 'ship', name: name.toLowerCase(), originalName: name }), crew });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'federation',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...row,
+  });
+const equipment = (id: string, name: string, keywords = '') =>
+  card(id, { type: 'equipment', name: name.toLowerCase(), originalName: name, keywords });
+const event = (id: string, name: string, keywords = '') =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, keywords });
+const mission = (id: string, name: string) =>
+  card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype: 'P', quadrant: 'A' });
+const ship = (id: string, name: string, crew: CardInstance[]): CardInstance => ({
+  ...card(id, { type: 'ship', name: name.toLowerCase(), originalName: name }),
+  crew,
+});
 
 function table(over: Partial<TableState> = {}, slots: Partial<TableState['missions'][number]>[] = []): TableState {
   return {
     ...initialTableState,
     segment: 'orders',
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...(slots[i] ?? {}) })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+      ...(slots[i] ?? {}),
+    })),
     ...over,
   };
 }
@@ -47,9 +68,17 @@ const ids = (cards: readonly CardInstance[]) => cards.map((c) => c.id);
 
 describe('Coordinated Attack (#2403): "To play this interrupt, you must command three [Kli] Officer personnel. Order - Download an Assault or Maneuver card."', () => {
   const kli = (id: string, skills = 'Officer') => person(id, `Invented Klingon ${id}`, { affiliation: 'klingon', icons: '[Kli]', skills });
-  const deck = [event('ev', 'Invented Assault', 'Assault.'), event('ot', 'Invented Other Event'), event('mv', 'Invented Maneuver', 'Maneuver.')];
+  const deck = [
+    event('ev', 'Invented Assault', 'Assault.'),
+    event('ot', 'Invented Other Event'),
+    event('mv', 'Invented Maneuver', 'Maneuver.'),
+  ];
   const start = (crew = [kli('k1'), kli('k2'), kli('k3')]) =>
-    initialGameState(table({ hand: [interrupt('ca', 'Coordinated Attack')], drawDeck: deck }, [{ mission: mission('m0', 'Invented Planet'), awayTeam: crew }]));
+    initialGameState(
+      table({ hand: [interrupt('ca', 'Coordinated Attack')], drawDeck: deck }, [
+        { mission: mission('m0', 'Invented Planet'), awayTeam: crew },
+      ]),
+    );
 
   it('models the play requirement and the order', () => {
     expect(cardDefinitionOf('Coordinated Attack')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order']);
@@ -82,17 +111,27 @@ describe('Coordinated Attack (#2403): "To play this interrupt, you must command 
 });
 
 describe('Fajo\'s Menagerie (#2403): "Order - Download an equipment card, then draw a card for each non-Hand Weapon equipment you command."', () => {
-  const deck = [person('d1', 'Invented One'), equipment('eq', 'Invented Kit'), person('d2', 'Invented Two'), person('d3', 'Invented Three'), person('d4', 'Invented Four')];
+  const deck = [
+    person('d1', 'Invented One'),
+    equipment('eq', 'Invented Kit'),
+    person('d2', 'Invented Two'),
+    person('d3', 'Invented Three'),
+    person('d4', 'Invented Four'),
+  ];
   const start = () =>
     initialGameState(
       table({ hand: [interrupt('fm', "Fajo's Menagerie")], drawDeck: deck }, [
         {
           mission: mission('m0', 'Invented Planet'),
           // A non-Hand Weapon equipment and a Hand Weapon in the away team, a non-Hand Weapon equipment aboard a ship.
-          awayTeam: [person('p1', 'Invented Holder'), equipment('a1', 'Invented Tricorder'), equipment('hw', 'Invented Phaser', 'Hand Weapon.')],
+          awayTeam: [
+            person('p1', 'Invented Holder'),
+            equipment('a1', 'Invented Tricorder'),
+            equipment('hw', 'Invented Phaser', 'Hand Weapon.'),
+          ],
           ships: [ship('sh', 'Invented Ship', [person('p2', 'Invented Crew'), equipment('a2', 'Invented PADD')])],
         },
-      ])
+      ]),
     );
 
   it('models the whole order, the draw a count of the cards the player commands', () => {
@@ -104,7 +143,12 @@ describe('Fajo\'s Menagerie (#2403): "Order - Download an equipment card, then d
   it('reads the cards the player commands: the away teams, the ships and crews, the core, never a stopped card', () => {
     const t = start().table;
     expect(ids(commandedCardsOf(t))).toEqual(['p1', 'a1', 'hw', 'sh', 'p2', 'a2']);
-    const stopped = { ...t, missions: t.missions.map((m, i) => (i === 0 ? { ...m, awayTeam: m.awayTeam.map((c) => (c.id === 'p1' ? { ...c, stopped: true } : c)) } : m)) };
+    const stopped = {
+      ...t,
+      missions: t.missions.map((m, i) =>
+        i === 0 ? { ...m, awayTeam: m.awayTeam.map((c) => (c.id === 'p1' ? { ...c, stopped: true } : c)) } : m,
+      ),
+    };
     expect(ids(commandedCardsOf(stopped))).toEqual(['a1', 'hw', 'sh', 'p2', 'a2']);
   });
 
@@ -135,14 +179,20 @@ describe('Fajo\'s Menagerie (#2403): "Order - Download an equipment card, then d
   });
 
   it('keeps a download with nothing after it but its shuffle skipped whole on no card', () => {
-    expect(downloadMayTakeNone({ lead: orderModelsOf('Coordinated Attack')[0].steps[0], steps: orderModelsOf('Coordinated Attack')[0].steps })).toBe(false);
+    expect(
+      downloadMayTakeNone({ lead: orderModelsOf('Coordinated Attack')[0].steps[0], steps: orderModelsOf('Coordinated Attack')[0].steps }),
+    ).toBe(false);
   });
 });
 
 describe('Grav-Plating Trap (#2403): "Order - Destroy one of your non-Hand Weapon equipment to destroy an event."', () => {
-  const start = (awayTeam = [person('p1', 'Invented Holder'), equipment('a1', 'Invented Tricorder'), equipment('hw', 'Invented Phaser', 'Hand Weapon.')]) =>
+  const start = (
+    awayTeam = [person('p1', 'Invented Holder'), equipment('a1', 'Invented Tricorder'), equipment('hw', 'Invented Phaser', 'Hand Weapon.')],
+  ) =>
     initialGameState(
-      table({ hand: [interrupt('gp', 'Grav-Plating Trap')], core: [event('ce', 'Invented Core Event')] }, [{ mission: mission('m0', 'Invented Planet'), awayTeam }])
+      table({ hand: [interrupt('gp', 'Grav-Plating Trap')], core: [event('ce', 'Invented Core Event')] }, [
+        { mission: mission('m0', 'Invented Planet'), awayTeam },
+      ]),
     );
 
   it('models only the Order clause: the "when an event or interrupt is played" clause waits for a prevent of a play', () => {
@@ -161,7 +211,9 @@ describe('Grav-Plating Trap (#2403): "Order - Destroy one of your non-Hand Weapo
     const done = run(used, { type: 'effectStep', ids: ['ce'] });
     expect(done.table.core).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['a1', 'gp', 'ce']);
-    expect(logEntryText(done.log[0])).toBe("Used Grav-Plating Trap's order: destroyed Invented Tricorder, destroyed Invented Core Event, discarded Grav-Plating Trap");
+    expect(logEntryText(done.log[0])).toBe(
+      "Used Grav-Plating Trap's order: destroyed Invented Tricorder, destroyed Invented Core Event, discarded Grav-Plating Trap",
+    );
   });
 
   it('cannot be paid with no non-Hand Weapon equipment', () => {
@@ -174,9 +226,19 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
   const ausf = (id: string) => person(id, `Invented Terran ${id}`, { icons: '[AU][SF]' });
   const start = () =>
     initialGameState(
-      table({ hand: [interrupt('ld', 'Lustful Distraction')], core: [event('ce', 'Invented Core Event')], drawDeck: [person('d1', 'Invented One')] }, [
-        { mission: { ...mission('m0', 'Invented Planet'), placedOn: [event('me', 'Invented Mission Event')] }, awayTeam: [ausf('t1'), ausf('t2'), person('fd', 'Invented Fed', { icons: '[SF]' })] },
-      ])
+      table(
+        {
+          hand: [interrupt('ld', 'Lustful Distraction')],
+          core: [event('ce', 'Invented Core Event')],
+          drawDeck: [person('d1', 'Invented One')],
+        },
+        [
+          {
+            mission: { ...mission('m0', 'Invented Planet'), placedOn: [event('me', 'Invented Mission Event')] },
+            awayTeam: [ausf('t1'), ausf('t2'), person('fd', 'Invented Fed', { icons: '[SF]' })],
+          },
+        ],
+      ),
     );
 
   it('models its play cost and its Order clause; the play from {Watch Dog} and the prevent wait', () => {
@@ -201,7 +263,9 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
     expect(done.table.missions[0].mission?.placedOn ?? []).toEqual([]);
     expect(ids(done.table.drawDeck)).toEqual(['me', 'd1']);
     expect(ids(done.table.core)).toEqual(['ce']);
-    expect(logEntryText(done.log[0])).toMatch(/^Used Lustful Distraction's order: stopped Invented Terran t1, stopped Invented Terran t2, placed Invented Mission Event from play into the draw deck/);
+    expect(logEntryText(done.log[0])).toMatch(
+      /^Used Lustful Distraction's order: stopped Invented Terran t1, stopped Invented Terran t2, placed Invented Mission Event from play into the draw deck/,
+    );
     const placed = gameEventsOf(done.log[0], done.table).flatMap((e) => (e.kind === 'placed' ? [e] : []));
     expect(placed.map((e) => [e.to, e.cards.map((c) => c.id)])).toEqual([['drawDeck', ['me']]]);
   });

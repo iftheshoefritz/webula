@@ -11,16 +11,14 @@ function aggregate(
   characteristicName: string,
   filterFunction: (row: Record<string, any>) => boolean,
   splitFunction: (value: any) => any[],
-  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>
+  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>,
 ) {
   let counts: Record<string, any> = {};
-  rows
-    .filter(filterFunction)
-    .forEach((row) => {
-      splitFunction(row[characteristicName]).forEach((item) => {
-        counts = assembleCounts(counts, item, row.count);
-      });
+  rows.filter(filterFunction).forEach((row) => {
+    splitFunction(row[characteristicName]).forEach((item) => {
+      counts = assembleCounts(counts, item, row.count);
     });
+  });
   return counts;
 }
 
@@ -29,7 +27,7 @@ export function useCharacteristicCompare(
   characteristicName: string,
   filterFunction: (row: Record<string, any>) => boolean,
   splitFunction: (value: any) => any[],
-  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>
+  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>,
 ) {
   const [sortDeckId, setSortDeckId] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -40,7 +38,7 @@ export function useCharacteristicCompare(
         deck,
         counts: aggregate(deck.rows, characteristicName, filterFunction, splitFunction, assembleCounts),
       })),
-    [decks, characteristicName, filterFunction, splitFunction, assembleCounts]
+    [decks, characteristicName, filterFunction, splitFunction, assembleCounts],
   );
 
   const allKeys = useMemo(() => {

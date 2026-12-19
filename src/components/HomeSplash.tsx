@@ -29,7 +29,11 @@ export default function HomeSplash({
   initialSearch?: boolean;
 }) {
   const router = useRouter();
-  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const remembered = useMemo<StartPage | null>(() => (mounted ? readStartPage() : null), [mounted]);
   const [dismissed, setDismissed] = useState(false);
   const [remember, setRemember] = useState<boolean | null>(null);
@@ -77,12 +81,16 @@ export default function HomeSplash({
             data-testid={`home-choice-${page}`}
             className="flex items-center gap-3 rounded-md border border-white/10 bg-bg-secondary px-4 py-2.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary landscape:flex-col landscape:gap-1 landscape:py-4 landscape:text-center"
           >
-            <span className="text-xl text-accent" aria-hidden="true">{icon}</span>
+            <span className="text-xl text-accent" aria-hidden="true">
+              {icon}
+            </span>
             <span className="flex flex-col">
               <span className="text-base text-text-primary">{label}</span>
               <span className="text-xs text-text-muted">{detail}</span>
               {remembered === page && (
-                <span data-testid="home-remembered" className="text-xs text-accent">Your start page</span>
+                <span data-testid="home-remembered" className="text-xs text-accent">
+                  Your start page
+                </span>
               )}
             </span>
           </Link>
@@ -99,9 +107,7 @@ export default function HomeSplash({
         Remember my choice
       </label>
       {remembered !== null && (
-        <p className="mt-1 text-center text-xs text-text-muted">
-          Turn this off and make a choice to forget your start page.
-        </p>
+        <p className="mt-1 text-center text-xs text-text-muted">Turn this off and make a choice to forget your start page.</p>
       )}
     </div>
   );

@@ -82,7 +82,10 @@ const middleCard = () => {
   return card as HTMLButtonElement;
 };
 
-const middleName = () => middleCard().getAttribute('aria-label')?.replace(/^(Select|Deselect) /, '');
+const middleName = () =>
+  middleCard()
+    .getAttribute('aria-label')
+    ?.replace(/^(Select|Deselect) /, '');
 
 // The slider names the middle card's place for a screen reader; no text on the bar shows it (#2245).
 const position = () => screen.getByTestId('pile-carousel-slider').getAttribute('aria-valuetext');
@@ -252,9 +255,9 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
   it('gives only the middle card a card id, so only it drags out', async () => {
     await renderWithDeck(true);
     await openSearch();
-    const ids = Array.from(
-      document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')
-    ).map((el) => el.getAttribute('aria-label'));
+    const ids = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')).map((el) =>
+      el.getAttribute('aria-label'),
+    );
     expect(ids).toEqual(['Select Personnel 8']);
   });
 

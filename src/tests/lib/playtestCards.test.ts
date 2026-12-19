@@ -2,8 +2,7 @@
 jest.mock('d3', () => ({
   // The real file wraps each field in quotes and doubles an inner quote.
   tsvParse: (text: string) => {
-    const unquote = (field: string) =>
-      field.startsWith('"') && field.endsWith('"') ? field.slice(1, -1).replace(/""/g, '"') : field;
+    const unquote = (field: string) => (field.startsWith('"') && field.endsWith('"') ? field.slice(1, -1).replace(/""/g, '"') : field);
     const lines = text.split('\n').filter(Boolean);
     if (lines.length < 2) return [];
     const headers = lines[0].split('\t');
@@ -29,10 +28,14 @@ import {
 
 const HEADER = PLAYTEST_COLUMNS.join('\t');
 
-const PERSONNEL = 'Test Officer Example Persona\tPlaytest\t9001A\tT\t1\t9001A\tPersonnel\t2\t\t\t\t\tFederation\t[Stf] [Voy] [AU] \t\t\t\tHuman\tEngineer 2 Science\t6\t5\t6\tWhen you play this personnel, you may draw a card. See {9003}.';
-const SHIP = 'Test Vessel Example\tPlaytest\t9002A\tT\t1\t9002A\tShip\t4\t\t\t\t\tFederation\t [Voy]\t[Cmd] [Stf]\t\tExample Class\t\t\t7\t7\t6\tWhile this ship is at {9003}, it is Range +1.';
-const MISSION = 'Example Mission Place\tPlaytest\t9003A\tT\t1\t9003A\tMission\t0\tS\t3\t35\tD\t\t   \t\t\t\t\tAstrometrics, Engineer, and Cunning>30\t\t\t\tTemporal. When you complete this mission, flip it over.';
-const EQUIPMENT = 'Test Gadget\tPlaytest\t9004A\tT\t\t9004A\tEquipment\t1\t\t\t\t\t\t   \t\t\t\t\t\t\t\t\tYour personnel present are Cunning +1.';
+const PERSONNEL =
+  'Test Officer Example Persona\tPlaytest\t9001A\tT\t1\t9001A\tPersonnel\t2\t\t\t\t\tFederation\t[Stf] [Voy] [AU] \t\t\t\tHuman\tEngineer 2 Science\t6\t5\t6\tWhen you play this personnel, you may draw a card. See {9003}.';
+const SHIP =
+  'Test Vessel Example\tPlaytest\t9002A\tT\t1\t9002A\tShip\t4\t\t\t\t\tFederation\t [Voy]\t[Cmd] [Stf]\t\tExample Class\t\t\t7\t7\t6\tWhile this ship is at {9003}, it is Range +1.';
+const MISSION =
+  'Example Mission Place\tPlaytest\t9003A\tT\t1\t9003A\tMission\t0\tS\t3\t35\tD\t\t   \t\t\t\t\tAstrometrics, Engineer, and Cunning>30\t\t\t\tTemporal. When you complete this mission, flip it over.';
+const EQUIPMENT =
+  'Test Gadget\tPlaytest\t9004A\tT\t\t9004A\tEquipment\t1\t\t\t\t\t\t   \t\t\t\t\t\t\t\t\tYour personnel present are Cunning +1.';
 
 const fileOf = (...rows: string[]) => [HEADER, ...rows].join('\n');
 
@@ -40,11 +43,7 @@ const fileOf = (...rows: string[]) => [HEADER, ...rows].join('\n');
 const rowsOf = (tsv: string) => {
   const [header, ...lines] = tsv.trim().split('\n');
   const columns = header.split('\t');
-  return lines.map((line) =>
-    Object.fromEntries(
-      line.split('\t').map((field, i) => [columns[i], field.slice(1, -1).replace(/""/g, '"')]),
-    ),
-  );
+  return lines.map((line) => Object.fromEntries(line.split('\t').map((field, i) => [columns[i], field.slice(1, -1).replace(/""/g, '"')])));
 };
 
 const normalise = (text: string, realNames: string[] = []) => normalisePlaytestTsv(text, new Set(realNames));
@@ -84,13 +83,13 @@ describe('normalisePlaytestTsv: the mapping', () => {
     expect(mission.DilemmaType).toBe('S');
   });
 
-  it('puts a ship\'s attributes in Range, Weapons and Shields', () => {
+  it("puts a ship's attributes in Range, Weapons and Shields", () => {
     const ship = all()[1];
     expect([ship.Range, ship.Weapons, ship.Shields]).toEqual(['7', '7', '6']);
     expect([ship.Integrity, ship.Cunning, ship.Strength]).toEqual(['', '', '']);
   });
 
-  it('puts every other type\'s attributes in Integrity, Cunning and Strength', () => {
+  it("puts every other type's attributes in Integrity, Cunning and Strength", () => {
     const personnel = all()[0];
     expect([personnel.Integrity, personnel.Cunning, personnel.Strength]).toEqual(['6', '5', '6']);
     expect([personnel.Range, personnel.Weapons, personnel.Shields]).toEqual(['', '', '']);
@@ -124,15 +123,21 @@ describe('normalisePlaytestTsv: the mapping', () => {
     all().forEach((row) => expect(row.HoF).toBe('N'));
   });
 
-  it('keeps a mission\'s requirements in Skills', () => {
+  it("keeps a mission's requirements in Skills", () => {
     expect(all()[2].Skills).toBe('Astrometrics, Engineer, and Cunning>30');
   });
 
   it('copies the other columns across, trimmed', () => {
     const personnel = rowsOf(normalise(fileOf(withField(PERSONNEL, 'Species', '  Human  '))).tsv)[0];
     expect(personnel).toMatchObject({
-      Name: 'Test Officer Example Persona', Set: 'Playtest', Rarity: 'T', Type: 'Personnel',
-      Cost: '2', Affiliation: 'Federation', Species: 'Human', Skills: 'Engineer 2 Science',
+      Name: 'Test Officer Example Persona',
+      Set: 'Playtest',
+      Rarity: 'T',
+      Type: 'Personnel',
+      Cost: '2',
+      Affiliation: 'Federation',
+      Species: 'Human',
+      Skills: 'Engineer 2 Science',
     });
     const mission = all()[2];
     expect(mission).toMatchObject({ Span: '3', Points: '35', Quadrant: 'D' });
@@ -218,9 +223,11 @@ describe('normalisePlaytestTsv: errors', () => {
     expect(result.tsv).not.toContain('Test Other Gadget');
   });
 
-  it('reports a name equal to a real card\'s name when the rows name no single set', () => {
+  it("reports a name equal to a real card's name when the rows name no single set", () => {
     const result = normalise(fileOf(withField(EQUIPMENT, 'Set', ''), MISSION), ['Test Gadget']);
-    expect(result.errors).toEqual([expect.objectContaining({ line: 2, card: 'Test Gadget', message: expect.stringContaining('name the set') })]);
+    expect(result.errors).toEqual([
+      expect.objectContaining({ line: 2, card: 'Test Gadget', message: expect.stringContaining('name the set') }),
+    ]);
     expect(result.cards).toBe(1);
     expect(result.tsv).not.toContain('Test Gadget');
   });
@@ -287,7 +294,8 @@ describe('normalisePlaytestTsv through parseCardData', () => {
 });
 
 describe('normalisePlaytestTsv: the title and the subtitle (#1971)', () => {
-  const NEW_VERSION = 'Test Officer Another Persona\tPlaytest\t9005A\tT\t1\t9005A\tPersonnel\t2\t\t\t\t\tFederation\t\t\t\t\tHuman\tScience\t5\t5\t5\t';
+  const NEW_VERSION =
+    'Test Officer Another Persona\tPlaytest\t9005A\tT\t1\t9005A\tPersonnel\t2\t\t\t\t\tFederation\t\t\t\t\tHuman\tScience\t5\t5\t5\t';
   const withTitles = (realTitles: string[], ...rows: string[]) =>
     rowsOf(normalisePlaytestTsv(fileOf(...rows), new Set(), undefined, realTitles).tsv);
 
@@ -311,8 +319,12 @@ describe('normalisePlaytestTsv: the title and the subtitle (#1971)', () => {
   it('reads the four fields through parseCardData', () => {
     const tsv = normalisePlaytestTsv(fileOf(PERSONNEL), new Set(), undefined, ['Test Officer']).tsv;
     const [card] = parseCardData(tsv).data;
-    expect([card.title, card.subtitle, card.originalTitle, card.originalSubtitle])
-      .toEqual(['test officer', 'example persona', 'Test Officer', 'Example Persona']);
+    expect([card.title, card.subtitle, card.originalTitle, card.originalSubtitle]).toEqual([
+      'test officer',
+      'example persona',
+      'Test Officer',
+      'Example Persona',
+    ]);
   });
 
   it('gives a stored set with no Title column the four fields by the rule', () => {
@@ -320,15 +332,24 @@ describe('normalisePlaytestTsv: the title and the subtitle (#1971)', () => {
     const [, ...lines] = normalise(fileOf(PERSONNEL, MISSION)).tsv.trim().split('\n');
     const old = [header.join('\t'), ...lines.map((line) => line.split('\t').slice(0, header.length).join('\t'))].join('\n');
     const [personnel, mission] = parseCardData(old).data;
-    expect([personnel.title, personnel.originalTitle, personnel.originalSubtitle])
-      .toEqual(['test officer example persona', 'Test Officer Example Persona', '']);
+    expect([personnel.title, personnel.originalTitle, personnel.originalSubtitle]).toEqual([
+      'test officer example persona',
+      'Test Officer Example Persona',
+      '',
+    ]);
     expect([mission.originalTitle, mission.subtitle]).toEqual(['Example Mission Place', '']);
   });
 });
 
 describe('normalisePlaytestTsv: the set name the owner typed (#2155)', () => {
   it('replaces the Set of every row, whatever the rows name', () => {
-    const result = normalisePlaytestTsv(fileOf(withField(PERSONNEL, 'Set', ''), withField(SHIP, 'Set', 'Other')), new Set(), undefined, [], { setName: ' TestSetNew ' });
+    const result = normalisePlaytestTsv(
+      fileOf(withField(PERSONNEL, 'Set', ''), withField(SHIP, 'Set', 'Other')),
+      new Set(),
+      undefined,
+      [],
+      { setName: ' TestSetNew ' },
+    );
     expect(result.errors).toEqual([]);
     expect(rowsOf(result.tsv).map((row) => row.Set)).toEqual(['TestSetNew', 'TestSetNew']);
   });
@@ -374,13 +395,19 @@ describe('a playtest reprint of a real card (#2206)', () => {
   });
 
   it('refuses a suffixed name that is a real card, a duplicate, or a card of another set in testing', () => {
-    const real = normalisePlaytestTsv(fileOf(EQUIPMENT), new Set(['Test Gadget', 'Test Gadget (PT-TSA)']), undefined, [], { setName: 'TestSetA' });
+    const real = normalisePlaytestTsv(fileOf(EQUIPMENT), new Set(['Test Gadget', 'Test Gadget (PT-TSA)']), undefined, [], {
+      setName: 'TestSetA',
+    });
     expect(real.errors).toEqual([expect.objectContaining({ message: 'The name Test Gadget (PT-TSA) is the name of a real card' })]);
     const twice = reprint(EQUIPMENT, withField(EQUIPMENT, 'CollectorsInfo', '9005A'));
-    expect(twice.errors).toEqual([expect.objectContaining({ line: 3, message: 'The name Test Gadget (PT-TSA) is used by another playtest card' })]);
+    expect(twice.errors).toEqual([
+      expect.objectContaining({ line: 3, message: 'The name Test Gadget (PT-TSA) is used by another playtest card' }),
+    ]);
     const others = { names: new Map([['Test Gadget (PT-TSA)', 'TestSetOld']]), keys: new Map() };
     const other = normalisePlaytestTsv(fileOf(EQUIPMENT), new Set(['Test Gadget']), others, [], { setName: 'TestSetA' });
-    expect(other.errors).toEqual([expect.objectContaining({ message: 'The name Test Gadget (PT-TSA) is used by a card of the playtest set TestSetOld' })]);
+    expect(other.errors).toEqual([
+      expect.objectContaining({ message: 'The name Test Gadget (PT-TSA) is used by a card of the playtest set TestSetOld' }),
+    ]);
   });
 
   it('loads a saved deck line as the reprint for a playtester, and as the real card for anyone else', () => {

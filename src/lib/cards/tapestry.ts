@@ -21,17 +21,21 @@ export const Tapestry: CardDefinition[] = [
         attributes(
           when(
             ({ ship, target }) =>
-              !!ship && rowIsNamed(ship.row, 'U.S.S. Enterprise-D') && isPersonnel(target) && String(target.row?.unique ?? '').toLowerCase() === 'n' && hasIcon(target, 'tng'),
-            1
-          )
-        )
-      )
+              !!ship &&
+              rowIsNamed(ship.row, 'U.S.S. Enterprise-D') &&
+              isPersonnel(target) &&
+              String(target.row?.unique ?? '').toLowerCase() === 'n' &&
+              hasIcon(target, 'tng'),
+            1,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Toral Arrogant Child', [
     whenPlayed(
       'When you play this personnel, you may download a Treachery Klingon.',
-      playDownload('a Treachery Klingon', { species: ['klingon'], skills: ['treachery'] })
+      playDownload('a Treachery Klingon', { species: ['klingon'], skills: ['treachery'] }),
     ),
   ]),
   defineCard('Data Proud Father', [
@@ -42,17 +46,14 @@ export const Tapestry: CardDefinition[] = [
       withRows(
         { title: 'Data Proud Father', label: 'Data', family: 'pendingDiscount' },
         nextPlay({
-        label: 'next Android',
-        amount: 2,
-        applies: (play) => !!play.species?.includes('android'),
-        })
-      )
+          label: 'next Android',
+          amount: 2,
+          applies: (play) => !!play.species?.includes('android'),
+        }),
+      ),
     ),
   ]),
   defineCard('Locutus Almost Human', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
-      true
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true),
   ]),
 ];

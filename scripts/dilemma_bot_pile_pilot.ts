@@ -37,9 +37,12 @@ for (const { label, file } of PILES) {
   const pile = botPileOf(readFileSync(join(folder, file), 'utf-8'));
   const titles = Array.from(new Set([...pile.played, ...pile.ignored, ...pile.missing]));
   families[label] = familyReport(titles);
-  console.log(`\n### ${label}: ${pile.played.length} dilemmas, ${titles.length} titles, ${pile.missing.length} copies missing from the registry\n`);
+  console.log(
+    `\n### ${label}: ${pile.played.length} dilemmas, ${titles.length} titles, ${pile.missing.length} copies missing from the registry\n`,
+  );
   console.log('| Family | Titles | Which |\n|---|---|---|');
-  for (const [family, ts] of [...families[label]].sort((a, b) => b[1].length - a[1].length)) console.log(`| ${family} | ${ts.length} | ${ts.sort().join(', ')} |`);
+  for (const [family, ts] of [...families[label]].sort((a, b) => b[1].length - a[1].length))
+    console.log(`| ${family} | ${ts.length} | ${ts.sort().join(', ')} |`);
   const botSide = titles.filter((t) => REGISTRY.get(t)?.category);
   console.log(`\nBot-side titles: ${botSide.map((t) => `${t} (${REGISTRY.get(t)!.category})`).join(', ')}`);
   const gaps = titles.filter((t) => REGISTRY.get(t)?.gap);
@@ -53,13 +56,20 @@ const firstFamilies = new Set(families[first].keys());
 const reuse = newTitles.filter((t) => REGISTRY.get(t)!.family !== 'own' && firstFamilies.has(REGISTRY.get(t)!.family));
 const own = newTitles.filter((t) => !reuse.includes(t));
 console.log(`\n### ${second} against the families of ${first}\n`);
-console.log(`${newTitles.length} titles are new. ${reuse.length} fit a family of ${first} with new parameters; ${own.length} needed new code: ${own.sort().map((t) => `${t} (${REGISTRY.get(t)!.family})`).join(', ')}.`);
+console.log(
+  `${newTitles.length} titles are new. ${reuse.length} fit a family of ${first} with new parameters; ${own.length} needed new code: ${own
+    .sort()
+    .map((t) => `${t} (${REGISTRY.get(t)!.family})`)
+    .join(', ')}.`,
+);
 
 for (const { label, file } of MEASURED) {
   const pile = botPileOf(readFileSync(join(folder, file), 'utf-8')).played;
   const withoutBotSide = pile.filter((t) => !REGISTRY.get(t)!.category);
   console.log(`\n### ${label}: ${SCEN} scenarios for each N\n`);
-  console.log('| N | Legal stacks, median / max | Search, median / max | P(fail), best | P(fail), random legal stack | P(fail), best with the bot-side titles out of the pile | Damage of the best |');
+  console.log(
+    '| N | Legal stacks, median / max | Search, median / max | P(fail), best | P(fail), random legal stack | P(fail), best with the bot-side titles out of the pile | Damage of the best |',
+  );
   console.log('|---|---|---|---|---|---|---|');
   for (const n of NS) {
     const rand = seededRandom(1320 + n);
@@ -87,7 +97,12 @@ for (const { label, file } of MEASURED) {
       damage.push(result.best.damage);
       const r = randomLegalPileStack(sc.attempt, drawn, n, seededRandom(9000 + i));
       random.push(scorePileStack(sc.attempt, r, 2000, 5000 + i, drawn.length).pFail);
-      const drawnPlain = drawFrom(withoutBotSide, sc.under.filter((t) => !REGISTRY.get(t)!.category), n, seededRandom(drawSeed));
+      const drawnPlain = drawFrom(
+        withoutBotSide,
+        sc.under.filter((t) => !REGISTRY.get(t)!.category),
+        n,
+        seededRandom(drawSeed),
+      );
       if (countPileStacks(sc.attempt, drawnPlain, n) <= SEARCH_CAP) {
         const plain = choosePileStack(sc.attempt, drawnPlain, n, 1 + i);
         ignored.push(scorePileStack(sc.attempt, plain.best.stack, 2000, 5000 + i, drawnPlain.length).pFail);

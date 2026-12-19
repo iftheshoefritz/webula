@@ -85,7 +85,9 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
   async function openPickerWithDecks() {
     const hook = renderHook(() => useBuilder());
     await waitFor(() => expect(hook.result.current.drive.session).not.toBeNull());
-    await act(async () => { await hook.result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await hook.result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(hook.result.current.drive.championshipEvents).toHaveLength(1));
     expect(hook.result.current.drive.showChampionshipDecks).toBe(true);
     return hook;
@@ -93,7 +95,9 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
 
   it('a full load sets the title, a deckFile with no id, and the source', async () => {
     const { result } = await openPickerWithDecks();
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle });
+    });
     expect(result.current.deck.deckTitle).toBe(ledosTitle);
     expect(result.current.drive.deckFile).toEqual({ id: null, name: ledosTitle, source: ledos.source });
     expect(Object.keys(result.current.deck.currentDeck).sort()).toEqual(['1E1', '1M1']);
@@ -102,8 +106,12 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
 
   it('a pile load merges the pile and leaves the title and deckFile alone', async () => {
     const { result } = await openPickerWithDecks();
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: 'drive-1', name: 'Drive Deck.txt' }); });
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }, ['mission']); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: 'drive-1', name: 'Drive Deck.txt' });
+    });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }, ['mission']);
+    });
     expect(result.current.deck.deckTitle).toBe('Drive Deck');
     expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Drive Deck.txt' });
     expect(Object.keys(result.current.deck.currentDeck)).toEqual(['1M1']);
@@ -111,13 +119,21 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
 
   it('a later Drive load or upload clears the source', async () => {
     const { result } = await openPickerWithDecks();
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }); });
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: 'drive-1', name: 'Drive Deck.txt' }); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle });
+    });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: 'drive-1', name: 'Drive Deck.txt' });
+    });
     expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Drive Deck.txt' });
 
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle });
+    });
     expect(result.current.drive.deckFile.source).toBe(ledos.source);
-    act(() => { result.current.drive.handleFilesLoad([{ name: 'upload.txt', content: DRIVE_TSV }]); });
+    act(() => {
+      result.current.drive.handleFilesLoad([{ name: 'upload.txt', content: DRIVE_TSV }]);
+    });
     expect(result.current.drive.deckFile).toEqual({ id: null, name: ledosTitle });
     expect(result.current.deck.deckTitle).toBe('upload');
   });
@@ -126,7 +142,9 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
     process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = 'someone-else@example.com';
     const { result } = renderHook(() => useBuilder());
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/championship-decks'));
     // The route answers with the hidden deck too; the client filter is a second line.
     expect(result.current.drive.showChampionshipDecks).toBe(false);
@@ -146,10 +164,14 @@ describe('useDriveSync – loading a Championship deck (#1310)', () => {
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     });
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(result.current.drive.showChampionshipDecks).toBe(true));
     expect(result.current.drive.championshipEvents).toEqual([{ event: ledos.event, decks: [permitted] }]);
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle }); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: ledosId, name: ledosTitle });
+    });
     expect(result.current.deck.deckTitle).toBe(ledosTitle);
   });
 });
@@ -184,9 +206,13 @@ describe('useDriveSync – comparing a Championship deck (#1311)', () => {
   it('fetches the index in compare mode, and sets the compare deck under its title', async () => {
     const { result } = renderHook(() => useBuilder());
     await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-    await act(async () => { await result.current.drive.openComparePicker(); });
+    await act(async () => {
+      await result.current.drive.openComparePicker();
+    });
     await waitFor(() => expect(result.current.drive.championshipEvents).toHaveLength(1));
-    await act(async () => { await result.current.drive.fetchCompareDriveFile({ id: ledosId, name: 'ignored' }); });
+    await act(async () => {
+      await result.current.drive.fetchCompareDriveFile({ id: ledosId, name: 'ignored' });
+    });
     expect(result.current.drive.compareDeckName).toBe(ledosTitle);
     expect(result.current.drive.compareDeckRows.map((row) => row.collectorsinfo).sort()).toEqual(['1E1', '1M1']);
     expect(result.current.deck.deckTitle).not.toBe(ledosTitle);
@@ -196,8 +222,7 @@ describe('useDriveSync – comparing a Championship deck (#1311)', () => {
 
 describe('useDriveSync – offline (#2256)', () => {
   const savedEnv = process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS;
-  const setOnline = (value: boolean) =>
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value });
+  const setOnline = (value: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value });
 
   beforeEach(() => {
     localStorage.clear();
@@ -231,7 +256,9 @@ describe('useDriveSync – offline (#2256)', () => {
     setOnline(false);
     (getSession as jest.Mock).mockResolvedValue(null);
     const { result } = renderHook(() => useBuilder());
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(result.current.drive.showChampionshipDecks).toBe(true));
     expect(result.current.drive.championshipEvents).toEqual([{ event: ledos.event, decks: [ledos] }]);
     // Offline the remembered email is kept, not overwritten by the missing session.
@@ -243,7 +270,9 @@ describe('useDriveSync – offline (#2256)', () => {
     setOnline(false);
     (getSession as jest.Mock).mockResolvedValue(null);
     const { result } = renderHook(() => useBuilder());
-    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/championship-decks'));
     expect(result.current.drive.showChampionshipDecks).toBe(false);
   });
@@ -253,14 +282,16 @@ describe('useDriveSync – offline (#2256)', () => {
     (getSession as jest.Mock).mockResolvedValue(null);
     const { result } = renderHook(() => useBuilder());
     await waitFor(() => expect(getSession).toHaveBeenCalled());
-    act(() => { result.current.deck.setDeckTitle('My new title'); });
-    await act(async () => { await result.current.drive.writeToDrive(); });
+    act(() => {
+      result.current.deck.setDeckTitle('My new title');
+    });
+    await act(async () => {
+      await result.current.drive.writeToDrive();
+    });
     expect(signIn).not.toHaveBeenCalled();
     expect((global.fetch as jest.Mock).mock.calls.some(([url]) => String(url).startsWith('/api/drive'))).toBe(false);
     // A public deck has no Drive id, so the pending save (#2255) opens Save As on the next online Save.
-    expect(result.current.drive.pendingSaves).toEqual([
-      expect.objectContaining({ driveId: null, title: 'My new title' }),
-    ]);
+    expect(result.current.drive.pendingSaves).toEqual([expect.objectContaining({ driveId: null, title: 'My new title' })]);
     expect(result.current.drive.savedOffline).toBe(true);
   });
 });

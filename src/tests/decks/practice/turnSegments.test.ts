@@ -138,7 +138,7 @@ describe('gameReducer and the log of the segments (#1605)', () => {
         'Turn 2',
         'Play and Draw Cards',
         '- Started turn 2',
-      ].join('\n')
+      ].join('\n'),
     );
   });
 

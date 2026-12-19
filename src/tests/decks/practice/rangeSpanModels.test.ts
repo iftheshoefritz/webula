@@ -32,14 +32,14 @@ const reman = () => personnel('Reman Soldier', 'romulan', { species: 'reman' });
 const tableOf = (
   missions: (CardInstance | null)[],
   ships: CardInstance[] = [],
-  extra: { awayTeam?: CardInstance[]; brig?: CardInstance[] } = {}
+  extra: { awayTeam?: CardInstance[]; brig?: CardInstance[] } = {},
 ): TableState => ({
   ...initialTableState,
   brig: extra.brig ?? [],
   missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
     mission: missions[i] ?? null,
     ships: i === 0 ? ships : [],
-    awayTeam: i === 0 ? extra.awayTeam ?? [] : [],
+    awayTeam: i === 0 ? (extra.awayTeam ?? []) : [],
     underMission: [],
   })),
 });
@@ -66,14 +66,10 @@ describe('the span total of a move (#1635)', () => {
   // Rulebook v4, "2. Execute Orders" › "Order – Move a Ship", p. 10: "If the two missions have the same
   // "Region: X" keyword, subtract two." (#1941)
   describe('the same Region (#1941)', () => {
-    const inRegion = (name: string, quadrant: string, keywords: string, span = '2') =>
-      card(name, 'mission', { span, quadrant, keywords });
+    const inRegion = (name: string, quadrant: string, keywords: string, span = '2') => card(name, 'mission', { span, quadrant, keywords });
 
     it('takes 2 off a move between two missions of the same Region, with card text on or off', () => {
-      const t = tableOf([
-        inRegion('Bajor', 'a', 'region: bajor system.', '2'),
-        inRegion('Second Moon', 'a', 'region: bajor system.', '3'),
-      ]);
+      const t = tableOf([inRegion('Bajor', 'a', 'region: bajor system.', '2'), inRegion('Second Moon', 'a', 'region: bajor system.', '3')]);
       expect(moveSpanTotal(t.missions, 0, 1, s)).toBe(3);
       expect(moveSpanTotal(t.missions, 1, 0, s)).toBe(3);
       expect(moveSpanTotal(t.missions, 0, 1, s, [], false)).toBe(3);
@@ -264,7 +260,10 @@ describe('the span models of an event in the core (#1648)', () => {
     const t = { ...tableOf([mission('Alpha', 'a'), mission('Gamma', 'g')], [s]), core: [card('Expedient Opportunity', 'event')] };
     expect(moveSpanTotal(t.missions, 0, 1, s, t.core)).toBe(4);
     moveAgrees(t, s, 1, 4, 4);
-    const onMission = tableOf([{ ...mission('Alpha', 'a'), placedOn: [card('Expedient Opportunity', 'event')] }, mission('Gamma', 'g')], [s]);
+    const onMission = tableOf(
+      [{ ...mission('Alpha', 'a'), placedOn: [card('Expedient Opportunity', 'event')] }, mission('Gamma', 'g')],
+      [s],
+    );
     moveAgrees(onMission, s, 1, 6, 2);
   });
 
@@ -412,7 +411,10 @@ describe('Inspiring Leader (#1648)', () => {
 
   it('reads a Commander of an I.S.S. ship (#1724)', () => {
     const archer = personnel('Archer', 'terran-empire', { keywords: 'Commander: I.S.S. Enterprise.' });
-    const enterprise = { ...ship('I.S.S. Enterprise Invented Flagship', 'terran-empire', '7', [archer], { title: 'i.s.s. enterprise' }), placedOn: [leader()] };
+    const enterprise = {
+      ...ship('I.S.S. Enterprise Invented Flagship', 'terran-empire', '7', [archer], { title: 'i.s.s. enterprise' }),
+      placedOn: [leader()],
+    };
     expect(shipRangeOnTable(tableOf([]), enterprise)).toBe(9);
   });
 });

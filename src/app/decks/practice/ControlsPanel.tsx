@@ -39,22 +39,22 @@ export default function ControlsPanel({ onClose, rows = CONTROL_ROWS }: { onClos
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-text-primary">Controls</h2>
           <div className="flex items-center gap-2">
-          <div role="group" aria-label="Show the controls for" className="flex overflow-hidden rounded-md border border-white/10">
-            {COLUMNS.map(({ column: value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={column === value}
-                onClick={() => setPicked(value)}
-                className={`px-3 py-1 text-sm ${
-                  column === value ? 'bg-white/[0.15] text-text-primary' : 'text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <PanelCloseButton onClose={onClose} />
+            <div role="group" aria-label="Show the controls for" className="flex overflow-hidden rounded-md border border-white/10">
+              {COLUMNS.map(({ column: value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={column === value}
+                  onClick={() => setPicked(value)}
+                  className={`px-3 py-1 text-sm ${
+                    column === value ? 'bg-white/[0.15] text-text-primary' : 'text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <PanelCloseButton onClose={onClose} />
           </div>
         </div>
         <div className="overflow-y-auto">

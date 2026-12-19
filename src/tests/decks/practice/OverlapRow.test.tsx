@@ -8,15 +8,7 @@ import { offsetFor } from '../../../app/decks/practice/overlapOffset';
 describe('OverlapRow', () => {
   const items = Array.from({ length: 8 }, (_, i) => `c${i}`);
   const renderRow = () =>
-    render(
-      <OverlapRow
-        items={items}
-        keyFor={(id) => id}
-        cardWidth={108}
-        height={96}
-        renderCard={(id) => <span data-testid={id} />}
-      />
-    );
+    render(<OverlapRow items={items} keyFor={(id) => id} cardWidth={108} height={96} renderCard={(id) => <span data-testid={id} />} />);
   const lefts = () => items.map((id) => parseFloat(document.querySelector(`[data-testid="${id}"]`)!.parentElement!.style.left));
 
   afterEach(() => {

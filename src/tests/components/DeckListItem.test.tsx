@@ -67,7 +67,9 @@ describe('DeckListItem playtest badge (#1614)', () => {
 
 describe('DeckListItem name (#1975)', () => {
   it('shows the title and the subtitle apart', () => {
-    render(<DeckListItem {...defaultProps} name="Zarn Tavik Restless Pilot" originalTitle="Zarn Tavik" originalSubtitle="Restless Pilot" />);
+    render(
+      <DeckListItem {...defaultProps} name="Zarn Tavik Restless Pilot" originalTitle="Zarn Tavik" originalSubtitle="Restless Pilot" />,
+    );
     expect(screen.getByTestId('card-name-title')).toHaveTextContent('Zarn Tavik');
     expect(screen.getByTestId('card-name-subtitle')).toHaveTextContent('Restless Pilot');
   });

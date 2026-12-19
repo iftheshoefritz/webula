@@ -150,7 +150,10 @@ describe('planeTiltStyle', () => {
     const board = planeTiltStyle(hinge, 100, 40);
     const row = planeTiltStyle(hinge, 60, 600);
     expect(board.transform).toBe(row.transform);
-    const origin = (s: string | number | undefined) => String(s).split(' ').map((v) => parseFloat(v));
+    const origin = (s: string | number | undefined) =>
+      String(s)
+        .split(' ')
+        .map((v) => parseFloat(v));
     const [bx, by] = origin(board.transformOrigin);
     const [rx, ry] = origin(row.transformOrigin);
     expect([100 + bx, 40 + by]).toEqual([hinge.x, hinge.y]);

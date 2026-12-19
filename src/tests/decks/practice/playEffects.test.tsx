@@ -86,7 +86,9 @@ describe('the "when you play" model of Enabran Tain (#1800)', () => {
   });
 
   it('reads its condition from the missions: met, not met, an empty slot and a headquarters count for nothing', () => {
-    const met = playConditionOf(model, { missions: [costMission('p', 'intelligence, security'), costMission('h', ''), costMission('', '')] })!;
+    const met = playConditionOf(model, {
+      missions: [costMission('p', 'intelligence, security'), costMission('h', ''), costMission('', '')],
+    })!;
     expect(met.status).toBe('met');
     expect(playConditionLine(model, met)).toBe('Condition met: each of your non-headquarters missions requires Intelligence');
     const notMet = playConditionOf(model, { missions: [costMission('p', 'intelligence'), costMission('s', 'navigation')] })!;
@@ -123,7 +125,7 @@ describe('the pending effect and its steps (#1800)', () => {
     expect(done.table.discard.map((c) => c.id)).toEqual(['h1', 'h2']);
     expect(pendingPlayEffectOf(done)).toBeNull();
     expect(lastText(done)).toBe(
-      'Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3); drew 5 cards, then discarded Tricorder and Phaser'
+      'Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3); drew 5 cards, then discarded Tricorder and Phaser',
     );
     expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
 
@@ -191,7 +193,13 @@ describe('the pending effect and its steps (#1800)', () => {
 
   it('a cancelled play has nothing pending', () => {
     const game = played();
-    const cancelled: RecordEntry = { kind: 'playCancelled', card: 'Enabran Tain "Retired" Spymaster', target: { entry: 0, move: 0, card: 0 }, turn: 1, segment: 'playAndDraw' };
+    const cancelled: RecordEntry = {
+      kind: 'playCancelled',
+      card: 'Enabran Tain "Retired" Spymaster',
+      target: { entry: 0, move: 0, card: 0 },
+      turn: 1,
+      segment: 'playAndDraw',
+    };
     // The entry goes through the setter of the reducer, which takes the cancelled play out of the plays (#2220).
     const after = withPlaysRecorded(game, { type: 'cancelResolving' }, { ...game, log: [...game.log, cancelled] });
     expect(after.table.effect).toBeUndefined();
@@ -243,7 +251,7 @@ describe('the panel of a played card (#1800)', () => {
     render(
       <DndContext>
         <ResolvingPanel instance={TAIN} hidden={false} escapeActive={false} onViewTable={jest.fn()} {...props} />
-      </DndContext>
+      </DndContext>,
     );
 
   it('shows the text, the condition, the draw-up-to stepper and Skip, and no Discard, Remove from game or Cancel', () => {
@@ -251,7 +259,14 @@ describe('the panel of a played card (#1800)', () => {
     const onEnd = jest.fn();
     panel({
       step: { step: 'drawUpTo', max: 7, deck: 5, onDraw },
-      played: { text: 'You may draw up to seven cards.', condition: 'Condition met: x', started: false, endable: true, skippable: true, onEnd },
+      played: {
+        text: 'You may draw up to seven cards.',
+        condition: 'Condition met: x',
+        started: false,
+        endable: true,
+        skippable: true,
+        onEnd,
+      },
     });
     expect(screen.getByTestId('resolve-play-text')).toHaveTextContent('You may draw up to seven cards.');
     expect(screen.getByTestId('resolve-condition')).toHaveTextContent('Condition met: x');
@@ -293,7 +308,14 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
   const LEETA = personnel('leeta', 'Leeta Rebel Supporter');
 
   it('models the titles whose whole clause is "discard a card from hand", and not one that does more', () => {
-    for (const name of ['Leeta Rebel Supporter *VP', 'Jake Sisko Reporter Behind the Lines (SS)', 'Kira Nerys Reformed Collaborator', 'Odo Wayward Link', 'Tora Ziyal Beloved Daughter', 'Quark Resistance Informant (R2)']) {
+    for (const name of [
+      'Leeta Rebel Supporter *VP',
+      'Jake Sisko Reporter Behind the Lines (SS)',
+      'Kira Nerys Reformed Collaborator',
+      'Odo Wayward Link',
+      'Tora Ziyal Beloved Daughter',
+      'Quark Resistance Informant (R2)',
+    ]) {
       expect(playModelOf(name)).toMatchObject({ steps: [discardFromHand(1)], text: 'Discard a card from hand.' });
     }
     expect(playModelOf('Niala Intelligence Asset')?.steps).toEqual([discardFromHand(2)]);
@@ -344,9 +366,16 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
           escapeActive={false}
           onViewTable={jest.fn()}
           step={{ step: 'discardFromHand', count: 1, hand: [TRICORDER], onDiscard: jest.fn() }}
-          played={{ text: 'Discard a card from hand.', condition: null, started: false, endable: false, skippable: false, onEnd: jest.fn() }}
+          played={{
+            text: 'Discard a card from hand.',
+            condition: null,
+            started: false,
+            endable: false,
+            skippable: false,
+            onEnd: jest.fn(),
+          }}
         />
-      </DndContext>
+      </DndContext>,
     );
     expect(screen.getByTestId('resolve-step-discard')).toBeInTheDocument();
     expect(screen.queryByTestId('resolving-skip')).toBeNull();
@@ -363,7 +392,7 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
           step={{ step: 'discardFromHand', count: 0, hand: [], onDiscard: jest.fn() }}
           played={{ text: 'Discard a card from hand.', condition: null, started: false, endable: true, skippable: false, onEnd }}
         />
-      </DndContext>
+      </DndContext>,
     );
     expect(screen.getByTestId('resolve-step-discard')).toHaveTextContent('Your hand is empty');
     fireEvent.click(screen.getByTestId('resolving-done'));

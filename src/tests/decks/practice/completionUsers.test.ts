@@ -10,7 +10,13 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { completionReadsCover, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -27,7 +33,17 @@ const TPOL = "T'Pol Non-believer";
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -54,20 +70,25 @@ const run = (game: GameState, ...actions: GameAction[]): GameState => actions.re
 const complete: GameAction = { type: 'setMissionCompleted', missionIndex: 0, completed: true };
 // An attempt at slot 0 by its away team, then the completion.
 const completed = (m: CardInstance, team: CardInstance[], extra: Partial<TableState> = {}): GameState =>
-  run(initialGameState(soloTable([{ mission: m, awayTeam: team }], extra)), { type: 'startAttempt', missionIndex: 0, personnel: team.length, subtract: 0 }, complete);
+  run(
+    initialGameState(soloTable([{ mission: m, awayTeam: team }], extra)),
+    { type: 'startAttempt', missionIndex: 0, personnel: team.length, subtract: 0 },
+    complete,
+  );
 // An attempt at the space mission of slot 0 by the crew of its ship, then the completion.
 const completedInSpace = (m: CardInstance, crew: CardInstance[], extra: Partial<TableState> = {}): GameState => {
   const ship = card('ship', 'ship', { range: '8', weapons: '5', shields: '5', staff: '' });
   return run(
     initialGameState(soloTable([{ mission: m, ships: [{ ...ship, crew }] }], extra)),
     { type: 'startAttempt', missionIndex: 0, shipId: 'ship', personnel: crew.length, subtract: 0 },
-    complete
+    complete,
   );
 };
 const lastCompletion = (game: GameState) =>
   game.log.filter((e): e is Extract<RecordEntry, { kind: 'missionCompleted' }> => e.kind === 'missionCompleted').pop()!;
 const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
-const use = (game: GameState, name: string, ids?: string[]): GameState => dispatch(game, { type: 'useTrigger', target: offerOf(game, name)!.target, ...(ids ? { ids } : {}) });
+const use = (game: GameState, name: string, ids?: string[]): GameState =>
+  dispatch(game, { type: 'useTrigger', target: offerOf(game, name)!.target, ...(ids ? { ids } : {}) });
 const users = (game: GameState) => lastCompletion(game).usedSkills?.map((u) => u.id);
 
 describe('the scores of a user of the cover (#2264)', () => {
@@ -120,7 +141,10 @@ describe(`${NEELIX} (#2264)`, () => {
   const deck = () => [card('d1', 'event'), card('d2', 'event'), card('d3', 'event')];
 
   it('discards a card from hand to draw two, when he is a user at a space mission', () => {
-    const game = completedInSpace(mission('void', 'Honor', { missiontype: 's' }), [real('nee', NEELIX)], { hand: [card('h1', 'event')], drawDeck: deck() });
+    const game = completedInSpace(mission('void', 'Honor', { missiontype: 's' }), [real('nee', NEELIX)], {
+      hand: [card('h1', 'event')],
+      drawDeck: deck(),
+    });
     expect(users(game)).toEqual(['nee']);
     expect(offerOf(game, NEELIX)!.row.may).toBe(true);
     const used = use(game, NEELIX, ['h1']);
@@ -130,7 +154,9 @@ describe(`${NEELIX} (#2264)`, () => {
 
   it('is offered nothing at a planet mission, or when he used no skill', () => {
     expect(offerOf(completed(mission('rock', 'Honor'), [real('nee', NEELIX)], { hand: [card('h1', 'event')] }), NEELIX)).toBeUndefined();
-    const notUser = completedInSpace(mission('void', 'Honor', { missiontype: 's' }), [person('ann', 'Honor'), real('nee', NEELIX)], { hand: [card('h1', 'event')] });
+    const notUser = completedInSpace(mission('void', 'Honor', { missiontype: 's' }), [person('ann', 'Honor'), real('nee', NEELIX)], {
+      hand: [card('h1', 'event')],
+    });
     expect(offerOf(notUser, NEELIX)).toBeUndefined();
   });
 });
@@ -138,7 +164,11 @@ describe(`${NEELIX} (#2264)`, () => {
 describe(`${BARAN} (#2264)`, () => {
   // "… you may download an Artifact card and place it in your core (if it is an event) or present with this personnel
   // (if it is an equipment)." He has Archaeology.
-  const artifacts = () => [card('plain', 'event'), card('relic', 'equipment', { keywords: 'Artifact' }), card('scroll', 'event', { keywords: 'Artifact' })];
+  const artifacts = () => [
+    card('plain', 'event'),
+    card('relic', 'equipment', { keywords: 'Artifact' }),
+    card('scroll', 'event', { keywords: 'Artifact' }),
+  ];
 
   it('places a downloaded Artifact equipment present with him, and an Artifact event in the core', () => {
     const game = completed(mission('rock', 'Archaeology'), [real('bar', BARAN)], { drawDeck: artifacts() });

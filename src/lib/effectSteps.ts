@@ -556,10 +556,7 @@ export type ExchangePlace =
  * both sides. `sameAffiliation`: two personnel that share an affiliation, whichever it is (The Crossing).
  */
 export type ExchangeFilter =
-  | { kind: 'dual' }
-  | { kind: 'notFacedThisTurn' }
-  | { kind: 'affiliation'; affiliation: string }
-  | { kind: 'sameAffiliation' };
+  { kind: 'dual' } | { kind: 'notFacedThisTurn' } | { kind: 'affiliation'; affiliation: string } | { kind: 'sameAffiliation' };
 
 /**
  * One side of an exchange: its place, and whether the player picks the card there (`pick`) or the place gives it. With
@@ -754,7 +751,10 @@ export interface TakeStep {
  *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
  *   beneath your planet mission from the game."
  */
-export type RemoveOf = { kind: 'pickedDilemma'; inCore?: true } | { kind: 'dilemmaPileTop'; count: number } | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
+export type RemoveOf =
+  | { kind: 'pickedDilemma'; inCore?: true }
+  | { kind: 'dilemmaPileTop'; count: number }
+  | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
 
 /**
  * The verb remove from the game (#2297, `game/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
@@ -1077,7 +1077,11 @@ export const draw = (count: number, opts: { withoutCompleted?: number; may?: boo
   count: { kind: 'fixed', count, ...(opts.withoutCompleted !== undefined ? { withoutCompleted: opts.withoutCompleted } : {}) },
   ...(opts.may ? { may: true } : {}),
 });
-export const drawUpTo = (count: number, may = true): DrawStep => ({ kind: 'draw', count: { kind: 'upTo', count }, ...(may ? { may } : {}) });
+export const drawUpTo = (count: number, may = true): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'upTo', count },
+  ...(may ? { may } : {}),
+});
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number): DrawStep => ({ kind: 'draw', count: { kind: 'ifPicked', test, count } });
 /** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
@@ -1117,15 +1121,31 @@ export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', cou
 export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep => ({ kind: 'examine', of });
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
 export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
-export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({ kind: 'shuffle', withHand: true, may: true, unlessHandHolds: type, text });
+export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({
+  kind: 'shuffle',
+  withHand: true,
+  may: true,
+  unlessHandHolds: type,
+  text,
+});
 /** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
-export const downloadEach = (upTo: number, testText: string, test: DownloadTest[], routes: DownloadRoute[], text: string): DownloadStep => ({
+export const downloadEach = (
+  upTo: number,
+  testText: string,
+  test: DownloadTest[],
+  routes: DownloadRoute[],
+  text: string,
+): DownloadStep => ({
   ...download(upTo, testText, test),
   to: { kind: 'each', to: routes, text },
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
-export const overcomeDilemmaToPile = (): PlaceStep => ({ kind: 'place', of: { kind: 'overcomeDilemma' }, to: { kind: 'dilemmaPileBottom' } });
+export const overcomeDilemmaToPile = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'overcomeDilemma' },
+  to: { kind: 'dilemmaPileBottom' },
+});
 /** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
 export const exchangeWithPileTop = (): ExchangeStep => ({
   kind: 'exchange',
@@ -1152,7 +1172,13 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
-export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
+export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({
+  kind: 'changeSpend',
+  n,
+  may: true,
+  ifCommands,
+  text,
+});
 /**
  * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
  * may spend on dilemmas" (#2152, #2333): a pick off the draw, and the spend changed by what the draw lost, one stage.
@@ -1163,8 +1189,12 @@ export const drawToSpend = (upTo: number): [ChangeDrawStep, ChangeSpendStep] => 
 ];
 export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDilemmaPile' });
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
-export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-export const discardTopByDownloadedCost = (): DiscardStep => ({ kind: 'discard', of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } } });
+export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
+  Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
+export const discardTopByDownloadedCost = (): DiscardStep => ({
+  kind: 'discard',
+  of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } },
+});
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
@@ -1185,7 +1215,10 @@ export const fromBotBrigPerUser = (): PlaceStep => ({
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
 export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
 /** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
-export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: { kind: 'commanded' }, test } });
+export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'perUser', of: { kind: 'commanded' }, test },
+});
 /**
  * "Choose an event. The owner of that event shuffles it into his or her deck." (#2403, Lustful Distraction): the verb
  * place of one event in play the player picks into the draw deck, which the `shuffle` after it shuffles.
@@ -1226,7 +1259,11 @@ export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 't
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
 export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
-export const beneathMission = (title: string): PlaceStep => ({ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title } });
+export const beneathMission = (title: string): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'thisCard' },
+  to: { kind: 'beneathMission', title },
+});
 /**
  * "exchange up to three cards in your discard pile with the same number of cards from your deck" (#2282, #2303,
  * Observation Drone): 0 to `upTo` picked cards of the discard pile into the draw deck, and as many picked cards of the
@@ -1290,14 +1327,23 @@ export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
-export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'dilemmaPileTop', count } });
+export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({
+  kind: 'removeFromGame',
+  of: { kind: 'dilemmaPileTop', count },
+});
 /** "Remove each revealed dilemma that has a copy beneath your planet mission from the game." (#2308) */
-export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'revealedThisWay', withCopyBeneath } });
+export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameStep => ({
+  kind: 'removeFromGame',
+  of: { kind: 'revealedThisWay', withCopyBeneath },
+});
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
 });
-export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discardPile' } });
+export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
+  ...download(1, testText, test),
+  to: { kind: 'discardPile' },
+});
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
 export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceStep => ({
@@ -1318,7 +1364,7 @@ export const unstop = (
   upTo: number,
   testText: string,
   test: DownloadTest[],
-  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions'>> = {}
+  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions'>> = {},
 ): UnstopStep => ({
   kind: 'unstop',
   upTo,
@@ -1336,7 +1382,10 @@ export const unstop = (
  * Whether `cards` split into Fel Hands-on's two groups (#2197): every card passes one test, and some `n` of them, no
  * more than `upTo`, pass the first test while the other `n` pass the second. A card that passes both may go either way.
  */
-export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith'>, cards: (DownloadedCard | null | undefined)[]): boolean {
+export function pairedPickFits(
+  step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith'>,
+  cards: (DownloadedCard | null | undefined)[],
+): boolean {
   if (!step.pairedWith) return true;
   if (cards.length % 2 !== 0 || cards.length / 2 > step.upTo) return false;
   const n = cards.length / 2;
@@ -1393,10 +1442,12 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
-  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
+  (step.kind === 'draw' &&
+    (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
-export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number => (step.perPick ? step.points * picks : step.points);
+export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
+  step.perPick ? step.points * picks : step.points;
 
 /** A stage: the step the player acts on (`lead`), then the automatic steps after it, and whether it is a "may". */
 export interface EffectStage {
@@ -1441,7 +1492,10 @@ export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectSta
  * when the player downloads none. Any other "may" download is skipped whole, as before.
  */
 export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>): boolean =>
-  stage.lead.kind === 'download' && stage.lead.may === true && stage.lead.to.kind === 'hand' && stage.steps.slice(1).some((s) => s.kind !== 'shuffle');
+  stage.lead.kind === 'download' &&
+  stage.lead.may === true &&
+  stage.lead.to.kind === 'hand' &&
+  stage.steps.slice(1).some((s) => s.kind !== 'shuffle');
 
 /** The first step of `kind` of a list of steps, or undefined. */
 export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): Extract<EffectStep, { kind: K }> | undefined {
@@ -1449,7 +1503,10 @@ export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): 
 }
 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
-export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; picked?: DownloadedCard | null; reader?: TableReader }): number | null {
+export function drawWanted(
+  count: DrawCount,
+  facts: { anyCompleted: boolean; picked?: DownloadedCard | null; reader?: TableReader },
+): number | null {
   if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
   if (count.kind === 'ifPicked') return downloadTakes(count, facts.picked) ? count.count : 0;
@@ -1497,8 +1554,11 @@ export function examineTakeMax(step: Pick<ExamineDrawDeckStep, 'take'>, facts: {
 }
 
 /** The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none. */
-export const examineTakeMin = (step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>, examined: (DownloadedCard | null | undefined)[], max: number): number =>
-  step.mustTake && max > 0 && examined.some((c) => examineTakes(step, c)) ? 1 : 0;
+export const examineTakeMin = (
+  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>,
+  examined: (DownloadedCard | null | undefined)[],
+  max: number,
+): number => (step.mustTake && max > 0 && examined.some((c) => examineTakes(step, c)) ? 1 : 0);
 
 /** Whether a download may take `card`: it passes one of the tests. */
 export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard | null | undefined): boolean {
@@ -1506,7 +1566,10 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
   const type = String(card.type ?? '').toLowerCase();
   const title = rowCardTitleOf(card);
   const affiliation = String(card.affiliation ?? '').toLowerCase();
-  const icons: string[] = String(card.icons ?? '').toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [];
+  const icons: string[] =
+    String(card.icons ?? '')
+      .toLowerCase()
+      .match(/\[[a-z0-9]+\]/g) ?? [];
   // A keyword with a value ("Decay: 3.") counts as its name too, "decay", for "a Decay event" (#1960).
   const keywords = words(card.keywords).flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.indexOf(':')).trim()] : [k]));
   const species = String(card.species ?? '')
@@ -1515,7 +1578,10 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     .map((s) => s.trim())
     .filter(Boolean);
   // The skills as words, the counts dropped, as `skillWordsOf` reads them.
-  const skills = String(card.skills ?? '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const skills = String(card.skills ?? '')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
   const passes = (t: DownloadTest): boolean =>
     (!t.titles || t.titles.includes(title)) &&
     (!t.types || t.types.includes(type)) &&

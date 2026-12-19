@@ -27,8 +27,21 @@ describe('the attempt modifiers as rows (#1889)', () => {
 
   it('a bonus changes the three attributes of every attempting personnel, a loss those of one card', () => {
     const [bonus, loss] = attemptRowsOf({ attrBonus: 1, attrLoss: { 'card-1': 2 } });
-    expect(bonus).toEqual({ title: ATTEMPT_ROW_TITLE, source: 'attempt', target: 'attempting', changes: { integrity: 1, cunning: 1, strength: 1 }, scope: 'thisAttempt' });
-    expect(loss).toEqual({ title: ATTEMPT_ROW_TITLE, source: 'attempt', target: 'card', targetId: 'card-1', changes: { integrity: -2, cunning: -2, strength: -2 }, scope: 'thisAttempt' });
+    expect(bonus).toEqual({
+      title: ATTEMPT_ROW_TITLE,
+      source: 'attempt',
+      target: 'attempting',
+      changes: { integrity: 1, cunning: 1, strength: 1 },
+      scope: 'thisAttempt',
+    });
+    expect(loss).toEqual({
+      title: ATTEMPT_ROW_TITLE,
+      source: 'attempt',
+      target: 'card',
+      targetId: 'card-1',
+      changes: { integrity: -2, cunning: -2, strength: -2 },
+      scope: 'thisAttempt',
+    });
   });
 
   it('no modifiers, a bonus of 0 and a loss of 0 give no rows', () => {
@@ -38,7 +51,10 @@ describe('the attempt modifiers as rows (#1889)', () => {
   });
 
   it('the rows of one target sum', () => {
-    const rows = [...attemptRowsOf({ attrBonus: 1, attrLoss: { 'card-1': 1 } }), ...attemptRowsOf({ attrBonus: 1, attrLoss: { 'card-1': 2 } })];
+    const rows = [
+      ...attemptRowsOf({ attrBonus: 1, attrLoss: { 'card-1': 1 } }),
+      ...attemptRowsOf({ attrBonus: 1, attrLoss: { 'card-1': 2 } }),
+    ];
     expect(attemptModifiersOf(rows)).toEqual({ attrBonus: 2, attrLoss: { 'card-1': 3 } });
   });
 
@@ -46,9 +62,11 @@ describe('the attempt modifiers as rows (#1889)', () => {
     expect(modifiersText({ attrBonus: 1 }, nameOf)).toBe('+1 attributes');
     expect(modifiersText({ attrLoss: { 'card-1': 2, 'card-2': 2 } }, nameOf)).toBe('−2 attributes: Data, Worf');
     expect(modifiersText({ attrBonus: 1, attrLoss: { 'card-1': 2, 'card-2': 2, 'card-3': 1 } }, nameOf)).toBe(
-      '+1 attributes · −1 attributes: Troi · −2 attributes: Data, Worf'
+      '+1 attributes · −1 attributes: Troi · −2 attributes: Data, Worf',
     );
-    expect(modifiersClause({}, { attrLoss: { 'card-1': 2, 'card-2': 2 } }, nameOf)).toBe('−2 attributes: Data, Worf for the rest of the attempt');
+    expect(modifiersClause({}, { attrLoss: { 'card-1': 2, 'card-2': 2 } }, nameOf)).toBe(
+      '−2 attributes: Data, Worf for the rest of the attempt',
+    );
   });
 
   it('the registry holds no attempt row, and refuses one', () => {
@@ -59,10 +77,15 @@ describe('the attempt modifiers as rows (#1889)', () => {
 
   it('the attributes on the table do not count the attempt modifiers', () => {
     const [, table] = fixtureTables()[0];
-    const personnel: CardInstance[] = table.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((sh) => sh.crew ?? [])]).filter((c) => c.card.type === 'personnel');
+    const personnel: CardInstance[] = table.missions
+      .flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((sh) => sh.crew ?? [])])
+      .filter((c) => c.card.type === 'personnel');
     expect(personnel.length).toBeGreaterThan(0);
     const before = personnel.map((p) => personnelAttributesOnTable(table, p));
-    const attempt = { missionIndex: 0, modifiers: { attrBonus: 1, attrLoss: { [personnel[0].id]: 2 } } } as unknown as TableState['attempt'];
+    const attempt = {
+      missionIndex: 0,
+      modifiers: { attrBonus: 1, attrLoss: { [personnel[0].id]: 2 } },
+    } as unknown as TableState['attempt'];
     const withAttempt: TableState = { ...table, opponent: 'bot', attempt };
     expect(personnel.map((p) => personnelAttributesOnTable(withAttempt, p))).toEqual(before);
   });

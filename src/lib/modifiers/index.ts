@@ -8,18 +8,43 @@
 // the card definitions of `src/lib/cards/` (#2000).
 
 import { indexOf } from '../cards';
-import { attemptedMissionOf, keywordChangeHolds, passesPartnerTest, tableConditionHolds, withKeywordChanges, type AttemptedMission, type BotTableFacts, type KeywordChange, type SelfGain } from '../dilemmaBot/gains';
+import {
+  attemptedMissionOf,
+  keywordChangeHolds,
+  passesPartnerTest,
+  tableConditionHolds,
+  withKeywordChanges,
+  type AttemptedMission,
+  type BotTableFacts,
+  type KeywordChange,
+  type SelfGain,
+} from '../dilemmaBot/gains';
 import { partnerTraitsOf } from '../dilemmaBot/simulator';
 import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import { cardHasTraits, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES } from './model';
-import type { AmountContext, AmountQuantity, CountedChange, Delta, ModifierCard, ModifierRow, PermissionQuantity, PersonnelQuantity, Quantity, SourcePlace, TargetRelation } from './model';
+import type {
+  AmountContext,
+  AmountQuantity,
+  CountedChange,
+  Delta,
+  ModifierCard,
+  ModifierRow,
+  PermissionQuantity,
+  PersonnelQuantity,
+  Quantity,
+  SourcePlace,
+  TargetRelation,
+} from './model';
 import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
 export * from './model';
 
-const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity, [SourcePlace, TargetRelation][]> = {
+const AMOUNT_PLACES: Record<
+  'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity,
+  [SourcePlace, TargetRelation][]
+> = {
   attributes: [
     ['self', 'self'],
     ['group', 'group'],
@@ -117,9 +142,11 @@ export const MODIFIER_ROWS: readonly ModifierRow[] = indexOf('modifier');
 function costRowError(r: ModifierRow): string | null {
   const cost = r.changes.cost;
   if (r.scope === 'nextPlay') {
-    if (typeof cost !== 'object' || r.source !== 'played' || Object.keys(r.changes).length !== 1) return 'a next play is a discount of its own play alone';
+    if (typeof cost !== 'object' || r.source !== 'played' || Object.keys(r.changes).length !== 1)
+      return 'a next play is a discount of its own play alone';
   } else if (cost !== undefined && typeof cost !== 'function') return 'a discount of the next play needs the scope nextPlay';
-  if (cost !== undefined && (r.source === 'mission' || r.source === 'unstopped') && !r.eachTitleOnce) return `a cost of ${r.source} counts each title once`;
+  if (cost !== undefined && (r.source === 'mission' || r.source === 'unstopped') && !r.eachTitleOnce)
+    return `a cost of ${r.source} counts each title once`;
   return null;
 }
 
@@ -134,11 +161,13 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
     const key = r.title.toLowerCase();
     const titled = map.get(key) ?? [];
     const quantities = Object.keys(r.changes) as Quantity[];
-    if (r.condition && quantities.some((q) => familyOf(q) === 'span')) throw new Error(`"${r.title}" changes the span with a condition, which \`spanOf\` does not read`);
+    if (r.condition && quantities.some((q) => familyOf(q) === 'span'))
+      throw new Error(`"${r.title}" changes the span with a condition, which \`spanOf\` does not read`);
     const costError = costRowError(r);
     if (costError) throw new Error(`"${r.title}": ${costError}`);
     for (const q of quantities) {
-      if (isPermission(q) && r.changes[q] !== 'allow' && r.changes[q] !== 'forbid') throw new Error(`"${r.title}" changes ${q}, a permission, with neither allow nor forbid`);
+      if (isPermission(q) && r.changes[q] !== 'allow' && r.changes[q] !== 'forbid')
+        throw new Error(`"${r.title}" changes ${q}, a permission, with neither allow nor forbid`);
       if (!AMOUNT_PLACES[familyOf(q)].some(([s, t]) => s === r.source && t === r.target)) {
         throw new Error(`"${r.title}" changes ${q} from ${r.source} to ${r.target}, a place no evaluator reads`);
       }
@@ -164,7 +193,7 @@ export const modifierRowsOf = (titleKey: string): readonly ModifierRow[] => ROWS
  */
 export function forbiddenBy(view: TableView, card: any, source: SourcePlace, quantity: PermissionQuantity): ModifierRow[] {
   return modifierRowsOf(rowTitleKey(card)).filter(
-    (r) => r.source === source && r.changes[quantity] === 'forbid' && (!r.condition || !r.condition.holds(view))
+    (r) => r.source === source && r.changes[quantity] === 'forbid' && (!r.condition || !r.condition.holds(view)),
   );
 }
 
@@ -175,7 +204,8 @@ export function forbiddenBy(view: TableView, card: any, source: SourcePlace, qua
 export function modifierTitles(quantities: readonly Quantity[], also?: (r: ModifierRow) => boolean): Map<string, { title: string }> {
   const map = new Map<string, { title: string }>();
   for (const r of MODIFIER_ROWS) {
-    if ((quantities.some((q) => q in r.changes) || also?.(r)) && !map.has(r.title.toLowerCase())) map.set(r.title.toLowerCase(), { title: r.title });
+    if ((quantities.some((q) => q in r.changes) || also?.(r)) && !map.has(r.title.toLowerCase()))
+      map.set(r.title.toLowerCase(), { title: r.title });
   }
   return map;
 }
@@ -184,15 +214,20 @@ export function modifierTitles(quantities: readonly Quantity[], also?: (r: Modif
 // "stopped", p. 20: "You cannot use the game text, attributes, icons, or any other characteristic of any of your
 // personnel or ships that are stopped." The owner reads it to cover continuous text too. The same entry says
 // equipment does not become stopped, so an equipment's rows apply whatever flag its instance carries.
-const isStoppedSource = (card: ViewCard): boolean =>
-  !isEquipment(card) && 'stopped' in card && (card as ViewTableCard).stopped === true;
+const isStoppedSource = (card: ViewCard): boolean => !isEquipment(card) && 'stopped' in card && (card as ViewTableCard).stopped === true;
 
 // The rows of `card` at `source` toward `target` that change `quantity`, and whose condition holds; none for a
 // stopped source (#1942), the one gate of every amount evaluator.
-function rowsAt(view: TableView, card: ViewCard | null | undefined, source: SourcePlace, target: TargetRelation, quantity: Quantity): ModifierRow[] {
+function rowsAt(
+  view: TableView,
+  card: ViewCard | null | undefined,
+  source: SourcePlace,
+  target: TargetRelation,
+  quantity: Quantity,
+): ModifierRow[] {
   if (!card || isStoppedSource(card)) return [];
   return modifierRowsOf(rowTitleKey(card.row)).filter(
-    (r) => r.source === source && r.target === target && quantity in r.changes && (!r.condition || r.condition.holds(view))
+    (r) => r.source === source && r.target === target && quantity in r.changes && (!r.condition || r.condition.holds(view)),
   );
 }
 
@@ -213,7 +248,13 @@ function summer(quantity: AmountQuantity) {
   let sum = 0;
   const once = new Set<string>();
   return {
-    add(view: TableView, card: ViewCard | null | undefined, source: SourcePlace, target: TargetRelation, c: Omit<AmountContext, 'view' | 'source'>) {
+    add(
+      view: TableView,
+      card: ViewCard | null | undefined,
+      source: SourcePlace,
+      target: TargetRelation,
+      c: Omit<AmountContext, 'view' | 'source'>,
+    ) {
       if (!card) return;
       for (const r of rowsAt(view, card, source, target, quantity)) {
         if (r.eachTitleOnce) {
@@ -237,7 +278,10 @@ export function shipOnRow(view: TableView, id: string): { slot: ViewMission; shi
 }
 
 /** The away team or the crew that holds the card `id`, with its slot and, for a crew, its ship; undefined elsewhere. */
-export function groupOf(view: TableView, id: string): { slot: ViewMission; group: ViewTableCard[]; ship?: ViewShip; card: ViewTableCard } | undefined {
+export function groupOf(
+  view: TableView,
+  id: string,
+): { slot: ViewMission; group: ViewTableCard[]; ship?: ViewShip; card: ViewTableCard } | undefined {
   for (const slot of view.missions) {
     const inTeam = slot.awayTeam.find((c) => c.id === id);
     if (inTeam) return { slot, group: slot.awayTeam, card: inTeam };
@@ -325,7 +369,8 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
  * no kind of mission, whose partner or table term the table can test. A gain only while facing a dilemma, only while
  * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not.
  */
-export const tableCountsGain = (g: SelfGain): boolean => g.span === 'attemptingMission' && !g.mission && (g.partner !== undefined || g.table !== undefined);
+export const tableCountsGain = (g: SelfGain): boolean =>
+  g.span === 'attemptingMission' && !g.mission && (g.partner !== undefined || g.table !== undefined);
 
 /**
  * Whether the table counts the personnel's own gains, `selfGain` rows (#2110): yes by default. `personnelRowOnTable`
@@ -362,7 +407,8 @@ export const timedSkillsOf = (view: TableView, id: string): string[] =>
   (view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.skills ?? []) : []));
 
 /** Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none. */
-export const timedSkillLossOf = (view: TableView, id: string): boolean => (view.timed ?? []).some((t) => t.targetId === id && t.losesSkills === true);
+export const timedSkillLossOf = (view: TableView, id: string): boolean =>
+  (view.timed ?? []).some((t) => t.targetId === id && t.losesSkills === true);
 
 /** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
 export const timedKeywordsOf = (view: TableView, id: string): string[] => [
@@ -422,8 +468,8 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
         rowsAt(view, ship, 'shipRow', 'commanded', 'keywords').flatMap((r) => {
           const k = r.changes.keywords!;
           return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
-        })
-      )
+        }),
+      ),
     ),
     ...(timed.length ? [{ who: {}, gain: timed }] : []),
   ];
@@ -443,7 +489,9 @@ export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>
  */
 export function keywordChangesInForce(titles: readonly string[], missions: readonly AttemptedMission[]): KeywordChange[] {
   return titles.flatMap((title) =>
-    modifierRowsOf(rowTitleKey({ name: title })).flatMap((r) => (r.changes.keywords && keywordChangeHolds(r.changes.keywords, missions) ? [r.changes.keywords] : []))
+    modifierRowsOf(rowTitleKey({ name: title })).flatMap((r) =>
+      r.changes.keywords && keywordChangeHolds(r.changes.keywords, missions) ? [r.changes.keywords] : [],
+    ),
   );
 }
 
@@ -486,16 +534,21 @@ export function spanOf(
   ship: ModifierCard,
   core: readonly ViewCard[],
   cardText: boolean,
-  view: TableView = viewOfCore(core)
+  view: TableView = viewOfCore(core),
 ): number {
-  const quadrant = (c: ViewCard) => String(c.row?.quadrant ?? '').trim().toLowerCase();
+  const quadrant = (c: ViewCard) =>
+    String(c.row?.quadrant ?? '')
+      .trim()
+      .toLowerCase();
   const rows = (card: ViewCard, source: SourcePlace, q: Quantity) =>
     modifierRowsOf(rowTitleKey(card.row)).filter((r) => r.source === source && q in r.changes);
   let total = (from ? printedOf(from, 'span') : 0) + (to ? printedOf(to, 'span') : 0);
   if (from && to && quadrant(from) && quadrant(to) && quadrant(from) !== quadrant(to)) {
     const waives = (source: ViewCard, place: SourcePlace) =>
       rows(source, place, 'quadrantWaiver').some((r) => r.changes.quadrantWaiver?.({ source, from, to, ship, view }));
-    const waived = cardText && (waives(from, 'moveMission') || waives(to, 'moveMission') || waives(ship, 'moveShip') || core.some((c) => waives(c, 'core')));
+    const waived =
+      cardText &&
+      (waives(from, 'moveMission') || waives(to, 'moveMission') || waives(ship, 'moveShip') || core.some((c) => waives(c, 'core')));
     if (!waived) total += QUADRANT_SPAN;
   }
   if (from && to && shareRegion(from, to)) total -= REGION_SPAN;

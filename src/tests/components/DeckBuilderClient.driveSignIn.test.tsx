@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -34,10 +32,12 @@ jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // Capture the onSignIn/mode props passed to DrivePickerModal
@@ -78,9 +78,7 @@ describe('DeckBuilderClient – Drive scope signIn', () => {
     });
 
     const buttons = screen.getAllByRole('button');
-    const saveButton = buttons.find(
-      (b) => b.getAttribute('data-tooltip-content') === 'Save to G Drive'
-    );
+    const saveButton = buttons.find((b) => b.getAttribute('data-tooltip-content') === 'Save to G Drive');
     expect(saveButton).not.toBeUndefined();
 
     await act(async () => {
@@ -93,7 +91,7 @@ describe('DeckBuilderClient – Drive scope signIn', () => {
       expect.objectContaining({
         scope: expect.stringContaining('https://www.googleapis.com/auth/drive.appdata'),
         include_granted_scopes: 'true',
-      })
+      }),
     );
   });
 
@@ -104,9 +102,7 @@ describe('DeckBuilderClient – Drive scope signIn', () => {
 
     // Open the deck picker (sets showDrivePicker=true, which renders DrivePickerModal)
     const buttons = screen.getAllByRole('button');
-    const loadButton = buttons.find(
-      (b) => b.getAttribute('data-tooltip-content') === 'Load decks'
-    );
+    const loadButton = buttons.find((b) => b.getAttribute('data-tooltip-content') === 'Load decks');
     expect(loadButton).not.toBeUndefined();
     await act(async () => {
       fireEvent.click(loadButton!);
@@ -123,7 +119,7 @@ describe('DeckBuilderClient – Drive scope signIn', () => {
       expect.objectContaining({
         scope: expect.stringContaining('https://www.googleapis.com/auth/drive.appdata'),
         include_granted_scopes: 'true',
-      })
+      }),
     );
   });
 
@@ -150,7 +146,7 @@ describe('DeckBuilderClient – Drive scope signIn', () => {
       expect.objectContaining({
         scope: expect.stringContaining('https://www.googleapis.com/auth/drive.appdata'),
         include_granted_scopes: 'true',
-      })
+      }),
     );
   });
 

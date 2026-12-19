@@ -10,11 +10,7 @@
 // equals the card count.
 export type DilemmaStackInsertPoint = { slot: number; boundary: number };
 
-export function dilemmaStackInsertPoint(
-  ids: string[],
-  activeId: string | null,
-  overId: string | null
-): DilemmaStackInsertPoint | null {
+export function dilemmaStackInsertPoint(ids: string[], activeId: string | null, overId: string | null): DilemmaStackInsertPoint | null {
   if (activeId === null || overId === null || activeId === overId) return null;
   const from = ids.indexOf(activeId);
   const to = ids.indexOf(overId);
@@ -45,16 +41,12 @@ export function dilemmaStackRowTarget(overId: string | null): { cardId: string }
 // read it. A card of the stack moves as it does in the panel (`dilemmaStackInsertPoint`), and the
 // end, or the zone itself right of the last card, moves it last. A card from outside the stack goes
 // in before the card it is over, or last over the end or the zone.
-export function dilemmaStackRowInsertPoint(
-  ids: string[],
-  activeId: string | null,
-  overId: string | null
-): DilemmaStackInsertPoint | null {
+export function dilemmaStackRowInsertPoint(ids: string[], activeId: string | null, overId: string | null): DilemmaStackInsertPoint | null {
   if (activeId === null) return null;
   const target = overId === 'dilemmaStack' ? 'end' : dilemmaStackRowTarget(overId);
   if (target === null) return null;
   if (ids.includes(activeId)) {
-    return dilemmaStackInsertPoint(ids, activeId, target === 'end' ? ids[ids.length - 1] ?? null : target.cardId);
+    return dilemmaStackInsertPoint(ids, activeId, target === 'end' ? (ids[ids.length - 1] ?? null) : target.cardId);
   }
   const index = target === 'end' ? ids.length : ids.indexOf(target.cardId);
   return index === -1 ? null : { slot: index, boundary: index };

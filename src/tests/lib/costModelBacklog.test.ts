@@ -14,12 +14,12 @@ type CardRow = CostCardRow;
 function costModelBacklog(
   cards: CardRow[],
   decks: string[],
-  registry: ReadonlyMap<string, unknown> = COST_REGISTRY
+  registry: ReadonlyMap<string, unknown> = COST_REGISTRY,
 ): { title: string; decks: number }[] {
   return backlogOf(
     cards.filter(isCostAffecting).map((c) => cardTitleOf(c.name)),
     decks,
-    (t) => registry.has(t)
+    (t) => registry.has(t),
   );
 }
 
@@ -27,12 +27,17 @@ describe('the cost model backlog', () => {
   const cards = cardRows();
   const textOf = (name: string) => cards.find((c) => c.name === name)!.gametext;
 
-  it.each(['Seska Pragmatic Agent', 'Christopher Pike Bold Commander', 'Icheb Second Officer', 'Tacking Into the Wind', 'Goran', 'Surprise Party', 'Tricia Jenkins Relaxed Pilot'])(
-    'finds %s',
-    (name) => {
-      expect(changesCost(textOf(name))).toBe(true);
-    }
-  );
+  it.each([
+    'Seska Pragmatic Agent',
+    'Christopher Pike Bold Commander',
+    'Icheb Second Officer',
+    'Tacking Into the Wind',
+    'Goran',
+    'Surprise Party',
+    'Tricia Jenkins Relaxed Pilot',
+  ])('finds %s', (name) => {
+    expect(changesCost(textOf(name))).toBe(true);
+  });
 
   it.each(['Pavel A. Chekov Hapless Puppet', 'Exo III Seek Lost Scientist', 'Khar'])('finds the set cost of %s (#1737)', (name) => {
     expect(changesCost(textOf(name))).toBe(true);
@@ -79,7 +84,7 @@ describe('the cost model backlog', () => {
     if (process.env.COST_BACKLOG) {
       console.log(
         `Cost-changing titles with no cost model, by the decks that play them (${backlog.length}):\n` +
-          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n')
+          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n'),
       );
     }
   });

@@ -14,10 +14,7 @@ import { parseCardData } from '../../lib/loadCards';
 
 const buildTsv = (rows: Record<string, string>[]) => {
   const headers = Object.keys(rows[0]);
-  const lines = [
-    headers.join('\t'),
-    ...rows.map((row) => headers.map((h) => row[h]).join('\t')),
-  ];
+  const lines = [headers.join('\t'), ...rows.map((row) => headers.map((h) => row[h]).join('\t'))];
   return lines.join('\n');
 };
 

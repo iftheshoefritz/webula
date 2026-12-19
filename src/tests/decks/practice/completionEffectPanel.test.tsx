@@ -2,7 +2,13 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CompletionEffectPanel } from '../../../app/decks/practice/CompletionEffectPanel';
 import { completionEffectOf } from '../../../app/decks/practice/completionEffects';
-import { initialTableState, type CardInstance, type MissionSlot, MISSION_SLOTS, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  type CardInstance,
+  type MissionSlot,
+  MISSION_SLOTS,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 
 // The panel of a completion effect (#1757), with invented personnel.
 
@@ -13,12 +19,21 @@ const inst = (id: string, name: string, type: string, extra: Record<string, stri
 });
 const slots = (overrides: Partial<MissionSlot>[]): MissionSlot[] =>
   Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...overrides[i] }));
-const person = (id: string, name: string, cost: number) => inst(id, name, 'personnel', { cost: String(cost), unique: 'Y', affiliation: 'federation' });
+const person = (id: string, name: string, cost: number) =>
+  inst(id, name, 'personnel', { cost: String(cost), unique: 'Y', affiliation: 'federation' });
 
 const renderPanel = (table: TableState) => {
   const onComplete = jest.fn();
   const onClose = jest.fn();
-  render(<CompletionEffectPanel table={table} missionIndex={0} effect={completionEffectOf(table, 0)!} onComplete={onComplete} onClose={onClose} />);
+  render(
+    <CompletionEffectPanel
+      table={table}
+      missionIndex={0}
+      effect={completionEffectOf(table, 0)!}
+      onComplete={onComplete}
+      onClose={onClose}
+    />,
+  );
   return { onComplete, onClose };
 };
 const pick = (id: string) => fireEvent.click(document.querySelector(`[data-card-choice="${id}"]`)!);

@@ -63,10 +63,7 @@ export type PlayModelCoverage = { modelled: string[]; missing: string[] };
  * and those it lacks, each sorted. Titles match in any case, as `playModelOf` does. A title of the registry
  * counts as modelled even when its text is not detected.
  */
-export function playModelCoverage(
-  cards: CostCardRow[],
-  registry: ReadonlySet<string> = PLAY_MODEL_TITLES
-): PlayModelCoverage {
+export function playModelCoverage(cards: CostCardRow[], registry: ReadonlySet<string> = PLAY_MODEL_TITLES): PlayModelCoverage {
   const known = new Set([...registry].map((t) => t.toLowerCase()));
   const has = (title: string) => known.has(title.toLowerCase());
   const titles = new Set<string>();

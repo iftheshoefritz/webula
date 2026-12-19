@@ -73,13 +73,17 @@ describe('pileLabelOf (#1519)', () => {
   });
 
   // Issue #1552: Vault of Tomorrow names the dilemma it takes from the bot's pile.
-  it('gives Vault of Tomorrow the dilemma of cost 2 or less it takes from the bot\'s pile (#1552)', () => {
-    const dilemmaPile = [{ originalName: 'Hard Time' }, { originalName: 'Unconventional Consideration' }, { originalName: 'Covert Extraction' }];
+  it("gives Vault of Tomorrow the dilemma of cost 2 or less it takes from the bot's pile (#1552)", () => {
+    const dilemmaPile = [
+      { originalName: 'Hard Time' },
+      { originalName: 'Unconventional Consideration' },
+      { originalName: 'Covert Extraction' },
+    ];
     expect(attempt({ dilemmaPile }).botPile).toEqual(['Hard Time', 'Unconventional Consideration', 'Covert Extraction']);
     expect(pileLabelOf({ originalName: 'Vault of Tomorrow' }, attempt({ dilemmaPile }))).toBe('Added Unconventional Consideration');
   });
 
-  it('gives Vault of Tomorrow no label when the bot\'s pile holds nothing it can take (#1552)', () => {
+  it("gives Vault of Tomorrow no label when the bot's pile holds nothing it can take (#1552)", () => {
     // Hard Time costs 3, and Covert Extraction is a space dilemma.
     const dilemmaPile = [{ originalName: 'Hard Time' }, { originalName: 'Covert Extraction' }];
     expect(pileLabelOf({ originalName: 'Vault of Tomorrow' }, attempt({ dilemmaPile }))).toBeNull();
@@ -90,7 +94,7 @@ describe('pileLabelOf (#1519)', () => {
 
 // Issue #1574: the bot makes the choice of every "your opponent chooses" or "names" dilemma, and the
 // label gives that choice, never the title of the dilemma.
-describe('the label of the bot\'s choice (#1574)', () => {
+describe("the label of the bot's choice (#1574)", () => {
   // Alpha alone has Physics, so the bot chooses Alpha first: its loss breaks the mission. Then Beta, the
   // first whose loss, with Alpha's, still breaks it.
   const cards = [
@@ -100,7 +104,8 @@ describe('the label of the bot\'s choice (#1574)', () => {
   ];
   const completedSpace: PileCardRow = { ...mission, name: 'mission s', originalName: 'Mission s', missiontype: 's' };
   const headquarters: PileCardRow = { ...mission, name: 'hq', originalName: 'HQ', missiontype: 'h' };
-  const label = (title: string, overrides: Partial<PileTableInput> = {}) => pileLabelOf({ originalName: title }, attempt({ cards, ...overrides }));
+  const label = (title: string, overrides: Partial<PileTableInput> = {}) =>
+    pileLabelOf({ originalName: title }, attempt({ cards, ...overrides }));
   // The personnel the play of `title` kills, read from its trace.
   const killed = (title: string, overrides: Partial<PileTableInput> = {}) => {
     const lines: string[] = [];
@@ -131,8 +136,8 @@ describe('the label of the bot\'s choice (#1574)', () => {
     expect(label('The Clown: Guillotine')).toMatch(/^Named [A-Z][a-z]+$/);
   });
 
-  it('gives He Wasn\'t Nice only the title it names', () => {
-    expect(label('He Wasn\'t Nice')).toBe('Named Alpha');
+  it("gives He Wasn't Nice only the title it names", () => {
+    expect(label("He Wasn't Nice")).toBe('Named Alpha');
   });
 
   it('gives Secret Identity and Dead Ringer the personnel the bot chooses, with their effect unchanged', () => {
@@ -147,15 +152,33 @@ describe('the label of the bot\'s choice (#1574)', () => {
   // attribute or a title, with a group where the choice applies.
   const CHOOSES: Array<[string, Partial<PileTableInput>]> = [
     ...[
-      'Abrasive Allies', 'Brave Words', 'Bynars\' Password', 'Dead Ringer', 'Inequitable Exchange', 'Lending a Hand',
-      'Necessary Execution', 'Mr. Tricorder', 'Secret Identity', 'Spatial Interphase', 'Suspicion',
-      'The Caretaker\'s "Guests"', 'The Needs of the Few', 'The Oracle\'s Punishment', 'Well-Prepared Defenses',
+      'Abrasive Allies',
+      'Brave Words',
+      "Bynars' Password",
+      'Dead Ringer',
+      'Inequitable Exchange',
+      'Lending a Hand',
+      'Necessary Execution',
+      'Mr. Tricorder',
+      'Secret Identity',
+      'Spatial Interphase',
+      'Suspicion',
+      'The Caretaker\'s "Guests"',
+      'The Needs of the Few',
+      "The Oracle's Punishment",
+      'Well-Prepared Defenses',
     ].map((title): [string, Partial<PileTableInput>] => [title, {}]),
     ['Neural Parasites', { missions: [{ mission }, { mission: headquarters }] }],
   ];
   const NAMES = [
-    'Agonizing Encounter', 'Artificial Ability', 'Garak Has Some Issues', 'He Wasn\'t Nice', 'Name and Shame',
-    'Overindulgence', 'The Clown: Guillotine', 'The Clown: Bitter Medicine',
+    'Agonizing Encounter',
+    'Artificial Ability',
+    'Garak Has Some Issues',
+    "He Wasn't Nice",
+    'Name and Shame',
+    'Overindulgence',
+    'The Clown: Guillotine',
+    'The Clown: Bitter Medicine',
   ];
 
   it.each(CHOOSES)('gives %s a "Chose" label', (title, overrides) => {
@@ -165,7 +188,10 @@ describe('the label of the bot\'s choice (#1574)', () => {
   });
 
   it.each(NAMES)('gives %s a "Named" label and no "Chose"', (title) => {
-    const text = label(title, { cards: [...cards, { card: person('Delta', { skills: 'Medical' }) }], missions: [{ mission }, { mission: headquarters }] });
+    const text = label(title, {
+      cards: [...cards, { card: person('Delta', { skills: 'Medical' }) }],
+      missions: [{ mission }, { mission: headquarters }],
+    });
     expect(text).toMatch(/^Named /);
     expect(text).not.toContain('Chose');
     expect(text).not.toContain(title);
@@ -181,7 +207,9 @@ describe('the label of the bot\'s choice (#1574)', () => {
     const text = pileLabelOf({ originalName: 'Compromised Experiment' }, attempt({ core }));
     expect(text).toBe('Chose High Decay');
     expect(text).not.toContain('Compromised Experiment');
-    expect(pileLabelOf({ originalName: 'Compromised Experiment' }, attempt({ core: [{ type: 'interrupt', originalName: 'Not An Event' }] }))).toBeNull();
+    expect(
+      pileLabelOf({ originalName: 'Compromised Experiment' }, attempt({ core: [{ type: 'interrupt', originalName: 'Not An Event' }] })),
+    ).toBeNull();
     expect(pileLabelOf({ originalName: 'Compromised Experiment' }, attempt())).toBeNull();
   });
 

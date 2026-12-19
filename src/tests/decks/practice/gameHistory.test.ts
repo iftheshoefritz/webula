@@ -81,10 +81,7 @@ describe('the saved undo and redo histories (#1401)', () => {
   it('brings back the order a shuffle replaced, with undo after the restore', () => {
     const game = play(startTable(), [{ type: 'shuffle', location: 'dilemmaPile' }]);
     const restored = fromSavedGame(save(game), deck, toSavedHistory(game, deck))!;
-    const undone = gameReducer(
-      { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo },
-      { type: 'undo' }
-    );
+    const undone = gameReducer({ table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo }, { type: 'undo' });
     expect(undone.table.dilemmaPile).toEqual(startTable().dilemmaPile);
     expect(undone.redo[0].table.dilemmaPile).toEqual(game.table.dilemmaPile);
   });
@@ -105,7 +102,10 @@ describe('the saved undo and redo histories (#1401)', () => {
   });
 
   it('shares the unchanged fields of neighbouring restored tables', () => {
-    const game = play(startTable(), [{ type: 'adjustScore', delta: 5 }, { type: 'adjustScore', delta: 5 }]);
+    const game = play(startTable(), [
+      { type: 'adjustScore', delta: 5 },
+      { type: 'adjustScore', delta: 5 },
+    ]);
     const restored = fromSavedGame(save(game), deck, toSavedHistory(game, deck))!;
     expect(restored.undo[0].drawDeck).toBe(restored.undo[1].drawDeck);
     expect(restored.undo[1].missions[0]).toBe(restored.table.missions[0]);
@@ -203,7 +203,7 @@ describe('the saved undo and redo histories (#1401)', () => {
           throw new Error('QuotaExceededError');
         },
         remove,
-        Infinity
+        Infinity,
       );
       expect(limit).toBe(0);
       expect(JSON.parse(seen[seen.length - 1])).toMatchObject({ undo: [], redo: [] });

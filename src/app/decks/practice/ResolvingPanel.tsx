@@ -80,7 +80,7 @@ function StepChoiceCarousel({
       hidden={carousel.hidden}
       escapeActive={carousel.escapeActive}
       choice={{ closeHint: 'Close goes back to the panel and keeps the picks.', ...choice }}
-    />
+    />,
   );
 }
 
@@ -147,12 +147,23 @@ export type ResolveStep =
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
   // `placeOf` (#2383): the line under a card in the carousel, the ship it is on.
-  | { step: 'removeDamage'; ships: CardInstance[]; cards: CardInstance[]; placeOf?: (id: string) => string | undefined; onRemove: (ids: string[]) => void }
+  | {
+      step: 'removeDamage';
+      ships: CardInstance[];
+      cards: CardInstance[];
+      placeOf?: (id: string) => string | undefined;
+      onRemove: (ids: string[]) => void;
+    }
   // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
   | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
   // Krim's take (#2026): one of the dilemma `titles`, and with more than one of the completed `missions` the one the
   // copies go beneath. With none, `onTake` gets no slot: no copy moves, and the pile is still shuffled.
-  | { step: 'takeDilemmas'; titles: string[]; missions: { index: number; mission: CardInstance }[]; onTake: (name: string, missionIndex?: number) => void }
+  | {
+      step: 'takeDilemmas';
+      titles: string[];
+      missions: { index: number; mission: CardInstance }[];
+      onTake: (name: string, missionIndex?: number) => void;
+    }
   // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
   | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
   // The panel of the verb examine on a dilemma selector (#2307): the unchosen dilemmas (#2177, Cold Calculations), and a
@@ -174,7 +185,13 @@ export type ResolveStep =
   | { step: 'attemptChange'; text: string; action: string; blocked?: string; onApply: () => void }
   // "place that ship at your mission" (#2021): the `ship` the order's card left, and the mission `missions` it may go
   // to, by slot; with no ship or no mission, `onPlace` gets no slot and places nothing.
-  | { step: 'placeShip'; ship?: CardInstance; atText: string; missions: { index: number; mission: CardInstance }[]; onPlace: (missionIndex?: number) => void }
+  | {
+      step: 'placeShip';
+      ship?: CardInstance;
+      atText: string;
+      missions: { index: number; mission: CardInstance }[];
+      onPlace: (missionIndex?: number) => void;
+    }
   // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): one card of `hand` goes on
   // top of a draw deck of `deck` cards, and the top card to the hand. With an empty hand or deck, `onExchange` gets no
   // id and changes nothing.
@@ -211,7 +228,12 @@ export type ResolveStep =
     }
   // An examine that takes no card and puts the `examined` cards back (#2017): all on top in the player's order
   // (`'topOrdered'`), or each to the top or the bottom (`'topOrBottom'`). `top` starts with the very top card.
-  | { step: 'examineReplace'; examined: CardInstance[]; rest: 'topOrdered' | 'topOrBottom'; onApply: (top: string[], bottom: string[]) => void }
+  | {
+      step: 'examineReplace';
+      examined: CardInstance[];
+      rest: 'topOrdered' | 'topOrBottom';
+      onApply: (top: string[], bottom: string[]) => void;
+    }
   // The download into hand of a played card (#1810): the `cards` of the draw deck that pass the model's test
   // (`testText`), of which the player downloads 1 to `max`.
   // A download to a place (#1811) adds `placeText`, where the card goes, and for a place aboard a ship the `ships`
@@ -269,7 +291,12 @@ function ResolvingCard({
   // A drop on the Play target (#1729) plays the landed cue here.
   const landedNonce = useLandedNonce('resolving');
   return (
-    <div data-zone="resolving" data-testid={testId} data-landed={landedNonce !== null || undefined} className="relative shrink-0 rounded-md">
+    <div
+      data-zone="resolving"
+      data-testid={testId}
+      data-landed={landedNonce !== null || undefined}
+      className="relative shrink-0 rounded-md"
+    >
       <button
         ref={setNodeRef}
         type="button"
@@ -299,7 +326,17 @@ function ResolvingCard({
 
 // The played card of a "when you play" effect (#1800): it stands on the table, so here it previews on a hold
 // and a tap, and never drags. No `data-card-id`: the table's card carries it.
-function PlayedCard({ instance, onTap, imageStyle, testId }: { instance: CardInstance; onTap?: () => void; imageStyle: React.CSSProperties; testId: string }) {
+function PlayedCard({
+  instance,
+  onTap,
+  imageStyle,
+  testId,
+}: {
+  instance: CardInstance;
+  onTap?: () => void;
+  imageStyle: React.CSSProperties;
+  testId: string;
+}) {
   const hold = useCardHold(instance.id);
   const name = cardDisplayName(instance.card);
   return (
@@ -409,7 +446,11 @@ function HandOption({
         src={cardImageUrl(instance.card)}
         alt=""
         className="rounded"
-        style={{ ...NO_CALLOUT_STYLE, width: STEP_THUMB_WIDTH, height: Math.round((STEP_THUMB_WIDTH * CARD_IMAGE_HEIGHT) / CARD_IMAGE_WIDTH) }}
+        style={{
+          ...NO_CALLOUT_STYLE,
+          width: STEP_THUMB_WIDTH,
+          height: Math.round((STEP_THUMB_WIDTH * CARD_IMAGE_HEIGHT) / CARD_IMAGE_WIDTH),
+        }}
       />
       {order !== null && badge && (
         <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[11px] font-semibold text-white">
@@ -442,7 +483,9 @@ export interface StepCarousel {
 // examined cards (#2382, `picksPileInCarousel`).
 export function choosesInCarousel(step: ResolveStep | undefined): boolean {
   if (!step) return false;
-  return (step.step === 'draw' && step.fixed === undefined) || step.step === 'download' || step.step === 'exchange' || picksPileInCarousel(step);
+  return (
+    (step.step === 'draw' && step.fixed === undefined) || step.step === 'download' || step.step === 'exchange' || picksPileInCarousel(step)
+  );
 }
 
 /**
@@ -562,7 +605,7 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
             note={(c) => `cost ${printedCost(c.card.card)}`}
             hidden={carousel.hidden}
             escapeActive={carousel.escapeActive}
-          />
+          />,
         )}
       {step.fixed === undefined && !inCarousel && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
@@ -647,7 +690,9 @@ function BottomStep({ step }: { step: Extract<ResolveStep, { step: 'bottom' }> }
   const inHand = new Map(step.hand.map((c) => [c.id, c]));
   const picked = order.filter((id) => inHand.has(id));
   const toggle = (id: string) =>
-    setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => inHand.has(i)).length < step.count ? [...ids, id] : ids));
+    setOrder((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => inHand.has(i)).length < step.count ? [...ids, id] : ids,
+    );
   const shift = (from: number, to: number) => setOrder(() => arrayMove(picked, from, to));
   const what = step.count === 1 ? 'card' : 'cards';
   return (
@@ -718,26 +763,27 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
               unavailable={(c) => !step.available(c.id)}
               hidden={carousel.hidden}
               escapeActive={carousel.escapeActive}
-            />
+            />,
           )}
-        {!carousel && step.groups.map((group) => (
-          <div key={group.key} className="flex flex-col gap-1">
-            <h3 className="text-[11px] text-text-muted">{group.label}</h3>
-            {group.cards.map((c) => {
-              const available = step.available(c.id);
-              return (
-                <PersonnelOption
-                  key={c.id}
-                  candidate={c}
-                  selected={c.id === chosen}
-                  onSelect={() => setSelected(c.id)}
-                  disabled={!available}
-                  note={available ? 'copy in deck' : 'no copy in the draw deck'}
-                />
-              );
-            })}
-          </div>
-        ))}
+        {!carousel &&
+          step.groups.map((group) => (
+            <div key={group.key} className="flex flex-col gap-1">
+              <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+              {group.cards.map((c) => {
+                const available = step.available(c.id);
+                return (
+                  <PersonnelOption
+                    key={c.id}
+                    candidate={c}
+                    selected={c.id === chosen}
+                    onSelect={() => setSelected(c.id)}
+                    disabled={!available}
+                    note={available ? 'copy in deck' : 'no copy in the draw deck'}
+                  />
+                );
+              })}
+            </div>
+          ))}
       </div>
       <button
         type="button"
@@ -830,26 +876,26 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
                 unavailable={(c) => !!replace && !replace.matches(handChosen, c.id)}
                 hidden={carousel.hidden}
                 escapeActive={carousel.escapeActive}
-              />
+              />,
             )}
           {!carousel && (
-          <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
-            {step.groups.map((group) => (
-              <div key={group.key} className="flex flex-col gap-1">
-                <h3 className="text-[11px] text-text-muted">{group.label}</h3>
-                {group.cards.map((c) => (
-                  <PersonnelOption
-                    key={c.id}
-                    candidate={c}
-                    selected={c.id === tableChosen}
-                    onSelect={() => setTablePick((id) => (id === c.id ? null : c.id))}
-                    note={replace ? 'to the discard pile' : 'to the hand'}
-                    disabled={!!replace && handChosen !== null && !replace.matches(handChosen, c.id)}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
+            <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+              {step.groups.map((group) => (
+                <div key={group.key} className="flex flex-col gap-1">
+                  <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+                  {group.cards.map((c) => (
+                    <PersonnelOption
+                      key={c.id}
+                      candidate={c}
+                      selected={c.id === tableChosen}
+                      onSelect={() => setTablePick((id) => (id === c.id ? null : c.id))}
+                      note={replace ? 'to the discard pile' : 'to the hand'}
+                      disabled={!!replace && handChosen !== null && !replace.matches(handChosen, c.id)}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
           )}
           <button
             type="button"
@@ -923,17 +969,36 @@ function DrawUpToStep({ step }: { step: Extract<ResolveStep, { step: 'drawUpTo' 
         Draw up to {step.max} cards{step.deck < step.max ? ` (the draw deck holds ${step.deck})` : ''}
       </p>
       <div className="flex items-center justify-center gap-2">
-        <button type="button" data-testid="resolve-draw-minus" aria-label="One fewer" className="btn-icon-sm" disabled={n <= 0} onClick={() => setCount(n - 1)}>
+        <button
+          type="button"
+          data-testid="resolve-draw-minus"
+          aria-label="One fewer"
+          className="btn-icon-sm"
+          disabled={n <= 0}
+          onClick={() => setCount(n - 1)}
+        >
           −
         </button>
         <span data-testid="resolve-draw-count" className="w-6 text-center text-lg font-semibold text-text-primary">
           {n}
         </span>
-        <button type="button" data-testid="resolve-draw-plus" aria-label="One more" className="btn-icon-sm" disabled={n >= most} onClick={() => setCount(n + 1)}>
+        <button
+          type="button"
+          data-testid="resolve-draw-plus"
+          aria-label="One more"
+          className="btn-icon-sm"
+          disabled={n >= most}
+          onClick={() => setCount(n + 1)}
+        >
           +
         </button>
       </div>
-      <button type="button" data-testid="resolve-draw" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onDraw(n)}>
+      <button
+        type="button"
+        data-testid="resolve-draw"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onDraw(n)}
+      >
         Draw {n}
       </button>
     </div>
@@ -947,7 +1012,9 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
   const inHand = new Set(step.hand.map((c) => c.id));
   const picked = order.filter((id) => inHand.has(id));
   const toggle = (id: string) =>
-    setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => inHand.has(i)).length < step.count ? [...ids, id] : ids));
+    setOrder((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => inHand.has(i)).length < step.count ? [...ids, id] : ids,
+    );
   const what = step.count === 1 ? 'card' : 'cards';
   return (
     <div data-testid="resolve-step-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
@@ -989,12 +1056,16 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   const picked = step.each ? step.cards.map((c) => c.id) : order.filter((id) => shown.has(id));
   const toggle = (id: string) => {
     if (step.each) return;
-    setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.count ? [...ids, id] : ids));
+    setOrder((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.count ? [...ids, id] : ids,
+    );
   };
   return (
     <div data-testid="resolve-step-order-cost" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {(step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count) ? `${step.task}: none to choose.` : step.task}
+        {(step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count)
+          ? `${step.task}: none to choose.`
+          : step.task}
       </p>
       {step.options && step.options.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -1029,7 +1100,10 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         type="button"
         data-testid="resolve-order-cost"
         className="btn-primary w-full whitespace-nowrap text-sm"
-        disabled={(step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) || (step.accepts ? !step.accepts(picked) : false)}
+        disabled={
+          (step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) ||
+          (step.accepts ? !step.accepts(picked) : false)
+        }
         onClick={() => step.onPay(picked)}
       >
         {step.upTo ? `${step.action} ${picked.length}` : step.action}
@@ -1115,9 +1189,13 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
   const deckShown = new Set((step.deck ?? []).map((c) => c.id));
   const deckPicked = deckOrder.filter((id) => deckShown.has(id));
   const toggle = (id: string) =>
-    setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.max ? [...ids, id] : ids));
+    setOrder((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.max ? [...ids, id] : ids,
+    );
   const toggleDeck = (id: string) =>
-    setDeckOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => deckShown.has(i)).length < step.max ? [...ids, id] : ids));
+    setDeckOrder((ids) =>
+      ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => deckShown.has(i)).length < step.max ? [...ids, id] : ids,
+    );
   const n = picked.length;
   // Close in the deck's carousel goes back to the panel, and the carousel opens again on the discard pile.
   const phasedCarousel = carousel && {
@@ -1127,45 +1205,44 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
       carousel.setOpen(open);
     },
   };
-  const chooser =
-    !phasedCarousel?.open ? null : step.deck && deckPhase ? (
-      <StepChoiceCarousel
-        carousel={phasedCarousel}
-        cards={step.deck}
-        picks={deckPicked}
-        onPicks={setDeckOrder}
-        choice={{
-          task: `Choose ${n} ${n === 1 ? 'card' : 'cards'} of your deck for the discard pile`,
-          count: n,
-          confirm: () => `Exchange ${n} and shuffle`,
-          onConfirm: (deckIds) => step.onTake(picked, deckIds),
-        }}
-      />
-    ) : (
-      <StepChoiceCarousel
-        carousel={phasedCarousel}
-        cards={step.cards}
-        picks={picked}
-        onPicks={setOrder}
-        choice={
-          step.deck
-            ? {
-                task: `Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck`,
-                count: Math.min(step.max, step.deck.length),
-                min: 0,
-                confirm: (ids) => (ids.length ? `Choose ${ids.length} of the deck` : 'Shuffle the deck'),
-                onConfirm: (ids) => (ids.length ? setDeckPhase(true) : step.onTake([], [])),
-              }
-            : {
-                task: `Take up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} from your discard pile to shuffle into your deck`,
-                count: step.max,
-                min: 0,
-                confirm: (ids) => (ids.length ? `Shuffle ${ids.length} into the deck` : 'Shuffle the deck'),
-                onConfirm: (ids) => step.onTake(ids),
-              }
-        }
-      />
-    );
+  const chooser = !phasedCarousel?.open ? null : step.deck && deckPhase ? (
+    <StepChoiceCarousel
+      carousel={phasedCarousel}
+      cards={step.deck}
+      picks={deckPicked}
+      onPicks={setDeckOrder}
+      choice={{
+        task: `Choose ${n} ${n === 1 ? 'card' : 'cards'} of your deck for the discard pile`,
+        count: n,
+        confirm: () => `Exchange ${n} and shuffle`,
+        onConfirm: (deckIds) => step.onTake(picked, deckIds),
+      }}
+    />
+  ) : (
+    <StepChoiceCarousel
+      carousel={phasedCarousel}
+      cards={step.cards}
+      picks={picked}
+      onPicks={setOrder}
+      choice={
+        step.deck
+          ? {
+              task: `Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck`,
+              count: Math.min(step.max, step.deck.length),
+              min: 0,
+              confirm: (ids) => (ids.length ? `Choose ${ids.length} of the deck` : 'Shuffle the deck'),
+              onConfirm: (ids) => (ids.length ? setDeckPhase(true) : step.onTake([], [])),
+            }
+          : {
+              task: `Take up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} from your discard pile to shuffle into your deck`,
+              count: step.max,
+              min: 0,
+              confirm: (ids) => (ids.length ? `Shuffle ${ids.length} into the deck` : 'Shuffle the deck'),
+              onConfirm: (ids) => step.onTake(ids),
+            }
+      }
+    />
+  );
   if (step.deck) {
     const ready = picked.length === deckPicked.length;
     return (
@@ -1179,15 +1256,37 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
         </p>
         <div data-testid="resolve-from-discard-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
           {step.cards.map((c) => (
-            <HandOption key={c.id} instance={c} order={picked.includes(c.id) ? picked.indexOf(c.id) : null} badge={false} pickedLabel="to the deck" testId="resolve-from-discard-card" onToggle={() => toggle(c.id)} />
+            <HandOption
+              key={c.id}
+              instance={c}
+              order={picked.includes(c.id) ? picked.indexOf(c.id) : null}
+              badge={false}
+              pickedLabel="to the deck"
+              testId="resolve-from-discard-card"
+              onToggle={() => toggle(c.id)}
+            />
           ))}
         </div>
         <div data-testid="resolve-from-deck-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
           {step.deck.map((c) => (
-            <HandOption key={c.id} instance={c} order={deckPicked.includes(c.id) ? deckPicked.indexOf(c.id) : null} badge={false} pickedLabel="to the discard pile" testId="resolve-from-deck-card" onToggle={() => toggleDeck(c.id)} />
+            <HandOption
+              key={c.id}
+              instance={c}
+              order={deckPicked.includes(c.id) ? deckPicked.indexOf(c.id) : null}
+              badge={false}
+              pickedLabel="to the discard pile"
+              testId="resolve-from-deck-card"
+              onToggle={() => toggleDeck(c.id)}
+            />
           ))}
         </div>
-        <button type="button" data-testid="resolve-from-discard" disabled={!ready} className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onTake(picked, deckPicked)}>
+        <button
+          type="button"
+          data-testid="resolve-from-discard"
+          disabled={!ready}
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          onClick={() => step.onTake(picked, deckPicked)}
+        >
           {picked.length ? `Exchange ${picked.length} and shuffle` : 'Shuffle the deck'}
         </button>
       </div>
@@ -1217,7 +1316,12 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
           />
         ))}
       </div>
-      <button type="button" data-testid="resolve-from-discard" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onTake(picked)}>
+      <button
+        type="button"
+        data-testid="resolve-from-discard"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onTake(picked)}
+      >
         {picked.length ? `Shuffle ${picked.length} into the deck` : 'Shuffle the deck'}
       </button>
     </div>
@@ -1232,7 +1336,9 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   const of = step.card ? cardDisplayName(step.card.card) : 'the placed card';
   return (
     <div data-testid="resolve-step-choose-skill" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.skills.length ? (step.prompt ?? `Choose a skill of ${of}`) : `${step.prompt ? 'There is' : `${of} has`} no skill to choose.`}</p>
+      <p className="text-sm text-text-primary">
+        {step.skills.length ? (step.prompt ?? `Choose a skill of ${of}`) : `${step.prompt ? 'There is' : `${of} has`} no skill to choose.`}
+      </p>
       <div className="flex flex-wrap gap-1">
         {step.skills.map((skill) => (
           <button
@@ -1355,7 +1461,17 @@ function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' 
 }
 
 // The titles of a name as chips, searched when there are more than `NAME_SEARCH_FROM`, at most `NAMES_SHOWN` shown.
-function NameChips({ titles, what, chosen, onPick }: { titles: string[]; what: string; chosen: string | null; onPick: (title: string) => void }) {
+function NameChips({
+  titles,
+  what,
+  chosen,
+  onPick,
+}: {
+  titles: string[];
+  what: string;
+  chosen: string | null;
+  onPick: (title: string) => void;
+}) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const matches = q ? titles.filter((t) => t.toLowerCase().includes(q)) : titles;
@@ -1387,7 +1503,9 @@ function NameChips({ titles, what, chosen, onPick }: { titles: string[]; what: s
           </button>
         ))}
       </div>
-      {matches.length > NAMES_SHOWN && <p className="text-xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>}
+      {matches.length > NAMES_SHOWN && (
+        <p className="text-xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>
+      )}
     </>
   );
 }
@@ -1411,7 +1529,13 @@ function TakeDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDi
       {many && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {step.missions.map((m) => (
-            <DownloadOption key={m.mission.id} card={m.mission} on={m.index === at?.index} disabled={false} onToggle={() => setMission((i) => (i === m.index ? null : m.index))} />
+            <DownloadOption
+              key={m.mission.id}
+              card={m.mission}
+              on={m.index === at?.index}
+              disabled={false}
+              onToggle={() => setMission((i) => (i === m.index ? null : m.index))}
+            />
           ))}
         </div>
       )}
@@ -1436,7 +1560,9 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
       <p className="text-sm text-text-primary">
         {step.revealed.length
           ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: ${
-              step.removed.length ? `${step.removed.length} with a copy beneath your planet mission ${step.removed.length === 1 ? 'is' : 'are'} removed from the game` : 'none has a copy beneath your planet mission'
+              step.removed.length
+                ? `${step.removed.length} with a copy beneath your planet mission ${step.removed.length === 1 ? 'is' : 'are'} removed from the game`
+                : 'none has a copy beneath your planet mission'
             }`
           : "You have no completed planet mission: nothing is revealed, and the bot's dilemma pile is shuffled"}
       </p>
@@ -1450,7 +1576,12 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
           ))}
         </ul>
       )}
-      <button type="button" data-testid="resolve-reveal-dilemmas" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onContinue()}>
+      <button
+        type="button"
+        data-testid="resolve-reveal-dilemmas"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onContinue()}
+      >
         {step.revealed.length ? 'Reveal and shuffle' : 'Shuffle'}
       </button>
     </div>
@@ -1462,17 +1593,31 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
 function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'examineDilemmas' }> }) {
   return (
     <div data-testid="resolve-step-examine-dilemmas" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.top
+      <p className="text-sm text-text-primary">
+        {step.top
           ? 'Examine the top card of the dilemma stack'
           : step.stack
-          ? step.cards.length ? 'Examine the dilemma stack' : 'No dilemma is left in the stack'
-          : step.cards.length ? 'Examine the unchosen dilemmas' : 'No unchosen dilemma is left to examine'}</p>
-      <div data-testid="resolve-examine-dilemmas-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+            ? step.cards.length
+              ? 'Examine the dilemma stack'
+              : 'No dilemma is left in the stack'
+            : step.cards.length
+              ? 'Examine the unchosen dilemmas'
+              : 'No unchosen dilemma is left to examine'}
+      </p>
+      <div
+        data-testid="resolve-examine-dilemmas-cards"
+        className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5"
+      >
         {step.cards.map((c) => (
           <HandOption key={c.id} instance={c} order={null} badge={false} testId="resolve-examined-dilemma" onToggle={() => {}} />
         ))}
       </div>
-      <button type="button" data-testid="resolve-examine-dilemmas" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onContinue()}>
+      <button
+        type="button"
+        data-testid="resolve-examine-dilemmas"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onContinue()}
+      >
         Done
       </button>
     </div>
@@ -1489,7 +1634,12 @@ function DestroyEventStep({ step, carousel }: { step: Extract<ResolveStep, { ste
     return (
       <div data-testid="resolve-step-destroy-event" className="flex min-h-0 flex-col gap-2">
         <p className="text-sm text-text-primary">No event to destroy</p>
-        <button type="button" data-testid="resolve-destroy-event" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onDestroy()}>
+        <button
+          type="button"
+          data-testid="resolve-destroy-event"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          onClick={() => step.onDestroy()}
+        >
           Done
         </button>
       </div>
@@ -1550,8 +1700,15 @@ function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchang
   if (!step.hand.length || !step.deck)
     return (
       <div data-testid="resolve-step-exchange-top" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">{step.hand.length ? 'Your draw deck is empty: no card to exchange' : 'Your hand is empty: no card to exchange'}</p>
-        <button type="button" data-testid="resolve-exchange-top" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onExchange()}>
+        <p className="text-sm text-text-primary">
+          {step.hand.length ? 'Your draw deck is empty: no card to exchange' : 'Your hand is empty: no card to exchange'}
+        </p>
+        <button
+          type="button"
+          data-testid="resolve-exchange-top"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          onClick={() => step.onExchange()}
+        >
           Done
         </button>
       </div>
@@ -1616,7 +1773,13 @@ function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { st
         <>
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
             {step.cards.map((c) => (
-              <DownloadOption key={c.id} card={c} on={c.id === chosen} disabled={false} onToggle={() => setPicked((id) => (id === c.id ? null : c.id))} />
+              <DownloadOption
+                key={c.id}
+                card={c}
+                on={c.id === chosen}
+                disabled={false}
+                onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
+              />
             ))}
           </div>
           <button
@@ -1645,17 +1808,36 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
         Subtract up to {step.max} from the dilemmas drawn (now {step.draw}) and add as many to the total cost
       </p>
       <div className="flex items-center justify-center gap-2">
-        <button type="button" data-testid="resolve-draw-to-spend-minus" aria-label="One fewer" className="btn-icon-sm" disabled={n <= 0} onClick={() => setCount(n - 1)}>
+        <button
+          type="button"
+          data-testid="resolve-draw-to-spend-minus"
+          aria-label="One fewer"
+          className="btn-icon-sm"
+          disabled={n <= 0}
+          onClick={() => setCount(n - 1)}
+        >
           −
         </button>
         <span data-testid="resolve-draw-to-spend-count" className="w-6 text-center text-lg font-semibold text-text-primary">
           {n}
         </span>
-        <button type="button" data-testid="resolve-draw-to-spend-plus" aria-label="One more" className="btn-icon-sm" disabled={n >= most} onClick={() => setCount(n + 1)}>
+        <button
+          type="button"
+          data-testid="resolve-draw-to-spend-plus"
+          aria-label="One more"
+          className="btn-icon-sm"
+          disabled={n >= most}
+          onClick={() => setCount(n + 1)}
+        >
           +
         </button>
       </div>
-      <button type="button" data-testid="resolve-draw-to-spend" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onApply(n)}>
+      <button
+        type="button"
+        data-testid="resolve-draw-to-spend"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onApply(n)}
+      >
         Draw −{n}, spend +{n}
       </button>
     </div>
@@ -1685,12 +1867,20 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
         />
       )}
       <p className="text-sm text-text-primary">
-        {step.cards.length ? 'Choose a dilemma to place on top of your shuffled dilemma pile' : 'Your dilemma pile is empty: nothing to choose.'}
+        {step.cards.length
+          ? 'Choose a dilemma to place on top of your shuffled dilemma pile'
+          : 'Your dilemma pile is empty: nothing to choose.'}
       </p>
       {step.cards.length > 0 && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {step.cards.map((c) => (
-            <DownloadOption key={c.id} card={c} on={c.id === chosen} disabled={false} onToggle={() => setPicked((id) => (id === c.id ? null : c.id))} />
+            <DownloadOption
+              key={c.id}
+              card={c}
+              on={c.id === chosen}
+              disabled={false}
+              onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
+            />
           ))}
         </div>
       )}
@@ -1714,7 +1904,13 @@ function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attem
     <div data-testid="resolve-step-attempt-change" className="flex min-h-0 flex-col gap-2">
       <p className="text-sm text-text-primary">{step.text}</p>
       {step.blocked && <p className="text-xs text-text-muted">{step.blocked}</p>}
-      <button type="button" data-testid="resolve-attempt-change" className="btn-primary w-full whitespace-nowrap text-sm" disabled={!!step.blocked} onClick={step.onApply}>
+      <button
+        type="button"
+        data-testid="resolve-attempt-change"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={!!step.blocked}
+        onClick={step.onApply}
+      >
         {step.action}
       </button>
     </div>
@@ -1730,8 +1926,15 @@ function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip
   if (!step.ship || !step.missions.length)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">{step.ship ? `No mission to place ${shipName} at` : 'This card was aboard no ship: no ship to place'}</p>
-        <button type="button" data-testid="resolve-place-ship" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onPlace()}>
+        <p className="text-sm text-text-primary">
+          {step.ship ? `No mission to place ${shipName} at` : 'This card was aboard no ship: no ship to place'}
+        </p>
+        <button
+          type="button"
+          data-testid="resolve-place-ship"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          onClick={() => step.onPlace()}
+        >
           Done
         </button>
       </div>
@@ -1793,7 +1996,8 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   const restOf = (picks: string[]) =>
     [...order, ...examinedIds.filter((id) => !order.includes(id))].filter((id) => byId.has(id) && !picks.includes(id));
   const rest = restOf(picked);
-  const applyLabel = (picks: string[], left: number) => (picks.length ? `Take ${picks.length}, place ${left} on bottom` : `Place ${left} on bottom`);
+  const applyLabel = (picks: string[], left: number) =>
+    picks.length ? `Take ${picks.length}, place ${left} on bottom` : `Place ${left} on bottom`;
   const toggle = (id: string) => {
     if (picked.includes(id)) {
       setTaken(picked.filter((i) => i !== id));
@@ -1883,13 +2087,23 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
   const name = (id: string) => cardDisplayName(byId.get(id)!.card);
   const n = step.examined.length;
   const what = n === 1 ? 'card' : `${n} cards`;
-  const task = step.rest === 'topOrdered' ? 'put them back on top in any order' : n === 1 ? 'place it on the top or the bottom' : 'place each on the top or the bottom';
-  const label = [top.length ? `Put ${top.length} back on top` : '', bottom.length ? `${top.length ? 'place' : 'Place'} ${bottom.length} on bottom` : '']
+  const task =
+    step.rest === 'topOrdered'
+      ? 'put them back on top in any order'
+      : n === 1
+        ? 'place it on the top or the bottom'
+        : 'place each on the top or the bottom';
+  const label = [
+    top.length ? `Put ${top.length} back on top` : '',
+    bottom.length ? `${top.length ? 'place' : 'Place'} ${bottom.length} on bottom` : '',
+  ]
     .filter(Boolean)
     .join(', ');
   return (
     <div data-testid="resolve-step-examine-replace" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${what} of your draw deck: ${task}`}</p>
+      <p className="text-sm text-text-primary">
+        {n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${what} of your draw deck: ${task}`}
+      </p>
       <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.examined.map((c) => (
           <HandOption
@@ -1903,9 +2117,16 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
           />
         ))}
       </div>
-      {top.length > 0 && <BottomOrder testId="resolve-order-top" ids={top} nameOf={name} onShift={shiftTop} footer="The first goes on top." />}
+      {top.length > 0 && (
+        <BottomOrder testId="resolve-order-top" ids={top} nameOf={name} onShift={shiftTop} footer="The first goes on top." />
+      )}
       {bottom.length > 0 && <BottomOrder ids={bottom} nameOf={name} onShift={shiftBottom} />}
-      <button type="button" data-testid="resolve-examine-apply" className="btn-primary w-full text-sm leading-tight" onClick={() => step.onApply(top, bottom)}>
+      <button
+        type="button"
+        data-testid="resolve-examine-apply"
+        className="btn-primary w-full text-sm leading-tight"
+        onClick={() => step.onApply(top, bottom)}
+      >
         {label || 'Done'}
       </button>
     </div>
@@ -1925,7 +2146,9 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
   const ship = ships ? (ships.find((s) => s.id === chosenShip) ?? ships[0]) : undefined;
   const noShip = !!ships && ships.length === 0;
   const toggle = (id: string) =>
-    setChosen(picked.includes(id) ? picked.filter((i) => i !== id) : step.max === 1 ? [id] : picked.length < step.max ? [...picked, id] : picked);
+    setChosen(
+      picked.includes(id) ? picked.filter((i) => i !== id) : step.max === 1 ? [id] : picked.length < step.max ? [...picked, id] : picked,
+    );
   const choosesShip = !!ships && ships.length > 1;
   return (
     <div data-testid="resolve-step-download-cards" className="flex min-h-0 flex-col gap-2">
@@ -2022,7 +2245,12 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
         </>
       )}
       {step.onNone && (
-        <button type="button" data-testid="resolve-download-none" className="min-h-11 w-full rounded border border-white/10 px-2 text-sm text-text-primary" onClick={step.onNone}>
+        <button
+          type="button"
+          data-testid="resolve-download-none"
+          className="min-h-11 w-full rounded border border-white/10 px-2 text-sm text-text-primary"
+          onClick={step.onNone}
+        >
           Download none
         </button>
       )}
@@ -2277,7 +2505,12 @@ export function ResolvingMini({
     >
       <span className="text-[9px] uppercase tracking-wide leading-3 text-text-secondary">Resolving</span>
       {played ? (
-        <PlayedCard instance={instance} testId="resolving-mini" onTap={onOpen} imageStyle={{ width: RESOLVING_MINI_WIDTH, height: MINI_HEIGHT }} />
+        <PlayedCard
+          instance={instance}
+          testId="resolving-mini"
+          onTap={onOpen}
+          imageStyle={{ width: RESOLVING_MINI_WIDTH, height: MINI_HEIGHT }}
+        />
       ) : (
         <ResolvingCard
           instance={instance}

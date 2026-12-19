@@ -31,12 +31,7 @@ interface UseDeckStateParams {
   onFullLoad?: () => void;
 }
 
-export function useDeckState({
-  data,
-  dataComplete = true,
-  isFixture,
-  onFullLoad,
-}: UseDeckStateParams) {
+export function useDeckState({ data, dataComplete = true, isFixture, onFullLoad }: UseDeckStateParams) {
   const [localCurrentDeck, setLocalCurrentDeck] = useLocalStorage<DeckList>('currentDeck', {});
   const [fixtureCurrentDeck, setFixtureCurrentDeck] = useState<DeckList>({});
   // A deck saved before #837 holds the old pile values, so compute each pile again on load.
@@ -47,7 +42,7 @@ export function useDeckState({
   // Per-mission chosen OR branch index (0-based). Absent = all branches included (conservative default).
   const [missionBranchSelections, setMissionBranchSelections] = useLocalStorage<Record<string, number | null>>(
     'missionBranchSelections',
-    {}
+    {},
   );
   const [isDirty, setIsDirty] = useState(false);
   const isFirstRender = useRef(true);
@@ -148,7 +143,7 @@ export function useDeckState({
         },
       }));
     },
-    [currentDeck, setCurrentDeck, data]
+    [currentDeck, setCurrentDeck, data],
   );
 
   const decrementIncluded = useCallback(
@@ -165,7 +160,7 @@ export function useDeckState({
         }));
       }
     },
-    [currentDeck, setCurrentDeck]
+    [currentDeck, setCurrentDeck],
   );
 
   // deckFile is owned by useDriveSync, so clearDeck takes the Drive reset as a callback

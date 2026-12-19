@@ -47,9 +47,7 @@ import { makeCardData } from '../fixtures/makeCardData';
 import { resetCardDataForTests } from '../../hooks/useCardData';
 import { CARD_DATA_URL } from '../../app/decks/practice/offlineCache';
 
-const mockCardData = [
-  makeCardData({ collectorsinfo: '1R000', originalName: 'Test Card', type: 'mission', name: 'test card' }),
-];
+const mockCardData = [makeCardData({ collectorsinfo: '1R000', originalName: 'Test Card', type: 'mission', name: 'test card' })];
 
 const mockColumns = ['collectorsinfo', 'originalName', 'type', 'name'];
 
@@ -129,7 +127,7 @@ describe('CardSearchClient', () => {
     expect(mockSearchResultsProps).toHaveBeenCalledWith(
       expect.objectContaining({
         useWindowScroll: true,
-      })
+      }),
     );
   });
 
@@ -226,15 +224,18 @@ describe('CardSearchClient', () => {
     (useFilterData as jest.Mock).mockReturnValue(mockCardData);
 
     render(<CardSearchClient data={mockCardData as any} columns={mockColumns} />);
-    const suspendedArg = () =>
-      (useScrollVisibility as jest.Mock).mock.calls.at(-1)[0].suspended;
+    const suspendedArg = () => (useScrollVisibility as jest.Mock).mock.calls.at(-1)[0].suspended;
     expect(suspendedArg()).toBe(false);
 
     const input = screen.getByPlaceholderText('Search cards...');
-    act(() => { input.focus(); });
+    act(() => {
+      input.focus();
+    });
     expect(suspendedArg()).toBe(true);
 
-    act(() => { input.blur(); });
+    act(() => {
+      input.blur();
+    });
     expect(suspendedArg()).toBe(false);
   });
 
@@ -248,13 +249,12 @@ describe('CardSearchClient', () => {
         target: { value: 'affiliation:federation' },
       });
 
-      act(() => { jest.advanceTimersByTime(500); });
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
 
       // router.replace should have been called with the encoded query
-      expect(mockReplace).toHaveBeenCalledWith(
-        '?q=affiliation%3Afederation',
-        { scroll: false }
-      );
+      expect(mockReplace).toHaveBeenCalledWith('?q=affiliation%3Afederation', { scroll: false });
     });
 
     it('removes the q param from the URL when the search query is cleared to an empty string', () => {
@@ -279,12 +279,7 @@ describe('CardSearchClient', () => {
       render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
 
       // useFilterData should receive the query from the URL, not an empty string
-      expect(useFilterData).toHaveBeenCalledWith(
-        false,
-        mockCardData,
-        mockColumns,
-        'affiliation:federation'
-      );
+      expect(useFilterData).toHaveBeenCalledWith(false, mockCardData, mockColumns, 'affiliation:federation');
     });
 
     it('does not update the URL on initial render when there is no query', () => {
@@ -371,7 +366,9 @@ describe('CardSearchClient', () => {
     it('says the card data is not available when the fetch fails', async () => {
       global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch;
       render(<CardSearchClient />);
-      await act(async () => { await Promise.resolve(); });
+      await act(async () => {
+        await Promise.resolve();
+      });
       expect(screen.getByTestId('card-data-notice')).toHaveTextContent('not available');
     });
 

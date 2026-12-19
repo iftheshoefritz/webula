@@ -15,9 +15,7 @@ const BASE_URL =
     ? `https://${process.env.VERCEL_URL}`
     : (process.env.NEXT_PUBLIC_BASE_URL ?? 'https://webula.app');
 
-export async function generateMetadata(
-  { searchParams }: { searchParams: Promise<{ q?: string }> }
-): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
   const params = await searchParams;
   const query = params.q ?? '';
   const { data, columns } = loadCards();
@@ -26,9 +24,7 @@ export async function generateMetadata(
   const uniqueTitles = [...new Set(results.map(cardTitleDisplay))];
   const uniqueCount = getCardCounts(results).unique;
 
-  const title = query
-    ? `Webula – "${query}" (${uniqueCount} title${uniqueCount !== 1 ? 's' : ''})`
-    : 'Webula – Star Trek CCG Card Search';
+  const title = query ? `Webula – "${query}" (${uniqueCount} title${uniqueCount !== 1 ? 's' : ''})` : 'Webula – Star Trek CCG Card Search';
 
   let description: string;
   if (!query) {
@@ -42,10 +38,7 @@ export async function generateMetadata(
     description = `${uniqueCount} titles: ${namesStr}${suffix}`;
   }
 
-  const imageUrl =
-    uniqueCount === 1
-      ? `${BASE_URL}${cardImageUrl(results[0])}`
-      : `${BASE_URL}/og-default.png`;
+  const imageUrl = uniqueCount === 1 ? `${BASE_URL}${cardImageUrl(results[0])}` : `${BASE_URL}/og-default.png`;
 
   return {
     title,

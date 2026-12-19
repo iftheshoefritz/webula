@@ -18,7 +18,14 @@ const personnel = {
   cunning: '5',
   strength: '4',
 };
-const mission = { name: 'invented mission', originalName: 'Invented Mission', type: 'mission', cost: '0', span: '3', skills: 'diplomacy, cunning>30' };
+const mission = {
+  name: 'invented mission',
+  originalName: 'Invented Mission',
+  type: 'mission',
+  cost: '0',
+  span: '3',
+  skills: 'diplomacy, cunning>30',
+};
 
 describe('CardImage (#2298)', () => {
   it('draws the image until it fails', () => {

@@ -49,7 +49,12 @@ const deal = (): GameState => {
   const core = rows.filter((r: any) => r.originalName === SECURITY_DRILLS_TITLE);
   const hand = rows.filter((r: any) => !crew.includes(r) && !core.includes(r));
   const { table } = dealRevealFixtureWithDeck('bot-responses', true, { crew, core, hand });
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -76,9 +81,20 @@ const afterCentralCommand = () => {
 describe('the rows of the interrupts (#2083)', () => {
   it('are optional prevents from the hand', () => {
     const [escape] = triggerRowsOf(ESCAPE);
-    expect(escape).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }], instead: 'stop' });
+    expect(escape).toMatchObject({
+      source: 'hand',
+      may: true,
+      useCost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
+      instead: 'stop',
+    });
     const [tcc] = triggerRowsOf(TCC);
-    expect(tcc).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }], preventsUpTo: 3, removeFromGame: true });
+    expect(tcc).toMatchObject({
+      source: 'hand',
+      may: true,
+      useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
+      preventsUpTo: 3,
+      removeFromGame: true,
+    });
   });
 });
 
@@ -114,7 +130,9 @@ describe('The Central Command (#2083)', () => {
     expect(tcc.instance.removedFromGame).toBe(true);
     expect(s.table.attempt?.revealSnapshot?.preventedActions).toEqual([{ index: 0, op: 'stop', ids: [rusot] }]);
     expect(findInstanceAnywhere(s.table, rusot)?.instance.stopped).toBeFalsy();
-    expect(logEntryText(s.log.at(-1)!)).toMatch(/^The Central Command: discarded .+ from the top of the draw deck, then prevented Rusot .* from being stopped, then removed The Central Command from the game$/);
+    expect(logEntryText(s.log.at(-1)!)).toMatch(
+      /^The Central Command: discarded .+ from the top of the draw deck, then prevented Rusot .* from being stopped, then removed The Central Command from the game$/,
+    );
   });
 
   it('prevents for at most three of the matching personnel, chosen by the player; the others stay stopped', () => {
@@ -123,7 +141,9 @@ describe('The Central Command (#2083)', () => {
     const offer = offerOf(chosen, TCC)!;
     // The same offer on a stop of five personnel, four of them [Car] Officers (Rusot standing in for each).
     const rusot = named(crewOf(chosen), RUSOT)!;
-    const others = crewOf(chosen).filter((c) => c.id !== rusot.id).slice(0, 4);
+    const others = crewOf(chosen)
+      .filter((c) => c.id !== rusot.id)
+      .slice(0, 4);
     const asCar = (c: CardInstance): CardInstance => ({ ...c, card: { ...rusot.card } });
     const crewIds = new Set(others.slice(0, 3).map((c) => c.id));
     const table = {
@@ -138,7 +158,13 @@ describe('The Central Command (#2083)', () => {
     let pick: TriggerUsePick = { target: offer.target };
     const used: GameAction[] = [];
     expect(triggerUseNeedsPick(five, table)).toBe(true);
-    const step = triggerUseStepOf(five, table, pick, (p) => (pick = p), (a) => used.push(a))!;
+    const step = triggerUseStepOf(
+      five,
+      table,
+      pick,
+      (p) => (pick = p),
+      (a) => used.push(a),
+    )!;
     expect(step).toMatchObject({ action: 'Prevent', count: 3, upTo: true });
     // The fifth, not [Car], is no candidate.
     expect(step.cards.map((c) => c.id)).toEqual(ids.slice(0, 4));
@@ -173,7 +199,10 @@ describe('Escape (#2083)', () => {
     const killed = offer.event.kind === 'aboutTo' ? offer.event.cards.map((c) => c.id!) : [];
     expect(killed).toHaveLength(1);
     const escape = named(s.table.hand, ESCAPE)!.id;
-    const action = withShuffleOrders(s.table, { type: 'useTrigger', target: offer.target }, s.log) as Extract<GameAction, { type: 'useTrigger' }>;
+    const action = withShuffleOrders(s.table, { type: 'useTrigger', target: offer.target }, s.log) as Extract<
+      GameAction,
+      { type: 'useTrigger' }
+    >;
     // The page rolls the card; it is never Escape itself.
     expect(action.ids).toHaveLength(1);
     expect(action.ids![0]).not.toBe(escape);

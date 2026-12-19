@@ -8,7 +8,9 @@ jest.mock('../../lib/playtestAdminFixture', () => ({
   playtestAdminFixtureApi: jest.fn(),
 }));
 jest.mock('../../lib/playtestStore', () => ({ getPlaytestStore: jest.fn() }));
-const mockNotFound = jest.fn(() => { throw new Error('NEXT_NOT_FOUND'); });
+const mockNotFound = jest.fn(() => {
+  throw new Error('NEXT_NOT_FOUND');
+});
 jest.mock('next/navigation', () => ({ notFound: () => mockNotFound() }));
 jest.mock('next-auth/react', () => ({ signIn: jest.fn() }));
 jest.mock('../../components/PlaytestAdminClient', () => ({
@@ -19,11 +21,14 @@ jest.mock('../../components/PlaytestAdminClient', () => ({
 
 import PlaytestAdminPage from '../../app/playtest/admin/page';
 
-const page = async (fixture?: string) =>
-  render(await PlaytestAdminPage({ searchParams: Promise.resolve(fixture ? { fixture } : {}) }));
+const page = async (fixture?: string) => render(await PlaytestAdminPage({ searchParams: Promise.resolve(fixture ? { fixture } : {}) }));
 
-beforeEach(() => { process.env.PLAYTEST_ADMIN_EMAILS = 'owner@example.com'; });
-afterEach(() => { delete process.env.PLAYTEST_ADMIN_EMAILS; });
+beforeEach(() => {
+  process.env.PLAYTEST_ADMIN_EMAILS = 'owner@example.com';
+});
+afterEach(() => {
+  delete process.env.PLAYTEST_ADMIN_EMAILS;
+});
 
 describe('/playtest/admin', () => {
   it('shows a signed-out visitor the sign-in button and nothing else', async () => {

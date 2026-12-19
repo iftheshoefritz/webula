@@ -59,7 +59,6 @@ jest.mock('@dnd-kit/core', () => {
   };
 });
 
-
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
@@ -70,9 +69,7 @@ import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 // #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
 // itself, the one inside the open card list panel rather than its copy on the table.
 const panelCard = (name: string) => {
-  const card = screen
-    .getAllByRole('button', { name })
-    .find((button) => button.closest('[data-testid^="card-list-panel-"]'));
+  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
   if (!card) throw new Error(`No card named ${name} in an open card list panel`);
   return card;
 };
@@ -198,7 +195,9 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
   it('discards one selected card, keeps the panel open, and clears the selection', async () => {
     await openPersonnelPile();
 
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     await click(/^discard$/i);
 
     expect(screen.getByRole('button', { name: /^close away team$/i })).toBeInTheDocument();
@@ -213,8 +212,12 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
   it('discards every selected card in the panel order, and closes the panel once it is empty', async () => {
     await openPersonnelPile();
 
-    await act(async () => { fireEvent.click(panelCard('Personnel 2')); });
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 2'));
+    });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     await click(/^discard$/i);
 
     expect(screen.queryByRole('button', { name: /^close away team$/i })).not.toBeInTheDocument();
@@ -223,16 +226,20 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     expect(screen.getByAltText('Discard pile')).toHaveAttribute('src', '/cardimages/personnel_2.jpg');
   });
 
-  it("shows no Discard button in the panel of the discard pile", async () => {
+  it('shows no Discard button in the panel of the discard pile', async () => {
     await openPersonnelPile();
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     await click(/^discard$/i);
 
     await click('Close away team');
     await act(async () => {
       fireEvent.click(screen.getByAltText('Discard pile').parentElement!);
     });
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
 
     expect(document.body.querySelector('[data-testid="card-list-panel-discard"]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: /^discard$/i })).not.toBeInTheDocument();
@@ -250,7 +257,9 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     expect(screen.getByRole('button', { name: /^discard$/i })).toBeDisabled();
 
     const firstName = panel.querySelector('img')!.getAttribute('alt')!;
-    await act(async () => { fireEvent.click(panelCard(firstName)); });
+    await act(async () => {
+      fireEvent.click(panelCard(firstName));
+    });
 
     expect(screen.queryByRole('button', { name: /^(un)?stop$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^discard$/i })).toBeEnabled();
@@ -258,7 +267,9 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
 
   it('still shows the Stop button in the panel of the away team', async () => {
     await openPersonnelPile();
-    await act(async () => { fireEvent.click(panelCard('Personnel 1')); });
+    await act(async () => {
+      fireEvent.click(panelCard('Personnel 1'));
+    });
     expect(screen.getByRole('button', { name: /^stop$/i })).toBeInTheDocument();
   });
 });

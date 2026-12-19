@@ -30,18 +30,24 @@ export const Unity: CardDefinition[] = [
     modifier(
       'Each of your [Fer] personnel is attributes +1.',
       ALWAYS,
-      rowAt('core', 'any', attributes(({ view, target }) => (isPersonnel(target) && hasAffiliation(target, 'ferengi') && commanded(view, target) ? 1 : 0)))
+      rowAt(
+        'core',
+        'any',
+        attributes(({ view, target }) => (isPersonnel(target) && hasAffiliation(target, 'ferengi') && commanded(view, target) ? 1 : 0)),
+      ),
     ),
     triggered(
       { turn: 'end' },
-      triggerRow('At the end of your turn, place this event beneath your Ferenginar.', 'core', { kind: 'turnEnding' }, [beneathMission('Ferenginar')])
+      triggerRow('At the end of your turn, place this event beneath your Ferenginar.', 'core', { kind: 'turnEnding' }, [
+        beneathMission('Ferenginar'),
+      ]),
     ),
   ]),
   defineCard('Riese System Resolve Trade Dispute', [
     keywordEvent('Riese System', 'When you play a Commodity event, if this mission is complete, that event is cost -1.'),
     costAction(
       'When you play a Commodity event, if this mission is complete, that event is cost -1.',
-      keywordEventRule('Riese System Resolve Trade Dispute', 'Riese System', 'commodity')
+      keywordEventRule('Riese System Resolve Trade Dispute', 'Riese System', 'commodity'),
     ),
   ]),
   defineCard('Olarra Chariot of Light', [
@@ -56,41 +62,32 @@ export const Unity: CardDefinition[] = [
     },
   ]),
   defineCard('Five of Twelve Axum', [
-    whenPlayed(
-      'When you play this personnel, you may download a Dissident.',
-      playDownload('a Dissident', { keywords: ['dissident'] })
-    ),
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
-      true
-    ),
+    whenPlayed('When you play this personnel, you may download a Dissident.', playDownload('a Dissident', { keywords: ['dissident'] })),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true),
   ]),
   defineCard('Jadzia Dax Tongo Player', [
     whenPlayed(
       'When you play this personnel, you may download {Tongo: Confront}.',
-      playDownload('Tongo: Confront', titled('Tongo: Confront'))
+      playDownload('Tongo: Confront', titled('Tongo: Confront')),
     ),
   ]),
   defineCard("Subek'somac Alpha Attack Ship", [
     costAction(
       "When you play this ship, for each Alpha Jem'Hadar you command, this ship is cost -1.",
-      withRows({ title: "Subek'somac Alpha Attack Ship", label: "Subek'somac", family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ keyword: 'alpha', species: "jem'hadar" }), "Alpha Jem'Hadar"))
+      withRows(
+        { title: "Subek'somac Alpha Attack Ship", label: "Subek'somac", family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ keyword: 'alpha', species: "jem'hadar" }), "Alpha Jem'Hadar"),
+      ),
     ),
   ]),
   defineCard('Uhura Experienced Technician', [
-    costAction(
-      'You may play this personnel at cost -2 to ignore her next ability.',
-      mayCostModel(-2, 'Ignore her next ability')
-    ),
+    costAction('You may play this personnel at cost -2 to ignore her next ability.', mayCostModel(-2, 'Ignore her next ability')),
   ]),
   defineCard('Tacking Into the Wind', [
-    costRule(
-      'This event is cost -2 for each completed mission the opponent on your left commands.',
-      {
-        family: 'ownCost',
-        playCost: forEachChosen(2, 5, 'Completed missions of the opponent', `${MINUS}2 for each completed mission the opponent commands`),
-      }
-    ),
+    costRule('This event is cost -2 for each completed mission the opponent on your left commands.', {
+      family: 'ownCost',
+      playCost: forEachChosen(2, 5, 'Completed missions of the opponent', `${MINUS}2 for each completed mission the opponent commands`),
+    }),
   ]),
   defineCard('Anthwara Leader of the Tribal Council', [
     // "When you are about to play an event on a mission, if you command {For the Cause}, you may play that
@@ -107,56 +104,40 @@ export const Unity: CardDefinition[] = [
           return dmz
             ? { cost: play.printed - 2, reason: 'event on a Demilitarized Zone mission, you command For the Cause' }
             : { cost: play.printed - 1, reason: 'event on a mission, you command For the Cause' };
-        })
-      )
+        }),
+      ),
     ),
   ]),
   defineCard('Guinan Battleship Bartender', [
-    costAction(
-      'When you play an [AU][TNG] card at this mission, you may stop this personnel to make that card cost -2.',
-      {
-        label: 'Guinan',
-        family: 'standingRule',
-        usesForPlay: (play, facts) =>
-          (play.icons ?? []).includes('[au]') && (play.icons ?? []).includes('[tng]')
-            ? idsAtDestination('Guinan Battleship Bartender', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
-            : [],
-      }
-    ),
+    costAction('When you play an [AU][TNG] card at this mission, you may stop this personnel to make that card cost -2.', {
+      label: 'Guinan',
+      family: 'standingRule',
+      usesForPlay: (play, facts) =>
+        (play.icons ?? []).includes('[au]') && (play.icons ?? []).includes('[tng]')
+          ? idsAtDestination('Guinan Battleship Bartender', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
+          : [],
+    }),
   ]),
   defineCard("B'Elanna Torres Mostly Assimilated", [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
-      true
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
   ]),
   defineCard('Eight of Eleven Laura', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
-      true
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
   ]),
   defineCard('Kathryn Janeway Mostly Assimilated', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
-      true
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
   ]),
   defineCard('Seven of Nine Annika', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
-      true
-    ),
-    selfGain(
-      'While this personnel is attempting a [DQ] mission, she and each Dissident personnel present are attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, mission: { quadrant: 'd' }, nextAbility: true }
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
+    selfGain('While this personnel is attempting a [DQ] mission, she and each Dissident personnel present are attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      mission: { quadrant: 'd' },
+      nextAbility: true,
+    }),
   ]),
   defineCard('Six of Ten Korok', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
-      true
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true),
   ]),
   // "Each {Drone} you own": the bot reads the personnel the player commands (#1363), and the condition holds with one
   // mission at least, each a [DQ] mission, the headquarters too.
@@ -169,14 +150,13 @@ export const Unity: CardDefinition[] = [
     }),
   ]),
   defineCard('Tuvok Mostly Assimilated', [
-    borgSkillLoss(
-      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
-      true
-    ),
-    selfGain(
-      'While this personnel is facing a dilemma at a [DQ] mission, he gains Law, Leadership, Officer and Security.',
-      { span: 'facingDilemma', skills: ['Law', 'Leadership', 'Officer', 'Security'], mission: { quadrant: 'd' }, nextAbility: true }
-    ),
+    borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true),
+    selfGain('While this personnel is facing a dilemma at a [DQ] mission, he gains Law, Leadership, Officer and Security.', {
+      span: 'facingDilemma',
+      skills: ['Law', 'Leadership', 'Officer', 'Security'],
+      mission: { quadrant: 'd' },
+      nextAbility: true,
+    }),
   ]),
   // (#2283) A Hologram among the cover's users (`cover: 'any'`), at this mission.
   defineCard("Nuu'Bari Space Liberate Photonic Servants", [
@@ -185,10 +165,14 @@ export const Unity: CardDefinition[] = [
       triggerRow(
         'When your Hologram uses a skill to complete this mission, you may download a Hologram or a Holoprogram.',
         'mission',
-        { kind: 'missionCompleted', cover: 'any', where: (event, context) => atThatMission(event, context) && coverUserPasses([{ species: ['hologram'] }])(event, context) },
+        {
+          kind: 'missionCompleted',
+          cover: 'any',
+          where: (event, context) => atThatMission(event, context) && coverUserPasses([{ species: ['hologram'] }])(event, context),
+        },
         [download(1, 'a Hologram or a Holoprogram', [{ species: ['hologram'] }, { keywords: ['holoprogram'] }]), shuffle()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
 ];

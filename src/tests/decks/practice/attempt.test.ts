@@ -62,7 +62,11 @@ const table = (overrides: Partial<TableState> = {}): TableState => ({
       mission: mission('m0', 'Moab IV', 'p'),
       awayTeam: [personnel('a1'), personnel('a2', true), equipment('a3'), personnel('a4')],
     }),
-    slot({ mission: mission('m1', 'Bilana System', 's'), ships: [crewedShip('s1', 'U.S.S. Relativity')], underMission: [dilemma('d1'), dilemma('d2')] }),
+    slot({
+      mission: mission('m1', 'Bilana System', 's'),
+      ships: [crewedShip('s1', 'U.S.S. Relativity')],
+      underMission: [dilemma('d1'), dilemma('d2')],
+    }),
     slot({ mission: mission('m2', 'Earth', 'h'), ships: [crewedShip('s2', 'Hood')], awayTeam: [personnel('h1')] }),
     slot({ mission: mission('m3', 'Angel I', 'p'), ships: [crewedShip('s3', 'Defiant')] }),
     slot(),
@@ -76,7 +80,16 @@ const start = { type: 'startAttempt', missionIndex: 1, shipId: 's1', personnel: 
 describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
   it('starts an attempt with the numbers given, and ends it', () => {
     const started = tableReducer(table(), start);
-    expect(started.attempt).toEqual({ missionIndex: 1, shipId: 's1', personnel: 7, subtract: 2, draw: 5, spend: 5, phase: 'choose', drawn: 0 });
+    expect(started.attempt).toEqual({
+      missionIndex: 1,
+      shipId: 's1',
+      personnel: 7,
+      subtract: 2,
+      draw: 5,
+      spend: 5,
+      phase: 'choose',
+      drawn: 0,
+    });
     const ended = tableReducer(started, { type: 'endAttempt' });
     expect(ended.attempt).toBeUndefined();
     expect('attempt' in ended).toBe(false);
@@ -92,7 +105,11 @@ describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
 
   // Issue #1170: the stack lives only in the attempt layout, so Attempt done empties it.
   it('moves the dilemmas of the stack under the attempted mission, face up and in order, as it ends', () => {
-    const stack = [{ ...dilemma('k1'), face: 'up' as const }, { ...dilemma('k2'), face: 'down' as const }, { ...dilemma('k3'), face: 'down' as const }];
+    const stack = [
+      { ...dilemma('k1'), face: 'up' as const },
+      { ...dilemma('k2'), face: 'down' as const },
+      { ...dilemma('k3'), face: 'down' as const },
+    ];
     const started = tableReducer(table({ dilemmaStack: stack }), start);
     const ended = tableReducer(started, { type: 'endAttempt' });
     expect(ended.attempt).toBeUndefined();
@@ -106,7 +123,7 @@ describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
     ]);
     // Nothing else changes.
     expect({ ...ended, missions: started.missions, dilemmaStack: started.dilemmaStack }).toEqual(
-      (({ attempt: _attempt, ...rest }) => rest)(started)
+      (({ attempt: _attempt, ...rest }) => rest)(started),
     );
   });
 
@@ -210,7 +227,7 @@ describe('the game log of an attempt (#1163)', () => {
   it('logs the dilemmas of the stack that the end moved under the mission, in one entry (#1170)', () => {
     const state = [start, { type: 'endAttempt' }].reduce(
       (s, a) => gameReducer(s, a as GameAction),
-      initialGameState(table({ dilemmaStack: [dilemma('k1'), { ...dilemma('k2'), face: 'down' }] }))
+      initialGameState(table({ dilemmaStack: [dilemma('k1'), { ...dilemma('k2'), face: 'down' }] })),
     );
     expect(texts(state)).toEqual([
       'Attempted Bilana System with U.S.S. Relativity: 7 personnel − 2 = draw/spend 5',
@@ -230,10 +247,11 @@ describe('the game log of an attempt (#1163)', () => {
   });
 
   it('keeps a flip from the dilemma stack and a move under the mission readable during an attempt', () => {
-    const state = [start, { type: 'flip', id: 'k1' }, { type: 'move', id: 'k1', to: { zone: 'missionPile', missionIndex: 1, pile: 'underMission' } }].reduce(
-      (s, a) => gameReducer(s, a as GameAction),
-      initialGameState(table({ dilemmaStack: [{ ...dilemma('k1'), face: 'down' }] }))
-    );
+    const state = [
+      start,
+      { type: 'flip', id: 'k1' },
+      { type: 'move', id: 'k1', to: { zone: 'missionPile', missionIndex: 1, pile: 'underMission' } },
+    ].reduce((s, a) => gameReducer(s, a as GameAction), initialGameState(table({ dilemmaStack: [{ ...dilemma('k1'), face: 'down' }] })));
     expect(texts(state)).toEqual([
       'Attempted Bilana System with U.S.S. Relativity: 7 personnel − 2 = draw/spend 5',
       'Turned Dilemma k1 face up',
@@ -250,13 +268,21 @@ describe('the save of an attempt (#1163)', () => {
   const dealt = (): TableState => ({
     ...initialTableState,
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null })
+      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null }),
     ),
   });
 
   it('restores an attempt in progress with the same numbers', () => {
     const t = tableReducer(dealt(), { type: 'startAttempt', missionIndex: 0, personnel: 20, subtract: 25 });
-    expect(fromSavedGame(saved(t), deck)!.table.attempt).toEqual({ missionIndex: 0, personnel: 20, subtract: 25, draw: 0, spend: 0, phase: 'choose', drawn: 0 });
+    expect(fromSavedGame(saved(t), deck)!.table.attempt).toEqual({
+      missionIndex: 0,
+      personnel: 20,
+      subtract: 25,
+      draw: 0,
+      spend: 0,
+      phase: 'choose',
+      drawn: 0,
+    });
   });
 
   it('loads a save with no attempt with none', () => {
@@ -268,7 +294,11 @@ describe('the save of an attempt (#1163)', () => {
     const row = { collectorsinfo: '1D1', name: 'Dilemma', type: 'dilemma' };
     const withDilemmas: DeckList = { ...deck, dilemma: { count: 3, row } } as any;
     const card = (id: string, face: 'up' | 'down') => ({ id, card: { ...row }, face });
-    const t: TableState = { ...dealt(), dilemmaPile: [card('card-2', 'down')], dilemmaStack: [card('card-3', 'up'), card('card-4', 'down')] };
+    const t: TableState = {
+      ...dealt(),
+      dilemmaPile: [card('card-2', 'down')],
+      dilemmaStack: [card('card-3', 'up'), card('card-4', 'down')],
+    };
     const restored = fromSavedGame(JSON.stringify(toSavedGame(t, withDilemmas, 'builder')), withDilemmas)!.table;
     expect(restored.dilemmaStack).toEqual([]);
     expect(restored.dilemmaPile.map((c) => [c.id, c.face])).toEqual([
@@ -277,7 +307,10 @@ describe('the save of an attempt (#1163)', () => {
       ['card-4', 'down'],
     ]);
     // A save with an attempt keeps its stack.
-    const attempting = { ...t, attempt: { missionIndex: 0, personnel: 1, subtract: 0, draw: 1, spend: 1, phase: 'face' as const, drawn: 0 } };
+    const attempting = {
+      ...t,
+      attempt: { missionIndex: 0, personnel: 1, subtract: 0, draw: 1, spend: 1, phase: 'face' as const, drawn: 0 },
+    };
     const kept = fromSavedGame(JSON.stringify(toSavedGame(attempting, withDilemmas, 'builder')), withDilemmas)!.table;
     expect(kept.dilemmaStack.map((c) => c.id)).toEqual(['card-3', 'card-4']);
   });
@@ -318,7 +351,13 @@ describe('the attempt of ?fixture=attempt (#1169)', () => {
   it('starts an attempt at Bilana System with the crewed ship, and changes nothing else', () => {
     const piles = tableReducer(initialTableState, deal());
     const start = fixtureAttempt(piles);
-    expect(start).toEqual({ type: 'startAttempt', missionIndex: 2, shipId: 'ship', personnel: FIXTURE_CREW, subtract: FIXTURE_UNDER_MISSION });
+    expect(start).toEqual({
+      type: 'startAttempt',
+      missionIndex: 2,
+      shipId: 'ship',
+      personnel: FIXTURE_CREW,
+      subtract: FIXTURE_UNDER_MISSION,
+    });
     const attempted = tableReducer(piles, start!);
     const { attempt, ...rest } = attempted;
     // The attempt starts in play and draw, so the turn goes to orders (#1605).
@@ -344,9 +383,7 @@ describe('the attempt of ?fixture=attempt (#1169)', () => {
     // The page switches the fixture's attempt to the facing phase before the stack moves (#1189).
     const facing = tableReducer(tableReducer(piles, fixtureAttempt(piles)!), { type: 'setAttemptPhase', phase: 'face' });
     const stacked = moves.reduce(tableReducer, facing);
-    expect(stacked.dilemmaStack.map((c) => [c.card.name, c.face])).toEqual(
-      ['d3', 'd4', 'd5', 'd6'].map((id) => [`Dilemma ${id}`, 'down'])
-    );
+    expect(stacked.dilemmaStack.map((c) => [c.card.name, c.face])).toEqual(['d3', 'd4', 'd5', 'd6'].map((id) => [`Dilemma ${id}`, 'down']));
     expect(stacked.dilemmaPile).toHaveLength(10 - FIXTURE_UNDER_MISSION - FIXTURE_DILEMMA_STACK);
   });
 
@@ -371,12 +408,7 @@ describe('the attempt of ?fixture=attempt (#1169)', () => {
     const piles = tableReducer(initialTableState, deal());
     expect(piles.drawDeck.some((c) => c.card.type === 'event')).toBe(false);
     const placed = fixtureAttemptPlacedOn(piles).reduce(tableReducer, piles);
-    expect(placed.missions[2].mission!.placedOn!.map((c) => c.card.name)).toEqual([
-      'Dilemma d7',
-      'Dilemma d8',
-      'Event 0',
-      'Event 1',
-    ]);
+    expect(placed.missions[2].mission!.placedOn!.map((c) => c.card.name)).toEqual(['Dilemma d7', 'Dilemma d8', 'Event 0', 'Event 1']);
     expect(placed.core.map((c) => c.card.name)).toEqual(['Event 2', 'Event 3']);
   });
 

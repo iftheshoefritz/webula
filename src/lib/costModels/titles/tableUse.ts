@@ -12,7 +12,9 @@ import { CostFacts, CostPlay } from '../model';
 export const idsAtDestination = (title: string, play: CostPlay, facts: CostFacts): string[] =>
   play.missionIndex === undefined
     ? []
-    : personnel(costFactsSource(facts), { unstopped: true, at: play.missionIndex, where: (p) => p.title === title && !!p.id }).map((p) => p.id!);
+    : personnel(costFactsSource(facts), { unstopped: true, at: play.missionIndex, where: (p) => p.title === title && !!p.id }).map(
+        (p) => p.id!,
+      );
 
 /** The ids of the copies of `title` in the core. */
 export const coreIds = (title: string, facts: CostFacts): string[] =>

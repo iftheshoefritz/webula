@@ -30,7 +30,7 @@ export function placeCoverageOf(card: PlaceCardRow): PlaceCoverage {
   if (mission && hasHeadquartersRule(title)) return 'headquarters';
   if (registryKeys.has(title)) return 'registry';
   const kinds = placeSentencesOf(str(card.gametext)).map((s) =>
-    !mission && s.class.kind === 'place' && s.class.clause.kind === 'atThisMission' ? 'unread' : s.class.kind
+    !mission && s.class.kind === 'place' && s.class.clause.kind === 'atThisMission' ? 'unread' : s.class.kind,
   );
   if (kinds.includes('unread')) return 'unread';
   if (kinds.includes('place')) return 'parsed';

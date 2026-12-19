@@ -8,7 +8,15 @@ import { triggered } from './actionAbilities';
 import { attributes, rowAt, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
-import { allConditions, attemptedThisMissionThisTurn, missions, missions as viewMissions, thisMissionNotFlippedThisTurn, thisMissionShowsBack, thisMissionShowsFront } from '../tableView';
+import {
+  allConditions,
+  attemptedThisMissionThisTurn,
+  missions,
+  missions as viewMissions,
+  thisMissionNotFlippedThisTurn,
+  thisMissionShowsBack,
+  thisMissionShowsFront,
+} from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
@@ -42,8 +50,8 @@ export const RTS: CardDefinition[] = [
         'core',
         { kind: 'turnEnding' },
         [fromDiscardToDeckTop()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Sendrii System Seek Savior', [
@@ -51,14 +59,16 @@ export const RTS: CardDefinition[] = [
     // is kept on the mission card. Its completion clause reads an opponent's personnel, which the solo table has none of.
     triggered(
       { turn: 'start' },
-      triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [nameCard({ kind: 'cardTitle', types: ['personnel'] })])
+      triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [
+        nameCard({ kind: 'cardTitle', types: ['personnel'] }),
+      ]),
     ),
   ]),
   defineCard('Wormhole Terminus Protect Wormhole', [
     modifier(
       'When a ship is about to move between this mission and a Region: Bajor System mission, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
-      rowAt('moveMission', 'move', { quadrantWaiver: (m) => inRegion(otherEnd(m), 'bajor system') })
+      rowAt('moveMission', 'move', { quadrantWaiver: (m) => inRegion(otherEnd(m), 'bajor system') }),
     ),
   ]),
   defineCard('Nador Curious Commander', [
@@ -69,12 +79,18 @@ export const RTS: CardDefinition[] = [
       rowAt(
         'group',
         'group',
-        attributes(when(({ view, target }) => isPersonnel(target) && hasIcon(target, 'au') && viewMissions(view, { completed: true }).some((m) => points(m) >= 40), 1))
-      )
+        attributes(
+          when(
+            ({ view, target }) =>
+              isPersonnel(target) && hasIcon(target, 'au') && viewMissions(view, { completed: true }).some((m) => points(m) >= 40),
+            1,
+          ),
+        ),
+      ),
     ),
     costAction(
       'When you play this personnel, if you have completed a mission requiring Officer or Treachery, he is cost -4.',
-      completedMissionModel('Nador Curious Commander', 'Nador', 'Officer', 'Treachery')
+      completedMissionModel('Nador Curious Commander', 'Nador', 'Officer', 'Treachery'),
     ),
   ]),
   defineCard('Bird-of-Prey', [
@@ -82,20 +98,30 @@ export const RTS: CardDefinition[] = [
       'This ship is Range +1 for each [Rom] personnel aboard who has a cost of 4 or more (Limit +3). This ship is Weapons +1 and Shields +1 for each [Pa][Rom] personnel aboard (Limit +3).',
       ALWAYS,
       rowAt('self', 'self', {
-        range: counted(({ source }) => crewPersonnel(source).filter((p) => hasAffiliation(p, 'romulan') && printedOf(p, 'cost') >= 4).length, 1, 3),
-        ...weaponsAndShields(counted(({ source }) => crewPersonnel(source).filter((p) => hasIcon(p, 'pa') && hasAffiliation(p, 'romulan')).length, 1, 3)),
-      })
+        range: counted(
+          ({ source }) => crewPersonnel(source).filter((p) => hasAffiliation(p, 'romulan') && printedOf(p, 'cost') >= 4).length,
+          1,
+          3,
+        ),
+        ...weaponsAndShields(
+          counted(({ source }) => crewPersonnel(source).filter((p) => hasIcon(p, 'pa') && hasAffiliation(p, 'romulan')).length, 1, 3),
+        ),
+      }),
     ),
   ]),
   defineCard('A. G. Robinson Prototype Captain', [
     modifier(
       'Each of your [SF] ships is attributes +1.',
       ALWAYS,
-      rowAt('commanded', 'shipsOnRows', shipAttributes(({ target }) => (hasAffiliation(target, 'starfleet') ? 1 : 0)))
+      rowAt(
+        'commanded',
+        'shipsOnRows',
+        shipAttributes(({ target }) => (hasAffiliation(target, 'starfleet') ? 1 : 0)),
+      ),
     ),
     costAction(
       'When you play this personnel, if you have completed a mission requiring Astrometrics or Navigation, he is cost -4.',
-      completedMissionModel('A. G. Robinson Prototype Captain', 'A. G. Robinson', 'Astrometrics', 'Navigation')
+      completedMissionModel('A. G. Robinson Prototype Captain', 'A. G. Robinson', 'Astrometrics', 'Navigation'),
     ),
   ]),
   defineCard('Coordinated Counterattack', [mustCommand('event', 6, '[TOS]')]),
@@ -138,11 +164,11 @@ export const RTS: CardDefinition[] = [
           text: () => 'you command a mission worth 40 or more points and three [Fer] personnel',
         },
         text: 'Score 5 points.',
-      }
+      },
     ),
     costAction(
       'When you play this personnel, if you have completed a mission requiring Acquisition or Treachery, he is cost -4.',
-      completedMissionModel('Brunt Acting Grand Nagus', 'Brunt', 'Acquisition', 'Treachery')
+      completedMissionModel('Brunt Acting Grand Nagus', 'Brunt', 'Acquisition', 'Treachery'),
     ),
   ]),
   defineCard("Bridge Officer's Test", [
@@ -155,62 +181,57 @@ export const RTS: CardDefinition[] = [
     // response actions "can be taken before or after any action of the dilemma"; "All interrupt response actions are
     // optional." (Glossary › actions › Response actions, p. 15) A game by hand has no pending dilemma action, so no offer.
     preventAboutTo(
-      "When your personnel with 2 Leadership is facing a dilemma and that dilemma is about to stop all of your personnel, the opponent on your left chooses a personnel present. Kill that personnel to prevent and overcome that dilemma.",
+      'When your personnel with 2 Leadership is facing a dilemma and that dilemma is about to stop all of your personnel, the opponent on your left chooses a personnel present. Kill that personnel to prevent and overcome that dilemma.',
       'hand',
       ['stop'],
       (event, { view }) =>
-        takesAllFacing(event, view) &&
-        event.cards.some((c) => (unstoppedPersonnel(view, c.id)?.skills[SKILL_INDEX.leadership] ?? 0) >= 2),
+        takesAllFacing(event, view) && event.cards.some((c) => (unstoppedPersonnel(view, c.id)?.skills[SKILL_INDEX.leadership] ?? 0) >= 2),
       [{ kind: 'kill', of: { kind: 'randomAboutToFace' } }],
-      { instead: 'overcome' }
+      { instead: 'overcome' },
     ),
   ]),
   defineCard('Tristan Adams Deranged Psychiatrist', [
     // "…if you command a completed mission requiring Anthropology or Treachery, he is cost -4." (#1749)
     costAction(
       'You may play this personnel at cost +2 to name a dilemma.',
-      tristanAdams('Tristan Adams Deranged Psychiatrist', 'Tristan Adams', 'Anthropology', 'Treachery')
+      tristanAdams('Tristan Adams Deranged Psychiatrist', 'Tristan Adams', 'Anthropology', 'Treachery'),
     ),
     // The prevention of the named dilemma (#1761, #2141): his `nameDilemma` choice keeps the name and its turn on his
     // card, so a copy that named nothing prevents nothing. Mandatory, with no limit: "each copy".
-    preventRevealed(
-      'Each copy of that dilemma this personnel faces this turn is prevented and overcome.',
-      'self',
-      namedFacedThisTurn
-    ),
+    preventRevealed('Each copy of that dilemma this personnel faces this turn is prevented and overcome.', 'self', namedFacedThisTurn),
   ]),
   defineCard('Kathryn Janeway Regretful Leader', [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Engineer or Science, she is cost -4.',
-      completedMissionModel('Kathryn Janeway Regretful Leader', 'Kathryn Janeway', 'Engineer', 'Science')
+      completedMissionModel('Kathryn Janeway Regretful Leader', 'Kathryn Janeway', 'Engineer', 'Science'),
     ),
   ]),
   defineCard('William Ross "Temporary" Ally', [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Diplomacy or Officer, he is cost -4.',
-      completedMissionModel('William Ross "Temporary" Ally', 'William Ross', 'Diplomacy', 'Officer')
+      completedMissionModel('William Ross "Temporary" Ally', 'William Ross', 'Diplomacy', 'Officer'),
     ),
-    selfGain(
-      'While facing a dilemma, this personnel gains Intelligence and Treachery.',
-      { span: 'facingDilemma', skills: ['Intelligence', 'Treachery'] }
-    ),
+    selfGain('While facing a dilemma, this personnel gains Intelligence and Treachery.', {
+      span: 'facingDilemma',
+      skills: ['Intelligence', 'Treachery'],
+    }),
   ]),
   defineCard('Shakaar Edon First Minister of Bajor', [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Anthropology or Leadership, he is cost -4.',
-      completedMissionModel('Shakaar Edon First Minister of Bajor', 'Shakaar Edon', 'Anthropology', 'Leadership')
+      completedMissionModel('Shakaar Edon First Minister of Bajor', 'Shakaar Edon', 'Anthropology', 'Leadership'),
     ),
   ]),
   defineCard('Karl Jaeger', [
     costAction(
       "You may play this personnel at cost +2 to examine and remove four cards in a player's discard pile from the game.",
-      mayCostModel(2, 'Remove four cards')
+      mayCostModel(2, 'Remove four cards'),
     ),
   ]),
   defineCard('Nagata', [
     costAction(
       'You may play this personnel at cost +1 to draw three cards for each headquarters mission the opponent on your left commands, then place three cards from hand on the bottom of your deck.',
-      mayCostModel(1, 'Draw cards')
+      mayCostModel(1, 'Draw cards'),
     ),
   ]),
   defineCard('Ptol', [
@@ -218,45 +239,40 @@ export const RTS: CardDefinition[] = [
     // personnel is cost -1 for each dual dilemma revealed."
     // In a bot game the table holds the opponent's dilemma pile (#1738): the play reveals its top four,
     // counts the dual dilemmas and puts the four on the bottom of the pile. Elsewhere the player counts.
-    costRule(
-      'This personnel is cost -1 for each dual dilemma revealed.',
-      {
-        family: 'ownCost',
-        playCost: (play, facts) => {
-          const pile = facts.opponentDilemmaPile;
-          if (!pile) return forEachChosen(1, 4, 'Dual dilemmas revealed', `${MINUS}1 for each dual dilemma of four revealed`)(play);
-          const revealed = pile.slice(0, PTOL_REVEALS);
-          const duals = revealed.filter((c) => c.dilemmaType === 'd').length;
-          const cards = revealed.length === 1 ? 'card' : 'cards';
-          return {
-            cost: Math.max(0, play.printed - duals),
-            reason: `${duals} dual ${duals === 1 ? 'dilemma' : 'dilemmas'} of ${revealed.length} ${cards} revealed, put on the bottom of the dilemma pile`,
-            ...(revealed.length ? { reveal: { ids: revealed.map((c) => c.id) } } : {}),
-          };
-        },
-      }
-    ),
+    costRule('This personnel is cost -1 for each dual dilemma revealed.', {
+      family: 'ownCost',
+      playCost: (play, facts) => {
+        const pile = facts.opponentDilemmaPile;
+        if (!pile) return forEachChosen(1, 4, 'Dual dilemmas revealed', `${MINUS}1 for each dual dilemma of four revealed`)(play);
+        const revealed = pile.slice(0, PTOL_REVEALS);
+        const duals = revealed.filter((c) => c.dilemmaType === 'd').length;
+        const cards = revealed.length === 1 ? 'card' : 'cards';
+        return {
+          cost: Math.max(0, play.printed - duals),
+          reason: `${duals} dual ${duals === 1 ? 'dilemma' : 'dilemmas'} of ${revealed.length} ${cards} revealed, put on the bottom of the dilemma pile`,
+          ...(revealed.length ? { reveal: { ids: revealed.map((c) => c.id) } } : {}),
+        };
+      },
+    }),
   ]),
   defineCard('Nathan Samuels Earth Minister', [
     // "When you play a non-Human [SF] personnel at this mission, you may stop this personnel to make that
     // personnel cost -2."
-    costAction(
-      'When you play a non-Human [SF] personnel at this mission, you may stop this personnel to make that personnel cost -2.',
-      {
-        label: 'Nathan Samuels',
-        family: 'standingRule',
-        usesForPlay: (play, facts) =>
-          play.type === 'personnel' && isStarfleet(play.affiliation ?? '') && !(play.species ?? []).includes('human')
-            ? idsAtDestination('Nathan Samuels Earth Minister', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
-            : [],
-      }
-    ),
+    costAction('When you play a non-Human [SF] personnel at this mission, you may stop this personnel to make that personnel cost -2.', {
+      label: 'Nathan Samuels',
+      family: 'standingRule',
+      usesForPlay: (play, facts) =>
+        play.type === 'personnel' && isStarfleet(play.affiliation ?? '') && !(play.species ?? []).includes('human')
+          ? idsAtDestination('Nathan Samuels Earth Minister', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
+          : [],
+    }),
   ]),
   defineCard('Morak Pilgrim Cynic', [
-    selfGain(
-      'While this personnel is facing a dilemma at a [DQ] mission he gains Security, Transporters, and Treachery.',
-      { span: 'facingDilemma', skills: ['Security', 'Transporters', 'Treachery'], mission: { quadrant: 'd' } }
-    ),
+    selfGain('While this personnel is facing a dilemma at a [DQ] mission he gains Security, Transporters, and Treachery.', {
+      span: 'facingDilemma',
+      skills: ['Security', 'Transporters', 'Treachery'],
+      mission: { quadrant: 'd' },
+    }),
   ]),
   // (#2153) Not modelled: "This ship is Range -1 for each Human aboard." and "When a Damage card is placed on this ship,
   // you may download a [SF] card."
@@ -267,9 +283,18 @@ export const RTS: CardDefinition[] = [
         'When this ship moves to a non-headquarters mission, you may download a Damage card and place it on this ship.',
         'self',
         { kind: 'shipMoved', self: true, where: movesToNonHeadquarters },
-        [{ kind: 'download', of: { kind: 'test', test: [{ damage: true }], testText: 'a Damage card' }, upTo: 1, to: { kind: 'onThis' }, may: true }, shuffle()],
-        { may: true }
-      )
+        [
+          {
+            kind: 'download',
+            of: { kind: 'test', test: [{ damage: true }], testText: 'a Damage card' },
+            upTo: 1,
+            to: { kind: 'onThis' },
+            may: true,
+          },
+          shuffle(),
+        ],
+        { may: true },
+      ),
     ),
   ]),
   // A mission of two faces (#2189), one row each, offered while its face shows. Both clauses are mandatory. The front's
@@ -280,13 +305,13 @@ export const RTS: CardDefinition[] = [
       { turn: 'end' },
       triggerRow(MERIDIAN_FRONT, 'mission', { kind: 'turnEnding' }, [flipThisMission()], {
         condition: allConditions(thisMissionShowsFront(), attemptedThisMissionThisTurn()),
-      })
+      }),
     ),
     triggered(
       { turn: 'end' },
       triggerRow(MERIDIAN_BACK, 'mission', { kind: 'turnEnding' }, [flipThisMission()], {
         condition: allConditions(thisMissionShowsBack(), thisMissionNotFlippedThisTurn()),
-      })
+      }),
     ),
   ]),
 ];

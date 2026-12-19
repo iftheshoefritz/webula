@@ -51,9 +51,11 @@ function table(extra: Partial<TableState> = {}, slots: Partial<TableState['missi
 const entry = (body: object, extra: Partial<RecordEntry> = {}): RecordEntry => ({ turn: 1, ...body, ...extra }) as RecordEntry;
 // The page's dispatch: the action with its shuffle orders, then the reducer.
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
-const complete = (game: GameState, missionIndex: number): GameState => send(game, { type: 'setMissionCompleted', missionIndex, completed: true });
+const complete = (game: GameState, missionIndex: number): GameState =>
+  send(game, { type: 'setMissionCompleted', missionIndex, completed: true });
 const offered = (game: GameState) => pendingTriggersOf(game).map((o) => `${o.name}@${o.target.source}`);
-const take = (game: GameState, k = 0, ids?: string[]) => send(game, { type: 'useTrigger', target: pendingTriggersOf(game)[k].target, ...(ids ? { ids } : {}) });
+const take = (game: GameState, k = 0, ids?: string[]) =>
+  send(game, { type: 'useTrigger', target: pendingTriggersOf(game)[k].target, ...(ids ? { ids } : {}) });
 const skip = (game: GameState, k = 0) => send(game, { type: 'skipTrigger', target: pendingTriggersOf(game)[k].target });
 const undo = (game: GameState) => gameReducer(game, { type: 'undo' });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
@@ -95,14 +97,18 @@ describe('the take of a trigger offer (#1904)', () => {
     const brave = ship('brave', 'U.S.S. Brave');
     const captain = person('cap', 'Captain', { keywords: 'Commander: U.S.S. Brave.' });
     const both = complete(
-      initialGameState(table({ core: [accomplished] }, [{ mission: { ...HQ, placedOn: [DISTANT] } }, {}, {}, { ships: [{ ...brave, crew: [captain] }] }])),
-      3
+      initialGameState(
+        table({ core: [accomplished] }, [{ mission: { ...HQ, placedOn: [DISTANT] } }, {}, {}, { ships: [{ ...brave, crew: [captain] }] }]),
+      ),
+      3,
     );
     // Open Space is in the Alpha Quadrant, as Home Base: only Mission Accomplished.
     expect(offered(both)).toEqual(['Mission Accomplished@ma']);
     const far = complete(
-      initialGameState(table({ core: [accomplished] }, [{ mission: { ...HQ, placedOn: [DISTANT] } }, { ships: [{ ...brave, crew: [captain] }] }])),
-      1
+      initialGameState(
+        table({ core: [accomplished] }, [{ mission: { ...HQ, placedOn: [DISTANT] } }, { ships: [{ ...brave, crew: [captain] }] }]),
+      ),
+      1,
     );
     expect(offered(far)).toEqual(['Distant Exploration@dx', 'Mission Accomplished@ma']);
     const second = take(far, 1);
@@ -151,7 +157,9 @@ describe('the take of a trigger offer (#1904)', () => {
 describe('the first shipped-deck trigger rows (#1904)', () => {
   it('U.S.S. Enterprise-E Federation Envoy scores 5 at a [Fed] planet mission it is at', () => {
     const envoy = ship('ee', 'U.S.S. Enterprise-E Federation Envoy');
-    expect(offered(complete(initialGameState(table({}, [{}, { ships: [envoy] }])), 1))).toEqual(['U.S.S. Enterprise-E Federation Envoy@ee']);
+    expect(offered(complete(initialGameState(table({}, [{}, { ships: [envoy] }])), 1))).toEqual([
+      'U.S.S. Enterprise-E Federation Envoy@ee',
+    ]);
     expect(take(complete(initialGameState(table({}, [{}, { ships: [envoy] }])), 1)).table.score).toBe(5);
     // Not at that mission, or not a [Fed] mission.
     expect(offered(complete(initialGameState(table({}, [{}, {}, { ships: [envoy] }])), 1))).toEqual([]);
@@ -221,7 +229,9 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
     expect(downloaded.table.hand.map((c) => c.id)).toEqual(['drone']);
     expect(downloaded.table.discard).toHaveLength(3);
     expect(downloaded.table.drawDeck).toHaveLength(4);
-    expect(lastText(downloaded)).toBe('Quintessence: downloaded Drone, shuffled the draw deck, discarded 3 cards from the top of the draw deck');
+    expect(lastText(downloaded)).toBe(
+      'Quintessence: downloaded Drone, shuffled the draw deck, discarded 3 cards from the top of the draw deck',
+    );
     expect(pendingTriggerOf(downloaded)).toBeNull();
     expect(undo(downloaded).table).toBe(turn.table);
   });
@@ -257,7 +267,9 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
   it('offers two start-of-turn actions together at the turn.start step, each once, in either order (#2005)', () => {
     const quintessence = event('q', 'Quintessence');
     const six = person('six', 'Six of Ten Invalidation Drone', { cost: '4' });
-    const game = initialGameState(table({ core: [quintessence], drawDeck: Array.from({ length: 8 }, (_, i) => deckCard(`e${i}`)) }, [{ awayTeam: [six] }]));
+    const game = initialGameState(
+      table({ core: [quintessence], drawDeck: Array.from({ length: 8 }, (_, i) => deckCard(`e${i}`)) }, [{ awayTeam: [six] }]),
+    );
     const turn = send(game, { type: 'nextTurn' });
     expect(offered(turn).sort()).toEqual(['Quintessence@q', 'Six of Ten Invalidation Drone@six']);
     // The player picks the order: skip the second offer first, and the first stays offered alone.

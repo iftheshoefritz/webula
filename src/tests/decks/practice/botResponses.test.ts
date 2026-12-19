@@ -32,7 +32,12 @@ const deal = (): GameState => {
   const hand = rows.filter((r: any) => !crew.includes(r) && !core.includes(r));
   const { table } = dealRevealFixtureWithDeck('bot-responses', true, { crew, core, hand });
   // The log holds the flip, as the page's does.
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -55,7 +60,11 @@ describe('?fixture=bot-responses (#2093)', () => {
 
   it('deals Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew, Security Drills in the core, Chakotay at the end of the hand', () => {
     const s = deal();
-    expect(crewOf(s).slice(-BOT_RESPONSES_CREW.length).map((c) => c.card?.originalName)).toEqual(BOT_RESPONSES_CREW);
+    expect(
+      crewOf(s)
+        .slice(-BOT_RESPONSES_CREW.length)
+        .map((c) => c.card?.originalName),
+    ).toEqual(BOT_RESPONSES_CREW);
     expect(s.table.core.at(-1)?.card?.originalName).toBe(SECURITY_DRILLS_TITLE);
     expect(s.table.hand.at(-1)?.card?.originalName).toBe('Chakotay First Officer');
     // Relam's cost: the events of the bot table's hand.
@@ -90,7 +99,14 @@ describe("the page's pick of a trigger's use cost (#2093)", () => {
   const drive = (s: GameState, offer: TriggerOffer) => {
     let pick: TriggerUsePick = { target: offer.target };
     const used: GameAction[] = [];
-    const step = () => triggerUseStepOf(offer, s.table, pick, (p) => (pick = p), (a) => used.push(a));
+    const step = () =>
+      triggerUseStepOf(
+        offer,
+        s.table,
+        pick,
+        (p) => (pick = p),
+        (a) => used.push(a),
+      );
     return { step, used };
   };
 
@@ -130,9 +146,14 @@ describe("the page's pick of a trigger's use cost (#2093)", () => {
     const s = deal();
     const chosen = choose(s, named(crewOf(s), RELAM)!.id);
     const offer = offerOf(chosen, CHAKOTAY);
-    const [a, b] = crewOf(chosen).slice(0, 2).map((c) => c.id);
+    const [a, b] = crewOf(chosen)
+      .slice(0, 2)
+      .map((c) => c.id);
     // The same offer on an action of two personnel present with him.
-    const two: TriggerOffer = { ...offer, event: { ...offer.event, cards: [a, b].map((id) => ({ id, name: id })) } as TriggerOffer['event'] };
+    const two: TriggerOffer = {
+      ...offer,
+      event: { ...offer.event, cards: [a, b].map((id) => ({ id, name: id })) } as TriggerOffer['event'],
+    };
     const { step, used } = drive(chosen, two);
     const titled = named(chosen.table.hand, 'Chakotay First Officer')!.id;
     step()!.onPay([titled]);

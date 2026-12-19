@@ -44,11 +44,23 @@ const ENTERPRISE_E = named('U.S.S. Enterprise-E');
 const DOCTOR = named('The Doctor');
 const HOLOGRAM = find((c) => isPersonnel(c) && /hologram/.test(str(c.species)));
 const OLARRA = named('Olarra Chariot of Light');
-const PLAYED = [named('Cousteau'), named('Spock Experienced Officer'), named('Danara Pel'), named('Saavik Seeking Possibilities'), HOLOGRAM, TOS_ONE];
+const PLAYED = [
+  named('Cousteau'),
+  named('Spock Experienced Officer'),
+  named('Danara Pel'),
+  named('Saavik Seeking Possibilities'),
+  HOLOGRAM,
+  TOS_ONE,
+];
 
 let next = 0;
 const ship = (card: PlaceCardRow, crew: PlaceCardRow[] = []): PlaceShip => ({ id: `ship-${++next}`, card, crew });
-const slot = (mission: PlaceCardRow, awayTeam: PlaceCardRow[] = [], ships: PlaceShip[] = []) => ({ mission, completed: false, awayTeam, ships });
+const slot = (mission: PlaceCardRow, awayTeam: PlaceCardRow[] = [], ships: PlaceShip[] = []) => ({
+  mission,
+  completed: false,
+  awayTeam,
+  ships,
+});
 
 // Tables where each model adds a place, and where it adds none.
 const TABLES: PlaceTable[] = [
@@ -68,9 +80,13 @@ const outputsOf = (m: PlaceModel) => ({
         const calls: string[] = [];
         m.places!(card, table, { slot: (i) => calls.push(`slot ${i}`), crew: (id) => calls.push(`crew ${id}`) });
         return calls;
-      })
+      }),
     ),
-  aboard: m.aboard && TABLES.flatMap((table) => PLAYED.map((card) => table.slots.flatMap((s, i) => s.ships.filter((sh) => m.aboard!(card, table, sh, i)).map((sh) => sh.id)))),
+  aboard:
+    m.aboard &&
+    TABLES.flatMap((table) =>
+      PLAYED.map((card) => table.slots.flatMap((s, i) => s.ships.filter((sh) => m.aboard!(card, table, sh, i)).map((sh) => sh.id))),
+    ),
 });
 
 // The models of a played card or a ship: the headquarters' rules of #2106 are `headquarters.ts`'s, which
@@ -106,7 +122,8 @@ const OLD_PLACES: PlaceModel[] = [
   {
     title: 'Saavik Seeking Possibilities',
     places: (card, table, add) => {
-      for (const icon of ['[tos]', '[tng]', '[ds9]', '[voy]']) for (const i of headquartersSlots(table, { ...card, icons: `${str(card.icons)}${icon}` })) add.slot(i);
+      for (const icon of ['[tos]', '[tng]', '[ds9]', '[voy]'])
+        for (const i of headquartersSlots(table, { ...card, icons: `${str(card.icons)}${icon}` })) add.slot(i);
     },
   },
   {
@@ -126,7 +143,13 @@ const OLD_ORDER: OrderModel = {
   title: 'Renewal Scroll',
   index: 0,
   text: 'Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
-  cost: [{ kind: 'place', of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' }, to: { kind: 'onThis' } }],
+  cost: [
+    {
+      kind: 'place',
+      of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' },
+      to: { kind: 'onThis' },
+    },
+  ],
   steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
 };
 
@@ -137,31 +160,50 @@ const MISSIONS_RECOMPOSED_SINCE: Record<string, string> = { "Ba'ku Planet Collec
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {
   it('the mission registry: the rows recorded before the move', () => {
     const recomposed = (m: MissionModel) => m.title in MISSIONS_RECOMPOSED_SINCE;
-    expect(MISSION_MODELS.filter(recomposed).map((m) => m.title).sort()).toEqual(Object.keys(MISSIONS_RECOMPOSED_SINCE).sort());
+    expect(
+      MISSION_MODELS.filter(recomposed)
+        .map((m) => m.title)
+        .sort(),
+    ).toEqual(Object.keys(MISSIONS_RECOMPOSED_SINCE).sort());
     // Sigma Iotia II's prevent left the registry for a trigger row of its definition (#2140).
-    const recorded = (recordedMissions as MissionModel[]).filter((m) => m.title !== 'Sigma Iotia II Assess Contamination' && !recomposed(m));
-    expectSameRegistry(recorded, MISSION_MODELS.filter((m) => !recomposed(m)), {
-      orderFree: '`missionModelOf` reads by title, and the callers of `missionModelsWith` ask about each slot\'s mission',
-    });
+    const recorded = (recordedMissions as MissionModel[]).filter(
+      (m) => m.title !== 'Sigma Iotia II Assess Contamination' && !recomposed(m),
+    );
+    expectSameRegistry(
+      recorded,
+      MISSION_MODELS.filter((m) => !recomposed(m)),
+      {
+        orderFree: "`missionModelOf` reads by title, and the callers of `missionModelsWith` ask about each slot's mission",
+      },
+    );
   });
 
   it('the place models: the five written the old way, each with what it adds on the tables', () => {
-    expectSameRegistry(OLD_PLACES.map(outputsOf), PLAYED_PLACES.map(outputsOf), { orderFree: '`playPlacesOfRow` finds one model by title' });
+    expectSameRegistry(OLD_PLACES.map(outputsOf), PLAYED_PLACES.map(outputsOf), {
+      orderFree: '`playPlacesOfRow` finds one model by title',
+    });
   });
 
   it('the tables make each place model add a place', () => {
-    for (const m of PLAYED_PLACES.map(outputsOf)) expect([m.title, [...(m.places ?? []), ...(m.aboard ?? [])].some((o) => o.length > 0)]).toEqual([m.title, true]);
+    for (const m of PLAYED_PLACES.map(outputsOf))
+      expect([m.title, [...(m.places ?? []), ...(m.aboard ?? [])].some((o) => o.length > 0)]).toEqual([m.title, true]);
   });
 
   it('the harness fails on a place model that adds another place', () => {
-    const changed = OLD_PLACES.map((m) => (m.title === 'Danara Pel Loving Life' ? { ...m, places: (_c: PlaceCardRow, _t: PlaceTable, add: { slot: (i: number) => void }) => add.slot(0) } : m));
+    const changed = OLD_PLACES.map((m) =>
+      m.title === 'Danara Pel Loving Life'
+        ? { ...m, places: (_c: PlaceCardRow, _t: PlaceTable, add: { slot: (i: number) => void }) => add.slot(0) }
+        : m,
+    );
     expect(() => expectSameRegistry(OLD_PLACES.map(outputsOf), changed.map(outputsOf))).toThrow();
   });
 
   it("the requirement rows and the orders: Renewal Scroll's, written the old way", () => {
     expectSameRegistry([OLD_REQUIREMENT], CARD_REQUIREMENT_ROWS, { orderFree: '`cardRequirementRowOf` reads by title' });
     const derived = indexOf('order').filter((r) => r.title === 'Renewal Scroll');
-    expectSameRegistry([...handWritten(ORDER_MODELS, derived), OLD_ORDER], ORDER_MODELS, { orderFree: '`orderModelsOf` reads by title, and Renewal Scroll has one order' });
+    expectSameRegistry([...handWritten(ORDER_MODELS, derived), OLD_ORDER], ORDER_MODELS, {
+      orderFree: '`orderModelsOf` reads by title, and Renewal Scroll has one order',
+    });
   });
 });
 

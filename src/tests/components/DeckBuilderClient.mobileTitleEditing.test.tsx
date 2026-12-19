@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -37,10 +35,12 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -70,7 +70,9 @@ describe('DeckBuilderClient – Mobile title editing', () => {
     // Prevent autoFocus from causing an immediate blur event in jsdom
     const originalFocus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = jest.fn();
-    restoreFocus = () => { HTMLElement.prototype.focus = originalFocus; };
+    restoreFocus = () => {
+      HTMLElement.prototype.focus = originalFocus;
+    };
   });
 
   afterEach(() => {

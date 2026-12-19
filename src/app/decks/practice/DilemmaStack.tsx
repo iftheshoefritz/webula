@@ -15,7 +15,13 @@ import { useDraggedCardType } from './DraggedCardTypeContext';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { highlightClassName, highlightState } from './zoneAccepts';
 import { cardIdOfDraggable } from './panelDragId';
-import { DILEMMA_STACK_CHOICE_END_LABELS, DILEMMA_STACK_ROW_END, dilemmaStackRowInsertPoint, dilemmaStackRowSlotId, dilemmaStackRowTarget } from './dilemmaStackInsert';
+import {
+  DILEMMA_STACK_CHOICE_END_LABELS,
+  DILEMMA_STACK_ROW_END,
+  dilemmaStackRowInsertPoint,
+  dilemmaStackRowSlotId,
+  dilemmaStackRowTarget,
+} from './dilemmaStackInsert';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
 
@@ -232,9 +238,12 @@ export function DilemmaStackPile({
             className="pointer-events-none absolute bottom-0 rounded-lg shadow-lg h-auto"
             style={{ ...cardBorderStyle(cardWidth), width: cardWidth, left: i * offset, zIndex: count - i }}
           />
-        )
+        ),
       )}
-      <span className="absolute -top-1 -right-1 flex items-center gap-0.5 rounded-full bg-black/50 px-1 text-text-primary leading-none pointer-events-none" style={{ height: 14, zIndex: count + 1 }}>
+      <span
+        className="absolute -top-1 -right-1 flex items-center gap-0.5 rounded-full bg-black/50 px-1 text-text-primary leading-none pointer-events-none"
+        style={{ height: 14, zIndex: count + 1 }}
+      >
         <DilemmaIcon />
         {count > 0 && <span className="text-[8px] font-bold">{count}</span>}
       </span>
@@ -284,48 +293,48 @@ export function DilemmaStackPile({
             </span>
           )}
           {resolvePreview && (
-          <>
-          {onChoose ? (
-            <button
-              type="button"
-              data-testid="dilemma-resolve-preview"
-              onClick={onChoose}
-              onPointerDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              aria-label={`Choose: ${resolvePreview}`}
-              className="rounded-md bg-black/90 ring-1 ring-accent px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary underline decoration-dotted focus:outline-hidden"
-              style={NO_CALLOUT_STYLE}
-            >
-              {resolvePreview}
-            </button>
-          ) : (
-          <span
-            data-testid="dilemma-resolve-preview"
-            onPointerDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
-            style={NO_CALLOUT_STYLE}
-          >
-            {resolvePreview}
-          </span>
-          )}
-          <button
-            type="button"
-            data-testid="dilemma-resolve"
-            onClick={onResolve}
-            onPointerDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            disabled={resolved || resolvePending}
-            aria-label={resolved ? 'Resolved' : `Resolve: ${resolvePreview}`}
-            className="rounded-md bg-accent ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-white disabled:bg-black/80 disabled:text-text-muted focus:outline-hidden"
-            style={NO_CALLOUT_STYLE}
-          >
-            {resolved ? 'Resolved' : 'Resolve'}
-          </button>
-          </>
+            <>
+              {onChoose ? (
+                <button
+                  type="button"
+                  data-testid="dilemma-resolve-preview"
+                  onClick={onChoose}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  aria-label={`Choose: ${resolvePreview}`}
+                  className="rounded-md bg-black/90 ring-1 ring-accent px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary underline decoration-dotted focus:outline-hidden"
+                  style={NO_CALLOUT_STYLE}
+                >
+                  {resolvePreview}
+                </button>
+              ) : (
+                <span
+                  data-testid="dilemma-resolve-preview"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+                  style={NO_CALLOUT_STYLE}
+                >
+                  {resolvePreview}
+                </span>
+              )}
+              <button
+                type="button"
+                data-testid="dilemma-resolve"
+                onClick={onResolve}
+                onPointerDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                disabled={resolved || resolvePending}
+                aria-label={resolved ? 'Resolved' : `Resolve: ${resolvePreview}`}
+                className="rounded-md bg-accent ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-white disabled:bg-black/80 disabled:text-text-muted focus:outline-hidden"
+                style={NO_CALLOUT_STYLE}
+              >
+                {resolved ? 'Resolved' : 'Resolve'}
+              </button>
+            </>
           )}
           {!resolved &&
             abilities.map((ability) => (
@@ -481,7 +490,7 @@ export function DilemmaStackFaceUp({
       ? dilemmaStackRowInsertPoint(
           stack.map((card) => card.id),
           active ? cardIdOfDraggable(active.id) : null,
-          overId
+          overId,
         )
       : null;
   const markLeft = insert === null ? 0 : insert.boundary >= count ? (count - 1) * offset + cardWidth : insert.boundary * offset;
@@ -548,9 +557,7 @@ export function DilemmaStackFaceUp({
           width={i === count - 1 ? cardWidth / 2 : offset}
         />
       ))}
-      {count > 0 && (
-        <DilemmaStackRowSlot id={DILEMMA_STACK_ROW_END} left={(count - 1) * offset + cardWidth / 2} width={cardWidth / 2} />
-      )}
+      {count > 0 && <DilemmaStackRowSlot id={DILEMMA_STACK_ROW_END} left={(count - 1) * offset + cardWidth / 2} width={cardWidth / 2} />}
       {insert && (
         <div
           data-testid="dilemma-stack-insert-indicator"
@@ -560,7 +567,10 @@ export function DilemmaStackFaceUp({
           style={{ left: markLeft, height: cardHeight, zIndex: count + 2 }}
         />
       )}
-      <span className="absolute -top-1 -right-1 flex items-center gap-0.5 rounded-full bg-black/50 px-1 text-text-primary leading-none pointer-events-none" style={{ height: 14, zIndex: count + 1 }}>
+      <span
+        className="absolute -top-1 -right-1 flex items-center gap-0.5 rounded-full bg-black/50 px-1 text-text-primary leading-none pointer-events-none"
+        style={{ height: 14, zIndex: count + 1 }}
+      >
         <DilemmaIcon />
         {count > 0 && <span className="text-[8px] font-bold">{count}</span>}
       </span>

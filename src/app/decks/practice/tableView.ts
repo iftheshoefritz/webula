@@ -16,7 +16,8 @@ import type { CardInstance, MissionSlot, TableState } from './tableReducer';
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
 
 /** The icons of an affiliation field that is a list of icons, "[fed][sf]"; a sentence gives none (#1696). */
-export const iconsOf = (affiliation: string): string[] => (/^(\[[a-z0-9]+\])+$/.test(affiliation) ? (affiliation.match(/\[[a-z0-9]+\]/g) ?? []) : []);
+export const iconsOf = (affiliation: string): string[] =>
+  /^(\[[a-z0-9]+\])+$/.test(affiliation) ? (affiliation.match(/\[[a-z0-9]+\]/g) ?? []) : [];
 
 export { regionsOf } from '../../../lib/tableView';
 
@@ -25,7 +26,7 @@ export const keywordsOf = (c: CardInstance): string[] => [
     text(c.card?.keywords)
       .split('.')
       .map((k) => k.trim())
-      .filter(Boolean)
+      .filter(Boolean),
   ),
 ];
 
@@ -133,7 +134,12 @@ const eventsOf = (table: Pick<TableState, 'core' | 'missions'>): ViewEvent[] => 
  * a `TableState` optional. The range and attribute readers take such a part of the table.
  */
 export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig'> &
-  Partial<Pick<TableState, 'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'attempt' | 'turnTimed'>>;
+  Partial<
+    Pick<
+      TableState,
+      'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'attempt' | 'turnTimed'
+    >
+  >;
 
 /** The table view of a part of the table: the piles it lacks are empty, its turn 1 in play and draw, its score 0. */
 export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
@@ -142,7 +148,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
   const core = (table.core ?? []).map(viewCardOf);
   const requirements = requirementTextsOf(
     table.missions.map((m) => m.mission?.card),
-    core
+    core,
   );
   return {
     missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]))),
@@ -160,7 +166,9 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
     rangeUsed: table.rangeUsed ?? {},
     ...(table.botPile ? { botPile: table.botPile } : {}),
     // The changes an ability made for the rest of the attempt (#1835), then those until the end of the turn (#2398).
-    ...(table.attempt?.timed?.length || table.turnTimed?.length ? { timed: [...(table.attempt?.timed ?? []), ...(table.turnTimed ?? [])] } : {}),
+    ...(table.attempt?.timed?.length || table.turnTimed?.length
+      ? { timed: [...(table.attempt?.timed ?? []), ...(table.turnTimed ?? [])] }
+      : {}),
     plays,
     pending,
   };

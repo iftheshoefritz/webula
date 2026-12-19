@@ -69,7 +69,7 @@ const PERSONNEL_ICON_IMAGES: Record<string, { src: string }> = {
 export function personnelIconCodes(icons: unknown): string[] {
   if (typeof icons !== 'string') return [];
   return Array.from(icons.toLowerCase().matchAll(/\[([^\]]*)\]/g), (match) => match[1].trim()).filter(
-    (code) => code in PERSONNEL_ICON_IMAGES
+    (code) => code in PERSONNEL_ICON_IMAGES,
   );
 }
 
@@ -188,7 +188,7 @@ const capitalsWidth = (word: string, fontSize: number): number => fontSize * GLY
 export function personnelOverlayLayout(
   width: number,
   cropHeight: number,
-  border: number
+  border: number,
 ): {
   iconTop: number;
   iconLeft: number;
@@ -240,7 +240,7 @@ export function personnelOverlayLayout(
 export function attributeLabelRoom(
   value: string,
   layout: Pick<ReturnType<typeof personnelOverlayLayout>, 'boxWidth' | 'line' | 'pad' | 'fontSize'>,
-  arrow = false
+  arrow = false,
 ): number {
   const { boxWidth, line, pad, fontSize } = layout;
   return boxWidth - 2 * line - 3 * pad - fontSize * GLYPH_EM * value.length - (arrow ? modifiedArrowReserve(fontSize) : 0);
@@ -254,7 +254,7 @@ export function attributeLabelLength(
   value: string,
   layout: Pick<ReturnType<typeof personnelOverlayLayout>, 'boxWidth' | 'line' | 'pad' | 'fontSize'>,
   smallCaps = true,
-  arrow = false
+  arrow = false,
 ): number | undefined {
   const room = attributeLabelRoom(value, layout, arrow);
   const width = smallCaps ? smallCapsWidth(label, layout.fontSize) : capitalsWidth(label, layout.fontSize);
@@ -266,7 +266,7 @@ export function attributeLabelLength(
 export function personnelLabelBesideArrow(
   label: string,
   value: string,
-  layout: Pick<ReturnType<typeof personnelOverlayLayout>, 'boxWidth' | 'line' | 'pad' | 'fontSize'>
+  layout: Pick<ReturnType<typeof personnelOverlayLayout>, 'boxWidth' | 'line' | 'pad' | 'fontSize'>,
 ): string {
   return smallCapsWidth(label, layout.fontSize) * MIN_LABEL_SQUEEZE <= attributeLabelRoom(value, layout, true) ? label : '';
 }
@@ -276,7 +276,7 @@ export function personnelLabelBesideArrow(
 export function shipOverlayLayout(
   width: number,
   cropHeight: number,
-  border: number
+  border: number,
 ): ReturnType<typeof personnelOverlayLayout> & { width: number } {
   const layout = personnelOverlayLayout(width, cropHeight, border);
   return { ...layout, pad: Math.max(1, Math.round(layout.bandHeight * SHIP_PAD)), width };
@@ -291,7 +291,7 @@ export function shipOverlayLayout(
 export function shipLabelTier(
   values: Record<(typeof SHIP_ATTRIBUTES)[number], string>,
   layout: Pick<ReturnType<typeof shipOverlayLayout>, 'boxWidth' | 'line' | 'pad' | 'fontSize' | 'width'>,
-  arrows: Partial<Record<(typeof SHIP_ATTRIBUTES)[number], boolean>> = {}
+  arrows: Partial<Record<(typeof SHIP_ATTRIBUTES)[number], boolean>> = {},
 ): ShipLabelTier {
   const { fontSize, width } = layout;
   const fits = (tier: ShipLabelTier) =>
@@ -449,8 +449,7 @@ function AttributeBand({
         const arrowWidth = fontSize * ARROW_EM;
         const numberWidth = fontSize * GLYPH_EM * value.length;
         const besideWidth = direction ? arrowWidth + fontSize * ARROW_GAP_EM : 0;
-        const numberRight =
-          label === '' ? left + boxWidth / 2 + (numberWidth + besideWidth) / 2 : left + boxWidth - line - pad;
+        const numberRight = label === '' ? left + boxWidth / 2 + (numberWidth + besideWidth) / 2 : left + boxWidth - line - pad;
         return (
           <g
             key={key}
@@ -541,16 +540,9 @@ export default function PersonnelOverlay({
     };
   });
   return (
-    <div
-      data-testid="personnel-overlay"
-      className={`absolute inset-0 pointer-events-none ${className}`}
-    >
+    <div data-testid="personnel-overlay" className={`absolute inset-0 pointer-events-none ${className}`}>
       {codes.length > 0 && (
-        <div
-          data-testid="personnel-icons"
-          className="absolute flex flex-col"
-          style={{ top: iconTop, left: iconLeft, gap: iconGap }}
-        >
+        <div data-testid="personnel-icons" className="absolute flex flex-col" style={{ top: iconTop, left: iconLeft, gap: iconGap }}>
           {codes.map((code, index) => (
             <img
               draggable={false}
@@ -659,7 +651,7 @@ export interface ShipRangeShown {
 export function shipRangeShown(
   card: { range?: unknown } | undefined,
   rangeLeft: RangeLeft | null | undefined,
-  onTable: AttributesOnTable | undefined
+  onTable: AttributesOnTable | undefined,
 ): ShipRangeShown | null {
   const direction = attributeDirection(onTable?.range, card?.range);
   if (!rangeLeft && !direction) return null;
@@ -839,11 +831,7 @@ export function WholeCardAttributeBoxes({
   onTable: AttributesOnTable | undefined;
 }) {
   if (!onTable || !card) return null;
-  const keys = hasPersonnelOverlay(card)
-    ? ATTRIBUTES
-    : hasShipOverlay(card)
-      ? (['weapons', 'shields'] as const)
-      : [];
+  const keys = hasPersonnelOverlay(card) ? ATTRIBUTES : hasShipOverlay(card) ? (['weapons', 'shields'] as const) : [];
   return (
     <>
       {keys.map((attribute) => {

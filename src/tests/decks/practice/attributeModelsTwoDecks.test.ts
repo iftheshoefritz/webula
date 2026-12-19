@@ -1,11 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  AttributeTable,
-  attributeModelOf,
-  personnelAttributesOnTable,
-} from '../../../app/decks/practice/attributeModels';
+import { AttributeTable, attributeModelOf, personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1670: the 12 personnel held by exactly two shipped decks. The rows follow
@@ -84,7 +80,14 @@ describe('Beverly Crusher Encouraging Commander (#1670)', () => {
     const e = ensign();
     const uniqueTng = personnel('Unique', { icons: '[stf][tng]' });
     const plain = personnel('Plain', { icons: '[stf]', unique: 'n' });
-    const table = tableOf(slotsOf([{ mission: mission('Here'), ships: [ship('U.S.S. Enterprise-D Explorer *', [b, e, uniqueTng, plain], { title: 'U.S.S. Enterprise-D' })] }]));
+    const table = tableOf(
+      slotsOf([
+        {
+          mission: mission('Here'),
+          ships: [ship('U.S.S. Enterprise-D Explorer *', [b, e, uniqueTng, plain], { title: 'U.S.S. Enterprise-D' })],
+        },
+      ]),
+    );
     expect(of(table, e)).toEqual(plus(1));
     expect(of(table, uniqueTng)).toEqual(PRINTED);
     expect(of(table, plain)).toEqual(PRINTED);
@@ -114,7 +117,8 @@ describe('Dukat Pah-Wraith Puppet (#1670)', () => {
 
 describe('Emanuel Stevens (#1670)', () => {
   const emanuel = () => personnel('Emanuel Stevens', { affiliation: 'starfleet', keywords: 'dissident.' });
-  const dissident = (extra: Record<string, string> = {}) => personnel('Dissident', { affiliation: 'starfleet', keywords: 'dissident.', ...extra });
+  const dissident = (extra: Record<string, string> = {}) =>
+    personnel('Dissident', { affiliation: 'starfleet', keywords: 'dissident.', ...extra });
 
   it('is attributes +1 while present with a stopped [SF] Dissident personnel', () => {
     const e = emanuel();
@@ -197,7 +201,9 @@ describe('Odo Curzon Odo (#1670)', () => {
   it('is Cunning +1 per Diplomacy and Strength +1 per Security personnel in the discard pile, each limit +4', () => {
     const o = personnel('Odo Curzon Odo');
     const missions = slotsOf([{ mission: mission('Here'), awayTeam: [o] }]);
-    const some = tableOf(missions, { discard: [discarded('diplomacy'), discarded('2 diplomacy'), discarded('security'), card('Talk', 'event', { skills: 'diplomacy' })] });
+    const some = tableOf(missions, {
+      discard: [discarded('diplomacy'), discarded('2 diplomacy'), discarded('security'), card('Talk', 'event', { skills: 'diplomacy' })],
+    });
     expect(of(some, o)).toEqual({ integrity: 5, cunning: 8, strength: 5 });
     const many = tableOf(missions, { discard: Array.from({ length: 6 }, () => discarded('diplomacy')) });
     expect(of(many, o)).toEqual({ integrity: 5, cunning: 10, strength: 4 });

@@ -44,7 +44,7 @@ describe('resolvesThenCore (#1796)', () => {
       expect(resolvesThenCore(cardNamed(name))).toBe(true);
       expect(resolvesThenCore(lowercased(name))).toBe(true);
       expect(resolvesOnPlay(cardNamed(name))).toBe(false);
-    }
+    },
   );
 
   // Code of the Ushaan and Surprise Party play in the core with no play text; Thirst for Knowledge's and
@@ -54,7 +54,7 @@ describe('resolvesThenCore (#1796)', () => {
     (name) => {
       expect(resolvesThenCore(cardNamed(name))).toBe(false);
       expect(resolvesThenCore(lowercased(name))).toBe(false);
-    }
+    },
   );
 
   it('is false for a card of any other type, and for no card', () => {
@@ -72,7 +72,7 @@ const table = (): TableState => ({ ...initialTableState, missions: slots(), hand
 const run = (start: TableState | GameState, ...actions: GameAction[]): GameState =>
   actions.reduce(
     (state, action) => gameReducer(state, withShuffleOrders(state.table, action, state.log)),
-    'log' in start ? start : initialGameState(start)
+    'log' in start ? start : initialGameState(start),
   );
 
 describe('Resolved → Core (#1796)', () => {

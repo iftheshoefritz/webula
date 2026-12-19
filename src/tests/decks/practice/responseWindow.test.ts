@@ -24,7 +24,13 @@ afterEach(() => Object.keys(mockKinds).forEach((k) => delete mockKinds[k]));
 // --- the order of the window, on offers alone ---
 
 const offer = (title: string, source: TriggerRow['source'] = 'core', k = 0): TriggerOffer =>
-  ({ target: { entry: 0, source: `${title}-${k}`, row: 0, event: 0 }, row: { title, source } as TriggerRow, event: { kind: 'played' }, source: null, name: title }) as unknown as TriggerOffer;
+  ({
+    target: { entry: 0, source: `${title}-${k}`, row: 0, event: 0 },
+    row: { title, source } as TriggerRow,
+    event: { kind: 'played' },
+    source: null,
+    name: title,
+  }) as unknown as TriggerOffer;
 const kinds: Record<string, RowResponse> = {
   cost: { kind: 'costModifier', mandatory: false },
   mustPrevent: { kind: 'prevent', mandatory: true },
@@ -43,20 +49,36 @@ describe('the order of a response window (#2006)', () => {
   });
 
   it('"Cost modifiers … occur before a card\'s cost is paid, and before any other response action"', () => {
-    expect(windowOf([offer('may'), offer('mustPrevent'), offer('cost')])).toEqual({ stage: 'costModifier', offers: ['cost'], pass: ['cost'] });
+    expect(windowOf([offer('may'), offer('mustPrevent'), offer('cost')])).toEqual({
+      stage: 'costModifier',
+      offers: ['cost'],
+      pass: ['cost'],
+    });
   });
 
   it('prevents "are taken after costs are paid, but before any other response action can be taken", mandatory first', () => {
-    expect(windowOf([offer('must'), offer('mayPrevent'), offer('mustPrevent')])).toEqual({ stage: 'prevent', offers: ['mustPrevent'], pass: [] });
+    expect(windowOf([offer('must'), offer('mayPrevent'), offer('mustPrevent')])).toEqual({
+      stage: 'prevent',
+      offers: ['mustPrevent'],
+      pass: [],
+    });
     expect(windowOf([offer('must'), offer('mayPrevent')])).toEqual({ stage: 'prevent', offers: ['mayPrevent'], pass: ['mayPrevent'] });
   });
 
   it('"each player chooses any one of his or her mandatory response actions": the mandatory ones, all at once, before the optional', () => {
-    expect(windowOf([offer('may'), offer('must', 'core', 0), offer('must', 'core', 1)])).toEqual({ stage: 'mandatory', offers: ['must', 'must'], pass: [] });
+    expect(windowOf([offer('may'), offer('must', 'core', 0), offer('must', 'core', 1)])).toEqual({
+      stage: 'mandatory',
+      offers: ['must', 'must'],
+      pass: [],
+    });
   });
 
   it('"The opportunity to take response actions ends when all players pass consecutively": Pass skips the optional ones', () => {
-    expect(windowOf([offer('may', 'core', 0), offer('may', 'core', 1)])).toEqual({ stage: 'optional', offers: ['may', 'may'], pass: ['may', 'may'] });
+    expect(windowOf([offer('may', 'core', 0), offer('may', 'core', 1)])).toEqual({
+      stage: 'optional',
+      offers: ['may', 'may'],
+      pass: ['may', 'may'],
+    });
   });
 
   it("offers a bot's response after the player's, in turn order", () => {
@@ -81,7 +103,11 @@ describe('the response kinds of the rows (#2006)', () => {
 
 // --- the window on the table ---
 
-const card = (id: string, row: Record<string, unknown>): CardInstance => ({ id, card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'], face: 'up' });
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+});
 const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1' });
 const mission = (id: string, name: string, quadrant: string, missiontype = 'p', extra: Record<string, unknown> = {}) =>
   card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype, quadrant, ...extra });
@@ -92,7 +118,12 @@ function table(placedOnHq: CardInstance[] = [], ships: CardInstance[] = []): Tab
   const missions = [{ ...HQ, placedOn: placedOnHq }, FAR];
   return {
     ...initialTableState,
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: missions[i] ?? null, ships: i === 1 ? ships : [], awayTeam: [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: missions[i] ?? null,
+      ships: i === 1 ? ships : [],
+      awayTeam: [],
+      underMission: [],
+    })),
   };
 }
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
@@ -104,7 +135,13 @@ const targetOf = (game: GameState, source: string) => triggerWindowOf(game)!.off
 // both score on the completion, with no "may": mandatory.
 const DISTANT = event('dx', 'Distant Exploration');
 const DISTANTS = [event('dx1', 'Distant Exploration'), event('dx2', 'Distant Exploration')];
-const ENVOY = card('envoy', { type: 'ship', name: 'u.s.s. enterprise-e', originalName: 'U.S.S. Enterprise-E Federation Envoy', cost: '6', affiliation: 'federation' });
+const ENVOY = card('envoy', {
+  type: 'ship',
+  name: 'u.s.s. enterprise-e',
+  originalName: 'U.S.S. Enterprise-E Federation Envoy',
+  cost: '6',
+  affiliation: 'federation',
+});
 
 describe('the response window on the table (#2006)', () => {
   it('reads as before with no window rule in play: every offer of one stage stands, as #1904 offered them', () => {

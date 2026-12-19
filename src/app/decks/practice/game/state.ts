@@ -62,7 +62,16 @@ export type GameAction =
   // `ids` of a random cost step: the card the page rolled (`withShuffleOrders`).
   // `option` is the option of a cost's discard with options (#2152); `order` the order of a dilemma-pile shuffle
   // the use runs at once (#2152, Temporal Delineation), which `withShuffleOrders` chooses.
-  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
+  | {
+      type: 'useTrigger';
+      target: TriggerTarget;
+      ids?: string[];
+      picks?: string[][];
+      subject?: string;
+      subjects?: string[];
+      option?: number;
+      order?: string[];
+    }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
   // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
@@ -73,7 +82,19 @@ export type GameAction =
   // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s. `replacementId` is
   // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`.
   // `gains` (#2398) holds the keys of the gain steps' picks (`gainOptionsOf`), one per step that gains, in order.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; gains?: string[]; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string; requirementSkill?: string }
+  | {
+      type: 'useAttemptAbility';
+      id: string;
+      index: number;
+      targetId?: string;
+      skill?: string;
+      gains?: string[];
+      ids?: string[];
+      picks?: string[][];
+      option?: number;
+      replacementId?: string;
+      requirementSkill?: string;
+    }
   // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
   // draw deck, which `withShuffleOrders` chooses.

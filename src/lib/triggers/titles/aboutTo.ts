@@ -56,7 +56,7 @@ export const preventAboutTo = (
   ops: readonly AboutToOp[],
   where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
   cost: Cost,
-  extra: TriggerExtra & { self?: true } = {}
+  extra: TriggerExtra & { self?: true } = {},
 ): AbilityInput => {
   const { self, ...rest } = extra;
   return triggered(
@@ -64,11 +64,16 @@ export const preventAboutTo = (
     triggerRow(
       text,
       source,
-      { kind: 'aboutTo', byDilemma: true, ...(self ? { self } : {}), where: (event, context) => ops.includes(event.op) && where(event, context) },
+      {
+        kind: 'aboutTo',
+        byDilemma: true,
+        ...(self ? { self } : {}),
+        where: (event, context) => ops.includes(event.op) && where(event, context),
+      },
       [],
-      { may: true, useCost: cost, ...rest }
+      { may: true, useCost: cost, ...rest },
     ),
-    'prevent'
+    'prevent',
   );
 };
 
@@ -86,5 +91,6 @@ export const preventRevealed = (
   text: string,
   source: TriggerSource,
   where: (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => boolean,
-  extra: TriggerExtra = {}
-): AbilityInput => triggered({ when: 'dilemma.revealed' }, triggerRow(text, source, { kind: 'dilemmaRevealed', where }, [], extra), 'prevent');
+  extra: TriggerExtra = {},
+): AbilityInput =>
+  triggered({ when: 'dilemma.revealed' }, triggerRow(text, source, { kind: 'dilemmaRevealed', where }, [], extra), 'prevent');

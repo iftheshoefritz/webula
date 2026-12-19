@@ -17,7 +17,13 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
-import { attemptingCards, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  attemptingCards,
+  findInstanceAnywhere,
+  tableReducer,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { tableViewOf, viewCardOf } from '../../../app/decks/practice/tableView';
 import { aboutToTriggersOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardDefinitionOf } from '../../../lib/cards';
@@ -109,7 +115,13 @@ describe('the definitions (#2082)', () => {
     expect(ability).toMatchObject({ clause: text, is: 'action', opens: { when: 'dilemma.action' }, response: 'prevent' });
     expect(ability.mandatory).toBeUndefined();
     const [row] = triggerRowsOf(title);
-    expect(row).toMatchObject({ source, may: true, steps: [], useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test } }], event: { kind: 'aboutTo', byDilemma: true } });
+    expect(row).toMatchObject({
+      source,
+      may: true,
+      steps: [],
+      useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test } }],
+      event: { kind: 'aboutTo', byDilemma: true },
+    });
   });
 
   it('Relam is a "this personnel" row; Revised Chakotay prevents for one personnel', () => {
@@ -137,7 +149,9 @@ describe('the filters of the rows: stopped, and present (#2082)', () => {
     return triggerRowsOf(title)[0].event.where!(event as never, { view: tableViewOf(table), source: viewCardOf(source) });
   };
   const stopped = (id: string) => tableReducer(s.table, { type: 'setStopped', ids: [id], stopped: true });
-  const awayTeam = () => s.table.missions.find((m) => m.awayTeam.some((c) => c.card?.type === 'personnel'))!.awayTeam.find((c) => c.card?.type === 'personnel')!.id;
+  const awayTeam = () =>
+    s.table.missions.find((m) => m.awayTeam.some((c) => c.card?.type === 'personnel'))!.awayTeam.find((c) => c.card?.type === 'personnel')!
+      .id;
 
   it('Relam listens to a stop while he is unstopped, never to a kill', () => {
     expect(passes(RELAM, s.table, relam, aboutTo('stop', [relam]))).toBe(true);
@@ -213,7 +227,7 @@ describe('Command Decisions with Relam chosen (#2082)', () => {
   it('offers Revised Chakotay alone for another chosen personnel, and he prevents its stop', () => {
     const s = deal(COMMAND_DECISIONS);
     const other = attemptingCards(s.table, s.table.attempt!.missionIndex, s.table.attempt!.shipId)!.find(
-      (c) => c.id !== relam && c.id !== chakotay && /leadership|officer/i.test(String(c.card?.skills))
+      (c) => c.id !== relam && c.id !== chakotay && /leadership|officer/i.test(String(c.card?.skills)),
     )!.id;
     const chosen = choose(s, other);
     expect(aboutToTriggersOf(chosen).map((o) => o.name)).toEqual([CHAKOTAY]);

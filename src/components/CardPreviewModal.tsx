@@ -26,10 +26,7 @@ const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ imageSrc, name, row
   const modal = (
     <div className={`fixed inset-0 ${layer} flex items-end justify-center`} onClick={onClose}>
       <div className="absolute inset-0 bg-black/60" />
-      <div
-        className="relative pb-6 px-4 flex justify-center"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="relative pb-6 px-4 flex justify-center" onClick={(e) => e.stopPropagation()}>
         <div className="relative">
           <CardImage
             large

@@ -4,7 +4,16 @@
 
 import type { EffectInProgress, OrderInProgress, PlayInProgress, TableState, TriggerInProgress } from '../tableReducer';
 import type { GameAction, GameState } from './state';
-import { type ChargeTarget, type EffectStepRecord, type PlayEffectRecord, type RecordEntry, isIndex, moveCosts, moveEffects, sameTarget } from './record/entries';
+import {
+  type ChargeTarget,
+  type EffectStepRecord,
+  type PlayEffectRecord,
+  type RecordEntry,
+  isIndex,
+  moveCosts,
+  moveEffects,
+  sameTarget,
+} from './record/entries';
 
 // The table with the effect of `kind` set to `value`, or cleared when it is undefined. The same table when nothing
 // changes; a table with no effect left has no `effect` field.
@@ -20,10 +29,12 @@ function withEffectOf<K extends keyof EffectInProgress>(table: TableState, kind:
 }
 
 // The table with its order in progress set, or cleared when `order` is undefined.
-export const withOrderInProgress = (table: TableState, order: OrderInProgress | undefined): TableState => withEffectOf(table, 'order', order);
+export const withOrderInProgress = (table: TableState, order: OrderInProgress | undefined): TableState =>
+  withEffectOf(table, 'order', order);
 
 // The table with its trigger in progress set, or cleared when `trigger` is undefined.
-export const withTriggerInProgress = (table: TableState, trigger: TriggerInProgress | undefined): TableState => withEffectOf(table, 'trigger', trigger);
+export const withTriggerInProgress = (table: TableState, trigger: TriggerInProgress | undefined): TableState =>
+  withEffectOf(table, 'trigger', trigger);
 
 // The table with the plays of its segment set, or cleared when there are none.
 export const withPlaysInProgress = (table: TableState, plays: PlayInProgress[] | undefined): TableState =>
@@ -31,12 +42,21 @@ export const withPlaysInProgress = (table: TableState, plays: PlayInProgress[] |
 
 // The table with `steps` added to the record of the play at `target` (#1800), and the condition of the first record
 // that has one. The same table when no play of the segment is at `target`.
-export function withPlaySteps(table: TableState, target: ChargeTarget, steps: EffectStepRecord[], condition?: PlayEffectRecord['condition']): TableState {
+export function withPlaySteps(
+  table: TableState,
+  target: ChargeTarget,
+  steps: EffectStepRecord[],
+  condition?: PlayEffectRecord['condition'],
+): TableState {
   const plays = table.effect?.plays;
   if (!plays?.some((p) => sameTarget(p.target, target))) return table;
   return withPlaysInProgress(
     table,
-    plays.map((p) => (sameTarget(p.target, target) ? { ...p, ...(p.condition === undefined && condition !== undefined ? { condition } : {}), steps: [...p.steps, ...steps] } : p))
+    plays.map((p) =>
+      sameTarget(p.target, target)
+        ? { ...p, ...(p.condition === undefined && condition !== undefined ? { condition } : {}), steps: [...p.steps, ...steps] }
+        : p,
+    ),
   );
 }
 
@@ -64,7 +84,15 @@ function playsAdded(entry: RecordEntry, index: number, previous: RecordEntry | u
     return costs.flatMap((cost, c): PlayInProgress[] => {
       if (cost === null || (had && had[c] !== null && had[c] !== undefined)) return [];
       const own = effects[c];
-      return [{ target: { entry: index, move: m, card: c }, card: move.cards[c] ?? '', to: move.to, ...(own?.condition ? { condition: own.condition } : {}), steps: [...(own?.steps ?? [])] }];
+      return [
+        {
+          target: { entry: index, move: m, card: c },
+          card: move.cards[c] ?? '',
+          to: move.to,
+          ...(own?.condition ? { condition: own.condition } : {}),
+          steps: [...(own?.steps ?? [])],
+        },
+      ];
     });
   });
 }
@@ -90,7 +118,9 @@ export function withPlaysRecorded(before: GameState, action: GameAction, after: 
       if (plays.some((p) => sameTarget(p.target, target))) plays = plays.filter((p) => !sameTarget(p.target, target));
       continue;
     }
-    const added = playsAdded(entry, i, i < before.log.length ? before.log[i] : undefined).filter((p) => !plays.some((q) => sameTarget(q.target, p.target)));
+    const added = playsAdded(entry, i, i < before.log.length ? before.log[i] : undefined).filter(
+      (p) => !plays.some((q) => sameTarget(q.target, p.target)),
+    );
     if (added.length) plays = [...plays, ...added];
   }
   if (plays === kept || after.table.segment !== 'playAndDraw') return after;

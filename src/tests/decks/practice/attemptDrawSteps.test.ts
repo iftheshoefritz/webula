@@ -19,30 +19,55 @@ jest.mock('../../../lib/triggers', () => {
   const { triggerRow } = jest.requireActual('../../../lib/triggers/model');
   const steps = jest.requireActual('../../../lib/effectSteps');
   const row = {
-    ...triggerRow('When your personnel begin a mission attempt, your opponent draws one fewer dilemma.', 'table', { kind: 'attemptStarted' }, [steps.changeDraw(-1)]),
+    ...triggerRow(
+      'When your personnel begin a mission attempt, your opponent draws one fewer dilemma.',
+      'table',
+      { kind: 'attemptStarted' },
+      [steps.changeDraw(-1)],
+    ),
     title: 'Invented Mediator',
   };
   return {
     ...actual,
     triggerRowsOf: (name: string) => (name.toLowerCase().startsWith('invented mediator') ? [row] : actual.triggerRowsOf(name)),
-    triggerRowsAt: (event: { kind: string }) => (event.kind === 'attemptStarted' ? [...actual.triggerRowsAt(event), row] : actual.triggerRowsAt(event)),
+    triggerRowsAt: (event: { kind: string }) =>
+      event.kind === 'attemptStarted' ? [...actual.triggerRowsAt(event), row] : actual.triggerRowsAt(event),
   };
 });
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
-const card = (id: string, row: Record<string, unknown>): CardInstance => ({ id, card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'], face: 'up' });
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+});
 const person = (id: string, name: string) =>
   card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', cost: '2', skills: 'Diplomacy' });
-const FAR = card('far', { type: 'mission', name: 'far rock', originalName: 'Far Rock', missiontype: 'p', quadrant: 'a', affiliation: '[Fed]', skills: 'Diplomacy', points: '35' });
+const FAR = card('far', {
+  type: 'mission',
+  name: 'far rock',
+  originalName: 'Far Rock',
+  missiontype: 'p',
+  quadrant: 'a',
+  affiliation: '[Fed]',
+  skills: 'Diplomacy',
+  points: '35',
+});
 
 function table(awayTeam: CardInstance[]): TableState {
   return {
     ...initialTableState,
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? FAR : null, ships: [], awayTeam: i === 0 ? awayTeam : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? FAR : null,
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
   };
 }
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
-const start = (game: GameState, personnel: number, subtract = 0) => send(game, { type: 'startAttempt', missionIndex: 0, personnel, subtract });
+const start = (game: GameState, personnel: number, subtract = 0) =>
+  send(game, { type: 'startAttempt', missionIndex: 0, personnel, subtract });
 
 describe('changeDraw and changeSpend (#2099)', () => {
   it('are automatic steps, so they run with the stage before them', () => {

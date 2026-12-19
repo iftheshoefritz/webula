@@ -268,12 +268,12 @@ describe('Practice table: the bot label on the dilemma faced (#1519)', () => {
     await enterAttempt(<PracticeDrawPage />, 0, { drawn: 0, ...bot, ...fields });
   };
 
-  it('names on Vault of Tomorrow the dilemma of cost 2 or less it takes from the bot\'s pile (#1552)', async () => {
+  it("names on Vault of Tomorrow the dilemma of cost 2 or less it takes from the bot's pile (#1552)", async () => {
     await setupVault([mockDear, mockCheap]);
     expect(label()).toHaveTextContent('Added Unconventional Consideration');
   });
 
-  it('shows no label on Vault of Tomorrow when the bot\'s pile holds nothing it can take (#1552)', async () => {
+  it("shows no label on Vault of Tomorrow when the bot's pile holds nothing it can take (#1552)", async () => {
     await setupVault([mockDear]);
     expect(label()).toBeNull();
   });
@@ -285,7 +285,13 @@ describe('Practice table: the bot label on the dilemma faced (#1519)', () => {
   });
 
   // Issue #1556: of cost 2, revealed before Vault of Tomorrow; and of cost 0 and 2, in the bot's pile.
-  const mockConduit = { ...mockCheap, collectorsinfo: '9P004', originalName: 'Temporal Conduit', name: 'temporal conduit', imagefile: 'temporal_conduit' };
+  const mockConduit = {
+    ...mockCheap,
+    collectorsinfo: '9P004',
+    originalName: 'Temporal Conduit',
+    name: 'temporal conduit',
+    imagefile: 'temporal_conduit',
+  };
   const mockFree = { ...mockCheap, collectorsinfo: '9P005', originalName: 'Nose to Nose', name: 'nose to nose', imagefile: 'nose_to_nose' };
   const mockHarmful = { ...mockCheap, collectorsinfo: '9P006', originalName: 'No Kill I', name: 'no kill i', imagefile: 'no_kill_i' };
 
@@ -413,7 +419,9 @@ describe('Practice table: the Resolve of the dilemma faced (#1589)', () => {
     expect(resolve()).toBeNull();
     expect(preview()).toBeNull();
     expect(label()).toBeNull();
-    expect(screen.getByTestId('undo-button').getAttribute('aria-label')).toMatch(/^Undo: Resolved "?Well-Prepared Defenses"?: stopped Alpha; it goes under .+$/);
+    expect(screen.getByTestId('undo-button').getAttribute('aria-label')).toMatch(
+      /^Undo: Resolved "?Well-Prepared Defenses"?: stopped Alpha; it goes under .+$/,
+    );
     expect(screen.queryByTestId('card-list-panel-dilemmaStack')).toBeNull();
 
     await act(async () => {

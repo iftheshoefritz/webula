@@ -2,8 +2,6 @@
 // bottom halves of the dilemma pile and the draw deck. The piles (`PracticePiles.tsx`) register them,
 // and the drag handlers of `PracticeTable.tsx` read them.
 
-
-
 export const DISCARD_DROPPABLE_ID = 'discard';
 
 // The dilemma pile's two drop targets (#607): a drop on the top half puts the card first in

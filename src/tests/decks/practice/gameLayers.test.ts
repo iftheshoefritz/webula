@@ -13,9 +13,7 @@ const PRACTICE = 'src/app/decks/practice/';
 const TEXT = `${PRACTICE}gameLogText.ts`;
 
 /** The rules modules beside the model: they read the record or the model, never the text. */
-const RULES = ['triggers.ts', 'timing.ts', 'attemptAbilities.ts', 'gameEvents.ts', 'completionEffects.ts'].map(
-  (f) => PRACTICE + f
-);
+const RULES = ['triggers.ts', 'timing.ts', 'attemptAbilities.ts', 'gameEvents.ts', 'completionEffects.ts'].map((f) => PRACTICE + f);
 
 const isModel = (path: string) => path.startsWith(`${PRACTICE}game/`);
 const isRecord = (path: string) => path.startsWith(`${PRACTICE}game/record/`);
@@ -110,7 +108,7 @@ const sourceGraph = (): Map<string, Import[]> =>
   new Map(
     walk('src')
       .filter((p) => !p.startsWith('src/tests/'))
-      .map((p) => [p, importsOf(p, readFileSync(join(ROOT, p), 'utf8'), exists)])
+      .map((p) => [p, importsOf(p, readFileSync(join(ROOT, p), 'utf8'), exists)]),
   );
 
 describe('the layers of the game', () => {
@@ -131,10 +129,16 @@ describe('the layers of the game', () => {
   });
 
   describe('the check', () => {
-    const files = new Set([TEXT, `${PRACTICE}game/gameReducer.ts`, `${PRACTICE}game/record/facts.ts`, `${PRACTICE}triggers.ts`, `${PRACTICE}helper.ts`, 'src/lib/useLimit.ts']);
+    const files = new Set([
+      TEXT,
+      `${PRACTICE}game/gameReducer.ts`,
+      `${PRACTICE}game/record/facts.ts`,
+      `${PRACTICE}triggers.ts`,
+      `${PRACTICE}helper.ts`,
+      'src/lib/useLimit.ts',
+    ]);
     const has = (path: string) => files.has(path);
-    const graphOf = (sources: Record<string, string>) =>
-      new Map([...files].map((p) => [p, importsOf(p, sources[p] ?? '', has)]));
+    const graphOf = (sources: Record<string, string>) => new Map([...files].map((p) => [p, importsOf(p, sources[p] ?? '', has)]));
 
     it('fails when a rules module imports the text', () => {
       const graph = graphOf({ [`${PRACTICE}triggers.ts`]: "import { gameLogText } from './gameLogText';" });
@@ -154,14 +158,19 @@ describe('the layers of the game', () => {
         'src/lib/useLimit.ts': "import type { SegmentCounters } from '../app/decks/practice/gameLogText';",
         [`${PRACTICE}game/record/facts.ts`]: "import { placeText } from '../../gameLogText';",
       });
-      expect(layerViolations(graph).sort()).toEqual([`${PRACTICE}game/record/facts.ts reaches ${TEXT}`, `src/lib/useLimit.ts reaches ${TEXT}`]);
+      expect(layerViolations(graph).sort()).toEqual([
+        `${PRACTICE}game/record/facts.ts reaches ${TEXT}`,
+        `src/lib/useLimit.ts reaches ${TEXT}`,
+      ]);
     });
 
     it('fails when the record imports the model, but not for its types alone', () => {
       expect(layerViolations(graphOf({ [`${PRACTICE}game/record/facts.ts`]: "import { gameReducer } from '../gameReducer';" }))).toEqual([
         `${PRACTICE}game/record/facts.ts imports the model ${PRACTICE}game/gameReducer.ts`,
       ]);
-      expect(layerViolations(graphOf({ [`${PRACTICE}game/record/facts.ts`]: "import type { GameState } from '../gameReducer';" }))).toEqual([]);
+      expect(layerViolations(graphOf({ [`${PRACTICE}game/record/facts.ts`]: "import type { GameState } from '../gameReducer';" }))).toEqual(
+        [],
+      );
     });
 
     it('lets the views import the text', () => {

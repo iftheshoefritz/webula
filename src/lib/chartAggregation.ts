@@ -4,10 +4,7 @@
  * label list so they can be overlaid on the same bar chart axis.
  */
 
-export function unionSortedLabels(
-  seriesCounts: Record<string, number>[],
-  sortFn: (a: string, b: string) => number
-): string[] {
+export function unionSortedLabels(seriesCounts: Record<string, number>[], sortFn: (a: string, b: string) => number): string[] {
   const keys = new Set<string>();
   seriesCounts.forEach((counts) => {
     Object.keys(counts).forEach((key) => keys.add(key));
@@ -15,9 +12,6 @@ export function unionSortedLabels(
   return Array.from(keys).sort(sortFn);
 }
 
-export function unionAlignValues(
-  seriesCounts: Record<string, number>[],
-  sortedLabels: string[]
-): number[][] {
+export function unionAlignValues(seriesCounts: Record<string, number>[], sortedLabels: string[]): number[][] {
   return seriesCounts.map((counts) => sortedLabels.map((label) => counts[label] ?? 0));
 }

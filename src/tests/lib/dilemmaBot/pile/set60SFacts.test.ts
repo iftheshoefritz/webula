@@ -9,8 +9,12 @@ import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
 import { parseRequirementBranches } from '../../../../lib/dilemmaBot/requirements';
 
 const SIX: [string, 'planet' | 'space' | 'dual', number][] = [
-  ['Crossroads', 'dual', 1], ['Interdimensional Aperture', 'space', 6], ['Stupid Cave Mission', 'planet', 6],
-  ['Status Report', 'dual', 3], ['Kobayashi Maru Scenario', 'dual', 2], ['Jailbreak', 'dual', 3],
+  ['Crossroads', 'dual', 1],
+  ['Interdimensional Aperture', 'space', 6],
+  ['Stupid Cave Mission', 'planet', 6],
+  ['Status Report', 'dual', 3],
+  ['Kobayashi Maru Scenario', 'dual', 2],
+  ['Jailbreak', 'dual', 3],
 ];
 
 type Attrs = [number, number, number];
@@ -21,8 +25,16 @@ interface Crew {
 
 const IDS = ['card-1', 'card-2', 'card-3', 'card-4'];
 const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta'];
-const missionRow = (missiontype: string, extra: Partial<PileCardRow> = {}): PileCardRow =>
-  ({ type: 'mission', name: `mission ${missiontype}`, originalName: `Mission ${missiontype}`, missiontype, skills: 'Physics and Cunning>20', points: 35, span: 3, ...extra });
+const missionRow = (missiontype: string, extra: Partial<PileCardRow> = {}): PileCardRow => ({
+  type: 'mission',
+  name: `mission ${missiontype}`,
+  originalName: `Mission ${missiontype}`,
+  missiontype,
+  skills: 'Physics and Cunning>20',
+  points: 35,
+  span: 3,
+  ...extra,
+});
 const event = (name: string, keywords = ''): PileCardRow => ({ type: 'event', name: name.toLowerCase(), originalName: name, keywords });
 const song = (name: string): PileCardRow => ({ type: 'dilemma', name: name.toLowerCase(), originalName: name, keywords: 'song.' });
 
@@ -30,7 +42,17 @@ function setup(crew: Crew[], table: Partial<PileTableInput> = {}) {
   const mission = table.mission ?? missionRow('p');
   return pileAttemptOf({
     cards: crew.map(({ skills = 'Physics', attrs = [5, 5, 5] }, i) => ({
-      card: { type: 'personnel', name: NAMES[i].toLowerCase(), originalName: NAMES[i], skills, keywords: '', integrity: attrs[0], cunning: attrs[1], strength: attrs[2], cost: 2 },
+      card: {
+        type: 'personnel',
+        name: NAMES[i].toLowerCase(),
+        originalName: NAMES[i],
+        skills,
+        keywords: '',
+        integrity: attrs[0],
+        cunning: attrs[1],
+        strength: attrs[2],
+        cost: 2,
+      },
       id: IDS[i],
     })),
     mission,
@@ -53,13 +75,18 @@ function resolve(title: string, crew: Crew[], table: Partial<PileTableInput> = {
   const row = { originalName: title };
   const revealPicks = pileRevealPicksOf(row, attempt, { personnelIds, rand: seededRandom(seed) });
   const r = pileResolveOf(row, attempt, {
-    personnelIds, snapshotIds: IDS.slice(0, crew.length), where: () => ({ at: 'row' as const, stopped: false }), ...(revealPicks ? { revealPicks } : {}), ...extra,
+    personnelIds,
+    snapshotIds: IDS.slice(0, crew.length),
+    where: () => ({ at: 'row' as const, stopped: false }),
+    ...(revealPicks ? { revealPicks } : {}),
+    ...extra,
   });
   const label = pileLabelOf(row, attempt, { personnelIds, ...(revealPicks ? { revealPicks } : {}) });
   return { r, picks: revealPicks ?? [], label, attempt };
 }
 
-const idsOf = (r: ReturnType<typeof resolve>['r'], op: string) => (r.resolvable ? r.changes.filter((c) => c.op === op).flatMap((c) => c.ids) : []);
+const idsOf = (r: ReturnType<typeof resolve>['r'], op: string) =>
+  r.resolvable ? r.changes.filter((c) => c.op === op).flatMap((c) => c.ids) : [];
 const sorted = (ids: string[]) => ids.slice().sort();
 
 describe('the six dilemmas of 60S that read a new fact (#1846)', () => {
@@ -67,7 +94,12 @@ describe('the six dilemmas of 60S that read a new fact (#1846)', () => {
     expect(REGISTRY.get(title)).toMatchObject({ kind, printedCost: cost, status: 'play' });
   });
 
-  it.each([['Crossroads', 1], ['Status Report', 3], ['Kobayashi Maru Scenario', 2], ['Jailbreak', 3]] as const)('%s costs %d', (title, cost) => {
+  it.each([
+    ['Crossroads', 1],
+    ['Status Report', 3],
+    ['Kobayashi Maru Scenario', 2],
+    ['Jailbreak', 3],
+  ] as const)('%s costs %d', (title, cost) => {
     expect(costOf(REGISTRY.get(title)!, setup(four()).attempt)).toBe(cost);
   });
 
@@ -92,9 +124,7 @@ describe('Crossroads', () => {
     const { r } = resolve('Crossroads', four(), { mission: missionRow('p', { affiliation: '[baj][car][fed]' }) });
     expect(r.resolvable && r.changes).toEqual([]);
     expect(r.resolvable && r.destination).toBe('placedOn');
-    expect(r.resolvable && r.modifiers?.requirements).toEqual(
-      parseRequirementBranches('Physics and Cunning>26')
-    );
+    expect(r.resolvable && r.modifiers?.requirements).toEqual(parseRequirementBranches('Physics and Cunning>26'));
   });
 
   it('changes nothing with no icon', () => {
@@ -108,13 +138,17 @@ describe('Interdimensional Aperture and Stupid Cave Mission', () => {
   const space = missionRow('s');
   const missions = [{ mission: missionRow('p') }, { mission: missionRow('p') }, { mission: space }, { mission: missionRow('h') }];
 
-  it('read the player\'s planet and space missions from the mission slots', () => {
+  it("read the player's planet and space missions from the mission slots", () => {
     const { table } = setup(four(), { missions }).attempt;
     expect([table.planetMissions, table.spaceMissions]).toEqual([2, 1]);
   });
 
   it('Interdimensional Aperture stops one at random for each planet mission you command and each space mission of the bot', () => {
-    const { r, picks } = resolve('Interdimensional Aperture', strong(4), { mission: space, missions, botMissions: { planet: 3, space: 1 } });
+    const { r, picks } = resolve('Interdimensional Aperture', strong(4), {
+      mission: space,
+      missions,
+      botMissions: { planet: 3, space: 1 },
+    });
     expect(picks[0]).toHaveLength(3);
     expect(sorted(idsOf(r, 'stop'))).toEqual(sorted(picks[0]));
     expect(r.resolvable && r.destination).toBe('under');
@@ -126,7 +160,7 @@ describe('Interdimensional Aperture and Stupid Cave Mission', () => {
     expect(sorted(idsOf(r, 'stop'))).toEqual(sorted(picks[0]));
   });
 
-  it('count only the player\'s missions in a Chula game, with no deck behind the pile', () => {
+  it("count only the player's missions in a Chula game, with no deck behind the pile", () => {
     expect(resolve('Stupid Cave Mission', strong(4), { missions }).picks[0]).toHaveLength(1);
   });
 
@@ -138,7 +172,7 @@ describe('Interdimensional Aperture and Stupid Cave Mission', () => {
 
 describe('Status Report', () => {
   const missions = [
-    { mission: missionRow('p'), under: [song('Major-General\'s Song'), song('Major-General\'s Song'), song('Status Report')] },
+    { mission: missionRow('p'), under: [song("Major-General's Song"), song("Major-General's Song"), song('Status Report')] },
     { mission: missionRow('s'), under: [{ type: 'dilemma', originalName: 'Limited Welcome', keywords: '' }] },
   ];
 
@@ -146,7 +180,7 @@ describe('Status Report', () => {
     expect(setup(four(), { missions }).attempt.table.songsUnderMissions).toBe(2);
   });
 
-  it('lets the player choose one to be stopped for each, plus the bot\'s Song cards', () => {
+  it("lets the player choose one to be stopped for each, plus the bot's Song cards", () => {
     const { r } = resolve('Status Report', four(), { missions, botSongCards: 1 });
     expect(r).toMatchObject({ resolvable: true, preview: 'Choose 3 personnel to be stopped', pending: { candidates: IDS } });
     const chosen = resolve('Status Report', four(), { missions, botSongCards: 1 }, { selected: ['card-1', 'card-2', 'card-4'] }).r;
@@ -177,11 +211,13 @@ describe('Kobayashi Maru Scenario', () => {
 });
 
 describe('Jailbreak', () => {
-  it('puts the two selected on top of their owner\'s draw deck, and stops the rest without Law', () => {
+  it("puts the two selected on top of their owner's draw deck, and stops the rest without Law", () => {
     const { r, picks } = resolve('Jailbreak', four({ skills: '' }));
     expect(sorted(idsOf(r, 'topOfDeck'))).toEqual(sorted(picks[0]));
     expect(sorted(idsOf(r, 'stop'))).toEqual(sorted(IDS.filter((id) => !picks[0].includes(id))));
-    expect(r.resolvable && r.preview).toBe('The selected personnel do not have Physics or Cunning>13: places 2 on top of the draw deck; stops all');
+    expect(r.resolvable && r.preview).toBe(
+      'The selected personnel do not have Physics or Cunning>13: places 2 on top of the draw deck; stops all',
+    );
   });
 
   it('changes nothing when the selected have Cunning>13 and the group has Law', () => {

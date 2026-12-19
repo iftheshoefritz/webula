@@ -8,8 +8,7 @@ import {
   practiceMetadata,
 } from '../../lib/practiceManifest';
 
-const readManifest = (href: string) =>
-  JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', href), 'utf8'));
+const readManifest = (href: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', href), 'utf8'));
 
 describe('practice table manifests (#922)', () => {
   it('links the fixture manifest only for ?fixture=1', () => {

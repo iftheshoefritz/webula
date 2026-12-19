@@ -24,7 +24,7 @@ export const MoT: CardDefinition[] = [
     modifier(
       'While this personnel is aboard your [Pa][TNG] ship, that ship is Range +1.',
       WHILE,
-      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasIcon(target, 'pa') && hasIcon(target, 'tng') ? 1 : 0) })
+      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasIcon(target, 'pa') && hasIcon(target, 'tng') ? 1 : 0) }),
     ),
   ]),
   defineCard('Nog Defiant Captain', [
@@ -35,27 +35,28 @@ export const MoT: CardDefinition[] = [
       rowAt(
         'aboard',
         'itsShip',
-        shipAttributes(counted(({ target }) => (hasWholeIcon(target, '[ds9]') ? crewPersonnel(target).filter((p) => hasIcon(p, 'fut')).length : 0), 1, 4))
-      )
+        shipAttributes(
+          counted(
+            ({ target }) => (hasWholeIcon(target, '[ds9]') ? crewPersonnel(target).filter((p) => hasIcon(p, 'fut')).length : 0),
+            1,
+            4,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Devidia II Access Temporal Conduit', [
     keywordEvent('Devidia II', 'When you play a Temporal event, if you have completed this mission, that event is cost -1.'),
     costAction(
       'When you play a Temporal event, if you have completed this mission, that event is cost -1.',
-      keywordEventRule('Devidia II Access Temporal Conduit', 'Devidia II', 'temporal')
+      keywordEventRule('Devidia II Access Temporal Conduit', 'Devidia II', 'temporal'),
     ),
   ]),
-  defineCard('Marris', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Marris', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Anthony Braxton Forward-thinking Recruiter', [
     whenPlayed(
       'When you play this personnel, you may download a [Fed] personnel.',
-      playDownload('a [Fed] personnel', { types: ['personnel'], affiliations: ['federation'] })
+      playDownload('a [Fed] personnel', { types: ['personnel'], affiliations: ['federation'] }),
     ),
   ]),
   defineCard('Tasha Yar Requesting a Transfer', [
@@ -63,14 +64,17 @@ export const MoT: CardDefinition[] = [
     // with the icon (#1749).
     costAction(
       'When you play this personnel, if you command a [Pa] card, she is cost -1.',
-      withRows({ title: 'Tasha Yar Requesting a Transfer', label: 'Tasha Yar', family: 'ownCost' }, ownWhen(commands([commandedPersonnel({ icon: '[pa]' }), { of: 'ships', icon: '[pa]' }], 'a [Pa] card'), 1))
+      withRows(
+        { title: 'Tasha Yar Requesting a Transfer', label: 'Tasha Yar', family: 'ownCost' },
+        ownWhen(commands([commandedPersonnel({ icon: '[pa]' }), { of: 'ships', icon: '[pa]' }], 'a [Pa] card'), 1),
+      ),
     ),
   ]),
   defineCard('Daniels Timeline Protector', [
     costRule(
       'While this personnel is in your discard pile, you may play him from your discard pile at cost +2.',
       discardCostModel(2),
-      WHILE_COST
+      WHILE_COST,
     ),
   ]),
   defineCard('Icheb Second Officer', [
@@ -81,20 +85,21 @@ export const MoT: CardDefinition[] = [
       withRows(
         { title: 'Icheb Second Officer', label: 'Icheb', family: 'pendingDiscount' },
         nextPlay({
-        label: 'next Temporal event',
-        amount: 2,
-        applies: (play) => play.type === 'event' && !!play.keywords?.includes('temporal'),
-        })
-      )
+          label: 'next Temporal event',
+          amount: 2,
+          applies: (play) => play.type === 'event' && !!play.keywords?.includes('temporal'),
+        }),
+      ),
     ),
   ]),
   defineCard('U.S.S. Relativity Federation Timeship', [
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107): the ship with {Curnab Sector},
     // whose "While you do not command a [H] mission, you may play Temporal ships here." adds its ships to the value.
-    reportsToRule(
-      'You may play [Fut][Fed] personnel and equipment aboard this ship.',
-      { name: 'Prevent Historical Disruption Relativity', label: 'Prevent Historical Disruption (Relativity)', at: 'Curnab Sector' }
-    ),
+    reportsToRule('You may play [Fut][Fed] personnel and equipment aboard this ship.', {
+      name: 'Prevent Historical Disruption Relativity',
+      label: 'Prevent Historical Disruption (Relativity)',
+      at: 'Curnab Sector',
+    }),
   ]),
   defineCard('Curnab Sector Prevent Historical Disruption', [
     // The four discards are the use's cost (#2150); the download goes to the hand.
@@ -105,11 +110,15 @@ export const MoT: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, 'a Temporal ship', [{ types: ['ship'], keywords: ['temporal'] }]), shuffle()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 4, text: 'four cards' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 4, text: 'four cards' } }] },
+      ),
     ),
     // Its ships, in U.S.S. Relativity's `reportsto:` value (#2107).
-    reportsToRule('While you do not command a [H] mission, you may play Temporal ships here.', { name: 'Prevent Historical Disruption Relativity' }, NO_HEADQUARTERS),
+    reportsToRule(
+      'While you do not command a [H] mission, you may play Temporal ships here.',
+      { name: 'Prevent Historical Disruption Relativity' },
+      NO_HEADQUARTERS,
+    ),
   ]),
   // (#2282) A user of the cover at a [DQ] mission. "place him in his owner's discard pile" is the use's cost, a discard
   // of a personnel by its own text (a discard of itself, as Raakin's). The text keeps the card data's "owner s".
@@ -117,12 +126,12 @@ export const MoT: CardDefinition[] = [
     triggered(
       { when: 'mission.completed' },
       triggerRow(
-        "When this personnel uses a skill to complete a [DQ] mission, you may place him in his owner s discard pile to score 5 points.",
+        'When this personnel uses a skill to complete a [DQ] mission, you may place him in his owner s discard pile to score 5 points.',
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'd' } },
         [score(5)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
 ];

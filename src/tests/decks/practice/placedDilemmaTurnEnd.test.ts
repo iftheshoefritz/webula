@@ -27,8 +27,17 @@ const row = (name: string) => {
   if (!found) throw new Error(`no card ${name}`);
   return found;
 };
-const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({ id, card: row(name), face: 'up', ...extra });
-const filler = (id: string): CardInstance => ({ id, card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, face: 'down' });
+const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: row(name),
+  face: 'up',
+  ...extra,
+});
+const filler = (id: string): CardInstance => ({
+  id,
+  card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' },
+  face: 'down',
+});
 
 const EARTH = 'Earth Cradle of the Federation';
 const MOAB = 'Moab IV Avert Danger';
@@ -88,7 +97,9 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
     const hooked = [...REGISTRY.values()].filter((m) => m.placed?.['turn.end']).map((m) => m.title);
     expect(PLACED_DILEMMA_ROWS.map((r) => r.title)).toEqual(hooked);
     expect(hooked).toEqual(expect.arrayContaining([NANITE, COMPULSION, DISSENSION]));
-    expect(triggerRowsOf(NANITE)).toEqual([expect.objectContaining({ source: 'placedBotDilemma', event: { kind: 'turnEnding' }, may: false })]);
+    expect(triggerRowsOf(NANITE)).toEqual([
+      expect.objectContaining({ source: 'placedBotDilemma', event: { kind: 'turnEnding' }, may: false }),
+    ]);
     expect(triggerRowsOf(COMPULSION)[0].may).toBe(true);
     expect(triggerRowsOf(DISSENSION)[0].may).toBe(true);
   });
@@ -136,7 +147,10 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
       ]);
       // The response window offers the mandatory kill before the optional removal (#2006).
       const killed = use(discard, 'nanite');
-      const removed = dispatch(dispatch(killed, { type: 'useTrigger', target: offerFor(killed, 'envoy').target }), { type: 'effectStep', ids: ['nanite'] });
+      const removed = dispatch(dispatch(killed, { type: 'useTrigger', target: offerFor(killed, 'envoy').target }), {
+        type: 'effectStep',
+        ids: ['nanite'],
+      });
       expect(removed.table.dilemmaPile.map((c) => c.id)).toEqual(['pile', 'nanite']);
       expect(offersOf(removed)).toEqual([]);
     });
@@ -172,7 +186,9 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
     it('is offered nothing with no staffed ship at its mission', () => {
       // The Envoy at Earth has no crew; Moab IV has no ship.
       expect(endOfTurnOffered(initialGameState(table({ onEarth: [instance('pc', COMPULSION)] })))).toBe(false);
-      expect(endOfTurnOffered(initialGameState(table({ crew: [instance('data', DATA)], onMoab: [instance('pc', COMPULSION)] })))).toBe(false);
+      expect(endOfTurnOffered(initialGameState(table({ crew: [instance('data', DATA)], onMoab: [instance('pc', COMPULSION)] })))).toBe(
+        false,
+      );
     });
   });
 
@@ -188,7 +204,9 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
       expect(discarded(after, 'id')?.removedFromGame).toBe(true);
       // The revealed personnel stay in the hand.
       expect(after.table.hand.map((c) => c.id)).toEqual(['h-sisko', 'h-data', 'h-picard', 'h-crusher']);
-      expect(lastText(after)).toBe(`Instigate Dissension: revealed ${DATA}, ${PICARD} and ${CRUSHER} from the hand, then removed it from the game`);
+      expect(lastText(after)).toBe(
+        `Instigate Dissension: revealed ${DATA}, ${PICARD} and ${CRUSHER} from the hand, then removed it from the game`,
+      );
     });
 
     it('is offered nothing with two such personnel, a second copy of one, or a [NA] one', () => {
@@ -198,7 +216,8 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
         [data, picard, instance('h-data2', DATA)],
         [data, picard, instance('h-sisko', SISKO)],
       ];
-      for (const hand of hands) expect(endOfTurnOffered(initialGameState(table({ hand, onEarth: [instance('id', DISSENSION)] })))).toBe(false);
+      for (const hand of hands)
+        expect(endOfTurnOffered(initialGameState(table({ hand, onEarth: [instance('id', DISSENSION)] })))).toBe(false);
     });
   });
 });
@@ -206,10 +225,25 @@ describe("the bot's dilemmas at the end of the turn (#2191)", () => {
 describe('the reveals of Nanite Attack, Programmed Compulsion and Instigate Dissension (#2191)', () => {
   const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta'];
   const IDS = NAMES.map((_, i) => `card-${i + 1}`);
-  const hq = (n: number): PileCardRow => ({ type: 'mission', name: `hq ${n}`, originalName: `HQ ${n}`, missiontype: 'h', points: 0, span: 2 });
+  const hq = (n: number): PileCardRow => ({
+    type: 'mission',
+    name: `hq ${n}`,
+    originalName: `HQ ${n}`,
+    missiontype: 'h',
+    points: 0,
+    span: 2,
+  });
 
   function resolve(title: string, skills = 'Physics', headquarters = 0) {
-    const mission: PileCardRow = { type: 'mission', name: 'mission s', originalName: 'Mission s', missiontype: 's', skills: 'Physics', points: 35, span: 3 };
+    const mission: PileCardRow = {
+      type: 'mission',
+      name: 'mission s',
+      originalName: 'Mission s',
+      missiontype: 's',
+      skills: 'Physics',
+      points: 35,
+      span: 3,
+    };
     const { attempt, personnelIds } = pileAttemptOf({
       cards: NAMES.map((name, i) => ({
         card: { type: 'personnel', name: name.toLowerCase(), originalName: name, skills, integrity: 5, cunning: 5, strength: 5, cost: 2 },

@@ -97,7 +97,7 @@ describe('?fixture=playable (#1856)', () => {
       mockOnDragCancel!();
     });
 
-  it('deals Earth on the crewed ship\'s slot, a [Rom] ship on slot 3, and the four cards at the end of the hand', async () => {
+  it("deals Earth on the crewed ship's slot, a [Rom] ship on slot 3, and the four cards at the end of the hand", async () => {
     const { saved, nameOf } = await deal();
     expect(nameOf(saved.table.missions[2].mission)).toBe('Earth Cradle of the Federation');
     // U.S.S. Galaxy and the Damage cards on it and on Haakona (#2188), for the removal of damage at a headquarters.

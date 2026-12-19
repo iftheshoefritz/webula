@@ -17,8 +17,17 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
-const SEVEN = card('seven', { type: 'personnel', name: 'seven of nine efficient analyst', originalName: 'Seven of Nine Efficient Analyst', cost: '2', affiliation: 'federation' });
-const ship = (crew: CardInstance[]) => ({ ...card('voyager', { type: 'ship', name: 'u.s.s. invented', originalName: 'U.S.S. Invented', cost: '3' }), crew });
+const SEVEN = card('seven', {
+  type: 'personnel',
+  name: 'seven of nine efficient analyst',
+  originalName: 'Seven of Nine Efficient Analyst',
+  cost: '2',
+  affiliation: 'federation',
+});
+const ship = (crew: CardInstance[]) => ({
+  ...card('voyager', { type: 'ship', name: 'u.s.s. invented', originalName: 'U.S.S. Invented', cost: '3' }),
+  crew,
+});
 
 function table(hand: CardInstance[], deck: number): TableState {
   return {
@@ -46,7 +55,9 @@ describe('the order (#2023): Seven of Nine Efficient Analyst, the second', () =>
     const models = orderModelsOf('Seven of Nine Efficient Analyst *A');
     expect(models.map((m) => m.index)).toEqual([0, 1]);
     expect(models[1].text).toBe('Exchange a card in hand with the top card of your deck.');
-    expect(models[1].steps).toEqual([{ kind: 'exchange', original: { place: { kind: 'hand' }, pick: 'player' }, replacement: { place: { kind: 'drawDeckTop' } } }]);
+    expect(models[1].steps).toEqual([
+      { kind: 'exchange', original: { place: { kind: 'hand' }, pick: 'player' }, replacement: { place: { kind: 'drawDeckTop' } } },
+    ]);
   });
 });
 
@@ -55,7 +66,11 @@ describe('the step "exchange a hand card with the top of the deck" (#2023)', () 
   const used = dispatch(start, { type: 'useOrder', id: 'seven', order: 1 });
 
   it('is offered and waits for the pick', () => {
-    expect(availableOrdersOf(start).filter((o) => o.instance.id === 'seven').map((o) => o.model.index)).toEqual([0, 1]);
+    expect(
+      availableOrdersOf(start)
+        .filter((o) => o.instance.id === 'seven')
+        .map((o) => o.model.index),
+    ).toEqual([0, 1]);
     expect(pendingOrderOf(used)?.stage.lead).toMatchObject({ kind: 'exchange', replacement: { place: { kind: 'drawDeckTop' } } });
   });
 
@@ -64,7 +79,9 @@ describe('the step "exchange a hand card with the top of the deck" (#2023)', () 
     expect(ids(done.table.drawDeck)).toEqual(['h2', 'd2', 'd3']);
     expect(ids(done.table.hand)).toEqual(['h1', 'd1']);
     expect(done.log).toHaveLength(1);
-    expect(lastText(done)).toBe("Used Seven of Nine Efficient Analyst's order: put Card h2 on top of the draw deck and took the top card into hand");
+    expect(lastText(done)).toBe(
+      "Used Seven of Nine Efficient Analyst's order: put Card h2 on top of the draw deck and took the top card into hand",
+    );
     expect(pendingOrderOf(done)).toBeNull();
     const undone = dispatch(done, { type: 'undo' });
     expect(undone.table).toBe(start.table);
@@ -97,6 +114,10 @@ describe('the step "exchange a hand card with the top of the deck" (#2023)', () 
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(logEntryText(saved)).toBe(lastText(done));
     expect(isPlayEffectRecord({ steps: [{ step: 'exchangeTop' }] })).toBe(true);
-    for (const bad of [{ step: 'exchangeTop', card: 3 }, { step: 'exchangeTop', card: '' }]) expect(isPlayEffectRecord({ steps: [bad] })).toBe(false);
+    for (const bad of [
+      { step: 'exchangeTop', card: 3 },
+      { step: 'exchangeTop', card: '' },
+    ])
+      expect(isPlayEffectRecord({ steps: [bad] })).toBe(false);
   });
 });

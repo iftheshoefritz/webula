@@ -15,12 +15,14 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 // The playtest cards of a playtester (#1615): none and settled, unless a test says otherwise.
-let mockPlaytest: { rows: any[]; sets: { label: string; value: string; version: number }[]; settled: boolean } = { rows: [], sets: [], settled: true };
+let mockPlaytest: { rows: any[]; sets: { label: string; value: string; version: number }[]; settled: boolean } = {
+  rows: [],
+  sets: [],
+  settled: true,
+};
 jest.mock('../../hooks/usePlaytestCards', () => {
   const { useMemo } = jest.requireActual('react');
   return {
@@ -50,10 +52,12 @@ jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 jest.mock('../../components/DrivePickerModal', () => ({ DrivePickerModal: () => null }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -76,16 +80,17 @@ const stored = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null');
 const mockPublicFetch = () => {
   const fetchMock = jest.fn((url: string) =>
     Promise.resolve(
-      String(url).endsWith('.txt')
-        ? { ok: true, text: async () => '1\tJean-Luc Picard\n' }
-        : { ok: true, json: async () => [] }
-    )
+      String(url).endsWith('.txt') ? { ok: true, text: async () => '1\tJean-Luc Picard\n' } : { ok: true, json: async () => [] },
+    ),
   );
   global.fetch = fetchMock as unknown as typeof fetch;
   return fetchMock;
 };
 
-const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+const flush = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
 
@@ -147,8 +152,17 @@ describe('DeckBuilderClient – Edit current deck (#1407)', () => {
 
     it('waits for the playtest cards, and loads the deck with its playtest card into an empty builder (#1615)', async () => {
       // An invented playtest card: no playtest card is ever committed.
-      const gadget = makeCardData({ collectorsinfo: 'PT-9004A', name: 'test gadget', originalName: 'Test Gadget', type: 'equipment', set: 'testseta' } as any);
-      sessionStorage.setItem('editDeckHandoff', JSON.stringify({ name: 'Playtest (copy)', contents: '1\tJean-Luc Picard\n2\tTest Gadget' }));
+      const gadget = makeCardData({
+        collectorsinfo: 'PT-9004A',
+        name: 'test gadget',
+        originalName: 'Test Gadget',
+        type: 'equipment',
+        set: 'testseta',
+      } as any);
+      sessionStorage.setItem(
+        'editDeckHandoff',
+        JSON.stringify({ name: 'Playtest (copy)', contents: '1\tJean-Luc Picard\n2\tTest Gadget' }),
+      );
       mockPlaytest = { rows: [], sets: [], settled: false };
       let result: ReturnType<typeof render> | undefined;
       await act(async () => {

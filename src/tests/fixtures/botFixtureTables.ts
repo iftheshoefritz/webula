@@ -7,7 +7,14 @@ import { PRACTICE_DECK_TSV } from '../../lib/practiceDeck';
 import { chulaPileDeck } from '../../lib/dilemmaBot/chulaPile';
 import { collectorsKey } from '../../lib/dilemmaBot/opponentPile';
 import { BOT_REVEAL_FIXTURES, BotRevealFixture, fixtureBotLabelAttempt } from '../../app/decks/practice/attempt';
-import { FIXTURE_SHIP_SLOT, createCardInstances, initialTableState, tableReducer, TableAction, TableState } from '../../app/decks/practice/tableReducer';
+import {
+  FIXTURE_SHIP_SLOT,
+  createCardInstances,
+  initialTableState,
+  tableReducer,
+  TableAction,
+  TableState,
+} from '../../app/decks/practice/tableReducer';
 import { withShuffleOrders } from '../../app/decks/practice/game/withShuffleOrders';
 
 // The rows are read by hand, normalised as `parseCardData` does: Jest does not load the real d3.
@@ -68,7 +75,8 @@ export const dealBotFixture = (extras: BotFixtureExtras = {}): TableState => dea
 // of a dilemma whose selection comes before the player's choice (#1594). The attempt is at the fixture's
 // `awayTeamSlot` when it has one, and its mission takes that slot's place.
 export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, roll = false, extras: BotFixtureExtras = {}) {
-  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot, beneath } = typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
+  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot, beneath } =
+    typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
   const botDeck = botDeckOf();
   const rowOf = (info: string, count = 1) => {
     const row = data.find((r) => r.collectorsinfo === collectorsKey(info));
@@ -76,7 +84,12 @@ export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, ro
     return { [row.collectorsinfo]: { count, row: { ...row, count, pile: 'dilemmaPile' } } };
   };
   // A second copy of the revealed dilemma for a fixture that places one beneath the attempted mission (#2397).
-  const withDilemmas = { ...botDeck, ...rowOf(collectorsInfo, beneath ? 2 : 1), ...(next ? rowOf(next.collectorsInfo) : {}), ...(placed ? rowOf(placed.collectorsInfo) : {}) };
+  const withDilemmas = {
+    ...botDeck,
+    ...rowOf(collectorsInfo, beneath ? 2 : 1),
+    ...(next ? rowOf(next.collectorsInfo) : {}),
+    ...(placed ? rowOf(placed.collectorsInfo) : {}),
+  };
   // The fixture's mission takes the place of the attempted slot's, Bilana System, the third (#1760), as the page's deck does.
   const missionRow = mission ? data.find((r) => r.collectorsinfo === collectorsKey(mission)) : undefined;
   let slot = 0;

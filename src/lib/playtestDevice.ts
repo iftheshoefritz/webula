@@ -22,8 +22,5 @@ export function markPlaytestDevice(): void {
 
 // The sign-in hint shows on a playtester's device while the session reads as signed out, and not
 // offline, where a sign-in cannot work and the cached cards load anyway (#1615).
-export const showPlaytestSignIn = (
-  device: boolean,
-  status: 'loading' | 'authenticated' | 'unauthenticated',
-  online: boolean,
-) => device && status === 'unauthenticated' && online;
+export const showPlaytestSignIn = (device: boolean, status: 'loading' | 'authenticated' | 'unauthenticated', online: boolean) =>
+  device && status === 'unauthenticated' && online;

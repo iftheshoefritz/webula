@@ -65,7 +65,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockEventCard = {
@@ -131,7 +139,7 @@ describe('Practice draw: only one card list panel is ever open at a time (#711)'
     });
   });
 
-  it('opening the core panel over an open mission card list panel closes the mission panel and shows the core\'s own cards', async () => {
+  it("opening the core panel over an open mission card list panel closes the mission panel and shows the core's own cards", async () => {
     localStorage.setItem('currentDeck', JSON.stringify(mockManyDeck));
     (useDataFetching as jest.Mock).mockReturnValue({ data: mockCardData, loading: false });
     (extractDrawDeck as jest.Mock).mockReturnValue([mockPersonnelCard, mockEventCard]);

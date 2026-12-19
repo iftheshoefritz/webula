@@ -21,11 +21,13 @@ export const scoreOnCompletion = (
   source: TriggerSource,
   event: Omit<TriggerEvent<'missionCompleted'>, 'kind'>,
   points: number,
-  extra: TriggerExtra = {}
-): AbilityInput => triggered({ when: 'mission.completed' }, triggerRow(text, source, { kind: 'missionCompleted', ...event }, [score(points)], extra));
+  extra: TriggerExtra = {},
+): AbilityInput =>
+  triggered({ when: 'mission.completed' }, triggerRow(text, source, { kind: 'missionCompleted', ...event }, [score(points)], extra));
 
 /** "…, if this ship is at that mission": the completed mission is the source's. */
-export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex;
+export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { sourceSlot }) =>
+  sourceSlot?.index === event.missionIndex;
 
 /**
  * The users of a completion's cover (#2283) as the view holds them: each personnel of an away team or a crew whose id the

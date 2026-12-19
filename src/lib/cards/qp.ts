@@ -12,7 +12,7 @@ export const QP: CardDefinition[] = [
   defineCard('Christine Chapel Clandestine Vessel', [
     costAction(
       'You may play this personnel at cost +2 to make her gain all skills on a [TOS] personnel at this mission until the end of this turn.',
-      mayCostModel(2, 'Gain skills')
+      mayCostModel(2, 'Gain skills'),
     ),
   ]),
   // (#2263) A bot dilemma placed on the mission (its pile model, `titles/completionCover.ts`): the completion half is
@@ -25,8 +25,8 @@ export const QP: CardDefinition[] = [
         'When you complete this mission, stop each personnel that used a skill to complete that mission.',
         'missionCard',
         { kind: 'missionCompleted', cover: 'any', where: atThatMission },
-        [stopEachUser()]
-      )
+        [stopEachUser()],
+      ),
     ),
   ]),
 ];

@@ -82,10 +82,7 @@ const RadarChart = ({ labels, series }: RadarChartProps) => {
                 aria-label={`${s.label}, ${hidden ? 'hidden' : 'shown'}, click to toggle`}
                 className={`flex items-center gap-1 ${hidden ? 'opacity-40' : ''}`}
               >
-                <span
-                  className="inline-block w-3 h-3 rounded-sm"
-                  style={{ backgroundColor: PALETTE[i % PALETTE.length].border }}
-                />
+                <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: PALETTE[i % PALETTE.length].border }} />
                 {s.label}
               </button>
             );

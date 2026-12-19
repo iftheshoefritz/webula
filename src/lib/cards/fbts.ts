@@ -7,25 +7,15 @@ import { whenPlayed } from './effectAbilities';
 import { discardFromHand } from '../effectSteps';
 import { usedInAttempt } from './actionAbilities';
 
-export const FBtS: CardDefinition[
-  ] = [defineCard('Jean-Luc Picard Compassionate Advocate', [mustCommand('personnel', 3, '[Baj]')]),
-  defineCard('Damar Martyred Outlaw', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
-  defineCard('Elim Garak Imposing Patriot', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+export const FBtS: CardDefinition[] = [
+  defineCard('Jean-Luc Picard Compassionate Advocate', [mustCommand('personnel', 3, '[Baj]')]),
+  defineCard('Damar Martyred Outlaw', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Elim Garak Imposing Patriot', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Niala Intelligence Asset', [
-    whenPlayed(
-      'When you play this ship, discard two cards from hand.',
-      { steps: [discardFromHand(2)], text: 'Discard two cards from hand.' }
-    ),
+    whenPlayed('When you play this ship, discard two cards from hand.', {
+      steps: [discardFromHand(2)],
+      text: 'Discard two cards from hand.',
+    }),
   ]),
   defineCard('The Enemy of My Enemy', [
     // An interrupt of the hand (#2398). Its cost discards the top three cards of the draw deck, all or none (Play and
@@ -44,7 +34,12 @@ export const FBtS: CardDefinition[
           target: 'chosenPersonnel',
           of: {
             kind: 'copy',
-            from: [{ of: { kind: 'discardPile', test: [{ types: ['personnel'], affiliations: ['cardassian'] }], text: 'a [Car] personnel' }, take: { all: ['skills', 'attributes', 'keywords'] } }],
+            from: [
+              {
+                of: { kind: 'discardPile', test: [{ types: ['personnel'], affiliations: ['cardassian'] }], text: 'a [Car] personnel' },
+                take: { all: ['skills', 'attributes', 'keywords'] },
+              },
+            ],
           },
           until: 'dilemma',
         },

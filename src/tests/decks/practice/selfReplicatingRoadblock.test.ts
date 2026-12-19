@@ -29,12 +29,28 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, name: string) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength: 5, cost: '2' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    skills: 'Physics',
+    integrity: 5,
+    cunning: 5,
+    strength: 5,
+    cost: '2',
+  });
 const dilemma = (id: string, title: string, cost = '2') =>
   card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title, cost }, { face: 'down' });
-const roadblock = (id = 'rb') =>
-  card(id, { type: 'event', name: ROADBLOCK_TITLE.toLowerCase(), originalName: ROADBLOCK_TITLE, cost: '2' });
-const mission = card('m0', { type: 'mission', name: 'test mission', originalName: 'Test Mission', missiontype: 'p', skills: 'Physics', points: 35, span: 3 });
+const roadblock = (id = 'rb') => card(id, { type: 'event', name: ROADBLOCK_TITLE.toLowerCase(), originalName: ROADBLOCK_TITLE, cost: '2' });
+const mission = card('m0', {
+  type: 'mission',
+  name: 'test mission',
+  originalName: 'Test Mission',
+  missiontype: 'p',
+  skills: 'Physics',
+  points: 35,
+  span: 3,
+});
 
 // Racial Tension: a dilemma of the registry, cost 2.
 const NAMED = 'Racial Tension';
@@ -133,7 +149,10 @@ describe('naming a card with Self-Replicating Roadblock (#1789)', () => {
   it('keeps the name in the save', () => {
     const named = nameIt(place(initialGameState(table())));
     const deck: DeckList = Object.fromEntries(
-      [roadblock(), mission, person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')].map((c) => [c.card.collectorsinfo, { count: 1, row: c.card }])
+      [roadblock(), mission, person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')].map((c) => [
+        c.card.collectorsinfo,
+        { count: 1, row: c.card },
+      ]),
     );
     const json = JSON.stringify(toSavedGame(named.table, deck, 'builder', undefined, undefined, named.log));
     const restored = fromSavedGame(json, deck);
@@ -147,10 +166,18 @@ describe('naming a card with Self-Replicating Roadblock (#1789)', () => {
     const before = table();
     const after = table({ hand: [], placed: [placedNamed] });
     const log: RecordEntry[] = [
-      { kind: 'move', moves: [{ cards: [ROADBLOCK_TITLE], from: { kind: 'hand' }, to: { kind: 'on', card: 'Test Mission' }, named: NAMED }], turn: 1, segment: 'playAndDraw' },
+      {
+        kind: 'move',
+        moves: [{ cards: [ROADBLOCK_TITLE], from: { kind: 'hand' }, to: { kind: 'on', card: 'Test Mission' }, named: NAMED }],
+        turn: 1,
+        segment: 'playAndDraw',
+      },
     ];
     const deck: DeckList = Object.fromEntries(
-      [roadblock(), mission, person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')].map((c) => [c.card.collectorsinfo, { count: 1, row: c.card }])
+      [roadblock(), mission, person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')].map((c) => [
+        c.card.collectorsinfo,
+        { count: 1, row: c.card },
+      ]),
     );
     const json = JSON.stringify(toSavedGame(after, deck, 'builder', undefined, undefined, log));
     const restored = fromSavedGame(json, deck)!;
@@ -187,7 +214,10 @@ describe('the bot reads the named dilemma (#1789)', () => {
   });
 
   it('returns the revealed named dilemma to the bottom of the dilemma pile', () => {
-    const t = tableReducer(table({ placed, hand: [], stack: [dilemma('d1', NAMED), dilemma('d2', 'Wavefront')], attempt: true }), { type: 'flip', id: 'd1' });
+    const t = tableReducer(table({ placed, hand: [], stack: [dilemma('d1', NAMED), dilemma('d2', 'Wavefront')], attempt: true }), {
+      type: 'flip',
+      id: 'd1',
+    });
     expect(revealedDilemmaReturnOf(t)?.row.title).toBe(ROADBLOCK_TITLE);
     expect(pendingTriggersOf(initialGameState(t))).toEqual([]);
     const r = botResolveOf(t);
@@ -209,7 +239,9 @@ describe('the bot reads the named dilemma (#1789)', () => {
       returned: r.returned!,
     });
     expect(game.table.dilemmaPile.map((c) => [c.id, c.face])).toEqual([['d1', 'up']]);
-    expect(logEntryText(game.log[0])).toMatch(new RegExp(`^Resolved ${NAMED}: named by ${ROADBLOCK_TITLE}, no effect; it returns to the dilemma pile$`));
+    expect(logEntryText(game.log[0])).toMatch(
+      new RegExp(`^Resolved ${NAMED}: named by ${ROADBLOCK_TITLE}, no effect; it returns to the dilemma pile$`),
+    );
   });
 
   it('does not return a dilemma of another title', () => {
@@ -225,17 +257,34 @@ describe('the bot reads the named dilemma (#1789)', () => {
 
   // "When you name a card, you do so by card title only, not subtitle." (Glossary › naming cards, p. 18, #1974)
   it('returns a dilemma by its card title, in any case, and not one whose name only starts with it', () => {
-    const titled = card('d3', { type: 'dilemma', name: 'test snag', originalName: 'Test Snag', title: 'test snag', originalTitle: 'Test Snag', cost: '2' }, { face: 'down' });
+    const titled = card(
+      'd3',
+      { type: 'dilemma', name: 'test snag', originalName: 'Test Snag', title: 'test snag', originalTitle: 'Test Snag', cost: '2' },
+      { face: 'down' },
+    );
     const named = [{ ...roadblock(), named: 'TEST SNAG' }];
     const t = tableReducer(table({ placed: named, hand: [], stack: [titled], attempt: true }), { type: 'flip', id: 'd3' });
     expect(revealedDilemmaReturnOf(t)?.row.title).toBe(ROADBLOCK_TITLE);
-    const longer = card('d4', { type: 'dilemma', name: 'test snag again', originalName: 'Test Snag Again', title: 'test snag again', cost: '2' }, { face: 'down' });
+    const longer = card(
+      'd4',
+      { type: 'dilemma', name: 'test snag again', originalName: 'Test Snag Again', title: 'test snag again', cost: '2' },
+      { face: 'down' },
+    );
     const u = tableReducer(table({ placed: named, hand: [], stack: [longer], attempt: true }), { type: 'flip', id: 'd4' });
     expect(revealedDilemmaReturnOf(u)).toBeNull();
   });
 
   it('offers card titles in their printed case', () => {
-    const subtitled = card('x', { type: 'dilemma', name: 'test snag (promo)', originalName: 'Test Snag (Promo)', title: 'test snag', originalTitle: 'Test Snag' }).card;
-    expect(nameableCardTitles({ ...table(), opponent: undefined }, [subtitled, roadblock().card], ['dilemma', 'event'])).toEqual(['Test Snag', ROADBLOCK_TITLE]);
+    const subtitled = card('x', {
+      type: 'dilemma',
+      name: 'test snag (promo)',
+      originalName: 'Test Snag (Promo)',
+      title: 'test snag',
+      originalTitle: 'Test Snag',
+    }).card;
+    expect(nameableCardTitles({ ...table(), opponent: undefined }, [subtitled, roadblock().card], ['dilemma', 'event'])).toEqual([
+      'Test Snag',
+      ROADBLOCK_TITLE,
+    ]);
   });
 });

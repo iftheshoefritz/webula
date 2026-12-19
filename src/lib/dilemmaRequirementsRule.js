@@ -21,20 +21,31 @@ const DILEMMA_REQUIREMENTS_COLUMNS = ['CollectorsInfo', 'Name', 'Requirements'];
 const RUN_SEPARATOR = ' | ';
 
 /** The runs of a `Requirements` value, empty ones removed. @param {string} value @returns {string[]} */
-const requirementRuns = (value) => value.split(RUN_SEPARATOR).map((run) => run.trim()).filter((run) => run !== '');
+const requirementRuns = (value) =>
+  value
+    .split(RUN_SEPARATOR)
+    .map((run) => run.trim())
+    .filter((run) => run !== '');
 
 /** The rows of `data/dilemma_requirements.tsv`. @param {string} text @returns {DilemmaRequirementsRow[]} */
 function parseDilemmaRequirementsTsv(text) {
-  return text.split(/\r?\n/).slice(1).filter((line) => line !== '').map((line) => {
-    const [CollectorsInfo = '', Name = '', Requirements = ''] = line.split('\t');
-    return { CollectorsInfo, Name, Requirements };
-  });
+  return text
+    .split(/\r?\n/)
+    .slice(1)
+    .filter((line) => line !== '')
+    .map((line) => {
+      const [CollectorsInfo = '', Name = '', Requirements = ''] = line.split('\t');
+      return { CollectorsInfo, Name, Requirements };
+    });
 }
 
 /** @param {DilemmaRequirementsRow[]} rows @returns {string} */
 function formatDilemmaRequirementsTsv(rows) {
-  return [DILEMMA_REQUIREMENTS_COLUMNS, ...rows.map((row) => DILEMMA_REQUIREMENTS_COLUMNS.map((column) => row[column]))]
-    .map((fields) => fields.join('\t')).join('\n') + '\n';
+  return (
+    [DILEMMA_REQUIREMENTS_COLUMNS, ...rows.map((row) => DILEMMA_REQUIREMENTS_COLUMNS.map((column) => row[column]))]
+      .map((fields) => fields.join('\t'))
+      .join('\n') + '\n'
+  );
 }
 
 /**

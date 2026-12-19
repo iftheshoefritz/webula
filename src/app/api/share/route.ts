@@ -1,11 +1,5 @@
 import { type ShareErrorCode } from '../../../lib/shareErrors';
-import {
-  getShareStore,
-  isShareId,
-  MAX_CONTENT_BYTES,
-  newShareId,
-  SHARE_TTL_SECONDS,
-} from '../../../lib/shareStore';
+import { getShareStore, isShareId, MAX_CONTENT_BYTES, newShareId, SHARE_TTL_SECONDS } from '../../../lib/shareStore';
 
 const MAX_ID_ATTEMPTS = 3;
 
@@ -22,12 +16,7 @@ function corsHeaders() {
 }
 
 // Every error answer carries a machine-readable `code` beside `error` (#1441).
-function errorResponse(
-  error: string,
-  code: ShareErrorCode,
-  status: number,
-  extraHeaders: Record<string, string> = {},
-) {
+function errorResponse(error: string, code: ShareErrorCode, status: number, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify({ error, code }), {
     status,
     headers: { 'Content-Type': 'application/json', ...extraHeaders },

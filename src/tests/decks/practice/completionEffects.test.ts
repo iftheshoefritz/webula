@@ -38,7 +38,13 @@ const card = (name: string, type: string, extra: Record<string, string> = {}) =>
   type,
   ...extra,
 });
-const inst = (id: string, name: string, type = 'personnel', extra: Record<string, string> = {}, more: Partial<CardInstance> = {}): CardInstance => ({
+const inst = (
+  id: string,
+  name: string,
+  type = 'personnel',
+  extra: Record<string, string> = {},
+  more: Partial<CardInstance> = {},
+): CardInstance => ({
   id,
   card: card(name, type, extra),
   face: 'up',
@@ -86,7 +92,10 @@ describe('the effects of completing a mission (#1757)', () => {
       const restored = fromSavedGame(JSON.stringify(toSavedGame(t, deck, 'drive')), deck);
       const saved = toSavedGame(t, deck, 'drive');
       expect(saved.table.missions[0].involved).toEqual(['p1']);
-      const bad = { ...saved, table: { ...saved.table, missions: saved.table.missions.map((s, i) => (i === 0 ? { ...s, involved: [1] } : s)) } };
+      const bad = {
+        ...saved,
+        table: { ...saved.table, missions: saved.table.missions.map((s, i) => (i === 0 ? { ...s, involved: [1] } : s)) },
+      };
       const repaired = fromSavedGame(JSON.stringify(bad), deck);
       expect(restored!.table.missions[0].involved).toEqual(['p1']);
       expect(repaired!.table.missions[0].involved).toBeUndefined();
@@ -108,7 +117,10 @@ describe('the effects of completing a mission (#1757)', () => {
   it('Saturn downloads Population 9 Billion - All Borg and shuffles the draw deck, in one entry and one undo', () => {
     const borg = inst('e1', 'Population 9 Billion - All Borg', 'event', { cost: '5' }, { face: 'down' });
     const others = ['d1', 'd2', 'd3'].map((id) => inst(id, `Filler ${id}`, 'event', {}, { face: 'down' }));
-    const t = table({ drawDeck: [others[0], borg, others[1], others[2]], missions: slots([{ mission: mission('m0', 'Saturn Continue Invasion', 's') }]) });
+    const t = table({
+      drawDeck: [others[0], borg, others[1], others[2]],
+      missions: slots([{ mission: mission('m0', 'Saturn Continue Invasion', 's') }]),
+    });
     const effect = completionEffectOf(t, 0)!;
     expect(downloadCandidates(t, effect).map((c) => c.id)).toEqual(['e1']);
     const start = initialGameState(t);
@@ -118,7 +130,7 @@ describe('the effects of completing a mission (#1757)', () => {
     expect(done.table.drawDeck).toHaveLength(3);
     expect(done.log).toHaveLength(1);
     expect(logEntryText(done.log[0])).toBe(
-      'Marked Saturn Continue Invasion complete, and moved Population 9 Billion - All Borg from the draw deck to the hand, then shuffled the draw deck'
+      'Marked Saturn Continue Invasion complete, and moved Population 9 Billion - All Borg from the draw deck to the hand, then shuffled the draw deck',
     );
     // No charge and no play.
     expect(turnCharges(done.log, done.table.turn)).toEqual([]);
@@ -159,12 +171,20 @@ describe('the effects of completing a mission (#1757)', () => {
       expect(done.table.missions[1].awayTeam.map((c) => c.id)).toEqual(['p7', 'p1']);
       expect(done.log).toHaveLength(1);
       expect(turnCharges(done.log, done.table.turn)).toEqual([]);
-      expect(logEntryText(done.log[0])).toMatch(/^Marked Starbase 718 Investigate Cryosatellite complete, and moved Ann Invented from the discard pile/);
+      expect(logEntryText(done.log[0])).toMatch(
+        /^Marked Starbase 718 Investigate Cryosatellite complete, and moved Ann Invented from the discard pile/,
+      );
     });
   });
 
   describe('Bassen Rift', () => {
-    const ship = inst('s1', 'An Invented Ship', 'ship', { cost: '3' }, { crew: [ann, bo], placedOn: [inst('e2', 'An Invented Event', 'event')] });
+    const ship = inst(
+      's1',
+      'An Invented Ship',
+      'ship',
+      { cost: '3' },
+      { crew: [ann, bo], placedOn: [inst('e2', 'An Invented Event', 'event')] },
+    );
     const start = (involved: string[]) =>
       table({ missions: slots([{ mission: mission('m0', 'Bassen Rift Interdict Genocidal Praetor', 's'), ships: [ship], involved }]) });
 
@@ -192,7 +212,10 @@ describe('the effects of completing a mission (#1757)', () => {
 
   it('Aldea puts the picks beneath the draw deck in the order picked', () => {
     const deckCard = inst('d1', 'Filler', 'event', {}, { face: 'down' });
-    const t = table({ drawDeck: [deckCard], missions: slots([{ mission: mission('m0', 'Aldea Aid Legendary Civilization', 'p'), awayTeam: [ann, bo], involved: ['p1', 'p2'] }]) });
+    const t = table({
+      drawDeck: [deckCard],
+      missions: slots([{ mission: mission('m0', 'Aldea Aid Legendary Civilization', 'p'), awayTeam: [ann, bo], involved: ['p1', 'p2'] }]),
+    });
     const done = play(initialGameState(t), completionBatch(0, toDeckBottomActions(['p2', 'p1'])));
     expect(done.table.drawDeck.map((c) => c.id)).toEqual(['d1', 'p2', 'p1']);
     expect(done.table.missions[0].awayTeam).toEqual([]);
@@ -204,14 +227,20 @@ describe('the effects of completing a mission (#1757)', () => {
     it('flips the mission with its completion, in one entry, and one undo takes back both', () => {
       const t = table({ missions: slots([{ mission: gateway }]) });
       const done = play(initialGameState(t), completionBatch(0, flipActions(t, 0)));
-      expect(done.table.missions[0]).toEqual(expect.objectContaining({ completed: true, mission: expect.objectContaining({ flipped: true }) }));
+      expect(done.table.missions[0]).toEqual(
+        expect.objectContaining({ completed: true, mission: expect.objectContaining({ flipped: true }) }),
+      );
       expect(done.log.map(logEntryText)).toEqual(['Marked Gateway Flee in Terror complete, and flipped it to its back']);
       expect(play(done, { type: 'undo' }).table).toEqual(t);
     });
 
     it('does not flip back when marked not complete, and has nothing to flip when already flipped', () => {
       const t = table({ missions: slots([{ mission: gateway }]) });
-      const done = play(initialGameState(t), completionBatch(0, flipActions(t, 0)), { type: 'setMissionCompleted', missionIndex: 0, completed: false });
+      const done = play(initialGameState(t), completionBatch(0, flipActions(t, 0)), {
+        type: 'setMissionCompleted',
+        missionIndex: 0,
+        completed: false,
+      });
       expect(done.table.missions[0].mission?.flipped).toBe(true);
       expect(flipActions(done.table, 0)).toEqual([]);
     });

@@ -28,24 +28,20 @@ describe('SkillsChart', () => {
             makeRow({ pile: 'dilemmaPile', type: 'dilemma', skills: 'security' }),
             makeRow({ pile: 'drawDeck', type: 'ship', skills: 'navigation' }),
           ]}
-        />
+        />,
       );
       expect(container.firstChild).not.toBeNull();
       expect(screen.getByText('diplomacy')).toBeInTheDocument();
     });
 
     it('renders all skills when personnel have no recognised skills', () => {
-      const { container } = render(
-        <SkillsChart currentDeckRows={[makeRow({ skills: 'unknownskill' })]} />
-      );
+      const { container } = render(<SkillsChart currentDeckRows={[makeRow({ skills: 'unknownskill' })]} />);
       expect(container.firstChild).not.toBeNull();
       expect(screen.getByText('diplomacy')).toBeInTheDocument();
     });
 
     it('renders all skills when personnel have empty skills string', () => {
-      const { container } = render(
-        <SkillsChart currentDeckRows={[makeRow({ skills: '' })]} />
-      );
+      const { container } = render(<SkillsChart currentDeckRows={[makeRow({ skills: '' })]} />);
       expect(container.firstChild).not.toBeNull();
       expect(screen.getByText('security')).toBeInTheDocument();
     });
@@ -60,24 +56,13 @@ describe('SkillsChart', () => {
     });
 
     it('aggregates the same skill across multiple personnel cards', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[
-            makeRow({ skills: 'diplomacy', count: 2 }),
-            makeRow({ skills: 'diplomacy', count: 3 }),
-          ]}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 2 }), makeRow({ skills: 'diplomacy', count: 3 })]} />);
       expect(screen.getByText('5')).toBeInTheDocument();
       expect(screen.getAllByText('/0').length).toBeGreaterThan(0);
     });
 
     it('renders multiple skills', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[makeRow({ skills: 'diplomacy security medical' })]}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy security medical' })]} />);
       expect(screen.getByText('diplomacy')).toBeInTheDocument();
       expect(screen.getByText('security')).toBeInTheDocument();
       expect(screen.getByText('medical')).toBeInTheDocument();
@@ -93,27 +78,17 @@ describe('SkillsChart', () => {
             makeRow({ skills: 'diplomacy', count: 3 }),
             makeRow({ skills: 'medical', count: 2 }),
           ]}
-        />
+        />,
       );
 
-      const skillLabels = screen
-        .getAllByText(/diplomacy|medical|security/)
-        .map((el) => el.textContent);
+      const skillLabels = screen.getAllByText(/diplomacy|medical|security/).map((el) => el.textContent);
       expect(skillLabels).toEqual(['diplomacy', 'medical', 'security']);
     });
 
     it('keeps alphabetical order even when counts differ', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[
-            makeRow({ skills: 'security honor biology', count: 1 }),
-          ]}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: 'security honor biology', count: 1 })]} />);
 
-      const skillLabels = screen
-        .getAllByText(/^(biology|honor|security)$/)
-        .map((el) => el.textContent);
+      const skillLabels = screen.getAllByText(/^(biology|honor|security)$/).map((el) => el.textContent);
       expect(skillLabels).toEqual(['biology', 'honor', 'security']);
     });
   });
@@ -121,12 +96,7 @@ describe('SkillsChart', () => {
   describe('bar widths', () => {
     it('gives the highest-count skill a 100% bar', () => {
       const { container } = render(
-        <SkillsChart
-          currentDeckRows={[
-            makeRow({ skills: 'diplomacy', count: 4 }),
-            makeRow({ skills: 'security', count: 2 }),
-          ]}
-        />
+        <SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 4 }), makeRow({ skills: 'security', count: 2 })]} />,
       );
 
       const bars = container.querySelectorAll<HTMLDivElement>('.bg-blue-500\\/70');
@@ -136,12 +106,7 @@ describe('SkillsChart', () => {
 
     it('gives lower-count skills a proportional width', () => {
       const { container } = render(
-        <SkillsChart
-          currentDeckRows={[
-            makeRow({ skills: 'diplomacy', count: 4 }),
-            makeRow({ skills: 'security', count: 2 }),
-          ]}
-        />
+        <SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 4 }), makeRow({ skills: 'security', count: 2 })]} />,
       );
 
       const bars = container.querySelectorAll<HTMLDivElement>('.bg-blue-500\\/70');
@@ -158,7 +123,7 @@ describe('SkillsChart', () => {
             makeRow({ pile: 'mission', skills: 'diplomacy', count: 5 }),
             makeRow({ pile: 'drawDeck', skills: 'diplomacy', count: 1 }),
           ]}
-        />
+        />,
       );
 
       expect(screen.getByText('1')).toBeInTheDocument();
@@ -172,7 +137,7 @@ describe('SkillsChart', () => {
             makeRow({ type: 'ship', skills: 'navigation', count: 3 }),
             makeRow({ type: 'personnel', skills: 'navigation', count: 1 }),
           ]}
-        />
+        />,
       );
 
       expect(screen.getByText('1')).toBeInTheDocument();
@@ -181,9 +146,7 @@ describe('SkillsChart', () => {
 
   describe('multi-level skills (e.g. "2 security")', () => {
     it('counts a skill with a level prefix toward the skill total', () => {
-      render(
-        <SkillsChart currentDeckRows={[makeRow({ skills: '2 security', count: 1 })]} />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: '2 security', count: 1 })]} />);
       expect(screen.getByText('security')).toBeInTheDocument();
       expect(screen.getByText('1')).toBeInTheDocument();
     });
@@ -196,12 +159,7 @@ describe('SkillsChart', () => {
     ];
 
     it('renders a + button for each skill when onSkillSearch is provided', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          onSkillSearch={jest.fn()}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} onSkillSearch={jest.fn()} />);
       // 23 skills × 1 + button each
       expect(screen.getAllByRole('button', { name: /search personnel with/i }).length).toBe(23);
     });
@@ -212,12 +170,7 @@ describe('SkillsChart', () => {
     });
 
     it('rows are NOT role=button (bar rows are not clickable)', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          onSkillSearch={jest.fn()}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} onSkillSearch={jest.fn()} />);
       // Only the + buttons should have role=button, not the skill label rows
       const buttons = screen.getAllByRole('button');
       buttons.forEach((btn) => {
@@ -227,12 +180,7 @@ describe('SkillsChart', () => {
 
     it('clicking + with no hqOptions still opens an overlay (always offers "Playable in this deck" and "Any HQ")', () => {
       const handleSearch = jest.fn();
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          onSkillSearch={handleSearch}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} onSkillSearch={handleSearch} />);
       const diplomacyBtn = screen.getByRole('button', { name: /search personnel with diplomacy/i });
       fireEvent.click(diplomacyBtn);
       expect(screen.getByRole('menu')).toBeInTheDocument();
@@ -241,26 +189,14 @@ describe('SkillsChart', () => {
     });
 
     it('clicking + with hqOptions opens an overlay menu', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={hqOptions}
-          onSkillSearch={jest.fn()}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} hqOptions={hqOptions} onSkillSearch={jest.fn()} />);
       const diplomacyBtn = screen.getByRole('button', { name: /search personnel with diplomacy/i });
       fireEvent.click(diplomacyBtn);
       expect(screen.getByRole('menu')).toBeInTheDocument();
     });
 
     it('overlay contains a header, all hqOptions, and "Any HQ" last', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={hqOptions}
-          onSkillSearch={jest.fn()}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} hqOptions={hqOptions} onSkillSearch={jest.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: /search personnel with diplomacy/i }));
       expect(screen.getByText(/search/i)).toBeInTheDocument();
       expect(screen.getByRole('menuitem', { name: 'Any HQ' })).toBeInTheDocument();
@@ -273,13 +209,7 @@ describe('SkillsChart', () => {
 
     it('clicking "Any HQ" calls onSkillSearch with null and closes overlay', () => {
       const handleSearch = jest.fn();
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={hqOptions}
-          onSkillSearch={handleSearch}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} hqOptions={hqOptions} onSkillSearch={handleSearch} />);
       fireEvent.click(screen.getByRole('button', { name: /search personnel with security/i }));
       fireEvent.click(screen.getByRole('menuitem', { name: 'Any HQ' }));
       expect(handleSearch).toHaveBeenCalledWith('security', null);
@@ -288,13 +218,7 @@ describe('SkillsChart', () => {
 
     it('clicking an HQ option calls onSkillSearch with that HQ value and closes overlay', () => {
       const handleSearch = jest.fn();
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={hqOptions}
-          onSkillSearch={handleSearch}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} hqOptions={hqOptions} onSkillSearch={handleSearch} />);
       fireEvent.click(screen.getByRole('button', { name: /search personnel with diplomacy/i }));
       fireEvent.click(screen.getByRole('menuitem', { name: 'Bajor' }));
       expect(handleSearch).toHaveBeenCalledWith('diplomacy', 'bajor');
@@ -303,12 +227,7 @@ describe('SkillsChart', () => {
 
     it('surfaces the active skillHqSelection as the first overlay item', () => {
       render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={hqOptions}
-          skillHqSelections={{ diplomacy: 'bajor' }}
-          onSkillSearch={jest.fn()}
-        />
+        <SkillsChart currentDeckRows={[]} hqOptions={hqOptions} skillHqSelections={{ diplomacy: 'bajor' }} onSkillSearch={jest.fn()} />,
       );
       fireEvent.click(screen.getByRole('button', { name: /search personnel with diplomacy/i }));
       const items = screen.getAllByRole('menuitem');
@@ -317,21 +236,14 @@ describe('SkillsChart', () => {
     });
 
     it('does not render + buttons when hqOptions is empty and onSkillSearch is not provided', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          hqOptions={[]}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} hqOptions={[]} />);
       expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
   });
 
   describe('compare deck delta', () => {
     it('renders no delta when compareDeckRows is not provided', () => {
-      const { container } = render(
-        <SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 3 })]} />
-      );
+      const { container } = render(<SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 3 })]} />);
       expect(container.querySelector('.text-green-400')).not.toBeInTheDocument();
       expect(container.querySelector('.text-red-400')).not.toBeInTheDocument();
     });
@@ -341,7 +253,7 @@ describe('SkillsChart', () => {
         <SkillsChart
           currentDeckRows={[makeRow({ skills: 'diplomacy', count: 5 })]}
           compareDeckRows={[makeRow({ skills: 'diplomacy', count: 2 })]}
-        />
+        />,
       );
       expect(screen.getByText('(+3)')).toBeInTheDocument();
     });
@@ -351,7 +263,7 @@ describe('SkillsChart', () => {
         <SkillsChart
           currentDeckRows={[makeRow({ skills: 'diplomacy', count: 1 })]}
           compareDeckRows={[makeRow({ skills: 'diplomacy', count: 4 })]}
-        />
+        />,
       );
       expect(screen.getByText('(-3)')).toBeInTheDocument();
     });
@@ -361,7 +273,7 @@ describe('SkillsChart', () => {
         <SkillsChart
           currentDeckRows={[makeRow({ skills: 'diplomacy', count: 2 })]}
           compareDeckRows={[makeRow({ skills: 'security', count: 1 })]}
-        />
+        />,
       );
       expect(screen.getByText('(+2)')).toBeInTheDocument();
     });
@@ -369,33 +281,18 @@ describe('SkillsChart', () => {
 
   describe('mission requirement labels', () => {
     it('shows the requirement number in amber when a mission requirement exists', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[makeRow({ skills: 'diplomacy', count: 2 })]}
-          missionRequirements={{ diplomacy: 3 }}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: 'diplomacy', count: 2 })]} missionRequirements={{ diplomacy: 3 }} />);
       expect(screen.getByText('/3')).toBeInTheDocument();
     });
 
     it('shows 0/req when there are no personnel with that skill', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          missionRequirements={{ security: 2 }}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} missionRequirements={{ security: 2 }} />);
       // count is 0, req is 2 → shows "0" and "/2"
       expect(screen.getByText('/2')).toBeInTheDocument();
     });
 
     it('shows count/req format when both count and requirement exist', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[makeRow({ skills: 'medical', count: 1 })]}
-          missionRequirements={{ medical: 4 }}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[makeRow({ skills: 'medical', count: 1 })]} missionRequirements={{ medical: 4 }} />);
       expect(screen.getByText('1')).toBeInTheDocument();
       expect(screen.getByText('/4')).toBeInTheDocument();
     });
@@ -408,12 +305,7 @@ describe('SkillsChart', () => {
     });
 
     it('shows 0/1 for a skill with one requirement and no personnel', () => {
-      render(
-        <SkillsChart
-          currentDeckRows={[]}
-          missionRequirements={{ diplomacy: 1 }}
-        />
-      );
+      render(<SkillsChart currentDeckRows={[]} missionRequirements={{ diplomacy: 1 }} />);
       expect(screen.getByText('/1')).toBeInTheDocument();
     });
   });

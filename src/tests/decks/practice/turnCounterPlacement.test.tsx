@@ -236,7 +236,6 @@ describe('the turn and score controls in the left column on a touch screen (#133
     shown('0/7');
   });
 
-
   it('keeps the counters row mounted and empty with Counters off (#1848)', async () => {
     await renderPage();
     const column = screen.getByTestId('turn-score-column');
@@ -314,9 +313,7 @@ describe('the turn and score controls in the left column on a desktop (#1451)', 
     await renderPage();
     // `top-2`, five 28 px buttons 4 px apart (#1497), then 8 px clear: 8 + 156 + 8.
     expect(screen.getByTestId('turn-score-column').style.top).toBe('172px');
-    expect(screen.getByTestId('corner-buttons').style.width).toBe(
-      screen.getByTestId('turn-score-column').style.width,
-    );
+    expect(screen.getByTestId('corner-buttons').style.width).toBe(screen.getByTestId('turn-score-column').style.width);
   });
 
   it('draws the corner buttons as wide as the next-turn button, which is 32 px tall or more (#1497, #1790)', async () => {

@@ -1,12 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  ATTRIBUTE_REGISTRY,
-  AttributeTable,
-  attributeModelOf,
-  shipAttributesOnTable,
-} from '../../../app/decks/practice/attributeModels';
+import { ATTRIBUTE_REGISTRY, AttributeTable, attributeModelOf, shipAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { RANGE_SPAN_REGISTRY, rangeSpanModelOf } from '../../../app/decks/practice/rangeModels';
 import { shipRangeOnTable, shipRangesOnTable } from '../../../app/decks/practice/shipRange';
 import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
@@ -51,7 +46,8 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 });
 
 // A table with `s` on the ship row of the first slot.
-const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) => tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
+const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
+  tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
 
 // The ship's Range, Weapons and Shields on the table, with the setting on and off.
 const read = (table: AttributeTable, s: CardInstance, cardText = true) => ({
@@ -92,7 +88,12 @@ describe('A. G. Robinson Prototype Captain (#1671)', () => {
     const r = robinson();
     const far = ship('Far', [], { affiliation: 'starfleet' });
     const fed = ship('Fed', [], { affiliation: 'federation' });
-    const table = tableOf(slotsOf([{ mission: mission('One'), awayTeam: [r] }, { mission: mission('Two'), ships: [far, fed] }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('One'), awayTeam: [r] },
+        { mission: mission('Two'), ships: [far, fed] },
+      ]),
+    );
     expect(read(table, far)).toEqual(plus(1));
     expect(read(table, fed)).toEqual(PRINTED);
     expect(read(table, far, false)).toEqual(PRINTED);
@@ -124,7 +125,9 @@ describe('Wesley Crusher Battleship Helmsman (#1671)', () => {
     const tn = ship('TN', [wesley(), personnel('Officer', { icons: '[tn]', cost: '5' })]);
     expect(read(withShip(tn), tn)).toEqual(PRINTED);
     const empty = ship('Empty');
-    const table = tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [wesley(), personnel('Officer', { icons: '[tng]', cost: '4' })], ships: [empty] }]));
+    const table = tableOf(
+      slotsOf([{ mission: mission('Here'), awayTeam: [wesley(), personnel('Officer', { icons: '[tng]', cost: '4' })], ships: [empty] }]),
+    );
     expect(read(table, empty)).toEqual(PRINTED);
   });
 });
@@ -175,7 +178,10 @@ describe('I.K.S. Rotarran Ship of Tears (#1671)', () => {
   });
 
   it('does not count a Klingon without Honor, or an Honor personnel of another species', () => {
-    const r = ship('I.K.S. Rotarran Ship of Tears', [personnel('Klingon', { species: 'klingon' }), personnel('Human', { species: 'human', skills: 'honor' })]);
+    const r = ship('I.K.S. Rotarran Ship of Tears', [
+      personnel('Klingon', { species: 'klingon' }),
+      personnel('Human', { species: 'human', skills: 'honor' }),
+    ]);
     expect(read(withShip(r), r)).toEqual(PRINTED);
   });
 });
@@ -224,7 +230,11 @@ describe('Vidiian Cruiser (#1671)', () => {
   it('is Weapons +1 and Range -1 for each completed mission, Shields printed', () => {
     const v = ship('Vidiian Cruiser', [], { range: '10', weapons: '9', shields: '8' });
     const table = tableOf(
-      slotsOf([{ mission: mission('One'), ships: [v], completed: true }, { mission: mission('Two'), completed: true }, { mission: mission('Three') }])
+      slotsOf([
+        { mission: mission('One'), ships: [v], completed: true },
+        { mission: mission('Two'), completed: true },
+        { mission: mission('Three') },
+      ]),
     );
     expect(read(table, v)).toEqual({ range: 8, weapons: 11, shields: 8 });
     expect(read(table, v, false)).toEqual({ range: 10, weapons: 9, shields: 8 });

@@ -26,56 +26,52 @@ export const SM: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted', where: firstTurn },
         [download(1, '{Kahless}', [titled('Kahless')]), shuffle()],
-        { may: true, condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
-      )
+        { may: true, condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") },
+      ),
     ),
   ]),
   defineCard('Klaa Dauntless Hunter', [
     // "When you play this personnel, if you command a Maneuver event, score 5 points."
-    whenPlayed(
-      'When you play this personnel, if you command a Maneuver event, score 5 points.',
-      {
-        steps: [score(5)],
-        condition: tableCondition(commandsEvents({ keyword: 'maneuver', text: 'you command a Maneuver event' })),
-        text: 'Score 5 points.',
-      }
-    ),
+    whenPlayed('When you play this personnel, if you command a Maneuver event, score 5 points.', {
+      steps: [score(5)],
+      condition: tableCondition(commandsEvents({ keyword: 'maneuver', text: 'you command a Maneuver event' })),
+      text: 'Score 5 points.',
+    }),
   ]),
   defineCard('Vekma Impartial Appraiser', [
     whenPlayed(
       'When you play this personnel, you may download a Human personnel.',
-      playDownload('a Human personnel', { types: ['personnel'], species: ['human'] })
+      playDownload('a Human personnel', { types: ['personnel'], species: ['human'] }),
     ),
   ]),
   defineCard('Alliance Galor', [
     // "When you play this ship, discard the top three cards of your deck. This ship is cost -1 for each
     // Human personnel discarded in this way." A short deck discards what it holds and counts those.
-    costRule(
-      'This ship is cost -1 for each Human personnel discarded in this way.',
-      {
-        family: 'ownCost',
-        playCost: (play, facts) => {
-          const top = (facts.drawDeckTop ?? []).slice(0, DISCARDS);
-          if (!top.length) return { cost: play.printed, reason: 'no card discarded, the draw deck is empty' };
-          const humans = top.filter((c) => c.type === 'personnel' && c.species.includes('human')).length;
-          return {
-            cost: Math.max(0, play.printed - humans),
-            reason: `${humans} Human personnel of ${cardsText(top.length)} discarded`,
-            discard: { ids: top.map((c) => c.id) },
-          };
-        },
-      }
-    ),
+    costRule('This ship is cost -1 for each Human personnel discarded in this way.', {
+      family: 'ownCost',
+      playCost: (play, facts) => {
+        const top = (facts.drawDeckTop ?? []).slice(0, DISCARDS);
+        if (!top.length) return { cost: play.printed, reason: 'no card discarded, the draw deck is empty' };
+        const humans = top.filter((c) => c.type === 'personnel' && c.species.includes('human')).length;
+        return {
+          cost: Math.max(0, play.printed - humans),
+          reason: `${humans} Human personnel of ${cardsText(top.length)} discarded`,
+          discard: { ids: top.map((c) => c.id) },
+        };
+      },
+    }),
   ]),
   defineCard('Errol', [
     costRule(
       'While this personnel is in your discard pile, you may play him from your discard pile at cost +1.',
       discardCostModel(1),
-      WHILE_COST
+      WHILE_COST,
     ),
   ]),
   defineCard('Bajor Terok Nor', [
-    printedHeadquartersRule('You may play [AU][Baj] cards, [AU][Car] cards, [AU][Fer] cards, [AU][Kli] cards, [AU][Non] cards, and equipment at this mission.'),
+    printedHeadquartersRule(
+      'You may play [AU][Baj] cards, [AU][Car] cards, [AU][Fer] cards, [AU][Kli] cards, [AU][Non] cards, and equipment at this mission.',
+    ),
     // The [AU] it grants is read by its own rule only: a non-unique [Car] or [Kli] personnel is an [AU][Car] or [AU][Kli]
     // card there.
     {
@@ -84,14 +80,18 @@ export const SM: CardDefinition[] = [
       opens: { always: true },
       model: {
         concern: 'place',
-        row: { gains: (card) => (isPersonnel(card) && str(card.unique) === 'n' && (hasIcon(card, '[car]') || hasIcon(card, '[kli]')) ? ['[au]'] : []) },
+        row: {
+          gains: (card) =>
+            isPersonnel(card) && str(card.unique) === 'n' && (hasIcon(card, '[car]') || hasIcon(card, '[kli]')) ? ['[au]'] : [],
+        },
       },
     },
   ]),
   defineCard('Julian Bashir Visiting Colleague', [
-    selfGain(
-      'While this personnel is present with an Android, he gains Engineer and Programming.',
-      { span: 'attemptingMission', skills: ['Engineer', 'Programming'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with an Android, he gains Engineer and Programming.', {
+      span: 'attemptingMission',
+      skills: ['Engineer', 'Programming'],
+      partner: { anyOf: [{ traits: ['android'] }], count: 1 },
+    }),
   ]),
 ];

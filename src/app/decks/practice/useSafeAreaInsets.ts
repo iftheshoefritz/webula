@@ -16,7 +16,9 @@ export function parseInsetPx(value: string | null | undefined): number {
 }
 
 // The insets read from the computed paddings of a probe whose padding is `env(...)`.
-export function insetsFromStyle(style: Pick<CSSStyleDeclaration, 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft'>): SafeAreaInsets {
+export function insetsFromStyle(
+  style: Pick<CSSStyleDeclaration, 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft'>,
+): SafeAreaInsets {
   return {
     top: parseInsetPx(style.paddingTop),
     right: parseInsetPx(style.paddingRight),
@@ -87,5 +89,4 @@ export function safeAreaMargins(...sides: (keyof typeof SAFE_INSET_CSS)[]): CSSP
 // viewport's width, or `vh` of its height, less the insets of both sides, so it keeps clear of them.
 export const safeModalWidth = (max: string, vw = 90): string =>
   `min(${max}, calc(${vw}vw - ${SAFE_INSET_CSS.left} - ${SAFE_INSET_CSS.right}))`;
-export const safeModalMaxHeight = (vh: number): string =>
-  `calc(${vh}vh - ${SAFE_INSET_CSS.top} - ${SAFE_INSET_CSS.bottom})`;
+export const safeModalMaxHeight = (vh: number): string => `calc(${vh}vh - ${SAFE_INSET_CSS.top} - ${SAFE_INSET_CSS.bottom})`;

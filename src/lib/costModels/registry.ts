@@ -1,4 +1,16 @@
-import { COST_FAMILIES, CostFacts, CostModel, CostPlay, CostUse, DiscountOrigin, LimitCap, LimitGrant, ModelCost, PendingDiscount, TurnLimitChoice } from './model';
+import {
+  COST_FAMILIES,
+  CostFacts,
+  CostModel,
+  CostPlay,
+  CostUse,
+  DiscountOrigin,
+  LimitCap,
+  LimitGrant,
+  ModelCost,
+  PendingDiscount,
+  TurnLimitChoice,
+} from './model';
 import { cardTitleOf } from '../cardTitle';
 import { abilityRowsOf, CARD_DEFINITIONS, type Ability, type CardDefinition } from '../cards';
 import { rowsByTitle, type ModifierRow, type SourcePlace } from '../modifiers';
@@ -125,7 +137,7 @@ export function firstTurnGrantsOf(facts: CostFacts, registry: ReadonlyMap<string
 
 function grantsOf(
   registry: ReadonlyMap<string, CostModel>,
-  grantOf: (model: CostModel) => { amount: number; reason: string } | null | undefined
+  grantOf: (model: CostModel) => { amount: number; reason: string } | null | undefined,
 ): LimitGrant[] {
   return [...registry.values()].flatMap((model) => {
     const grant = grantOf(model);
@@ -158,7 +170,7 @@ export function turnChoicesOf(facts: CostFacts, registry: ReadonlyMap<string, Co
     (model.turnChoices?.(facts) ?? []).flatMap((c) => {
       const limit = Math.round(c.limit);
       return limit > 0 && Number.isFinite(limit) ? [{ title: costModelName(model), label: c.label, limit }] : [];
-    })
+    }),
   );
 }
 
@@ -169,7 +181,7 @@ export function turnChoicesOf(facts: CostFacts, registry: ReadonlyMap<string, Co
 export function missionCostsOf(
   play: CostPlay,
   facts: CostFacts,
-  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY
+  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY,
 ): { title: string; cost: ModelCost }[] {
   const seen = new Set<string>();
   return (facts.missions ?? []).flatMap((mission, slot) => {
@@ -189,7 +201,7 @@ export function missionCostsOf(
 export function personnelCostsOf(
   play: CostPlay,
   facts: CostFacts,
-  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY
+  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY,
 ): { title: string; cost: ModelCost }[] {
   const seen = new Set<string>();
   return (facts.missions ?? []).flatMap((mission) =>
@@ -200,7 +212,7 @@ export function personnelCostsOf(
       const model = registry.get(title);
       const cost = model ? modelCostAt(model, 'unstopped', play, facts) : null;
       return model && cost ? [{ title: costModelName(model), cost }] : [];
-    })
+    }),
   );
 }
 
@@ -211,7 +223,7 @@ export function personnelCostsOf(
 export function coreCostsOf(
   play: CostPlay,
   facts: CostFacts,
-  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY
+  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY,
 ): { title: string; cost: ModelCost }[] {
   const core = new Set(facts.core);
   return [...registry.values()].flatMap((model) => {
@@ -236,7 +248,7 @@ export function costUsesOf(play: CostPlay, facts: CostFacts, registry: ReadonlyM
       const title = costModelName(model);
       const label = reveal ? `${USE_VERBS[use.effect]} (${title})` : `${USE_VERBS[use.effect]} ${title}: −${amount}`;
       return [{ id: use.id, title, label, amount, effect: use.effect, ...(model.useLimit ? { limit: model.useLimit } : {}) }];
-    })
+    }),
   );
 }
 
@@ -244,11 +256,13 @@ export function costUsesOf(play: CostPlay, facts: CostFacts, registry: ReadonlyM
 export function pendingDiscountOf(
   name: string,
   origin: DiscountOrigin,
-  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY
+  registry: ReadonlyMap<string, CostModel> = COST_REGISTRY,
 ): PendingDiscount | null {
   const model = registry.get(cardTitleOf(name));
   const discount = model && (nextPlayOf(model.rows) ?? model.pendingDiscount);
-  return model && discount ? { title: costModelName(model), label: discount.label, amount: discount.amount, origin, applies: discount.applies } : null;
+  return model && discount
+    ? { title: costModelName(model), label: discount.label, amount: discount.amount, origin, applies: discount.applies }
+    : null;
 }
 
 /** "Sarish Rez: next [Fed][DS9] personnel −2", the row of a pending discount (#1656). */

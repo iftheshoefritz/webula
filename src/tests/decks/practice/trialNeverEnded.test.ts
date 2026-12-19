@@ -25,10 +25,23 @@ const trial: CardInstance = { id: 'trial', card: trialRow, face: 'up' };
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' ? 'up' : 'down',
 });
-const person = (id: string) => ({ ...card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' }), face: 'up' as const });
+const person = (id: string) => ({
+  ...card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' }),
+  face: 'up' as const,
+});
 
 const under0 = { zone: 'missionPile' as const, missionIndex: 0, pile: 'underMission' as const };
 const run = (state: GameState, actions: GameAction[]): GameState => actions.reduce((s, a) => gameReducer(s, a), state);
@@ -81,7 +94,12 @@ describe('The Trial Never Ended in a solo game (#2170)', () => {
     expect(aboutToOvercomeEventOf(facing.table)).toBeNull();
     expect(trialOffer(facing)).toBeUndefined();
     const revealed = gameReducer(facing, { type: 'flip', id: 'pit' });
-    expect(aboutToOvercomeEventOf(revealed.table)).toMatchObject({ kind: 'aboutToOvercome', dilemma: { id: 'pit' }, missionIndex: 0, step: 'dilemma.aboutToOvercome' });
+    expect(aboutToOvercomeEventOf(revealed.table)).toMatchObject({
+      kind: 'aboutToOvercome',
+      dilemma: { id: 'pit' },
+      missionIndex: 0,
+      step: 'dilemma.aboutToOvercome',
+    });
     expect(trialOffer(revealed)).toBeDefined();
     // The response window lists it.
     expect(pendingTriggersOf(revealed).some((o) => o.name === TRIAL && o.event.kind === 'aboutToOvercome')).toBe(true);
@@ -104,9 +122,17 @@ describe('The Trial Never Ended in a solo game (#2170)', () => {
     expect(ids(table.dilemmaStack)).toEqual(['wall', 'maze']);
     // "(The new dilemma is overcome.)": snare gives the event, pit none.
     expect(overcomes(used)).toEqual([
-      { kind: 'dilemmaOvercome', dilemma: { id: 'snare', name: 'snare' }, missionIndex: 0, how: 'exchanged', step: STEP_OF_EVENT.dilemmaOvercome },
+      {
+        kind: 'dilemmaOvercome',
+        dilemma: { id: 'snare', name: 'snare' },
+        missionIndex: 0,
+        how: 'exchanged',
+        step: STEP_OF_EVENT.dilemmaOvercome,
+      },
     ]);
-    expect(logEntryText(used.log[used.log.length - 1])).toContain('exchanged pit with snare from the top of the dilemma pile; snare is overcome beneath rock');
+    expect(logEntryText(used.log[used.log.length - 1])).toContain(
+      'exchanged pit with snare from the top of the dilemma pile; snare is overcome beneath rock',
+    );
     // No second offer, for snare or for pit.
     expect(trialOffer(used)).toBeUndefined();
     const undone = gameReducer(used, { type: 'undo' } as GameAction);
@@ -129,7 +155,12 @@ describe('The Trial Never Ended in a bot game (#2170)', () => {
   const deal = (): GameState => {
     const table = dealRevealFixtureWithDeck('bot-resolve-noeffect', false, { core: [trialRow] }).table;
     const top = table.dilemmaStack[0];
-    const flip = { kind: 'flip', cards: [{ name: top.card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+    const flip = {
+      kind: 'flip',
+      cards: [{ name: top.card!.originalName!, face: 'up' }],
+      turn: table.turn,
+      segment: table.segment,
+    } as never;
     return { ...initialGameState(table), log: [flip] };
   };
   const trialId = (s: GameState) => s.table.core.find((c) => c.card?.originalName === TRIAL)?.id;
@@ -167,7 +198,13 @@ describe('The Trial Never Ended in a bot game (#2170)', () => {
     expect(botResolveOf(table).resolvable).toBe(false);
     expect(trialOffer(used)).toBeUndefined();
     expect(overcomes(used)).toEqual([
-      { kind: 'dilemmaOvercome', dilemma: { id: pileTop.id, name: cardDisplayName(pileTop.card) }, missionIndex, how: 'exchanged', step: STEP_OF_EVENT.dilemmaOvercome },
+      {
+        kind: 'dilemmaOvercome',
+        dilemma: { id: pileTop.id, name: cardDisplayName(pileTop.card) },
+        missionIndex,
+        how: 'exchanged',
+        step: STEP_OF_EVENT.dilemmaOvercome,
+      },
     ]);
     const undone = gameReducer(used, { type: 'undo' } as GameAction);
     expect(undone.table).toEqual(s.table);

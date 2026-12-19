@@ -53,22 +53,40 @@ const mockReadStore = getPlaytestStore as jest.MockedFunction<typeof getPlaytest
 let fake: FakeRedis;
 
 // The real store on an in-memory Redis that holds the sets of `opts`, already published.
-function useStore(opts: { sets?: Record<string, { version: number; tsv: string; images?: string[] }>; images?: Record<string, string[]>; emails?: string[]; fail?: boolean } = {}) {
+function useStore(
+  opts: {
+    sets?: Record<string, { version: number; tsv: string; images?: string[] }>;
+    images?: Record<string, string[]>;
+    emails?: string[];
+    fail?: boolean;
+  } = {},
+) {
   const strings: Record<string, string> = {};
   const names: string[] = [];
   for (const [name, set] of Object.entries(opts.sets ?? {})) {
     const keys = playtestSetKeys(name.toLowerCase());
     names.push(name);
     Object.assign(strings, { [keys.version]: String(set.version), [keys.uploadedAt]: TIME, [keys.cards]: set.tsv });
-    (set.images ?? []).forEach((image) => { strings[keys.image(image)] = 'AAAA'; });
+    (set.images ?? []).forEach((image) => {
+      strings[keys.image(image)] = 'AAAA';
+    });
   }
   for (const [key, images] of Object.entries(opts.images ?? {})) {
-    images.forEach((image) => { strings[playtestSetKeys(key).image(image)] = 'AAAA'; });
+    images.forEach((image) => {
+      strings[playtestSetKeys(key).image(image)] = 'AAAA';
+    });
   }
   fake = fakeRedis(strings, { 'playtest:sets': names, [PLAYTEST_EMAILS_KEY]: opts.emails ?? [] });
   let store: PlaytestAdminStore = redisPlaytestStore(fake.redis);
   if (opts.fail) {
-    store = Object.fromEntries(Object.keys(store).map((k) => [k, async () => { throw new Error('connect ECONNREFUSED'); }])) as unknown as PlaytestAdminStore;
+    store = Object.fromEntries(
+      Object.keys(store).map((k) => [
+        k,
+        async () => {
+          throw new Error('connect ECONNREFUSED');
+        },
+      ]),
+    ) as unknown as PlaytestAdminStore;
   }
   mockAdminStore.mockReturnValue(store);
   mockReadStore.mockReturnValue(store);
@@ -84,7 +102,11 @@ function signIn(email: string | null) {
 }
 
 const url = (path: string) => `http://localhost/api/playtest/admin/${path}`;
-const jsonBody = (method: string, body: unknown) => ({ method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+const jsonBody = (method: string, body: unknown) => ({
+  method,
+  body: JSON.stringify(body),
+  headers: { 'Content-Type': 'application/json' },
+});
 const IMAGE = { imageFile: 'PT9101', base64: 'AAAA' };
 const cards = (body: string, replace?: string, set?: string) => {
   const params = new URLSearchParams();
@@ -145,14 +167,22 @@ describe('the playtest admin routes: an owner', () => {
   beforeEach(() => signIn(OWNER));
 
   it('reads the status of every set, counting the cards and the images from the stored TSV', async () => {
-    useStore({ sets: { TestSetA: { version: 2, tsv: OLD_TSV }, TestSetB: { version: 5, tsv: B_TSV } }, emails: ['b@example.com', 'a@example.com'] });
+    useStore({
+      sets: { TestSetA: { version: 2, tsv: OLD_TSV }, TestSetB: { version: 5, tsv: B_TSV } },
+      emails: ['b@example.com', 'a@example.com'],
+    });
     const response = await getStatus(new Request(url('status')));
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(await response.json()).toEqual({
       sets: [
         {
-          name: 'TestSetA', version: 2, uploadedAt: TIME, cards: 2, images: 2,
-          cardNames: ['Invented Old', 'Invented Event One'], collectorsInfo: ['9100', '9101'],
+          name: 'TestSetA',
+          version: 2,
+          uploadedAt: TIME,
+          cards: 2,
+          images: 2,
+          cardNames: ['Invented Old', 'Invented Event One'],
+          collectorsInfo: ['9100', '9101'],
         },
         { name: 'TestSetB', version: 5, uploadedAt: TIME, cards: 1, images: 1, cardNames: ['Invented B One'], collectorsInfo: ['9201'] },
       ],
@@ -163,10 +193,15 @@ describe('the playtest admin routes: an owner', () => {
 
   it('writes a batch of images under its set and leaves the version alone', async () => {
     useStore();
-    const response = await postImages(new Request(url('images'), jsonBody('POST', {
-      set: 'TestSetA',
-      images: [IMAGE, { imageFile: 'PT9102', base64: 'BBBB' }],
-    })));
+    const response = await postImages(
+      new Request(
+        url('images'),
+        jsonBody('POST', {
+          set: 'TestSetA',
+          images: [IMAGE, { imageFile: 'PT9102', base64: 'BBBB' }],
+        }),
+      ),
+    );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ written: 2 });
     expect(writes()).toEqual([`mset ${A.image('PT9101')} ${A.image('PT9102')}`]);
@@ -212,7 +247,10 @@ describe('the playtest admin routes: an owner', () => {
     expect(await response.json()).toEqual({ set: 'TestSetA', version: 1, cards: 2, images: 2 });
     expect(writes()).toEqual([`set ${A.cards}`, `set ${A.uploadedAt}`, `incr ${A.version}`, 'sadd playtest:sets TestSetA']);
     const status = await (await getStatus(new Request(url('status')))).json();
-    expect(status.sets.map((set: { name: string; version: number }) => [set.name, set.version])).toEqual([['TestSetA', 1], ['TestSetB', 4]]);
+    expect(status.sets.map((set: { name: string; version: number }) => [set.name, set.version])).toEqual([
+      ['TestSetA', 1],
+      ['TestSetB', 4],
+    ]);
   });
 
   it('replaces a set under its own name: bumps its version, and deletes only the images it no longer names', async () => {
@@ -221,7 +259,11 @@ describe('the playtest admin routes: an owner', () => {
     expect(response.status).toBe(200);
     expect((await response.json()).version).toBe(3);
     expect(writes()).toEqual([
-      `set ${A.cards}`, `del ${A.image('PT9100')}`, `set ${A.uploadedAt}`, `incr ${A.version}`, 'sadd playtest:sets TestSetA',
+      `set ${A.cards}`,
+      `del ${A.image('PT9100')}`,
+      `set ${A.uploadedAt}`,
+      `incr ${A.version}`,
+      'sadd playtest:sets TestSetA',
     ]);
   });
 
@@ -232,7 +274,10 @@ describe('the playtest admin routes: an owner', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ set: 'TestSetB', version: 1, cards: 1, images: 1 });
     expect(writes()).toEqual([
-      `set ${B.cards}`, `set ${B.uploadedAt}`, `incr ${B.version}`, 'sadd playtest:sets TestSetB',
+      `set ${B.cards}`,
+      `set ${B.uploadedAt}`,
+      `incr ${B.version}`,
+      'sadd playtest:sets TestSetB',
       'srem playtest:sets TestSetA',
       `del ${A.cards} ${A.uploadedAt} ${A.version} ${A.image('PT9100')} ${A.image('PT9101')}`,
     ]);
@@ -240,16 +285,46 @@ describe('the playtest admin routes: an owner', () => {
 
   it.each([
     ['a new set whose name is in testing', GOOD_TSV, undefined, /already in testing/],
-    ['a replace of a set not in testing', tsvOf(row('Invented Event One', '9101', 'PT9101', 'TestSetC')), 'TestSetD', /TestSetD is not in testing/],
-    ['a replace whose new name is another set in testing', tsvOf(row('Invented New', '9301', 'PT9101', 'TestSetB')), 'TestSetA', /TestSetB is already in testing/],
-    ['rows with two Set values', tsvOf(row('Invented X', '9301', 'PT9101'), row('Invented Y', '9302', 'PT9102', 'TestSetC')), undefined, /more than one Set/],
+    [
+      'a replace of a set not in testing',
+      tsvOf(row('Invented Event One', '9101', 'PT9101', 'TestSetC')),
+      'TestSetD',
+      /TestSetD is not in testing/,
+    ],
+    [
+      'a replace whose new name is another set in testing',
+      tsvOf(row('Invented New', '9301', 'PT9101', 'TestSetB')),
+      'TestSetA',
+      /TestSetB is already in testing/,
+    ],
+    [
+      'rows with two Set values',
+      tsvOf(row('Invented X', '9301', 'PT9101'), row('Invented Y', '9302', 'PT9102', 'TestSetC')),
+      undefined,
+      /more than one Set/,
+    ],
     ['rows with no Set', tsvOf(row('Invented X', '9301', 'PT9101', '')), undefined, /no Set/],
     ['a Set with a space', tsvOf(row('Invented X', '9301', 'PT9101', 'Test Set')), undefined, /letters, digits/],
     ['a set named as a real set', tsvOf(row('Invented X', '9301', 'PT9101', 'Ph')), undefined, /a real set/],
     ['a set named playtest', tsvOf(row('Invented X', '9301', 'PT9101', 'Playtest')), undefined, /a real set/],
-    ['a card name of another set in testing', tsvOf(row('Invented B One', '9301', 'PT9101', 'TestSetC')), undefined, /playtest set TestSetB/],
-    ['a CollectorsInfo of another set in testing', tsvOf(row('Invented New', '09201', 'PT9101', 'TestSetC')), undefined, /playtest set TestSetB/],
-    ['a set whose abbreviation is another set\'s in testing (#2206)', tsvOf(row('Invented X', '9301', 'PT9101', 'TheSetB')), undefined, /abbreviation TSB of the set TestSetB/],
+    [
+      'a card name of another set in testing',
+      tsvOf(row('Invented B One', '9301', 'PT9101', 'TestSetC')),
+      undefined,
+      /playtest set TestSetB/,
+    ],
+    [
+      'a CollectorsInfo of another set in testing',
+      tsvOf(row('Invented New', '09201', 'PT9101', 'TestSetC')),
+      undefined,
+      /playtest set TestSetB/,
+    ],
+    [
+      "a set whose abbreviation is another set's in testing (#2206)",
+      tsvOf(row('Invented X', '9301', 'PT9101', 'TheSetB')),
+      undefined,
+      /abbreviation TSB of the set TestSetB/,
+    ],
   ])('rejects %s with a 400 and writes nothing', async (_, tsv, replace, message) => {
     useStore({
       sets: { TestSetA: { version: 2, tsv: OLD_TSV }, TestSetB: { version: 1, tsv: B_TSV } },
@@ -269,7 +344,7 @@ describe('the playtest admin routes: an owner', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ set: 'TestSetNew' });
     expect(fake.log).toContain('sadd playtest:sets TestSetNew');
-    const stored = await (getPlaytestAdminStore().readStatus());
+    const stored = await getPlaytestAdminStore().readStatus();
     expect(stored.sets[0].tsv).toContain('"TestSetNew"');
     expect(stored.sets[0].tsv).not.toContain('"Playtest"');
   });
@@ -286,7 +361,7 @@ describe('the playtest admin routes: an owner', () => {
     useStore({ images: { testseta: ['PT9101'] } });
     const response = await cards(tsvOf(row('A Real Card Name', '9101', 'PT9101')));
     expect(response.status).toBe(200);
-    const stored = await (getPlaytestAdminStore().readStatus());
+    const stored = await getPlaytestAdminStore().readStatus();
     expect(stored.sets[0].tsv).toContain('"A Real Card Name (PT-TSA)"');
   });
 

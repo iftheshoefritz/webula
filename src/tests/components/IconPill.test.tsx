@@ -58,17 +58,13 @@ describe('IconPill', () => {
     });
 
     it('renders a + button when onSearch is provided', () => {
-      const { getByRole } = render(
-        <IconPill icon="Cmd" count={1} onSearch={jest.fn()} />
-      );
+      const { getByRole } = render(<IconPill icon="Cmd" count={1} onSearch={jest.fn()} />);
       expect(getByRole('button', { name: /search personnel with cmd/i })).toBeInTheDocument();
     });
 
     it('opens an overlay menu even with no hqOptions (always offers "Playable in this deck" and "Any HQ")', () => {
       const onSearch = jest.fn();
-      const { getByRole } = render(
-        <IconPill icon="Stf" count={2} onSearch={onSearch} />
-      );
+      const { getByRole } = render(<IconPill icon="Stf" count={2} onSearch={onSearch} />);
       fireEvent.click(getByRole('button', { name: /search personnel with stf/i }));
       expect(getByRole('menu')).toBeInTheDocument();
       fireEvent.click(getByRole('menuitem', { name: 'Playable in this deck' }));
@@ -76,18 +72,14 @@ describe('IconPill', () => {
     });
 
     it('opens an overlay menu when clicked with hqOptions', () => {
-      const { getByRole } = render(
-        <IconPill icon="Cmd" count={1} onSearch={jest.fn()} hqOptions={hqOptions} />
-      );
+      const { getByRole } = render(<IconPill icon="Cmd" count={1} onSearch={jest.fn()} hqOptions={hqOptions} />);
       fireEvent.click(getByRole('button', { name: /search personnel with cmd/i }));
       expect(getByRole('menu')).toBeInTheDocument();
     });
 
     it('calls onSearch with hq value when an overlay option is selected', () => {
       const onSearch = jest.fn();
-      const { getByRole } = render(
-        <IconPill icon="Cmd" count={1} onSearch={onSearch} hqOptions={hqOptions} />
-      );
+      const { getByRole } = render(<IconPill icon="Cmd" count={1} onSearch={onSearch} hqOptions={hqOptions} />);
       fireEvent.click(getByRole('button', { name: /search personnel with cmd/i }));
       fireEvent.click(getByRole('menuitem', { name: 'Bajor' }));
       expect(onSearch).toHaveBeenCalledWith('Cmd', 'bajor');
@@ -95,9 +87,7 @@ describe('IconPill', () => {
 
     it('calls onSearch with null when "Any HQ" is selected', () => {
       const onSearch = jest.fn();
-      const { getByRole } = render(
-        <IconPill icon="Cmd" count={1} onSearch={onSearch} hqOptions={hqOptions} />
-      );
+      const { getByRole } = render(<IconPill icon="Cmd" count={1} onSearch={onSearch} hqOptions={hqOptions} />);
       fireEvent.click(getByRole('button', { name: /search personnel with cmd/i }));
       fireEvent.click(getByRole('menuitem', { name: 'Any HQ' }));
       expect(onSearch).toHaveBeenCalledWith('Cmd', null);

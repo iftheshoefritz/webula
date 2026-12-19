@@ -17,8 +17,17 @@ const row = (name: string) => {
   if (!found) throw new Error(`no card ${name}`);
   return found;
 };
-const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({ id, card: row(name), face: 'up', ...extra });
-const filler = (id: string): CardInstance => ({ id, card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, face: 'down' });
+const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: row(name),
+  face: 'up',
+  ...extra,
+});
+const filler = (id: string): CardInstance => ({
+  id,
+  card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' },
+  face: 'down',
+});
 
 const EARTH = 'Earth Cradle of the Federation';
 const QONOS = "Qo'noS Heart of the Empire";
@@ -39,7 +48,11 @@ function table(options: { hand?: number; tellariteDone?: boolean; bot?: boolean 
     { mission: instance('m0', EARTH), ships: [ship('earth-ship', [instance('ellipse', ELLIPSE), instance('precise', PRECISE)])] },
     { mission: instance('m1', MOAB), ships: [ship('moab-ship', [instance('precise-moab', PRECISE)])] },
     { mission: instance('m2', QONOS), ships: [ship('qonos-ship', [instance('precise-qonos', PRECISE)])] },
-    { mission: instance('m3', TELLARITE), ships: [ship('lane-ship', [instance('precise-lane', PRECISE)])], ...(options.tellariteDone ? { completed: true } : {}) },
+    {
+      mission: instance('m3', TELLARITE),
+      ships: [ship('lane-ship', [instance('precise-lane', PRECISE)])],
+      ...(options.tellariteDone ? { completed: true } : {}),
+    },
   ];
   return {
     ...initialTableState,
@@ -72,7 +85,12 @@ describe('the removal of damage at a headquarters (#2188)', () => {
   // Rules › Damage, p. 14)
   it('is a rule of the table, which names no card', () => {
     expect(triggerRowsOf('Damage')).toEqual([DAMAGE_RULE_ROW]);
-    expect(DAMAGE_RULE_ROW).toMatchObject({ source: 'damagedShipAtHeadquarters', event: { kind: 'turnEnding' }, may: true, steps: [{ kind: 'removeDamage' }] });
+    expect(DAMAGE_RULE_ROW).toMatchObject({
+      source: 'damagedShipAtHeadquarters',
+      event: { kind: 'turnEnding' },
+      may: true,
+      steps: [{ kind: 'removeDamage' }],
+    });
   });
 
   it('takes the turn through the discard segment with a hand of 7 or fewer, and offers one removal for the ship at its headquarters', () => {
@@ -101,7 +119,9 @@ describe('the removal of damage at a headquarters (#2188)', () => {
     const done = dispatch(used, { type: 'effectStep', ids: ['precise'] });
     expect(placedOn(done, 0)).toEqual(['ellipse']);
     expect(done.table.discard.map((c) => c.id)).toEqual(['precise']);
-    expect(logEntryText(done.log[done.log.length - 1])).toBe('Damage: removed Precise Attack from U.S.S. Enterprise-E Federation Envoy to the discard pile');
+    expect(logEntryText(done.log[done.log.length - 1])).toBe(
+      'Damage: removed Precise Attack from U.S.S. Enterprise-E Federation Envoy to the discard pile',
+    );
     // "Each of these actions may be performed only once per turn." (Discard Excess Cards, p. 13)
     expect(offersOf(done)).toEqual([]);
     // One undo takes the use and its removal back, and the offer stands again.
@@ -110,7 +130,7 @@ describe('the removal of damage at a headquarters (#2188)', () => {
     expect(offersOf(undone)).toEqual([[ENVOY, 'earth-ship']]);
   });
 
-  it('returns a dilemma face up to the bottom of the dilemma pile, the bot\'s in a bot game', () => {
+  it("returns a dilemma face up to the bottom of the dilemma pile, the bot's in a bot game", () => {
     // "Exception: Any dilemma is returned face up to the bottom of its owner's dilemma pile." (p. 14)
     for (const bot of [false, true]) {
       const done = take(dispatch(initialGameState(table({ bot })), advance), 'earth-ship', 'ellipse');
@@ -180,10 +200,21 @@ describe('the damaged ships of ?fixture=playable (#2188)', () => {
       ...t,
       missions: t.missions.map((m, i) =>
         i === 0
-          ? { ...m, ships: [instance('earth-ship', PRACTICE_PLAYABLE_DAMAGED_SHIP, { crew: [], placedOn: [instance('ellipse', ELLIPSE)] })] }
+          ? {
+              ...m,
+              ships: [instance('earth-ship', PRACTICE_PLAYABLE_DAMAGED_SHIP, { crew: [], placedOn: [instance('ellipse', ELLIPSE)] })],
+            }
           : i === 1
-            ? { ...m, ships: [instance('moab-ship', PRACTICE_PLAYABLE_SHIP, { crew: [], placedOn: [instance('precise', PRACTICE_PLAYABLE_ON_SHIP[0])] })] }
-            : { ...m, ships: [] }
+            ? {
+                ...m,
+                ships: [
+                  instance('moab-ship', PRACTICE_PLAYABLE_SHIP, {
+                    crew: [],
+                    placedOn: [instance('precise', PRACTICE_PLAYABLE_ON_SHIP[0])],
+                  }),
+                ],
+              }
+            : { ...m, ships: [] },
       ),
     };
     const discard = dispatch(initialGameState(fixture), advance);

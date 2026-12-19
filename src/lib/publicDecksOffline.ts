@@ -39,20 +39,20 @@ const PUBLIC_DECK_FOLDERS = [
 // Championship index route answers with the decks the caller may see, so only those are stored.
 // A failed fetch is skipped: the next online visit tries again.
 export async function warmPublicDecks(): Promise<void> {
-  await Promise.all(PUBLIC_DECK_FOLDERS.map(async ({ index, folder }) => {
-    try {
-      const response = await fetch(index);
-      if (!response.ok) return;
-      const rows: unknown = await response.json();
-      if (!Array.isArray(rows)) return;
-      const files = rows
-        .map((row) => (row as { file?: unknown })?.file)
-        .filter((file): file is string => typeof file === 'string');
-      await Promise.all(files.map((file) => fetch(publicDeckFileUrl(folder, file)).catch(() => undefined)));
-    } catch {
-      // The folder stays as the cache holds it.
-    }
-  }));
+  await Promise.all(
+    PUBLIC_DECK_FOLDERS.map(async ({ index, folder }) => {
+      try {
+        const response = await fetch(index);
+        if (!response.ok) return;
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) return;
+        const files = rows.map((row) => (row as { file?: unknown })?.file).filter((file): file is string => typeof file === 'string');
+        await Promise.all(files.map((file) => fetch(publicDeckFileUrl(folder, file)).catch(() => undefined)));
+      } catch {
+        // The folder stays as the cache holds it.
+      }
+    }),
+  );
 }
 
 // Resolves once a service worker controls the page, so the fetches of `warmPublicDecks` go through

@@ -8,7 +8,14 @@ import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 
 const SOURCE: CardInstance = {
   id: 'src',
-  card: { collectorsinfo: 'src', imagefile: 'src', type: 'personnel', name: 'invented chooser', originalName: 'Invented Chooser', cost: '2' } as CardInstance['card'],
+  card: {
+    collectorsinfo: 'src',
+    imagefile: 'src',
+    type: 'personnel',
+    name: 'invented chooser',
+    originalName: 'Invented Chooser',
+    cost: '2',
+  } as CardInstance['card'],
   face: 'up',
 };
 
@@ -24,7 +31,7 @@ describe('the choose-one panel (#2018)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'chooseOne', options: ['destroy an event', 'draw three cards'], onChoose }}
         />
-      </DndContext>
+      </DndContext>,
     );
     const buttons = screen.getAllByTestId('resolve-choose-option');
     expect(buttons.map((b) => b.textContent)).toEqual(['Destroy an event', 'Draw three cards']);

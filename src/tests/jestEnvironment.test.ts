@@ -27,9 +27,11 @@ describe('jest test environment', () => {
   });
 
   it('applies inline display, visibility, and pointer-events styles', () => {
-    expect(
-      computed('<div style="display: flex; visibility: hidden; pointer-events: none"></div>', 'div')
-    ).toEqual({ display: 'flex', visibility: 'hidden', pointerEvents: 'none' });
+    expect(computed('<div style="display: flex; visibility: hidden; pointer-events: none"></div>', 'div')).toEqual({
+      display: 'flex',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+    });
   });
 
   it('inherits visibility and pointer-events from ancestors', () => {

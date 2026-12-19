@@ -12,7 +12,13 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { completionReadsCover, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { triggerRowsOf } from '../../../lib/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -25,7 +31,17 @@ const RAYVA = 'Rayva Bureaucratic Ally';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -54,7 +70,7 @@ const completed = (m: CardInstance, team: CardInstance[], extra: Partial<TableSt
   run(
     initialGameState(soloTable([{ mission: m, awayTeam: team }], extra)),
     { type: 'startAttempt', missionIndex: 0, personnel: team.length, subtract: 0 },
-    { type: 'setMissionCompleted', missionIndex: 0, completed: true }
+    { type: 'setMissionCompleted', missionIndex: 0, completed: true },
   );
 const lastCompletion = (game: GameState) =>
   game.log.filter((e): e is Extract<RecordEntry, { kind: 'missionCompleted' }> => e.kind === 'missionCompleted').pop()!;
@@ -65,9 +81,19 @@ const users = (game: GameState) => lastCompletion(game).usedSkills?.map((u) => u
 describe('the cards of the decide list (#2284)', () => {
   it('model only the own part of Kes, Paxton Reese and Rayva, each on the cover', () => {
     for (const name of [KES, REESE, RAYVA]) {
-      expect(triggerRowsOf(name).filter((r) => r.event.kind === 'missionCompleted').map((r) => r.event.cover)).toEqual(['user']);
+      expect(
+        triggerRowsOf(name)
+          .filter((r) => r.event.kind === 'missionCompleted')
+          .map((r) => r.event.cover),
+      ).toEqual(['user']);
     }
-    for (const name of ['Dukat Liberator and Protector', 'Ro Laren Maquis Sympathizer', 'Toreth Cautious Commander', 'Revok Eager Ally', 'Seska Complicated Loyalties']) {
+    for (const name of [
+      'Dukat Liberator and Protector',
+      'Ro Laren Maquis Sympathizer',
+      'Toreth Cautious Commander',
+      'Revok Eager Ally',
+      'Seska Complicated Loyalties',
+    ]) {
       expect(triggerRowsOf(name)).toEqual([]);
     }
   });
@@ -92,8 +118,12 @@ describe(`${KES} (#2284)`, () => {
   });
 
   it('is offered nothing at a mission of another quadrant, or when she used no skill', () => {
-    expect(offerOf(completed(mission('rock', 'Medical', { quadrant: 'a' }), [real('kes', KES)], { drawDeck: deck() }), KES)).toBeUndefined();
-    const notUser = completed(mission('rock', 'Medical', { quadrant: 'd' }), [person('ann', 'Medical'), real('kes', KES)], { drawDeck: deck() });
+    expect(
+      offerOf(completed(mission('rock', 'Medical', { quadrant: 'a' }), [real('kes', KES)], { drawDeck: deck() }), KES),
+    ).toBeUndefined();
+    const notUser = completed(mission('rock', 'Medical', { quadrant: 'd' }), [person('ann', 'Medical'), real('kes', KES)], {
+      drawDeck: deck(),
+    });
     expect(users(notUser)).toEqual(['ann']);
     expect(offerOf(notUser, KES)).toBeUndefined();
   });
@@ -117,8 +147,12 @@ describe(`${REESE} (#2284)`, () => {
   });
 
   it('is offered nothing at a mission of another quadrant, or when he used no skill', () => {
-    expect(offerOf(completed(mission('rock', 'Astrometrics', { quadrant: 'a' }), [real('pax', REESE)], { drawDeck: deck() }), REESE)).toBeUndefined();
-    const notUser = completed(mission('rock', 'Astrometrics', { quadrant: 'g' }), [person('ann', 'Astrometrics'), real('pax', REESE)], { drawDeck: deck() });
+    expect(
+      offerOf(completed(mission('rock', 'Astrometrics', { quadrant: 'a' }), [real('pax', REESE)], { drawDeck: deck() }), REESE),
+    ).toBeUndefined();
+    const notUser = completed(mission('rock', 'Astrometrics', { quadrant: 'g' }), [person('ann', 'Astrometrics'), real('pax', REESE)], {
+      drawDeck: deck(),
+    });
     expect(offerOf(notUser, REESE)).toBeUndefined();
   });
 });

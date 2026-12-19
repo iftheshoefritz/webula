@@ -64,16 +64,23 @@ const CARD_TITLES_COLUMNS = ['CollectorsInfo', 'Name', 'Title', 'Subtitle'];
 
 /** The rows of `data/card_titles.tsv`: plain tab-separated text with no quotes. @param {string} text @returns {CardTitleRow[]} */
 function parseCardTitlesTsv(text) {
-  return text.split(/\r?\n/).slice(1).filter((line) => line !== '').map((line) => {
-    const [CollectorsInfo = '', Name = '', Title = '', Subtitle = ''] = line.split('\t');
-    return { CollectorsInfo, Name, Title, Subtitle };
-  });
+  return text
+    .split(/\r?\n/)
+    .slice(1)
+    .filter((line) => line !== '')
+    .map((line) => {
+      const [CollectorsInfo = '', Name = '', Title = '', Subtitle = ''] = line.split('\t');
+      return { CollectorsInfo, Name, Title, Subtitle };
+    });
 }
 
 /** @param {CardTitleRow[]} rows @returns {string} */
 function formatCardTitlesTsv(rows) {
-  return [CARD_TITLES_COLUMNS, ...rows.map((row) => CARD_TITLES_COLUMNS.map((column) => row[column]))]
-    .map((fields) => fields.join('\t')).join('\n') + '\n';
+  return (
+    [CARD_TITLES_COLUMNS, ...rows.map((row) => CARD_TITLES_COLUMNS.map((column) => row[column]))]
+      .map((fields) => fields.join('\t'))
+      .join('\n') + '\n'
+  );
 }
 
 /**
@@ -109,7 +116,11 @@ function joinCardTitles(cards, rows) {
 }
 
 /** @param {string} value */
-const unquoted = (value) => value.trim().replace(/^"(.*)"$/, '$1').trim();
+const unquoted = (value) =>
+  value
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .trim();
 
 /**
  * The match of `public/hof_retired.txt` against the titles. A line with a comma, such as "Aldea, Aid
@@ -120,18 +131,22 @@ const unquoted = (value) => value.trim().replace(/^"(.*)"$/, '$1').trim();
  * @returns {{ isRetired: (title: string, subtitle: string) => boolean, unmatched: () => string[] }}
  */
 function hofMatcher(lines) {
-  const entries = lines.map((line) => line.trim()).filter((line) => line !== '').map((line) => {
-    const comma = line.indexOf(',');
-    return comma < 0
-      ? { line, title: line, subtitle: null }
-      : { line, title: line.slice(0, comma).trim(), subtitle: line.slice(comma + 1).trim() };
-  });
+  const entries = lines
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+    .map((line) => {
+      const comma = line.indexOf(',');
+      return comma < 0
+        ? { line, title: line, subtitle: null }
+        : { line, title: line.slice(0, comma).trim(), subtitle: line.slice(comma + 1).trim() };
+    });
   /** @type {Set<string>} */
   const matched = new Set();
   return {
     isRetired(title, subtitle) {
-      const hits = entries.filter((entry) => entry.title === unquoted(title)
-        && (entry.subtitle === null || entry.subtitle === subtitle.trim()));
+      const hits = entries.filter(
+        (entry) => entry.title === unquoted(title) && (entry.subtitle === null || entry.subtitle === subtitle.trim()),
+      );
       hits.forEach((entry) => matched.add(entry.line));
       return hits.length > 0;
     },

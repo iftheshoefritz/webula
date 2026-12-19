@@ -6,5 +6,10 @@ export default function CompareDelta({ count, compareCount }: { count: number; c
   const delta = count - compareCount;
   const sign = delta > 0 ? '+' : '';
   const colorClass = delta > 0 ? 'text-green-400' : delta < 0 ? 'text-red-400' : 'text-text-muted';
-  return <span className={`ml-0.5 ${colorClass}`}>({sign}{delta})</span>;
+  return (
+    <span className={`ml-0.5 ${colorClass}`}>
+      ({sign}
+      {delta})
+    </span>
+  );
 }

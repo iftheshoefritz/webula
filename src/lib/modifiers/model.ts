@@ -16,7 +16,17 @@ export type AmountQuantity = PersonnelQuantity | ShipQuantity;
  * Every quantity: the amounts, the span total of a move and the 2 between quadrants it adds, the cost of a play
  * and the counters of the turn (#1888).
  */
-export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity;
+export type Quantity =
+  | AmountQuantity
+  | 'span'
+  | 'quadrantWaiver'
+  | 'cost'
+  | 'counterLimit'
+  | 'skills'
+  | 'selfGain'
+  | 'skillLoss'
+  | 'keywords'
+  | PermissionQuantity;
 
 /**
  * The actions a permission allows or forbids (#1915): the play of the card ("To play this event, you must …"), the
@@ -90,18 +100,7 @@ export type SourcePlace =
  * the player commands, in an away team or a crew, a stopped one too (`commanded`, #2111).
  */
 export type TargetRelation =
-  | 'self'
-  | 'group'
-  | 'crew'
-  | 'itsShip'
-  | 'shipsOnRows'
-  | 'any'
-  | 'move'
-  | 'play'
-  | 'turnLimit'
-  | 'attempting'
-  | 'card'
-  | 'commanded';
+  'self' | 'group' | 'crew' | 'itsShip' | 'shipsOnRows' | 'any' | 'move' | 'play' | 'turnLimit' | 'attempting' | 'card' | 'commanded';
 
 /**
  * How long a row applies: while its source stands in its place, for the next play of the turn that passes its
@@ -288,7 +287,13 @@ export interface ModifierRow {
 }
 
 /** Each copy of the title `title` in `source` changes `changes` of `target`, while `whileInPlay`. */
-export const row = (title: string, source: SourcePlace, target: TargetRelation, changes: ModifierChanges, extra: Partial<ModifierRow> = {}): ModifierRow => ({
+export const row = (
+  title: string,
+  source: SourcePlace,
+  target: TargetRelation,
+  changes: ModifierChanges,
+  extra: Partial<ModifierRow> = {},
+): ModifierRow => ({
   title,
   source,
   target,
@@ -305,7 +310,13 @@ const isCounted = (d: Delta): d is CountedChange<AmountContext> => typeof d === 
 
 // The limits of a delta, each part of a sum.
 const deltaLimits = (d: Delta | undefined): number[] =>
-  d === undefined || typeof d !== 'object' ? [] : Array.isArray(d) ? d.flatMap(deltaLimits) : isCounted(d) && d.limit !== undefined ? [d.limit] : [];
+  d === undefined || typeof d !== 'object'
+    ? []
+    : Array.isArray(d)
+      ? d.flatMap(deltaLimits)
+      : isCounted(d) && d.limit !== undefined
+        ? [d.limit]
+        : [];
 
 /**
  * The signed limits of a row's counted changes (#1833), each quantity's and its cost's, in quantity order: what

@@ -12,9 +12,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -23,10 +21,12 @@ jest.mock('../../hooks/useFilterData', () => ({
   default: jest.fn().mockReturnValue([]),
 }));
 
-jest.mock('../../components/SearchResults', () =>
-  function MockSearchResults({ viewMode }: { viewMode?: string }) {
-    return <div data-testid="search-results" data-view-mode={viewMode} />;
-  }
+jest.mock(
+  '../../components/SearchResults',
+  () =>
+    function MockSearchResults({ viewMode }: { viewMode?: string }) {
+      return <div data-testid="search-results" data-view-mode={viewMode} />;
+    },
 );
 jest.mock('../../components/SearchBar', () => () => null);
 jest.mock('../../components/SearchPills', () => () => null);
@@ -40,10 +40,16 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
-    return <a href={href} {...rest}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
+      return (
+        <a href={href} {...rest}>
+          {children}
+        </a>
+      );
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -63,7 +69,9 @@ describe('DeckBuilderClient – the search view mode (#1453)', () => {
   async function renderAndOpenSearch() {
     const view = await act(async () => render(<DeckBuilderClient data={[]} columns={[]} />));
     // The desktop tab bar's Search tab.
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^search$/i })[0]); });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^search$/i })[0]);
+    });
     return view;
   }
 
@@ -85,7 +93,9 @@ describe('DeckBuilderClient – the search view mode (#1453)', () => {
 
   it('keeps a switch to images under the new key, across a remount', async () => {
     const { unmount } = await renderAndOpenSearch();
-    await act(async () => { fireEvent.click(screen.getAllByLabelText('Switch to image view')[0]); });
+    await act(async () => {
+      fireEvent.click(screen.getAllByLabelText('Switch to image view')[0]);
+    });
     expect(viewModes()).not.toContain('list');
     expect(localStorage.getItem('search-view-mode-v2')).toBe(JSON.stringify('image'));
     unmount();

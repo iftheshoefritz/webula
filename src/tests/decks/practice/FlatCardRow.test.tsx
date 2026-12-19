@@ -31,17 +31,17 @@ describe('FlatCardRow', () => {
     render(
       <DraggedCardTypeProvider value={draggedType}>
         <PlaceOnHoldProvider value={hold}>
-        <FlatCardRow
-          zone={zone}
-          label={zone}
-          cards={[card('card-1', 'Host'), card('card-2', 'Other')]}
-          maxWidth={200}
-          maxOffset={40}
-          onOpen={() => {}}
-          onOpenPlacedOn={() => {}}
-        />
+          <FlatCardRow
+            zone={zone}
+            label={zone}
+            cards={[card('card-1', 'Host'), card('card-2', 'Other')]}
+            maxWidth={200}
+            maxOffset={40}
+            onOpen={() => {}}
+            onOpenPlacedOn={() => {}}
+          />
         </PlaceOnHoldProvider>
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
   const host = () => document.querySelector('[data-zone="on-card-1"]') as HTMLElement;
   const row = (zone: string) => document.querySelector(`[data-zone="${zone}"]`) as HTMLElement;
@@ -115,7 +115,7 @@ describe('FlatCardRow', () => {
           <PlaceOnHoldProvider value={NO_PLACE_ON_HOLD}>
             <FlatCardRow zone="core" label="Core" cards={cards} maxWidth={240} maxOffset={92} onOpen={() => {}} onOpenPlacedOn={() => {}} />
           </PlaceOnHoldProvider>
-        </DraggedCardTypeProvider>
+        </DraggedCardTypeProvider>,
       );
       expect(row('core')).toHaveClass('outline-dashed');
       expect(row('core')).toHaveStyle({ width: '240px', height: '80px' });
@@ -129,15 +129,23 @@ describe('FlatCardRow', () => {
         <PlaceOnHoldProvider value={NO_PLACE_ON_HOLD}>
           <FlatCardRow zone="brig" label="Brig" cards={[]} maxWidth={240} maxOffset={92} onOpen={() => {}} onOpenPlacedOn={() => {}} />
         </PlaceOnHoldProvider>
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
     expect(row('brig')).toHaveTextContent('Brig');
     rerender(
       <DraggedCardTypeProvider value={null}>
         <PlaceOnHoldProvider value={NO_PLACE_ON_HOLD}>
-          <FlatCardRow zone="brig" label="Brig" cards={[card('card-1', 'Host')]} maxWidth={240} maxOffset={92} onOpen={() => {}} onOpenPlacedOn={() => {}} />
+          <FlatCardRow
+            zone="brig"
+            label="Brig"
+            cards={[card('card-1', 'Host')]}
+            maxWidth={240}
+            maxOffset={92}
+            onOpen={() => {}}
+            onOpenPlacedOn={() => {}}
+          />
         </PlaceOnHoldProvider>
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
     expect(row('brig')).not.toHaveTextContent('Brig');
   });
@@ -161,7 +169,7 @@ describe('FlatCardRow', () => {
             onOpenPlacedOn={() => {}}
           />
         </PlaceOnHoldProvider>
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
 
     const band = (id: string) => container.querySelector(`[data-card-id="${id}"] [data-testid="personnel-attributes"]`);
@@ -248,7 +256,7 @@ describe('the bottom-row scale', () => {
             rowScale={1.5}
           />
         </PlaceOnHoldProvider>
-      </DraggedCardTypeProvider>
+      </DraggedCardTypeProvider>,
     );
     expect((document.querySelector('[data-zone="core"]') as HTMLElement).style.height).toBe('120px');
   });

@@ -46,7 +46,9 @@ function table(over: Partial<TableState> = {}, ships: CardInstance[] = []): Tabl
 
 describe('the rows of #1917', () => {
   it('are valid rows', () => {
-    expect(modifierRowsOf('anij guiding light').map((r) => [r.source, r.changes, r.playTo])).toEqual([['played', { playPlace: 'forbid' }, "Ba'ku Planet"]]);
+    expect(modifierRowsOf('anij guiding light').map((r) => [r.source, r.changes, r.playTo])).toEqual([
+      ['played', { playPlace: 'forbid' }, "Ba'ku Planet"],
+    ]);
     expect(modifierRowsOf('delta flyer innovative vessel').map((r) => [r.source, r.target])).toEqual([['shipRow', 'crew']]);
     expect(modifierRowsOf("they're still coming through!").map((r) => [r.source, r.target])).toEqual([
       ['played', 'play'],
@@ -67,13 +69,17 @@ describe('a play place (#1917)', () => {
     const places = playPlacesOf({ ...anij.card, affiliation: 'non-aligned' }, withHq)!;
     expect([...places.awayTeams]).toEqual([1]);
     expect([...places.shipRows]).toEqual([]);
-    expect([...playPlacesOf(anij.card, table({ missions: table().missions.map((s, i) => (i === 1 ? { ...s, mission: null } : s)) }))!.awayTeams]).toEqual([]);
+    expect([
+      ...playPlacesOf(anij.card, table({ missions: table().missions.map((s, i) => (i === 1 ? { ...s, mission: null } : s)) }))!.awayTeams,
+    ]).toEqual([]);
   });
 
   it("warns of a play anywhere but Ba'ku Planet, and of none there or with no play", () => {
     const t = table();
     const warnings = ruleWarningsOf(t, anij, at(0), true);
-    expect(warnings).toEqual([{ rule: 'playPlace', title: 'Anij Guiding Light', condition: "this personnel may (and must) play to {Ba'ku Planet}" }]);
+    expect(warnings).toEqual([
+      { rule: 'playPlace', title: 'Anij Guiding Light', condition: "this personnel may (and must) play to {Ba'ku Planet}" },
+    ]);
     expect(ruleWarningText(warnings[0])).toBe("Anij Guiding Light: this personnel may (and must) play to {Ba'ku Planet}");
     expect(ruleWarningsOf(t, anij, at(1), true)).toEqual([]);
     expect(ruleWarningsOf(t, anij, at(0), false)).toEqual([]);
@@ -104,7 +110,11 @@ describe('the attempt rules (#1917)', () => {
   it("warns for an attempt of five with They're Still Coming Through! in the core, not of six, and not with it in the hand", () => {
     const t = table({ core: [coming] });
     expect(attemptWarningsOf(t, { missionIndex: 0, personnel: 5 })).toEqual([
-      { rule: 'attempt', title: "They're Still Coming Through!", condition: 'you cannot begin a mission attempt with fewer than six personnel' },
+      {
+        rule: 'attempt',
+        title: "They're Still Coming Through!",
+        condition: 'you cannot begin a mission attempt with fewer than six personnel',
+      },
     ]);
     expect(attemptWarningsOf(t, { missionIndex: 0, personnel: 6 })).toEqual([]);
     expect(attemptWarningsOf(table({ hand: [coming] }), { missionIndex: 0, personnel: 5 })).toEqual([]);
@@ -120,7 +130,9 @@ describe('the attempt rules (#1917)', () => {
     expect(on.type === 'startAttempt' && on.ruleWarnings?.map((w) => w.rule)).toEqual(['attempt']);
     const game = gameReducer(initialGameState(t), on);
     expect(game.table.attempt?.missionIndex).toBe(0);
-    expect(logEntryText(game.log.at(-1)!)).toMatch(/draw\/spend 5; They're Still Coming Through!: you cannot begin a mission attempt with fewer than six personnel$/);
+    expect(logEntryText(game.log.at(-1)!)).toMatch(
+      /draw\/spend 5; They're Still Coming Through!: you cannot begin a mission attempt with fewer than six personnel$/,
+    );
     const undone = gameReducer(game, { type: 'undo' });
     expect(undone.table.attempt).toBeUndefined();
     expect(undone.log).toHaveLength(0);
@@ -128,7 +140,19 @@ describe('the attempt rules (#1917)', () => {
 
   it('stamps a bot attempt too, and its entry ends with the warning', () => {
     const t = table({ opponent: 'bot', dilemmaPile: [] }, [flyer]);
-    const bot: GameAction = { type: 'botAttempt', missionIndex: 2, shipId: 'flyer', personnel: 2, subtract: 0, botDraw: 2, botSpend: 2, pile: [], drawn: [], stack: [], random: false };
+    const bot: GameAction = {
+      type: 'botAttempt',
+      missionIndex: 2,
+      shipId: 'flyer',
+      personnel: 2,
+      subtract: 0,
+      botDraw: 2,
+      botSpend: 2,
+      pile: [],
+      drawn: [],
+      stack: [],
+      random: false,
+    };
     const on = withShuffleOrders(t, bot, [], false, true);
     expect(on.type === 'botAttempt' && on.ruleWarnings?.map((w) => w.title)).toEqual(['Delta Flyer Innovative Vessel']);
     const game = gameReducer(initialGameState(t), on);

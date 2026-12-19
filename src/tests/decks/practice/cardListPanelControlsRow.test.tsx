@@ -24,7 +24,7 @@ describe('CardListPanel: one row of controls (#880)', () => {
         onToggleSelect={() => {}}
         onShuffle={onShuffle}
         onDownload={() => {}}
-      />
+      />,
     );
     const row = screen.getByTestId('panel-controls');
     const download = within(row).getByRole('button', { name: 'Download' });
@@ -41,14 +41,7 @@ describe('CardListPanel: one row of controls (#880)', () => {
 
   it('keeps the discard pile row without Shuffle', () => {
     render(
-      <CardListPanel
-        location="discard"
-        cards={cards}
-        onClose={() => {}}
-        selectedIds={['a']}
-        onToggleSelect={() => {}}
-        onFlip={() => {}}
-      />
+      <CardListPanel location="discard" cards={cards} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} onFlip={() => {}} />,
     );
     const row = screen.getByTestId('panel-controls');
     expect(within(row).getByRole('button', { name: 'Flip' })).toBeInTheDocument();
@@ -57,10 +50,14 @@ describe('CardListPanel: one row of controls (#880)', () => {
 
   it('shows the row with Shuffle alone when no other control is given', () => {
     render(
-      <CardListPanel location="core" cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onShuffle={() => {}} />
+      <CardListPanel location="core" cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onShuffle={() => {}} />,
     );
     const row = screen.getByTestId('panel-controls');
-    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Shuffle']);
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Shuffle']);
   });
 
   it('shows no row when the panel has no control', () => {
@@ -72,7 +69,14 @@ describe('CardListPanel: one row of controls (#880)', () => {
   it('gives Shuffle the btn-primary style and keeps it enabled with no selection', () => {
     const onShuffle = jest.fn();
     render(
-      <CardListPanel location="drawDeck" cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onShuffle={onShuffle} />
+      <CardListPanel
+        location="drawDeck"
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onShuffle={onShuffle}
+      />,
     );
     const shuffle = within(screen.getByTestId('panel-controls')).getByRole('button', { name: 'Shuffle' });
     expect(shuffle).toHaveClass('btn-primary');

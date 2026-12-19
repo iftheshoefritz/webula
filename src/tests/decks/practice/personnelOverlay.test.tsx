@@ -62,7 +62,7 @@ const renderPanel = (cards: CardInstance[], artCrop = true, location: PanelLocat
       selectedIds={[]}
       onToggleSelect={() => {}}
       artCrop={artCrop}
-    />
+    />,
   );
 
 describe('personnelIconCodes', () => {
@@ -84,30 +84,33 @@ describe('personnelOverlayLayout', () => {
   // The attempt row's 76 at the minimum screen (#1544), a panel card at scale 1, at the minimum
   // screen, 667x375: round(72 x 375/320 x 1.5) = 126, and a large one.
   // Every width from 40 to 260 too, since the band sits on the crop's bottom border (#1795).
-  it.each([76, 108, 126, 200, ...Array.from({ length: 221 }, (_, i) => 40 + i)])('fits four icons above three boxes inside the border at width %s', (width) => {
-    const cropHeight = artCropHeight(width);
-    const border = cardBorderWidth(width);
-    const { iconTop, iconSize, iconGap, iconLeft, bandTop, bandHeight, boxLefts, boxWidth } = personnelOverlayLayout(
-      width,
-      cropHeight,
-      border
-    );
-    // The affiliation icon sits in about the top fifth of the card's width.
-    expect(iconTop).toBeGreaterThanOrEqual(width * 0.19);
-    expect(iconLeft).toBeGreaterThan(border);
-    const columnBottom = iconTop + PERSONNEL_MAX_ICONS * iconSize + (PERSONNEL_MAX_ICONS - 1) * iconGap;
-    expect(columnBottom).toBeLessThanOrEqual(bandTop);
-    // The band ends on the black border along the bottom of the crop (#1236, #1795).
-    expect(bandTop + bandHeight).toBe(cropHeight - cropBottomBorderWidth(width));
-    // The icons shrink by a pixel at most to make room for the band; they never vanish.
-    expect(iconSize).toBeGreaterThanOrEqual(Math.round(width * 0.11) - 2);
-    // The three boxes sit inside the card's border, on its centre, and do not touch.
-    expect(boxLefts[0]).toBeGreaterThan(border);
-    expect(boxLefts[2] + boxWidth).toBeLessThan(width - border);
-    expect(Math.abs(boxLefts[0] - (width - boxLefts[2] - boxWidth))).toBeLessThanOrEqual(1);
-    expect(boxLefts[1] - boxLefts[0]).toBeGreaterThan(boxWidth);
-    expect(boxLefts[2] - boxLefts[1]).toBe(boxLefts[1] - boxLefts[0]);
-  });
+  it.each([76, 108, 126, 200, ...Array.from({ length: 221 }, (_, i) => 40 + i)])(
+    'fits four icons above three boxes inside the border at width %s',
+    (width) => {
+      const cropHeight = artCropHeight(width);
+      const border = cardBorderWidth(width);
+      const { iconTop, iconSize, iconGap, iconLeft, bandTop, bandHeight, boxLefts, boxWidth } = personnelOverlayLayout(
+        width,
+        cropHeight,
+        border,
+      );
+      // The affiliation icon sits in about the top fifth of the card's width.
+      expect(iconTop).toBeGreaterThanOrEqual(width * 0.19);
+      expect(iconLeft).toBeGreaterThan(border);
+      const columnBottom = iconTop + PERSONNEL_MAX_ICONS * iconSize + (PERSONNEL_MAX_ICONS - 1) * iconGap;
+      expect(columnBottom).toBeLessThanOrEqual(bandTop);
+      // The band ends on the black border along the bottom of the crop (#1236, #1795).
+      expect(bandTop + bandHeight).toBe(cropHeight - cropBottomBorderWidth(width));
+      // The icons shrink by a pixel at most to make room for the band; they never vanish.
+      expect(iconSize).toBeGreaterThanOrEqual(Math.round(width * 0.11) - 2);
+      // The three boxes sit inside the card's border, on its centre, and do not touch.
+      expect(boxLefts[0]).toBeGreaterThan(border);
+      expect(boxLefts[2] + boxWidth).toBeLessThan(width - border);
+      expect(Math.abs(boxLefts[0] - (width - boxLefts[2] - boxWidth))).toBeLessThanOrEqual(1);
+      expect(boxLefts[1] - boxLefts[0]).toBeGreaterThan(boxWidth);
+      expect(boxLefts[2] - boxLefts[1]).toBe(boxLefts[1] - boxLefts[0]);
+    },
+  );
 });
 
 describe('personnelOverlayLayout: the form of the band (#1254)', () => {
@@ -154,12 +157,7 @@ describe('attributeBoxFill', () => {
 
 const renderOverlay = (width: number, overrides: Record<string, unknown> = {}) =>
   render(
-    <PersonnelOverlay
-      card={makeCard(0, overrides).card}
-      width={width}
-      cropHeight={artCropHeight(width)}
-      border={cardBorderWidth(width)}
-    />
+    <PersonnelOverlay card={makeCard(0, overrides).card} width={width} cropHeight={artCropHeight(width)} border={cardBorderWidth(width)} />,
   );
 
 describe('Practice table: the personnel overlay in the crew and away team panels (#1176)', () => {
@@ -323,17 +321,12 @@ const makeShip = (n: number, overrides: Record<string, unknown> = {}, instance: 
   makeCard(
     n,
     { type: 'Ship', icons: '[stf]', integrity: '', cunning: '', strength: '', range: '7', weapons: '8', shields: '9', ...overrides },
-    instance
+    instance,
   );
 
 const renderShipOverlay = (width: number, overrides: Record<string, unknown> = {}) =>
   render(
-    <ShipOverlay
-      card={makeShip(0, overrides).card}
-      width={width}
-      cropHeight={artCropHeight(width)}
-      border={cardBorderWidth(width)}
-    />
+    <ShipOverlay card={makeShip(0, overrides).card} width={width} cropHeight={artCropHeight(width)} border={cardBorderWidth(width)} />,
   );
 
 describe('Practice table: the ship band (#1336)', () => {
@@ -527,7 +520,10 @@ describe('Practice table: the ship band keeps its letters as the crop grows (#13
 
   it('squeezes no word below the least share at any width that draws it', () => {
     for (const width of widths) {
-      for (const values of [{ range: '7', weapons: '8', shields: '9' }, { range: '10', weapons: '12', shields: '11' }]) {
+      for (const values of [
+        { range: '7', weapons: '8', shields: '9' },
+        { range: '10', weapons: '12', shields: '11' },
+      ]) {
         const { unmount } = renderShipOverlay(width, values);
         ['range', 'weapons', 'shields'].forEach((a) => {
           const label = screen.queryByTestId(`ship-${a}-label`);

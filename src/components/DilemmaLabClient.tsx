@@ -3,13 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { OPPONENT_DILEMMAS } from '../lib/dilemmaBot/opponentPile';
 import { meetsRequirements, parseRequirementBranches } from '../lib/dilemmaBot/requirements';
-import {
-  PlayerChoice,
-  botPersonnelOf,
-  requirementProfileOf,
-  seededRandom,
-  partnerGroupOf,
-} from '../lib/dilemmaBot/simulator';
+import { PlayerChoice, botPersonnelOf, requirementProfileOf, seededRandom, partnerGroupOf } from '../lib/dilemmaBot/simulator';
 import { ThreadedSearchResponse, useSearchWorker } from '../lib/dilemmaBot/useSearchWorker';
 import { LabMissionFacts, drawLabTitles, labPileAttemptOf, labRowOf } from '../lib/dilemmaBot/pile/labAttempt';
 import { lossSuspendedBy, type KeywordChange, type PersonnelGain, type SkillLoss } from '../lib/dilemmaBot/gains';
@@ -75,7 +69,11 @@ interface Props {
 const stackText = (stack: ReadonlyArray<string>) => (stack.length ? stack.join(' → ') : '(no dilemmas)');
 const pct = (p: number) => `${(p * 100).toFixed(1)}%`;
 /** A title as a test id: "Chula: The Game" is `chula-the-game`. */
-const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slugOf = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 /** The lab's search result, and the thread it ran on. */
 type LabResponse = Extract<ThreadedSearchResponse, { kind: 'lab' }>;
@@ -108,10 +106,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
   const deck = deckIndex === null ? null : decks[deckIndex];
   // The deck's missions, in the order of its list.
   const deckMissions = useMemo(
-    () =>
-      deck
-        ? deck.missions.map((name) => missions.find((m) => m.name === name)).filter((m): m is LabMission => !!m)
-        : [],
+    () => (deck ? deck.missions.map((name) => missions.find((m) => m.name === name)).filter((m): m is LabMission => !!m) : []),
     [deck, missions],
   );
   const mission = deckMissions.find((m) => m.name === missionName);
@@ -152,14 +147,17 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
     setChosen(null);
   }
 
-  const search = useSearchWorker((response) => {
-    if (response.id !== requestId.current || response.kind !== 'lab') return;
-    setChosen(response);
-    setRunning(false);
-  }, (error) => {
-    setRunning(false);
-    setSearchError(`The search failed: ${error}`);
-  });
+  const search = useSearchWorker(
+    (response) => {
+      if (response.id !== requestId.current || response.kind !== 'lab') return;
+      setChosen(response);
+      setRunning(false);
+    },
+    (error) => {
+      setRunning(false);
+      setSearchError(`The search failed: ${error}`);
+    },
+  );
 
   const run = () => {
     if (!attempt) return;
@@ -176,8 +174,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
   };
 
   // A checked title adds one copy; unchecking it takes every copy out of the draw.
-  const toggleTitle = (title: string) =>
-    setDrawn((d) => (d.includes(title) ? d.filter((x) => x !== title) : [...d, title]));
+  const toggleTitle = (title: string) => setDrawn((d) => (d.includes(title) ? d.filter((x) => x !== title) : [...d, title]));
 
   // The mission list follows the deck: a new deck starts on its first mission that the bot reads.
   const chooseDeck = (index: number | null) => {
@@ -208,10 +205,12 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       const group = pool.slice(0, size);
-      const profiles = partnerGroupOf(group.map((name) => {
-        const p = byName.get(name)!;
-        return botPersonnelOf(labRowOf(p), target, undefined, lossSuspendedBy(p.loss, keywordChanges ?? []));
-      })).personnel.map(requirementProfileOf);
+      const profiles = partnerGroupOf(
+        group.map((name) => {
+          const p = byName.get(name)!;
+          return botPersonnelOf(labRowOf(p), target, undefined, lossSuspendedBy(p.loss, keywordChanges ?? []));
+        }),
+      ).personnel.map(requirementProfileOf);
       if (meetsRequirements(targetBranches, profiles)) {
         setCrew(group);
         setMessage('');
@@ -248,7 +247,8 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
       <header>
         <h1 className="text-2xl font-bold">Dilemma bot lab</h1>
         <p className="text-sm text-text-secondary">
-          Choose a deck, one of its missions, a crew and N. The bot draws from its Chula pile and chooses an ordered dilemma stack with the pile bot&apos;s beam search, the search the practice table uses (#1509).
+          Choose a deck, one of its missions, a crew and N. The bot draws from its Chula pile and chooses an ordered dilemma stack with the
+          pile bot&apos;s beam search, the search the practice table uses (#1509).
         </p>
       </header>
 
@@ -268,12 +268,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
           ))}
         </select>
         {deck && (
-          <select
-            className="input max-w-md"
-            value={missionName}
-            onChange={(e) => setMissionName(e.target.value)}
-            data-testid="lab-mission"
-          >
+          <select className="input max-w-md" value={missionName} onChange={(e) => setMissionName(e.target.value)} data-testid="lab-mission">
             <option value="">Choose a mission of this deck</option>
             {deckMissions.map((m) => (
               <option key={m.name} value={m.name}>
@@ -418,7 +413,9 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
             Draw N dilemmas
           </button>
           <span className="text-sm text-text-secondary" data-testid="lab-drawn">
-            {drawn.length ? `${drawn.length} dilemmas drawn, in the order drawn: the first on the left. Hold or hover a card to preview it.` : 'Nothing drawn yet.'}
+            {drawn.length
+              ? `${drawn.length} dilemmas drawn, in the order drawn: the first on the left. Hold or hover a card to preview it.`
+              : 'Nothing drawn yet.'}
           </span>
         </div>
         {drawn.length > 0 && <DrawnCards drawn={drawn} cards={dilemmaCards} />}
@@ -451,7 +448,11 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
             The bot is choosing a stack…
           </p>
         )}
-        {searchError && <p className="text-sm text-red-400" data-testid="lab-search-error">{searchError}</p>}
+        {searchError && (
+          <p className="text-sm text-red-400" data-testid="lab-search-error">
+            {searchError}
+          </p>
+        )}
         {chosen && <ResultView response={chosen} />}
         {samples.length > 0 && (
           <details className="text-sm" data-testid="lab-samples">
@@ -544,7 +545,8 @@ function DrawnCards({ drawn, cards }: { drawn: string[]; cards: Record<string, C
               if (e.pointerType !== 'mouse') later(HOLD_DELAY_MS, { instance, side: side(e.clientX), dim: true }, e.currentTarget);
             }}
             onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse' && e.buttons === 0) later(HOVER_DELAY_MS, { instance, side: side(e.clientX), dim: false }, e.currentTarget);
+              if (e.pointerType === 'mouse' && e.buttons === 0)
+                later(HOVER_DELAY_MS, { instance, side: side(e.clientX), dim: false }, e.currentTarget);
             }}
             onPointerLeave={(e) => {
               if (e.pointerType !== 'mouse') return;
@@ -576,9 +578,9 @@ const DAMAGE_HELP =
 function DamageHelp() {
   return (
     <p className="text-text-secondary" data-testid="lab-damage-help">
-      {DAMAGE_HELP} It breaks ties between stacks with the same P(fail), and a tie after that goes to the stack with
-      fewer dilemmas under the mission. When no stack can fail (P(fail) under 5%), damage alone ranks them, and when
-      some stack is all but sure to fail (90% or more), damage ranks those stacks.
+      {DAMAGE_HELP} It breaks ties between stacks with the same P(fail), and a tie after that goes to the stack with fewer dilemmas under
+      the mission. When no stack can fail (P(fail) under 5%), damage alone ranks them, and when some stack is all but sure to fail (90% or
+      more), damage ranks those stacks.
     </p>
   );
 }

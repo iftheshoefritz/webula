@@ -155,7 +155,10 @@ describe('the row of the attempting personnel (#1165)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    (useDataFetching as jest.Mock).mockReturnValue({ data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }], loading: false });
+    (useDataFetching as jest.Mock).mockReturnValue({
+      data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }],
+      loading: false,
+    });
     (getSession as jest.Mock).mockResolvedValue(null);
     mockAttemptDeck();
   });
@@ -191,7 +194,10 @@ describe('the row of the attempting personnel (#1165)', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-row-stop'));
     });
-    const stopped = () => savedTable().missions[0].awayTeam.filter((c) => c.stopped).map((c) => c.id);
+    const stopped = () =>
+      savedTable()
+        .missions[0].awayTeam.filter((c) => c.stopped)
+        .map((c) => c.id);
     expect(stopped()).toEqual([a.id, b.id]);
     expect(card(a.id).querySelector('img')!.className).toMatch(/grayscale/);
     expect(screen.getByTestId('attempt-row-stop')).toHaveTextContent(/^Unstop$/);
@@ -312,7 +318,10 @@ describe('Move to… of the attempt row (#1341)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    (useDataFetching as jest.Mock).mockReturnValue({ data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }], loading: false });
+    (useDataFetching as jest.Mock).mockReturnValue({
+      data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }],
+      loading: false,
+    });
     (getSession as jest.Mock).mockResolvedValue(null);
     mockAttemptDeck();
   });
@@ -366,7 +375,11 @@ describe('Move to… of the attempt row (#1341)', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-move-to-drawDeck-top'));
     });
-    expect(savedTable().drawDeck.slice(0, 2).map((c) => c.id)).toEqual([a.id, b.id]);
+    expect(
+      savedTable()
+        .drawDeck.slice(0, 2)
+        .map((c) => c.id),
+    ).toEqual([a.id, b.id]);
     expect(rowIds(attemptCrewDropId(ship.id))).toEqual(before.filter((id) => id !== a.id && id !== b.id));
     expect(undoLabel()).toMatch(/^Undo: Moved .* to the top of the draw deck/);
     expect(screen.getByTestId('attempt-draw-spend').textContent).toBe(drawSpend);

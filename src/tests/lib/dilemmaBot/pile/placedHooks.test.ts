@@ -103,7 +103,7 @@ describe('a placed dilemma\'s "revealed" hook (#2102)', () => {
 });
 
 describe('the placed dilemmas of a fork (#2102)', () => {
-  it('a fork that places Chula: The Game leaves the parent\'s count unchanged', () => {
+  it("a fork that places Chula: The Game leaves the parent's count unchanged", () => {
     const game = REGISTRY.get('Chula: The Game')!;
     const parent = new PlayState({ attempt: attemptOf(), rand: seededRandom(1) });
     parent.queue = [game];
@@ -129,7 +129,7 @@ describe('noChoice (#2102)', () => {
   });
 });
 
-describe('an old save\'s overwhelmed (#2102)', () => {
+describe("an old save's overwhelmed (#2102)", () => {
   it('loads as the modifier named by its effect, with Overwhelmed as its source, and reads as before', () => {
     const loaded = migratedModifiers<unknown>({ abilitiesOff: true, overwhelmed: true }) as PileModifiers;
     expect(loaded).toEqual({ abilitiesOff: true, stopsSkillUsers: 'Overwhelmed' });

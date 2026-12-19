@@ -208,7 +208,10 @@ const VOCABULARIES = {
     type: 'GainSource',
     read: 'kinds',
   },
-} as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields'; also?: readonly { file: string; type: string }[] }>;
+} as const satisfies Record<
+  string,
+  { file: string; type: string; read: 'kinds' | 'optional' | 'fields'; also?: readonly { file: string; type: string }[] }
+>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
 
@@ -223,8 +226,15 @@ type Uses = Map<KindKey, Set<string>>;
 
 /** The kinds of each vocabulary, read from its type. */
 function kindsFromTypes(): KindLists {
-  const config = ts.getParsedCommandLineOfConfigFile(join(ROOT, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
-  const sourcesOf = (v: (typeof VOCABULARIES)[Vocabulary]): { file: string; type: string }[] => [{ file: v.file, type: v.type }, ...('also' in v ? v.also : [])];
+  const config = ts.getParsedCommandLineOfConfigFile(
+    join(ROOT, 'tsconfig.json'),
+    {},
+    { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+  );
+  const sourcesOf = (v: (typeof VOCABULARIES)[Vocabulary]): { file: string; type: string }[] => [
+    { file: v.file, type: v.type },
+    ...('also' in v ? v.also : []),
+  ];
   const files = [...new Set(Object.values(VOCABULARIES).flatMap((v) => sourcesOf(v).map((t) => join(ROOT, t.file))))];
   const program = ts.createProgram(files, {
     ...config!.options,
@@ -232,11 +242,13 @@ function kindsFromTypes(): KindLists {
     incremental: false,
   });
   const checker = program.getTypeChecker();
-  const literals = (type: ts.Type): string[] => (type.isUnion() ? type.types : [type]).flatMap((t) => (t.isStringLiteral() ? [t.value] : []));
+  const literals = (type: ts.Type): string[] =>
+    (type.isUnion() ? type.types : [type]).flatMap((t) => (t.isStringLiteral() ? [t.value] : []));
   const typeOf = (file: string, name: string): ts.Type => {
     const source = program.getSourceFile(join(ROOT, file));
     const decl = source?.statements.find(
-      (s): s is ts.TypeAliasDeclaration | ts.InterfaceDeclaration => (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) && s.name.text === name
+      (s): s is ts.TypeAliasDeclaration | ts.InterfaceDeclaration =>
+        (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) && s.name.text === name,
     );
     if (!decl) throw new Error(`no type ${name} in ${file}`);
     return checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(decl.name)!);
@@ -496,7 +508,7 @@ const ALLOWED = new Map<string, string>([
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
   ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
-  ['nameCard.of dilemma', 'a dilemma title, the bot\'s in a bot game'], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
+  ['nameCard.of dilemma', "a dilemma title, the bot's in a bot game"], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
   // The bot's dilemma pile (#2332), each with one user today and a card of the data whose text needs it too. None is a
   // verb on the move primitive: a redraw returns the drawn dilemmas face up to the bottom of the pile and draws again
   // (Glossary › attempting missions, 2.c, p. 16); a revealed dilemma returned "face up to the bottom of its owner's
@@ -565,7 +577,9 @@ describe('one-card step kinds (#2291)', () => {
     expect(kinds.effectStep).toEqual(expect.arrayContaining(['draw', 'chooseOne', 'selectAgain', 'replacePick', 'botRedrawDilemmas']));
     expect(kinds).not.toHaveProperty('triggerUseCost');
     expect(kinds.effectStep).toEqual(expect.arrayContaining(['discard', 'return']));
-    expect(kinds['discard.of']).toEqual(expect.arrayContaining(['drawDeckTop', 'fromHand', 'fromHandChoice', 'thisCard', 'randomFromHand']));
+    expect(kinds['discard.of']).toEqual(
+      expect.arrayContaining(['drawDeckTop', 'fromHand', 'fromHandChoice', 'thisCard', 'randomFromHand']),
+    );
     expect(kinds.attemptAbilityField).toEqual(expect.arrayContaining(['presentWith', 'cost']));
     expect(kinds.attemptAbilityField).not.toContain('steps');
     expect(kinds.triggerEventField).toEqual(['byDilemma', 'cover', 'mission', 'self', 'where']);
@@ -607,7 +621,10 @@ describe('one-card step kinds (#2291)', () => {
     });
 
     it('counts one card that uses a kind in two abilities as one user', () => {
-      const twice = defineCard('Invented Twice', [...card('x', step('inventedVerb')).abilities, ...card('x', step('inventedVerb')).abilities]);
+      const twice = defineCard('Invented Twice', [
+        ...card('x', step('inventedVerb')).abilities,
+        ...card('x', step('inventedVerb')).abilities,
+      ]);
       expect(newKind(oneCardKindViolations(usesOf([twice]), withNew, new Map()))[0].users).toEqual(['Invented Twice']);
     });
 
@@ -631,7 +648,13 @@ describe('one-card step kinds (#2291)', () => {
     });
 
     it('counts the selector of examine and reveal (#2307), the draw deck when an examine names none', () => {
-      const drawDeck = { kind: 'examine', count: 3, take: { kind: 'fixed', count: 1 }, mustTake: false, rest: 'bottomOrdered' } as EffectStep;
+      const drawDeck = {
+        kind: 'examine',
+        count: 3,
+        take: { kind: 'fixed', count: 1 },
+        mustTake: false,
+        rest: 'bottomOrdered',
+      } as EffectStep;
       const uses = usesOf([card('Invented Seer', examineCards({ kind: 'dilemmaStack' }), revealCards({ kind: 'hand' }), drawDeck)]);
       expect(uses.get('examine.of dilemmaStack')).toEqual(new Set(['Invented Seer']));
       expect(uses.get('examine.of hand')).toEqual(new Set(['Invented Seer']));
@@ -673,7 +696,7 @@ describe('one-card step kinds (#2291)', () => {
       ]);
     });
 
-    it('counts a cost step of an order and of a trigger as the verb of an effect step, its selector with the effect verbs\' (#2296, #2341)', () => {
+    it("counts a cost step of an order and of a trigger as the verb of an effect step, its selector with the effect verbs' (#2296, #2341)", () => {
       const discarder = defineCard('Invented Discarder', [
         {
           clause: 'Order - Invented.',
@@ -714,9 +737,9 @@ describe('one-card step kinds (#2291)', () => {
           model: { concern: 'order', row: { text: 'Invented.', cost: [{ kind: 'discard', of }], steps: [] } },
         },
       ]);
-      expect(oneCardKindViolations(usesOf([discarder]), withCostSelector, new Map()).filter((v) => v.key === 'discard.of inventedPile')).toEqual([
-        { key: 'discard.of inventedPile', problem: 'fewer than two users', users: ['Invented Discarder'] },
-      ]);
+      expect(
+        oneCardKindViolations(usesOf([discarder]), withCostSelector, new Map()).filter((v) => v.key === 'discard.of inventedPile'),
+      ).toEqual([{ key: 'discard.of inventedPile', problem: 'fewer than two users', users: ['Invented Discarder'] }]);
     });
   });
 

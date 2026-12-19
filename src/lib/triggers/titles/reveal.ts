@@ -26,7 +26,10 @@ export function replaceable(event: GameEventOf<'dilemmaRevealed'>, { view }: Tri
   const all = view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)]).filter((p) => p.type === 'personnel');
   const from = all.filter((p) => picked.has(p.id) && !hasStaffingIcon(p.icons));
   return from.some((f) =>
-    all.some((p) => !picked.has(p.id) && !p.stopped && p.missionIndex === f.missionIndex && p.shipId === f.shipId && iconsOf(p.icons).includes('[stf]'))
+    all.some(
+      (p) =>
+        !picked.has(p.id) && !p.stopped && p.missionIndex === f.missionIndex && p.shipId === f.shipId && iconsOf(p.icons).includes('[stf]'),
+    ),
   );
 }
 
@@ -69,10 +72,7 @@ export const firstRevealedHere =
 export const namedFacedThisTurn = (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext): boolean => {
   const { source, view } = context;
   return (
-    !!source &&
-    source.namedTurn === view.turn &&
-    (event.facing ?? []).some((p) => p.id === source.id) &&
-    isTheNamedCard(event, context)
+    !!source && source.namedTurn === view.turn && (event.facing ?? []).some((p) => p.id === source.id) && isTheNamedCard(event, context)
   );
 };
 
@@ -83,7 +83,9 @@ export const namedFacedThisTurn = (event: GameEventOf<'dilemmaRevealed'>, contex
  */
 export const copyOvercomeAtYourMission = (event: GameEventOf<'dilemmaRevealed'>, { view }: TriggerContext): boolean => {
   const title = revealedTitleOf(event);
-  return view.missions.some((m) => m.underMission.some((c) => c.id !== event.dilemma.id && (c.cardTitle ?? rowCardTitleOf(c.row)) === title));
+  return view.missions.some((m) =>
+    m.underMission.some((c) => c.id !== event.dilemma.id && (c.cardTitle ?? rowCardTitleOf(c.row)) === title),
+  );
 };
 
 /**

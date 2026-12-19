@@ -2,12 +2,7 @@
 // shows for them. The route puts a `code` beside `error` in every error answer, so the
 // client does not have to guess the cause from the status.
 
-export type ShareErrorCode =
-  | 'bad_request'
-  | 'upstream_unreachable'
-  | 'upstream_busy'
-  | 'not_found'
-  | 'upstream_error';
+export type ShareErrorCode = 'bad_request' | 'upstream_unreachable' | 'upstream_busy' | 'not_found' | 'upstream_error';
 
 /** A failure on the client: `offline` when the request never got an answer. */
 export type ShareFailureCode = ShareErrorCode | 'offline' | 'other';
@@ -27,13 +22,7 @@ export class ShareRequestError extends Error {
   }
 }
 
-const KNOWN_CODES: readonly ShareErrorCode[] = [
-  'bad_request',
-  'upstream_unreachable',
-  'upstream_busy',
-  'not_found',
-  'upstream_error',
-];
+const KNOWN_CODES: readonly ShareErrorCode[] = ['bad_request', 'upstream_unreachable', 'upstream_busy', 'not_found', 'upstream_error'];
 
 /** Reads the failure from a non-OK answer of `/api/share`. */
 export async function shareFailureFromResponse(res: Response): Promise<ShareFailure> {
@@ -83,8 +72,6 @@ export function shareLoadMessage(failure: ShareFailure): string {
     case 'upstream_busy':
       return 'The share service is busy, so the shared deck cannot be loaded. Try again in a minute.';
     default:
-      return failure.status === null
-        ? 'Failed to load shared deck.'
-        : `Failed to load shared deck (HTTP ${failure.status}).`;
+      return failure.status === null ? 'Failed to load shared deck.' : `Failed to load shared deck (HTTP ${failure.status}).`;
   }
 }

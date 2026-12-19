@@ -6,7 +6,18 @@
 // reads the field.
 
 import { orderModelOf, orderStagesOf } from '../../../lib/orderModels';
-import { entrySegment, isIndex, isPlayEffectRecord, moveCosts, moveEffects, sameTarget, type ChargeTarget, type EffectStepRecord, type PlayEffectRecord, type RecordEntry } from './game/record/entries';
+import {
+  entrySegment,
+  isIndex,
+  isPlayEffectRecord,
+  moveCosts,
+  moveEffects,
+  sameTarget,
+  type ChargeTarget,
+  type EffectStepRecord,
+  type PlayEffectRecord,
+  type RecordEntry,
+} from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { isOrderUsed, isTriggerUsed, orderChoicesOf, triggerPlayerSteps } from './game/pending';
 import { withOrderInProgress, withPlaysInProgress, withTriggerInProgress } from './game/effectInProgress';
@@ -52,7 +63,11 @@ function triggerRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] 
   if (!own || !isTriggerUsed(own)) return [];
   const later = log
     .slice(entry + 1)
-    .flatMap((e) => (e.kind === 'triggerEffect' && isTriggerTarget(e.target) && sameTriggerTarget(e.target, own.target) && isPlayEffectRecord(e.effect) ? e.effect.steps : []));
+    .flatMap((e) =>
+      e.kind === 'triggerEffect' && isTriggerTarget(e.target) && sameTriggerTarget(e.target, own.target) && isPlayEffectRecord(e.effect)
+        ? e.effect.steps
+        : [],
+    );
   return [...own.effect.steps, ...later];
 }
 
@@ -86,7 +101,7 @@ function playEffectRecordOf(log: RecordEntry[], target: ChargeTarget): PlayEffec
         ? [e.effect]
         : e.kind === 'move' && e.effectOf?.target && sameTarget(e.effectOf.target, target) && isPlayEffectRecord(e.effectOf.effect)
           ? [e.effectOf.effect]
-          : []
+          : [],
     );
   const records = [...(own ? [own] : []), ...later];
   const condition = records.find((r) => r.condition !== undefined)?.condition;
@@ -128,7 +143,10 @@ const withEffectOfRecord = (table: TableState, log: RecordEntry[], version: numb
 // A restored game of `version`, before 5, with its effects in progress on the table, on each undo snapshot (the table
 // before the entry it belongs to, so with the record before it) and on each redo table (with the record and the redo
 // entries up to it).
-export function withSavedEffects<G extends { table: TableState; log: RecordEntry[]; undo: TableState[]; redo: RedoStep[] }>(game: G, version: number): G {
+export function withSavedEffects<G extends { table: TableState; log: RecordEntry[]; undo: TableState[]; redo: RedoStep[] }>(
+  game: G,
+  version: number,
+): G {
   const { log, undo, redo } = game;
   const firstUndo = log.length - undo.length;
   return {
@@ -137,7 +155,17 @@ export function withSavedEffects<G extends { table: TableState; log: RecordEntry
     undo: undo.map((table, k) => withEffectOfRecord(table, log.slice(0, firstUndo + k), version)),
     redo: redo.map((step, j) => ({
       ...step,
-      table: withEffectOfRecord(step.table, [...log, ...redo.slice(j).reverse().map((s) => s.entry)], version),
+      table: withEffectOfRecord(
+        step.table,
+        [
+          ...log,
+          ...redo
+            .slice(j)
+            .reverse()
+            .map((s) => s.entry),
+        ],
+        version,
+      ),
     })),
   };
 }

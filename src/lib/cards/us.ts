@@ -31,7 +31,7 @@ export const US: CardDefinition[] = [
     modifier(
       'To play this event, you cannot command a headquarters mission.',
       PLAYED,
-      toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you cannot command a headquarters mission' }))
+      toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you cannot command a headquarters mission' })),
     ),
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107). The event "Plays on your {Ceti
     // Alpha V}", so "this mission" is Ceti Alpha V.
@@ -54,8 +54,12 @@ export const US: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, '{To Rule in Hell}', [titled('To Rule in Hell')]), shuffle()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }], condition: thisMissionShowsFront() }
-      )
+        {
+          may: true,
+          useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+          condition: thisMissionShowsFront(),
+        },
+      ),
     ),
   ]),
   defineCard('Rigel X Locate Mysterious Contact', [
@@ -63,7 +67,11 @@ export const US: CardDefinition[] = [
       'Rigel X',
       'When six or more personnel begin a mission attempt here, you may draw two cards. If you do, your opponent may draw one extra dilemma and spend one extra in total cost on dilemmas.',
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { min: 6 } }, change: { steps: [draw(2), changeDraw(1), changeSpend(1)], offer: { key: 'rigel-x', label: 'Draw 2 cards' } } }
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'attempting', query: { min: 6 } },
+        change: { steps: [draw(2), changeDraw(1), changeSpend(1)], offer: { key: 'rigel-x', label: 'Draw 2 cards' } },
+      },
     ),
   ]),
   defineCard('Sobi Felicium Dealer', [
@@ -71,34 +79,46 @@ export const US: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may examine the top four cards of your deck. You may take one card into hand for each different Commodity in your core, then place the remaining cards on the bottom of your deck in any order.',
       {
-        steps: [{ kind: 'examine', count: 4, take: { kind: 'differentCoreKeyword', keyword: 'commodity' }, mustTake: false, rest: 'bottomOrdered', may: true }],
+        steps: [
+          {
+            kind: 'examine',
+            count: 4,
+            take: { kind: 'differentCoreKeyword', keyword: 'commodity' },
+            mustTake: false,
+            rest: 'bottomOrdered',
+            may: true,
+          },
+        ],
         text: 'You may examine the top four cards of your deck. You may take one card into hand for each different Commodity in your core, then place the remaining cards on the bottom of your deck in any order.',
-      }
+      },
     ),
   ]),
   defineCard('Kati', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, she is cost -2.',
-      withRows({ title: 'Kati', family: 'ownCost' }, commandingTitled(KHAN, 2))
+      withRows({ title: 'Kati', family: 'ownCost' }, commandingTitled(KHAN, 2)),
     ),
   ]),
   defineCard('McPherson', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'McPherson', family: 'ownCost' }, commandingTitled(KHAN, 2))
+      withRows({ title: 'McPherson', family: 'ownCost' }, commandingTitled(KHAN, 2)),
     ),
   ]),
   defineCard('Otto', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'Otto', family: 'ownCost' }, commandingTitled(KHAN, 2))
+      withRows({ title: 'Otto', family: 'ownCost' }, commandingTitled(KHAN, 2)),
     ),
   ]),
   defineCard('Marla McGivers Superior Woman', [
     costRule(
       'While you command {Khan Noonien Singh}, you may play this personnel at cost -1 to {Ceti Alpha V}.',
-      withRows({ title: 'Marla McGivers Superior Woman', label: 'Marla McGivers', family: 'ownCost' }, commandingTitledAt(KHAN, CETI_ALPHA_V, (printed) => printed - 1)),
-      WHILE_COST
+      withRows(
+        { title: 'Marla McGivers Superior Woman', label: 'Marla McGivers', family: 'ownCost' },
+        commandingTitledAt(KHAN, CETI_ALPHA_V, (printed) => printed - 1),
+      ),
+      WHILE_COST,
     ),
   ]),
   defineCard('Signs of Sentience', [
@@ -112,9 +132,11 @@ export const US: CardDefinition[] = [
       toPlay(
         allConditions(
           commands({ of: 'personnel', unstopped: true, species: 'android' }, 'an Android', { text: 'you command an unstopped Android' }),
-          commands({ of: 'personnel', unstopped: true, where: (p) => !p.species.includes('android') }, 'a non-Android', { text: 'you command an unstopped non-Android' })
-        )
-      )
+          commands({ of: 'personnel', unstopped: true, where: (p) => !p.species.includes('android') }, 'a non-Android', {
+            text: 'you command an unstopped non-Android',
+          }),
+        ),
+      ),
     ),
     // An interrupt's orders (#2402), used from the hand: either use plays it (Rulebook v4, 2. Execute Orders, p. 10:
     // "This includes playing interrupts"), and pays the two stops of the play.

@@ -21,11 +21,7 @@ describe('SkillsCompareTable', () => {
   });
 
   it('renders a single data column for one deck', () => {
-    render(
-      <SkillsCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 3 })] }]}
-      />
-    );
+    render(<SkillsCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 3 })] }]} />);
     expect(screen.getByText('Deck A (3)')).toBeInTheDocument();
     const row = screen.getByText('diplomacy').closest('tr')!;
     expect(within(row).getByText('3')).toBeInTheDocument();
@@ -38,7 +34,7 @@ describe('SkillsCompareTable', () => {
           { id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 2 })] },
           { id: 'b', name: 'Deck B', rows: [makeRow({ skills: 'diplomacy', count: 3 }), makeRow({ skills: 'diplomacy', count: 4 })] },
         ]}
-      />
+      />,
     );
     expect(screen.getByText('Deck A (2)')).toBeInTheDocument();
     expect(screen.getByText('Deck B (7)')).toBeInTheDocument();
@@ -49,21 +45,13 @@ describe('SkillsCompareTable', () => {
   });
 
   it('parses multi-level skill strings like "2 security"', () => {
-    render(
-      <SkillsCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: '2 security', count: 1 })] }]}
-      />
-    );
+    render(<SkillsCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: '2 security', count: 1 })] }]} />);
     const row = screen.getByText('security').closest('tr')!;
     expect(within(row).getByText('1')).toBeInTheDocument();
   });
 
   it('shows zero for skills a deck has no cards for', () => {
-    render(
-      <SkillsCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 1 })] }]}
-      />
-    );
+    render(<SkillsCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 1 })] }]} />);
     const row = screen.getByText('security').closest('tr')!;
     expect(within(row).getByText('0')).toBeInTheDocument();
   });
@@ -82,7 +70,7 @@ describe('SkillsCompareTable', () => {
             ],
           },
         ]}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Deck A (9)' }));
@@ -108,7 +96,7 @@ describe('SkillsCompareTable', () => {
             ],
           },
         ]}
-      />
+      />,
     );
 
     const header = screen.getByRole('button', { name: 'Deck A (9)' });
@@ -122,11 +110,7 @@ describe('SkillsCompareTable', () => {
   });
 
   it('applies hover/rounded row styling matching the deck builder list rows', () => {
-    render(
-      <SkillsCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 1 })] }]}
-      />
-    );
+    render(<SkillsCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ skills: 'diplomacy', count: 1 })] }]} />);
     const row = screen.getByText('diplomacy').closest('tr')!;
     expect(row.className).toContain('group');
     const cells = within(row).getAllByRole('cell');
@@ -142,21 +126,15 @@ describe('SkillsCompareTable', () => {
           {
             id: 'a',
             name: 'Deck A',
-            rows: [
-              makeRow({ skills: 'diplomacy', count: 5 }),
-              makeRow({ skills: 'security', count: 1 }),
-            ],
+            rows: [makeRow({ skills: 'diplomacy', count: 5 }), makeRow({ skills: 'security', count: 1 })],
           },
           {
             id: 'b',
             name: 'Deck B',
-            rows: [
-              makeRow({ skills: 'diplomacy', count: 1 }),
-              makeRow({ skills: 'security', count: 5 }),
-            ],
+            rows: [makeRow({ skills: 'diplomacy', count: 1 }), makeRow({ skills: 'security', count: 5 })],
           },
         ]}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Deck A (6)' }));

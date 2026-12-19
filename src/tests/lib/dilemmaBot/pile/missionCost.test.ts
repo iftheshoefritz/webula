@@ -60,7 +60,12 @@ const TERLINA = missionCostOf({ originalName: 'Terlina III Follow Homing Beacon'
 
 describe('missionCostOf (#1760)', () => {
   it('knows the four missions by their whole title, and no other', () => {
-    expect([STAKORON_II, STAKORON_STRAIT, WADI, TERLINA].map((m) => m.source)).toEqual(['Stakoron II', 'Stakoron Strait', 'Wadi Homeworld', 'Terlina III']);
+    expect([STAKORON_II, STAKORON_STRAIT, WADI, TERLINA].map((m) => m.source)).toEqual([
+      'Stakoron II',
+      'Stakoron Strait',
+      'Wadi Homeworld',
+      'Terlina III',
+    ]);
     expect(missionCostOf({ originalName: 'Bilana System' })).toBeUndefined();
     expect(missionCostOf({ originalName: 'Stakoron II' })).toBeUndefined();
     expect(missionCostOf(undefined)).toBeUndefined();
@@ -117,7 +122,11 @@ describe('the Resolve of a dilemma raised past the spend (#1760)', () => {
 
   it('overcomes the card whose raise crosses the spend, with the rest of the stack', () => {
     // Printed 4 + 2 = 6, within a spend of 6; raised 5 + 3 = 8.
-    const r = pileResolveOf(top, attemptOf({ spend: 6, missionCost: STAKORON_II }), input(['Conflict of Interests'], ['Chula: Echoes', 'Chula: Echoes']));
+    const r = pileResolveOf(
+      top,
+      attemptOf({ spend: 6, missionCost: STAKORON_II }),
+      input(['Conflict of Interests'], ['Chula: Echoes', 'Chula: Echoes']),
+    );
     expect(r).toMatchObject({
       resolvable: true,
       preview: 'Overcome with the 2 after it: Stakoron II raised the cost past the spend',

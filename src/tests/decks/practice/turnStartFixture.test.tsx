@@ -116,7 +116,9 @@ describe('?fixture=turnstart (#2162)', () => {
   it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
     await deal();
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
-    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Kreetassa Perform Intricate Ritual', 'Levin']));
+    expect(chipNames()).toEqual(
+      expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Kreetassa Perform Intricate Ritual', 'Levin']),
+    );
     while (screen.queryAllByTestId('trigger-offer-skip').length) fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));

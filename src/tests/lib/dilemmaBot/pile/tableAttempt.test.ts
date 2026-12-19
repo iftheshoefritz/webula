@@ -1,6 +1,12 @@
 // Issue #1508: the practice table's bot attempt builds a `PileAttempt` from card rows, and maps the
 // pile bot's stack of titles back to the drawn cards.
-import { PileCardRow, PileTableInput, drawnPileTitles, pileAttemptOf, pileStackCardIds } from '../../../../lib/dilemmaBot/pile/tableAttempt';
+import {
+  PileCardRow,
+  PileTableInput,
+  drawnPileTitles,
+  pileAttemptOf,
+  pileStackCardIds,
+} from '../../../../lib/dilemmaBot/pile/tableAttempt';
 import { BOT_SKILLS, parseRequirementBranches } from '../../../../lib/dilemmaBot/requirements';
 
 const person = (name: string, extra: Record<string, unknown> = {}) => ({
@@ -24,7 +30,11 @@ const mission = (missiontype: string, extra: Partial<PileCardRow> = {}): PileCar
   span: 3,
   ...extra,
 });
-const named = (originalName: string, extra: Partial<PileCardRow> = {}): PileCardRow => ({ name: originalName.toLowerCase(), originalName, ...extra });
+const named = (originalName: string, extra: Partial<PileCardRow> = {}): PileCardRow => ({
+  name: originalName.toLowerCase(),
+  originalName,
+  ...extra,
+});
 
 const input = (overrides: Partial<PileTableInput> = {}): PileTableInput => ({
   cards: [
@@ -44,7 +54,7 @@ const input = (overrides: Partial<PileTableInput> = {}): PileTableInput => ({
 });
 
 describe('pileAttemptOf (#1508)', () => {
-  it('sets the bot deck\'s affiliations when the table has them, and leaves them out for the Chula pile (#1520)', () => {
+  it("sets the bot deck's affiliations when the table has them, and leaves them out for the Chula pile (#1520)", () => {
     expect(pileAttemptOf(input({ botAffiliations: ['bajoran', 'federation'] })).attempt.botAffiliations).toEqual(['bajoran', 'federation']);
     expect('botAffiliations' in pileAttemptOf(input()).attempt).toBe(false);
   });
@@ -90,7 +100,8 @@ describe('pileAttemptOf (#1508)', () => {
     expect(table.handHasCunning7Or11).toBe(true);
     expect(table.discardCopiesMax).toBe(3);
     expect(table.discardCopiesTitle).toBe('Sylvia');
-    const empty = pileAttemptOf(input({ hand: [person('Six', { cunning: 6 }), named('Eleven', { type: 'event', cunning: 11 })] })).attempt.table;
+    const empty = pileAttemptOf(input({ hand: [person('Six', { cunning: 6 }), named('Eleven', { type: 'event', cunning: 11 })] })).attempt
+      .table;
     expect(empty.handHasCunning7Or11).toBe(false);
     expect(empty.discardCopiesMax).toBe(0);
     expect(empty.discardCopiesTitle).toBeUndefined();
@@ -106,7 +117,8 @@ describe('pileAttemptOf (#1508)', () => {
 
   it('sets completedPlanetMission for a completed planet mission only (#1525)', () => {
     const completedOf = (missiontype: string) =>
-      pileAttemptOf(input({ missions: [{ mission: mission(missiontype), completed: true }, { mission: mission('p') }] })).attempt.table.completedPlanetMission;
+      pileAttemptOf(input({ missions: [{ mission: mission(missiontype), completed: true }, { mission: mission('p') }] })).attempt.table
+        .completedPlanetMission;
     expect(completedOf('p')).toBe(true);
     expect(completedOf('s')).toBe(false);
     expect(completedOf('h')).toBe(false);

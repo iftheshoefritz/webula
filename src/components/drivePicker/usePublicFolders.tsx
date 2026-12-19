@@ -17,17 +17,17 @@ type PublicFolderView = { folder: 'championship'; event: string | null } | { fol
 
 type Options = {
   /** True lists the "Championship decks" folder row. */
-  showChampionship: boolean
-  championshipEvents: ChampionshipEvent[]
+  showChampionship: boolean;
+  championshipEvents: ChampionshipEvent[];
   /** True lists the "Beginner decks" folder row. */
-  showBeginner: boolean
-  beginnerDecks: BeginnerDeck[]
+  showBeginner: boolean;
+  beginnerDecks: BeginnerDeck[];
   /**
    * The controls of a public deck's row. `file` carries the deck's id (`championship:` or
    * `beginner:`) and its title as the name; `label` is the row's short name, for aria-labels.
    */
-  renderDeckControls: (file: DriveFile, label: string) => React.ReactNode
-}
+  renderDeckControls: (file: DriveFile, label: string) => React.ReactNode;
+};
 
 const FOLDER_BUTTON_CLASS = 'flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary truncate';
 
@@ -35,22 +35,17 @@ const FOLDER_BUTTON_CLASS = 'flex-1 min-w-0 px-3 text-left text-text-primary hov
 // `DrivePickerModal`, and the practice table's, `PracticeDeckPicker` (#1390). The folder that is
 // open is the hook's own state, so it resets when the picker unmounts. Each picker draws a deck's
 // controls with `renderDeckControls`.
-export function usePublicFolders({
-  showChampionship,
-  championshipEvents,
-  showBeginner,
-  beginnerDecks,
-  renderDeckControls,
-}: Options) {
+export function usePublicFolders({ showChampionship, championshipEvents, showBeginner, beginnerDecks, renderDeckControls }: Options) {
   const [view, setView] = useState<PublicFolderView>(null);
 
   const championshipView = showChampionship && view?.folder === 'championship' ? view : null;
   const isBrowsingChampionship = championshipView !== null;
   const isBrowsingBeginner = showBeginner && view?.folder === 'beginner';
   const isBrowsingPublicFolder = isBrowsingChampionship || isBrowsingBeginner;
-  const browsedEvent = championshipView !== null && championshipView.event !== null
-    ? championshipEvents.find((e) => e.event === championshipView.event)
-    : undefined;
+  const browsedEvent =
+    championshipView !== null && championshipView.event !== null
+      ? championshipEvents.find((e) => e.event === championshipView.event)
+      : undefined;
 
   // A Championship deck's row (#1310): its name and player, and the controls of the picker.
   const renderChampionshipDeckRow = (deck: ChampionshipDeck) => {
@@ -89,29 +84,27 @@ export function usePublicFolders({
         folder={{ id: 'championship', name: browsedEvent?.event ?? CHAMPIONSHIP_FOLDER_NAME }}
         onBack={() => setView(browsedEvent ? { folder: 'championship', event: null } : null)}
       />
-      {!browsedEvent && championshipEvents.map((event) => (
-        <li key={event.event} className={DRIVE_LIST_ROW_CLASS}>
-          <button
-            type="button"
-            className={FOLDER_BUTTON_CLASS}
-            onClick={() => setView({ folder: 'championship', event: event.event })}
-            title={event.event}
-          >
-            <FaFolder className="inline mr-2" />{event.event}
-          </button>
-        </li>
-      ))}
-      {!browsedEvent && championshipEvents.length === 0 && (
-        <li className="text-text-primary px-3 py-1">please wait...</li>
-      )}
+      {!browsedEvent &&
+        championshipEvents.map((event) => (
+          <li key={event.event} className={DRIVE_LIST_ROW_CLASS}>
+            <button
+              type="button"
+              className={FOLDER_BUTTON_CLASS}
+              onClick={() => setView({ folder: 'championship', event: event.event })}
+              title={event.event}
+            >
+              <FaFolder className="inline mr-2" />
+              {event.event}
+            </button>
+          </li>
+        ))}
+      {!browsedEvent && championshipEvents.length === 0 && <li className="text-text-primary px-3 py-1">please wait...</li>}
       {browsedEvent?.decks.map((deck) => renderChampionshipDeckRow(deck))}
     </>
   ) : isBrowsingBeginner ? (
     <>
       <DriveBackRow folder={{ id: 'beginner', name: BEGINNER_FOLDER_NAME }} onBack={() => setView(null)} />
-      {beginnerDecks.length === 0 && (
-        <li className="text-text-primary px-3 py-1">please wait...</li>
-      )}
+      {beginnerDecks.length === 0 && <li className="text-text-primary px-3 py-1">please wait...</li>}
       {beginnerDecks.map((deck) => renderBeginnerDeckRow(deck))}
     </>
   ) : null;
@@ -124,20 +117,17 @@ export function usePublicFolders({
         onClick={() => setView({ folder: 'championship', event: null })}
         title={CHAMPIONSHIP_FOLDER_NAME}
       >
-        <FaFolder className="inline mr-2" />{CHAMPIONSHIP_FOLDER_NAME}
+        <FaFolder className="inline mr-2" />
+        {CHAMPIONSHIP_FOLDER_NAME}
       </button>
     </li>
   );
 
   const beginnerFolderRow = showBeginner && (
     <li className={DRIVE_LIST_ROW_CLASS}>
-      <button
-        type="button"
-        className={FOLDER_BUTTON_CLASS}
-        onClick={() => setView({ folder: 'beginner' })}
-        title={BEGINNER_FOLDER_NAME}
-      >
-        <FaFolder className="inline mr-2" />{BEGINNER_FOLDER_NAME}
+      <button type="button" className={FOLDER_BUTTON_CLASS} onClick={() => setView({ folder: 'beginner' })} title={BEGINNER_FOLDER_NAME}>
+        <FaFolder className="inline mr-2" />
+        {BEGINNER_FOLDER_NAME}
       </button>
     </li>
   );

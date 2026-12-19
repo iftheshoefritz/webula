@@ -1,6 +1,15 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, nameCard, removeRevealedDilemmasFromGame, revealCards, shuffle, shuffleDilemmaPile, unrevealedToStackBottom, unstop } from '../effectSteps';
+import {
+  download,
+  nameCard,
+  removeRevealedDilemmasFromGame,
+  revealCards,
+  shuffle,
+  shuffleDilemmaPile,
+  unrevealedToStackBottom,
+  unstop,
+} from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { rowAt, toPlay } from '../modifiers/builders';
@@ -35,21 +44,32 @@ export const TM: CardDefinition[] = [
         'self',
         { kind: 'aboutToRevealDilemma', self: true },
         [unrevealedToStackBottom()],
-        { may: true, useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }, { kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['prophet'] }], text: 'a Prophet card' } }] }
-      )
+        {
+          may: true,
+          useCost: [
+            { kind: 'stop', of: { kind: 'thisCard' } },
+            { kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['prophet'] }], text: 'a Prophet card' } },
+          ],
+        },
+      ),
     ),
   ]),
   defineCard("They're Still Coming Through!", [
     modifier(
       'To play this event, you must command {To Rule in Hell}.',
       PLAYED,
-      toPlay(commandsCardTitled('To Rule in Hell', { text: 'you must command {To Rule in Hell}' }))
+      toPlay(commandsCardTitled('To Rule in Hell', { text: 'you must command {To Rule in Hell}' })),
     ),
     // A core event sets the fewest personnel an attempt may begin with (#1917).
     modifier(
       'You cannot begin a mission attempt with fewer than six personnel.',
       ALWAYS,
-      rowAt('core', 'attempting', { attempt: 'forbid' }, { minAttempting: 6, words: 'you cannot begin a mission attempt with fewer than six personnel' })
+      rowAt(
+        'core',
+        'attempting',
+        { attempt: 'forbid' },
+        { minAttempting: 6, words: 'you cannot begin a mission attempt with fewer than six personnel' },
+      ),
     ),
     // Its order (#2020): "Order - Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may
     // do this only once each turn." Any away team or crew of the player.
@@ -74,7 +94,12 @@ export const TM: CardDefinition[] = [
     modifier(
       'Cards you own cannot make you lose command of this event.',
       ALWAYS,
-      rowAt('core', 'self', { loseCommand: 'forbid' }, { refuses: 'owned', words: 'cards you own cannot make you lose command of this event' })
+      rowAt(
+        'core',
+        'self',
+        { loseCommand: 'forbid' },
+        { refuses: 'owned', words: 'cards you own cannot make you lose command of this event' },
+      ),
     ),
   ]),
   // "Order  Name a unique personnel you command (except a Hologram). While that personnel is present, their species
@@ -113,7 +138,8 @@ export const TM: CardDefinition[] = [
     costAction(
       'When you play Population 9 Billion - All Borg, if this mission is complete, it is cost 1.',
       missionRuleModel('Saturn Continue Invasion', 'Saturn', (play, facts, slot) =>
-        isCompleted(facts, slot) && play.title === 'Population 9 Billion - All Borg' ? { cost: 1, reason: 'mission completed' } : null)
+        isCompleted(facts, slot) && play.title === 'Population 9 Billion - All Borg' ? { cost: 1, reason: 'mission completed' } : null,
+      ),
     ),
   ]),
   defineCard('Exo III Seek Lost Scientist', [
@@ -123,8 +149,9 @@ export const TM: CardDefinition[] = [
       missionRuleModel('Exo III Seek Lost Scientist', 'Exo III', (play, facts, slot) =>
         isCompleted(facts, slot) && isAndroid(play) && firstAndroid.holds(costFactsSource(facts))
           ? { cost: 1, reason: firstAndroid.text(costFactsSource(facts)) }
-          : null),
-      WHILE_COST
+          : null,
+      ),
+      WHILE_COST,
     ),
   ]),
   defineCard('Cardassia Prime Bastion of Resistance', [
@@ -143,21 +170,12 @@ export const TM: CardDefinition[] = [
         hasKeyword(play, 'dissident') &&
         ['cardassian', 'non-aligned'].includes(play.affiliation ?? '')
           ? { cost: play.printed + 1, reason: 'Dissident played at Cardassia Prime' }
-          : null)
+          : null,
+      ),
     ),
   ]),
-  defineCard('Borven', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
-  defineCard('Rekelen', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Borven', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Rekelen', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   // Joachim (#2026): in a bot game only, on the bot's dilemma pile. The card data's text has no dash after "Order",
   // as Korby's. Composed of the verbs (#2308): reveal the top of the dilemma pile, remove those revealed this way that
   // have a copy beneath a planet mission, and shuffle the pile; one stage, one record and one undo. A copy beneath any of
@@ -175,7 +193,7 @@ export const TM: CardDefinition[] = [
         ],
         needsOpponentDilemmaPile: true,
       },
-      "Order  Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile."
+      "Order  Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile.",
     ),
   ]),
   defineCard('James T. Kirk Dubious Duplicate', [
@@ -184,14 +202,18 @@ export const TM: CardDefinition[] = [
   defineCard('Pavel A. Chekov Hapless Puppet', [
     costRule(
       'While you command {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}.',
-      withRows({ title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' }, commandingTitledAt('Khan Noonien Singh', 'Ceti Alpha V', () => 1)),
-      WHILE_COST
+      withRows(
+        { title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' },
+        commandingTitledAt('Khan Noonien Singh', 'Ceti Alpha V', () => 1),
+      ),
+      WHILE_COST,
     ),
   ]),
   defineCard('Bronok', [
-    selfGain(
-      'While this personnel is attempting a mission worth 30 or fewer points, he is attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, mission: { maxPoints: 30 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 30 or fewer points, he is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      mission: { maxPoints: 30 },
+    }),
   ]),
 ];

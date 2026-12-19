@@ -1,23 +1,15 @@
-import React, { useState, useRef, useCallback } from "react";
-import { createPortal } from "react-dom";
-import { VirtuosoGrid, Virtuoso } from "react-virtuoso";
-import { CardDef, DeckList } from "../types";
-import { AFFILIATION_ICONS } from "../lib/missionRequirements";
-import { useIsClient } from "../hooks/useMediaQuery";
-import { FINE_POINTER_QUERY } from "../app/decks/practice/useFinePointer";
-import {
-  CARD_IMAGE_HEIGHT,
-  CARD_IMAGE_WIDTH,
-  fullCardHeight,
-} from "../app/decks/practice/viewerCardSize";
-import {
-  previewEnlarges,
-  previewHeightFor,
-  previewMaxWidth,
-} from "../app/decks/practice/previewSize";
-import { cardImageUrl, isPlaytestCard, showCardMissing } from "../lib/cardImageUrl";
-import PlaytestBadge from "./PlaytestBadge";
-import CardName from "./CardName";
+import React, { useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { VirtuosoGrid, Virtuoso } from 'react-virtuoso';
+import { CardDef, DeckList } from '../types';
+import { AFFILIATION_ICONS } from '../lib/missionRequirements';
+import { useIsClient } from '../hooks/useMediaQuery';
+import { FINE_POINTER_QUERY } from '../app/decks/practice/useFinePointer';
+import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, fullCardHeight } from '../app/decks/practice/viewerCardSize';
+import { previewEnlarges, previewHeightFor, previewMaxWidth } from '../app/decks/practice/previewSize';
+import { cardImageUrl, isPlaytestCard, showCardMissing } from '../lib/cardImageUrl';
+import PlaytestBadge from './PlaytestBadge';
+import CardName from './CardName';
 
 // The hover image of the list view, and of the image view on a touch device: the trigger is text,
 // or there is no hover to size it from.
@@ -26,15 +18,9 @@ export const LIST_HOVER_IMAGE_WIDTH = 230; // px
 // Issue #1459: the width of the hover image over a grid card of this rect, with a fine pointer.
 // As large as the native image (357 x 499 px) and the window's height allow, and null when that is not
 // clearly larger than the grid card by the rule of #1458 (`previewEnlarges`).
-export function gridHoverImageWidth(
-  cardRect: { width: number; height: number },
-  viewportHeight: number,
-): number | null {
+export function gridHoverImageWidth(cardRect: { width: number; height: number }, viewportHeight: number): number | null {
   const maxHeight = previewHeightFor(viewportHeight, true);
-  const width = Math.min(
-    previewMaxWidth(),
-    Math.floor((maxHeight * CARD_IMAGE_WIDTH) / CARD_IMAGE_HEIGHT),
-  );
+  const width = Math.min(previewMaxWidth(), Math.floor((maxHeight * CARD_IMAGE_WIDTH) / CARD_IMAGE_HEIGHT));
   return previewEnlarges(cardRect, fullCardHeight(width), true) ? width : null;
 }
 
@@ -82,61 +68,61 @@ export function hoverImagePosition(
 }
 
 function finePointerNow(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia(FINE_POINTER_QUERY).matches;
+  return typeof window.matchMedia === 'function' && window.matchMedia(FINE_POINTER_QUERY).matches;
 }
 
 const INLINE_ICON_MAP: Record<string, string> = {
   // Personnel/card icons
-  'au': '/icons/icon_au.gif',
-  'cmd': '/icons/icon_command.gif',
-  'ds9': '/icons/icon_ds9.png',
-  'e': '/icons/icon_earth.gif',
-  'fut': '/icons/icon_future.gif',
-  'maq': '/icons/icon_maquis.gif',
-  'pa': '/icons/icon_past.gif',
-  'stf': '/icons/icon_staff.gif',
-  'tn': '/icons/icon_teroknor.gif',
-  'tng': '/icons/icon_tng.png',
-  'tos': '/icons/icon_tos.png',
-  'voy': '/icons/icon_voyager.png',
+  au: '/icons/icon_au.gif',
+  cmd: '/icons/icon_command.gif',
+  ds9: '/icons/icon_ds9.png',
+  e: '/icons/icon_earth.gif',
+  fut: '/icons/icon_future.gif',
+  maq: '/icons/icon_maquis.gif',
+  pa: '/icons/icon_past.gif',
+  stf: '/icons/icon_staff.gif',
+  tn: '/icons/icon_teroknor.gif',
+  tng: '/icons/icon_tng.png',
+  tos: '/icons/icon_tos.png',
+  voy: '/icons/icon_voyager.png',
   // Affiliation icons (bracket notation)
-  'baj': '/icons/icon_affiliation_bajoran.gif',
-  'bor': '/icons/icon_affiliation_borg.gif',
-  'car': '/icons/icon_affiliation_cardassian.gif',
-  'dom': '/icons/icon_affiliation_dominion.gif',
-  'fed': '/icons/icon_affiliation_federation.gif',
-  'fer': '/icons/icon_ferengi.png',
-  'kli': '/icons/icon_affiliation_klingon.gif',
-  'na': '/icons/icon_nonaligned.png',
-  'rom': '/icons/icon_affiliation_romulan.gif',
-  'sf': '/icons/icon_affiliation_starfleet.gif',
-  'sta': '/icons/icon_affiliation_starfleet.gif',
-  'vid': '/icons/icons_affiliation_vidiian.png',
+  baj: '/icons/icon_affiliation_bajoran.gif',
+  bor: '/icons/icon_affiliation_borg.gif',
+  car: '/icons/icon_affiliation_cardassian.gif',
+  dom: '/icons/icon_affiliation_dominion.gif',
+  fed: '/icons/icon_affiliation_federation.gif',
+  fer: '/icons/icon_ferengi.png',
+  kli: '/icons/icon_affiliation_klingon.gif',
+  na: '/icons/icon_nonaligned.png',
+  rom: '/icons/icon_affiliation_romulan.gif',
+  sf: '/icons/icon_affiliation_starfleet.gif',
+  sta: '/icons/icon_affiliation_starfleet.gif',
+  vid: '/icons/icons_affiliation_vidiian.png',
   // Mission/dilemma type icons
-  'd': '/icons/icon_dual.gif',
-  's': '/icons/icon_space.gif',
-  'p': '/icons/icon_planet.gif',
-  'h': '/icons/icon_headquarters.gif',
-  'hq': '/icons/icon_headquarters.gif',
+  d: '/icons/icon_dual.gif',
+  s: '/icons/icon_space.gif',
+  p: '/icons/icon_planet.gif',
+  h: '/icons/icon_headquarters.gif',
+  hq: '/icons/icon_headquarters.gif',
   // Card type icons
-  'equipment': '/icons/icon_equipment.gif',
-  'event': '/icons/icon_event.gif',
-  'interrupt': '/icons/icon_interrupt.gif',
+  equipment: '/icons/icon_equipment.gif',
+  event: '/icons/icon_event.gif',
+  interrupt: '/icons/icon_interrupt.gif',
 };
 
 // Map mission/dilemma type codes to icon paths
 const TYPE_CODE_TO_ICON: Record<string, string> = {
-  's': '/icons/icon_space.gif',
-  'p': '/icons/icon_planet.gif',
-  'd': '/icons/icon_dual.gif',
-  'h': '/icons/icon_headquarters.gif',
+  s: '/icons/icon_space.gif',
+  p: '/icons/icon_planet.gif',
+  d: '/icons/icon_dual.gif',
+  h: '/icons/icon_headquarters.gif',
 };
 
 // Map quadrant codes to icon paths (for missions)
 const QUADRANT_TO_ICON: Record<string, string> = {
-  'a': '/icons/icon_quadrant_alpha.gif',
-  'd': '/icons/icon_quadrant_delta.gif',
-  'g': '/icons/icon_quadrant_gamma.gif',
+  a: '/icons/icon_quadrant_alpha.gif',
+  d: '/icons/icon_quadrant_delta.gif',
+  g: '/icons/icon_quadrant_gamma.gif',
 };
 
 function renderAffiliationIcon(affiliation: string): React.ReactNode {
@@ -163,21 +149,22 @@ function renderWithIcons(text: string): React.ReactNode {
   const parts = text.split(/(\[[^\]]+\])/);
   // Fast path: no bracket tags
   if (parts.length === 1) return text;
-  return parts.map((part, i) => {
-    if (!part) return null;
-    const match = part.match(/^\[([^\]]+)\]$/);
-    if (match) {
-      const src = INLINE_ICON_MAP[match[1].toLowerCase()];
-      if (src) {
-        return <img key={i} src={src} alt={match[1]} title={match[1]} className="inline h-4 w-4 align-middle" />;
+  return parts
+    .map((part, i) => {
+      if (!part) return null;
+      const match = part.match(/^\[([^\]]+)\]$/);
+      if (match) {
+        const src = INLINE_ICON_MAP[match[1].toLowerCase()];
+        if (src) {
+          return <img key={i} src={src} alt={match[1]} title={match[1]} className="inline h-4 w-4 align-middle" />;
+        }
       }
-    }
-    return part;
-  }).filter(Boolean);
+      return part;
+    })
+    .filter(Boolean);
 }
 
-const DEFAULT_GRID_CLASS =
-  "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4";
+const DEFAULT_GRID_CLASS = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4';
 
 type SearchResultsProps = {
   filteredData: any[];
@@ -210,11 +197,7 @@ export default function SearchResults({
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleHover = useCallback(
-    (
-      collectorsinfo: string,
-      event: React.MouseEvent<HTMLElement, MouseEvent>,
-      fromGridCard = false,
-    ): void => {
+    (collectorsinfo: string, event: React.MouseEvent<HTMLElement, MouseEvent>, fromGridCard = false): void => {
       if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
       const viewportHeight = window.innerHeight;
       const viewportWidth = window.innerWidth;
@@ -227,7 +210,7 @@ export default function SearchResults({
           // The grid card is already as large as the hover image could be: show none. The grid
           // card's own click and right-click still add and remove the card.
           setHoveredItem(null);
-          setImageStyle({ display: "none" });
+          setImageStyle({ display: 'none' });
           return;
         }
         imageWidth = gridWidth;
@@ -245,7 +228,7 @@ export default function SearchResults({
       );
 
       setImageStyle({
-        position: "fixed",
+        position: 'fixed',
         top,
         left,
         zIndex: 50,
@@ -257,7 +240,7 @@ export default function SearchResults({
   const handleUnhover = useCallback((): void => {
     hoverTimeoutRef.current = setTimeout(() => {
       setHoveredItem(null);
-      setImageStyle({ display: "none" });
+      setImageStyle({ display: 'none' });
     }, 100);
   }, []);
 
@@ -268,14 +251,12 @@ export default function SearchResults({
   const handleLargeUnhover = useCallback(() => {
     hoverTimeoutRef.current = setTimeout(() => {
       setHoveredItem(null);
-      setImageStyle({ display: "none" });
+      setImageStyle({ display: 'none' });
     }, 100);
   }, []);
 
-  const styledGridClass = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 px-4 py-4";
-  const listClassName = variant === 'styled'
-    ? styledGridClass
-    : (gridClassName || DEFAULT_GRID_CLASS);
+  const styledGridClass = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 px-4 py-4';
+  const listClassName = variant === 'styled' ? styledGridClass : gridClassName || DEFAULT_GRID_CLASS;
 
   const hoverPortal = useCallback(
     (row: any) => {
@@ -294,9 +275,7 @@ export default function SearchResults({
               onMouseEnter={handleLargeHover}
               onMouseLeave={handleLargeUnhover}
               onClick={() => onCardSelected && onCardSelected(row)}
-              onContextMenu={(event) =>
-                onCardDeselected && onCardDeselected(event, row)
-              }
+              onContextMenu={(event) => onCardDeselected && onCardDeselected(event, row)}
             />
             <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
           </div>
@@ -309,7 +288,18 @@ export default function SearchResults({
         document.body,
       );
     },
-    [withHover, hoveredItem, mounted, imageStyle, hoverImageWidth, handleLargeHover, handleLargeUnhover, onCardSelected, onCardDeselected, currentDeck],
+    [
+      withHover,
+      hoveredItem,
+      mounted,
+      imageStyle,
+      hoverImageWidth,
+      handleLargeHover,
+      handleLargeUnhover,
+      onCardSelected,
+      onCardDeselected,
+      currentDeck,
+    ],
   );
 
   const itemContent = useCallback(
@@ -318,10 +308,10 @@ export default function SearchResults({
       const isStyled = variant === 'styled';
 
       const cardWrapperClass = isStyled
-        ? "relative rounded-lg overflow-hidden transition-transform duration-150 hover:scale-[1.02] hover:shadow-lg"
-        : "relative";
+        ? 'relative rounded-lg overflow-hidden transition-transform duration-150 hover:scale-[1.02] hover:shadow-lg'
+        : 'relative';
 
-      const count = currentDeck ? (currentDeck[row.collectorsinfo]?.row?.count || 0) : 0;
+      const count = currentDeck ? currentDeck[row.collectorsinfo]?.row?.count || 0 : 0;
 
       return (
         <div className={cardWrapperClass}>
@@ -335,47 +325,44 @@ export default function SearchResults({
               alt={row.name}
               className="w-full h-auto rounded-xl block"
               onClick={() => onCardSelected && onCardSelected(row)}
-              onContextMenu={(event) =>
-                onCardDeselected && onCardDeselected(event, row)
-              }
+              onContextMenu={(event) => onCardDeselected && onCardDeselected(event, row)}
               onMouseEnter={(event) => handleHover(row.collectorsinfo, event, true)}
               onMouseLeave={handleUnhover}
             />
             <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
           </div>
-          {isPlaytestCard(row) && (
-            <PlaytestBadge className="absolute top-2 left-2 ml-0 bg-black/80 pointer-events-none" />
-          )}
+          {isPlaytestCard(row) && <PlaytestBadge className="absolute top-2 left-2 ml-0 bg-black/80 pointer-events-none" />}
           {currentDeck && count > 0 && (
             <div className="absolute top-2 right-2 flex items-center gap-0.5 bg-black/70 rounded-full px-1">
               <button
-                onClick={(e) => { e.stopPropagation(); onCardDeselected?.(e as any, row); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCardDeselected?.(e as any, row);
+                }}
                 className="w-5 h-5 flex items-center justify-center text-white text-base leading-none"
                 aria-label="Remove one"
-              >−</button>
+              >
+                −
+              </button>
               <span className="text-white text-sm font-mono w-4 text-center">{count}</span>
               <button
-                onClick={(e) => { e.stopPropagation(); onCardSelected?.(row); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCardSelected?.(row);
+                }}
                 className="w-5 h-5 flex items-center justify-center text-white text-base leading-none disabled:opacity-40"
                 disabled={count >= 3}
                 aria-label="Add one"
-              >+</button>
+              >
+                +
+              </button>
             </div>
           )}
           {hoverPortal(row)}
         </div>
       );
     },
-    [
-      filteredData,
-      onCardSelected,
-      onCardDeselected,
-      currentDeck,
-      variant,
-      handleHover,
-      handleUnhover,
-      hoverPortal,
-    ],
+    [filteredData, onCardSelected, onCardDeselected, currentDeck, variant, handleHover, handleUnhover, hoverPortal],
   );
 
   const renderListItem = useCallback(
@@ -417,15 +404,9 @@ export default function SearchResults({
             {(leftIcon || showCost || showPoints) && (
               <span className="flex items-center shrink-0">
                 {leftIcon}
-                {showCost && (
-                  <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">
-                    {row.cost}
-                  </span>
-                )}
+                {showCost && <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">{row.cost}</span>}
                 {showPoints && (
-                  <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">
-                    {row.points}
-                  </span>
+                  <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">{row.points}</span>
                 )}
               </span>
             )}
@@ -440,17 +421,27 @@ export default function SearchResults({
             {deckCount !== null && deckCount > 0 && (
               <div className="ml-auto flex items-center gap-0.5 bg-black/70 rounded-full px-1 shrink-0">
                 <button
-                  onClick={(e) => { e.stopPropagation(); onCardDeselected?.(e as any, row); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCardDeselected?.(e as any, row);
+                  }}
                   className="w-5 h-5 flex items-center justify-center text-white text-base leading-none"
                   aria-label="Remove one"
-                >−</button>
+                >
+                  −
+                </button>
                 <span className="text-white text-xs font-mono w-4 text-center">{deckCount}</span>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onCardSelected?.(row); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCardSelected?.(row);
+                  }}
                   className="w-5 h-5 flex items-center justify-center text-white text-base leading-none disabled:opacity-40"
                   disabled={deckCount >= 3}
                   aria-label="Add one"
-                >+</button>
+                >
+                  +
+                </button>
               </div>
             )}
           </div>
@@ -461,7 +452,9 @@ export default function SearchResults({
               {row.icons && <span className="flex items-center gap-0.5">{renderWithIcons(row.icons)}</span>}
               {row.species && <span>{row.species}</span>}
               {(row.integrity || row.cunning || row.strength) && (
-                <span className="font-mono">{row.integrity}|{row.cunning}|{row.strength}</span>
+                <span className="font-mono">
+                  {row.integrity}|{row.cunning}|{row.strength}
+                </span>
               )}
               {row.keywords && <span className="text-text-secondary">{row.keywords}</span>}
               {row.skills && (
@@ -473,18 +466,24 @@ export default function SearchResults({
           {/* Mission: quadrant icon, affiliation, span, keywords, skills */}
           {type === 'mission' && (
             <div className="text-sm text-text-muted mt-0.5 flex flex-wrap gap-x-2 items-center">
-              {row.quadrant && (() => {
-                const qSrc = QUADRANT_TO_ICON[row.quadrant.toLowerCase()];
-                return qSrc
-                  ? <img src={qSrc} alt={row.quadrant.toUpperCase()} title={`${row.quadrant.toUpperCase()} Quadrant`} className="inline h-4 w-4 align-middle" />
-                  : <span className="uppercase">{row.quadrant}</span>;
-              })()}
+              {row.quadrant &&
+                (() => {
+                  const qSrc = QUADRANT_TO_ICON[row.quadrant.toLowerCase()];
+                  return qSrc ? (
+                    <img
+                      src={qSrc}
+                      alt={row.quadrant.toUpperCase()}
+                      title={`${row.quadrant.toUpperCase()} Quadrant`}
+                      className="inline h-4 w-4 align-middle"
+                    />
+                  ) : (
+                    <span className="uppercase">{row.quadrant}</span>
+                  );
+                })()}
               {row.affiliation && <span className="flex items-center gap-0.5">{renderWithIcons(row.affiliation)}</span>}
               {row.span && <span>Span {row.span}</span>}
               {row.keywords && <span className="text-text-secondary">{row.keywords}</span>}
-              {row.skills && (
-                <span className="text-text-secondary w-full mt-0.5">{renderWithIcons(row.skills)}</span>
-              )}
+              {row.skills && <span className="text-text-secondary w-full mt-0.5">{renderWithIcons(row.skills)}</span>}
             </div>
           )}
 
@@ -494,7 +493,9 @@ export default function SearchResults({
               {row.class && <span>{row.class}</span>}
               {row.staff && <span className="flex items-center gap-0.5">{renderWithIcons(row.staff)}</span>}
               {(row.range || row.weapons || row.shields) && (
-                <span className="font-mono">R{row.range} W{row.weapons} S{row.shields}</span>
+                <span className="font-mono">
+                  R{row.range} W{row.weapons} S{row.shields}
+                </span>
               )}
               {row.keywords && <span className="text-text-secondary">{row.keywords}</span>}
             </div>
@@ -514,37 +515,25 @@ export default function SearchResults({
 
           {/* Full gametext */}
           {row.gametext && (
-            <div className="text-sm text-text-muted mt-1 leading-relaxed flex flex-wrap items-center gap-x-0.5">{renderWithIcons(row.gametext)}</div>
+            <div className="text-sm text-text-muted mt-1 leading-relaxed flex flex-wrap items-center gap-x-0.5">
+              {renderWithIcons(row.gametext)}
+            </div>
           )}
 
           {hoverPortal(row)}
         </div>
       );
     },
-    [
-      filteredData,
-      onCardSelected,
-      onCardDeselected,
-      currentDeck,
-      withHover,
-      handleHover,
-      handleUnhover,
-      hoverPortal,
-    ],
+    [filteredData, onCardSelected, onCardDeselected, currentDeck, withHover, handleHover, handleUnhover, hoverPortal],
   );
 
   // When not using window scroll, VirtuosoGrid/Virtuoso needs explicit height styling
   // to fill available space in scrollable containers
-  const containerStyle = useWindowScroll ? undefined : { height: "100%", flex: "1 1 auto" };
+  const containerStyle = useWindowScroll ? undefined : { height: '100%', flex: '1 1 auto' };
 
   if (viewMode === 'list') {
     return (
-      <Virtuoso
-        style={containerStyle}
-        totalCount={filteredData.length}
-        useWindowScroll={useWindowScroll}
-        itemContent={renderListItem}
-      />
+      <Virtuoso style={containerStyle} totalCount={filteredData.length} useWindowScroll={useWindowScroll} itemContent={renderListItem} />
     );
   }
 

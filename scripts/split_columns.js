@@ -8,13 +8,7 @@
 //   node scripts/split_columns.js <lackey cards file> <output file>
 const fs = require('fs');
 
-const {
-  cardTitleKey,
-  formatCardTitlesTsv,
-  hofMatcher,
-  joinCardTitles,
-  parseCardTitlesTsv,
-} = require('../src/lib/cardTitleRule.js');
+const { cardTitleKey, formatCardTitlesTsv, hofMatcher, joinCardTitles, parseCardTitlesTsv } = require('../src/lib/cardTitleRule.js');
 const {
   formatDilemmaRequirementsTsv,
   joinDilemmaRequirements,
@@ -27,13 +21,13 @@ const cardTitlesFilename = 'data/card_titles.tsv';
 const requirementsFilename = 'data/dilemma_requirements.tsv';
 
 const rewriteHeaders = {
-  Text: "gametext",
-}
+  Text: 'gametext',
+};
 
 function loadNamesFromFile(filePath) {
   try {
     const data = fs.readFileSync(filePath, 'utf8');
-    const namesArray = data.split('\n').filter(name => name.trim() !== '');
+    const namesArray = data.split('\n').filter((name) => name.trim() !== '');
     return namesArray;
   } catch (error) {
     console.error(`An error occurred while reading the file: ${error}`);
@@ -43,14 +37,17 @@ function loadNamesFromFile(filePath) {
 
 const hof = hofMatcher(loadNamesFromFile('public/hof_retired.txt'));
 
-const lines = fs.readFileSync(filename, 'utf8').split(/\r?\n/).filter((line) => line !== '');
+const lines = fs
+  .readFileSync(filename, 'utf8')
+  .split(/\r?\n/)
+  .filter((line) => line !== '');
 const rawHeaders = lines[0].split('\t');
 const rows = lines.slice(1).map((line) => line.split('\t'));
 
 // split up headers with / in them, and rewrite any of the header names that we want to be called something different
 const headers = rawHeaders
   .map((header) => (header.includes('/') ? header.split('/') : header))
-  .map((header) => (rewriteHeaders[header] || header));
+  .map((header) => rewriteHeaders[header] || header);
 
 const column = (name) => rawHeaders.indexOf(name);
 const cards = rows.map((values) => ({
@@ -91,8 +88,10 @@ for (const line of hof.unmatched()) {
 
 // The review list of the requirements: correct a stale run, and add a row for a dilemma with bold, in
 // data/dilemma_requirements.tsv, from the card image, before you commit it with the card data.
-console.log(`${requirementsFilename}: ${requirements.rows.length} rows, ${requirements.stale.length} stale runs, `
-  + `${requirements.dropped.length} dropped, ${requirements.missing.length} dilemmas with no row`);
+console.log(
+  `${requirementsFilename}: ${requirements.rows.length} rows, ${requirements.stale.length} stale runs, ` +
+    `${requirements.dropped.length} dropped, ${requirements.missing.length} dilemmas with no row`,
+);
 for (const { row, run } of requirements.stale) {
   console.log(`STALE ${row.CollectorsInfo}\t${row.Name}\t"${run}" is not in the text`);
 }

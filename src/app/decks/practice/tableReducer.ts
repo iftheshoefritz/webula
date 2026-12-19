@@ -179,14 +179,7 @@ export type MoveTarget = Zone | ShipRowLocation | CrewLocation | MissionPileLoca
 // open its own list panel) — never one of the other flat zones (hand/discard/dilemmaHand) a
 // `CardListPanel` never opens for.
 export type ShuffleLocation =
-  | 'core'
-  | 'brig'
-  | 'drawDeck'
-  | 'dilemmaPile'
-  | 'dilemmaStack'
-  | CrewLocation
-  | MissionPileLocation
-  | ShipRowLocation;
+  'core' | 'brig' | 'drawDeck' | 'dilemmaPile' | 'dilemmaStack' | CrewLocation | MissionPileLocation | ShipRowLocation;
 
 // The ordered zones a `reorder` action (#632, #1070) rearranges: the dilemma stack, from its own
 // panel, and the draw deck and the dilemma pile, from the reveal panel of their top cards.
@@ -443,9 +436,7 @@ export interface ResolveChange {
 
 // What the log of a `resolveDilemma` needs beside the changes, as the page computed it: a count of
 // the cards of an op the player had already done by hand, or a card whose effect goes by the table.
-export type ResolveNote =
-  | { kind: 'alreadyDone'; op: ResolveOp; done: number; of: number }
-  | { kind: 'byTable'; text: string };
+export type ResolveNote = { kind: 'alreadyDone'; op: ResolveOp; done: number; of: number } | { kind: 'byTable'; text: string };
 
 // The score counter's range (#719) and the amount each button press changes it by.
 export const SCORE_MIN = 0;
@@ -588,21 +579,33 @@ export type TableAction =
   // after both draws. It refuses exactly when `startAttempt` does, and when a drawn id is not in the
   // pile, and a redraw when its deck lacks the row. The row's once-a-game limit is counted from the log,
   // so the game layer refuses a second redraw (`botRedrawUseOf` in `game/pending.ts`, #2113).
-  | ({ type: 'botAttempt' } & AttemptStartExtras & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend' | 'botDraw' | 'botSpend' | 'botChoseNone' | 'botStack' | 'botRevealed' | 'revealSnapshot'> & {
-      botDraw: number;
-      botSpend: number;
-      pile: CardInstance[];
-      drawn: string[];
-      stack: string[];
-      random: boolean;
-      redrawn?: string[];
-    })
+  | ({ type: 'botAttempt' } & AttemptStartExtras &
+      Omit<
+        Attempt,
+        'phase' | 'drawn' | 'draw' | 'spend' | 'botDraw' | 'botSpend' | 'botChoseNone' | 'botStack' | 'botRevealed' | 'revealSnapshot'
+      > & {
+        botDraw: number;
+        botSpend: number;
+        pile: CardInstance[];
+        drawn: string[];
+        stack: string[];
+        random: boolean;
+        redrawn?: string[];
+      })
   // The bot's draw of a split Start (#2151): the second half of `botAttempt`, for a bot attempt that
   // `startAttempt` began and that waited in step 2.a ("about to draw dilemmas") while a response was
   // offered. The page drew `attempt.draw` and searched with `attempt.spend`, as the responses left them.
   // `pile`, `drawn`, `stack`, `random` and `redrawn` are `botAttempt`'s. It refuses unless the attempt is
   // a bot game's, in the choice, with nothing drawn.
-  | { type: 'botDrawDilemmas'; pile: CardInstance[]; drawn: string[]; stack: string[]; random: boolean; redrawn?: string[]; cardText?: true }
+  | {
+      type: 'botDrawDilemmas';
+      pile: CardInstance[];
+      drawn: string[];
+      stack: string[];
+      random: boolean;
+      redrawn?: string[];
+      cardText?: true;
+    }
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
   | { type: 'endAttempt' }
@@ -746,7 +749,7 @@ export function moveRangeCost(
   from: TableZone,
   to: MoveTarget,
   ship: CardInstance,
-  cardText = false
+  cardText = false,
 ): number | undefined {
   if (typeof from !== 'object' || from.zone !== 'shipRow' || !isShipRowLocation(to) || from.missionIndex === to.missionIndex) {
     return undefined;
@@ -802,15 +805,13 @@ export function createCardInstances(cards: any[], face: Face = ZONE_FACE.drawDec
 const isShipRowLocation = (value: MoveTarget): value is ShipRowLocation =>
   typeof value === 'object' && value !== null && value.zone === 'shipRow';
 
-const isCrewLocation = (value: MoveTarget): value is CrewLocation =>
-  typeof value === 'object' && value !== null && value.zone === 'crew';
+const isCrewLocation = (value: MoveTarget): value is CrewLocation => typeof value === 'object' && value !== null && value.zone === 'crew';
 
 const isMissionPileLocation = (value: MoveTarget): value is MissionPileLocation =>
   typeof value === 'object' && value !== null && value.zone === 'missionPile';
 
 const isPlacedOnLocation = (value: MoveTarget): value is PlacedOnLocation =>
   typeof value === 'object' && value !== null && value.zone === 'on';
-
 
 const findZone = (state: TableState, id: string): Zone | null => {
   if (state.drawDeck.some((c) => c.id === id)) return 'drawDeck';
@@ -881,8 +882,7 @@ const findMissionPileLocation = (state: TableState, id: string): MissionPileLoca
   for (let i = 0; i < state.missions.length; i++) {
     const slot = state.missions[i];
     if (slot.awayTeam.some((c) => c.id === id)) return { zone: 'missionPile', missionIndex: i, pile: 'awayTeam' };
-    if (slot.underMission.some((c) => c.id === id))
-      return { zone: 'missionPile', missionIndex: i, pile: 'underMission' };
+    if (slot.underMission.some((c) => c.id === id)) return { zone: 'missionPile', missionIndex: i, pile: 'underMission' };
   }
   return null;
 };
@@ -895,10 +895,7 @@ const findMissionPileLocation = (state: TableState, id: string): MissionPileLoca
 // card aboard a ship, both do move, so their locations are a `ShipRowLocation`/`CrewLocation`.
 export type TableZone = Zone | 'missions' | ShipRowLocation | CrewLocation | MissionPileLocation | PlacedOnLocation;
 
-export function findInstanceAnywhere(
-  state: TableState,
-  id: string
-): { instance: CardInstance; zone: TableZone } | null {
+export function findInstanceAnywhere(state: TableState, id: string): { instance: CardInstance; zone: TableZone } | null {
   const zone = findZone(state, id);
   if (zone) {
     return { instance: cardsAt(state, zone).find((c) => c.id === id)!, zone };
@@ -946,9 +943,7 @@ export const cardsAt = (state: TableState, location: MoveTarget): CardInstance[]
 // Writes the cards at a move source or destination, the counterpart to `cardsAt`.
 const withCardsAt = (state: TableState, location: MoveTarget, cards: CardInstance[]): TableState => {
   if (isShipRowLocation(location)) {
-    const missions = state.missions.map((slot, i) =>
-      i === location.missionIndex ? { ...slot, ships: cards } : slot
-    );
+    const missions = state.missions.map((slot, i) => (i === location.missionIndex ? { ...slot, ships: cards } : slot));
     return { ...state, missions };
   }
   if (isCrewLocation(location)) {
@@ -959,9 +954,7 @@ const withCardsAt = (state: TableState, location: MoveTarget, cards: CardInstanc
     return { ...state, missions };
   }
   if (isMissionPileLocation(location)) {
-    const missions = state.missions.map((slot, i) =>
-      i === location.missionIndex ? { ...slot, [location.pile]: cards } : slot
-    );
+    const missions = state.missions.map((slot, i) => (i === location.missionIndex ? { ...slot, [location.pile]: cards } : slot));
     return { ...state, missions };
   }
   if (isPlacedOnLocation(location)) {
@@ -1084,10 +1077,7 @@ export const drawReshuffles = (state: TableState, action: Extract<TableAction, {
 // does, so a card returned face up to the bottom shuffles the pile when a later draw reaches it. It
 // stops when the pile is empty. It is random through `shuffleArray`, so the page calls it, never the
 // reducer. The drawn cards keep the face they had in the pile.
-export function drawFromDilemmaPile(
-  pile: CardInstance[],
-  count: number
-): { drawn: CardInstance[]; pile: CardInstance[] } {
+export function drawFromDilemmaPile(pile: CardInstance[], count: number): { drawn: CardInstance[]; pile: CardInstance[] } {
   const drawn: CardInstance[] = [];
   let rest = pile;
   while (drawn.length < count && rest.length > 0) {
@@ -1107,14 +1097,14 @@ export function attemptingCards(table: TableState, missionIndex: number, shipId?
   if (shipId === undefined) return slot?.mission?.card?.missiontype === 'p' ? slot.awayTeam : null;
   if (slot?.mission?.card?.missiontype !== 's') return null;
   const ship = slot.ships.find((s) => s.id === shipId);
-  return ship ? ship.crew ?? [] : null;
+  return ship ? (ship.crew ?? []) : null;
 }
 
 // The reveal snapshot of `dilemmaId` from the table as it stands (#1587): the attempting personnel,
 // in row order, with their stopped flags. The reducer, the restore and the page build it here.
 export function revealSnapshotOf(table: TableState, dilemmaId: string): RevealSnapshot {
   const { attempt } = table;
-  const row = attempt ? attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [] : [];
+  const row = attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []) : [];
   return {
     dilemmaId,
     personnel: row.filter((c) => c.card?.type === 'personnel').map((c) => ({ id: c.id, stopped: !!c.stopped })),
@@ -1190,7 +1180,12 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
   const top = revealedTopCard(table);
   if (!snapshot || !top) return null;
   const name = top.card?.originalName ?? '';
-  return { kind: 'dilemmaRevealed', dilemma: { id: top.id, name }, dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(), picks: snapshot.picks! };
+  return {
+    kind: 'dilemmaRevealed',
+    dilemma: { id: top.id, name },
+    dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(),
+    picks: snapshot.picks!,
+  };
 }
 
 // The first card in its trigger row's source place (the core or the hand) whose `dilemmaRevealed` row takes `step`
@@ -1198,7 +1193,13 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 // Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
 // only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
 function revealTriggerSourceOf(table: TableState, step: 'selectAgain' | 'replacePick'): CardInstance | undefined {
-  if (table.attempt?.revealSnapshot?.applied?.length || table.attempt?.revealSnapshot?.preventedActions?.length || table.attempt?.revealSnapshot?.preventedBy || table.attempt?.revealSnapshot?.chosen) return undefined;
+  if (
+    table.attempt?.revealSnapshot?.applied?.length ||
+    table.attempt?.revealSnapshot?.preventedActions?.length ||
+    table.attempt?.revealSnapshot?.preventedBy ||
+    table.attempt?.revealSnapshot?.chosen
+  )
+    return undefined;
   const event = standingRevealOf(table);
   if (!event) return undefined;
   for (const row of triggerRowsFor('dilemmaRevealed')) {
@@ -1206,7 +1207,12 @@ function revealTriggerSourceOf(table: TableState, step: 'selectAgain' | 'replace
     const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : [];
     const source = place.find((c) => titled(c, row.title));
     if (!source) continue;
-    const passes = !row.event.where || (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, { view: tableViewOf(table), source: viewCardOf(source) });
+    const passes =
+      !row.event.where ||
+      (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, {
+        view: tableViewOf(table),
+        source: viewCardOf(source),
+      });
     if (passes) return source;
   }
   return undefined;
@@ -1231,7 +1237,14 @@ export function replacePickOptionsOf(table: TableState): { cardId: string; from:
   const row = (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).filter((c) => c.card?.type === 'personnel');
   const from = row.filter((c) => picked.has(c.id) && !hasStaffingIcon(c)).map((c) => c.id);
   const to = row
-    .filter((c) => !picked.has(c.id) && !c.stopped && String(c.card?.icons ?? '').toLowerCase().includes('[stf]'))
+    .filter(
+      (c) =>
+        !picked.has(c.id) &&
+        !c.stopped &&
+        String(c.card?.icons ?? '')
+          .toLowerCase()
+          .includes('[stf]'),
+    )
     .map((c) => c.id);
   return from.length && to.length ? { cardId: interrupt.id, from, to } : null;
 }
@@ -1255,7 +1268,12 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
   // A Resolve plays the bot's pile, so the cause of its take of command is the bot's.
   if (op === 'takeCommand') return takeCommandOf(state, id, 'bot');
-  const moved = tableReducer(state, { type: 'move', id, to: RESOLVE_MOVES[op], ...(op === 'topOfDeck' ? { position: 'top' as const } : {}) });
+  const moved = tableReducer(state, {
+    type: 'move',
+    id,
+    to: RESOLVE_MOVES[op],
+    ...(op === 'topOfDeck' ? { position: 'top' as const } : {}),
+  });
   return op === 'remove' ? tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : moved;
 }
 
@@ -1304,7 +1322,12 @@ function botDrawInto(
   };
   const stacked = stack.reduce<TableState>((s, id) => tableReducer(s, { type: 'move', id, to: 'dilemmaStack' }), withHand);
   const faced = tableReducer(stacked, { type: 'setAttemptPhase', phase: 'face' });
-  const attempt: Attempt = { ...faced.attempt!, botStack: [...stack], botRevealed: [], ...(action.cardText ? { cardText: true as const } : {}) };
+  const attempt: Attempt = {
+    ...faced.attempt!,
+    botStack: [...stack],
+    botRevealed: [],
+    ...(action.cardText ? { cardText: true as const } : {}),
+  };
   return {
     ...faced,
     attempt: stack.length ? attempt : { ...attempt, botChoseNone: true },
@@ -1346,11 +1369,14 @@ export function pruneOutOfPlay(table: TableState): TableState {
   }
   const commanded = next.botCommanded ?? [];
   if (commanded.some((c) => c.keptAffiliation)) next = { ...next, botCommanded: commanded.map(withoutKept) };
-  if (next.resolving && (next.resolving.keptAffiliation || next.resolving.commander)) next = { ...next, resolving: withoutPlayState(next.resolving) };
+  if (next.resolving && (next.resolving.keptAffiliation || next.resolving.commander))
+    next = { ...next, resolving: withoutPlayState(next.resolving) };
   if (next.missions.some((slot) => anyPlayState(slot.underMission))) {
     next = {
       ...next,
-      missions: next.missions.map((slot) => (anyPlayState(slot.underMission) ? { ...slot, underMission: slot.underMission.map(withoutPlayState) } : slot)),
+      missions: next.missions.map((slot) =>
+        anyPlayState(slot.underMission) ? { ...slot, underMission: slot.underMission.map(withoutPlayState) } : slot,
+      ),
     };
   }
   return next;
@@ -1408,8 +1434,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
             ? ZONE_FACE.dilemmaPile
             : 'up'
           : toSameLocation
-          ? card.face
-          : entryFace(state, action.to);
+            ? card.face
+            : entryFace(state, action.to);
       const withoutCard = cardsAt(state, from).filter((c) => c.id !== action.id);
       const afterRemoval = withCardsAt(state, from, withoutCard);
 
@@ -1438,12 +1464,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         // A card that leaves the discard pile is back in the game (#1564).
         ...(card.removedFromGame && !toSameLocation ? { removedFromGame: undefined } : {}),
         // A card that moves names its card again (#1789), but a name of its turn stays while it stays in play (#2141).
-        ...(card.named && !toSameLocation && (card.namedTurn === undefined || isOutsidePlay(action.to)) ? { named: undefined, namedTurn: undefined } : {}),
+        ...(card.named && !toSameLocation && (card.namedTurn === undefined || isOutsidePlay(action.to))
+          ? { named: undefined, namedTurn: undefined }
+          : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
       };
-      const releasedCrew = releasesCrew
-        ? card.crew!.map((c) => ({ ...unstopFor(action.to, c), face: entryFace(state, action.to) }))
-        : [];
+      const releasedCrew = releasesCrew ? card.crew!.map((c) => ({ ...unstopFor(action.to, c), face: entryFace(state, action.to) })) : [];
       const discardedOn = discardsOn
         ? card.placedOn!.map((c) => ({
             ...unstopFor('discard', c),
@@ -1454,8 +1480,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
 
       const destination = toSameLocation ? withoutCard : cardsAt(afterRemoval, action.to);
       const movedCards = [movedCard, ...releasedCrew];
-      const orderedDestination =
-        action.position === 'top' ? [...movedCards, ...destination] : [...destination, ...movedCards];
+      const orderedDestination = action.position === 'top' ? [...movedCards, ...destination] : [...destination, ...movedCards];
       const placed = withCardsAt(afterRemoval, action.to, orderedDestination);
       const rangeCost = moveRangeCost(state, from, action.to, card, !!action.cardText);
       const moved =
@@ -1477,7 +1502,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
 
     case 'replacePick': {
       const options = replacePickOptionsOf(state);
-      if (!options || options.cardId !== action.cardId || !options.from.includes(action.from) || !options.to.includes(action.to)) return state;
+      if (!options || options.cardId !== action.cardId || !options.from.includes(action.from) || !options.to.includes(action.to))
+        return state;
       const moved = tableReducer(state, { type: 'move', id: action.cardId, to: 'discard' });
       const attempt = moved.attempt!;
       const snapshot = attempt.revealSnapshot!;
@@ -1497,7 +1523,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         const missions = state.missions.map((slot, i) =>
           i === missionIndex
             ? { ...slot, [pile]: slot[pile].map((c) => (c.id === action.id ? { ...c, face: flipFace(c.face) } : c)) }
-            : slot
+            : slot,
         );
         return { ...state, missions };
       }
@@ -1505,7 +1531,11 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // issue #130) and have no Flip control (#599, #600), so flip only applies to the string
       // zones (drawDeck/hand/discard) and a mission's piles, handled above.
       if (typeof zone !== 'string') return state;
-      const flipped = withCardsAt(state, zone, cardsAt(state, zone).map((c) => (c.id === action.id ? { ...c, face: flipFace(c.face) } : c)));
+      const flipped = withCardsAt(
+        state,
+        zone,
+        cardsAt(state, zone).map((c) => (c.id === action.id ? { ...c, face: flipFace(c.face) } : c)),
+      );
       // A bot game's attempt records each card the table reveals in its stack in `'face'` (#1556).
       const { attempt } = state;
       if (
@@ -1516,7 +1546,9 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         !attempt.botRevealed?.includes(action.id)
       ) {
         // The 3.g hooks' stops (#2185) land before the snapshot, so it holds those personnel stopped.
-        const hooks = Array.isArray(action.hooks) ? action.hooks.filter((h) => typeof h?.by === 'string' && Array.isArray(h.ids) && h.ids.length) : [];
+        const hooks = Array.isArray(action.hooks)
+          ? action.hooks.filter((h) => typeof h?.by === 'string' && Array.isArray(h.ids) && h.ids.length)
+          : [];
         const ids = hooks.flatMap((h) => h.ids);
         const hooked = ids.length ? tableReducer(flipped, { type: 'setStopped', ids, stopped: true }) : flipped;
         return {
@@ -1571,9 +1603,14 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       return ids.reduce((currentState, id) => {
         const found = findInstanceAnywhere(currentState, id);
         if (!found) return currentState;
-        if (action.type === 'setNamed' && (found.instance.named ?? '') === (action.named ?? '') && found.instance.namedTurn === action.namedTurn)
+        if (
+          action.type === 'setNamed' &&
+          (found.instance.named ?? '') === (action.named ?? '') &&
+          found.instance.namedTurn === action.namedTurn
+        )
           return currentState;
-        if (action.type === 'setKeptAffiliation' && (found.instance.keptAffiliation ?? '') === (action.affiliation ?? '')) return currentState;
+        if (action.type === 'setKeptAffiliation' && (found.instance.keptAffiliation ?? '') === (action.affiliation ?? ''))
+          return currentState;
         const { zone, instance } = found;
         const updated =
           action.type === 'setStopped'
@@ -1594,16 +1631,18 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         // crew, a mission pile) is a `MoveTarget`, so `cardsAt`/`withCardsAt` read and write it
         // the same way `move` does.
         const cards = cardsAt(currentState, zone);
-        return withCardsAt(currentState, zone, cards.map((c) => (c.id === id ? updated : c)));
+        return withCardsAt(
+          currentState,
+          zone,
+          cards.map((c) => (c.id === id ? updated : c)),
+        );
       }, state);
     }
 
     case 'setMissionCompleted': {
       const slot = state.missions[action.missionIndex];
       if (!slot?.mission) return state;
-      const missions = state.missions.map((s, i) =>
-        i === action.missionIndex ? { ...s, completed: action.completed } : s
-      );
+      const missions = state.missions.map((s, i) => (i === action.missionIndex ? { ...s, completed: action.completed } : s));
       return { ...state, missions };
     }
 
@@ -1697,7 +1736,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         ...(state.segment === 'playAndDraw' ? { segment: 'orders' as const } : {}),
         ...(handCards.length
           ? {
-              drawDeck: downloaded ? inShuffleOrder(rest.filter((c) => c !== downloaded), action.downloadOrder) : rest,
+              drawDeck: downloaded
+                ? inShuffleOrder(
+                    rest.filter((c) => c !== downloaded),
+                    action.downloadOrder,
+                  )
+                : rest,
               hand: [...state.hand, ...handCards.map((c) => ({ ...c, face: entryFace(state, 'hand') }))],
             }
           : {}),
@@ -1736,7 +1780,18 @@ function reduceTable(state: TableState, action: TableAction): TableState {
 
     case 'botAttempt': {
       const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder } = action;
-      const started = tableReducer(state, { type: 'startAttempt', missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder });
+      const started = tableReducer(state, {
+        type: 'startAttempt',
+        missionIndex,
+        shipId,
+        personnel,
+        subtract,
+        botDraw,
+        botSpend,
+        drawCards,
+        downloadId,
+        downloadOrder,
+      });
       if (started === state) return state;
       const drawnState = botDrawInto(started, action);
       return drawnState === started ? state : drawnState;
@@ -1751,10 +1806,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     case 'resolveDilemma': {
       const { attempt } = state;
       if (!attempt || !resolvableSnapshot(state, action.dilemmaId)) return state;
-      const resolved = action.changes.reduce(
-        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s),
-        state
-      );
+      const resolved = action.changes.reduce((s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s), state);
       // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,
       // `pruneDilemmaTimed` and `untilDilemma` end at 4.a. Until then it stays on the stack.
       const applied = action.actions ? [...(attempt.revealSnapshot!.applied ?? []), ...action.actions] : undefined;
@@ -1775,15 +1827,18 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // Then the stack (#1600): the rest of it returns to the bottom of the dilemma pile, face up, in
       // stack order, when the dilemma ends it; a fetched card goes on top, face down.
       const ended = (action.restToPile ?? []).reduce(
-        (s, id) => (s.dilemmaStack.some((c) => c.id === id) ? tableReducer(s, { type: 'move', id, to: 'dilemmaPile', position: 'bottom' }) : s),
-        placed
+        (s, id) =>
+          s.dilemmaStack.some((c) => c.id === id) ? tableReducer(s, { type: 'move', id, to: 'dilemmaPile', position: 'bottom' }) : s,
+        placed,
       );
-      const fetched = action.fetchedId ? tableReducer(ended, { type: 'move', id: action.fetchedId, to: 'dilemmaStack', position: 'top' }) : ended;
+      const fetched = action.fetchedId
+        ? tableReducer(ended, { type: 'move', id: action.fetchedId, to: 'dilemmaStack', position: 'top' })
+        : ended;
       // An overcome over the spend (#1760): the rest of the stack goes beneath the mission after it.
       const under: MoveTarget = { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' };
       const moved = (action.overcome ? (action.restUnder ?? []) : []).reduce(
         (s, id) => (s.dilemmaStack.some((c) => c.id === id) ? tableReducer(s, { type: 'move', id, to: under }) : s),
-        fetched
+        fetched,
       );
       return {
         ...moved,
@@ -1806,9 +1861,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // order, after the ones already there, as a `move` to `underMission` puts them.
       const under: MissionPileLocation = { zone: 'missionPile', missionIndex: state.attempt.missionIndex, pile: 'underMission' };
       const moved = state.dilemmaStack.map((c) => ({ ...c, face: faceForLocation(under) }));
-      const ended = moved.length
-        ? { ...withCardsAt(state, under, [...cardsAt(state, under), ...moved]), dilemmaStack: [] }
-        : { ...state };
+      const ended = moved.length ? { ...withCardsAt(state, under, [...cardsAt(state, under), ...moved]), dilemmaStack: [] } : { ...state };
       // The unstopped personnel of the row are the ones involved (#1757), for the effects of completing
       // the mission.
       const { missionIndex, shipId } = state.attempt;
@@ -1890,9 +1943,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const ship = action.cards.find((c) => c.card.type === 'ship');
       // With no ship, nothing is placed on one, and the event stays in the deal.
       const onShip = ship ? events.slice(FIXTURE_CORE, FIXTURE_CORE + FIXTURE_PLACED) : [];
-      const placed = new Set(
-        [...awayTeam, ...crew, ...brig, ...core, ...onShip, ...(ship ? [ship] : [])].map((c) => c.id)
-      );
+      const placed = new Set([...awayTeam, ...crew, ...brig, ...core, ...onShip, ...(ship ? [ship] : [])].map((c) => c.id));
       const underMission = action.dilemmas.slice(0, FIXTURE_UNDER_MISSION);
       const rest = action.cards.filter((c) => !placed.has(c.id));
       const dealt = tableReducer(state, {
@@ -1904,36 +1955,38 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // The fixture deals its own hand; `reset` deals none. So it skips the opening hand (#1736).
       delete dealt.openingHand;
       const handSize = Math.min(FIXTURE_HAND, rest.length);
-      const missions = dealt.missions.map((slot, i) => {
-        if (i === 0) {
-          return { ...slot, awayTeam: awayTeam.map((c) => ({ ...c, face: MISSION_PILE_FACE.awayTeam })) };
-        }
-        if (i === FIXTURE_SHIP_SLOT) {
-          const crewed: CardInstance[] = ship
-            ? [
-                {
-                  ...ship,
-                  face: SHIP_ROW_FACE,
-                  crew: [...crew, ...(action.extraCrew ?? [])].map((c) => ({ ...c, face: CREW_FACE })),
-                  ...(onShip.length || action.extraPlacedOnShip?.length
-                    ? { placedOn: [...onShip, ...(action.extraPlacedOnShip ?? [])].map((c) => ({ ...c, face: ON_FACE })) }
-                    : {}),
-                },
-              ]
-            : slot.ships;
-          return {
-            ...slot,
-            ships: crewed,
-            underMission: underMission.map((c) => ({ ...c, face: MISSION_PILE_FACE.underMission })),
-          };
-        }
-        return slot;
-      }).map((slot, i) => {
-        const extraShips = (action.extraShips ?? []).filter((s) => s.slot === i);
-        return extraShips.length
-          ? { ...slot, ships: [...slot.ships, ...extraShips.map(({ ship }) => ({ ...ship, face: SHIP_ROW_FACE }))] }
-          : slot;
-      });
+      const missions = dealt.missions
+        .map((slot, i) => {
+          if (i === 0) {
+            return { ...slot, awayTeam: awayTeam.map((c) => ({ ...c, face: MISSION_PILE_FACE.awayTeam })) };
+          }
+          if (i === FIXTURE_SHIP_SLOT) {
+            const crewed: CardInstance[] = ship
+              ? [
+                  {
+                    ...ship,
+                    face: SHIP_ROW_FACE,
+                    crew: [...crew, ...(action.extraCrew ?? [])].map((c) => ({ ...c, face: CREW_FACE })),
+                    ...(onShip.length || action.extraPlacedOnShip?.length
+                      ? { placedOn: [...onShip, ...(action.extraPlacedOnShip ?? [])].map((c) => ({ ...c, face: ON_FACE })) }
+                      : {}),
+                  },
+                ]
+              : slot.ships;
+            return {
+              ...slot,
+              ships: crewed,
+              underMission: underMission.map((c) => ({ ...c, face: MISSION_PILE_FACE.underMission })),
+            };
+          }
+          return slot;
+        })
+        .map((slot, i) => {
+          const extraShips = (action.extraShips ?? []).filter((s) => s.slot === i);
+          return extraShips.length
+            ? { ...slot, ships: [...slot.ships, ...extraShips.map(({ ship }) => ({ ...ship, face: SHIP_ROW_FACE }))] }
+            : slot;
+        });
       return {
         ...dealt,
         hand: [...rest.slice(0, handSize), ...(action.extraHand ?? [])].map((c) => ({ ...c, face: ZONE_FACE.hand })),

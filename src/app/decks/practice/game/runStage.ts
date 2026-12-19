@@ -3,8 +3,34 @@
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, scoreStepPoints, unstopCandidates } from '../orders';
-import { downloadMayTakeNone, downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import {
+  chooseAffiliationOptions,
+  chooseSkillOptions,
+  nameCardTitles,
+  discardPileCards,
+  destroyEventCandidates,
+  placeShipMissionsOf,
+  completedMissionSlots,
+  namedDilemmaCopies,
+  scoreStepPoints,
+  unstopCandidates,
+} from '../orders';
+import {
+  downloadMayTakeNone,
+  downloadPlayCost,
+  downloadTakes,
+  downloadMost,
+  EffectStage,
+  EffectStep,
+  examinesDrawDeck,
+  handCount,
+  drawToSpendCount,
+  type ChooseValueOf,
+  type DownloadTest,
+  pairedPickFits,
+  coverUsers,
+  placeNeedsNoPick,
+} from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -20,7 +46,14 @@ import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
-import { downloadAboard, downloadIntoAwayTeam, downloadIntoHand, downloadOntoDrawDeck, INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './download';
+import {
+  downloadAboard,
+  downloadIntoAwayTeam,
+  downloadIntoHand,
+  downloadOntoDrawDeck,
+  INTO_ITS_AWAY_TEAM,
+  ON_TOP_OF_THE_DRAW_DECK,
+} from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -35,37 +68,37 @@ const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.k
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
   step.kind === 'discard'
     ? 'discard'
-      : step.kind === 'chooseValue'
-        ? chooseValueRecordName(step.of)
-        : step.kind === 'nameCard'
-          ? 'name'
+    : step.kind === 'chooseValue'
+      ? chooseValueRecordName(step.of)
+      : step.kind === 'nameCard'
+        ? 'name'
         : step.kind === 'take'
           ? 'fromDiscard'
-        : step.kind === 'destroy'
-          ? 'destroy'
-        : step.kind === 'kill'
-          ? killRecordName(step.of)
-        : step.kind === 'removeFromGame'
-          ? 'remove'
-        : step.kind === 'takeNamedDilemmas'
-          ? 'takeDilemmas'
-        : step.kind === 'chooseOne'
-          ? 'option'
-        : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-          ? 'attemptChange'
-        : step.kind === 'place'
-          ? placeRecordName(step)
-        : step.kind === 'exchange'
-          ? exchangeRecordName(step)
-        : step.kind === 'examine'
-          ? examineRecordName(step)
-        : step.kind === 'reveal'
-          ? revealRecordName(step)
-        : step.kind === 'searchDilemmaPile'
-          ? 'searchDilemmas'
-        : step.kind === 'stop'
-          ? stopRecordName(step.of)
-          : step.kind;
+          : step.kind === 'destroy'
+            ? 'destroy'
+            : step.kind === 'kill'
+              ? killRecordName(step.of)
+              : step.kind === 'removeFromGame'
+                ? 'remove'
+                : step.kind === 'takeNamedDilemmas'
+                  ? 'takeDilemmas'
+                  : step.kind === 'chooseOne'
+                    ? 'option'
+                    : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+                      ? 'attemptChange'
+                      : step.kind === 'place'
+                        ? placeRecordName(step)
+                        : step.kind === 'exchange'
+                          ? exchangeRecordName(step)
+                          : step.kind === 'examine'
+                            ? examineRecordName(step)
+                            : step.kind === 'reveal'
+                              ? revealRecordName(step)
+                              : step.kind === 'searchDilemmaPile'
+                                ? 'searchDilemmas'
+                                : step.kind === 'stop'
+                                  ? stopRecordName(step.of)
+                                  : step.kind;
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
@@ -79,7 +112,7 @@ export const commandsPersonnel = (table: TableState, test: DownloadTest[]): bool
 export function runStage(
   state: GameState,
   subject: StageSubject,
-  input: EffectStepInput
+  input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord; played?: Extract<TableAction, { type: 'move' }> } | null {
   const start = state.table;
   let table = start;
@@ -198,7 +231,10 @@ export function runStage(
         pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };
       } else {
         if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
-        pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
+        pick =
+          !placeNeedsNoPick(step) && subject.kind === 'trigger'
+            ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) }
+            : undefined;
       }
       const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step, pick);
       if (!ran) return null;
@@ -263,7 +299,11 @@ export function runStage(
       const chosen = ids.length === 1 ? table.dilemmaPile.find((c) => c.id === ids[0]) : undefined;
       if (table.dilemmaPile.length ? !chosen : ids.length) return null;
       const order = input.order?.filter((id) => id !== chosen?.id);
-      table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(order ? { order: chosen ? [chosen.id, ...order] : order } : {}) });
+      table = tableReducer(table, {
+        type: 'shuffle',
+        location: 'dilemmaPile',
+        ...(order ? { order: chosen ? [chosen.id, ...order] : order } : {}),
+      });
       if (chosen && table.dilemmaPile[0]?.id !== chosen.id) {
         const rest = table.dilemmaPile.filter((c) => c.id !== chosen.id);
         table = { ...table, dilemmaPile: [table.dilemmaPile.find((c) => c.id === chosen.id)!, ...rest] };
@@ -317,7 +357,12 @@ export function runStage(
         if (!next) return null;
         table = next;
         if (to.kind === 'drawDeckTop') toTop = ids[0];
-        record = { step: 'download', cards: names, ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}), ...unshuffled };
+        record = {
+          step: 'download',
+          cards: names,
+          ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}),
+          ...unshuffled,
+        };
         continue;
       }
       if (to.kind === 'thisAwayTeam') {
@@ -346,7 +391,13 @@ export function runStage(
           routes.splice(route, 1);
         }
         if (placed.length > 2 || (placed.length === 2 && placed[1] !== 'in the discard pile')) return null;
-        record = { step: 'download', cards: names, placed: placed[0], ...(placed.length === 2 ? { discarded: names[1] } : {}), ...unshuffled };
+        record = {
+          step: 'download',
+          cards: names,
+          placed: placed[0],
+          ...(placed.length === 2 ? { discarded: names[1] } : {}),
+          ...unshuffled,
+        };
         continue;
       }
       if (subject.kind !== 'play') return null;
@@ -362,14 +413,24 @@ export function runStage(
               type: 'move',
               id: ids[0],
               to: { zone: 'crew', shipId: ship.id },
-              ...(step.play ? { cost, costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` } } : {}),
+              ...(step.play
+                ? {
+                    cost,
+                    costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` },
+                  }
+                : {}),
               ...(input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
             };
       const boarded = downloadAboard(table, ids[0], ship.id, move);
       if (!boarded) return null;
       table = boarded;
       if (move) played = move;
-      record = { step: 'download', cards: names, ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}), ...unshuffled };
+      record = {
+        step: 'download',
+        cards: names,
+        ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}),
+        ...unshuffled,
+      };
       continue;
     }
     if (step.kind === 'take') {
@@ -395,11 +456,23 @@ export function runStage(
       // none to pick the step takes no pick, and executing the order again ends the earlier effect.
       if (subject.kind !== 'order') return null;
       const options = chooseAffiliationOptions(table, step.of);
-      if (options.length === 0 ? input.affiliation !== undefined : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)) {
+      if (
+        options.length === 0
+          ? input.affiliation !== undefined
+          : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)
+      ) {
         return null;
       }
-      table = tableReducer(table, { type: 'setKeptAffiliation', id: subject.pending.id, ...(input.affiliation ? { affiliation: input.affiliation } : {}) });
-      record = { step: 'affiliation', card: cardName(start, subject.pending.id), ...(input.affiliation ? { affiliation: input.affiliation } : {}) };
+      table = tableReducer(table, {
+        type: 'setKeptAffiliation',
+        id: subject.pending.id,
+        ...(input.affiliation ? { affiliation: input.affiliation } : {}),
+      });
+      record = {
+        step: 'affiliation',
+        card: cardName(start, subject.pending.id),
+        ...(input.affiliation ? { affiliation: input.affiliation } : {}),
+      };
       continue;
     }
     if (step.kind === 'chooseOne') {
@@ -427,7 +500,8 @@ export function runStage(
       // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as the named dilemma of a
       // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`. A trigger's name is kept on its
       // source card, Sendrii System's on the mission card (#2150).
-      if ((subject.kind !== 'order' && subject.kind !== 'play' && subject.kind !== 'trigger') || typeof input.name !== 'string') return null;
+      if ((subject.kind !== 'order' && subject.kind !== 'play' && subject.kind !== 'trigger') || typeof input.name !== 'string')
+        return null;
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
@@ -459,7 +533,11 @@ export function runStage(
         // Beneath the attempted mission, face up, as an overcome dilemma: "A dilemma being placed beneath a mission for
         // any reason is being overcome" (Glossary › dilemmas). It is never revealed, so no reveal snapshot is taken.
         const name = cardName(start, top.id);
-        table = tableReducer(table, { type: 'move', id: top.id, to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' } });
+        table = tableReducer(table, {
+          type: 'move',
+          id: top.id,
+          to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' },
+        });
         if (lead) record = { step: 'unrevealedDilemma', to: 'overcome', card: name, mission: missionName(start, attempt.missionIndex) };
       } else if (step.to === 'stackBottom') {
         table = { ...table, dilemmaStack: [...table.dilemmaStack.slice(1), top] };
@@ -477,7 +555,10 @@ export function runStage(
       // distinct candidates (`unstopCandidates`). A trigger's (#2197) reads the place its use recorded; `each` takes
       // every candidate, with no pick.
       if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
-      const candidates = subject.kind === 'order' ? unstopCandidates(table, step, subject.pending.id) : triggerUnstopCandidatesOf(state, subject.pending, step);
+      const candidates =
+        subject.kind === 'order'
+          ? unstopCandidates(table, step, subject.pending.id)
+          : triggerUnstopCandidatesOf(state, subject.pending, step);
       const ran = runUnstop(table, step, candidates, step.each ? candidates.map((c) => c.id) : input.ids);
       if (!ran) return null;
       table = ran.table;
@@ -488,7 +569,8 @@ export function runStage(
       // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
       // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
       if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
-      const pick = step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;
+      const pick =
+        step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;
       const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
       if (!ran) return null;
       table = ran.table;
@@ -508,7 +590,8 @@ export function runStage(
       if (missions.length ? missionIndex === undefined || !missions.includes(missionIndex) : input.missionIndex !== undefined) return null;
       const copies = missionIndex === undefined ? [] : namedDilemmaCopies(table, named);
       table = copies.reduce<TableState>(
-        (t, c) => tableReducer(t, { type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: missionIndex!, pile: 'underMission' } }),
+        (t, c) =>
+          tableReducer(t, { type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: missionIndex!, pile: 'underMission' } }),
         table,
       );
       table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
@@ -541,7 +624,13 @@ export function runStage(
       // Risa Shore Leave (#2262): the points for each different species of the selector's cards, the users of the cover.
       const users = step.perSpeciesOf ? selectedCardsOf(step.perSpeciesOf, triggerEntry, start) : [];
       const species = new Set(
-        users.map((id) => String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '').trim().toLowerCase()).filter(Boolean)
+        users
+          .map((id) =>
+            String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '')
+              .trim()
+              .toLowerCase(),
+          )
+          .filter(Boolean),
       );
       // Homeward Bound (#2402): none without a mission of `ifCommandsMission`.
       const delta = step.perSpeciesOf ? step.points * species.size : scoreStepPoints(start, step);
@@ -558,7 +647,9 @@ export function runStage(
   }
   if (!record) return null;
   const shuffledTail = record.step === 'download' ? {} : tail.shuffled ? { shuffled: true } : {};
-  return { table, record: {
+  return {
+    table,
+    record: {
       ...record,
       ...(tail.drew !== undefined ? { drew: tail.drew } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
@@ -566,5 +657,7 @@ export function runStage(
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...shuffledTail,
-    }, ...(played ? { played } : {}) };
+    },
+    ...(played ? { played } : {}),
+  };
 }

@@ -28,12 +28,12 @@ import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { homeScreenPlatform } from '../../../app/decks/practice/HomeScreenHelp';
 
-const setDocument = (key: string, value: unknown) =>
-  Object.defineProperty(document, key, { configurable: true, writable: true, value });
+const setDocument = (key: string, value: unknown) => Object.defineProperty(document, key, { configurable: true, writable: true, value });
 
 describe('homeScreenPlatform (#1127)', () => {
   it('tells iOS Safari, another iOS browser, Android and the rest apart', () => {
-    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+    const iphone =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
     expect(homeScreenPlatform(iphone)).toBe('iosSafari');
     expect(homeScreenPlatform(iphone.replace('Version/17.0', 'CriOS/120.0'))).toBe('iosOther');
     const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';

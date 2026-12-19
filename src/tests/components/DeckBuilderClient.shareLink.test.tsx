@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -37,10 +35,12 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ function getShareButton(): HTMLElement {
   const btn = buttons.find(
     (b) =>
       b.getAttribute('data-tooltip-content') === 'Copy share link to clipboard' ||
-      b.getAttribute('data-tooltip-content') === 'Creating share link...'
+      b.getAttribute('data-tooltip-content') === 'Creating share link...',
   );
   if (!btn) throw new Error('Share button not found');
   return btn;
@@ -139,9 +139,7 @@ describe('DeckBuilderClient – share link', () => {
     // Allow async shareDeck to complete
     await act(async () => {});
 
-    const shareCalls = mockFetch.mock.calls.filter(
-      ([url]: [string]) => url === '/api/share'
-    );
+    const shareCalls = mockFetch.mock.calls.filter(([url]: [string]) => url === '/api/share');
 
     expect(shareCalls.length).toBe(1);
   });
@@ -157,7 +155,7 @@ describe('DeckBuilderClient – share link', () => {
         Mission: savedRow('Mission', 'mission', 'mission'),
         Dilemma: savedRow('Dilemma', 'dilemma', 'dilemma'),
         Personnel: savedRow('Personnel', 'personnel', 'draw'),
-      })
+      }),
     );
 
     const mockFetch = jest.fn().mockResolvedValue({
@@ -176,9 +174,7 @@ describe('DeckBuilderClient – share link', () => {
     await act(async () => {});
 
     const [, init] = mockFetch.mock.calls.find(([url]: [string]) => url === '/api/share');
-    expect(JSON.parse(init.body).content).toBe(
-      'Deck:\n1\tPersonnel\nDilemmas:\n1\tDilemma\nMissions:\n1\tMission'
-    );
+    expect(JSON.parse(init.body).content).toBe('Deck:\n1\tPersonnel\nDilemmas:\n1\tDilemma\nMissions:\n1\tMission');
   });
 
   describe('a failed share (#1441)', () => {
@@ -200,8 +196,7 @@ describe('DeckBuilderClient – share link', () => {
       await act(async () => {});
     }
 
-    const errorAnswer = (status: number, body: unknown) =>
-      jest.fn().mockResolvedValue({ ok: false, status, json: async () => body });
+    const errorAnswer = (status: number, body: unknown) => jest.fn().mockResolvedValue({ ok: false, status, json: async () => body });
 
     it('names an offline client when the fetch rejects', async () => {
       await shareWith(jest.fn().mockRejectedValue(new TypeError('Failed to fetch')));
@@ -218,9 +213,9 @@ describe('DeckBuilderClient – share link', () => {
 
     it('says the share service cannot be reached for upstream_unreachable', async () => {
       await shareWith(errorAnswer(502, { error: 'Share service unreachable', code: 'upstream_unreachable' }));
-      expect(
-        screen.getAllByText('The share service cannot be reached. Try again later, or copy the deck as text.').length
-      ).toBeGreaterThan(0);
+      expect(screen.getAllByText('The share service cannot be reached. Try again later, or copy the deck as text.').length).toBeGreaterThan(
+        0,
+      );
     });
 
     it('says the share service is busy for upstream_busy', async () => {
@@ -234,7 +229,15 @@ describe('DeckBuilderClient – share link', () => {
     });
 
     it('names the status when the answer has no JSON body', async () => {
-      await shareWith(jest.fn().mockResolvedValue({ ok: false, status: 500, json: async () => { throw new SyntaxError('x'); } }));
+      await shareWith(
+        jest.fn().mockResolvedValue({
+          ok: false,
+          status: 500,
+          json: async () => {
+            throw new SyntaxError('x');
+          },
+        }),
+      );
       expect(screen.getAllByText('Share failed (HTTP 500).').length).toBeGreaterThan(0);
     });
 
@@ -324,7 +327,7 @@ describe('DeckBuilderClient – share link', () => {
     it('says the share service cannot be reached for upstream_unreachable', async () => {
       await loadWith({ ok: false, status: 502, json: async () => ({ code: 'upstream_unreachable' }) });
       expect(
-        screen.getByText('The share service cannot be reached, so the shared deck cannot be loaded. Try again later.')
+        screen.getByText('The share service cannot be reached, so the shared deck cannot be loaded. Try again later.'),
       ).toBeInTheDocument();
     });
 
@@ -352,9 +355,7 @@ describe('DeckBuilderClient – share link', () => {
     await act(async () => {});
 
     expect(screen.getAllByText('Deck is empty').length).toBeGreaterThan(0);
-    const shareCalls = mockFetch.mock.calls.filter(
-      ([url]: [string]) => url === '/api/share'
-    );
+    const shareCalls = mockFetch.mock.calls.filter(([url]: [string]) => url === '/api/share');
     expect(shareCalls.length).toBe(0);
   });
 
@@ -388,7 +389,9 @@ describe('DeckBuilderClient – share link', () => {
     // Mock ClipboardItem to simulate iOS Safari support
     class MockClipboardItem {
       data: Record<string, Promise<Blob>>;
-      constructor(data: Record<string, Promise<Blob>>) { this.data = data; }
+      constructor(data: Record<string, Promise<Blob>>) {
+        this.data = data;
+      }
     }
     (global as any).ClipboardItem = MockClipboardItem;
 

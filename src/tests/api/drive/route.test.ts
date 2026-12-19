@@ -62,9 +62,7 @@ describe('POST /api/drive', () => {
     mockFilesList.mockResolvedValue({ data: { files: [{ id: 'existing-id' }] } });
     mockFilesUpdate.mockResolvedValue({ data: {} });
 
-    const res = await POST(
-      makeRequest({ fileName: 'My Deck', content: '1\tPicard', trekccDeckId: '54535' })
-    );
+    const res = await POST(makeRequest({ fileName: 'My Deck', content: '1\tPicard', trekccDeckId: '54535' }));
     const body = await res.json();
 
     expect(res.status).toBe(200);
@@ -76,9 +74,7 @@ describe('POST /api/drive', () => {
     mockFilesList.mockResolvedValue({ data: { files: [] } });
     mockFilesCreate.mockResolvedValue({ data: { id: 'new-id' } });
 
-    const res = await POST(
-      makeRequest({ fileName: 'My Deck', content: '1\tPicard', trekccDeckId: '54535' })
-    );
+    const res = await POST(makeRequest({ fileName: 'My Deck', content: '1\tPicard', trekccDeckId: '54535' }));
     const body = await res.json();
 
     expect(res.status).toBe(200);
@@ -86,7 +82,7 @@ describe('POST /api/drive', () => {
     expect(mockFilesCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({ appProperties: { trekccDeckId: '54535' } }),
-      })
+      }),
     );
   });
 
@@ -98,7 +94,7 @@ describe('POST /api/drive', () => {
     expect(mockFilesCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({ parents: ['folder-1'] }),
-      })
+      }),
     );
   });
 
@@ -110,7 +106,7 @@ describe('POST /api/drive', () => {
     expect(mockFilesCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({ parents: ['appDataFolder'] }),
-      })
+      }),
     );
   });
 
@@ -150,12 +146,8 @@ describe('GET /api/drive', () => {
 
     expect(res.status).toBe(200);
     expect(body).toEqual({ files: [{ id: 'd1', name: 'My Deck' }] });
-    expect(mockFilesList).toHaveBeenCalledWith(
-      expect.objectContaining({ q: `mimeType='${DECK_MIME_TYPE}'` })
-    );
-    expect(mockFilesList).not.toHaveBeenCalledWith(
-      expect.objectContaining({ fields: expect.anything() })
-    );
+    expect(mockFilesList).toHaveBeenCalledWith(expect.objectContaining({ q: `mimeType='${DECK_MIME_TYPE}'` }));
+    expect(mockFilesList).not.toHaveBeenCalledWith(expect.objectContaining({ fields: expect.anything() }));
   });
 
   it('includes folders and returns mimeType/parents fields when includeFolders=true is given', async () => {
@@ -170,11 +162,9 @@ describe('GET /api/drive', () => {
       expect.objectContaining({
         q: `mimeType='${DECK_MIME_TYPE}' or mimeType='${FOLDER_MIME_TYPE}'`,
         fields: expect.stringContaining('mimeType'),
-      })
+      }),
     );
-    expect(mockFilesList).toHaveBeenCalledWith(
-      expect.objectContaining({ fields: expect.stringContaining('parents') })
-    );
+    expect(mockFilesList).toHaveBeenCalledWith(expect.objectContaining({ fields: expect.stringContaining('parents') }));
   });
 
   it('normalizes the App Data folder\'s real resolved id back to the literal "appDataFolder" in parents', async () => {

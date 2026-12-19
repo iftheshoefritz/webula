@@ -2,29 +2,9 @@ import React, { useState } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { Chart } from 'chart.js';
 import type { ChartDataset } from 'chart.js';
-import {
-  BarController,
-  LinearScale,
-  CategoryScale,
-  BarElement,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Title,
-} from 'chart.js';
+import { BarController, LinearScale, CategoryScale, BarElement, LineController, LineElement, PointElement, Tooltip, Title } from 'chart.js';
 
-Chart.register(
-  BarController,
-  LinearScale,
-  CategoryScale,
-  BarElement,
-  LineController,
-  LineElement,
-  PointElement,
-  Tooltip,
-  Title
-);
+Chart.register(BarController, LinearScale, CategoryScale, BarElement, LineController, LineElement, PointElement, Tooltip, Title);
 
 const barOptions = {
   scales: {
@@ -128,10 +108,7 @@ const BarChart = ({ labels, series, type = 'bar' }: BarChartProps) => {
                 aria-label={`${s.label}, ${hidden ? 'hidden' : 'shown'}, click to toggle`}
                 className={`flex items-center gap-1 ${hidden ? 'opacity-40' : ''}`}
               >
-                <span
-                  className="inline-block w-3 h-3 rounded-sm"
-                  style={{ backgroundColor: PALETTE[i % PALETTE.length].border }}
-                />
+                <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: PALETTE[i % PALETTE.length].border }} />
                 {s.label}
               </button>
             );

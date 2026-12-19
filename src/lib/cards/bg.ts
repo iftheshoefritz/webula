@@ -2,11 +2,31 @@
 
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleAndReplaceStack, shuffleDilemmaPile, topOnThis } from '../effectSteps';
+import {
+  discardFromHand,
+  draw,
+  maySpendIfCommands,
+  overcomeDilemmaToPile,
+  removeDamage,
+  score,
+  shuffleAndReplaceStack,
+  shuffleDilemmaPile,
+  topOnThis,
+} from '../effectSteps';
 import { presentWithSource } from '../triggers/titles/aboutTo';
 import { personnel, thisMissionComplete } from '../tableView';
 import { damagedShipHere } from '../triggers/titles/turnEnd';
-import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
+import {
+  crowded,
+  ganges,
+  isHeadquartersCard,
+  movesBetween,
+  rowAt,
+  shipAttributes,
+  shipsAt,
+  subtractWhen,
+  weaponsAndShields,
+} from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasKeyword, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -24,7 +44,9 @@ export const BG: CardDefinition[] = [
   defineCard('Rule of Acquisition #102', [
     triggered(
       { turn: 'end' },
-      triggerRow('At the end of each of your turns, place the top card of your deck on this event.', 'core', { kind: 'turnEnding' }, [topOnThis(1)])
+      triggerRow('At the end of each of your turns, place the top card of your deck on this event.', 'core', { kind: 'turnEnding' }, [
+        topOnThis(1),
+      ]),
     ),
   ]),
   defineCard('Jean-Luc Picard Bearer of Ill Tidings', [
@@ -44,12 +66,12 @@ export const BG: CardDefinition[] = [
               (p) =>
                 p.id !== source?.id &&
                 presentWithSource(view, source, p.id) &&
-                personnel(view, { unstopped: true }).some((c) => c.id === p.id && hasKeyword(c, 'dissident'))
+                personnel(view, { unstopped: true }).some((c) => c.id === p.id && hasKeyword(c, 'dissident')),
             ),
         },
         [shuffleAndReplaceStack()],
-        { may: true, useCost: [{ kind: 'score', points: -5 }] }
-      )
+        { may: true, useCost: [{ kind: 'score', points: -5 }] },
+      ),
     ),
   ]),
   defineCard('Tellarite Cargo Lane Automated Repair Station', [
@@ -62,8 +84,8 @@ export const BG: CardDefinition[] = [
         'mission',
         { kind: 'turnEnding', where: damagedShipHere },
         [removeDamage('yourShipsHere')],
-        { may: true, condition: thisMissionComplete() }
-      )
+        { may: true, condition: thisMissionComplete() },
+      ),
     ),
   ]),
   defineCard('Archer IV Survey New World', [
@@ -77,8 +99,8 @@ export const BG: CardDefinition[] = [
         'mission',
         { kind: 'aboutToFail', where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
         [],
-        { useCost: [{ kind: 'place', of: { kind: 'randomInvolved' }, to: { kind: 'drawDeckBottom' } }] }
-      )
+        { useCost: [{ kind: 'place', of: { kind: 'randomInvolved' }, to: { kind: 'drawDeckBottom' } }] },
+      ),
     ),
   ]),
   defineCard('Shuttlepod One Reliable Transport', [
@@ -87,15 +109,21 @@ export const BG: CardDefinition[] = [
     modifier(
       'When this ship is about to move to or from a mission where you have a [SF] ship, subtract 2 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', subtractWhen((m) => [m.from, m.to].some((c) => shipsAt(m, c).some((s) => hasAffiliation(s, 'starfleet'))), 2))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen((m) => [m.from, m.to].some((c) => shipsAt(m, c).some((s) => hasAffiliation(s, 'starfleet'))), 2),
+      ),
     ),
   ]),
-  defineCard('Shuttlepod Two Landing Craft', [modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) }))]),
+  defineCard('Shuttlepod Two Landing Craft', [
+    modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) })),
+  ]),
   defineCard('U.S.S. Ganges One of the First', [
     modifier(
       'While you command more than seven personnel aboard this ship, it is Range -3. This ship is attributes +1 for each [DS9] personnel aboard (limit +5).',
       WHILE,
-      rowAt('self', 'self', { range: [({ source }) => crowded(source, 7, 3), ganges], ...weaponsAndShields(ganges) })
+      rowAt('self', 'self', { range: [({ source }) => crowded(source, 7, 3), ganges], ...weaponsAndShields(ganges) }),
     ),
   ]),
   defineCard('U.S.S. Rio Grande Built to Last', [
@@ -103,7 +131,11 @@ export const BG: CardDefinition[] = [
     modifier(
       'When this ship is about to move between your headquarters and a non-headquarters mission, subtract 1 from the range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1),
+      ),
     ),
     // The first and the last sentences, one row: two rows of a title cannot change the Range from one place. The
     // clause quotes the whole text, the middle sentence that the row above models too.
@@ -112,14 +144,18 @@ export const BG: CardDefinition[] = [
       WHILE,
       rowAt('self', 'self', {
         range: ({ source }) => crowded(source, 7, 3) + (crewPersonnel(source).some((p) => hasSkill(p, 'engineer')) ? 1 : 0),
-      })
+      }),
     ),
   ]),
   defineCard('Sarajevo Starfleet Vessel', [
     modifier(
       'While you have a Transporters personnel aboard this ship, it is attributes +1.',
       WHILE,
-      rowAt('self', 'self', shipAttributes(({ source }) => (crewPersonnel(source).some((p) => hasSkill(p, 'transporters')) ? 1 : 0)))
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(({ source }) => (crewPersonnel(source).some((p) => hasSkill(p, 'transporters')) ? 1 : 0)),
+      ),
     ),
   ]),
   defineCard('Enterprise Finally Ready to Swim', [
@@ -127,60 +163,82 @@ export const BG: CardDefinition[] = [
     modifier(
       'While you have three different species aboard this ship, it is attributes +2.',
       WHILE,
-      rowAt('self', 'self', shipAttributes(({ source }) => (new Set(crewPersonnel(source).map(speciesOf).filter(Boolean)).size >= 3 ? 2 : 0)))
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(({ source }) => (new Set(crewPersonnel(source).map(speciesOf).filter(Boolean)).size >= 3 ? 2 : 0)),
+      ),
     ),
   ]),
   defineCard('Preeminent Precision', [mustCommand('event', 3, '[SF]')]),
   defineCard("Earth Humanity's Home", [
     printedHeadquartersRule('You may play [SF] cards, [NA] cards, and equipment at this mission.'),
     // Only the player's missions count: "no other space mission" of an opponent is not on the table.
-    missionAbility('Earth', 'When you complete a space mission, if no other space mission has been completed, score 10 points.', COMPLETED, {
-      trigger: 'onComplete',
-      completion: { kind: 'score', condition: { kind: 'noOtherCompleted', missionType: 's' }, steps: [score(10)], notChecked: "an opponent's completed space missions" },
-      watches: { missionType: 's' },
-    }),
+    missionAbility(
+      'Earth',
+      'When you complete a space mission, if no other space mission has been completed, score 10 points.',
+      COMPLETED,
+      {
+        trigger: 'onComplete',
+        completion: {
+          kind: 'score',
+          condition: { kind: 'noOtherCompleted', missionType: 's' },
+          steps: [score(10)],
+          notChecked: "an opponent's completed space missions",
+        },
+        watches: { missionType: 's' },
+      },
+    ),
   ]),
   defineCard('Rura Penthe Escape Gulag', [
     missionAbility(
       'Rura Penthe',
       'Your [Kli] personnel may attempt this mission, replacing its requirements during that attempt with Geology, Officer, Security, and Strength>28.',
       ALWAYS,
-      { trigger: 'requirements', requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Geology, Officer, Security, and Strength>28' } }
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Geology, Officer, Security, and Strength>28' },
+      },
     ),
   ]),
   defineCard("That's the Last Time", [
     // "To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards.
     // Destroy this event."
-    resolvedAs('To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+    resolvedAs(
+      'To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards. Destroy this event.',
+      [discardFromHand(1), draw(2)],
+    ),
   ]),
   defineCard('Jeffrey Pierce On The Edge', [
-    costAction(
-      'You may play this personnel at cost +1 to choose a [SF] personnel present.',
-      mayCostModel(1, 'Choose a [SF] personnel')
-    ),
+    costAction('You may play this personnel at cost +1 to choose a [SF] personnel present.', mayCostModel(1, 'Choose a [SF] personnel')),
   ]),
   defineCard("T'Pol Subcommander", [
-    selfGain(
-      'While this personnel is present with a Human, she gains Diplomacy and Exobiology.',
-      { span: 'attemptingMission', skills: ['Diplomacy', 'Exobiology'], partner: { anyOf: [{ traits: ['human'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with a Human, she gains Diplomacy and Exobiology.', {
+      span: 'attemptingMission',
+      skills: ['Diplomacy', 'Exobiology'],
+      partner: { anyOf: [{ traits: ['human'] }], count: 1 },
+    }),
   ]),
   defineCard('Charles Tucker III "Trip"', [
-    selfGain(
-      'While this personnel is facing a dilemma, he gains Leadership and Security.',
-      { span: 'facingDilemma', skills: ['Leadership', 'Security'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he gains Leadership and Security.', {
+      span: 'facingDilemma',
+      skills: ['Leadership', 'Security'],
+    }),
   ]),
   defineCard('Jean Hajar Nova Squadron Navigator', [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Astrometrics, Navigation, Physics, Security and Transporters.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Navigation', 'Physics', 'Security', 'Transporters'] }
+      {
+        span: 'facingDilemma',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Astrometrics', 'Navigation', 'Physics', 'Security', 'Transporters'],
+      },
     ),
   ]),
   defineCard('Nicholas Locarno Nova Squadron Leader', [
     selfGain(
       'While this personnel is facing a dilemma, he gains Diplomacy, Leadership, Navigation, Officer and Treachery and each Cadet present is attributes +1.',
-      { span: 'facingDilemma', skills: ['Diplomacy', 'Leadership', 'Navigation', 'Officer', 'Treachery'] }
+      { span: 'facingDilemma', skills: ['Diplomacy', 'Leadership', 'Navigation', 'Officer', 'Treachery'] },
     ),
   ]),
   defineCard("Shran In Archer's Debt", [
@@ -198,11 +256,12 @@ export const BG: CardDefinition[] = [
           kind: 'stopped',
           self: true,
           byDilemma: true,
-          where: (event, { view }) => !!event.dilemma?.id && view.missions.some((m) => m.underMission.some((c) => c.id === event.dilemma!.id)),
+          where: (event, { view }) =>
+            !!event.dilemma?.id && view.missions.some((m) => m.underMission.some((c) => c.id === event.dilemma!.id)),
         },
         [overcomeDilemmaToPile()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
     ),
   ]),
   defineCard('Raakin Dominant Augment', [
@@ -216,14 +275,18 @@ export const BG: CardDefinition[] = [
         'self',
         { kind: 'attemptFailed', self: true },
         [],
-        { useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
-      )
+        { useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Sito Jaxa Nova Squadron Pilot', [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Engineer, Navigation, Programming, Science, and Transporters.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer', 'Navigation', 'Programming', 'Science', 'Transporters'] }
+      {
+        span: 'facingDilemma',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Engineer', 'Navigation', 'Programming', 'Science', 'Transporters'],
+      },
     ),
   ]),
   defineCard('Temporal Delineation', [
@@ -241,10 +304,14 @@ export const BG: CardDefinition[] = [
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [
           shuffleDilemmaPile(),
-          maySpendIfCommands(1, [{ icons: ['[fut]', '[pa]'] }], 'If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.'),
+          maySpendIfCommands(
+            1,
+            [{ icons: ['[fut]', '[pa]'] }],
+            'If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.',
+          ),
         ],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
 ];

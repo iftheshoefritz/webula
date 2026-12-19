@@ -36,7 +36,7 @@ export function shippedDecks(): string[] {
   return dirs.flatMap((dir) =>
     readdirSync(dir)
       .filter((f) => f.endsWith('.txt'))
-      .map((f) => readFileSync(join(dir, f), 'utf-8'))
+      .map((f) => readFileSync(join(dir, f), 'utf-8')),
   );
 }
 
@@ -44,7 +44,7 @@ export function shippedDecks(): string[] {
 export function backlogOf(
   titles: Iterable<string>,
   decks: string[],
-  hasModel: (title: string) => boolean
+  hasModel: (title: string) => boolean,
 ): { title: string; decks: number }[] {
   const deckSets = decks.map(deckTitles);
   return [...new Set(titles)]

@@ -88,8 +88,7 @@ const tapAwayTeam = async () => {
 
 const title = () => screen.getByTestId('pile-carousel-top').querySelector('h2')!.textContent;
 
-const carouselButton = (name: string) =>
-  within(screen.getByTestId('pile-carousel-actions')).queryByRole('button', { name });
+const carouselButton = (name: string) => within(screen.getByTestId('pile-carousel-actions')).queryByRole('button', { name });
 
 describe('Practice table: the crew and the away team in the carousel (#2249)', () => {
   beforeEach(() => {
@@ -129,17 +128,15 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
   it('stops every personnel with Stop all and greys them', async () => {
     await renderPiles(true);
     await tapAwayTeam();
-    const middle = () =>
-      document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] img') as HTMLImageElement;
-    const middleId = document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] [data-card-id]')!
+    const middle = () => document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] img') as HTMLImageElement;
+    const middleId = document
+      .querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] [data-card-id]')!
       .getAttribute('data-card-id');
     const middleCard = saved().table.missions[0].awayTeam.find((c: { id: string }) => c.id === middleId);
     expect(saved().dealtDeck[middleCard.key].row.type).toBe('personnel');
     expect(middle().className).not.toMatch(/grayscale/);
     await tap(carouselButton('Stop all')!);
-    const personnel = saved().table.missions[0].awayTeam.filter(
-      (c: { key: string }) => saved().dealtDeck[c.key].row.type === 'personnel'
-    );
+    const personnel = saved().table.missions[0].awayTeam.filter((c: { key: string }) => saved().dealtDeck[c.key].row.type === 'personnel');
     expect(personnel.length).toBeGreaterThan(0);
     expect(personnel.every((c: { stopped?: boolean }) => c.stopped)).toBe(true);
     expect(carouselButton('Unstop all')).not.toBeNull();
@@ -150,9 +147,7 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
     await renderPiles(true);
     await tapShip();
     await tap(carouselButton('Select all')!);
-    expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent(
-      `${saved().table.missions[2].ships[0].crew.length} selected`
-    );
+    expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent(`${saved().table.missions[2].ships[0].crew.length} selected`);
     expect(carouselButton('Select none')).not.toBeNull();
   });
 

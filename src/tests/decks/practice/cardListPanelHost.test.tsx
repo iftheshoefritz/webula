@@ -43,7 +43,7 @@ describe('Practice draw: a card list panel shows its host to the right of the gr
         onToggleSelect={() => {}}
         cardWidth={108}
         cardHeight={150}
-      />
+      />,
     );
 
     const grid = screen.getByTestId(`card-list-panel-${location}`);
@@ -76,7 +76,7 @@ describe('Practice draw: the host section of a card list panel has no label (#91
         onToggleSelect={() => {}}
         cardWidth={108}
         cardHeight={150}
-      />
+      />,
     );
 
     const host = screen.getByTestId(hostTestId);
@@ -102,7 +102,7 @@ describe('Practice draw: the crew panel shows the cards placed on the ship below
           cardWidth={108}
           cardHeight={150}
         />
-      </CardHoldProvider>
+      </CardHoldProvider>,
     );
 
   const shipWithPlaced = (): CardInstance => ({
@@ -171,7 +171,7 @@ describe('Practice draw: the crew panel is tall enough for the cards on the ship
         onToggleSelect={() => {}}
         cardWidth={108}
         cardHeight={150}
-      />
+      />,
     );
 
   it('makes the ship section at least the ship plus one row of tiny cards, with its padding and border (#1014)', () => {

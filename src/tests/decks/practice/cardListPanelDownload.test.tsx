@@ -69,9 +69,7 @@ import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/d
 // #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
 // itself, the one inside the open card list panel rather than its copy on the table.
 const panelCard = (name: string) => {
-  const card = screen
-    .getAllByRole('button', { name })
-    .find((button) => button.closest('[data-testid^="card-list-panel-"]'));
+  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
   if (!card) throw new Error(`No card named ${name} in an open card list panel`);
   return card;
 };
@@ -105,11 +103,9 @@ const click = async (name: string | RegExp) => {
   });
 };
 
-const panelFor = (location: string) =>
-  document.body.querySelector(`[data-testid="card-list-panel-${location}"]`) as HTMLElement | null;
+const panelFor = (location: string) => document.body.querySelector(`[data-testid="card-list-panel-${location}"]`) as HTMLElement | null;
 
-const panelNames = (location: string) =>
-  Array.from(panelFor(location)!.querySelectorAll('img')).map((img) => img.alt);
+const panelNames = (location: string) => Array.from(panelFor(location)!.querySelectorAll('img')).map((img) => img.alt);
 
 // #827: the draw deck's and the dilemma pile's panels have a Download button. It moves the
 // selected cards into the matching hand, closes the panel, clears the selection, and then
@@ -171,9 +167,13 @@ describe.each([
     expect(names).toHaveLength(3);
 
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
-    await act(async () => { fireEvent.click(panelCard(names[0])); });
+    await act(async () => {
+      fireEvent.click(panelCard(names[0]));
+    });
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
-    await act(async () => { fireEvent.click(panelCard(names[1])); });
+    await act(async () => {
+      fireEvent.click(panelCard(names[1]));
+    });
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
     expect(panel).toBeInTheDocument();
   });
@@ -184,8 +184,12 @@ describe.each([
     const handBefore = handCount(hand)!;
     const otherHandBefore = handCount(otherHand)!;
 
-    await act(async () => { fireEvent.click(panelCard(names[0])); });
-    await act(async () => { fireEvent.click(panelCard(names[2])); });
+    await act(async () => {
+      fireEvent.click(panelCard(names[0]));
+    });
+    await act(async () => {
+      fireEvent.click(panelCard(names[2]));
+    });
     (shuffleArray as jest.Mock).mockClear();
     await click('Download');
 
@@ -198,9 +202,8 @@ describe.each([
     expect(shuffleArray).toHaveBeenCalledTimes(1);
     const shuffled = (shuffleArray as jest.Mock).mock.calls[0][0] as { card: { name: string } }[];
     expect(shuffled.map((c) => c.card.name)).toEqual([names[1]]);
-    const pileArt = pile === 'drawDeck'
-      ? screen.getAllByTestId('pile-art')[0]
-      : within(screen.getByTestId('dilemma-pile')).getByTestId('pile-art');
+    const pileArt =
+      pile === 'drawDeck' ? screen.getAllByTestId('pile-art')[0] : within(screen.getByTestId('dilemma-pile')).getByTestId('pile-art');
     expect(pileArt).toHaveAttribute('data-shuffled', 'true');
 
     // The cards are in the hand, face up.
@@ -218,8 +221,7 @@ describe.each([
 });
 
 describe('CardListPanel: the Download button (#827)', () => {
-  const instance = (id: string, name: string) =>
-    ({ id, face: 'up', card: card(id, name, 'equipment', 'draw') }) as any;
+  const instance = (id: string, name: string) => ({ id, face: 'up', card: card(id, name, 'equipment', 'draw') }) as any;
   const cards = [instance('a', 'first'), instance('b', 'second'), instance('c', 'third')];
 
   it('shows no Download button without onDownload', () => {
@@ -230,11 +232,25 @@ describe('CardListPanel: the Download button (#827)', () => {
   it('passes the selected ids in the panel order', () => {
     const onDownload = jest.fn();
     const { rerender } = render(
-      <CardListPanel location="drawDeck" cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onDownload={onDownload} />
+      <CardListPanel
+        location="drawDeck"
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onDownload={onDownload}
+      />,
     );
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
     rerender(
-      <CardListPanel location="drawDeck" cards={cards} onClose={() => {}} selectedIds={['c', 'a']} onToggleSelect={() => {}} onDownload={onDownload} />
+      <CardListPanel
+        location="drawDeck"
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={['c', 'a']}
+        onToggleSelect={() => {}}
+        onDownload={onDownload}
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(onDownload).toHaveBeenCalledWith(['a', 'c']);
@@ -259,7 +275,9 @@ describe('Practice table: panels with no Download button (#827)', () => {
     mockDraggableIds.length = 0;
     await click('Download from the draw deck');
     const name = panelNames('drawDeck')[0]!;
-    await act(async () => { fireEvent.click(panelCard(name)); });
+    await act(async () => {
+      fireEvent.click(panelCard(name));
+    });
     await click(/^discard$/i);
     await click('Close draw deck');
     await act(async () => {
@@ -278,7 +296,9 @@ describe('Practice table: panels with no Download button (#827)', () => {
     await drawOpeningHand();
     await click('Download from the dilemma pile');
     expect(panelNames('dilemmaPile')).toHaveLength(3);
-    await act(async () => { fireEvent.click(panelCard(panelNames('dilemmaPile')[0]!)); });
+    await act(async () => {
+      fireEvent.click(panelCard(panelNames('dilemmaPile')[0]!));
+    });
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 });

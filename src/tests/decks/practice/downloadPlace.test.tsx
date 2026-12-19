@@ -36,10 +36,22 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
 });
 const deckCard = (id: string, row: Record<string, unknown>) =>
   card(id, { name: `card ${id}`, originalName: `Card ${id}`, ...row }, { face: 'down' });
-const named = (id: string, name: string, row: Record<string, unknown>) => card(id, { name: name.toLowerCase(), originalName: name, ...row });
+const named = (id: string, name: string, row: Record<string, unknown>) =>
+  card(id, { name: name.toLowerCase(), originalName: name, ...row });
 const GELNON = named('gelnon', 'Gelnon Aloof Tactician', { type: 'personnel', affiliation: 'dominion', species: 'vorta', cost: '3' });
-const ENTERPRISE = named('ent', 'U.S.S. Enterprise Where She Belongs', { type: 'ship', affiliation: 'federation', icons: '[tos][pa]', cost: '7' });
-const DRONE = named('drone', 'Reconnaissance Drone', { type: 'personnel', affiliation: 'borg', species: 'borg', keywords: 'drone.', cost: '3' });
+const ENTERPRISE = named('ent', 'U.S.S. Enterprise Where She Belongs', {
+  type: 'ship',
+  affiliation: 'federation',
+  icons: '[tos][pa]',
+  cost: '7',
+});
+const DRONE = named('drone', 'Reconnaissance Drone', {
+  type: 'personnel',
+  affiliation: 'borg',
+  species: 'borg',
+  keywords: 'drone.',
+  cost: '3',
+});
 const ship = (id: string, affiliation: string) => named(id, `Ship ${id}`, { type: 'ship', affiliation });
 
 // The draw deck: a Jem'Hadar, two [TOS] personnel of cost 5 and 3, a Drone, and an event.
@@ -56,12 +68,21 @@ const mission = (i: number, quadrant: string) =>
 
 // Mission 0 holds a [Dom] ship, mission 1 a [Fed] ship and mission 3 a second [Dom] ship.
 function table(quadrant = 'a', drawDeck: CardInstance[] = DECK): TableState {
-  const ships: Record<number, CardInstance[]> = { 0: [ship('dom0', 'dominion')], 1: [ship('fed1', 'federation')], 3: [ship('dom3', 'dominion')] };
+  const ships: Record<number, CardInstance[]> = {
+    0: [ship('dom0', 'dominion')],
+    1: [ship('fed1', 'federation')],
+    3: [ship('dom3', 'dominion')],
+  };
   return {
     ...initialTableState,
     hand: [GELNON, ENTERPRISE, DRONE],
     drawDeck,
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: mission(i, quadrant), ships: ships[i] ?? [], awayTeam: [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: mission(i, quadrant),
+      ships: ships[i] ?? [],
+      awayTeam: [],
+      underMission: [],
+    })),
   };
 }
 
@@ -69,12 +90,14 @@ const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[
   gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const toAwayTeam = (missionIndex: number) => ({ zone: 'missionPile', missionIndex, pile: 'awayTeam' }) as const;
 const playGelnon = (t: TableState = table()) => dispatch(initialGameState(t), { type: 'move', id: 'gelnon', to: toAwayTeam(3) });
-const playEnterprise = (t: TableState = table()) => dispatch(initialGameState(t), { type: 'move', id: 'ent', to: { zone: 'shipRow', missionIndex: 2 } });
+const playEnterprise = (t: TableState = table()) =>
+  dispatch(initialGameState(t), { type: 'move', id: 'ent', to: { zone: 'shipRow', missionIndex: 2 } });
 const playDrone = (t: TableState = table()) => dispatch(initialGameState(t), { type: 'move', id: 'drone', to: toAwayTeam(0) });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const model = (name: string) => playModelOf(name)!;
-const passing = (name: string, cards: CardInstance[] = DECK) => cards.filter((c) => downloadTakes(downloadOf(model(name)), c.card)).map((c) => c.id);
+const passing = (name: string, cards: CardInstance[] = DECK) =>
+  cards.filter((c) => downloadTakes(downloadOf(model(name)), c.card)).map((c) => c.id);
 
 describe('the download-to-a-place models (#1811)', () => {
   it('each title, its *VP too, is a "may" download', () => {
@@ -83,10 +106,14 @@ describe('the download-to-a-place models (#1811)', () => {
       expect(stepOf(m.steps, 'download')?.to.kind).not.toBe('hand');
       expect(stageSummary(m)).toEqual([{ step: 'download', may: true }]);
     }
-    expect(stepOf(model('Gelnon Aloof Tactician *VP').steps, 'download')?.to).toEqual({ kind: 'aboardShip', affiliation: 'dominion', text: 'your [Dom] ship' });
+    expect(stepOf(model('Gelnon Aloof Tactician *VP').steps, 'download')?.to).toEqual({
+      kind: 'aboardShip',
+      affiliation: 'dominion',
+      text: 'your [Dom] ship',
+    });
   });
 
-  it('the tests: a Jem\'Hadar, a [TOS] personnel of cost 4 or more, a non-Drone personnel', () => {
+  it("the tests: a Jem'Hadar, a [TOS] personnel of cost 4 or more, a non-Drone personnel", () => {
     expect(passing('Gelnon Aloof Tactician')).toEqual(['jh']);
     expect(passing('U.S.S. Enterprise Where She Belongs')).toEqual(['k5']);
     expect(passing('Reconnaissance Drone')).toEqual(['jh', 'k5', 'k3']);
@@ -100,14 +127,24 @@ describe('the download-to-a-place models (#1811)', () => {
 
   it("Gelnon's ships are the [Dom] ships, his mission's first; the Enterprise's only itself", () => {
     const gelnon = playGelnon();
-    expect(ids(downloadPlaceShipsOf(gelnon.table, pendingPlayEffectOf(gelnon)!, stepOf(model('Gelnon Aloof Tactician').steps, 'download')!.to))).toEqual(['dom3', 'dom0']);
+    expect(
+      ids(downloadPlaceShipsOf(gelnon.table, pendingPlayEffectOf(gelnon)!, stepOf(model('Gelnon Aloof Tactician').steps, 'download')!.to)),
+    ).toEqual(['dom3', 'dom0']);
     const ent = playEnterprise();
-    expect(ids(downloadPlaceShipsOf(ent.table, pendingPlayEffectOf(ent)!, stepOf(model('U.S.S. Enterprise Where She Belongs').steps, 'download')!.to))).toEqual(['ent']);
+    expect(
+      ids(
+        downloadPlaceShipsOf(
+          ent.table,
+          pendingPlayEffectOf(ent)!,
+          stepOf(model('U.S.S. Enterprise Where She Belongs').steps, 'download')!.to,
+        ),
+      ),
+    ).toEqual(['ent']);
   });
 });
 
 describe('the download-to-a-place step (#1811)', () => {
-  it('Gelnon places a Jem\'Hadar aboard the chosen [Dom] ship, shuffled in the carried order, one entry, one undo', () => {
+  it("Gelnon places a Jem'Hadar aboard the chosen [Dom] ship, shuffled in the carried order, one entry, one undo", () => {
     const start = playGelnon();
     const before = start.undo[start.undo.length - 1];
     const action = withShuffleOrders(start.table, { type: 'effectStep', ids: ['jh'], shipId: 'dom0' }, start.log);
@@ -117,7 +154,9 @@ describe('the download-to-a-place step (#1811)', () => {
     expect(ids(done.table.missions[0].ships[0].crew ?? [])).toEqual(['jh']);
     expect(ids(done.table.drawDeck)).toEqual(['ev', 'k3', 'd1', 'k5']);
     expect(pendingPlayEffectOf(done)).toBeNull();
-    expect(lastText(done)).toBe('Played Gelnon Aloof Tactician at Mission 3 (cost 3); downloaded Card jh, shuffled the draw deck, placed it aboard Ship dom0');
+    expect(lastText(done)).toBe(
+      'Played Gelnon Aloof Tactician at Mission 3 (cost 3); downloaded Card jh, shuffled the draw deck, placed it aboard Ship dom0',
+    );
     expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
     expect(gameReducer(done, { type: 'undo' }).table).toBe(before);
   });
@@ -138,7 +177,7 @@ describe('the download-to-a-place step (#1811)', () => {
     expect(ids(done.table.missions[2].ships[0].crew ?? [])).toEqual(['k5']);
     expect(done.table.drawDeck).toHaveLength(4);
     expect(lastText(done)).toBe(
-      'Played U.S.S. Enterprise Where She Belongs at Mission 2 (cost 7, U.S.S. Enterprise Where She Belongs: you may play it at cost −4); downloaded Card k5, shuffled the draw deck; Card k5 to the crew of U.S.S. Enterprise Where She Belongs (cost 1, U.S.S. Enterprise Where She Belongs: played aboard this ship at cost −4)'
+      'Played U.S.S. Enterprise Where She Belongs at Mission 2 (cost 7, U.S.S. Enterprise Where She Belongs: you may play it at cost −4); downloaded Card k5, shuffled the draw deck; Card k5 to the crew of U.S.S. Enterprise Where She Belongs (cost 1, U.S.S. Enterprise Where She Belongs: played aboard this ship at cost −4)',
     );
     expect(segmentCounters(done.log)).toEqual({ cards: 8, draws: 0 });
     expect(entryCharges(done.log, 0).map((c) => [c.card, c.cost])).toEqual([
@@ -151,12 +190,12 @@ describe('the download-to-a-place step (#1811)', () => {
     expect(undone.log).toHaveLength(0);
   });
 
-  it('after a correction of its charge, the Enterprise\'s step and second play are one new entry, one undo', () => {
+  it("after a correction of its charge, the Enterprise's step and second play are one new entry, one undo", () => {
     const corrected = dispatch(playEnterprise(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 3 });
     const done = dispatch(corrected, { type: 'effectStep', ids: ['k5'], shipId: 'ent' });
     expect(done.log).toHaveLength(3);
     expect(lastText(done)).toBe(
-      'U.S.S. Enterprise Where She Belongs: downloaded Card k5, shuffled the draw deck; played Card k5 to the crew of U.S.S. Enterprise Where She Belongs (cost 1, U.S.S. Enterprise Where She Belongs: played aboard this ship at cost −4)'
+      'U.S.S. Enterprise Where She Belongs: downloaded Card k5, shuffled the draw deck; played Card k5 to the crew of U.S.S. Enterprise Where She Belongs (cost 1, U.S.S. Enterprise Where She Belongs: played aboard this ship at cost −4)',
     );
     expect(pendingPlayEffectOf(done)).toBeNull();
     expect(segmentCounters(done.log)?.cards).toBe(8);
@@ -194,7 +233,12 @@ describe('the download-to-a-place step (#1811)', () => {
   });
 
   it('no match: nothing to download, and Skip still ends it', () => {
-    const start = playEnterprise(table('a', DECK.filter((c) => c.id !== 'k5')));
+    const start = playEnterprise(
+      table(
+        'a',
+        DECK.filter((c) => c.id !== 'k5'),
+      ),
+    );
     expect(gameReducer(start, { type: 'effectStep', ids: ['k3'], shipId: 'ent' })).toBe(start);
     expect(pendingPlayEffectOf(dispatch(start, { type: 'effectSkip' }))).toBeNull();
   });
@@ -209,10 +253,25 @@ describe('the download-to-a-place panel (#1811)', () => {
           hidden={false}
           escapeActive={false}
           onViewTable={jest.fn()}
-          step={{ step: 'downloadCards', cards, max: 1, testText: "a Jem'Hadar", placeText: 'and place it aboard your [Dom] ship', ...(ships ? { ships } : {}), onDownload }}
-          played={{ text: "You may download a Jem'Hadar and place it aboard your [Dom] ship.", condition: 'Condition met: …', started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+          step={{
+            step: 'downloadCards',
+            cards,
+            max: 1,
+            testText: "a Jem'Hadar",
+            placeText: 'and place it aboard your [Dom] ship',
+            ...(ships ? { ships } : {}),
+            onDownload,
+          }}
+          played={{
+            text: "You may download a Jem'Hadar and place it aboard your [Dom] ship.",
+            condition: 'Condition met: …',
+            started: false,
+            endable: true,
+            skippable: true,
+            onEnd: jest.fn(),
+          }}
         />
-      </DndContext>
+      </DndContext>,
     );
 
   it('picks a card and a ship, the first ship at first', () => {

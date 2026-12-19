@@ -26,8 +26,8 @@ export const SC: CardDefinition[] = [
           may: true,
           useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
           condition: commands({ of: 'missions', titled: 'Cardassia Prime', headquarters: true }, '{[HQ] Cardassia Prime}'),
-        }
-      )
+        },
+      ),
     ),
   ]),
   defineCard('Hawk Conn Officer', [
@@ -46,8 +46,8 @@ export const SC: CardDefinition[] = [
             regions.length > 0 &&
             regions[0].some((r) => regions.every((rs) => rs.includes(r)))
           );
-        }, 2)
-      )
+        }, 2),
+      ),
     ),
   ]),
 ];

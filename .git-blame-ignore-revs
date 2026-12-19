@@ -1,0 +1,5 @@
+# Commits that only reformat. `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes
+# `git blame` skip them; GitHub reads this file by itself.
+
+# Prettier, the one-time reformat (#2424), on the PR branch. Add the squashed SHA on main.
+fe016b88d04745eb09672c074baf20665944c055

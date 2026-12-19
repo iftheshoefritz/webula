@@ -58,7 +58,12 @@ export function countedCost(selection: Selection, per: number, limit?: number): 
   return Object.assign((c: CostContext) => ({ cost: c.play.printed + countedAmount(change, c), reason: c.because }), { counted: change });
 }
 
-function spec(source: SourcePlace, target: ModifierRow['target'], changes: ModifierRow['changes'], extra: Partial<ModifierRow> = {}): CostRowSpec {
+function spec(
+  source: SourcePlace,
+  target: ModifierRow['target'],
+  changes: ModifierRow['changes'],
+  extra: Partial<ModifierRow> = {},
+): CostRowSpec {
   const { title: _title, ...rest } = row('', source, target, changes, extra);
   return rest;
 }
@@ -91,7 +96,11 @@ function stands(r: ModifierRow, facts: CostFacts): boolean {
 }
 
 /** The grant (`'grant'`) or the cap (`'cap'`) of the counter rows of `rows` on the table of `facts`, or null. */
-export function rowLimit(rows: readonly ModifierRow[] | undefined, kind: 'grant' | 'cap', facts: CostFacts): { amount: number; reason: string } | null {
+export function rowLimit(
+  rows: readonly ModifierRow[] | undefined,
+  kind: 'grant' | 'cap',
+  facts: CostFacts,
+): { amount: number; reason: string } | null {
   for (const r of rows ?? []) {
     const change = r.changes.counterLimit?.[kind];
     if (!change || !stands(r, facts)) continue;

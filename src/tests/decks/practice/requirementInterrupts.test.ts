@@ -35,7 +35,8 @@ const deal = (): GameState => {
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
 const find = (cards: CardInstance[], name: string) => cards.find((c) => c.card?.originalName === name)!;
-const crewOf = (s: GameState) => s.table.missions[s.table.attempt!.missionIndex].ships.find((sh) => sh.id === s.table.attempt!.shipId)!.crew ?? [];
+const crewOf = (s: GameState) =>
+  s.table.missions[s.table.attempt!.missionIndex].ships.find((sh) => sh.id === s.table.attempt!.shipId)!.crew ?? [];
 const inCrew = (s: GameState, name: string) => crewOf(s).find((c) => c.card?.originalName?.startsWith(name))!;
 const offersOf = (s: GameState, title: string) => facingDilemmaOffersOf(s).filter((o) => o.name.startsWith(title));
 const preview = (s: GameState) => {
@@ -78,7 +79,13 @@ describe('Ascertain (#2400)', () => {
     const drone = inCrew(drilled, 'Defragmentation Drone');
     const discarded = drilled.table.hand.find((c) => c.id !== ascertain.id)!;
     const offer = offersOf(drilled, 'Ascertain')[0];
-    const use = { type: 'useAttemptAbility' as const, id: ascertain.id, index: 0, targetId: offer.targetId, picks: [[discarded.id], [drone.id]] };
+    const use = {
+      type: 'useAttemptAbility' as const,
+      id: ascertain.id,
+      index: 0,
+      targetId: offer.targetId,
+      picks: [[discarded.id], [drone.id]],
+    };
     // A skill the requirements do not name is refused, and so is a use with no pick.
     expect(run(drilled, { ...use, requirementSkill: 'Medical' })).toBe(drilled);
     expect(run(drilled, use)).toBe(drilled);
@@ -87,7 +94,13 @@ describe('Ascertain (#2400)', () => {
     expect(findInstanceAnywhere(used.table, drone.id)!.instance.stopped).toBe(true);
     const top = used.table.dilemmaStack[0];
     expect(used.table.attempt?.timed).toEqual(
-      expect.arrayContaining([expect.objectContaining({ targetId: top.id, untilDilemma: top.id, requirement: { skill: 'Engineer', with: 'Programming', level: 2 } })]),
+      expect.arrayContaining([
+        expect.objectContaining({
+          targetId: top.id,
+          untilDilemma: top.id,
+          requirement: { skill: 'Engineer', with: 'Programming', level: 2 },
+        }),
+      ]),
     );
     expect(logEntryText(used.log.at(-1)!)).toMatch(
       /^Ascertain: played it, discarded .*, stopped Defragmentation Drone.*, replaced Engineer in the requirements of Bynars' Password with 2 Programming$/,
@@ -108,7 +121,9 @@ describe('Rule of Acquisition #33 (#2400)', () => {
     expect(attributes.targetId).toBe(ishka.id);
     const before = attributeOf(tableReadOf(s.table).view, modifierCardOf(ishka), 'integrity');
     const used = run(s, { type: 'useAttemptAbility', id: attributes.id, index: 0, targetId: ishka.id });
-    expect(attributeOf(tableReadOf(used.table).view, modifierCardOf(findInstanceAnywhere(used.table, ishka.id)!.instance), 'integrity')).toBe(before + 2);
+    expect(
+      attributeOf(tableReadOf(used.table).view, modifierCardOf(findInstanceAnywhere(used.table, ishka.id)!.instance), 'integrity'),
+    ).toBe(before + 2);
     expect(used.table.turnTimed).toEqual([expect.objectContaining({ targetId: ishka.id })]);
     // Played: the other choice goes with it.
     expect(offersOf(used, 'Rule of Acquisition #33')).toEqual([]);
@@ -119,9 +134,17 @@ describe('Rule of Acquisition #33 (#2400)', () => {
     const drilled = drill(deal(), 'Ishka Moogie', 'Acquisition');
     expect(preview(drilled)).toMatch(/^Stops /);
     const replace = offersOf(drilled, 'Rule of Acquisition #33').find((o) => o.ability.index === 1)!;
-    const used = run(drilled, { type: 'useAttemptAbility', id: replace.id, index: 1, targetId: replace.targetId, requirementSkill: 'Engineer' });
+    const used = run(drilled, {
+      type: 'useAttemptAbility',
+      id: replace.id,
+      index: 1,
+      targetId: replace.targetId,
+      requirementSkill: 'Engineer',
+    });
     expect(used.table.discard.map((c) => c.card?.originalName)).toContain('Rule of Acquisition #33');
-    expect(logEntryText(used.log.at(-1)!)).toBe("Rule of Acquisition #33: played it, replaced Engineer in the requirements of Bynars' Password with 3 Acquisition");
+    expect(logEntryText(used.log.at(-1)!)).toBe(
+      "Rule of Acquisition #33: played it, replaced Engineer in the requirements of Bynars' Password with 3 Acquisition",
+    );
     expect(preview(used)).toBe('No effect');
   });
 

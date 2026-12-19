@@ -21,11 +21,21 @@ const person = (id: string, name: string, row: Record<string, unknown> = {}, ext
   card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2', affiliation: 'non-aligned', ...row }, extra);
 
 const DATA = person('data', 'Data From the City of Rateg', { title: 'data', originalTitle: 'Data', unique: 'Y', species: 'Android' });
-const KORBY = person('korby', 'Roger Korby A Shadow of His Former Self', { title: 'roger korby', originalTitle: 'Roger Korby', unique: 'Y', species: 'Android' });
+const KORBY = person('korby', 'Roger Korby A Shadow of His Former Self', {
+  title: 'roger korby',
+  originalTitle: 'Roger Korby',
+  unique: 'Y',
+  species: 'Android',
+});
 const ARDRA = person('ardra', 'Ardra Invented Fraud', { title: 'ardra', originalTitle: 'Ardra', unique: 'Y', species: 'Human' });
 const VIC = person('vic', 'Vic Invented Crooner', { title: 'vic', originalTitle: 'Vic', unique: 'Y', species: 'Hologram' });
 const EXTRA = person('extra', 'Invented Crewman', { unique: '', species: 'Human' });
-const STOPPED = person('stopped', 'Bela Invented Scout', { title: 'bela', originalTitle: 'Bela', unique: 'Y', species: 'Bajoran' }, { stopped: true });
+const STOPPED = person(
+  'stopped',
+  'Bela Invented Scout',
+  { title: 'bela', originalTitle: 'Bela', unique: 'Y', species: 'Bajoran' },
+  { stopped: true },
+);
 
 function table(awayTeam: CardInstance[]): TableState {
   return {
@@ -77,7 +87,10 @@ describe('a name kept on the card (#2024): Data From the City of Rateg', () => {
   });
 
   it('replaces the name on a second execution, and a move clears it', () => {
-    const once = dispatch(dispatch(initialGameState(table([DATA])), { type: 'useOrder', id: 'data', order: 0 }), { type: 'effectStep', name: 'Wavefront' });
+    const once = dispatch(dispatch(initialGameState(table([DATA])), { type: 'useOrder', id: 'data', order: 0 }), {
+      type: 'effectStep',
+      name: 'Wavefront',
+    });
     const twice = dispatch(dispatch(once, { type: 'useOrder', id: 'data', order: 0 }), { type: 'effectStep', name: 'Limited Welcome' });
     expect(namedOf(twice, 'data')).toBe('Limited Welcome');
     expect(lastText(twice)).toBe("Used Data From the City of Rateg's order: named Limited Welcome");

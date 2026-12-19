@@ -4,11 +4,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import AttemptLayout from '../../../app/decks/practice/AttemptLayout';
 import type { Attempt, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  ATTEMPT_STACK_SIDE_GAP,
-  computeAttemptChoiceLayout,
-  computeAttemptLayout,
-} from '../../../app/decks/practice/tableScale';
+import { ATTEMPT_STACK_SIDE_GAP, computeAttemptChoiceLayout, computeAttemptLayout } from '../../../app/decks/practice/tableScale';
 
 const slot: MissionSlot = {
   mission: {

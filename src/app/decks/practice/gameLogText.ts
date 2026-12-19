@@ -14,7 +14,38 @@ import { affiliationLabel } from './keptAffiliation';
 import { triggerRowsFor } from '../../../lib/triggers';
 import { changesText } from '../../../lib/attemptAbilities';
 import type { CostSource } from '../../../lib/costModels/model';
-import { type AttemptAbilityUse, type DilemmaResolvedFields, type EffectStepRecord, type RecordCard, type RecordEntry, type RecordMove, type RecordPlace, type RecordRange, type NestedAttemptAbilityUse, type NestedTriggerUse, type OrderCostRecord, type PlayEffectRecord, type ResolveCheck, type TriggerUse, USED_VERBS, downloadedCards, entrySegment, isBotDeckUse, isEffectStepRecord, isIndex, isNames, isNestedAbilityUse, isNestedTriggerUse, isPlayEffectRecord, isRevealedCard, isUsedCard, missionSpendRecords, moveCosts, moveEffects, moveSources } from './game/record/entries';
+import {
+  type AttemptAbilityUse,
+  type DilemmaResolvedFields,
+  type EffectStepRecord,
+  type RecordCard,
+  type RecordEntry,
+  type RecordMove,
+  type RecordPlace,
+  type RecordRange,
+  type NestedAttemptAbilityUse,
+  type NestedTriggerUse,
+  type OrderCostRecord,
+  type PlayEffectRecord,
+  type ResolveCheck,
+  type TriggerUse,
+  USED_VERBS,
+  downloadedCards,
+  entrySegment,
+  isBotDeckUse,
+  isEffectStepRecord,
+  isIndex,
+  isNames,
+  isNestedAbilityUse,
+  isNestedTriggerUse,
+  isPlayEffectRecord,
+  isRevealedCard,
+  isUsedCard,
+  missionSpendRecords,
+  moveCosts,
+  moveEffects,
+  moveSources,
+} from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 
 // "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
@@ -174,9 +205,7 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
 };
 
 const resolveNoteText = (note: ResolveNote): string =>
-  note.kind === 'alreadyDone'
-    ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand`
-    : `${note.text} goes by the table`;
+  note.kind === 'alreadyDone' ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand` : `${note.text} goes by the table`;
 
 // "Worf has Integrity, Cunning or Strength > 6", "none has …", or "the selected personnel do not have …",
 // the words of the Resolve preview's check (#1628).
@@ -192,7 +221,10 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 // nested use (#2069) it reads as before.
 function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string {
   const opsText = (ops: { op: ResolveOp; cards: string[] }[]) =>
-    ops.filter((o) => o.cards.length).map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
+    ops
+      .filter((o) => o.cards.length)
+      .map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`)
+      .join(', ');
   const allOps = Array.isArray(entry.ops) ? entry.ops : [];
   const ops = opsText(allOps);
   const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';
@@ -225,7 +257,11 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const uses = nestedPartsOf(entry).filter((u) => !(prevented && !isNestedAbilityUse(u)));
   // The uses between its actions (#2069): each segment of selections, checks and ops, then the use made after it.
   const at = (use: NestedAttemptAbilityUse | NestedTriggerUse | null) =>
-    !use ? null : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks) ? use.at : { ops: [], selected: 0, checks: 0 };
+    !use
+      ? null
+      : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks)
+        ? use.at
+        : { ops: [], selected: 0, checks: 0 };
   const parts = uses.length
     ? [
         ...[...uses, null].flatMap((use, i) => {
@@ -235,7 +271,9 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
             ? entry.selected.slice(from.selected, to?.selected).map((names) => `selected ${names.join(', ') || 'no personnel'}`)
             : [];
           const checked = Array.isArray(entry.checks) ? entry.checks.slice(from.checks, to?.checks).map(resolveCheckText) : [];
-          const segment = opsText(allOps.map((o, k) => ({ op: o.op, cards: o.cards.slice(from.ops[k] ?? 0, to ? (to.ops[k] ?? 0) : undefined) })));
+          const segment = opsText(
+            allOps.map((o, k) => ({ op: o.op, cards: o.cards.slice(from.ops[k] ?? 0, to ? (to.ops[k] ?? 0) : undefined) })),
+          );
           const used = !use ? [] : [isNestedAbilityUse(use) ? attemptAbilityUsedText(use) : triggerUsedText(use)];
           return [...selected, ...checked, ...(segment ? [segment] : []), ...used];
         }),
@@ -256,7 +294,10 @@ export function logEntryText(entry: RecordEntry): string {
       // Each run of moves of one verb shares it: "Moved A from …; B from …; played C at …".
       const moves = entry.moves.map(moveText).map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
       const shuffled = entry.shuffled ? `shuffled ${placeText(entry.shuffled)}` : null;
-      const effect = entry.effectOf && isPlayEffectRecord(entry.effectOf.effect) ? `${entry.effectOf.card}: ${playEffectText(entry.effectOf.effect)}; ` : '';
+      const effect =
+        entry.effectOf && isPlayEffectRecord(entry.effectOf.effect)
+          ? `${entry.effectOf.card}: ${playEffectText(entry.effectOf.effect)}; `
+          : '';
       const text = moves.length ? `${effect}${effect ? moves.join('; ') : capitalize(moves.join('; '))}` : '';
       if (!shuffled) return text;
       return text ? `${text}, then ${shuffled}` : capitalize(shuffled);
@@ -292,21 +333,31 @@ export function logEntryText(entry: RecordEntry): string {
       if (!effect) return marked;
       // Cheron (#1828): "Completed Cheron Aid Planetary Recovery: 4 different species involved; scored 5 points".
       if (typeof effect.species === 'number' && entry.completed) {
-        const scored = typeof effect.scored === 'number' && effect.scored > 0 ? `scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}` : 'no points';
+        const scored =
+          typeof effect.scored === 'number' && effect.scored > 0
+            ? `scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}`
+            : 'no points';
         return `Completed ${entry.mission}: ${effect.species} different species involved; ${scored}`;
       }
       // Ba'ku Planet (#1909): "Completed Ba'ku Planet Collect Metaphasic Particles: killed Vina, Kor; scored 10 points".
       if (Array.isArray(effect.killed) && effect.killed.length && entry.completed) {
-        const scored = typeof effect.scored === 'number' && effect.scored > 0 ? `; scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}` : '';
+        const scored =
+          typeof effect.scored === 'number' && effect.scored > 0
+            ? `; scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}`
+            : '';
         return `Completed ${entry.mission}: killed ${cardsText(effect.killed.filter((n) => typeof n === 'string'))}${scored}`;
       }
-      const moves = (effect.moves ?? []).map(moveText).map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
+      const moves = (effect.moves ?? [])
+        .map(moveText)
+        .map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
       const parts = [
         ...(moves.length ? [moves.join('; ')] : []),
         ...(effect.shuffled ? [`shuffled ${placeText(effect.shuffled)}`] : []),
         ...(effect.flipped ? ['flipped it to its back'] : []),
         // A score of another condition (#1908): "Marked Moab IV complete, and scored 5 points".
-        ...(typeof effect.scored === 'number' && effect.scored > 0 ? [`scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}`] : []),
+        ...(typeof effect.scored === 'number' && effect.scored > 0
+          ? [`scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}`]
+          : []),
       ];
       return parts.length ? `${marked}, and ${parts.join(', then ')}` : marked;
     }
@@ -314,7 +365,9 @@ export function logEntryText(entry: RecordEntry): string {
       return `Started turn ${entry.turn}`;
     case 'openingHand':
       return `Drew the opening hand (${entry.count} ${entry.count === 1 ? 'card' : 'cards'})${
-        Array.isArray(entry.grants) && entry.grants.length ? `; ${entry.grants.map((g) => `${g.title} +${g.amount} counters this turn`).join(', ')}` : ''
+        Array.isArray(entry.grants) && entry.grants.length
+          ? `; ${entry.grants.map((g) => `${g.title} +${g.amount} counters this turn`).join(', ')}`
+          : ''
       }`;
     case 'segment':
       return `Went to ${entry.to === 'discard' ? 'discard' : 'orders'}`;
@@ -349,15 +402,14 @@ export function logEntryText(entry: RecordEntry): string {
     case 'dilemmaResolved':
       return dilemmaResolvedText(entry, `Resolved ${entry.dilemma}`);
     case 'dilemmaContinued':
-      return dilemmaResolvedText(entry, `Resolved ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'a dilemma'}, continued`);
+      return dilemmaResolvedText(
+        entry,
+        `Resolved ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'a dilemma'}, continued`,
+      );
     case 'attemptPhase': {
       const text =
-        entry.phase === 'face'
-          ? `Started facing dilemmas at ${entry.mission}`
-          : `Went back to the dilemma choice at ${entry.mission}`;
-      return entry.returned?.length
-        ? `${text}, and moved ${cardsText(entry.returned)} to the bottom of the dilemma pile`
-        : text;
+        entry.phase === 'face' ? `Started facing dilemmas at ${entry.mission}` : `Went back to the dilemma choice at ${entry.mission}`;
+      return entry.returned?.length ? `${text}, and moved ${cardsText(entry.returned)} to the bottom of the dilemma pile` : text;
     }
     case 'chargeCorrected': {
       const source = typeof entry.source === 'string' && entry.source ? entry.source : '';
@@ -447,7 +499,8 @@ export function logEntryText(entry: RecordEntry): string {
       const fromTable = typeof entry.fromTable === 'string' && entry.fromTable ? entry.fromTable : 'a personnel';
       // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile, and The Crossing went
       // to the discard pile".
-      if (entry.replaced === true) return `Replaced ${fromTable} with ${fromHand}, ${fromTable} went to the discard pile, and ${event} ${eventWent(entry)}`;
+      if (entry.replaced === true)
+        return `Replaced ${fromTable} with ${fromHand}, ${fromTable} went to the discard pile, and ${event} ${eventWent(entry)}`;
       return `Exchanged ${fromHand} for ${fromTable}, and ${event} ${eventWent(entry)}`;
     }
     case 'effectStep':
@@ -583,7 +636,7 @@ export function gameLogText(log: RecordEntry[]): string {
           const total = segmentTotalText(segment, entries);
           return [TURN_SEGMENT_HEADINGS[segment], ...(total ? [total] : []), ...entries.map((e) => `- ${logEntryText(e)}`)];
         }),
-      ].join('\n')
+      ].join('\n'),
     )
     .join('\n\n');
 }
@@ -596,7 +649,10 @@ const eventWent = (entry: { removed?: unknown }): string =>
 function missionSpendClauses(s: EffectStepRecord): string[] {
   if ('skipped' in s) return [];
   if (s.step === 'draw') return [`drew ${cardsCountText(s.count)}`];
-  if (s.step === 'download') return [`downloaded ${s.cards.length ? cardsText(s.cards) : 'a card'}${typeof s.placed === 'string' && s.placed ? ` ${s.placed}` : ''}`];
+  if (s.step === 'download')
+    return [
+      `downloaded ${s.cards.length ? cardsText(s.cards) : 'a card'}${typeof s.placed === 'string' && s.placed ? ` ${s.placed}` : ''}`,
+    ];
   if (s.step === 'shuffle') return [];
   return effectStageClauses(s);
 }
@@ -622,7 +678,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   const own: string[] = (() => {
     switch (s.step) {
       case 'draw': {
-        const personnel = typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
+        const personnel =
+          typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
         const why = event ? ` (${event}${personnel ? `, ${personnel}` : ''})` : personnel ? ` (${personnel})` : '';
         // "Choose none" of a "may" draw (#2365).
         if (s.noneChosen === true) return [`chose no card${why}`];
@@ -633,7 +690,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
       case 'examine':
-        return isIndex(s.top) ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom) : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
+        return isIndex(s.top)
+          ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom)
+          : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
         // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
@@ -657,7 +716,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'fromBotBrig':
-        return [s.cards.length && s.ship ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}` : "took no one from the opponent's brig"];
+        return [
+          s.cards.length && s.ship
+            ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}`
+            : "took no one from the opponent's brig",
+        ];
       case 'flipMission':
         return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
       case 'exchange':
@@ -682,20 +745,44 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'killRandom':
         return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
-        if (s.fromDeck) return [s.cards.length ? `exchanged ${cardsText(s.cards)} of the discard pile with ${cardsText(s.fromDeck)} of the draw deck` : 'exchanged no card'];
+        if (s.fromDeck)
+          return [
+            s.cards.length
+              ? `exchanged ${cardsText(s.cards)} of the discard pile with ${cardsText(s.fromDeck)} of the draw deck`
+              : 'exchanged no card',
+          ];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
-        if (s.to === 'attempt') return [s.cards.length ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt` : 'placed no card from the discard pile'];
+        if (s.to === 'attempt')
+          return [
+            s.cards.length
+              ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt`
+              : 'placed no card from the discard pile',
+          ];
         // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
-        if (s.fromPlay) return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
-        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`];
+        if (s.fromPlay)
+          return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
+        return [
+          `took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`,
+        ];
       case 'topOnThis':
-        return [s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck'];
+        return [
+          s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck',
+        ];
       case 'beneath':
-        return [s.mission ? `placed ${s.card} beneath ${s.mission}` : `kept ${s.card} where it was, with no mission of that title to place it beneath`];
+        return [
+          s.mission
+            ? `placed ${s.card} beneath ${s.mission}`
+            : `kept ${s.card} where it was, with no mission of that title to place it beneath`,
+        ];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
-        if ('cards' in s) return [s.cards.length ? `removed ${cardsText(s.cards)}, the top of the dilemma pile, from the game` : 'removed no dilemma from the game'];
+        if ('cards' in s)
+          return [
+            s.cards.length
+              ? `removed ${cardsText(s.cards)}, the top of the dilemma pile, from the game`
+              : 'removed no dilemma from the game',
+          ];
         return [`removed ${s.removed} from the game`];
       case 'place':
         return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];
@@ -726,14 +813,22 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'overcomeToPile':
         // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
-        return [s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma'];
+        return [
+          s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma',
+        ];
       case 'unchosenOnThis':
-        return [s.cards.length ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile` : 'placed no dilemma on this event'];
+        return [
+          s.cards.length
+            ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile`
+            : 'placed no dilemma on this event',
+        ];
       case 'examineUnchosen':
         return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
       case 'exchangeFacedDilemma':
         // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
-        return [s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma'];
+        return [
+          s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma',
+        ];
       case 'examineStack':
         return [`examined the dilemma stack (${s.count === 1 ? '1 dilemma' : `${s.count} dilemmas`})`];
       case 'unrevealedDilemma':
@@ -748,7 +843,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
                 : 'found no dilemma about to be revealed',
         ];
       case 'searchDilemmas':
-        return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
+        return s.card
+          ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`]
+          : ['found no dilemma', 'shuffled the dilemma pile'];
     }
   })();
   // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
@@ -779,7 +876,12 @@ export function playEffectText(record: PlayEffectRecord): string {
 function effectStepEntryText(entry: Extract<RecordEntry, { kind: 'effectStep' }>): string {
   const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
   const clauses = isEffectStepRecord(entry.step) ? effectStageClauses(entry.step, event) : [];
-  const text = entry.ended === true ? (clauses.length ? `${clauses.join(', ')}, and ${event} ${eventWent(entry)}` : `${event} ${eventWent(entry)}`) : clauses.join(', ');
+  const text =
+    entry.ended === true
+      ? clauses.length
+        ? `${clauses.join(', ')}, and ${event} ${eventWent(entry)}`
+        : `${event} ${eventWent(entry)}`
+      : clauses.join(', ');
   return capitalize(text);
 }
 
@@ -791,7 +893,7 @@ const movedNamedText = (move: RecordMove): string => (typeof move.named === 'str
 const movedEffectsText = (move: RecordMove): string =>
   moveEffects(move)
     .map((record, i) =>
-      record && record.steps.length ? `; ${move.cards.length > 1 ? `${move.cards[i] ?? 'a card'}: ` : ''}${playEffectText(record)}` : ''
+      record && record.steps.length ? `; ${move.cards.length > 1 ? `${move.cards[i] ?? 'a card'}: ` : ''}${playEffectText(record)}` : '',
     )
     .join('');
 // Every use nested in a dilemma's entry, in order: the attempt abilities and the trigger uses (#2076).
@@ -801,7 +903,9 @@ const nestedPartsOf = (entry: DilemmaResolvedFields): (NestedAttemptAbilityUse |
 // The title of the card a `botAttempt` entry's redraw used: its `trigger`, or, for an entry from before #2113, the
 // title of the `botDeck` row on `dilemmasDrawn`.
 const redrawTitleOf = (entry: { trigger?: unknown }): string =>
-  isBotDeckUse(entry.trigger) ? entry.trigger.title : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
+  isBotDeckUse(entry.trigger)
+    ? entry.trigger.title
+    : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
 
 // "drew 3 cards", "drew 1 card, then discarded Tricorder", "skipped the draw".
 function orderStepsText(record: PlayEffectRecord): string {
@@ -830,7 +934,9 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
     ...(isNames(cost.removed) && cost.removed.length ? [`removed ${cardsText(cost.removed)} from the game`] : []),
     ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
-    ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
+    ...(isNames(cost.discardedTop) && cost.discardedTop.length
+      ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
+      : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
   ];
 }
@@ -867,7 +973,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     return n > 1 ? `${n} ${k}` : k;
   });
   const gained = [...levels, ...(isNames(entry.keywords) ? entry.keywords : [])];
-  const gain = gained.length ? `gain ${gained.length > 1 ? `${gained.slice(0, -1).join(', ')} and ${gained[gained.length - 1]}` : gained[0]}` : '';
+  const gain = gained.length
+    ? `gain ${gained.length > 1 ? `${gained.slice(0, -1).join(', ')} and ${gained[gained.length - 1]}` : gained[0]}`
+    : '';
   const from = isNames(entry.from) && entry.from.length ? ` (from ${cardsText(entry.from)})` : '';
   const until =
     entry.untilTurnEnd === true
@@ -883,7 +991,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : ''].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target.
   const made = isNames(entry.changed)
-    ? [gain ? `made ${who(target)} ${gain}${from}` : '', changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '']
+    ? [
+        gain ? `made ${who(target)} ${gain}${from}` : '',
+        changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '',
+      ]
         .filter(Boolean)
         .join(' and ')
     : both
@@ -912,10 +1023,14 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isIndex(cost.lostPoints) ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
-    ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
+    ...(isNames(cost.discardedTop) && cost.discardedTop.length
+      ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
+      : []),
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
     ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
-    ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`] : []),
+    ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length
+      ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`]
+      : []),
     ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
   ];

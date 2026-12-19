@@ -9,14 +9,7 @@ const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: 'Da
 
 describe('the warnings in the charge chip (#1821)', () => {
   it('shows each warning below the charge, with Counters on', () => {
-    render(
-      <ChargeChip
-        charges={[charge]}
-        warnings={[{ rule: 'unique', title: 'Data' }]}
-        onCorrect={jest.fn()}
-        onRaiseLimit={jest.fn()}
-      />
-    );
+    render(<ChargeChip charges={[charge]} warnings={[{ rule: 'unique', title: 'Data' }]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} />);
     expect(screen.getByText('Data')).toBeInTheDocument();
     const line = screen.getByTestId('charge-warning');
     expect(line).toHaveTextContent('Unique: Data is already in play');
@@ -30,7 +23,7 @@ describe('the warnings in the charge chip (#1821)', () => {
         warnings={[{ rule: 'limitPerShip', title: 'Inspiring Leader', place: 'Attack Ship' }]}
         onCorrect={jest.fn()}
         onRaiseLimit={jest.fn()}
-      />
+      />,
     );
     expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
     expect(screen.queryByTestId('charge-free')).toBeNull();

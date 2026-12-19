@@ -62,7 +62,9 @@ describe('changedRequirements (#2400)', () => {
     expect(changed[1]).toBe(branches[1]);
     expect(changed[2]).toBe(branches[2]);
     // "Programming" already there adds up: "Engineer and Programming" becomes 3 Programming.
-    expect(changedRequirements(parseRequirementBranches('Engineer and Programming')!, [ENGINEER_TO_2_PROGRAMMING])[0].skills[sk('programming')]).toBe(3);
+    expect(
+      changedRequirements(parseRequirementBranches('Engineer and Programming')!, [ENGINEER_TO_2_PROGRAMMING])[0].skills[sk('programming')],
+    ).toBe(3);
   });
 });
 
@@ -82,7 +84,11 @@ describe("a dilemma's own checks read the changed requirements (#2400)", () => {
 
   it('only for the first dilemma of the play, the faced one', () => {
     // The same title faced second keeps its printed requirements.
-    const second = playPileStack(attemptOf([ferengi, person('Other', {})], [ENGINEER_TO_3_ACQUISITION]), [modelOf('Dead Weight')!, bynars], seededRandom(1));
+    const second = playPileStack(
+      attemptOf([ferengi, person('Other', {})], [ENGINEER_TO_3_ACQUISITION]),
+      [modelOf('Dead Weight')!, bynars],
+      seededRandom(1),
+    );
     expect(second.stopped).toBeGreaterThan(0);
   });
 
@@ -107,7 +113,9 @@ describe("a dilemma's own checks read the changed requirements (#2400)", () => {
       },
     };
     let unread = 0;
-    playPileStack(attemptOf([engineer], [ENGINEER_TO_2_PROGRAMMING]), [direct], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    playPileStack(attemptOf([engineer], [ENGINEER_TO_2_PROGRAMMING]), [direct], seededRandom(1), undefined, 0, {
+      requirementsUnread: () => unread++,
+    });
     expect(unread).toBeGreaterThan(0);
     // With no change, nothing is unread.
     unread = 0;
@@ -115,7 +123,9 @@ describe("a dilemma's own checks read the changed requirements (#2400)", () => {
     expect(unread).toBe(0);
     // Bynars' Password reads Engineer one at a time only after its check, in plain type: its requirements are read.
     unread = 0;
-    playPileStack(attemptOf([person('Lone', { engineer: 1 })], [ENGINEER_TO_2_PROGRAMMING]), [bynars], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    playPileStack(attemptOf([person('Lone', { engineer: 1 })], [ENGINEER_TO_2_PROGRAMMING]), [bynars], seededRandom(1), undefined, 0, {
+      requirementsUnread: () => unread++,
+    });
     expect(unread).toBe(0);
     expect(REQUIREMENTS_UNREAD).toMatch(/cannot read its changed requirements/);
   });
@@ -132,7 +142,10 @@ describe('the choose-or-else models read the changed requirements of their "who 
     const unchanged = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group), input);
     expect(unchanged.resolvable && unchanged.pending).toEqual({ candidates: ['a'] });
     // The player chooses the Programmer: it is stopped.
-    const chosen = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group, [LEADERSHIP_TO_2_PROGRAMMING]), { ...input, selected: ['b'] });
+    const chosen = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group, [LEADERSHIP_TO_2_PROGRAMMING]), {
+      ...input,
+      selected: ['b'],
+    });
     expect(chosen.resolvable && chosen.pending).toBeFalsy();
     expect(chosen.resolvable && chosen.preview).toMatch(/stop/i);
   });
@@ -140,9 +153,16 @@ describe('the choose-or-else models read the changed requirements of their "who 
   it('Command Decisions: with nobody qualifying after the change, the kill runs', () => {
     const leader = [person('Leader', { leadership: 1 }), person('Other', { science: 1 })];
     let unread = 0;
-    const changed = playPileStack(attemptOf(leader, [LEADERSHIP_TO_2_PROGRAMMING]), [modelOf('Command Decisions')!], seededRandom(1), undefined, 0, {
-      requirementsUnread: () => unread++,
-    });
+    const changed = playPileStack(
+      attemptOf(leader, [LEADERSHIP_TO_2_PROGRAMMING]),
+      [modelOf('Command Decisions')!],
+      seededRandom(1),
+      undefined,
+      0,
+      {
+        requirementsUnread: () => unread++,
+      },
+    );
     expect(unread).toBe(0);
     expect(changed).toMatchObject({ killed: 1, stopped: 0 });
     expect(playPileStack(attemptOf(leader), [modelOf('Command Decisions')!], seededRandom(1))).toMatchObject({ killed: 0, stopped: 1 });
@@ -186,7 +206,10 @@ describe('the choose-or-else models read the changed requirements of their "who 
     // so only the chosen one is stopped.
     const transporters = [person('A', { transporters: 1 }), person('B', { transporters: 1 }), person('C', { transporters: 1 })];
     const jury = modelOf('Ingenious Jury-rig')!;
-    expect(playPileStack(attemptOf(transporters), [modelOf('Overwhelmed')!, jury], seededRandom(1))).toMatchObject({ stopped: 1, killed: 0 });
+    expect(playPileStack(attemptOf(transporters), [modelOf('Overwhelmed')!, jury], seededRandom(1))).toMatchObject({
+      stopped: 1,
+      killed: 0,
+    });
     // Pattern Loss, "one more level" of each skill of a requirement naming Transporters, acts on a dilemma's check of
     // branches, not on its filter: 1 Transporters still qualifies.
     const placed = attemptOf(transporters.slice(0, 1));
@@ -198,7 +221,12 @@ describe('the choose-or-else models read the changed requirements of their "who 
 describe('the all-but-one, select-each-without and random-select models read the changed requirements (#2415)', () => {
   const ids = ['a', 'b', 'c'];
   // A kept roll, so that the random models give a Resolve (#2059).
-  const input = () => ({ personnelIds: ids, snapshotIds: ids, where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) });
+  const input = () => ({
+    personnelIds: ids,
+    snapshotIds: ids,
+    where: () => ({ at: 'row' as const, stopped: false }),
+    rand: seededRandom(1),
+  });
   const holders = (skill: string) => ids.map((id) => person(id, { [skill]: 2 }));
   const hit = (r: { stopped: number; killed: number }) => r.stopped + r.killed;
 
@@ -234,7 +262,9 @@ describe('the all-but-one, select-each-without and random-select models read the
     const change: RequirementChange = { skill: sk(skill), with: sk('programming'), level: 2 };
     const model = modelOf(title)!;
     let unread = 0;
-    const changed = playPileStack(attemptOf(holders(skill), [change]), [model], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    const changed = playPileStack(attemptOf(holders(skill), [change]), [model], seededRandom(1), undefined, 0, {
+      requirementsUnread: () => unread++,
+    });
     expect(unread).toBe(0);
     expect(hit(changed)).toBe(changedHit);
     expect(hit(playPileStack(attemptOf(holders(skill)), [model], seededRandom(1)))).toBe(unchangedHit);
@@ -247,18 +277,30 @@ describe('the all-but-one, select-each-without and random-select models read the
     const change: RequirementChange = { skill: sk('geology'), with: sk('programming'), level: 2 };
     const model = modelOf('Hard of Heart')!;
     let unread = 0;
-    const changed = playPileStack(attemptOf(pair, [change]), [model], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    const changed = playPileStack(attemptOf(pair, [change]), [model], seededRandom(1), undefined, 0, {
+      requirementsUnread: () => unread++,
+    });
     expect(unread).toBe(0);
     expect(changed.killed).toBe(2);
     expect(playPileStack(attemptOf(pair), [model], seededRandom(1)).killed).toBe(0);
-    const twoIds = { personnelIds: ['a', 'b'], snapshotIds: ['a', 'b'], where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) };
+    const twoIds = {
+      personnelIds: ['a', 'b'],
+      snapshotIds: ['a', 'b'],
+      where: () => ({ at: 'row' as const, stopped: false }),
+      rand: seededRandom(1),
+    };
     expect(pileResolveOf({ originalName: 'Hard of Heart' }, attemptOf(pair, [change]), twoIds).resolvable).toBe(true);
   });
 });
 
 describe('the hand-written models read the changed requirements (#2416)', () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i));
-  const input = (n: number) => ({ personnelIds: ids(n), snapshotIds: ids(n), where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) });
+  const input = (n: number) => ({
+    personnelIds: ids(n),
+    snapshotIds: ids(n),
+    where: () => ({ at: 'row' as const, stopped: false }),
+    rand: seededRandom(1),
+  });
   const toProgramming = (skill: string): RequirementChange => ({ skill: sk(skill), with: sk('programming'), level: 2 });
   const play = (title: string, attempt: PileAttempt, seed = 1) => {
     let unread = 0;
@@ -279,7 +321,9 @@ describe('the hand-written models read the changed requirements (#2416)', () => 
     const medic = [person('Medic', { medical: 2 }), person('Other', {})];
     expect(play('Hippocratic Oath', attemptOf(medic, [toProgramming('medical')]))).toMatchObject({ unread: 0, moved: 0, stopped: 2 });
     expect(play('Hippocratic Oath', attemptOf(medic))).toMatchObject({ moved: 1, stopped: 0 });
-    expect(play('Hippocratic Oath', attemptOf([person('Programmer', { programming: 2 }), person('Other', {})], [toProgramming('medical')]))).toMatchObject({ moved: 1 });
+    expect(
+      play('Hippocratic Oath', attemptOf([person('Programmer', { programming: 2 }), person('Other', {})], [toProgramming('medical')])),
+    ).toMatchObject({ moved: 1 });
     expect(resolveOf('Hippocratic Oath', attemptOf(medic, [toProgramming('medical')]))).toBe('resolvable');
   });
 
@@ -346,7 +390,12 @@ describe('every model of the registry reads the changed requirements, but those 
   const group = (name: string, level: (i: number, k: number) => number): PilePersonnel[] =>
     [0, 1, 2, 3].map((k) => {
       const skills = BOT_SKILLS.map((_, i) => level(i, k));
-      return { ...person(`${name}${k}`, {}), skills, skillDots: skills.filter((n) => n > 0).length, printed: { skills: skills.slice(), attrs: [5, 5, 5] } };
+      return {
+        ...person(`${name}${k}`, {}),
+        skills,
+        skillDots: skills.filter((n) => n > 0).length,
+        printed: { skills: skills.slice(), attrs: [5, 5, 5] },
+      };
     });
   // No skills; levels 0–2; every skill at 3.
   const GROUPS = [group('none', () => 0), group('mixed', (i, k) => (i + k) % 3), group('all', () => 3)];
@@ -366,7 +415,9 @@ describe('every model of the registry reads the changed requirements, but those 
         for (const personnel of GROUPS) {
           for (let seed = 1; seed <= 4; seed++) {
             played++;
-            playPileStack(attemptOf(personnel, [change]), [model], seededRandom(seed), undefined, 0, { requirementsUnread: () => unread.add(model.title) });
+            playPileStack(attemptOf(personnel, [change]), [model], seededRandom(seed), undefined, 0, {
+              requirementsUnread: () => unread.add(model.title),
+            });
           }
         }
       }

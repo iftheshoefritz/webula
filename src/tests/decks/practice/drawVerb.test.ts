@@ -16,7 +16,16 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type = 'event'): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+  } as CardInstance['card'],
   face: 'down',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -29,7 +38,14 @@ const table = (): TableState => ({
 });
 
 const effect = (...steps: EffectStepRecord[]) => ({ steps });
-const orderUsed = (...records: EffectStepRecord[]): RecordEntry => ({ kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: effect(...records) });
+const orderUsed = (...records: EffectStepRecord[]): RecordEntry => ({
+  kind: 'orderUsed',
+  turn: 1,
+  id: 'src',
+  card: 'src',
+  order: 0,
+  effect: effect(...records),
+});
 const drews = (entry: RecordEntry, t: TableState) => gameEventsOf(entry, t).filter((e) => e.kind === 'drew');
 const stage = (...steps: EffectStep[]): EffectStage => ({ index: 0, lead: steps[0], steps, may: false });
 const spend = (...steps: EffectStep[]) => ({ kind: 'spend' as const, slot: 0, stage: stage(...steps) });

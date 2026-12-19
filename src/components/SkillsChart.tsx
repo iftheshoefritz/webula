@@ -26,9 +26,7 @@ interface SkillsChartProps {
 }
 
 export function countDrawPileCards(rows: any[]): number {
-  return rows
-    .filter((row) => row.pile === 'drawDeck')
-    .reduce((total, row) => total + row.count, 0);
+  return rows.filter((row) => row.pile === 'drawDeck').reduce((total, row) => total + row.count, 0);
 }
 
 export function countSkills(rows: any[]): Record<string, number> {
@@ -48,7 +46,6 @@ export function countSkills(rows: any[]): Record<string, number> {
 
   return counts;
 }
-
 
 function SkillRow({
   skill,
@@ -82,18 +79,8 @@ function SkillRow({
     <div className="relative flex items-center gap-2 text-sm py-0.5 rounded">
       <span className="w-28 capitalize text-text-primary">{skill}</span>
       <div className="relative flex flex-1 h-5 rounded overflow-hidden bg-white/10">
-        {count > 0 && (
-          <div
-            className="bg-blue-500/70 h-full"
-            style={{ width: `${(count / max) * 100}%` }}
-          />
-        )}
-        {req !== undefined && (
-          <div
-            className="absolute top-0 h-full w-0.5 bg-amber-400"
-            style={{ left: `${(req / max) * 100}%` }}
-          />
-        )}
+        {count > 0 && <div className="bg-blue-500/70 h-full" style={{ width: `${(count / max) * 100}%` }} />}
+        {req !== undefined && <div className="absolute top-0 h-full w-0.5 bg-amber-400" style={{ left: `${(req / max) * 100}%` }} />}
       </div>
       <span className="min-w-10 text-right text-text-secondary shrink-0">
         {count}
@@ -145,23 +132,18 @@ export default function SkillsChart({
       .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill));
   }, [currentDeckRows]);
 
-  const compareSkillCounts = useMemo(
-    () => (compareDeckRows ? countSkills(compareDeckRows) : undefined),
-    [compareDeckRows]
-  );
+  const compareSkillCounts = useMemo(() => (compareDeckRows ? countSkills(compareDeckRows) : undefined), [compareDeckRows]);
 
   const hasMissionReqs = missionRequirements && Object.keys(missionRequirements).length > 0;
 
   const allSkills = skillList.map((skill) => ({
     skill,
     count: skillCounts.find((s) => s.skill === skill)?.count ?? 0,
-    compareCount: compareSkillCounts ? compareSkillCounts[skill] ?? 0 : undefined,
+    compareCount: compareSkillCounts ? (compareSkillCounts[skill] ?? 0) : undefined,
   }));
 
   const maxCount = skillCounts.length > 0 ? Math.max(...skillCounts.map((s) => s.count)) : 0;
-  const maxReq = hasMissionReqs
-    ? Math.max(...Object.values(missionRequirements!))
-    : 0;
+  const maxReq = hasMissionReqs ? Math.max(...Object.values(missionRequirements!)) : 0;
   const max = Math.max(maxCount, maxReq, 1);
 
   return (

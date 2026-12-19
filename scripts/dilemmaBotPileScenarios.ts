@@ -15,7 +15,10 @@ const ROOT = process.cwd();
 
 export const ALL_PILES = [
   { label: "Think Tank 50's", file: "2026 Trek Masters - Think Tank 50's - Matt S.txt" },
-  { label: 'Cardassian in Gamma Quadrant', file: '2026 European Continental - Cardassian in Gamma Quadrant for EM 2026 - Matthias Weller.txt' },
+  {
+    label: 'Cardassian in Gamma Quadrant',
+    file: '2026 European Continental - Cardassian in Gamma Quadrant for EM 2026 - Matthias Weller.txt',
+  },
 ];
 
 const { data } = parseCardData(readFileSync(join(ROOT, 'public/cards_with_processed_columns.txt'), 'utf-8'));
@@ -84,7 +87,9 @@ export function makeScenario(n: number, pile: string[], rand: Rand): Scenario {
     const u = g - n;
     const attempted = attemptedMissionOf(row);
     for (let t = 0; t < 300; t++) {
-      const group: PilePersonnel[] = shuffle(deck.personnel.slice(), rand).slice(0, g).map((p) => pilePersonnelOf(p as never, attempted));
+      const group: PilePersonnel[] = shuffle(deck.personnel.slice(), rand)
+        .slice(0, g)
+        .map((p) => pilePersonnelOf(p as never, attempted));
       if (!meetsRequirements(branches, group.map(requirementProfileOf))) continue;
       const ship = kind === 'space' ? deck.ships[Math.floor(rand() * deck.ships.length)] : undefined;
       const rest = shuffle(pile.slice(), rand);
@@ -98,7 +103,12 @@ export function makeScenario(n: number, pile: string[], rand: Rand): Scenario {
           span: Number(row.span) || 0,
           nebula: /nebula/.test(String(row.keywords)) || /nebula/.test(String(row.name)),
         },
-        ship: ship && { name: ship.originalName, range: Number(ship.range) || 0, weapons: Number(ship.weapons) || 0, shields: Number(ship.shields) || 0 },
+        ship: ship && {
+          name: ship.originalName,
+          range: Number(ship.range) || 0,
+          weapons: Number(ship.weapons) || 0,
+          shields: Number(ship.shields) || 0,
+        },
         table: {
           headquarters: deck.headquarters,
           completedMissions: 0,

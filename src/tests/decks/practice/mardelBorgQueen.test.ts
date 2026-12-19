@@ -52,7 +52,12 @@ const deal = (withDiscard = true): GameState => {
   const discard = rows.filter((r: any) => BOT_REPLACE_DISCARD.includes(r.originalName));
   const hand = rows.filter((r: any) => !crew.includes(r) && !core.includes(r) && !discard.includes(r));
   const { table } = dealRevealFixtureWithDeck('bot-responses', true, { crew, core, hand, ...(withDiscard ? { discard } : {}) });
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -100,7 +105,9 @@ describe('Mardel Overseer (#2085)', () => {
     const once = use(s, selveth);
     expect(once.table.discard.map((c) => c.id)).toContain(selveth);
     expect(integrityOf(once, mardel)).toBe(before + 3);
-    expect(logEntryText(once.log.at(-1)!)).toBe(`Mardel Overseer: discarded ${SELVETH}, made itself attributes +3 until the end of Command Decisions`);
+    expect(logEntryText(once.log.at(-1)!)).toBe(
+      `Mardel Overseer: discarded ${SELVETH}, made itself attributes +3 until the end of Command Decisions`,
+    );
     const twice = use(once, chakotay);
     expect(integrityOf(twice, mardel)).toBe(before + 10);
     expect(twice.table.attempt?.timed?.map((t) => [t.changes, t.untilDilemma])).toEqual([

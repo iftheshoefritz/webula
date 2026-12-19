@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import { CardHoldProvider, useCardHold, NO_CALLOUT_STYLE, HOLD_DELAY_MS, HOVER_DELAY_MS, HELD_CLICK_WINDOW_MS } from '../../../app/decks/practice/useCardHold';
+import {
+  CardHoldProvider,
+  useCardHold,
+  NO_CALLOUT_STYLE,
+  HOLD_DELAY_MS,
+  HOVER_DELAY_MS,
+  HELD_CLICK_WINDOW_MS,
+} from '../../../app/decks/practice/useCardHold';
 
 // jsdom has no PointerEvent, so `fireEvent.pointerMove` would drop `clientX`/`clientY`.
 if (typeof window.PointerEvent === 'undefined') {
@@ -35,7 +42,7 @@ function Harness({
       startHover: (id: string) => setHovered(id),
       endHover: (id: string) => setHovered((current) => (current === id ? null : current)),
     }),
-    []
+    [],
   );
   return (
     <CardHoldProvider value={callbacks}>
@@ -96,7 +103,7 @@ describe('useCardHold', () => {
     expect(onTap).toHaveBeenCalledTimes(1);
   });
 
-  it('calls dnd-kit\'s own onPointerDown too', () => {
+  it("calls dnd-kit's own onPointerDown too", () => {
     const dndPointerDown = jest.fn();
     render(<Harness dndPointerDown={dndPointerDown} />);
     press();
@@ -190,7 +197,7 @@ describe('useCardHold', () => {
     expect(onElsewhere).toHaveBeenCalledTimes(1);
   });
 
-  it('swallows the click that follows a hold\'s release', () => {
+  it("swallows the click that follows a hold's release", () => {
     const onTap = jest.fn();
     render(<Harness onTap={onTap} />);
     press();
@@ -206,7 +213,7 @@ describe('useCardHold', () => {
   });
 
   // #1152: a touch's click comes in a later task than its `pointerup`.
-  it('swallows the click of a hold\'s release when it comes after a timer tick', () => {
+  it("swallows the click of a hold's release when it comes after a timer tick", () => {
     const onTap = jest.fn();
     render(<Harness onTap={onTap} />);
     press({ pointerType: 'touch' });

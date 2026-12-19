@@ -36,7 +36,11 @@ const PLAIN = event('plain', 'Plain Event', 1);
 const BANK = event('bank', 'Vidiian Organ Bank', 0);
 const MIRACLE = event('mw', 'Miracle Working', 1, 'recall: 1.');
 
-function table({ discard = [ECHO, DEEP, PLAIN, BANK, MIRACLE], completed = 0, hand = [deckCard('h1'), deckCard('h2'), deckCard('h3')] } = {}): TableState {
+function table({
+  discard = [ECHO, DEEP, PLAIN, BANK, MIRACLE],
+  completed = 0,
+  hand = [deckCard('h1'), deckCard('h2'), deckCard('h3')],
+} = {}): TableState {
   return {
     ...initialTableState,
     hand,
@@ -52,11 +56,13 @@ function table({ discard = [ECHO, DEEP, PLAIN, BANK, MIRACLE], completed = 0, ha
   };
 }
 
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+const play = (state: GameState, ...actions: GameAction[]) =>
+  actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
 const toResolving = (id: string): GameAction => ({ type: 'move', id, to: 'resolving' });
 
 describe('the price (#1764)', () => {
-  const charge = (c: CardInstance, to: 'resolving' | 'core', t = table()) => moveCharge('playAndDraw', 'discard', to, c.card, costFactsOf(t), c.id);
+  const charge = (c: CardInstance, to: 'resolving' | 'core', t = table()) =>
+    moveCharge('playAndDraw', 'discard', to, c.card, costFactsOf(t), c.id);
 
   it('charges a Recall event its cost + N from the discard pile into the resolving zone, naming the Recall', () => {
     expect(charge(ECHO, 'resolving')).toEqual({
@@ -73,7 +79,7 @@ describe('the price (#1764)', () => {
     expect(moveCharge('orders', 'discard', 'resolving', ECHO.card, costFactsOf(table()), 'echo')).toBeNull();
   });
 
-  it("gives Vidiian Organ Bank Recall 1 only with two completed missions, and refuses its play without", () => {
+  it('gives Vidiian Organ Bank Recall 1 only with two completed missions, and refuses its play without', () => {
     expect(costModelOf('Vidiian Organ Bank')?.recall).toBeDefined();
     expect(hasRecall(BANK.card)).toBe(true);
     expect(hasRecall(PLAIN.card)).toBe(false);
@@ -158,13 +164,17 @@ describe('the way out of a recalled event (#1764)', () => {
     expect(after.table.discard[after.table.discard.length - 1].id).toBe('mw');
     expect(after.log).toHaveLength(drawn.log.length + 1);
     expect(logEntryText(after.log[after.log.length - 1])).toBe(
-      'Put 3 cards on the bottom of the draw deck, and Miracle Working was removed from the game'
+      'Put 3 cards on the bottom of the draw deck, and Miracle Working was removed from the game',
     );
     expect(gameReducer(after, { type: 'undo' }).table).toBe(drawn.table);
   });
 
   it('a Miracle Working played from the hand still ends in the discard pile', () => {
-    const drawn = play(initialGameState(table({ discard: [], hand: [MIRACLE, deckCard('h1'), deckCard('h2'), deckCard('h3')] })), toResolving('mw'), { type: 'effectStep' });
+    const drawn = play(
+      initialGameState(table({ discard: [], hand: [MIRACLE, deckCard('h1'), deckCard('h2'), deckCard('h3')] })),
+      toResolving('mw'),
+      { type: 'effectStep' },
+    );
     const after = play(drawn, { type: 'effectStep', ids: drawn.table.hand.slice(0, 3).map((c) => c.id) });
     expect(after.table.discard.find((c) => c.id === 'mw')?.removedFromGame).toBeUndefined();
     expect(logEntryText(after.log[after.log.length - 1])).toContain('Miracle Working went to the discard pile');
@@ -197,8 +207,15 @@ describe('the panel of a recalled event (#1764)', () => {
   it('offers Remove from game and no Discard', () => {
     render(
       <DndContext>
-        <ResolvingPanel instance={ECHO} hidden={false} escapeActive={false} onRemoveFromGame={jest.fn()} onCancel={jest.fn()} onViewTable={jest.fn()} />
-      </DndContext>
+        <ResolvingPanel
+          instance={ECHO}
+          hidden={false}
+          escapeActive={false}
+          onRemoveFromGame={jest.fn()}
+          onCancel={jest.fn()}
+          onViewTable={jest.fn()}
+        />
+      </DndContext>,
     );
     expect(screen.getByTestId('resolving-remove-from-game')).toBeInTheDocument();
     expect(screen.queryByTestId('resolving-discard')).toBeNull();
@@ -208,7 +225,13 @@ describe('the panel of a recalled event (#1764)', () => {
 describe('the fixture deal (#1764)', () => {
   it('puts `extraDiscard` into the discard pile, face up', () => {
     const cards = Array.from({ length: 10 }, (_, i) => card(`c${i}`, { type: 'equipment', name: `c${i}`, originalName: `C${i}` }));
-    const dealt = tableReducer(initialTableState, { type: 'resetWithPiles', cards, missions: [], dilemmas: [], extraDiscard: [{ ...ECHO, face: 'down' }] });
+    const dealt = tableReducer(initialTableState, {
+      type: 'resetWithPiles',
+      cards,
+      missions: [],
+      dilemmas: [],
+      extraDiscard: [{ ...ECHO, face: 'down' }],
+    });
     expect(dealt.discard.map((c) => [c.id, c.face])).toEqual([['echo', 'up']]);
   });
 });

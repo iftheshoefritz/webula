@@ -46,7 +46,13 @@ const TSV_ROWS = (() => {
     .filter(Boolean)
     .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
   const col = (h: string) => head.indexOf(h);
-  return rows.map((r) => ({ name: r[col('Name')], set: r[col('Set')], type: r[col('Type')], mission: r[col('Mission')], gametext: r[col('gametext')] ?? '' }));
+  return rows.map((r) => ({
+    name: r[col('Name')],
+    set: r[col('Set')],
+    type: r[col('Type')],
+    mission: r[col('Mission')],
+    gametext: r[col('gametext')] ?? '',
+  }));
 })();
 const firstRowOf = (title: string) => TSV_ROWS.find((r) => cardTitleOf(r.name).toLowerCase() === title.toLowerCase());
 
@@ -85,15 +91,28 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
     // The registry's models carry the hooks of their rows already; the old model had no rows, so it needs none.
     const live = [...COST_REGISTRY.values()];
     // Only the Defiant's model is taken out: every other cost model has moved in since (#2001).
-    const before = [...handWritten(live, indexOf('cost').filter((r) => r.title === DEFIANT)), ...costRegistryOf([old]).values()];
+    const before = [
+      ...handWritten(
+        live,
+        indexOf('cost').filter((r) => r.title === DEFIANT),
+      ),
+      ...costRegistryOf([old]).values(),
+    ];
     expectSameRegistry(before, live, {
       args: COST_ARGS,
-      orderFree: 'it has only a cost of its own play, which `costModelOf` reads by title; no core cost or use, the readers asked in registry order',
+      orderFree:
+        'it has only a cost of its own play, which `costModelOf` reads by title; no core cost or use, the readers asked in registry order',
     });
   });
 
   it('the order models: its order, written the old way', () => {
-    const old: OrderModel = { title: DEFIANT, index: 0, text: 'Place a card from hand on the bottom of your deck.', cost: [], steps: [bottomFromHand(1)] };
+    const old: OrderModel = {
+      title: DEFIANT,
+      index: 0,
+      text: 'Place a card from hand on the bottom of your deck.',
+      cost: [],
+      steps: [bottomFromHand(1)],
+    };
     // Only the Defiant's row is taken out: other cards' orders have moved in since (#2015).
     const derived = indexOf('order').filter((r) => r.title === DEFIANT);
     expectSameRegistry([...handWritten(ORDER_MODELS, derived), old], ORDER_MODELS, {
@@ -103,7 +122,10 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
 
   it('the readers see the three rows', () => {
     expect(modifierRowsOf(DEFIANT.toLowerCase()).map((r) => [r.source, r.changes])).toEqual([['played', { play: 'forbid' }]]);
-    expect(costModelOf(DEFIANT)?.playCost?.({ type: 'ship', printed: 4 }, COST_ARGS[0][1] as never)?.choice).toEqual({ label: 'Destroy an event: +3', cost: 7 });
+    expect(costModelOf(DEFIANT)?.playCost?.({ type: 'ship', printed: 4 }, COST_ARGS[0][1] as never)?.choice).toEqual({
+      label: 'Destroy an event: +3',
+      cost: 7,
+    });
     expect(orderModelsOf(DEFIANT).map((m) => [m.index, m.cost])).toEqual([[0, []]]);
   });
 
@@ -111,7 +133,11 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
     expect([VIEW_ARGS.length > 0, COST_ARGS.length > 0]).toEqual([true, true]);
     const changed = { ...ORDER_MODELS[0], text: 'Something else.' };
     expect(() => expectSameRegistry(ORDER_MODELS, [changed, ...ORDER_MODELS.slice(1)])).toThrow();
-    const cost = (delta: number): CostModel => ({ title: DEFIANT, family: 'ownCost', playCost: (play) => ({ cost: play.printed + delta, reason: '' }) });
+    const cost = (delta: number): CostModel => ({
+      title: DEFIANT,
+      family: 'ownCost',
+      playCost: (play) => ({ cost: play.printed + delta, reason: '' }),
+    });
     expect(() => expectSameRegistry([cost(3)], [cost(2)], { args: COST_ARGS })).toThrow();
   });
 });
@@ -143,19 +169,41 @@ describe('the derived indexes (#1997)', () => {
     const missionAbility = { trigger: 'attributes', text: 'An invented ability.' } as const;
     const defs = [
       defineCard('Invented Mission', [
-        { clause: 'One.', is: 'continuous', opens: { always: true }, model: { concern: 'mission', label: 'Invented', row: missionAbility } },
-        { clause: 'Two.', is: 'continuous', opens: { always: true }, model: { concern: 'mission', label: 'Invented', row: { ...missionAbility, text: 'Two.' } } },
+        {
+          clause: 'One.',
+          is: 'continuous',
+          opens: { always: true },
+          model: { concern: 'mission', label: 'Invented', row: missionAbility },
+        },
+        {
+          clause: 'Two.',
+          is: 'continuous',
+          opens: { always: true },
+          model: { concern: 'mission', label: 'Invented', row: { ...missionAbility, text: 'Two.' } },
+        },
       ]),
       defineCard('Invented Ship', [
-        { clause: 'Order - A.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'A.', cost: [], steps: [] } } },
-        { clause: 'Order - B.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'B.', cost: [], steps: [] } } },
+        {
+          clause: 'Order - A.',
+          is: 'action',
+          opens: { order: true },
+          model: { concern: 'order', row: { text: 'A.', cost: [], steps: [] } },
+        },
+        {
+          clause: 'Order - B.',
+          is: 'action',
+          opens: { order: true },
+          model: { concern: 'order', row: { text: 'B.', cost: [], steps: [] } },
+        },
       ]),
     ];
     expect(indexOf('order', defs).map((m) => [m.title, m.index, m.text])).toEqual([
       ['Invented Ship', 0, 'A.'],
       ['Invented Ship', 1, 'B.'],
     ]);
-    expect(indexOf('mission', defs)).toEqual([{ title: 'Invented Mission', label: 'Invented', abilities: [missionAbility, { ...missionAbility, text: 'Two.' }] }]);
+    expect(indexOf('mission', defs)).toEqual([
+      { title: 'Invented Mission', label: 'Invented', abilities: [missionAbility, { ...missionAbility, text: 'Two.' }] },
+    ]);
     expect(abilitiesOpenedBy('order', undefined, defs).map((a) => [a.title, a.ability.clause])).toEqual([
       ['Invented Ship', 'Order - A.'],
       ['Invented Ship', 'Order - B.'],
@@ -169,7 +217,9 @@ describe('the derived indexes (#1997)', () => {
 
   it('throws on two definitions of one title', () => {
     const invented = (title: string): CardDefinition => defineCard(title, []);
-    expect(() => checkedDefinitions([invented('Invented Card Subtitle'), invented('invented card subtitle')])).toThrow('two card definitions');
+    expect(() => checkedDefinitions([invented('Invented Card Subtitle'), invented('invented card subtitle')])).toThrow(
+      'two card definitions',
+    );
   });
 
   it('cardDefinitionOf finds a card by its name, in any case', () => {
@@ -186,7 +236,9 @@ describe('the tags of the card definitions (#1997)', () => {
   const CONTINUOUS_MISSION = ['requirements', 'standingCost', 'attributes'];
   const DURING = { attempting: 'attemptingMission', facingDilemma: 'facingDilemma' } as const;
 
-  const abilities: [string, Ability, number][] = CARD_DEFINITIONS.flatMap((d) => d.abilities.map((a, i): [string, Ability, number] => [d.title, a, i]));
+  const abilities: [string, Ability, number][] = CARD_DEFINITIONS.flatMap((d) =>
+    d.abilities.map((a, i): [string, Ability, number] => [d.title, a, i]),
+  );
 
   it.each(abilities)('%s: ability %#', (title, a, i) => {
     const kind = openerKindOf(a.opens);
@@ -194,7 +246,8 @@ describe('the tags of the card definitions (#1997)', () => {
     // "When your personnel is attempting a mission" (#2401) is a span, not an instant: "(When/While) . . . is attempting a
     // mission" triggers process and may be used at any time until the end of step 4.a, and until the end of the mission
     // attempt (Glossary › attempting missions, 3.h and 5.a, p. 16).
-    if (/^When [^.,]* is attempting a /.test(clause) && a.model?.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
+    if (/^When [^.,]* is attempting a /.test(clause) && a.model?.concern === 'attemptAbility')
+      expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
     else if (/^When\b/.test(clause)) expect(kind).toBe('when');
     if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
@@ -229,17 +282,23 @@ describe('the tags of the card definitions (#1997)', () => {
     if (m.concern === 'modifier' && m.row.source === 'played') expect(a.opens).toEqual({ while: 'played' });
     // A "When … is facing a dilemma" interrupt of the hand (#2398) opens at `dilemma.action`, an optional response.
     if (m.concern === 'attemptAbility' && kind === 'when') {
-      expect([a.opens, a.response, a.mandatory, windowOf(m.row)]).toEqual([{ when: 'dilemma.action' }, 'other', undefined, 'facingDilemma']);
+      expect([a.opens, a.response, a.mandatory, windowOf(m.row)]).toEqual([
+        { when: 'dilemma.action' },
+        'other',
+        undefined,
+        'facingDilemma',
+      ]);
     } else if (m.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: expect.anything(), during: DURING[windowOf(m.row)] });
     if (m.concern === 'order') expect(squash(clause).replace(/^Order( -)? /, '')).toBe(squash(m.row.text));
 
     const def = cardDefinitionOf(title)!;
     if (m.concern === 'order' || m.concern === 'attemptAbility') {
-      const place = def.abilities.slice(0, i).filter((o) => (m.concern === 'order' ? 'order' in o.opens : o.model?.concern === m.concern)).length;
+      const place = def.abilities
+        .slice(0, i)
+        .filter((o) => (m.concern === 'order' ? 'order' in o.opens : o.model?.concern === m.concern)).length;
       expect(m.row.index).toBe(place);
     }
     if (m.concern !== 'mission') expect(m.row.title).toBe(title);
-
   });
 
   it('each headquarters mission of the card data has exactly one play rule (#2106)', () => {
@@ -251,6 +310,7 @@ describe('the tags of the card definitions (#1997)', () => {
   });
 
   it('each definition is in the file of its first row in the card data', () => {
-    for (const [set, defs] of Object.entries(DEFINITIONS_BY_SET)) for (const d of defs) expect([d.title, firstRowOf(d.title)?.set]).toEqual([d.title, set]);
+    for (const [set, defs] of Object.entries(DEFINITIONS_BY_SET))
+      for (const d of defs) expect([d.title, firstRowOf(d.title)?.set]).toEqual([d.title, set]);
   });
 });

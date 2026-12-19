@@ -35,7 +35,9 @@ export const RtG: CardDefinition[] = [
         'hand',
         {
           kind: 'attemptStarted',
-          where: (event, { view }) => personnel(view, { unstopped: true, skill: 'anthropology', where: (p) => p.id !== undefined && event.personnel.includes(p.id) }).length > 0,
+          where: (event, { view }) =>
+            personnel(view, { unstopped: true, skill: 'anthropology', where: (p) => p.id !== undefined && event.personnel.includes(p.id) })
+              .length > 0,
         },
         [
           {
@@ -51,8 +53,8 @@ export const RtG: CardDefinition[] = [
             to: { kind: 'joinsAttempt' },
           },
         ],
-        { may: true, removeFromGame: true, condition: mustCommandPersonnel(6, '[Baj]') }
-      )
+        { may: true, removeFromGame: true, condition: mustCommandPersonnel(6, '[Baj]') },
+      ),
     ),
   ]),
   defineCard('Kreetassa Perform Intricate Ritual', [
@@ -70,12 +72,12 @@ export const RtG: CardDefinition[] = [
             'up to two Rituals',
             [{ keywords: ['ritual'] }],
             [{ to: { kind: 'core' } }, { to: { kind: 'discardPile' } }],
-            'then place the first you pick in your core and discard the other'
+            'then place the first you pick in your core and discard the other',
           ),
           shuffle(),
         ],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Starbase 718 Investigate Cryosatellite', [
@@ -83,43 +85,37 @@ export const RtG: CardDefinition[] = [
       'Starbase 718',
       'When your personnel complete this mission, you may place any number of unique personnel with a total cost of 6 or less from your discard pile at your headquarters mission where they could be played.',
       COMPLETED,
-      { trigger: 'onComplete', completion: { kind: 'discardToHq', cap: 6 } }
+      { trigger: 'onComplete', completion: { kind: 'discardToHq', cap: 6 } },
     ),
   ]),
   defineCard('Type III Galor', [
     // "When you play this ship, you may discard the top three cards of your deck to make this ship cost -2."
     // Offered only while the draw deck holds three cards or more (the owner's ruling).
-    costAction(
-      'When you play this ship, you may discard the top three cards of your deck to make this ship cost -2.',
-      {
-        family: 'ownCost',
-        playCost: (play, facts) =>
-          (facts.drawDeckTop ?? []).length >= DISCARDS
-            ? {
-                cost: play.printed,
-                reason: `${MINUS}2 if you discard the top ${DISCARDS} cards of your deck`,
-                choice: { label: `Discard the top ${DISCARDS}: ${MINUS}2`, cost: play.printed - 2, discardTop: DISCARDS },
-              }
-            : null,
-      }
-    ),
+    costAction('When you play this ship, you may discard the top three cards of your deck to make this ship cost -2.', {
+      family: 'ownCost',
+      playCost: (play, facts) =>
+        (facts.drawDeckTop ?? []).length >= DISCARDS
+          ? {
+              cost: play.printed,
+              reason: `${MINUS}2 if you discard the top ${DISCARDS} cards of your deck`,
+              choice: { label: `Discard the top ${DISCARDS}: ${MINUS}2`, cost: play.printed - 2, discardTop: DISCARDS },
+            }
+          : null,
+    }),
   ]),
   defineCard('Nilz Baris Agricultural Undersecretary', [
     costAction(
       'You may play this personnel at cost +3 to remove an event (or dilemma) on your non-headquarters mission from the game.',
-      mayCostModel(3, 'Remove an event')
+      mayCostModel(3, 'Remove an event'),
     ),
   ]),
   defineCard('Gollek', [
     // "When you play this personnel, she is cost -1 for each opponent that has an event in his or her
     // discard pile." The table has one opponent.
-    costAction(
-      'When you play this personnel, she is cost -1 for each opponent that has an event in his or her discard pile.',
-      {
-        family: 'ownCost',
-        playCost: ifChosen(1, 'Event in the opponent’s discard pile', `${MINUS}1 if the opponent has an event in their discard pile`),
-      }
-    ),
+    costAction('When you play this personnel, she is cost -1 for each opponent that has an event in his or her discard pile.', {
+      family: 'ownCost',
+      playCost: ifChosen(1, 'Event in the opponent’s discard pile', `${MINUS}1 if the opponent has an event in their discard pile`),
+    }),
   ]),
   // "Plays on your non-headquarters mission (limit one per mission). When you play this event, name a dilemma or an
   // event. The named event cannot be played on this mission. When the named dilemma is revealed here, return it to its
@@ -140,8 +136,8 @@ export const RtG: CardDefinition[] = [
         "When the named dilemma is revealed here, return it to its owner's dilemma pile.",
         'missionCard',
         { kind: 'dilemmaRevealed', where: namedHere },
-        [{ kind: 'returnRevealedDilemma' }]
-      )
+        [{ kind: 'returnRevealedDilemma' }],
+      ),
     ),
   ]),
   // (#2284) A user of the completion's cover (`cover: 'user'`) at a [GQ] mission. "Each player": the player's own
@@ -154,13 +150,11 @@ export const RtG: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'g' } },
         [downloadToDiscard('personnel', [{ types: ['personnel'] }])],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
-  defineCard('Bajor Blessed of the Prophets', [
-    printedHeadquartersRule('You may play [Baj] cards and equipment at this mission.'),
-  ]),
+  defineCard('Bajor Blessed of the Prophets', [printedHeadquartersRule('You may play [Baj] cards and equipment at this mission.')]),
   // (#2283) "Copies of two or more different personnel": two users of the cover (`cover: 'any'`) of different titles,
   // each with a card of its title in the discard pile.
   defineCard('Parada II Expose Security Threat', [
@@ -175,11 +169,17 @@ export const RtG: CardDefinition[] = [
           where: (event, context) => {
             if (!atThatMission(event, context)) return false;
             const discarded = new Set(context.view.discard.filter((c) => c.type === 'personnel').map((c) => c.title));
-            return new Set(coverUsersOf(event, context.view).map(({ card }) => card.title).filter((t) => discarded.has(t))).size >= 2;
+            return (
+              new Set(
+                coverUsersOf(event, context.view)
+                  .map(({ card }) => card.title)
+                  .filter((t) => discarded.has(t)),
+              ).size >= 2
+            );
           },
         },
-        [score(10)]
-      )
+        [score(10)],
+      ),
     ),
   ]),
 ];

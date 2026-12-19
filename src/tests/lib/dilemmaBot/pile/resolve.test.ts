@@ -13,7 +13,15 @@ const person = (name: string, skills = 'Physics') => ({
   strength: 5,
   cost: 2,
 });
-const mission: PileCardRow = { type: 'mission', name: 'mission p', originalName: 'Mission p', missiontype: 'p', skills: 'Physics', points: 35, span: 3 };
+const mission: PileCardRow = {
+  type: 'mission',
+  name: 'mission p',
+  originalName: 'Mission p',
+  missiontype: 'p',
+  skills: 'Physics',
+  points: 35,
+  span: 3,
+};
 const spaceMission: PileCardRow = { ...mission, missiontype: 's' };
 
 const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta'];
@@ -35,7 +43,10 @@ function setup(overrides: Partial<PileTableInput> = {}, skills: string[] = NAMES
 }
 
 /** Every card in the row, unstopped, unless `moved` puts it elsewhere. */
-const whereOf = (moved: Record<string, PileResolveWhere> = {}) => (id: string): PileResolveWhere => moved[id] ?? { at: 'row', stopped: false };
+const whereOf =
+  (moved: Record<string, PileResolveWhere> = {}) =>
+  (id: string): PileResolveWhere =>
+    moved[id] ?? { at: 'row', stopped: false };
 
 const row = (title: string) => ({ originalName: title });
 
@@ -53,7 +64,13 @@ function resolve(
   const { attempt, personnelIds } = setup(overrides, skills);
   const { roll, ...rest } = press;
   const revealPicks = roll === undefined ? rest.revealPicks : pileRevealPicksOf(row(title), attempt, { personnelIds, rand: () => roll });
-  return pileResolveOf(row(title), attempt, { personnelIds, snapshotIds: IDS, where: whereOf(moved), ...rest, ...(revealPicks ? { revealPicks } : {}) });
+  return pileResolveOf(row(title), attempt, {
+    personnelIds,
+    snapshotIds: IDS,
+    where: whereOf(moved),
+    ...rest,
+    ...(revealPicks ? { revealPicks } : {}),
+  });
 }
 
 const nameOf = (id: string) => NAMES[IDS.indexOf(id)];
@@ -105,13 +122,26 @@ describe('pileResolveOf (#1588)', () => {
 
   it('gives "No effect" and no changes when the group meets the unless check', () => {
     const r = resolve('Environmental Contaminants', {}, {}, {}, ['Biology', '2 Diplomacy', '2 Science', 'Physics']);
-    expect(r).toEqual({ resolvable: true, preview: 'No effect', actions: [{ kind: 'overcome', ids: [] }], changes: [], done: [], byTable: [], destination: 'under' });
+    expect(r).toEqual({
+      resolvable: true,
+      preview: 'No effect',
+      actions: [{ kind: 'overcome', ids: [] }],
+      changes: [],
+      done: [],
+      byTable: [],
+      destination: 'under',
+    });
   });
 
   it('gives a reason and no Resolve for a player choice, a move, a lost ship and a title the registry lacks', () => {
     expect(resolve('Chula: Pick One to Save Two')).toEqual({ resolvable: false, reason: 'the player chooses' });
     const nebula: PileCardRow = { ...spaceMission, name: 'a nebula', originalName: 'A Nebula' };
-    const move = resolve('Alternatives to Fighting', {}, {}, { mission: spaceMission, missions: [{ mission: spaceMission }, { mission: nebula }] });
+    const move = resolve(
+      'Alternatives to Fighting',
+      {},
+      {},
+      { mission: spaceMission, missions: [{ mission: spaceMission }, { mission: nebula }] },
+    );
     expect(move.resolvable).toBe(false);
     const lose = resolve('Where No One Has Gone Before', {}, {}, { mission: spaceMission, missions: [{ mission: spaceMission }] });
     expect(lose.resolvable).toBe(false);
@@ -136,7 +166,11 @@ describe('pileResolveOf (#1588)', () => {
 
   it('counts an op as done where the card already is, and a card moved elsewhere goes by the table', () => {
     // The reveal selected the two personnel the player then moved by hand.
-    const r = resolve('Space Seed', { 'card-1': { at: 'zone', zone: 'botCommanded' }, 'card-2': { at: 'zone', zone: 'hand' } }, { roll: 0 });
+    const r = resolve(
+      'Space Seed',
+      { 'card-1': { at: 'zone', zone: 'botCommanded' }, 'card-2': { at: 'zone', zone: 'hand' } },
+      { roll: 0 },
+    );
     if (!r.resolvable) throw new Error(r.reason);
     expect(r.steps?.selects).toEqual([['card-1', 'card-2']]);
     expect(r.changes).toEqual([]);
@@ -145,14 +179,19 @@ describe('pileResolveOf (#1588)', () => {
   });
 
   it('puts a snapshot personnel the player moved, whom the dilemma does not touch, by the table', () => {
-    const r = resolve('Environmental Contaminants', { 'card-4': { at: 'gone' } }, {}, {}, ['Biology', '2 Diplomacy', '2 Science', 'Physics']);
+    const r = resolve('Environmental Contaminants', { 'card-4': { at: 'gone' } }, {}, {}, [
+      'Biology',
+      '2 Diplomacy',
+      '2 Science',
+      'Physics',
+    ]);
     if (!r.resolvable) throw new Error(r.reason);
     expect(r.byTable).toEqual(['card-4']);
   });
 });
 
 // Issue #1593: a dilemma where the player chooses resolves with the row selection.
-describe('pileResolveOf with the player\'s choice (#1593)', () => {
+describe("pileResolveOf with the player's choice (#1593)", () => {
   // Covert Extraction: "Choose a personnel who has Intelligence or Transporters to be stopped." Alpha and Gamma qualify.
   const COVERT = ['Intelligence', 'Physics', 'Transporters', 'Physics'];
   const covert = (moved: Record<string, PileResolveWhere> = {}, press: { selected?: string[] } = {}) =>
@@ -219,7 +258,12 @@ describe('pileResolveOf with the player\'s choice (#1593)', () => {
 describe('the roll before a choice, made at the reveal and kept (#1594)', () => {
   // Alpha and Beta are Human, Gamma and Delta Vulcan.
   const SPECIES = ['Human', 'Human', 'Vulcan', 'Vulcan'];
-  function pattern(picks: string[][] | undefined, selected: string[] = [], species: string[] = SPECIES, moved: Record<string, PileResolveWhere> = {}) {
+  function pattern(
+    picks: string[][] | undefined,
+    selected: string[] = [],
+    species: string[] = SPECIES,
+    moved: Record<string, PileResolveWhere> = {},
+  ) {
     const { attempt, personnelIds } = pileAttemptOf({
       cards: NAMES.map((name, i) => ({ card: { ...person(name), species: species[i] }, id: IDS[i] })),
       mission,
@@ -234,21 +278,36 @@ describe('the roll before a choice, made at the reveal and kept (#1594)', () => 
       attempt,
       personnelIds,
       resolve: () =>
-        pileResolveOf(row('A Pattern of Lies'), attempt, { personnelIds, snapshotIds: IDS, where: whereOf(moved), selected, ...(picks ? { revealPicks: picks } : {}) }),
+        pileResolveOf(row('A Pattern of Lies'), attempt, {
+          personnelIds,
+          snapshotIds: IDS,
+          where: whereOf(moved),
+          selected,
+          ...(picks ? { revealPicks: picks } : {}),
+        }),
     };
   }
 
   it('rolls the select of A Pattern of Lies with the random function, and nothing for a title with no select', () => {
     const { attempt, personnelIds } = pattern(undefined);
     expect(pileRevealPicksOf(row('A Pattern of Lies'), attempt, { personnelIds, rand: () => 0 })).toEqual([['card-1', 'card-2', 'card-3']]);
-    expect(pileRevealPicksOf(row('A Pattern of Lies'), attempt, { personnelIds, rand: () => 0.99 })).toEqual([['card-4', 'card-3', 'card-2']]);
+    expect(pileRevealPicksOf(row('A Pattern of Lies'), attempt, { personnelIds, rand: () => 0.99 })).toEqual([
+      ['card-4', 'card-3', 'card-2'],
+    ]);
     expect(pileRevealPicksOf(row('Well-Prepared Defenses'), attempt, { personnelIds, rand: () => 0 })).toBeUndefined();
   });
 
   it('reads the task of the kept set with no names (#1632), and stays pending until a personnel of the set is selected', () => {
     const picks = [['card-1', 'card-2', 'card-3']];
     const r = pattern(picks).resolve();
-    expect(r).toEqual({ resolvable: true, preview: 'Choose 1 of the selected to be stopped', changes: [], done: [], byTable: [], pending: { candidates: ['card-1', 'card-2', 'card-3'] } });
+    expect(r).toEqual({
+      resolvable: true,
+      preview: 'Choose 1 of the selected to be stopped',
+      changes: [],
+      done: [],
+      byTable: [],
+      pending: { candidates: ['card-1', 'card-2', 'card-3'] },
+    });
     expect(pattern(picks, ['card-4']).resolve()).toMatchObject({ pending: expect.anything(), changes: [] });
     const chosen = pattern(picks, ['card-3']).resolve();
     if (!chosen.resolvable) throw new Error(chosen.reason);
@@ -301,7 +360,8 @@ describe('every random selection rolls at the reveal, and the preview names each
     cards: NAMES.map((name, i) => ({ card: { ...person(name), ...(i === 2 ? { strength: 7 } : {}) }, id: IDS[i] })),
     ...overrides,
   });
-  const becalmed = (revealPicks: string[][], moved: Record<string, PileResolveWhere> = {}) => resolve('Becalmed', moved, { revealPicks }, strong());
+  const becalmed = (revealPicks: string[][], moved: Record<string, PileResolveWhere> = {}) =>
+    resolve('Becalmed', moved, { revealPicks }, strong());
 
   it('counts the three Becalmed selected and the one who meets the check (#1632), and stops exactly that one', () => {
     const r = becalmed([['card-1', 'card-3', 'card-4']]);

@@ -1,11 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  AttributeTable,
-  attributeModelOf,
-  personnelAttributesOnTable,
-} from '../../../app/decks/practice/attributeModels';
+import { AttributeTable, attributeModelOf, personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1667: the 11 cards held by three or more shipped decks, through the hooks
@@ -56,7 +52,13 @@ describe('Nador Curious Commander (#1667)', () => {
     const au = personnel('Mirror', { icons: '[au]' });
     const plain = personnel('Plain', { icons: '[stf]' });
     const elsewhere = personnel('Elsewhere', { icons: '[au]' });
-    const table = tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [n, au, plain] }, completed('40'), { mission: mission('There'), awayTeam: [elsewhere] }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('Here'), awayTeam: [n, au, plain] },
+        completed('40'),
+        { mission: mission('There'), awayTeam: [elsewhere] },
+      ]),
+    );
     expect(of(table, au)).toEqual(PLUS_ONE);
     expect(of(table, n)).toEqual({ integrity: 6, cunning: 7, strength: 5 });
     expect(of(table, plain)).toEqual(PRINTED);
@@ -80,10 +82,9 @@ describe('Computation Drone (#1667)', () => {
     const human = personnel('Human', { species: 'human' });
     const otherCrew = personnel('Other crew', { species: 'borg' });
     const inHand = personnel('In hand', { species: 'borg' });
-    const table = tableOf(
-      slotsOf([{ mission: mission('Here'), ships: [ship('Cube', [a, borg, human]), ship('Sphere', [otherCrew])] }]),
-      [inHand]
-    );
+    const table = tableOf(slotsOf([{ mission: mission('Here'), ships: [ship('Cube', [a, borg, human]), ship('Sphere', [otherCrew])] }]), [
+      inHand,
+    ]);
     expect(of(table, borg)).toEqual({ ...PRINTED, cunning: 7 });
     expect(of(table, a)).toEqual(PRINTED);
     expect(of(table, human)).toEqual(PRINTED);
@@ -116,7 +117,11 @@ describe("Queen's Borg Sphere Contingency Vessel (#1667)", () => {
 
   it('gives nothing at another mission', () => {
     const aboard = personnel('Aboard');
-    const table = tableOf(slotsOf([{ mission: mission('Elsewhere', { affiliation: '[fed]' }), ships: [ship("Queen's Borg Sphere Contingency Vessel", [aboard])] }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('Elsewhere', { affiliation: '[fed]' }), ships: [ship("Queen's Borg Sphere Contingency Vessel", [aboard])] },
+      ]),
+    );
     expect(of(table, aboard)).toEqual(PRINTED);
   });
 });
@@ -128,7 +133,12 @@ describe('Doran (#1667)', () => {
 
   it('is attributes +1 while you command three other [Car] personnel, anywhere', () => {
     const d = doran(' (IDR)');
-    const table = tableOf(slotsOf([{ mission: mission('A'), awayTeam: [d, car()] }, { mission: mission('B'), ships: [ship('Galor', [car(), car()])] }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('A'), awayTeam: [d, car()] },
+        { mission: mission('B'), ships: [ship('Galor', [car(), car()])] },
+      ]),
+    );
     expect(of(table, d)).toEqual({ integrity: 4, cunning: 6, strength: 6 });
     expect(off(table, d)).toEqual(DORAN);
   });
@@ -205,14 +215,19 @@ describe('Drenol (#1667)', () => {
         { mission: mission('B', { missiontype: 's' }) },
         { mission: mission('HQ', { missiontype: 'h' }) },
         { mission: mission('Done'), completed: true },
-      ])
+      ]),
     );
     expect(of(table, d)).toEqual({ integrity: 5, cunning: 5, strength: 5 });
   });
 
   it('gives nothing with every non-headquarters mission completed', () => {
     const d = personnel('Drenol', { integrity: '5', cunning: '3', strength: '3' });
-    const table = tableOf(slotsOf([{ mission: mission('HQ', { missiontype: 'h' }), awayTeam: [d] }, { mission: mission('Done'), completed: true }]));
+    const table = tableOf(
+      slotsOf([
+        { mission: mission('HQ', { missiontype: 'h' }), awayTeam: [d] },
+        { mission: mission('Done'), completed: true },
+      ]),
+    );
     expect(of(table, d)).toEqual({ integrity: 5, cunning: 3, strength: 3 });
   });
 });
@@ -244,7 +259,7 @@ describe('Organia Secure Strategic Base (#1667)', () => {
       slotsOf([
         { mission: mission('Organia Secure Strategic Base *VP'), awayTeam: [away, plain], ships: [ship('Ship', [aboard])] },
         { mission: mission('Other'), awayTeam: [elsewhere] },
-      ])
+      ]),
     );
     expect(of(table, away)).toEqual(PLUS_ONE);
     expect(of(table, aboard)).toEqual(PLUS_ONE);

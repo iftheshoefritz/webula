@@ -58,7 +58,7 @@ describe("Purple Data's Head (#1836)", () => {
     expect(gained(t, elsewhere)).toEqual([]);
   });
 
-  it("hands them to the bot with the card text on, and changes nothing with it off", () => {
+  it('hands them to the bot with the card text on, and changes nothing with it off', () => {
     expect(botSkills(t, 'sci')).toBe('Science Physics Exobiology Programming Transporters');
     expect(botSkills(t, 'usci')).toBe('Science');
     expect(botSkills(t, 'sci', false)).toBe('Science Physics');
@@ -70,7 +70,14 @@ describe('the shipped-deck skill rows (#1836)', () => {
     const eng = person('eng', 'Engineer');
     const sci = person('sci', 'Science');
     const off = person('off', 'Officer');
-    const t = table([equipment('p1', 'Engineering PADD'), equipment('p2', 'Science PADD'), equipment('p3', 'Universal Translator'), eng, sci, off]);
+    const t = table([
+      equipment('p1', 'Engineering PADD'),
+      equipment('p2', 'Science PADD'),
+      equipment('p3', 'Universal Translator'),
+      eng,
+      sci,
+      off,
+    ]);
     expect(gained(t, eng)).toEqual(['Astrometrics']);
     expect(gained(t, sci)).toEqual(['Archaeology']);
     expect(gained(t, off)).toEqual(['Diplomacy']);

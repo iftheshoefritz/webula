@@ -2,7 +2,18 @@
 
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
-import { bottomFromHand, chooseOne, destroyEvent, download, draw, examineReplace, exchangeWithTop, fromDiscardToDeck, searchDilemmaPile, shuffle } from '../effectSteps';
+import {
+  bottomFromHand,
+  chooseOne,
+  destroyEvent,
+  download,
+  draw,
+  examineReplace,
+  exchangeWithTop,
+  fromDiscardToDeck,
+  searchDilemmaPile,
+  shuffle,
+} from '../effectSteps';
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
@@ -28,22 +39,31 @@ export const TV: CardDefinition[] = [
       'table',
       { cover: 'user', mission: { quadrant: 'g' } },
       5,
-      { limit: ONCE_EACH_TURN }
+      { limit: ONCE_EACH_TURN },
     ),
   ]),
   defineCard('Jadzia Dax Communications Staffer', [
     // A stopped [Pa] personnel counts, as a partner of every gain the table counts (`selfGainsOn`).
-    selfGain(
-      'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Anthropology'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 3 } }
-    ),
+    selfGain('While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Anthropology'],
+      partner: { anyOf: [{ icons: ['[pa]'] }], count: 3 },
+    }),
   ]),
   defineCard('Dukat Pah-Wraith Puppet', [
     // The protection from dilemmas is not modelled here.
     modifier(
       'While you have no cards in your discard pile, this personnel is Cunning +4, Strength +4, and cannot be killed by dilemmas.',
       WHILE,
-      rowAt('self', 'self', each(['cunning', 'strength'], when(({ view }) => view.discard.length === 0, 4)))
+      rowAt(
+        'self',
+        'self',
+        each(
+          ['cunning', 'strength'],
+          when(({ view }) => view.discard.length === 0, 4),
+        ),
+      ),
     ),
   ]),
   defineCard('Korax Instigator', [
@@ -51,18 +71,22 @@ export const TV: CardDefinition[] = [
     modifier(
       'This personnel is Strength +1 for each [Pa][Kli] personnel present.',
       ALWAYS,
-      rowAt('self', 'self', { strength: (c) => others(c, (p) => hasIcon(p, 'pa') && hasAffiliation(p, 'klingon')) })
+      rowAt('self', 'self', { strength: (c) => others(c, (p) => hasIcon(p, 'pa') && hasAffiliation(p, 'klingon')) }),
     ),
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -1.',
-      withRows({ title: 'Korax Instigator', label: 'Korax', family: 'ownCost' }, twoPaKlingons(1))
+      withRows({ title: 'Korax Instigator', label: 'Korax', family: 'ownCost' }, twoPaKlingons(1)),
     ),
   ]),
   defineCard('Organia Secure Strategic Base', [
     modifier(
       'Each of your [Pa] personnel at this mission is attributes +1.',
       ALWAYS,
-      rowAt('mission', 'any', attributes(({ view, slot, target }) => (isPersonnel(target) && hasIcon(target, 'pa') && hereAt(view, slot!.index, target) ? 1 : 0)))
+      rowAt(
+        'mission',
+        'any',
+        attributes(({ view, slot, target }) => (isPersonnel(target) && hasIcon(target, 'pa') && hereAt(view, slot!.index, target) ? 1 : 0)),
+      ),
     ),
     missionAttributes('Organia', 'Each of your [Pa] personnel at this mission is attributes +1.'),
   ]),
@@ -70,7 +94,7 @@ export const TV: CardDefinition[] = [
     modifier(
       'Plays in your core. When your ship is about to move from a mission that has a span of 4 or more, subtract 3 from the span total required.',
       ABOUT_TO_MOVE,
-      rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } })
+      rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } }),
     ),
     {
       ...scoreOnCompletion(
@@ -78,7 +102,7 @@ export const TV: CardDefinition[] = [
         'core',
         { where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
         10,
-        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] },
       ),
       rank: 10,
     },
@@ -99,8 +123,11 @@ export const TV: CardDefinition[] = [
           steps: [
             chooseOne(
               { text: 'destroy an event', steps: [destroyEvent()] },
-              { text: 'download a card that has a cost of 5 or more', steps: [download(1, 'a card that has a cost of 5 or more', [{ costAtLeast: 5 }]), shuffle()] },
-              { text: 'draw three cards', steps: [draw(3)] }
+              {
+                text: 'download a card that has a cost of 5 or more',
+                steps: [download(1, 'a card that has a cost of 5 or more', [{ costAtLeast: 5 }]), shuffle()],
+              },
+              { text: 'draw three cards', steps: [draw(3)] },
             ),
           ],
         },
@@ -115,7 +142,7 @@ export const TV: CardDefinition[] = [
     mustCommand('ship', 4, '[TOS]'),
     costAction(
       'You may play this ship at cost +2 to take a card from your discard pile and place it on top of your deck.',
-      mayCostModel(2, 'Take a card from discard')
+      mayCostModel(2, 'Take a card from discard'),
     ),
   ]),
   defineCard('U.S.S. Enterprise Beautiful Lady', [
@@ -128,7 +155,7 @@ export const TV: CardDefinition[] = [
     modifier(
       'Personnel aboard this ship cannot attempt missions.',
       ALWAYS,
-      rowAt('shipRow', 'crew', { attempt: 'forbid' }, { words: 'personnel aboard this ship cannot attempt missions' })
+      rowAt('shipRow', 'crew', { attempt: 'forbid' }, { words: 'personnel aboard this ship cannot attempt missions' }),
     ),
   ]),
   // The cost is paid first, so the four cards it discards may be taken (#2015).
@@ -142,7 +169,10 @@ export const TV: CardDefinition[] = [
         concern: 'order',
         row: {
           text: "Place this personnel on the bottom of her owner's deck and discard four cards from the top of your deck to take up to four cards from your discard pile and shuffle them into your deck.",
-          cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }],
+          cost: [
+            { kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } },
+            { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } },
+          ],
           steps: [fromDiscardToDeck(4), shuffle()],
         },
       },
@@ -156,14 +186,14 @@ export const TV: CardDefinition[] = [
       'Earth',
       'When you play a [TOS] card here, you may spend a counter to draw two cards. You may do this only once each turn.',
       { when: 'play.played' },
-      { trigger: 'spend', spend: { counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] } }
+      {
+        trigger: 'spend',
+        spend: { counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] },
+      },
     ),
   ]),
   defineCard('Kumari A Fine Ship', [
-    whenPlayed(
-      'When you play this ship, you may download a Pursuit card.',
-      playDownload('a Pursuit card', { keywords: ['pursuit'] })
-    ),
+    whenPlayed('When you play this ship, you may download a Pursuit card.', playDownload('a Pursuit card', { keywords: ['pursuit'] })),
   ]),
   defineCard('Four of Nine Heuristics Drone', [
     // "Order - Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel."
@@ -200,10 +230,7 @@ export const TV: CardDefinition[] = [
     }),
   ]),
   defineCard('George Stocker Starbase Commodore', [
-    costAction(
-      'You may play this personnel at cost +2 to download a [TOS] ship.',
-      mayCostModel(2, 'Download a [TOS] ship')
-    ),
+    costAction('You may play this personnel at cost +2 to download a [TOS] ship.', mayCostModel(2, 'Download a [TOS] ship')),
   ]),
   defineCard('Matt Decker Vengeful Commodore', [
     costAction('You may play this personnel at cost +3 to destroy an event.', mayCostModel(3, 'Destroy an event')),
@@ -211,126 +238,129 @@ export const TV: CardDefinition[] = [
   defineCard('Pavel A. Chekov Young Navigator', [
     costAction(
       "You may play this personnel at cost +1 to return a [TOS] personnel you command to his or her owner's hand.",
-      mayCostModel(1, 'Return a [TOS] personnel')
+      mayCostModel(1, 'Return a [TOS] personnel'),
     ),
   ]),
   defineCard('Leonard H. McCoy Chief Medical Officer', [
     costAction(
       "You may play this personnel at cost +3 to take two dilemmas you own from beneath an opponent's mission and return them to your dilemma pile.",
-      mayCostModel(3, 'Take back two dilemmas')
+      mayCostModel(3, 'Take back two dilemmas'),
     ),
   ]),
   defineCard('Evans', [
     costAction(
       'You may play this personnel at cost +2 to download {Final Cry} or a [TOS] Security personnel.',
-      mayCostModel(2, 'Download a card')
+      mayCostModel(2, 'Download a card'),
     ),
   ]),
   defineCard('Areel Shaw', [
     costAction(
       'You may play this personnel at cost +2 to examine a number of cards from the top of your deck equal to the number of [TOS] personnel you command who have Honor or Officer.',
-      mayCostModel(2, 'Examine your deck')
+      mayCostModel(2, 'Examine your deck'),
     ),
   ]),
   defineCard('Hikaru Sulu Senior Helmsman', [
     costAction(
       'You may play this personnel at cost +1 to examine the top two cards of your deck and the bottom two cards of your deck.',
-      mayCostModel(1, 'Examine your deck')
+      mayCostModel(1, 'Examine your deck'),
     ),
   ]),
   defineCard('James T. Kirk Highly-Decorated Captain', [
     costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
   ]),
   defineCard("Janice Rand Captain's Yeoman", [
-    costAction(
-      'You may play this personnel at cost +2 to name a unique [TOS] personnel.',
-      mayCostModel(2, 'Name a personnel')
-    ),
+    costAction('You may play this personnel at cost +2 to name a unique [TOS] personnel.', mayCostModel(2, 'Name a personnel')),
   ]),
   defineCard('Josephs', [
     costAction(
       'You may play this personnel at cost +5 to make each player discard five cards from the top of his or her deck for each headquarters mission he or she commands.',
-      mayCostModel(5, 'Discard from decks')
+      mayCostModel(5, 'Discard from decks'),
     ),
   ]),
   defineCard('Montgomery Scott Chief Engineer', [
     costAction(
       'You may play this personnel at cost +1 to place any number of cards from your hand on the bottom of your deck in any order and draw an equal number of cards.',
-      mayCostModel(1, 'Replace cards in hand')
+      mayCostModel(1, 'Replace cards in hand'),
     ),
   ]),
   defineCard('Spock Science Officer', [
     costAction(
       "You may play this personnel at cost +2 to examine the top four dilemmas of an opponent's dilemma pile and remove one from the game.",
-      mayCostModel(2, 'Remove a dilemma')
+      mayCostModel(2, 'Remove a dilemma'),
     ),
   ]),
   defineCard('Uhura Skilled Technician', [
     costAction(
       'You may play this personnel at cost +2 to choose one: download an interrupt; or take an interrupt from your discard pile and shuffle it into your deck.',
-      mayCostModel(2, 'Get an interrupt')
+      mayCostModel(2, 'Get an interrupt'),
     ),
   ]),
   defineCard('Mark Piper', [
     costAction(
       "You may play this personnel at cost +2 to take a [TOS] personnel from your discard pile and place him or her on the bottom of his or her owner's deck.",
-      mayCostModel(2, 'Return a [TOS] personnel')
+      mayCostModel(2, 'Return a [TOS] personnel'),
     ),
   ]),
   defineCard('Kang Vigilant Commander', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Kang Vigilant Commander', label: 'Kang', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Kang Vigilant Commander', label: 'Kang', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard('Khod Conniving Captain', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Khod Conniving Captain', label: 'Khod', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Khod Conniving Captain', label: 'Khod', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard('Koloth Ingratiating Captain', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Koloth Ingratiating Captain', label: 'Koloth', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Koloth Ingratiating Captain', label: 'Koloth', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard('Kor Courageous Governor', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Kor Courageous Governor', label: 'Kor', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Kor Courageous Governor', label: 'Kor', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard('Kras Merciless Officer', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Kras Merciless Officer', label: 'Kras', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Kras Merciless Officer', label: 'Kras', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard("Ro'suv", [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -1.',
-      withRows({ title: "Ro'suv", family: 'ownCost' }, twoPaKlingons(1))
+      withRows({ title: "Ro'suv", family: 'ownCost' }, twoPaKlingons(1)),
     ),
   ]),
   defineCard('Mara Science Officer', [
     // "When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2." (#1737)
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
-      withRows({ title: 'Mara Science Officer', label: 'Mara', family: 'ownCost' }, twoPaKlingons(2))
+      withRows({ title: 'Mara Science Officer', label: 'Mara', family: 'ownCost' }, twoPaKlingons(2)),
     ),
   ]),
   defineCard('Kira Nerys Bit of a Fighter', [
     selfGain(
       'While you have ten or more cards in your discard pile, this personnel is Cunning +1 and gains Diplomacy, Leadership, and Officer.',
-      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Diplomacy', 'Leadership', 'Officer'], table: { count: 'discardPile', anyOf: [{}], min: 10 } }
+      {
+        span: 'attemptingMission',
+        attrs: { cunning: 1 },
+        skills: ['Diplomacy', 'Leadership', 'Officer'],
+        table: { count: 'discardPile', anyOf: [{}], min: 10 },
+      },
     ),
   ]),
   defineCard('Hideaki Chang Conscientious Corporal', [
-    selfGain(
-      'While this personnel is present with three MACOs, he and each [SF] personnel present are attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, partner: { anyOf: [{ traits: ['maco'] }], count: 3 } }
-    ),
+    selfGain('While this personnel is present with three MACOs, he and each [SF] personnel present are attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      partner: { anyOf: [{ traits: ['maco'] }], count: 3 },
+    }),
   ]),
   defineCard('Not Easily Avoided', [
     // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
@@ -358,8 +388,8 @@ export const TV: CardDefinition[] = [
               },
             },
           ],
-        }
-      )
+        },
+      ),
     ),
   ]),
   defineCard('Neural Transceiver', [
@@ -377,7 +407,10 @@ export const TV: CardDefinition[] = [
         {
           kind: 'gain',
           target: 'chosenPersonnel',
-          of: { kind: 'copy', from: [{ of: { kind: 'commanded', test: [{ types: ['personnel'] }], text: 'one of your personnel' }, take: { one: 'skill' } }] },
+          of: {
+            kind: 'copy',
+            from: [{ of: { kind: 'commanded', test: [{ types: ['personnel'] }], text: 'one of your personnel' }, take: { one: 'skill' } }],
+          },
           until: 'turn',
         },
       ],
@@ -392,12 +425,28 @@ export const TV: CardDefinition[] = [
       window: 'facingDilemma',
       source: 'hand',
       who: [{ icons: ['[tos]'], skills: ['officer'] }],
-      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], icons: ['[tos]'], skills: ['officer'] }], text: 'a [TOS] Officer' } }],
+      cost: [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [{ types: ['personnel'], icons: ['[tos]'], skills: ['officer'] }],
+            text: 'a [TOS] Officer',
+          },
+        },
+      ],
       steps: [
         {
           kind: 'gain',
           target: 'chosenPersonnel',
-          of: { kind: 'oneOf', of: [{ kind: 'attributes', changes: { integrity: 5, cunning: 5, strength: 5 } }, { kind: 'skill', exclude: [] }] },
+          of: {
+            kind: 'oneOf',
+            of: [
+              { kind: 'attributes', changes: { integrity: 5, cunning: 5, strength: 5 } },
+              { kind: 'skill', exclude: [] },
+            ],
+          },
           until: 'dilemma',
         },
       ],
@@ -409,7 +458,16 @@ export const TV: CardDefinition[] = [
     // use plays it (Rulebook v4, 2. Execute Orders, p. 10). The cost destroys one of the player's equipment in play.
     ordered({
       text: 'Destroy one of your non-Hand Weapon equipment to destroy an event.',
-      cost: [{ kind: 'destroy', of: { kind: 'commanded', test: [{ types: ['equipment'], notKeywords: ['hand weapon'] }], text: 'one of your non-Hand Weapon equipment' } }],
+      cost: [
+        {
+          kind: 'destroy',
+          of: {
+            kind: 'commanded',
+            test: [{ types: ['equipment'], notKeywords: ['hand weapon'] }],
+            text: 'one of your non-Hand Weapon equipment',
+          },
+        },
+      ],
       steps: [destroyEvent()],
     }),
   ]),

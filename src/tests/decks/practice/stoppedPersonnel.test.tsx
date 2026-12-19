@@ -69,9 +69,7 @@ import { HOLD_DELAY_MS } from '../../../app/decks/practice/useCardHold';
 // #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
 // itself, the one inside the open card list panel rather than its copy on the table.
 const panelCard = (name: string) => {
-  const card = screen
-    .getAllByRole('button', { name })
-    .find((button) => button.closest('[data-testid^="card-list-panel-"]'));
+  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
   if (!card) throw new Error(`No card named ${name} in an open card list panel`);
   return card;
 };

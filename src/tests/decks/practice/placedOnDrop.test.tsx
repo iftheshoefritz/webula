@@ -71,7 +71,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockEventCard = {
@@ -187,8 +195,7 @@ describe('Practice draw: a card in the core or the brig takes a placed card (#81
     }
   };
 
-  const cardIdOf = (name: string): string =>
-    screen.getByRole('button', { name }).getAttribute('data-card-id')!;
+  const cardIdOf = (name: string): string => screen.getByRole('button', { name }).getAttribute('data-card-id')!;
 
   // Deals an event and a personnel card to the hand, and drags the event into the core.
   const setupCorePlacedOn = async () => {

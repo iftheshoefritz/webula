@@ -61,7 +61,15 @@ const play = (title: string, personnel: PilePersonnel[], options: Parameters<typ
 
 describe('Lore The One cannot be stopped while facing a dilemma (#2167)', () => {
   it("reads the stop row of Lore's definition into the bot's personnel", () => {
-    const row = { name: 'Lore The One', type: 'personnel', skills: 'Diplomacy Engineer Leadership', integrity: 10, cunning: 10, strength: 10, cost: 6 };
+    const row = {
+      name: 'Lore The One',
+      type: 'personnel',
+      skills: 'Diplomacy Engineer Leadership',
+      integrity: 10,
+      cunning: 10,
+      strength: 10,
+      cost: 6,
+    };
     expect(cannotBeStoppedOf(row)).toBe(true);
     expect(pilePersonnelOf(row as never).cannotBeStopped).toBe(true);
     expect(pilePersonnelOf({ ...row, name: 'Relam' } as never).cannotBeStopped).toBeUndefined();

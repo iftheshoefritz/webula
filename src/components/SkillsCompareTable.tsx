@@ -20,10 +20,7 @@ export default function SkillsCompareTable({ decks }: SkillsCompareTableProps) {
   const [sortDeckId, setSortDeckId] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-  const deckCounts = useMemo(
-    () => decks.map((deck) => ({ deck, counts: countSkills(deck.rows) })),
-    [decks]
-  );
+  const deckCounts = useMemo(() => decks.map((deck) => ({ deck, counts: countSkills(deck.rows) })), [decks]);
 
   const sortedSkills = useMemo(() => {
     if (!sortDeckId) return skillList;
@@ -55,13 +52,8 @@ export default function SkillsCompareTable({ decks }: SkillsCompareTableProps) {
           <th className="text-left text-text-secondary font-normal py-1 pr-4">Skill</th>
           {deckCounts.map(({ deck }) => (
             <th key={deck.id} className="text-right text-text-secondary font-normal py-1 px-2">
-              <button
-                type="button"
-                onClick={() => handleHeaderClick(deck.id)}
-                className="hover:text-text-primary"
-              >
-                {deck.name} ({countDrawPileCards(deck.rows)})
-                {sortDeckId === deck.id && (sortDirection === 'desc' ? ' \u2193' : ' \u2191')}
+              <button type="button" onClick={() => handleHeaderClick(deck.id)} className="hover:text-text-primary">
+                {deck.name} ({countDrawPileCards(deck.rows)}){sortDeckId === deck.id && (sortDirection === 'desc' ? ' \u2193' : ' \u2191')}
               </button>
             </th>
           ))}

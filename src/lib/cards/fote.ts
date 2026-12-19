@@ -18,7 +18,7 @@ export const FotE: CardDefinition[] = [
     modifier(
       'While each player has 40 or more points, this personnel is attributes +1 and gains Diplomacy and Security.',
       WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => view.score >= 40, 1)))
+      rowAt('self', 'self', attributes(when(({ view }) => view.score >= 40, 1))),
     ),
   ]),
   defineCard('Garvey', [
@@ -26,7 +26,7 @@ export const FotE: CardDefinition[] = [
     modifier(
       'While each player has four or more cards in hand, this personnel is attributes +1 and gains Intelligence and Officer.',
       WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => view.hand.length >= 4, 1)))
+      rowAt('self', 'self', attributes(when(({ view }) => view.hand.length >= 4, 1))),
     ),
   ]),
   defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
@@ -36,18 +36,22 @@ export const FotE: CardDefinition[] = [
     costAction(
       "When you play a {D'deridex-class ship}, it is cost -1.",
       missionRuleModel('Romulus Patient Stronghold', 'Romulus', (play) =>
-        play.type === 'ship' && play.shipClass === "d'deridex class" ? minusFor(play, 1, "D'deridex-class ship") : null)
+        play.type === 'ship' && play.shipClass === "d'deridex class" ? minusFor(play, 1, "D'deridex-class ship") : null,
+      ),
     ),
   ]),
   defineCard('Varel', [
     whenPlayed(
       'When you play this personnel, you may download {Escaping Detection}.',
-      playDownload('Escaping Detection', titled('Escaping Detection'))
+      playDownload('Escaping Detection', titled('Escaping Detection')),
     ),
   ]),
   defineCard('Miracle Working', [
     // "Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event."
-    resolvedAs('To play this event, you must command a ship with four or more staffing icons. Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event.', [draw(4), bottomFromHand(3)]),
+    resolvedAs(
+      'To play this event, you must command a ship with four or more staffing icons. Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event.',
+      [draw(4), bottomFromHand(3)],
+    ),
   ]),
   defineCard('Relative Dimensions', [
     // An interrupt of the hand (#2399), a "While" one. At a space mission the attempting group is the crew of the
@@ -60,7 +64,9 @@ export const FotE: CardDefinition[] = [
       mission: { type: 's' },
       who: [{ affiliations: ['starfleet'], skills: ['engineer'] }],
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
-      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1), by: { shipAttribute: 'shields' }, until: 'attempt' }],
+      steps: [
+        { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1), by: { shipAttribute: 'shields' }, until: 'attempt' },
+      ],
     }),
   ]),
 ];

@@ -8,11 +8,42 @@ import { withinUseLimit, type UseLimit } from '../../../../../lib/useLimit';
 import { cardTitleOf } from '../../../../../lib/cardTitle';
 import { botDeckRowsOf } from '../../../../../lib/triggers';
 import { isCostUse, isCountedChoice, isDownloadChoice } from '../../../../../lib/costModels/model';
-import type { CostSource, CostTurnPlay, CostUse, LimitCap, LimitGrant, PendingDiscount, TurnLimitChoice } from '../../../../../lib/costModels/model';
+import type {
+  CostSource,
+  CostTurnPlay,
+  CostUse,
+  LimitCap,
+  LimitGrant,
+  PendingDiscount,
+  TurnLimitChoice,
+} from '../../../../../lib/costModels/model';
 import { cappedLimit, limitCapsOf, limitGrantsOf, pendingDiscountOf, turnChoicesOf } from '../../../../../lib/costModels/registry';
 import { costFactsOf } from '../../costFacts';
 import type { TurnMissionFacts } from '../../../../../lib/tableView';
-import { type AttemptAbilityUse, type ChargeTarget, type DilemmaResolvedFields, type NestedAttemptAbilityUse, type RecordCard, type RecordEntry, type RecordMove, type TriggerTarget, type TriggerUse, downloadedCards, entrySegment, isBotDeckUse, isIndex, isNestedAbilityUse, isNestedTriggerUse, isPlayEffectRecord, isRevealedCard, isUsedCard, missionSpendRecords, moveCosts, moveSources, sameTarget } from './entries';
+import {
+  type AttemptAbilityUse,
+  type ChargeTarget,
+  type DilemmaResolvedFields,
+  type NestedAttemptAbilityUse,
+  type RecordCard,
+  type RecordEntry,
+  type RecordMove,
+  type TriggerTarget,
+  type TriggerUse,
+  downloadedCards,
+  entrySegment,
+  isBotDeckUse,
+  isIndex,
+  isNestedAbilityUse,
+  isNestedTriggerUse,
+  isPlayEffectRecord,
+  isRevealedCard,
+  isUsedCard,
+  missionSpendRecords,
+  moveCosts,
+  moveSources,
+  sameTarget,
+} from './entries';
 import { missionName } from './entryFor';
 
 // The pending discounts of `turn` (#1656), oldest first: each play of the turn whose card's model makes
@@ -60,7 +91,7 @@ export function pendingDiscountsOf(log: RecordEntry[], turn: number): PendingDis
           amount: discount,
           origin: { entry: i, card: c },
           applies: (play) => play.id === card.id,
-        })
+        }),
       );
       return;
     }
@@ -102,7 +133,7 @@ export function turnPlaysOf(log: RecordEntry[], turn: number): CostTurnPlay[] {
           const plays = Array.isArray(move.plays) && move.plays.length === move.cards.length ? move.plays : [];
           return (moveCosts(move) ?? []).flatMap((cost, c) => (cost === null ? [] : [isTurnPlay(plays[c]) ? plays[c] : NO_TRAITS]));
         })
-      : []
+      : [],
   );
 }
 
@@ -121,7 +152,8 @@ export function turnMissionFactsOf(log: RecordEntry[], table: TableState): TurnM
   for (const entry of effectiveRecord(log)) {
     if (entry.turn !== table.turn) continue;
     if (entry.kind === 'attemptStarted' || entry.kind === 'botAttempt') slotOf(entry.mission).forEach((i) => attempted.add(i));
-    if (entry.kind === 'flipMission' || (entry.kind === 'missionCompleted' && entry.effect?.flipped === true)) slotOf(entry.mission).forEach((i) => flipped.add(i));
+    if (entry.kind === 'flipMission' || (entry.kind === 'missionCompleted' && entry.effect?.flipped === true))
+      slotOf(entry.mission).forEach((i) => flipped.add(i));
     if ((entry.kind === 'triggerUsed' || entry.kind === 'triggerEffect') && isPlayEffectRecord(entry.effect))
       entry.effect.steps.forEach((r) => {
         if (!('skipped' in r) && r.step === 'flipMission') slotOf(r.mission).forEach((i) => flipped.add(i));
@@ -148,9 +180,7 @@ function withCorrectedCharge(entry: RecordEntry, target: ChargeTarget, cost: num
   const move = entry.moves[target.move];
   const costs = move ? moveCosts(move) : null;
   if (!costs || costs[target.card] === null || costs[target.card] === undefined) return null;
-  const moves = entry.moves.map((m, i) =>
-    i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? cost : c)) } : m
-  );
+  const moves = entry.moves.map((m, i) => (i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? cost : c)) } : m));
   return { ...entry, moves };
 }
 
@@ -161,9 +191,7 @@ function withCancelledPlay(entry: RecordEntry, target: ChargeTarget): RecordEntr
   const move = entry.moves[target.move];
   const costs = move ? moveCosts(move) : null;
   if (!costs || costs[target.card] === null || costs[target.card] === undefined) return null;
-  const moves = entry.moves.map((m, i) =>
-    i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? null : c)) } : m
-  );
+  const moves = entry.moves.map((m, i) => (i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? null : c)) } : m));
   return { ...entry, moves };
 }
 
@@ -246,7 +274,7 @@ function chargesOf(entry: RecordEntry, index: number): RecordCharge[] {
               ...(sources[c] ? { source: sources[c]! } : {}),
               ...(uses[c].length ? { uses: uses[c].map((u) => ({ ...u, used: false })) } : {}),
             },
-          ]
+          ],
     );
   });
 }
@@ -264,7 +292,7 @@ function withChoicesTaken(log: RecordEntry[], charges: RecordCharge[]): RecordCh
           !(e.kind === 'chargeCorrected' && e.used) &&
           e.source === charge.source!.title &&
           !!e.target &&
-          sameTarget(e.target, charge.target)
+          sameTarget(e.target, charge.target),
       );
     return taken ? { ...charge, choiceTaken: true } : charge;
   });
@@ -280,7 +308,12 @@ const withUsesTaken =
           uses: charge.uses.map((use) => ({
             ...use,
             used: log.some(
-              (e) => e.kind === 'chargeCorrected' && isUsedCard(e.used) && e.used.id === use.id && !!e.target && sameTarget(e.target, charge.target)
+              (e) =>
+                e.kind === 'chargeCorrected' &&
+                isUsedCard(e.used) &&
+                e.used.id === use.id &&
+                !!e.target &&
+                sameTarget(e.target, charge.target),
             ),
           })),
         }
@@ -315,7 +348,7 @@ export const entryCharges = (log: RecordEntry[], index: number): RecordCharge[] 
 export const turnCharges = (log: RecordEntry[], turn: number): RecordCharge[] =>
   withChoicesTaken(
     log,
-    effectiveRecord(log).flatMap((entry, i) => (entry.turn === turn && entrySegment(entry) === 'playAndDraw' ? chargesOf(entry, i) : []))
+    effectiveRecord(log).flatMap((entry, i) => (entry.turn === turn && entrySegment(entry) === 'playAndDraw' ? chargesOf(entry, i) : [])),
   );
 
 // The limit of counters of `turn` before any cap: 7, the `grants` of the cost models (#1655), and the
@@ -326,8 +359,11 @@ export const turnCharges = (log: RecordEntry[], turn: number): RecordCharge[] =>
 export const recordedGrantsOf = (log: RecordEntry[], turn: number): LimitGrant[] =>
   log.flatMap((e) =>
     e.kind === 'openingHand' && e.turn === turn && Array.isArray(e.grants)
-      ? e.grants.filter((g) => !!g && typeof g.title === 'string' && typeof g.reason === 'string' && typeof g.amount === 'number' && Number.isFinite(g.amount))
-      : []
+      ? e.grants.filter(
+          (g) =>
+            !!g && typeof g.title === 'string' && typeof g.reason === 'string' && typeof g.amount === 'number' && Number.isFinite(g.amount),
+        )
+      : [],
   );
 
 export const uncappedTurnCounterLimit = (log: RecordEntry[], turn: number, grants: LimitGrant[] = []): number =>
@@ -335,8 +371,8 @@ export const uncappedTurnCounterLimit = (log: RecordEntry[], turn: number, grant
     0,
     log.reduce(
       (limit, e) => (e.kind === 'counterLimit' && e.turn === turn && typeof e.delta === 'number' ? limit + e.delta : limit),
-      [...grants, ...recordedGrantsOf(log, turn)].reduce((sum, g) => sum + g.amount, TURN_COUNTER_LIMIT)
-    )
+      [...grants, ...recordedGrantsOf(log, turn)].reduce((sum, g) => sum + g.amount, TURN_COUNTER_LIMIT),
+    ),
   );
 
 // The limit of counters of `turn`: the uncapped limit, never above the `caps` of the cost models (#1704).
@@ -390,7 +426,7 @@ export const turnCounters = (
   turn: number,
   grants: LimitGrant[] = [],
   caps: LimitCap[] = [],
-  choices: TurnLimitChoice[] = []
+  choices: TurnLimitChoice[] = [],
 ): TurnCounters => {
   const uncapped = uncappedTurnCounterLimit(log, turn, grants);
   return {
@@ -413,7 +449,9 @@ function downloadDiscountOf(log: RecordEntry[], entry: { target?: ChargeTarget }
 // The label of a mission's spend in the chip and the list (#1754), "Invented Planet: draw 2", or the
 // card a download took.
 export const missionSpendLabel = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): string => {
-  const parts = missionSpendRecords(entry).flatMap((s) => ('skipped' in s ? [] : s.step === 'draw' ? [`draw ${s.count}`] : s.step === 'download' ? s.cards : []));
+  const parts = missionSpendRecords(entry).flatMap((s) =>
+    'skipped' in s ? [] : s.step === 'draw' ? [`draw ${s.count}`] : s.step === 'download' ? s.cards : [],
+  );
   return `${entry.mission}: ${parts.join(', ') || 'spend'}`;
 };
 
@@ -444,7 +482,8 @@ export function attemptAbilityUsesOf(entry: RecordEntry): AttemptAbilityUse[] {
   if (entry.kind !== 'dilemmaResolved' && entry.kind !== 'dilemmaContinued') return [];
   return nestedUsesOf(entry);
 }
-const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] => (Array.isArray(entry.uses) ? entry.uses.filter(isNestedAbilityUse) : []);
+const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] =>
+  Array.isArray(entry.uses) ? entry.uses.filter(isNestedAbilityUse) : [];
 
 /** The trigger uses `entry` is or holds (#2076): a `triggerUsed` entry, or the uses nested in a dilemma's entry. */
 export function triggerUsesOf(entry: RecordEntry): TriggerUse[] {
@@ -462,7 +501,9 @@ const sameTriggerKey = (target: TriggerTarget, key: Extract<AbilityKey, { kind: 
 // a dilemma's entry. Another kind of use records no dilemma, so it counts none.
 function usesOf(entry: RecordEntry, key: AbilityKey, dilemmaId?: string): number {
   if (key.kind === 'attemptAbility')
-    return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId)).length;
+    return attemptAbilityUsesOf(entry).filter(
+      (u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
+    ).length;
   if (key.kind === 'trigger')
     return triggerUsesOf(entry).filter(
       (u) => !!u.target && sameTriggerKey(u.target, key) && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
@@ -478,7 +519,9 @@ function isUseOf(entry: RecordEntry, key: AbilityKey): boolean {
       return (
         entry.kind === 'orderUsed' &&
         entry.order === key.index &&
-        (key.title !== undefined ? typeof entry.card === 'string' && cardTitleOf(entry.card).toLowerCase() === key.title.toLowerCase() : entry.id === key.id)
+        (key.title !== undefined
+          ? typeof entry.card === 'string' && cardTitleOf(entry.card).toLowerCase() === key.title.toLowerCase()
+          : entry.id === key.id)
       );
     case 'trigger':
       return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key);
@@ -499,7 +542,8 @@ function isUseOf(entry: RecordEntry, key: AbilityKey): boolean {
       );
     case 'botDeck': {
       if ((entry.kind !== 'botAttempt' && entry.kind !== 'botDrew') || !entry.redrew) return false;
-      if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
+      if (isBotDeckUse(entry.trigger))
+        return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
       // An entry from before #2113: a use of the row on `dilemmasDrawn`.
       return botDeckRowsOf(key.title)[key.index]?.event.kind === 'dilemmasDrawn';
     }
@@ -539,7 +583,13 @@ export function abilityUsesOnDilemma(log: RecordEntry[], turn: number, key: Abil
  * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits, or, for a `per: 'game'` limit, in the
  * game (#2113). Always with no limit.
  */
-export const abilityUsable = (log: RecordEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined, dilemmaId?: string): boolean =>
+export const abilityUsable = (
+  log: RecordEntry[],
+  turn: number,
+  key: AbilityKey,
+  limit: UseLimit | undefined,
+  dilemmaId?: string,
+): boolean =>
   !limit ||
   (limit.per === 'dilemma'
     ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))

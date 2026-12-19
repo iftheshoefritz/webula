@@ -87,7 +87,15 @@ if (typeof window.PointerEvent === 'undefined') {
 }
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockDilemmaCard = {
@@ -225,9 +233,7 @@ describe('Practice table: the dilemma stack (#630)', () => {
 
     const stackPanel = document.body.querySelector('[data-testid="card-list-panel-dilemmaStack"]');
     expect(stackPanel).not.toBeNull();
-    const cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) =>
-      el.getAttribute('data-card-id')
-    );
+    const cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) => el.getAttribute('data-card-id'));
     expect(cardIds).toEqual([firstId, secondId]);
   });
 
@@ -430,9 +436,7 @@ describe('Practice table: the dilemma stack (#630)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Dilemma stack, 1 card, tap to open' }));
     });
     const stackPanel = document.body.querySelector('[data-testid="card-list-panel-dilemmaStack"]');
-    const cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) =>
-      el.getAttribute('data-card-id')
-    );
+    const cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) => el.getAttribute('data-card-id'));
     expect(cardIds).toEqual([secondId]);
 
     // Close the stack popup so its own "Cardassian Trap" card button doesn't also match below.
@@ -503,9 +507,7 @@ describe('Practice table: the dilemma stack (#630)', () => {
     // The card never left the stack, so the popup stays open and shows the new order at once.
     let stackPanel = document.body.querySelector('[data-testid="card-list-panel-dilemmaStack"]');
     expect(stackPanel).not.toBeNull();
-    let cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) =>
-      el.getAttribute('data-card-id')
-    );
+    let cardIds = Array.from(stackPanel!.querySelectorAll('[data-card-id]')).map((el) => el.getAttribute('data-card-id'));
     expect(cardIds).toEqual([secondId, firstId]);
 
     // Close and reopen the popup: the new order lives in the table state itself, not only in the

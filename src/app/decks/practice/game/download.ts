@@ -45,7 +45,12 @@ export function downloadIntoAwayTeam(table: TableState, ids: readonly string[], 
  * (#1811), the charged `move` of the play, which the table dispatches as a play from the draw deck. Null when the card
  * does not board.
  */
-export function downloadAboard(table: TableState, id: string, shipId: string, play?: Extract<TableAction, { type: 'move' }>): TableState | null {
+export function downloadAboard(
+  table: TableState,
+  id: string,
+  shipId: string,
+  play?: Extract<TableAction, { type: 'move' }>,
+): TableState | null {
   if (!table.drawDeck.some((c) => c.id === id)) return null;
   if (!play) return moveCards(table, [id], { to: { zone: 'crew', shipId } });
   if (play.id !== id || typeof play.to !== 'object' || play.to.zone !== 'crew' || play.to.shipId !== shipId) return null;

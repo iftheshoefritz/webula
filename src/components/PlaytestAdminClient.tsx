@@ -121,9 +121,13 @@ function List({ title, items, testId, tone }: { title: string; items: string[]; 
   if (items.length === 0) return null;
   return (
     <div className="mt-3" data-testid={testId}>
-      <h3 className={`text-sm font-semibold ${tone}`}>{title} ({items.length})</h3>
+      <h3 className={`text-sm font-semibold ${tone}`}>
+        {title} ({items.length})
+      </h3>
       <ul className="mt-1 max-h-48 overflow-y-auto text-sm list-disc pl-5">
-        {items.map((item) => <li key={item}>{item}</li>)}
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
       </ul>
     </div>
   );
@@ -132,11 +136,18 @@ function List({ title, items, testId, tone }: { title: string; items: string[]; 
 const NEW_SET = '';
 
 /** The name of the set in testing whose key is `key`, as the owner wrote it. */
-const setNameOf = (sets: PlaytestSetCards[], key: string) =>
-  sets.find((set) => set.name.toLowerCase() === key)?.name ?? key;
+const setNameOf = (sets: PlaytestSetCards[], key: string) => sets.find((set) => set.name.toLowerCase() === key)?.name ?? key;
 
 /** "New set" or "Replace <set>" over the sets in testing; the value is the key of the set replaced. */
-function ReplaceChoice({ sets, value, onChange }: { sets: PlaytestSetCards[]; value: string | null; onChange: (replace: string | null) => void }) {
+function ReplaceChoice({
+  sets,
+  value,
+  onChange,
+}: {
+  sets: PlaytestSetCards[];
+  value: string | null;
+  onChange: (replace: string | null) => void;
+}) {
   return (
     <label className="mt-2 flex items-center gap-2 text-sm">
       Publish as
@@ -148,7 +159,9 @@ function ReplaceChoice({ sets, value, onChange }: { sets: PlaytestSetCards[]; va
       >
         <option value={NEW_SET}>New set</option>
         {sets.map((set) => (
-          <option key={set.name} value={set.name.toLowerCase()}>Replace {set.name}</option>
+          <option key={set.name} value={set.name.toLowerCase()}>
+            Replace {set.name}
+          </option>
         ))}
       </select>
     </label>
@@ -197,18 +210,23 @@ export function PlaytestPreviewView({
           Set {preview.set.name}: {preview.set.replace === null ? 'a new set' : `replaces ${setNameOf(sets, preview.set.replace)}`}
         </p>
       )}
-      {preview.set.name && onReplaceChange && (
-        <ReplaceChoice sets={sets} value={preview.set.replace} onChange={onReplaceChange} />
-      )}
+      {preview.set.name && onReplaceChange && <ReplaceChoice sets={sets} value={preview.set.replace} onChange={onReplaceChange} />}
       <ul className="mt-1 text-sm" data-testid="playtest-preview-types">
         {preview.byType.map(({ type, count }) => (
-          <li key={type} data-testid={`playtest-preview-type-${type}`}>{type}: {count}</li>
+          <li key={type} data-testid={`playtest-preview-type-${type}`}>
+            {type}: {count}
+          </li>
         ))}
       </ul>
       <List title="Errors" items={preview.errors} testId="playtest-preview-errors" tone="text-red-400" />
       <List title="Warnings" items={preview.warnings} testId="playtest-preview-warnings" tone="text-amber-400" />
       <List title="Cards with no image in the zip" items={preview.missingImages} testId="playtest-preview-missing" tone="text-red-400" />
-      <List title="Images in the zip that no card names" items={preview.unusedImages} testId="playtest-preview-unused" tone="text-gray-300" />
+      <List
+        title="Images in the zip that no card names"
+        items={preview.unusedImages}
+        testId="playtest-preview-unused"
+        tone="text-gray-300"
+      />
     </div>
   );
 }
@@ -267,16 +285,21 @@ export function PlaytestUpload({
     const replace = preview.set.replace === null ? null : setNameOf(sets, preview.set.replace);
     setPublishing(true);
     try {
-      const batches = imageBatches(preview.imagesToSend.map((imageFile) => ({
-        imageFile,
-        bytes: zip.images.get(imageFile)!.length,
-      })));
+      const batches = imageBatches(
+        preview.imagesToSend.map((imageFile) => ({
+          imageFile,
+          bytes: zip.images.get(imageFile)!.length,
+        })),
+      );
       for (let i = 0; i < batches.length; i++) {
         setProgress(`Sending images: batch ${i + 1} of ${batches.length}`);
-        await api.sendImages(setName, batches[i].map((imageFile) => ({
-          imageFile,
-          base64: bytesToBase64(zip.images.get(imageFile)!),
-        })));
+        await api.sendImages(
+          setName,
+          batches[i].map((imageFile) => ({
+            imageFile,
+            base64: bytesToBase64(zip.images.get(imageFile)!),
+          })),
+        );
       }
       setProgress('Sending the cards');
       await api.sendCards(tsv, replace, setNameOverride);
@@ -295,13 +318,21 @@ export function PlaytestUpload({
       <div className="flex flex-wrap gap-6 text-sm">
         <label className="flex flex-col gap-1">
           The playtest TSV
-          <input type="file" accept=".tsv,.txt,text/tab-separated-values,text/plain" data-testid="playtest-tsv-input"
-            onChange={(e) => pickTsv(e.target.files?.[0])} />
+          <input
+            type="file"
+            accept=".tsv,.txt,text/tab-separated-values,text/plain"
+            data-testid="playtest-tsv-input"
+            onChange={(e) => pickTsv(e.target.files?.[0])}
+          />
         </label>
         <label className="flex flex-col gap-1">
           images.zip
-          <input type="file" accept=".zip,application/zip" data-testid="playtest-zip-input"
-            onChange={(e) => pickZip(e.target.files?.[0])} />
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            data-testid="playtest-zip-input"
+            onChange={(e) => pickZip(e.target.files?.[0])}
+          />
         </label>
       </div>
       {preview && (
@@ -321,7 +352,11 @@ export function PlaytestUpload({
       >
         Publish
       </button>
-      {progress && <p className="mt-2 text-sm" data-testid="playtest-publish-progress">{progress}</p>}
+      {progress && (
+        <p className="mt-2 text-sm" data-testid="playtest-publish-progress">
+          {progress}
+        </p>
+      )}
     </Section>
   );
 }
@@ -348,13 +383,21 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
 
   return (
     <tr className="border-t border-gray-700 align-top" data-testid="playtest-status-set" data-set={set.name}>
-      <td className="py-1 pr-4 font-semibold" data-testid="playtest-status-name">{set.name}</td>
-      <td className="py-1 pr-4" data-testid="playtest-status-version">{set.version}</td>
+      <td className="py-1 pr-4 font-semibold" data-testid="playtest-status-name">
+        {set.name}
+      </td>
+      <td className="py-1 pr-4" data-testid="playtest-status-version">
+        {set.version}
+      </td>
       <td className="py-1 pr-4" data-testid="playtest-status-uploaded-at">
         {set.uploadedAt ? new Date(set.uploadedAt).toLocaleString() : 'Never'}
       </td>
-      <td className="py-1 pr-4" data-testid="playtest-status-cards">{set.cards}</td>
-      <td className="py-1 pr-4" data-testid="playtest-status-images">{set.images}</td>
+      <td className="py-1 pr-4" data-testid="playtest-status-cards">
+        {set.cards}
+      </td>
+      <td className="py-1 pr-4" data-testid="playtest-status-images">
+        {set.images}
+      </td>
       <td className="py-1">
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2">
@@ -386,7 +429,11 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
             Remove
           </button>
         )}
-        {error && <p className="text-xs text-red-400" data-testid="playtest-status-remove-error">{error}</p>}
+        {error && (
+          <p className="text-xs text-red-400" data-testid="playtest-status-remove-error">
+            {error}
+          </p>
+        )}
       </td>
     </tr>
   );
@@ -396,28 +443,38 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
 function SetsInTesting({ status, api, onRemoved }: { status: PlaytestAdminStatus; api: PlaytestAdminApi; onRemoved: () => void }) {
   return (
     <Section title="Sets in testing" testId="playtest-status">
-      {status.legacyError && <p className="mb-2 text-sm text-red-400" data-testid="playtest-status-legacy-error">{status.legacyError}</p>}
-      {status.sets.length === 0
-        ? <p className="text-sm text-gray-400" data-testid="playtest-status-empty">No set is in testing.</p>
-        : (
-          <div className="overflow-x-auto">
-            <table className="text-sm text-left">
-              <thead className="text-gray-400">
-                <tr>
-                  <th className="pr-4 font-normal">Set</th>
-                  <th className="pr-4 font-normal">Version</th>
-                  <th className="pr-4 font-normal">Uploaded</th>
-                  <th className="pr-4 font-normal">Cards</th>
-                  <th className="pr-4 font-normal">Images</th>
-                  <th className="font-normal"><span className="sr-only">Remove</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {status.sets.map((set) => <SetRow key={set.name} set={set} api={api} onRemoved={onRemoved} />)}
-              </tbody>
-            </table>
-          </div>
-        )}
+      {status.legacyError && (
+        <p className="mb-2 text-sm text-red-400" data-testid="playtest-status-legacy-error">
+          {status.legacyError}
+        </p>
+      )}
+      {status.sets.length === 0 ? (
+        <p className="text-sm text-gray-400" data-testid="playtest-status-empty">
+          No set is in testing.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="text-sm text-left">
+            <thead className="text-gray-400">
+              <tr>
+                <th className="pr-4 font-normal">Set</th>
+                <th className="pr-4 font-normal">Version</th>
+                <th className="pr-4 font-normal">Uploaded</th>
+                <th className="pr-4 font-normal">Cards</th>
+                <th className="pr-4 font-normal">Images</th>
+                <th className="font-normal">
+                  <span className="sr-only">Remove</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {status.sets.map((set) => (
+                <SetRow key={set.name} set={set} api={api} onRemoved={onRemoved} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Section>
   );
 }
@@ -443,7 +500,7 @@ function Playtesters({ emails, api, onChange }: { emails: string[]; api: Playtes
         className="flex gap-2 text-sm"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (email.trim() && await run(api.addEmail(email))) setEmail('');
+          if (email.trim() && (await run(api.addEmail(email)))) setEmail('');
         }}
       >
         <input
@@ -455,28 +512,34 @@ function Playtesters({ emails, api, onChange }: { emails: string[]; api: Playtes
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <button type="submit" className="btn-primary" data-testid="playtest-email-add">Add</button>
+        <button type="submit" className="btn-primary" data-testid="playtest-email-add">
+          Add
+        </button>
       </form>
-      {error && <p className="mt-2 text-sm text-red-400" data-testid="playtest-email-error">{error}</p>}
-      {emails.length === 0
-        ? <p className="mt-2 text-sm text-gray-400">No playtesters yet. The owners always have access.</p>
-        : (
-          <ul className="mt-2 text-sm">
-            {emails.map((row) => (
-              <li key={row} className="flex items-center gap-3 py-0.5" data-testid="playtest-email-row">
-                <span>{row}</span>
-                <button
-                  className="text-xs underline hover:text-white"
-                  data-testid="playtest-email-remove"
-                  aria-label={`Remove ${row}`}
-                  onClick={() => run(api.removeEmail(row))}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      {error && (
+        <p className="mt-2 text-sm text-red-400" data-testid="playtest-email-error">
+          {error}
+        </p>
+      )}
+      {emails.length === 0 ? (
+        <p className="mt-2 text-sm text-gray-400">No playtesters yet. The owners always have access.</p>
+      ) : (
+        <ul className="mt-2 text-sm">
+          {emails.map((row) => (
+            <li key={row} className="flex items-center gap-3 py-0.5" data-testid="playtest-email-row">
+              <span>{row}</span>
+              <button
+                className="text-xs underline hover:text-white"
+                data-testid="playtest-email-remove"
+                aria-label={`Remove ${row}`}
+                onClick={() => run(api.removeEmail(row))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -487,29 +550,47 @@ export default function PlaytestAdminClient({
   realNames,
   realTitles = NO_TITLES,
   api = fetchPlaytestAdminApi,
-}: { realNames: string[]; realTitles?: string[]; api?: PlaytestAdminApi }) {
+}: {
+  realNames: string[];
+  realTitles?: string[];
+  api?: PlaytestAdminApi;
+}) {
   const names = useMemo(() => new Set(realNames), [realNames]);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    api.status()
-      .then((status) => { if (!cancelled) setState({ kind: 'ready', status }); })
-      .catch((error: Error) => { if (!cancelled) setState({ kind: 'error', message: error.message }); });
-    return () => { cancelled = true; };
+    api
+      .status()
+      .then((status) => {
+        if (!cancelled) setState({ kind: 'ready', status });
+      })
+      .catch((error: Error) => {
+        if (!cancelled) setState({ kind: 'error', message: error.message });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [api, reload]);
 
   const refresh = useCallback(() => setReload((n) => n + 1), []);
-  const setEmails = (emails: string[]) =>
-    setState((s) => (s.kind === 'ready' ? { kind: 'ready', status: { ...s.status, emails } } : s));
+  const setEmails = (emails: string[]) => setState((s) => (s.kind === 'ready' ? { kind: 'ready', status: { ...s.status, emails } } : s));
 
   return (
     <PlaytestAdminFrame>
-      <PlaytestUpload realNames={names} realTitles={realTitles} sets={state.kind === 'ready' ? state.status.sets : NO_SETS} api={api} onPublished={refresh} />
+      <PlaytestUpload
+        realNames={names}
+        realTitles={realTitles}
+        sets={state.kind === 'ready' ? state.status.sets : NO_SETS}
+        api={api}
+        onPublished={refresh}
+      />
       {state.kind === 'loading' && <p className="text-gray-400">Loading…</p>}
       {state.kind === 'error' && (
-        <p className="text-red-400" data-testid="playtest-status-error">The store could not be read: {state.message}</p>
+        <p className="text-red-400" data-testid="playtest-status-error">
+          The store could not be read: {state.message}
+        </p>
       )}
       {state.kind === 'ready' && (
         <>
@@ -527,7 +608,9 @@ function PlaytestAdminFrame({ title = 'Playtest cards', children }: { title?: st
       <div className="max-w-3xl mx-auto px-3 py-6 sm:px-4 sm:py-10">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-bold text-white">{title}</h1>
-          <Link href="/decks" className="text-sm underline hover:text-white">Deck builder</Link>
+          <Link href="/decks" className="text-sm underline hover:text-white">
+            Deck builder
+          </Link>
         </div>
         {children}
       </div>

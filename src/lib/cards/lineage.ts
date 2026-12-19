@@ -24,11 +24,14 @@ export const Lineage: CardDefinition[] = [
         [
           unstop(2, 'stopped Breen', [{ types: ['personnel'], species: ['breen'] }], {
             at: 'eventMission',
-            pairedWith: { test: [{ types: ['personnel'], affiliations: ['dominion'] }], testText: 'stopped [Dom] personnel at that mission' },
+            pairedWith: {
+              test: [{ types: ['personnel'], affiliations: ['dominion'] }],
+              testText: 'stopped [Dom] personnel at that mission',
+            },
           }),
         ],
-        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Obrist Temporal Tactician', [
@@ -40,8 +43,8 @@ export const Lineage: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [shuffleHandIntoDeck(), draw(6)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Enrique Muniz Dependable Troubleshooter', [
@@ -55,7 +58,7 @@ export const Lineage: CardDefinition[] = [
         const others = personnel(view, { unstopped: true }).filter((p) => p.id !== played.id);
         return !others.some((p) => p.species.some((s) => played.species.includes(s)));
       },
-      { limit: ONCE_EACH_TURN }
+      { limit: ONCE_EACH_TURN },
     ),
   ]),
   defineCard('Infinite Combinations', [
@@ -66,7 +69,18 @@ export const Lineage: CardDefinition[] = [
       label: 'Attributes +2 and every skill',
       window: 'facingDilemma',
       source: 'hand',
-      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel of a different species', notSpeciesOfTarget: true } }],
+      cost: [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [{ types: ['personnel'] }],
+            text: 'a personnel of a different species',
+            notSpeciesOfTarget: true,
+          },
+        },
+      ],
       steps: [
         { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2) },
         { kind: 'gain', target: 'chosenPersonnel', of: { kind: 'everySkillItHas' }, until: 'dilemma' },

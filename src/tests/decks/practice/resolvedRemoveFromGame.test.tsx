@@ -57,7 +57,7 @@ describe('removesItselfFromGame (#1730)', () => {
     (name) => {
       expect(removesItselfFromGame(cardNamed(name))).toBe(true);
       expect(removesItselfFromGame(lowercased(name))).toBe(true);
-    }
+    },
   );
 
   // Relentless Charge plays in the core and may remove itself later; Vindictive Reprise removes itself at
@@ -67,14 +67,14 @@ describe('removesItselfFromGame (#1730)', () => {
     (name) => {
       expect(removesItselfFromGame(cardNamed(name))).toBe(false);
       expect(removesItselfFromGame(lowercased(name))).toBe(false);
-    }
+    },
   );
 
   it('matches exactly the events whose text has the sentence', () => {
     const sentence = cardRows.filter((r) => r.gametext.includes('Remove this event from the game')).map((r) => r.name);
     expect(sentence.length).toBeGreaterThan(0);
     expect(cardRows.filter((r) => removesItselfFromGame({ ...r, gametext: r.gametext.toLowerCase() })).map((r) => r.name)).toEqual(
-      sentence
+      sentence,
     );
   });
 
@@ -99,7 +99,7 @@ const table = (): TableState => ({
 const run = (start: TableState | GameState, ...actions: GameAction[]): GameState =>
   actions.reduce(
     (state, action) => gameReducer(state, withShuffleOrders(state.table, action, state.log)),
-    'log' in start ? start : initialGameState(start)
+    'log' in start ? start : initialGameState(start),
   );
 
 describe('Resolved → Remove from game (#1730)', () => {
@@ -111,10 +111,11 @@ describe('Resolved → Remove from game (#1730)', () => {
     expect(removed.table.resolving).toBeNull();
     expect(removed.table.discard.map((c) => c.id)).toEqual(['card-2', 'card-1']);
     expect(removed.table.discard[1].removedFromGame).toBe(true);
-    const byHand = tableReducer(
-      tableReducer(before.table, { type: 'move', id: 'card-1', to: 'discard' }),
-      { type: 'setRemovedFromGame', ids: ['card-1'], removedFromGame: true }
-    );
+    const byHand = tableReducer(tableReducer(before.table, { type: 'move', id: 'card-1', to: 'discard' }), {
+      type: 'setRemovedFromGame',
+      ids: ['card-1'],
+      removedFromGame: true,
+    });
     expect(removed.table).toEqual(byHand);
     expect(removed.log).toHaveLength(before.log.length + 1);
     expect(logEntryText(removed.log[removed.log.length - 1])).toBe('Resolved Ferengi Tradition, and removed it from the game');
@@ -133,9 +134,7 @@ describe('Resolved → Remove from game (#1730)', () => {
 
   it('keeps the plain discard text for Resolved → Discard', () => {
     const discarded = run(played(), { type: 'move', id: 'card-1', to: 'discard' });
-    expect(logEntryText(discarded.log[discarded.log.length - 1])).toBe(
-      'Resolved Ferengi Tradition, and it went to the discard pile'
-    );
+    expect(logEntryText(discarded.log[discarded.log.length - 1])).toBe('Resolved Ferengi Tradition, and it went to the discard pile');
   });
 
   it('saves and restores the entry with the same text', () => {
@@ -160,7 +159,7 @@ describe('ResolvingPanel (#1730)', () => {
         onRemoveFromGame={noop}
         onCancel={noop}
         onViewTable={noop}
-      />
+      />,
     );
     const remove = screen.getByTestId('resolving-remove-from-game');
     expect(remove).toHaveTextContent('Resolved → Remove from game');
@@ -170,7 +169,14 @@ describe('ResolvingPanel (#1730)', () => {
 
   it('shows only Resolved → Discard otherwise', () => {
     render(
-      <ResolvingPanel instance={inst('card-1', voyages)} hidden={false} escapeActive={false} onDiscard={noop} onCancel={noop} onViewTable={noop} />
+      <ResolvingPanel
+        instance={inst('card-1', voyages)}
+        hidden={false}
+        escapeActive={false}
+        onDiscard={noop}
+        onCancel={noop}
+        onViewTable={noop}
+      />,
     );
     expect(screen.queryByTestId('resolving-remove-from-game')).toBeNull();
     expect(screen.getByTestId('resolving-discard')).toBeInTheDocument();

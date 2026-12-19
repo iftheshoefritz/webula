@@ -67,7 +67,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockShipCard = {
@@ -125,7 +133,7 @@ const deckOf = (...cards: any[]) => Object.fromEntries(cards.map((c) => [c.colle
 // A mission's ship row fits 2 ships side by side with no overlap; a 3rd or later overlaps the
 // earlier ones almost completely (#668, #713), so this row's own list panel is the only way to
 // reach every ship on it once it holds 3 or more.
-describe('Practice draw: a mission\'s overlapping ship row opens a list panel (#713)', () => {
+describe("Practice draw: a mission's overlapping ship row opens a list panel (#713)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDraggableIds.length = 0;

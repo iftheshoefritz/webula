@@ -70,7 +70,7 @@ describe('AttemptLayout: the Draw dilemma button (#1191)', () => {
     expect(screen.getByTestId('attempt-drawn-count')).not.toHaveAttribute('data-over');
   });
 
-  it('reads the attempt\'s stored draw, not N (#1759)', () => {
+  it("reads the attempt's stored draw, not N (#1759)", () => {
     renderLayout({ ...choose(3), draw: 8, spend: 8 });
     expect(screen.getByTestId('attempt-drawn-count')).toHaveTextContent(/^Drawn 3 of 8$/);
     expect(screen.getByTestId('attempt-draw-spend')).toHaveTextContent(/^draw\/spend 8$/);

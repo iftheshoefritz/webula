@@ -12,14 +12,7 @@ interface SearchOverlayProps {
   onClose: () => void;
 }
 
-export default function SearchOverlay({
-  label,
-  hqOptions,
-  selectedHq,
-  anchorRef,
-  onSelect,
-  onClose,
-}: SearchOverlayProps) {
+export default function SearchOverlay({ label, hqOptions, selectedHq, anchorRef, onSelect, onClose }: SearchOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const [openUpward, setOpenUpward] = useState(false);
   const [alignRight, setAlignRight] = useState(false);

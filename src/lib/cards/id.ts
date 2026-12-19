@@ -14,7 +14,7 @@ export const ID: CardDefinition[] = [
     modifier(
       'While you command three [Car] personnel, this personnel is attributes +1, gains Archaeology, and becomes [Car].',
       WHILE,
-      rowAt('self', 'self', attributes(when((c) => otherCommanded(c, (p) => hasAffiliation(p, 'cardassian')) >= 3, 1)))
+      rowAt('self', 'self', attributes(when((c) => otherCommanded(c, (p) => hasAffiliation(p, 'cardassian')) >= 3, 1))),
     ),
   ]),
   defineCard('Alpha 5 Approach Transport Crash Survivor', [
@@ -24,7 +24,12 @@ export const ID: CardDefinition[] = [
       'Alpha 5 Approach',
       "When a player's personnel begin a mission attempt with five or less personnel, the player to the left of that player may draw six extra dilemmas and spend six extra on dilemmas.",
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { max: 5 } }, change: { steps: [changeDraw(6), changeSpend(6)] }, anywhere: true }
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'attempting', query: { max: 5 } },
+        change: { steps: [changeDraw(6), changeSpend(6)] },
+        anywhere: true,
+      },
     ),
   ]),
 ];

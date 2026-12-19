@@ -20,7 +20,13 @@ const card = (id: string, row: Record<string, unknown>, face: 'up' | 'down' = 'u
 const deckCard = (id: string, cost: string, face: 'up' | 'down' = 'down') =>
   card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost }, face);
 const mission = (id: string, missiontype: string) => card(id, { type: 'mission', name: id, originalName: id, missiontype, quadrant: 'a' });
-const SIX = card('six', { type: 'personnel', name: 'six of ten invalidation drone', originalName: 'Six of Ten Invalidation Drone', cost: '4', affiliation: 'federation' });
+const SIX = card('six', {
+  type: 'personnel',
+  name: 'six of ten invalidation drone',
+  originalName: 'Six of Ten Invalidation Drone',
+  cost: '4',
+  affiliation: 'federation',
+});
 
 const startTable = (): TableState => ({
   ...initialTableState,
@@ -48,7 +54,9 @@ describe('the trigger in progress on the table (#2220)', () => {
     const start = turn();
     const target = pendingTriggersOf(start)[0].target;
     const taken = take(start);
-    expect(taken.table.effect).toEqual({ trigger: { entry: taken.log.length - 1, target, card: 'Six of Ten Invalidation Drone', steps: [] } });
+    expect(taken.table.effect).toEqual({
+      trigger: { entry: taken.log.length - 1, target, card: 'Six of Ten Invalidation Drone', steps: [] },
+    });
     expect(stageOf(taken)).toBe('discard');
   });
 
@@ -82,7 +90,9 @@ describe('the trigger in progress on the table (#2220)', () => {
     const taken = take(turn());
     const trigger = taken.table.effect!.trigger!;
     expect(pendingTriggerOf({ ...taken, table: { ...taken.table, effect: { trigger: { ...trigger, entry: 0 } } } })).toBeNull();
-    expect(pendingTriggerOf({ ...taken, table: { ...taken.table, effect: { trigger: { ...trigger, target: { ...trigger.target, row: 1 } } } } })).toBeNull();
+    expect(
+      pendingTriggerOf({ ...taken, table: { ...taken.table, effect: { trigger: { ...trigger, target: { ...trigger.target, row: 1 } } } } }),
+    ).toBeNull();
   });
 
   it('comes back with an undo of one stage, and goes on with its redo', () => {

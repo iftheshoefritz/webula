@@ -11,7 +11,16 @@
 
 import { cardTitleOf } from '../cardTitle';
 import type { MissionModel } from '../missionModels';
-import { openerKindOf, type Ability, type CardDefinition, type Concern, type ConcernIndex, type OpenerKind, type Span, type TimingEvent } from './model';
+import {
+  openerKindOf,
+  type Ability,
+  type CardDefinition,
+  type Concern,
+  type ConcernIndex,
+  type OpenerKind,
+  type Span,
+  type TimingEvent,
+} from './model';
 import { SET_60S } from './60s';
 import { ALPU } from './alpu';
 import { ATtS } from './atts';
@@ -185,9 +194,11 @@ export function indexOf<C extends Concern>(concern: C, definitions: readonly Car
 /** The rows of a concern with their abilities, in definition order (`indexOf`): what a registry sorts its rows by. */
 export function abilityRowsOf<C extends Exclude<Concern, 'mission'>>(
   concern: C,
-  definitions: readonly CardDefinition[] = CARD_DEFINITIONS
+  definitions: readonly CardDefinition[] = CARD_DEFINITIONS,
 ): { row: ConcernIndex[C]; ability: Ability }[] {
-  return definitions.flatMap((d) => d.abilities.flatMap((a) => (a.model?.concern === concern ? [{ row: a.model.row as ConcernIndex[C], ability: a }] : [])));
+  return definitions.flatMap((d) =>
+    d.abilities.flatMap((a) => (a.model?.concern === concern ? [{ row: a.model.row as ConcernIndex[C], ability: a }] : [])),
+  );
 }
 
 /** An ability with the title of its card. */
@@ -203,7 +214,7 @@ export interface TitledAbility {
 export function abilitiesOpenedBy(
   kind: OpenerKind,
   key?: TimingEvent | Span | 'start' | 'end',
-  definitions: readonly CardDefinition[] = CARD_DEFINITIONS
+  definitions: readonly CardDefinition[] = CARD_DEFINITIONS,
 ): TitledAbility[] {
   const matches = (a: Ability): boolean => {
     if (openerKindOf(a.opens) !== kind) return false;
