@@ -1,5 +1,10 @@
-import { initialTableState, tableReducer, CardInstance, TableState, MISSION_SLOTS, findInstanceAnywhere } from '../../../app/decks/practice/tableReducer';
-import { commanderOf, ownerOf } from '../../../app/decks/practice/playRules';
+import { initialTableState, tableReducer, takeCommandOf, CardInstance, TableState, MISSION_SLOTS, findInstanceAnywhere } from '../../../app/decks/practice/tableReducer';
+import { commanderOf, mayLoseCommandTo, ownerOf } from '../../../app/decks/practice/playRules';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, initialGameState } from '../../../app/decks/practice/game/state';
+import { personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
+import { orderModelOf } from '../../../lib/orderModels';
 import { selectedCardsOf } from '../../../app/decks/practice/game/select';
 import { costCandidates } from '../../../app/decks/practice/orders';
 import type { CostStep } from '../../../lib/costSteps';
@@ -139,5 +144,71 @@ describe('the bot\'s commanded cards (#2450)', () => {
     const view = tableViewOf(t);
     expect(personnel(view, { unstopped: false }).map((c) => c.id)).toEqual(['team']);
     expect(botTableFactsOfView(view, () => []).commanded).toHaveLength(1);
+  });
+});
+
+// Issue #2448: Biological Distinctiveness's "Order - Place a personnel you command but do not own on this event." The
+// title is real; the personnel are invented.
+describe('Biological Distinctiveness\'s order (#2448)', () => {
+  const event = card('bd', { card: row('Biological Distinctiveness', 'event') }, 'event');
+  const drone = card('drone', { card: row('Invented Drone', 'personnel', { affiliation: 'borg', integrity: '5', cunning: '5', strength: '5' }) });
+  const borrowedT = (extra: Partial<CardInstance> = {}) =>
+    table([card('borrowed', { owner: 'bot', commander: 'player', ...extra }), card('mine'), drone], { segment: 'orders', core: [event] });
+  const use: GameAction = { type: 'useOrder', id: 'bd', order: 0, ids: ['borrowed'] };
+
+  it('offers only the personnel the player commands and the bot owns, stopped ones too', () => {
+    const step = orderModelOf('Biological Distinctiveness', 0)!.cost![0];
+    expect(costCandidates(borrowedT(), step, 'bd').map((c) => c.id)).toEqual(['borrowed']);
+    expect(costCandidates(borrowedT({ stopped: true }), step, 'bd').map((c) => c.id)).toEqual(['borrowed']);
+    // "you command" still leaves a stopped card out (#1751).
+    expect(commandedCardsOf(borrowedT({ stopped: true })).map((c) => c.id)).not.toContain('borrowed');
+  });
+
+  it('places the personnel on the event, under the player\'s command, and each [Bor] personnel is attributes +1', () => {
+    const before = initialGameState(borrowedT());
+    expect(availableOrdersOf(before).map((o) => o.instance.id)).toEqual(['bd']);
+    expect(personnelAttributesOnTable(before.table, drone)).toEqual({ integrity: 5, cunning: 5, strength: 5 });
+    const used = gameReducer(before, use);
+    const placed = instance(used.table, 'bd').placedOn ?? [];
+    expect(placed.map((c) => c.id)).toEqual(['borrowed']);
+    expect(placed[0].owner).toBe('bot');
+    expect(placed[0].notInPlay).toBeUndefined();
+    expect(commanderOf(used.table, 'borrowed')).toBe('player');
+    expect(personnelAttributesOnTable(used.table, drone)).toEqual({ integrity: 6, cunning: 6, strength: 6 });
+  });
+
+  // As Renewal Scroll with an empty discard pile: the order's panel offers no pick, and the payment refuses one.
+  it('offers no pick, and refuses a payment, with no personnel the player commands but does not own', () => {
+    const s = initialGameState(table([card('mine'), card('own', { owner: 'player', commander: 'player' })], { segment: 'orders', core: [event] }));
+    expect(costCandidates(s.table, orderModelOf('Biological Distinctiveness', 0)!.cost![0], 'bd')).toEqual([]);
+    expect(gameReducer(s, { ...use, ids: ['mine'] })).toBe(s);
+    expect(gameReducer(s, { ...use, ids: [] })).toBe(s);
+  });
+});
+
+// Issue #2448: They're Still Coming Through!'s "Cards you own cannot make you lose command of this event." No take of
+// command of an event has a source yet, so the take is called directly, with invented causes.
+describe('They\'re Still Coming Through!\'s guard of its command (#2448)', () => {
+  const guarded = () => table([card('team')], { core: [card('tsct', { card: row("They're Still Coming Through!", 'event') }, 'event')] });
+
+  it('refuses a cause the player owns', () => {
+    const t = guarded();
+    expect(mayLoseCommandTo(instance(t, 'tsct'), 'player')).toBe(false);
+    expect(takeCommandOf(t, 'tsct', 'player')).toBe(t);
+    expect('commander' in instance(t, 'tsct')).toBe(false);
+  });
+
+  it('lets a cause the bot owns take command of it', () => {
+    const t = takeCommandOf(guarded(), 'tsct', 'bot');
+    expect(t.core).toEqual([]);
+    expect(t.botCommanded.map((c) => [c.id, c.commander])).toEqual([['tsct', 'bot']]);
+    expect(commanderOf(t, 'tsct')).toBe('bot');
+  });
+
+  it('guards no card without the row, whoever owns the cause', () => {
+    const t = guarded();
+    expect(mayLoseCommandTo(instance(t, 'team'), 'player')).toBe(true);
+    expect(mayLoseCommandTo(instance(t, 'team'), 'bot')).toBe(true);
+    expect(takeCommandOf(t, 'team', 'player').botCommanded.map((c) => c.id)).toEqual(['team']);
   });
 });

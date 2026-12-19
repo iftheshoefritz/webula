@@ -56,18 +56,20 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
  * use the game text, attributes, icons, or any other characteristic of any of your personnel or ships that are stopped"
  * (Glossary › stopped, p. 20).
  */
-export function commandedCardsOf(table: TableState): CardInstance[] {
+export function commandedCardsOf(table: TableState, { stopped = false }: { stopped?: boolean } = {}): CardInstance[] {
   const cards = [
     ...table.missions.flatMap((m) => [...(m.mission?.placedOn ?? []), ...m.awayTeam, ...m.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]),
     ...table.core,
   ];
   // A card in play the bot commands (#2449, `commanderOf`) is not the player's.
-  return cards.filter((c) => !c.notInPlay && !c.stopped && commanderInPlayOf(c) === 'player');
+  return cards.filter((c) => !c.notInPlay && (stopped || !c.stopped) && commanderInPlayOf(c) === 'player');
 }
 
 /**
- * The cards the player commands but does not own (#2449): `commandedCardsOf` less the cards the player owns. "You remain
- * the owner of a card for the entire game, even if an opponent takes command of that card" (Play and Draw Cards ›
- * Important Game Terms, p. 9). One With the Borg's "each personnel you command but do not own".
+ * The cards the player commands but does not own (#2449): those of `commandedCardsOf` the player does not own, stopped
+ * ones too (#2448). "You remain the owner of a card for the entire game, even if an opponent takes command of that
+ * card" (Play and Draw Cards › Important Game Terms, p. 9), and "When your card is stopped, you do not "lose command" of
+ * that card" (Glossary › stopped, p. 19). Placing a card uses none of its characteristics, the reason #1751 left
+ * stopped cards out of `commandedCardsOf`. Biological Distinctiveness's "a personnel you command but do not own".
  */
-export const commandedNotOwnedOf = (table: TableState): CardInstance[] => commandedCardsOf(table).filter((c) => ownerOf(c) !== 'player');
+export const commandedNotOwnedOf = (table: TableState): CardInstance[] => commandedCardsOf(table, { stopped: true }).filter((c) => ownerOf(c) !== 'player');

@@ -96,7 +96,8 @@ export type CostPlaceOf =
   | { kind: 'present'; types: string[]; text: string }
   | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
   // A card the player commands but does not own that passes `test` (#2449), of the card selector `commandedNotOwned`:
-  // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9).
+  // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9). A stopped card counts:
+  // "When your card is stopped, you do not "lose command" of that card" (Glossary › stopped, p. 19, #2448).
   | { kind: 'commandedNotOwned'; test: DownloadTest[]; text: string }
   | { kind: 'randomInvolved' };
 

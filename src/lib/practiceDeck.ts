@@ -484,11 +484,14 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tDefend It and Hope
 1\tOld Feelings
 1\tFajo's Menagerie
-1\tGrav-Plating Trap`;
+1\tGrav-Plating Trap
+1\tBiological Distinctiveness`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
-export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
+// Biological Distinctiveness (#2448) ends the core's events: every personnel of the table is the player's own, so its
+// order offers no personnel to place.
+export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!", 'Biological Distinctiveness'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
 // core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) follows in the crew.

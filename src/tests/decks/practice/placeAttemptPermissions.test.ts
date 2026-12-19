@@ -51,6 +51,8 @@ describe('the rows of #1917', () => {
     expect(modifierRowsOf("they're still coming through!").map((r) => [r.source, r.target])).toEqual([
       ['played', 'play'],
       ['core', 'attempting'],
+      // Its guard of its own command (#2448), `ownership.test.ts`.
+      ['core', 'self'],
     ]);
   });
 });
