@@ -48,6 +48,8 @@ yarn lint       # Run ESLint
 yarn test       # Run all tests
 yarn typecheck  # Type-check every file, the tests too
 yarn test:watch # Run tests in watch mode
+yarn format     # Prettier: TS, JS, JSON and CSS, not Markdown
+yarn format:check # The format check of CI
 ```
 
 **Note:** This project uses yarn as the package manager. Always use `yarn` instead of `npm`.
@@ -238,14 +240,17 @@ you change the collector, the records or the page.
 
 ## Validation
 
-Before you open or update a PR, run all four commands. All four must pass.
+Before you open or update a PR, run all five commands. All five must pass.
 
 ```bash
 yarn test       # Jest test suite
 yarn typecheck  # tsc --noEmit -p . on TypeScript 7 : the types of every file, the tests too
 yarn lint       # eslint . : ESLint 9 with the flat config, eslint.config.mjs
 yarn build      # next build --webpack : the types of every file, and static page pre-render
+yarn format:check # prettier --check . : ESLint checks no layout
 ```
+
+Run `yarn format` before you commit.
 
 `yarn test` alone is not enough. It does not check types: `next/jest` compiles
 with SWC, which strips the types, so a test with a type error still runs and
@@ -257,8 +262,7 @@ lint check. Vercel deploys with `yarn build`, and that step catches two more
 classes of error:
 
 1. TypeScript type errors in every file that `tsconfig.json` includes, the tests too.
-   Next.js 15 dropped the diagnostics of test files, so a type error in a test
-   passed the build (#1062). Next.js 16 runs `tsc` over the whole project.
+   Next.js 16 runs `tsc` over the whole project (#1062).
 2. Errors thrown at build time while Next.js pre-renders the static pages.
 
 The two type checks run two versions of TypeScript (#1240). `yarn typecheck` runs
@@ -266,9 +270,8 @@ TypeScript 7, the native compiler, from the alias devDependency `typescript-7`
 (`"typescript-7": "npm:typescript@^7.0.2"`), by path:
 `node node_modules/typescript-7/bin/tsc --noEmit -p .`. Every tool that loads
 `typescript` as a library keeps TypeScript 6, the `typescript` devDependency: ESLint
-through `typescript-eslint` (which `eslint-config-next` brings), `next build`, which
-resolves `typescript/package.json` and runs that package's `tsc`, `ts-node` for
-`jest.config.ts`, and the editor plugin `next`. TypeScript 7 has no compiler API, and
+through `typescript-eslint`, `next build`, `ts-node` for `jest.config.ts`, and the
+editor plugin `next`. TypeScript 7 has no compiler API, and
 `typescript-eslint` throws "does not support TS 7.0" on it. #1270 tracks moving
 `typescript` itself to 7 and dropping the alias, once `typescript-eslint` supports it. A
 change must pass both checks. Both packages ship a `tsc` bin and yarn links only one of
@@ -293,8 +296,8 @@ Compiler rules, `react-hooks/refs`, `react-hooks/set-state-in-effect` and
 `react-hooks/preserve-manual-memoization` among them, are at their `eslint-config-next`
 defaults, errors (#1302). An `eslint-disable` comment for a rule that reports nothing is a warning.
 
-CI runs the four commands as four parallel jobs, `test`, `typecheck`, `lint`
-and `build`, so a red check tells you which one failed. Run them independently while
+CI runs the five commands as five parallel jobs, `test`, `typecheck`, `lint`,
+`build` and `format`, so a red check tells you which one failed. Run them independently while
 you work.
 
 Vercel runs two of them in one chain. The `buildCommand` in `vercel.json` is
