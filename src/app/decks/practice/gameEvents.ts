@@ -907,7 +907,7 @@ function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry,
   });
 }
 
-// The events of a dilemma's Resolve: the Resolve, then each stop, kill and brig of its ops. An entry in progress
+// The events of a dilemma's Resolve: the Resolve, then each stop, kill, brig and take of command of its ops. An entry in progress
 // (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
 // the facing of the dilemma until its last action applies. Its first event is the moment it stopped at (#2075), while
 // the table still faces its dilemma, so the "When … facing a dilemma" offers keep one address through its parts.
@@ -931,7 +931,7 @@ export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEv
   return entry.kind === 'dilemmaContinued' ? partEvents(table, entry).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] })) : [];
 }
 
-// The stops, kills and brigs of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
+// The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
 function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
   const events: GameEvent[] = [];
   // The dilemma that did it (#2166), by the instance id the entry records; a save from before #2166 may name none.
@@ -942,6 +942,10 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
     if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
     if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma });
     if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true, ...dilemma });
+    // Only a take of command loses command (#2452): a stop does not (Glossary › stopped, p. 19). A Resolve plays the
+    // bot's pile, so the cause is the bot's.
+    if (op.op === 'takeCommand')
+      events.push({ kind: 'commandLost', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'commanded')), byDilemma: true, ...dilemma, owner: 'bot' });
   }
   // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
   for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));

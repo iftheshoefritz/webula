@@ -932,6 +932,8 @@ export interface BotRevealFixture {
   cardText?: true;
   /** A second copy of the revealed dilemma it adds and places beneath the attempted mission, overcome there (#2397). */
   beneath?: true;
+  /** The personnel of the attempting group, by title, it stops before the attempt starts (#2452). */
+  stopped?: string[];
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -1013,19 +1015,32 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // select one of those personnel to be killed.", and the Resolve waits for it. Its use kills one of the away team at
   // random and rolls the kept three again over the group left.
   'bot-about-to-face': { title: 'Chula: Echoes', collectorsInfo: '1C015', mission: '42V005', awayTeamSlot: 0 },
+  // Space Seed, "Unless you have 3 Security and Strength>40 or 2 Telepathy and Cunning>40, randomly select two
+  // personnel. If this dilemma's owner commands To Rule in Hell, he or she may place those personnel in his or her core
+  // …", at Moab IV's away team (#2452). The three Marris are stopped before the attempt, so the unstopped team keeps 2
+  // Security and misses the "unless"; its cost, 9 - 3 per turn, is 6 at turn 1, under the spend. The preview shows the
+  // take of the kept roll of 2, and Resolve takes command of them into the bot's commanded zone, which logs "taken
+  // command of by the bot" and gives one `commandLost`.
+  'bot-space-seed': { title: 'Space Seed', collectorsInfo: '41V003', awayTeamSlot: 0, stopped: ['Marris'] },
 };
 
+// `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`
+// reads its defaults from the table they leave.
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
+  stops: Extract<TableAction, { type: 'setStopped' }>[];
   start: Extract<TableAction, { type: 'startAttempt' }>;
   stack: Extract<TableAction, { type: 'move' }>[];
   revealId: string;
 } | null {
-  const start = fixtureAttempt(table, awayTeamSlot);
+  const fixture = Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
+  const group = awayTeamSlot !== undefined ? (table.missions[awayTeamSlot]?.awayTeam ?? []) : (table.missions[FIXTURE_SHIP_SLOT]?.ships[0]?.crew ?? []);
+  const stoppedIds = group.filter((c) => fixture?.stopped?.some((t) => c.card?.originalName?.includes(t))).map((c) => c.id);
+  const stops = stoppedIds.length ? [{ type: 'setStopped' as const, ids: stoppedIds, stopped: true }] : [];
+  const start = fixtureAttempt(stops.reduce(tableReducer, table), awayTeamSlot);
   const labelled = table.dilemmaPile.find((c) => c.card?.originalName?.includes(title));
   if (!start || !labelled) return null;
   const n = Math.max(0, start.personnel - start.subtract);
   // The fixture's second dilemma, if it has one, goes right under the revealed one (#1598).
-  const fixture = Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
   const nextTitle = fixture?.next?.title;
   const next = nextTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(nextTitle)) : undefined;
   // The fixture's dilemma on the attempted mission (#2169), if it has one.
@@ -1037,6 +1052,7 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
   const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id && c.id !== copy?.id);
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
   return {
+    stops,
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
