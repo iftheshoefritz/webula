@@ -19,7 +19,8 @@ const ORDER_FREE =
 // The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109) and the keyword changes
 // (#2111), which came later, are not among the rows of the move.
 // The "about to move" span rows of #2154 came later too: `aboutToMoveSpan.test.ts` tests them. So did the stop
-// immunity of #2167 (Lore The One), which `cannotBeStopped.test.ts` tests.
+// immunity of #2167 (Lore The One), which `cannotBeStopped.test.ts` tests, and the guard of command of #2448 (They're
+// Still Coming Through!), which `ownership.test.ts` tests.
 const LATER_MOVE_ROWS = new Set([
   'Barzan Wormhole Preliminary Incursion',
   'Hawk Conn Officer',
@@ -42,7 +43,7 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) => LATER_MOVE_ROWS.ha
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`.
 const LATER_ROWS = new Set(['Oo-mox', 'Accession', 'Homeward Bound', 'Signs of Sentience', 'Coordinated Attack', 'Lustful Distraction']);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
-  (r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !r.changes.stop && !isLaterMoveRow(r) && !LATER_ROWS.has(r.title)
+  (r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !r.changes.stop && !r.changes.loseCommand && !isLaterMoveRow(r) && !LATER_ROWS.has(r.title)
 );
 
 if (process.env.MODIFIER_ROW_SHAPES === 'record') {
@@ -105,7 +106,7 @@ describe('the order of the modifier rows (#2000)', () => {
     expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
     const quantities: Quantity[] = [
       'integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills',
-      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss', 'keywords', 'stop',
+      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss', 'keywords', 'stop', 'loseCommand',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

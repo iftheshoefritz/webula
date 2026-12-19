@@ -539,10 +539,10 @@ const ALLOWED = new Map<string, string>([
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
   // "a personnel you command but do not own" (#2449): "You command each card you have in play … You remain the owner of
   // a card for the entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game
-  // Terms, p. 9). No user yet: Biological Distinctiveness (#2448) is the first; One With the Borg counts them and Grid 532
-  // Assimilate Species 10026 places them.
-  ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // Biological Distinctiveness (#2448); One With the Borg
-  ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness (#2448); Grid 532 Assimilate Species 10026
+  // Terms, p. 9). Biological Distinctiveness's order (#2448) places one; Grid 532 Assimilate Species 10026 places them too.
+  // The selector has no user yet: One With the Borg, which counts them, is its first candidate.
+  ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // no user yet; One With the Borg
+  ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
 ]);
 
 /**

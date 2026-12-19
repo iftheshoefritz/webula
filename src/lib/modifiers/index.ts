@@ -86,6 +86,8 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
   keywords: [['shipRow', 'commanded']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`.
   stop: [['self', 'self']],
+  // A core card's guard of its own command (#2448), read by `mayLoseCommandTo` of `playRules.ts`.
+  loseCommand: [['core', 'self']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);

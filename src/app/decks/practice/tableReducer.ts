@@ -12,7 +12,7 @@ import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
-import type { RuleWarning } from './playRules';
+import { commanderInPlayOf, inPlayCards, mayLoseCommandTo, type RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { triggerRowsFor, type GameEventOf, type SkillUse, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -1253,9 +1253,22 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
   const card = attempt && attemptingCards(state, attempt.missionIndex, attempt.shipId)?.find((c) => c.id === id);
   if (!card) return state;
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
+  // A Resolve plays the bot's pile, so the cause of its take of command is the bot's.
+  if (op === 'takeCommand') return takeCommandOf(state, id, 'bot');
   const moved = tableReducer(state, { type: 'move', id, to: RESOLVE_MOVES[op], ...(op === 'topOfDeck' ? { position: 'top' as const } : {}) });
-  if (op === 'takeCommand') return withBotCommand(moved, id);
   return op === 'remove' ? tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : moved;
+}
+
+/**
+ * The bot's take of command of the card `id` in play (#2450, #2448), by a cause that `causeOwner` owns: a move to the
+ * bot's commanded cards, then `commander: 'bot'`. The same state for a card not in play, one the player does not
+ * command, or one whose definition refuses the cause (`mayLoseCommandTo`, They're Still Coming Through!'s "Cards you own
+ * cannot make you lose command of this event").
+ */
+export function takeCommandOf(state: TableState, id: string, causeOwner: Side): TableState {
+  const card = inPlayCards(state).find((c) => c.id === id);
+  if (!card || commanderInPlayOf(card) !== 'player' || !mayLoseCommandTo(card, causeOwner)) return state;
+  return withBotCommand(tableReducer(state, { type: 'move', id, to: 'botCommanded' }), id);
 }
 
 // The take of command (#2450): the card the move put in the bot's commanded cards gets `commander: 'bot'`. Its owner

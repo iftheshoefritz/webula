@@ -22,12 +22,13 @@ export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'co
  * The actions a permission allows or forbids (#1915): the play of the card ("To play this event, you must …"), the
  * place it plays to ("may (and must) play to …"), a mission attempt ("cannot attempt missions") and a spend of
  * counters to draw ("You cannot spend counters to draw cards"), and a stop of the card itself ("he cannot be stopped",
- * #2167), which the dilemma bot reads while the card faces a dilemma (`cannotBeStoppedOf`). A permission has no
- * number: it is in no amount's sum.
+ * #2167), which the dilemma bot reads while the card faces a dilemma (`cannotBeStoppedOf`), and a loss of command of the
+ * card itself ("Cards you own cannot make you lose command of this event", #2448), which every take of command reads
+ * (`mayLoseCommandTo`). A permission has no number: it is in no amount's sum.
  */
-export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop';
+export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand';
 
-export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = ['play', 'playPlace', 'attempt', 'spendToDraw', 'stop'];
+export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = ['play', 'playPlace', 'attempt', 'spendToDraw', 'stop', 'loseCommand'];
 
 /**
  * A permission's change: `forbid`, the action breaks the rule unless the row's condition holds; `allow`, the action
@@ -279,6 +280,11 @@ export interface ModifierRow {
   playTo?: string;
   /** An `attempt` row of the core (#1917): the fewest personnel an attempt may begin with. */
   minAttempting?: number;
+  /**
+   * The causes a `loseCommand` row refuses (#2448): `owned`, a card that the card's own commander owns ("Cards you own
+   * cannot make you lose command of this event"). A row without it refuses every cause.
+   */
+  refuses?: 'owned';
 }
 
 /** Each copy of the title `title` in `source` changes `changes` of `target`, while `whileInPlay`. */

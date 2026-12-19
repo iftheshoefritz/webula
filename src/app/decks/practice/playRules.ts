@@ -78,6 +78,17 @@ export function commanderOf(table: TableState, id: string): Side | null {
 /** Who commands `card`, which the caller knows is in play (`commanderOf`): its `commander`, or else its owner. */
 export const commanderInPlayOf = (card: CardInstance): Side => card.commander ?? ownerOf(card);
 
+/**
+ * Whether `card`, in play, may lose command to a cause that `causeOwner` owns (#2448): no `loseCommand` row of its
+ * definition refuses that cause. They're Still Coming Through!'s "Cards you own cannot make you lose command of this
+ * event" refuses a cause its commander owns. Every take of command asks it.
+ */
+export function mayLoseCommandTo(card: CardInstance, causeOwner: Side): boolean {
+  return !modifierRowsOf(rowTitleKey(card.card)).some(
+    (r) => r.source === 'core' && r.changes.loseCommand === 'forbid' && (r.refuses !== 'owned' || causeOwner === commanderInPlayOf(card))
+  );
+}
+
 // The mission slot a card lands at: an away team, a ship row, a crew, or placed on a mission card or a ship there. The
 // core, the hand and every other zone are at no slot.
 function slotOfZone(table: TableState, zone: TableZone | MoveTarget): number | null {

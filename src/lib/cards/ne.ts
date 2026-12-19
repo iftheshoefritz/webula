@@ -79,7 +79,7 @@ export const NE: CardDefinition[] = [
     ),
   ]),
   defineCard('Biological Distinctiveness', [
-    // The personnel placed on it in the core; its Order, which places them, is not modelled (#1887).
+    // The personnel placed on it in the core (#1887).
     modifier(
       'Each of your [Bor] personnel is attributes +1 for each personnel on this event.',
       ALWAYS,
@@ -91,6 +91,22 @@ export const NE: CardDefinition[] = [
         )
       )
     ),
+    // Its order (#2448): the placed personnel stays in play under the player's command, "If a card you place on an event
+    // comes from anywhere under a player's command, it remains under that player's command" (Glossary › play and place,
+    // p. 18). A stopped personnel is a candidate too (`commandedNotOwnedOf`).
+    {
+      clause: 'Order - Place a personnel you command but do not own on this event.',
+      is: 'action',
+      opens: { order: true },
+      model: {
+        concern: 'order',
+        row: {
+          text: 'Place a personnel you command but do not own on this event.',
+          cost: [{ kind: 'place', of: { kind: 'commandedNotOwned', test: [{ types: ['personnel'] }], text: 'a personnel you command but do not own' }, to: { kind: 'onThis' } }],
+          steps: [],
+        },
+      },
+    },
   ]),
   defineCard('U.S.S. Valiant Red Squad Training Ship', [
     // Cadet is a keyword.

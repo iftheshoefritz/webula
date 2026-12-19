@@ -68,6 +68,14 @@ export const TM: CardDefinition[] = [
         },
       },
     },
+    // Its guard of its own command (#2448), read by every take of command (`mayLoseCommandTo`): a cause owned by the
+    // event's commander is refused. Only a bot dilemma takes command today, and it takes personnel, so the guard has
+    // no source in a real game yet.
+    modifier(
+      'Cards you own cannot make you lose command of this event.',
+      ALWAYS,
+      rowAt('core', 'self', { loseCommand: 'forbid' }, { refuses: 'owned', words: 'cards you own cannot make you lose command of this event' })
+    ),
   ]),
   // "Order  Name a unique personnel you command (except a Hologram). While that personnel is present, their species
   // becomes Android. This effect lasts until this order is executed again." (#2024) The card data has no dash after
