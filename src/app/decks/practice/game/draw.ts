@@ -10,7 +10,7 @@
 // lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
 // stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
 
-import { drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { type CardSelector, drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
 import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
 import { affiliationOf } from '../keptAffiliation';
@@ -40,6 +40,16 @@ export function drawCards(table: TableState, wanted: number): { table: TableStat
   const next = moveCards(table, ids, { to: 'hand' });
   return next ? { table: next, count: ids.length } : null;
 }
+
+/** The different affiliations among the personnel of `of` on `table` (#2544): the count of a `perAffiliation` draw, which
+ * the resolving panel shows too. */
+export const affiliationsCounted = (of: CardSelector, triggerEntry: RecordEntry | undefined, table: TableState): number =>
+  differentAffiliations(
+    selectedCardsOf(of, triggerEntry, table).flatMap((id) => {
+      const instance = findInstanceAnywhere(table, id)?.instance;
+      return instance?.card?.type === 'personnel' ? [affiliationOf(instance)] : [];
+    }),
+  );
 
 /**
  * The verb draw: the count of the step's `DrawCount` with the player's input, then the draw. Null when the input does
@@ -85,12 +95,7 @@ export function runDraw(
           // it, a kept affiliation in place of the printed one (`affiliationOf`). Non-Aligned is an affiliation of its own:
           // "There are many affiliations in the game, including: … [NA] Non-Aligned" (How the Card Types Fit Together ›
           // Affiliations, p. 6).
-          differentAffiliations(
-            selectedCardsOf(count.of, context.triggerEntry, table).flatMap((id) => {
-              const instance = findInstanceAnywhere(table, id)?.instance;
-              return instance?.card?.type === 'personnel' ? [affiliationOf(instance)] : [];
-            }),
-          )
+          affiliationsCounted(count.of, context.triggerEntry, table)
         : count.kind === 'perUser'
           ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
             // player commands in play as the draw runs.

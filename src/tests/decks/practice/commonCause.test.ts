@@ -6,6 +6,8 @@ import { GameState, initialGameState } from '../../../app/decks/practice/game/st
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { resolveModelOf } from '../../../lib/resolveModels';
 import { drawPerAffiliationCommanded, isAutomaticStep } from '../../../lib/effectSteps';
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
 // Issue #2544, Common Cause: "Count the number of different affiliations among your personnel, then draw that many
 // cards. Destroy this event." With invented personnel.
@@ -102,5 +104,21 @@ describe('Common Cause (#2544)', () => {
       type: 'effectStep',
     });
     expect(handIds(short)).toEqual(['d1', 'd2']);
+  });
+
+  it('shows the count it draws on the resolving panel', () => {
+    // The browser check of #2546 read "Draw 0 cards" on the panel, and then the step drew three.
+    const start = resolvingGame(table([person('fed', 'Federation'), person('na', 'Non-Aligned')], [person('baj', 'Bajoran')]));
+    const { result } = renderHook(() =>
+      useEffectStages({
+        table: start.table,
+        game: start,
+        data: [],
+        dispatch: jest.fn(),
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    );
+    expect(result.current.resolvingStep).toMatchObject({ step: 'draw', fixed: 3 });
   });
 });
