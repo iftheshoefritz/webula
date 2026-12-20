@@ -65,6 +65,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Lustful Distraction 0': '#2403',
   // Biological Distinctiveness's order (#2448): `ownership.test.ts` tests it.
   'Biological Distinctiveness 0': '#2448',
+  // Watch Dog's order (#2516): `watchDogOrder.test.ts` tests it.
+  'Watch Dog 0': '#2516',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

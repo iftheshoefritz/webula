@@ -306,6 +306,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const hand = handPlaceCandidates(table, step);
           return { step: 'bottom', count: handCount(step.of, hand.length), hand, onPlace: (ids) => send({ ids }) };
         }
+        // The cards of the hand the player picks, on the ability's own card (#2516, Watch Dog's "Place an interrupt from
+        // hand on this event").
+        if (step.of.kind === 'fromHand' && to.kind === 'onThis') {
+          const cards = handPlaceCandidates(table, step);
+          return {
+            step: 'orderCost',
+            task: `Place ${step.of.text} from hand on this card`,
+            action: 'Place',
+            count: handCount(step.of, cards.length),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         const from = step.of;
         if (from.kind === 'pickedFromSource') {
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
