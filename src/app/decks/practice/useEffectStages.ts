@@ -158,8 +158,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The examine of #1809: the top of the draw deck, which stays there until the button.
         const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
         const max = examineTakeMax(step, costFactsOf(table, []));
-        // An examine that puts the cards back (#2017) has a panel of its own.
-        if (step.rest !== 'bottomOrdered')
+        // An examine that puts the cards back (#2017) has a panel of its own. One that takes and puts the rest on top
+        // (#2439, Cardassian Protectorate) shares the take's panel, the rest ordered for the top.
+        if (step.rest === 'topOrBottom' || (step.rest === 'topOrdered' && max === 0))
           return {
             step: 'examineReplace',
             examined,
@@ -177,7 +178,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           max,
           takes: (c: CardInstance) => examineTakes(step, c.card),
           ...(step.testText ? { testText: step.testText } : {}),
-          onApply: (take: string[], bottom: string[]) => send({ take, bottom }),
+          ...(step.rest === 'topOrdered' ? { toTop: true as const } : {}),
+          onApply: (take: string[], rest: string[]) => send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest }),
         };
       }
       case 'download': {
