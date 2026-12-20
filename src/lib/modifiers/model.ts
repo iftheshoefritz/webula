@@ -2,6 +2,7 @@
 // definitions of `src/lib/cards/` build their rows from it with no import of `index.ts`, which imports them.
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
+import type { DownloadTest } from '../effectSteps';
 import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import type { CrewedCard } from './words';
@@ -27,6 +28,7 @@ export type Quantity =
   | 'skillLoss'
   | 'keywords'
   | 'consume'
+  | 'hqPlacement'
   | PermissionQuantity;
 
 /**
@@ -256,6 +258,22 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * mission than that Consume dilemma indicates": -1. Read by `consumeChangeAt`; the count is floored at 0.
    */
   consume?: number;
+  /**
+   * Another destination for a place "on/at your headquarters mission" (#2487), read by `headquartersPlacementsOf` for
+   * the resolver of that destination (`headquartersDestinationsOf`): "that personnel may be placed aboard your [Voy] ship
+   * instead" (Finding Our Way). A "may": the resolver adds the destination beside the headquarters missions.
+   */
+  hqPlacement?: HeadquartersPlacement;
+}
+
+/** Where a card that a place puts "on your headquarters mission" may go instead (#2487, `ModifierChanges`). */
+export interface HeadquartersPlacement {
+  /** The types of the placed card it covers, lowercased: "personnel". */
+  types: string[];
+  /** Aboard one of the player's ships that passes the test (by its printed card): "your [Voy] ship". */
+  aboard: DownloadTest[];
+  /** Its words for the panel: "your [Voy] ship". */
+  text: string;
 }
 
 export interface ModifierRow {

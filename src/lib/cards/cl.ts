@@ -20,7 +20,7 @@ import { commandsNone, missions as viewMissions, scoreAtLeast } from '../tableVi
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { modifier, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { modifier, ON_PLACE, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
@@ -161,6 +161,16 @@ export const CL: CardDefinition[] = [
       'To play this event, you must not command a headquarters mission.',
       PLAYED,
       toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you must not command a headquarters mission' })),
+    ),
+    // Read where a place goes to "your headquarters mission" (`headquartersDestinationsOf`), Starbase 718's today: the
+    // player may pick a [Voy] ship of theirs beside any headquarters. "Cards an opponent owns cannot prevent or destroy
+    // this event." is an opponent clause, not modelled (#1758).
+    modifier(
+      'When a card instructs you to place a personnel on your headquarters mission, that personnel may be placed aboard your [Voy] ship instead.',
+      ON_PLACE,
+      rowAt('missionCard', 'any', {
+        hqPlacement: { types: ['personnel'], aboard: [{ types: ['ship'], icons: ['[voy]'] }], text: 'your [Voy] ship' },
+      }),
     ),
     // "Order - Discard a card from hand to download a [Voy] ship. You may do this only once each turn."
     ordered({

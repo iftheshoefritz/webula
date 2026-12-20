@@ -21,7 +21,8 @@
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
 // one of them, and the download's own record names where it went.
 
-import { rowCardTitleOf } from '../../../../lib/cardTitle';
+import { cardDisplayName } from '../../../../lib/cardCount';
+import { cardTitleOf, rowCardTitleOf } from '../../../../lib/cardTitle';
 import {
   discardableFromHand,
   downloadTakes,
@@ -30,7 +31,10 @@ import {
   type PlaceStep,
   type PlaceTo,
 } from '../../../../lib/effectSteps';
-import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
+import { headquartersPlacementsOf } from '../../../../lib/modifiers';
+import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
+import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from '../tableReducer';
+import { tableViewOf } from '../tableView';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
@@ -58,6 +62,53 @@ export const placeRecordName = (
               : step.of.kind === 'unchosenDilemmas'
                 ? 'unchosenOnThis'
                 : 'topOnThis';
+
+/**
+ * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
+ * commands, or the crew of a ship that a replacement row allows (`hqPlacement`, Finding Our Way's [Voy] ship).
+ */
+export type HeadquartersDestination = { kind: 'headquarters'; missionIndex: number } | { kind: 'aboard'; shipId: string };
+
+/**
+ * The destinations a place of `cards` "on/at your headquarters mission" may use (#2487), the one resolver of that
+ * destination: each headquarters mission the player commands, then each of the player's ships that a replacement row of
+ * a card in play allows for every card of `cards` (`headquartersPlacementsOf`), each once. None: the place has no effect
+ * (Glossary › actions › Effects, p. 15). With `whereTheyCouldBePlayed`, Starbase 718's "where they could be played", a
+ * headquarters only where every card could be played (`reportsToMatches`). That test applies to the headquarters alone:
+ * the replacement takes the place of the one named, and a deck that plays Finding Our Way commands no headquarters to
+ * test against, so a ship takes any card.
+ */
+export function headquartersDestinationsOf(
+  table: TableState,
+  cards: CardInstance[],
+  opts: { whereTheyCouldBePlayed?: boolean } = {},
+): HeadquartersDestination[] {
+  const headquarters = table.missions.flatMap((slot, missionIndex): HeadquartersDestination[] => {
+    const card = slot.mission?.card;
+    if (String(card?.missiontype ?? '').toLowerCase() !== 'h') return [];
+    const match = cardTitleOf(String(cardDisplayName(card) ?? '')).toLowerCase();
+    const fits = !opts.whereTheyCouldBePlayed || cards.every((p) => p.card && reportsToMatches(hqRowOf(p.card), match));
+    return fits ? [{ kind: 'headquarters', missionIndex }] : [];
+  });
+  const types = [...new Set(cards.map((c) => String(c.card?.type ?? '').toLowerCase()))];
+  const view = types.length ? tableViewOf(table) : null;
+  const allows = types.map((type) => (view ? headquartersPlacementsOf(view, type) : []));
+  const ships = table.missions.flatMap((slot) =>
+    slot.ships.filter((ship) => allows.every((rows) => rows.some((r) => downloadTakes({ test: r.aboard }, ship.card)))),
+  );
+  return [...headquarters, ...(types.length ? ships.map((ship): HeadquartersDestination => ({ kind: 'aboard', shipId: ship.id })) : [])];
+}
+
+/** The moves that place `ids` at a headquarters destination (#2487): into the away team, or aboard the ship. */
+export const placeAtHeadquartersActions = (ids: string[], to: HeadquartersDestination): TableAction[] =>
+  ids.map((id) => ({
+    type: 'move',
+    id,
+    to:
+      to.kind === 'headquarters'
+        ? { zone: 'missionPile', missionIndex: to.missionIndex, pile: 'awayTeam' }
+        : { zone: 'crew', shipId: to.shipId },
+  }));
 
 /** The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. */
 export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>

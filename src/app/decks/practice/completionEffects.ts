@@ -7,7 +7,6 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { hqRowOf, reportsToMatches } from '../../../lib/reportsToOptions';
 import { AFFILIATION_ABBREVIATIONS } from '../../../lib/missionRequirements';
 import { downloadTakes, scorePoints, type DownloadTest } from '../../../lib/effectSteps';
 import {
@@ -24,6 +23,7 @@ import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAct
 import { tableViewOf } from './tableView';
 import { affiliationOf } from './keptAffiliation';
 import { killMoves } from './game/toDiscardPile';
+import { headquartersDestinationsOf, placeAtHeadquartersActions, type HeadquartersDestination } from './game/place';
 
 export type CompletionEffectKind = MissionCompletion['kind'];
 
@@ -306,15 +306,16 @@ export function discardCandidates(table: TableState): CardInstance[] {
   });
 }
 
+/**
+ * Starbase 718's destinations for `picks` (#2487): "at your headquarters mission where they could be played", through
+ * the resolver of that destination, so Finding Our Way's [Voy] ship is one too (`headquartersDestinationsOf`).
+ */
+export const hqDestinationsFor = (table: TableState, picks: CardInstance[]): HeadquartersDestination[] =>
+  headquartersDestinationsOf(table, picks, { whereTheyCouldBePlayed: true });
+
 /** The headquarters slots where every card of `picks` could be played (`reportsToMatches`). */
-export function hqSlotsFor(table: TableState, picks: CardInstance[]): number[] {
-  return table.missions.flatMap((slot, i) => {
-    const card = slot.mission?.card;
-    if (String(card?.missiontype ?? '').toLowerCase() !== 'h') return [];
-    const match = titleOf(card).toLowerCase();
-    return picks.every((p) => p.card && reportsToMatches(hqRowOf(p.card), match)) ? [i] : [];
-  });
-}
+export const hqSlotsFor = (table: TableState, picks: CardInstance[]): number[] =>
+  hqDestinationsFor(table, picks).flatMap((d) => (d.kind === 'headquarters' ? [d.missionIndex] : []));
 
 /** Bassen Rift: the personnel involved who cost `min` or more. */
 export const discardableInvolved = (table: TableState, missionIndex: number, effect: CompletionEffect): CardInstance[] =>
@@ -341,9 +342,12 @@ export const downloadActions = (id: string): TableAction[] => [
   { type: 'shuffle', location: 'drawDeck' },
 ];
 
-/** Starbase 718: place `ids` of the discard pile in the away team of the headquarters slot `hq`. */
-export const placeAtHqActions = (ids: string[], hq: number): TableAction[] =>
-  ids.map((id) => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex: hq, pile: 'awayTeam' } }));
+/**
+ * Starbase 718: place `ids` of the discard pile in the away team of the headquarters slot `hq`, or at another of its
+ * destinations (#2487), aboard a ship.
+ */
+export const placeAtHqActions = (ids: string[], hq: number | HeadquartersDestination): TableAction[] =>
+  placeAtHeadquartersActions(ids, typeof hq === 'number' ? { kind: 'headquarters', missionIndex: hq } : hq);
 
 /** Bassen Rift, a personnel picked: it goes to the discard pile. */
 export const discardActions = (ids: string[]): TableAction[] => ids.map((id) => ({ type: 'move', id, to: 'discard' }));
