@@ -85,6 +85,10 @@ describe('Cardassian Protectorate: the counter draw, held (#2439)', () => {
     expect(ids(done.table.drawDeck)).toEqual(['d4', 'd5']);
     expect(counters(done)).toBe(1);
     expect(done.log.flatMap((e) => gameEventsOf(e, done.table)).some((e) => e.kind === 'drew')).toBe(false);
+    // The log names the two cards taken and the card on the event.
+    expect(logEntryText(done.log[done.log.length - 1])).toBe(
+      `${PROTECTORATE}: examined 3 cards, took d1 and d3 into hand, put 1 back on top, placed d2 on this card`,
+    );
     expect(pendingTriggersOf(done)).toEqual([]);
     // The undo of every entry back to the held draw puts the deck, the hand and the counter back.
     let back = done;

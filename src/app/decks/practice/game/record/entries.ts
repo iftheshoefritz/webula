@@ -123,6 +123,8 @@ export interface EffectStepTail {
   spendChange?: number;
   /** A `shuffle` of the dilemma pile (#2152, Temporal Delineation). */
   dilemmaPileShuffled?: true;
+  /** The cards a `topOnThis` place after the stage's lead put on the trigger's card (#2439, Cardassian Protectorate). */
+  placedOnThis?: string[];
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving

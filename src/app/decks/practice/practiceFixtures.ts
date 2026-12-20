@@ -19,6 +19,8 @@ import {
   PRACTICE_60S_HAND,
   PRACTICE_60S_TSV,
   PRACTICE_REPLACEMENTS_CORE,
+  PRACTICE_REPLACEMENTS_CREW,
+  PRACTICE_REPLACEMENTS_DISCARD,
   PRACTICE_REPLACEMENTS_TSV,
   PRACTICE_ABOUT_TO_FAIL_CREW,
   PRACTICE_ABOUT_TO_FAIL_DECK_TSV,
@@ -253,8 +255,11 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // The counters read "capped at 7 (Blue Skies)".
   const is60sFixture = fixture === '60s';
   // `?fixture=replacements` (#2439) deals the piles table with Cardassian Protectorate and Emanations at the end of the
-  // core (`PRACTICE_REPLACEMENTS_TSV`). A tap of the draw deck in the play and draw segment spends a counter and holds
-  // the draw for Cardassian Protectorate's offer.
+  // core, T'Pol Non-believer at the end of the crew at Bilana System and Common Cause in the discard pile
+  // (`PRACTICE_REPLACEMENTS_TSV`). A tap of the draw deck in the play and draw segment spends a counter and holds
+  // the draw for Cardassian Protectorate's offer. An attempt at Bilana System, completed with T'Pol picked for its
+  // Leadership in the cover step, offers her take: a take of Common Cause puts it on the bottom of the draw deck instead,
+  // and the log names Emanations.
   const isReplacementsFixture = fixture === 'replacements';
   // `?fixture=permissions` (#1916) deals the piles table with Particle 010 at the end of the hand and Rule of
   // Acquisition #6 in the core, for the warnings of a play requirement and of a spend of counters to draw
@@ -566,14 +571,17 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         drawTop: named(PRACTICE_60S_DRAW_TOP),
       };
     };
-    // The cards `?fixture=replacements` adds (#2439): two events at the end of the core.
+    // The cards `?fixture=replacements` adds (#2439): two events at the end of the core, T'Pol at the end of the crew
+    // and an event in the discard pile.
     const replacementsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_REPLACEMENTS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return {
         hand: [] as any[],
-        crew: [] as any[],
-        core: PRACTICE_REPLACEMENTS_CORE.flatMap((name) => rows.filter((r: any) => r.originalName === name)),
+        crew: named(PRACTICE_REPLACEMENTS_CREW),
+        core: named(PRACTICE_REPLACEMENTS_CORE),
         lateHand: [] as any[],
+        discard: named(PRACTICE_REPLACEMENTS_DISCARD),
       };
     };
     // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.

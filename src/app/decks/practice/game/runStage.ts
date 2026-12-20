@@ -240,6 +240,9 @@ export function runStage(
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
+      // Cardassian Protectorate's place after its examine (#2439): the log names the card on the event.
+      else if (ran.record.step === 'topOnThis' && 'cards' in ran.record)
+        tail.placedOnThis = [...(tail.placedOnThis ?? []), ...ran.record.cards];
       continue;
     }
     if (step.kind === 'exchange') {
@@ -656,6 +659,7 @@ export function runStage(
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
+      ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),
