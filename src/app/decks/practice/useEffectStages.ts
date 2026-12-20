@@ -321,6 +321,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
+        // Common Ground (#2547): "you may place a [TNG] personnel from hand on a headquarters mission", or none. It goes
+        // to the first headquarters that admits it (`headquartersDestinationsOf`).
+        if (step.of.kind === 'fromHand' && to.kind === 'headquarters') {
+          const cards = handPlaceCandidates(table, step);
+          return {
+            step: 'orderCost',
+            task: `Place ${step.of.text} from hand on your headquarters mission`,
+            action: 'Place',
+            count: handCount(step.of, cards.length),
+            ...(step.of.upTo || !cards.length ? { upTo: true as const } : {}),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         const from = step.of;
         if (from.kind === 'pickedFromSource') {
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine

@@ -111,7 +111,8 @@ export type EffectRecordStepName =
   | 'examineStack'
   | 'exchangeFacedDilemma'
   | 'stopUsers'
-  | 'fromBotBrig';
+  | 'fromBotBrig'
+  | 'atHeadquarters';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -212,6 +213,9 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
     // name, `on`; none of either when nothing was placed.
     | { step: 'handOnThis'; cards: string[]; on?: string }
+    // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
+    // or the ship's they boarded; neither when nothing was placed.
+    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
@@ -952,6 +956,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'exchangeFacedDilemma',
   'stopUsers',
   'fromBotBrig',
+  'atHeadquarters',
 ]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
@@ -985,6 +990,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'handOnThis') return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
+  if (s.step === 'atHeadquarters')
+    return (
+      isNames(s.cards) && (s.mission === undefined || typeof s.mission === 'string') && (s.ship === undefined || typeof s.ship === 'string')
+    );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);

@@ -4,14 +4,14 @@ import { rowAt } from '../modifiers/builders';
 import { hasAffiliation, hasSkill } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
+import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { destroyThis, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands, type Condition } from '../tableView';
 import { costAction } from './costAbilities';
@@ -33,6 +33,23 @@ const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
 );
 
 export const En: CardDefinition[] = [
+  defineCard('Common Ground', [
+    mustCommand('event', 3, '[TNG]'),
+    // (#2547) Only the player's part is modelled: "Starting with the player to your left, each player may place …" gives
+    // the bot no part, since an opponent's personnel are out of scope (#1758). "Yours must be a [TNG] personnel": the
+    // player may place one [TNG] personnel from hand on a headquarters mission where it could be played, or none. A
+    // place is no play (Glossary › play and place, p. 18), so no cost is paid.
+    resolvedAs(
+      'Starting with the player to your left, each player may place a personnel from hand on a headquarters mission where that personnel could be played. (Yours must be a [TNG] personnel.) Destroy this event.',
+      [
+        {
+          kind: 'place',
+          of: { kind: 'fromHand', count: 1, upTo: true, test: [{ types: ['personnel'], icons: ['[tng]'] }], text: 'a [TNG] personnel' },
+          to: { kind: 'headquarters', whereCouldBePlayed: true },
+        },
+      ],
+    ),
+  ]),
   defineCard('Relentless', [
     // An interrupt (#2397, batch 1 of #2361), offered from the hand on a dilemma's pending stop of an unstopped Klingon
     // (the species or the keyword, `hasTrait`) who has Honor. It prevents that one personnel's stop (`preventsOne`); the

@@ -441,6 +441,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
+| `place.to headquarters` | Common Ground | Rescue Captives, Life Support |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
@@ -449,6 +450,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
+| `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |
 | `place.to aboardShip` | Gelnon Aloof Tactician | Good Shepherd |

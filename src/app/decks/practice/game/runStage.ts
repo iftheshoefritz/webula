@@ -145,7 +145,8 @@ export function runStage(
       const noneChosen = drawn.noneChosen ? { noneChosen: true as const } : {};
       if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
-      else if (step.count.kind !== 'ifPicked' || drawn.wanted > 0) tail.drew = drawn.count;
+      // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
+      else if ((step.count.kind !== 'ifPicked' && step.count.kind !== 'pickedCost') || drawn.wanted > 0) tail.drew = drawn.count;
       continue;
     }
     if (step.kind === 'reveal') {
@@ -224,7 +225,12 @@ export function runStage(
       let pick: PlacePick | undefined;
       if (step.of.kind === 'fromHand') {
         if (!lead) return null;
-        pick = { ids: input.ids, candidates: handPlaceCandidates(table, step) };
+        pick = {
+          ids: input.ids,
+          candidates: handPlaceCandidates(table, step),
+          // Common Ground (#2547): the headquarters destination the player picks, the first by default.
+          ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
+        };
       } else if (step.to.kind === 'shipRow') {
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
@@ -605,6 +611,8 @@ export function runStage(
         step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;
       const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
       if (!ran) return null;
+      // The event destroyed, for a draw of its cost after it (#2547, Worth the Price): one picked event.
+      if (pick && Array.isArray(pick.ids) && pick.ids.length === 1) picked = findInstanceAnywhere(table, pick.ids[0])?.instance;
       table = ran.table;
       record = ran.record;
       continue;

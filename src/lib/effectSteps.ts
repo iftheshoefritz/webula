@@ -214,7 +214,11 @@ export type DrawCount =
   // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
   // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover; Fajo's
   // Menagerie's "draw a card for each non-Hand Weapon equipment you command" (#2403), the cards the player commands.
-  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] };
+  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] }
+  // The printed cost of the card the step before picked, none with no pick (#2547): Worth the Price's "Destroy an event.
+  // The player who commands that event may draw cards equal to its cost." The destroy's pick (`eventsInPlay`) feeds it,
+  // as a pick feeds `ifPicked`.
+  | { kind: 'pickedCost' };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -1081,6 +1085,8 @@ export interface HandPick {
   count: number;
   test?: DownloadTest[];
   text: string;
+  /** "May place a personnel from hand" (#2547): 0 to `count`, the player's pick; absent: exactly `count`. */
+  upTo?: true;
   /**
    * An attempt ability's cost (#2399): only a card that shares no species with the personnel the use changes, Infinite
    * Combinations' "discard a personnel of a different species from hand". Read where the target is known.
@@ -1164,7 +1170,22 @@ export type PlaceTo =
   | { kind: 'aboardShip'; affiliation: string; text: string }
   | { kind: 'aboardThis' }
   | { kind: 'aboardShipHere'; prefer: CardSelector }
-  | ShipRowTo;
+  | ShipRowTo
+  | HeadquartersTo;
+
+/**
+ * A place "on your headquarters mission" (#2547, `PlaceTo`): into the away team of a headquarters mission the player
+ * commands, or aboard a ship a replacement row allows (Finding Our Way), the destinations of
+ * `headquartersDestinationsOf` (`game/place.ts`). With `whereCouldBePlayed`, only a headquarters where the card could be
+ * played, Common Ground's "place a personnel from hand on a headquarters mission where that personnel could be played".
+ * The player picks among the destinations, the first by default; with none, the place has no effect (Glossary ›
+ * actions › Effects, p. 15). A place is no play: "When you "place" a card somewhere in play … you have not "played" that
+ * card" (Glossary › play and place, p. 18), so no cost is paid.
+ */
+export interface HeadquartersTo {
+  kind: 'headquarters';
+  whereCouldBePlayed?: true;
+}
 
 /**
  * A place beneath a mission the player picks (#2491, `PlaceTo` `beneathMission` with no title): with `notHeadquarters`
@@ -1250,6 +1271,12 @@ export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: tr
   kind: 'draw',
   count: { kind: 'ifPicked', test, count, ...(andPlayed ? { andPlayed } : {}) },
 });
+/**
+ * "The player who commands that event may draw cards equal to its cost" (#2547, Worth the Price): a draw of the printed
+ * cost of the card the step before picked. It runs with that step, an automatic step, so its "may" is taken: a player
+ * declines a draw only with an empty deck, where it draws none, as Noble Intentions' "you may draw a card" (#2512).
+ */
+export const drawPickedCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'pickedCost' } });
 /** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
 export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardStep & { of: FromHand } => ({
   kind: 'discard',
@@ -1679,7 +1706,11 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' &&
-    (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
+    (step.count.kind === 'fixed' ||
+      step.count.kind === 'ifPicked' ||
+      step.count.kind === 'perMission' ||
+      step.count.kind === 'perUser' ||
+      step.count.kind === 'pickedCost'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
@@ -1745,6 +1776,7 @@ export function drawWanted(
 ): number | null {
   if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
+  if (count.kind === 'pickedCost') return facts.picked ? Number(facts.picked.cost) || 0 : 0;
   if (count.kind === 'ifPicked')
     return downloadTakes(count, facts.picked) && (!count.andPlayed || downloadTakes(count, facts.played)) ? count.count : 0;
   return null;
@@ -1939,5 +1971,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it in the mission attempt';
     case 'shipRow':
       return `and place it at ${to.atText}`;
+    case 'headquarters':
+      return 'and place it on your headquarters mission';
   }
 }
