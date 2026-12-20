@@ -1,7 +1,7 @@
 // The card definitions of TITW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { mayCostModel } from '../costModels/titles/mayCost';
-import { bottomFromHand, draw, fromDiscardToHand } from '../effectSteps';
+import { bottomFromHand, download, draw, fromDiscardToHand, revealCards, shuffle } from '../effectSteps';
 import {
   attributes,
   completedCount,
@@ -18,7 +18,7 @@ import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { costAction, costRule } from './costAbilities';
 import { countOf, isSpace, ownModel } from '../costModels/titles/missionCount';
@@ -190,6 +190,14 @@ export const TITW: CardDefinition[] = [
             : null,
         ),
       ),
+    ),
+    // "Reveal your hand. Download a ship. Destroy this event." (#2530) The clause is the whole text: its cost sentence
+    // sits between the reveal and the download. The reveal shows the hand to all players; the event itself resolves,
+    // so it is not in the hand. The download goes to the hand and shuffles the rest of the deck (Play and Draw Cards ›
+    // Download, p. 9). The resolve sends the event to the discard pile.
+    resolvedAs(
+      'Reveal your hand. If you do not command a ship and you do not reveal a ship from hand, this event is cost -3. Download a ship. Destroy this event.',
+      [revealCards({ kind: 'hand' }), download(1, 'a ship', [{ types: ['ship'] }]), shuffle()],
     ),
   ]),
   defineCard('Ronald Tracey Delusional Captain', [

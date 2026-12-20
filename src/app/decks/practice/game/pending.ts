@@ -7,7 +7,7 @@ import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer'
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
-import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
+import { type ResolveModel, resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
@@ -52,17 +52,28 @@ import { abilityUsable, entryCharges } from './record/facts';
 // `resolveDrew` of before #1863 counting as the first of These Are The Voyages' two. Null when nothing resolves,
 // the event has no model, or every stage is done.
 export function resolveStageOf(state: { table: TableState; log: RecordEntry[] }): EffectStage | null {
+  return resolveProgressOf(state)?.stage ?? null;
+}
+
+// The resolve in progress: its model, its stage, and the options its `chooseOne` stages picked (#2530, Tacking Into the
+// Wind), read from the stage records as an order's are (`orderChoicesOf`).
+function resolveProgressOf(state: {
+  table: TableState;
+  log: RecordEntry[];
+}): { name: string; model: ResolveModel; stage: EffectStage; choices: number[] } | null {
   const event = state.table.resolving;
   if (!event) return null;
   const name = cardName(state.table, event.id);
   const model = resolveModelOf(name);
   if (!model) return null;
   let done = 0;
+  const records: EffectStepRecord[] = [];
   for (let i = state.log.length - 1; i >= 0; i--) {
     const entry = state.log[i];
     if (entry.kind === 'effectStep' || entry.kind === 'resolveDrew') {
       if (entry.event !== name || (entry.kind === 'effectStep' && entry.ended)) break;
       done++;
+      if (entry.kind === 'effectStep') records.unshift(entry.step);
       continue;
     }
     if (
@@ -75,7 +86,9 @@ export function resolveStageOf(state: { table: TableState; log: RecordEntry[] })
       break;
     if (entry.kind === 'move' && entry.moves.some((m) => m.to.kind === 'resolving')) break;
   }
-  return resolveStagesOf(model)[done] ?? null;
+  const choices = orderChoicesOf(records);
+  const stage = resolveStagesOf(model, choices)[done];
+  return stage ? { name, model, stage, choices } : null;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -83,7 +96,7 @@ export function resolveStageOf(state: { table: TableState; log: RecordEntry[] })
 // (`PENDING_ABILITIES`): the order in progress (#1866, the orders segment), then the "when you play" effect (play
 // and draw). A new kind of ability, such as a trigger, joins that list with its own `pending` reader.
 export type EffectSubject =
-  | { kind: 'resolving'; event: CardInstance; name: string; stage: EffectStage; last: boolean }
+  | { kind: 'resolving'; event: CardInstance; name: string; stage: EffectStage; last: boolean; choices: number[] }
   | { kind: 'play'; pending: PendingPlayEffect; stage: EffectStage }
   | { kind: 'order'; pending: PendingOrder; stage: EffectStage }
   | { kind: 'trigger'; pending: PendingTrigger; stage: EffectStage };
@@ -108,16 +121,12 @@ const PENDING_ABILITIES: PendingSubjectReader[] = [
 export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }): EffectSubject | null {
   const event = state.table.resolving;
   if (event) {
-    const stage = resolveStageOf(state);
-    const model = resolveModelOf(cardName(state.table, event.id));
-    if (!stage || !model) return null;
-    return {
-      kind: 'resolving',
-      event,
-      name: cardName(state.table, event.id),
-      stage,
-      last: stage.index === resolveStagesOf(model).length - 1,
-    };
+    const progress = resolveProgressOf(state);
+    if (!progress) return null;
+    const { name, model, stage, choices } = progress;
+    // A choice not made yet ends the stages (`stagesOf`), so `last` holds for a `chooseOne` stage until its pick is
+    // known: `effectStepState` reads the stages again with the pick.
+    return { kind: 'resolving', event, name, stage, choices, last: stage.index === resolveStagesOf(model, choices).length - 1 };
   }
   for (const read of PENDING_ABILITIES) {
     const subject = read(state);

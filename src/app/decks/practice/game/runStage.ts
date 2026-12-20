@@ -489,8 +489,9 @@ export function runStage(
       continue;
     }
     if (step.kind === 'chooseOne') {
-      // Two of Nine Transtator Drone (#2018): the choice changes no card; the option's steps are the stages after it.
-      if (subject.kind !== 'order' || !isIndex(input.option)) return null;
+      // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
+      // card; the option's steps are the stages after it.
+      if ((subject.kind !== 'order' && subject.kind !== 'resolving') || !isIndex(input.option)) return null;
       const option = step.options[input.option];
       if (!option) return null;
       record = { step: 'option', option: input.option, text: option.text };

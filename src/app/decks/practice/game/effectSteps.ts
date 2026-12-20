@@ -4,6 +4,8 @@
 import { TableState } from '../tableReducer';
 import { playStagesOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
+import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
+import { removesItselfFromGame } from '../../../../lib/playCost';
 import { discardFromHandOf, stagesOf } from '../../../../lib/effectSteps';
 import { sameTriggerTarget } from '../triggers';
 import { playPasses, type PlayTest } from '../../../../lib/tableView';
@@ -43,7 +45,8 @@ import { recordStepName, runStage } from './runStage';
 import { withOrderInProgress, withPlaySteps, withTriggerInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
-// after its last stage the event goes to the discard pile (a recalled one, #1764, removed from the game). A
+// after its last stage the event goes to the discard pile (a recalled one, #1764, or one whose text removes it, #2530,
+// removed from the game). A
 // "when you play" stage amends the play's entry (`withPlayEffectSteps`); a play aboard the played ship (#1811)
 // adds its charged move to the play's entry, or after a correction of the charge is one move entry of its own
 // whose `effectOf` holds the stage.
@@ -53,15 +56,21 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
   const ran = runStage(state, subject, input);
   if (!ran) return state;
   if (subject.kind === 'resolving') {
-    const recalled = subject.last && resolvingRecalled(state);
-    const table = subject.last ? finishResolving(ran.table, subject.event.id, recalled) : ran.table;
-    if (subject.last && table === ran.table) return state;
+    // A choice (#2530, Tacking Into the Wind) is last only when the picked option adds no stage after it.
+    const picked = orderChoicesOf([ran.record]);
+    const model = resolveModelOf(subject.name);
+    const last = picked.length && model ? !resolveStagesOf(model, [...subject.choices, ...picked])[subject.stage.index + 1] : subject.last;
+    // A recalled event (#1764), or one whose text removes it (#2530, Tacking Into the Wind's "Remove this event from
+    // the game."), ends removed from the game, as Resolved → Remove from game (#1730) leaves it.
+    const removed = last && (resolvingRecalled(state) || removesItselfFromGame(subject.event.card));
+    const table = last ? finishResolving(ran.table, subject.event.id, removed) : ran.table;
+    if (last && table === ran.table) return state;
     const entry: RecordEntry = {
       kind: 'effectStep',
       event: subject.name,
       step: ran.record,
-      ...(subject.last ? { ended: true as const } : {}),
-      ...(recalled ? { removed: true as const } : {}),
+      ...(last ? { ended: true as const } : {}),
+      ...(removed ? { removed: true as const } : {}),
       turn: table.turn,
       segment: table.segment,
     };
