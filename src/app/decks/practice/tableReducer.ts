@@ -668,6 +668,9 @@ export type TableAction =
       total?: number;
       // The player's choice (#2077), which a press with no actions records on the snapshot (`RevealSnapshot.chosen`).
       chosen?: string[];
+      // The cards of the dilemma pile a Consume places beneath the attempted mission (#2485, `consumeOf`), face up, in
+      // pile order, after the dilemmas already there, before the press's first action. Only the first press carries it.
+      consumed?: string[];
     }
   | { type: 'reset'; cards: CardInstance[]; missions: CardInstance[]; dilemmas: CardInstance[]; opponent?: 'bot'; botPile?: BotPileInfo }
   // Replaces the whole table with a saved game (#975). `fromSavedGame` in `savedGame.ts` builds the
@@ -1822,7 +1825,15 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     case 'resolveDilemma': {
       const { attempt } = state;
       if (!attempt || !resolvableSnapshot(state, action.dilemmaId)) return state;
-      const resolved = action.changes.reduce((s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s), state);
+      const consumeTo: MoveTarget = { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' };
+      const consumed = (action.consumed ?? []).reduce(
+        (s, id) => (s.dilemmaPile.some((c) => c.id === id) ? tableReducer(s, { type: 'move', id, to: consumeTo }) : s),
+        state,
+      );
+      const resolved = action.changes.reduce(
+        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s),
+        consumed,
+      );
       // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,
       // `pruneDilemmaTimed` and `untilDilemma` end at 4.a. Until then it stays on the stack.
       const applied = action.actions ? [...(attempt.revealSnapshot!.applied ?? []), ...action.actions] : undefined;

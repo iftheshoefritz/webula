@@ -58,6 +58,7 @@ import { isHeadquarters } from '../../../lib/playPlaces/words';
 import {
   PERSONNEL_QUANTITIES,
   attributeOf,
+  consumeChangeAt,
   skillsGainedOf,
   tableFactsOf,
   timedSkillLossOf,
@@ -224,6 +225,9 @@ export type BotResolve =
       // The card whose name returns the dilemma to the dilemma pile (#1789), the title of the source of a
       // `returnRevealedDilemma` row: no effect, and it goes to the bottom of the dilemma pile.
       returned?: string;
+      // The cards of the dilemma pile its Consume places beneath the mission (#2485, `consumeOf`), on the Resolve of a
+      // dilemma that applied no action yet: the first press places them. Absent with no Consume, or none to place.
+      consumed?: string[];
     };
 
 // Where the resolved dilemma goes, in table terms (#1599).
@@ -258,6 +262,39 @@ export function resolveMoveOf(table: TableState, destination: PileDestination): 
       return headquarters ? { to: { zone: 'on', targetId: headquarters.id } } : null;
     }
   }
+}
+
+/**
+ * The Consume of the revealed top card of the stack in a bot game (#2485), or null when it has no "Consume: N" keyword.
+ * "Consume: X" is Outmatched's own model, not this one. Rulebook v4, Glossary › dilemmas (p. 17): "Cave-In reads: Consume:
+ * 1. (Your opponent places the top card of his or her dilemma pile face up beneath this mission.) That top card is being
+ * overcome as it is placed beneath the mission". `indicated` is the dilemma's N, and `count` the number to place: N plus
+ * the `consume` rows at the attempted mission (Debate Over Dinner's -1), floored at 0. `ids` are the top `count` cards of
+ * the table's dilemma pile, the bot's, fewer when the pile holds fewer ("X is determined by the number of cards actually
+ * placed underneath the mission by this text", Glossary › Consume, p. 17). The first press of the Resolve places them
+ * beneath the mission (`resolveDilemma`'s `consumed`), its first action (the decision on #2438), so a prevent of the
+ * dilemma before it prevents it too. The bot's search does not value Consume.
+ */
+export function consumeOf(table: TableState): { indicated: number; count: number; ids: string[] } | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (table.opponent !== 'bot' || !attempt || !top || attempt.revealSnapshot?.dilemmaId !== top.id) return null;
+  const match = /\bConsume:\s*(\d+)/i.exec(String(top.card?.keywords ?? ''));
+  if (!match) return null;
+  const indicated = Number(match[1]);
+  const count = Math.max(0, indicated + consumeChangeAt(tableViewOf(table), attempt.missionIndex));
+  return { indicated, count, ids: table.dilemmaPile.slice(0, count).map((c) => c.id) };
+}
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const uncapitalized = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+// The words of a Consume in the preview, "consumes 2: places 2 from the dilemma pile beneath Moab IV".
+function consumeText(table: TableState, consume: { indicated: number; count: number; ids: string[] }): string {
+  const mission = table.missions[table.attempt?.missionIndex ?? -1]?.mission;
+  const where = mission ? cardDisplayName(mission.card) : 'the mission';
+  const changed = consume.count !== consume.indicated ? ` (${consume.indicated} indicated)` : '';
+  return `consume ${consume.count}${changed}: places ${consume.ids.length} from the dilemma pile beneath ${where}`;
 }
 
 export function botResolveOf(
@@ -336,9 +373,12 @@ function botResolveWithActionsOf(
   });
   if (!resolve.resolvable) return { resolve };
   const notes = resolveNotesOf(table, resolve.done, resolve.byTable);
+  // The Consume acts first (#2485), before any action of the dilemma.
+  const consume = !resolve.pending && !snapshot.applied?.length ? consumeOf(table) : null;
   const botResolve: BotResolve = {
     resolvable: true,
-    preview: resolve.preview,
+    preview: consume ? `${capitalized(consumeText(table, consume))}; ${uncapitalized(resolve.preview)}` : resolve.preview,
+    ...(consume?.ids.length ? { consumed: consume.ids } : {}),
     changes: resolve.changes,
     notes,
     ...(resolve.steps ? { steps: resolve.steps } : {}),
@@ -414,6 +454,7 @@ export function botResolvePressOf(
     ...(pressed.overcome ? { overcome: pressed.overcome, ...(pressed.restUnder?.length ? { restUnder: pressed.restUnder } : {}) } : {}),
     ...(pressed.prevented ? { prevented: pressed.prevented } : {}),
     ...(pressed.returned ? { returned: pressed.returned } : {}),
+    ...(pressed.consumed ? { consumed: pressed.consumed } : {}),
     ...(actions ? { actions: actions.slice(applied), total: actions.length } : {}),
   };
 }
@@ -512,6 +553,7 @@ export function botResolveSplitOf(
       ...(rolled ? { steps: stepsOf(part) } : {}),
       ...(first && whole.modifiers ? { modifiers: whole.modifiers } : {}),
       ...(first && whole.modifiersClause ? { modifiersClause: whole.modifiersClause } : {}),
+      ...(first && whole.consumed ? { consumed: whole.consumed } : {}),
       ...(last ? end : {}),
       actions: part,
       total: whole.total,
@@ -542,7 +584,9 @@ export function botResolveSplitOf(
         ...(pressed.length > 1 ? [pileActionsText(pressed.slice(1), nameOf, rolled, missionName)] : []),
       ].join('; ')
     : pileActionsText(pressed, nameOf, rolled, missionName);
-  return { press, stops, preview: `Next: ${[words, press.modifiersClause].filter(Boolean).join('; ')}` };
+  const consume = press.consumed ? consumeOf(table) : null;
+  const consumed = consume ? consumeText(table, consume) : '';
+  return { press, stops, preview: `Next: ${[consumed, words, press.modifiersClause].filter(Boolean).join('; ')}` };
 }
 
 /**
@@ -1008,6 +1052,7 @@ export function fixtureAttemptStack(table: TableState): Extract<TableAction, { t
 // `?fixture=bot-resolve-jailbreak` (#1846) reveals Jailbreak, whose Resolve puts personnel on top of the draw deck,
 // over a Distraction the bot cannot resolve (#2412).
 // `?fixture=bot-resolve-return` (#2492) reveals Ostensible Malfunction, which returns to the pile, for Playing by the Rules.
+// `?fixture=bot-consume` (#2485) reveals Frozen in Place, a Consume dilemma, at Moab IV with Debate Over Dinner on it.
 export const FIXTURE_BOT_LABEL_DILEMMA = 'Well-Prepared Defenses';
 
 // The dilemma each revealing bot fixture adds to the bot's pile and reveals, by title and collector's info.
@@ -1030,6 +1075,8 @@ export interface BotRevealFixture {
   beneath?: true;
   /** The personnel of the attempting group, by title, it stops before the attempt starts (#2452). */
   stopped?: string[];
+  /** A card of the player's hand, by title, it places on the attempted mission before the stack (#2485). */
+  onMission?: string;
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -1132,6 +1179,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // its use discards Altman and places the dilemma beneath the non-headquarters mission the player picks, so the
   // pile's bottom does not gain it. A skip, or a press of Resolve, returns it.
   'bot-resolve-return': { title: 'Ostensible Malfunction', collectorsInfo: '65V003' },
+  // Frozen in Place, "Consume: 2.", a planet dilemma, at Moab IV's away team, with Debate Over Dinner from the end of the
+  // hand placed on Moab IV (#2485, `PRACTICE_BOT_CONSUME_TSV`). Its Consume places one less: the preview reads "Consume 1
+  // (2 indicated)", and Resolve puts the top card of the bot's dilemma pile beneath Moab IV before its own actions.
+  'bot-consume': { title: 'Frozen in Place', collectorsInfo: '67V007', awayTeamSlot: 0, onMission: 'Debate Over Dinner' },
 };
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`
@@ -1167,6 +1218,9 @@ export function fixtureBotLabelAttempt(
   // The fixture's copy of the revealed dilemma beneath the attempted mission (#2397), if it has one.
   const copy = fixture?.beneath ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(title)) : undefined;
   const mission = table.missions[start.missionIndex]?.mission;
+  // The fixture's card of the hand on the attempted mission (#2485), if it has one.
+  const onMissionTitle = fixture?.onMission;
+  const onMission = onMissionTitle ? table.hand.find((c) => c.card?.originalName?.includes(onMissionTitle)) : undefined;
   const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id && c.id !== copy?.id);
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
   return {
@@ -1174,6 +1228,7 @@ export function fixtureBotLabelAttempt(
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
+      ...(onMission && mission ? [{ type: 'move' as const, id: onMission.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
       ...(copy
         ? [
             {

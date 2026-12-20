@@ -33,6 +33,7 @@ import {
   PRACTICE_BOT_COSTS_TSV,
   PRACTICE_BOT_DAMAR_TSV,
   PRACTICE_BOT_RETURN_TSV,
+  PRACTICE_BOT_CONSUME_TSV,
   PLAYING_BY_THE_RULES_TITLE,
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_DRILLS_HAND_TSV,
@@ -322,7 +323,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                   ? PRACTICE_BOT_DAMAR_TSV
                   : fixture === 'bot-resolve-return'
                     ? PRACTICE_BOT_RETURN_TSV
-                    : null;
+                    : fixture === 'bot-consume'
+                      ? PRACTICE_BOT_CONSUME_TSV
+                      : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -597,6 +600,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397.
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
+    // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>

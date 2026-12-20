@@ -20,7 +20,8 @@ const ORDER_FREE =
 // (#2111), which came later, are not among the rows of the move.
 // The "about to move" span rows of #2154 came later too: `aboutToMoveSpan.test.ts` tests them. So did the stop
 // immunity of #2167 (Lore The One), which `cannotBeStopped.test.ts` tests, and the guard of command of #2448 (They're
-// Still Coming Through!), which `ownership.test.ts` tests.
+// Still Coming Through!), which `ownership.test.ts` tests, and the Consume count of #2485 (Debate Over Dinner), which
+// `consume.test.ts` tests.
 const LATER_MOVE_ROWS = new Set([
   'Barzan Wormhole Preliminary Incursion',
   'Hawk Conn Officer',
@@ -50,6 +51,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.keywords &&
     !r.changes.stop &&
     !r.changes.loseCommand &&
+    r.changes.consume === undefined &&
     !isLaterMoveRow(r) &&
     !LATER_ROWS.has(r.title),
 );
@@ -135,6 +137,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'keywords',
       'stop',
       'loseCommand',
+      'consume',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

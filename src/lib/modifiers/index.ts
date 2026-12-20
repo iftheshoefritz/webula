@@ -42,7 +42,17 @@ import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 export * from './model';
 
 const AMOUNT_PLACES: Record<
-  'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity,
+  | 'attributes'
+  | 'range'
+  | 'span'
+  | 'cost'
+  | 'counterLimit'
+  | 'skills'
+  | 'selfGain'
+  | 'skillLoss'
+  | 'keywords'
+  | 'consume'
+  | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
   attributes: [
@@ -109,6 +119,9 @@ const AMOUNT_PLACES: Record<
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
   // every personnel the player commands.
   keywords: [['shipRow', 'commanded']],
+  // The Consume count of a dilemma revealed at a mission (#2485), read by `consumeChangeAt`: an event placed on that
+  // mission card.
+  consume: [['missionCard', 'any']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`.
   stop: [['self', 'self']],
   // A core card's guard of its own command (#2448), read by `mayLoseCommandTo` of `playRules.ts`.
@@ -124,7 +137,13 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
       ? 'range'
       : q === 'span' || q === 'quadrantWaiver'
         ? 'span'
-        : q === 'cost' || q === 'counterLimit' || q === 'skills' || q === 'selfGain' || q === 'skillLoss' || q === 'keywords'
+        : q === 'cost' ||
+            q === 'counterLimit' ||
+            q === 'skills' ||
+            q === 'selfGain' ||
+            q === 'skillLoss' ||
+            q === 'keywords' ||
+            q === 'consume'
           ? q
           : 'attributes';
 
@@ -396,6 +415,20 @@ function selfGainsOn(view: TableView, place: { card: ViewTableCard; group: ViewT
     if (g.table && !tableConditionHolds(g.table, (facts ??= tableFactsOf(view)))) return [];
     return [g];
   });
+}
+
+/**
+ * The change of the Consume count of a dilemma revealed at the mission of slot `index` (#2485): the sum of the `consume`
+ * rows of the events placed on its mission card, Debate Over Dinner's -1. The caller adds it to the count the dilemma
+ * indicates and floors the sum at 0.
+ */
+export function consumeChangeAt(view: TableView, index: number): number {
+  const slot = view.missions.find((m) => m.index === index);
+  if (!slot?.card) return 0;
+  return slot.placedOn.reduce(
+    (sum, event) => sum + rowsAt(view, event, 'missionCard', 'any', 'consume').reduce((s, r) => s + (r.changes.consume ?? 0), 0),
+    0,
+  );
 }
 
 /** The sum of the changes of `quantity` an ability made to the card `id` for the rest of the attempt (#1835). */

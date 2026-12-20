@@ -478,6 +478,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
 - `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules.
+- `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew.

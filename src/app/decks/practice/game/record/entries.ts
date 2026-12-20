@@ -631,6 +631,8 @@ export interface DilemmaResolvedFields extends DilemmaResolveParts {
   // The personnel the player chose (#2077), by name, recorded by a press that stops before the action the choice
   // feeds (`RevealSnapshot.chosen`): "chose Data".
   chosen?: string[];
+  // How many cards of the dilemma pile its Consume placed beneath the mission (#2485), on its first dispatch.
+  consumed?: number;
 }
 
 /** One use of an attempt ability (#1835): an `attemptAbilityUsed` entry, or a use nested in a dilemma's entry (#2069). */
