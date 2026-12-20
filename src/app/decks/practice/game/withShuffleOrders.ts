@@ -276,16 +276,18 @@ export function withShuffleOrders(
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
     }
     // A stage that shuffles the dilemma pile (#2026) gets the order of the cards that stay in it: Krim's take of the named
-    // copies, and a shuffle after a reveal of the pile's top (#2308, Joachim), less the cards revealed this way that the
-    // stage removes from the game. Undo, redo and a reload replay the order the action carries.
+    // copies (with `removeOne`, the first copy, #2513), and a shuffle after a reveal of the pile's top (#2308, Joachim),
+    // less the cards revealed this way that the stage removes from the game. Undo, redo and a reload replay the order the action carries.
     const takesNamed = stepOf(steps, 'takeNamedDilemmas');
     if (!action.order && (takesNamed || steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile'))) {
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
         (takesNamed
-          ? completedMissionSlots(table).length
-            ? namedDilemmaCopies(table, name)
-            : []
+          ? takesNamed.removeOne
+            ? namedDilemmaCopies(table, name).slice(0, 1)
+            : completedMissionSlots(table).length
+              ? namedDilemmaCopies(table, name)
+              : []
           : revealedThisWayOf(table, steps).removed
         ).map((c) => c.id),
       );

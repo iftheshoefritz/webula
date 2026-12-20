@@ -263,11 +263,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // play of an event on a mission card (#1789): a dilemma or an event.
         return { step: 'nameCard', ...nameCardOptionsOf(step.of), onName: (name) => send({ name }) };
       case 'takeNamedDilemmas':
-        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath.
+        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
+        // `removeOne` (#2513), no mission: the first copy is removed from the game.
         return {
           step: 'takeDilemmas',
           titles: nameableDilemmaTitles(table, data),
-          missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
+          ...(step.removeOne ? { removeOne: true as const } : {}),
+          missions: step.removeOne ? [] : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
       case 'place': {

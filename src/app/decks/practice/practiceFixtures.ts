@@ -322,7 +322,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=bot-costs` (#1738) deals the `?fixture=bot` table with Ptol at the end of the hand. His play
   // reveals the top four of the bot's dilemma pile, costs 5 less the dual dilemmas among them, and puts the
   // four on the bottom in one `batch`; the page opens the dilemma pile's reveal panel at the bottom on them.
-  // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
+  // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead, then (#2513)
+  // Ohhhh! Nothing Happened! and The Manheim Effect.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
   const botExtraTsv =

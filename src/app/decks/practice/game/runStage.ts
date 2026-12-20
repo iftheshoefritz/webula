@@ -45,7 +45,7 @@ import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } f
 import { runTake } from './take';
 import { handPlaceCandidates, pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { runRemoveFromGame } from './removeFromGame';
+import { removeFromGame, runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
 import {
@@ -594,10 +594,25 @@ export function runStage(
       // Krim Thoughtful Tactician (#2026): a dilemma title, each copy of it in the bot's dilemma pile
       // beneath a completed mission (the player's pick when more than one), then the pile shuffled face down in the
       // order the action carries. With no completed mission no copy moves, and the pile is still shuffled.
-      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      if (typeof input.name !== 'string') return null;
       const named = input.name.trim();
       // Any title is a name, as for `nameCard`'s dilemma: one with no copy in the pile takes none.
       if (!named) return null;
+      if (step.removeOne) {
+        // Ohhhh! Nothing Happened! (#2513): the first copy found leaves the pile, removed from the game, with no mission.
+        if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
+        if (input.missionIndex !== undefined) return null;
+        const copy = namedDilemmaCopies(table, named).slice(0, 1);
+        const removed = removeFromGame(
+          table,
+          copy.map((c) => c.id),
+        );
+        if (!removed) return null;
+        table = tableReducer(removed, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
+        record = { step: 'takeDilemmas', named, cards: copy.map((c) => cardName(start, c.id)), removed: true };
+        continue;
+      }
+      if (subject.kind !== 'order') return null;
       const missions = completedMissionSlots(table);
       const missionIndex = missions.length === 1 && input.missionIndex === undefined ? missions[0] : input.missionIndex;
       if (missions.length ? missionIndex === undefined || !missions.includes(missionIndex) : input.missionIndex !== undefined) return null;

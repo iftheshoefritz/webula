@@ -210,7 +210,7 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'remove'; cards: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
-    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string }
+    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
     // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
     | { step: 'revealDilemmas'; cards: string[]; removed: string[] }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
@@ -986,7 +986,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       typeof s.named === 'string' &&
       s.named !== '' &&
       isNames(s.cards) &&
-      (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '')
+      (s.removed === true
+        ? s.mission === undefined && s.cards.length <= 1
+        : s.removed === undefined && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== ''))
     );
   if (s.step === 'revealDilemmas')
     return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
