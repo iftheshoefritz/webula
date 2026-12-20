@@ -19,7 +19,8 @@
 // `gameHistory.ts`), so a reload keeps undo and redo.
 
 import { TableAction, tableReducer } from '../tableReducer';
-import { aboutToFailTriggersOf, endOfTurnOffered } from '../triggers';
+import { triggerRowsAtStep } from '../../../../lib/triggers';
+import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, endOfTurnOffered, offerInWindow } from '../triggers';
 import { recordEntryFor } from './record/entryFor';
 import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
@@ -52,7 +53,39 @@ import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseStat
 // reset.
 // The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`).
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withPlaysRecorded(state, action, reduce(state, action));
+  return withPlaysRecorded(state, action, heldDrawAnswered(state, action));
+}
+
+// The actions that leave a held counter draw held (#2439): the answers of its offers, a draw from the draw deck
+// (`heldDrawState`), the history and a deal.
+const KEEPS_HELD_DRAW: ReadonlySet<GameAction['type']> = new Set([
+  'useTrigger',
+  'skipTrigger',
+  'passTriggers',
+  'undo',
+  'redo',
+  'restore',
+  'reset',
+  'resetWithPiles',
+]);
+
+// Any other action that changes the game completes the held draw first (#2439), as a Skip would: the card moves at no
+// charge in an entry of its own, then the action applies in its own, so one undo takes back the action and the next the
+// draw, which leaves it held with its offers again. So a draw is never left held behind another action.
+function heldDrawAnswered(state: GameState, action: GameAction): GameState {
+  const next = reduce(state, action);
+  if (!state.table.heldDraw || next === state || KEEPS_HELD_DRAW.has(action.type)) return next;
+  if (action.type === 'drawCard' && action.from === 'drawDeck' && action.to === 'hand') return next;
+  return reduce(heldDrawCompleted(state), action);
+}
+
+// The held draw completed while its offers still stand, past `heldDrawState`, which waits for them.
+function heldDrawCompleted(state: GameState): GameState {
+  const draw: TableAction = { type: 'drawCard', from: 'drawDeck', to: 'hand' };
+  const table = tableReducer(state.table, draw);
+  const entry = recordEntryFor(state.table, draw, table);
+  if (table === state.table || !entry) return state;
+  return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
 function reduce(state: GameState, action: GameAction): GameState {
@@ -98,9 +131,13 @@ function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'effectStep') return effectStepState(state, action);
   if (action.type === 'effectSkip') return effectSkipState(state);
   if (action.type === 'useOrder') return orderUseState(state, action);
-  if (action.type === 'useTrigger') return triggerUseState(state, action);
-  if (action.type === 'skipTrigger') return triggerSkipState(state, action);
-  if (action.type === 'passTriggers') return triggersPassState(state);
+  if (action.type === 'useTrigger') return heldDrawReplaced(state, action, triggerUseState(state, action));
+  if (action.type === 'skipTrigger') return withHeldDrawDone(state, triggerSkipState(state, action));
+  if (action.type === 'passTriggers') return withHeldDrawDone(state, triggersPassState(state));
+  if (action.type === 'drawCard' && action.from === 'drawDeck' && action.to === 'hand' && !action.held) {
+    const held = heldDrawState(state, action);
+    if (held) return held;
+  }
   if (action.type === 'useAttemptAbility') return attemptAbilityUseState(state, action);
   if (action.type === 'resolveDilemma') {
     const later = laterResolveState(state, action);
@@ -163,4 +200,34 @@ function botRedrawState(state: GameState, action: Extract<TableAction, { type: '
   const entry = recordEntryFor(state.table, action, table);
   if (table === state.table || !entry || (entry.kind !== 'botAttempt' && entry.kind !== 'botDrew')) return state;
   return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The counter draw (#2439), "You may pay one counter to draw a card." (Play and Draw Cards, p. 8), or null for today's
+// single draw. A charged draw that a "When you spend 1 counter to draw a card" row answers is held: the counter is spent
+// in a `draw` entry with `held`, no card moves, and its offers stand (`aboutToDrawCardTriggersOf`), as Attempt done waits
+// for "about to fail" (`attemptDoneState`). While one stands, a draw does nothing; once none does, the next draw from
+// the draw deck into the hand completes the held one at no charge.
+function heldDrawState(state: GameState, action: Extract<TableAction, { type: 'drawCard' }>): GameState | null {
+  if (state.table.heldDraw) {
+    if (aboutToDrawCardTriggersOf(state).length) return state;
+    return action.cost === undefined && !action.ruleWarnings ? null : reduce(state, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
+  }
+  if (typeof action.cost !== 'number' || !triggerRowsAtStep('cards.aboutToDraw', 'aboutToDrawCard').length) return null;
+  const held = reduce(state, { ...action, held: true });
+  return held !== state && aboutToDrawCardTriggersOf(held).length ? held : null;
+}
+
+// A use of an offer of the held draw replaces the draw (#2439), Cardassian Protectorate's "instead": the counter stays
+// spent and no card is drawn, so the draw is no longer held. The undo of the use holds it again.
+function heldDrawReplaced(state: GameState, action: Extract<GameAction, { type: 'useTrigger' }>, used: GameState): GameState {
+  if (used === state || !used.table.heldDraw || offerInWindow(state, action.target)?.event.kind !== 'aboutToDrawCard') return used;
+  const { heldDraw: _replaced, ...table } = used.table;
+  return { ...used, table };
+}
+
+// A Skip or a Pass that leaves no offer of the held draw (#2439) completes it: the card moves, at no charge, in an entry
+// of its own, so an undo of it leaves the draw held, and a draw from the draw deck completes it again.
+function withHeldDrawDone(state: GameState, next: GameState): GameState {
+  if (next === state || !next.table.heldDraw || aboutToDrawCardTriggersOf(next).length || pendingTriggerOf(next)) return next;
+  return reduce(next, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
 }

@@ -287,6 +287,8 @@ export function logEntryText(entry: RecordEntry): string {
   switch (entry.kind) {
     case 'draw': {
       const cost = typeof entry.cost === 'number' ? ` (cost ${entry.cost})` : '';
+      if (entry.held)
+        return `Spent ${entry.cost ?? 1} counter to draw a card from ${placeText({ kind: entry.from })}; the draw waits${warningsText(entry.warnings)}`;
       const drew = `drew a ${entry.from === 'drawDeck' ? 'card' : 'dilemma'} from ${placeText({ kind: entry.from })} into ${placeText({ kind: entry.to })}${cost}${warningsText(entry.warnings)}`;
       return entry.shuffled ? `Shuffled ${placeText({ kind: entry.from })}, then ${drew}` : capitalize(drew);
     }
@@ -661,10 +663,12 @@ const cardsCountText = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'
 
 // An examine that puts the cards back (#2017): "examined 2 cards, put 2 back on top", "examined 1 card, placed it on
 // the bottom", "examined no card".
-function examineReplaceClauses(examined: number, top: number, bottom: number): string[] {
+function examineReplaceClauses(examined: number, top: number, bottom: number, taken: string[] = []): string[] {
   const back = (n: number) => (examined === 1 ? 'it' : `${n}`);
   return [
     `examined ${examined ? cardsCountText(examined) : 'no card'}`,
+    // A take before the rest goes back on top (#2439, Cardassian Protectorate).
+    ...(taken.length ? [`took ${cardsText(taken)} into hand`] : []),
     ...(top ? [`put ${back(top)} back on top`] : []),
     ...(bottom ? [`placed ${back(bottom)} on the bottom`] : []),
   ];
@@ -691,7 +695,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
       case 'examine':
         return isIndex(s.top)
-          ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom)
+          ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken)
           : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
@@ -763,6 +767,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
         return [
           `took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`,
+          // Emanations (#2439): the cards it prevented the take of.
+          ...(s.prevented
+            ? [
+                `${s.prevented.by} prevented the take of ${cardsText(s.prevented.cards)} and placed ${s.prevented.cards.length > 1 ? 'them' : 'it'} on the bottom of the draw deck`,
+              ]
+            : []),
         ];
       case 'topOnThis':
         return [
@@ -856,6 +866,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
+    ...(isNames(s.placedOnThis) && s.placedOnThis.length ? [`placed ${cardsText(s.placedOnThis)} on this card`] : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
   ];

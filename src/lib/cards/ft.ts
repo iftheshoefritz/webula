@@ -6,7 +6,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier, mustCommand } from './modifierAbilities';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { whenPlayed } from './effectAbilities';
-import { score, unchosenOnThis } from '../effectSteps';
+import { score, topOnThis, unchosenOnThis } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
@@ -19,7 +19,24 @@ export const FT: CardDefinition[] = [
       rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => [quadrant(from), quadrant(to)].sort().join('') === 'ad' }),
     ),
   ]),
-  defineCard('Cardassian Protectorate', [mustCommand('event', 3, '[Car]')]),
+  defineCard('Cardassian Protectorate', [
+    mustCommand('event', 3, '[Car]'),
+    // (#2439) "Plays in your core." The counter draw of Play and Draw Cards (p. 8), "You may pay one counter to draw a
+    // card.", is held while this row listens, and its offer stands before the card moves; a free draw is not answered.
+    // Not a prevent: "instead" replaces the draw, and "Only the word "prevent" will prevent … from occurring in the first
+    // place" (Glossary › instead, p. 17). The counter stays spent. The examine takes two of the top three into hand and
+    // puts the third back on top, and the place puts that card on this event; with fewer than three, it examines those.
+    // "take the other two": exactly two (`takeAll`), or each card examined when the deck held fewer.
+    triggered(
+      { when: 'cards.aboutToDraw' },
+      triggerRow(
+        'When you spend 1 counter to draw a card, instead examine the top three cards of your deck, place one of them on this event, and take the other two into hand.',
+        'core',
+        { kind: 'aboutToDrawCard' },
+        [{ kind: 'examine', count: 3, take: { kind: 'fixed', count: 2 }, mustTake: true, takeAll: true, rest: 'topOrdered' }, topOnThis(1)],
+      ),
+    ),
+  ]),
   defineCard('Security Drills', [
     // An event of the core (#1959). The page offers it on the revealed dilemma, at the start of the dilemma and at
     // each moment between its actions ("2. Execute Orders" › "Facing Dilemmas", p. 11): the bot's Resolve stops at a

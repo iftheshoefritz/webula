@@ -343,6 +343,11 @@ export interface ExamineDrawDeckStep {
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
   /**
+   * Whether the examine takes its most, not "up to" it (#2439): Cardassian Protectorate's "take the other two". With
+   * fewer cards it may take, it takes each of them.
+   */
+  takeAll?: true;
+  /**
    * The shared card test of a download (#2309), OR-ed across the list by `downloadTakes`: "an interrupt or a Temporal
    * card" is two tests, `{ types: ['interrupt'] }` and `{ keywords: ['temporal'] }`.
    */
@@ -1583,12 +1588,19 @@ export function examineTakeMax(step: Pick<ExamineDrawDeckStep, 'take'>, facts: {
   return new Set((facts.coreCards ?? []).filter((c) => c.keywords.includes(keyword)).map((c) => c.title.toLowerCase())).size;
 }
 
-/** The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none. */
+/**
+ * The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none; for a
+ * `takeAll`, its most, or each card it may take when fewer.
+ */
 export const examineTakeMin = (
-  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>,
+  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'takeAll' | 'test'>,
   examined: (DownloadedCard | null | undefined)[],
   max: number,
-): number => (step.mustTake && max > 0 && examined.some((c) => examineTakes(step, c)) ? 1 : 0);
+): number => {
+  const takeable = examined.filter((c) => examineTakes(step, c)).length;
+  if (step.takeAll) return Math.min(max, takeable);
+  return step.mustTake && max > 0 && takeable > 0 ? 1 : 0;
+};
 
 /** Whether a download may take `card`: it passes one of the tests. */
 export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard | null | undefined): boolean {

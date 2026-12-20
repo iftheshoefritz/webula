@@ -692,6 +692,18 @@ export const PRACTICE_60S_HAND = [
 ];
 export const PRACTICE_60S_DRAW_TOP = ["The Warrior's Anthem", 'Latinum Storage'];
 
+// The cards `?fixture=replacements` (#2439) adds to the `?fixture=piles` table: Cardassian Protectorate, whose offer
+// holds the counter draw, and Emanations, which prevents a take of an event or interrupt from the discard pile, at
+// the end of the core; T'Pol Non-believer, who takes an Artifact or event from the discard pile when she uses a skill
+// to complete a mission, at the end of the crew at Bilana System; and Common Cause, an event, in the discard pile.
+export const PRACTICE_REPLACEMENTS_TSV = `1\tCardassian Protectorate
+1\tEmanations
+1\tT'Pol Non-believer
+1\tCommon Cause`;
+export const PRACTICE_REPLACEMENTS_CORE = ['Cardassian Protectorate', 'Emanations'];
+export const PRACTICE_REPLACEMENTS_CREW = ["T'Pol Non-believer"];
+export const PRACTICE_REPLACEMENTS_DISCARD = ['Common Cause'];
+
 export const PRACTICE_MISSIONS_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tKorrd Obsolete Consul
 1\tCaithlin Dar Innocent Consul

@@ -18,6 +18,10 @@ import {
   PRACTICE_60S_DRAW_TOP,
   PRACTICE_60S_HAND,
   PRACTICE_60S_TSV,
+  PRACTICE_REPLACEMENTS_CORE,
+  PRACTICE_REPLACEMENTS_CREW,
+  PRACTICE_REPLACEMENTS_DISCARD,
+  PRACTICE_REPLACEMENTS_TSV,
   PRACTICE_ABOUT_TO_FAIL_CREW,
   PRACTICE_ABOUT_TO_FAIL_DECK_TSV,
   PRACTICE_ABOUT_TO_FAIL_TSV,
@@ -250,6 +254,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // Federation personnel at the end of the hand, and their downloads on top of the draw deck (`PRACTICE_60S_TSV`).
   // The counters read "capped at 7 (Blue Skies)".
   const is60sFixture = fixture === '60s';
+  // `?fixture=replacements` (#2439) deals the piles table with Cardassian Protectorate and Emanations at the end of the
+  // core, T'Pol Non-believer at the end of the crew at Bilana System and Common Cause in the discard pile
+  // (`PRACTICE_REPLACEMENTS_TSV`). A tap of the draw deck in the play and draw segment spends a counter and holds
+  // the draw for Cardassian Protectorate's offer. An attempt at Bilana System, completed with T'Pol picked for its
+  // Leadership in the cover step, offers her take: a take of Common Cause puts it on the bottom of the draw deck instead,
+  // and the log names Emanations.
+  const isReplacementsFixture = fixture === 'replacements';
   // `?fixture=permissions` (#1916) deals the piles table with Particle 010 at the end of the hand and Rule of
   // Acquisition #6 in the core, for the warnings of a play requirement and of a spend of counters to draw
   // (`PRACTICE_PERMISSIONS_TSV`). With "Check uniqueness and limits" on, a play of Particle 010 into the core
@@ -328,6 +339,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isUniqueFixture ||
     isDownloadsFixture ||
     is60sFixture ||
+    isReplacementsFixture ||
     isPermissionsFixture ||
     isAttemptFixture ||
     isBotFixture;
@@ -348,6 +360,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isUniqueFixture ||
     isDownloadsFixture ||
     is60sFixture ||
+    isReplacementsFixture ||
     isPermissionsFixture ||
     isAttemptFixture ||
     isBotFixture;
@@ -558,6 +571,19 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         drawTop: named(PRACTICE_60S_DRAW_TOP),
       };
     };
+    // The cards `?fixture=replacements` adds (#2439): two events at the end of the core, T'Pol at the end of the crew
+    // and an event in the discard pile.
+    const replacementsFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_REPLACEMENTS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_REPLACEMENTS_CREW),
+        core: named(PRACTICE_REPLACEMENTS_CORE),
+        lateHand: [] as any[],
+        discard: named(PRACTICE_REPLACEMENTS_DISCARD),
+      };
+    };
     // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
     // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
     // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
@@ -605,6 +631,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
       if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
       if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };
+      if (isReplacementsFixture) return { ...deck, ...deckFromTsv(PRACTICE_REPLACEMENTS_TSV, data) };
       if (isPermissionsFixture) return { ...deck, ...deckFromTsv(PRACTICE_PERMISSIONS_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
@@ -679,13 +706,15 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                 ? downloadsFixtureExtras()
                                 : is60sFixture
                                   ? sixtySFixtureExtras()
-                                  : isPermissionsFixture
-                                    ? permissionsFixtureExtras()
-                                    : isAttemptTrialFixture
-                                      ? attemptTrialFixtureExtras()
-                                      : isAboutToFailFixture
-                                        ? aboutToFailFixtureExtras()
-                                        : null
+                                  : isReplacementsFixture
+                                    ? replacementsFixtureExtras()
+                                    : isPermissionsFixture
+                                      ? permissionsFixtureExtras()
+                                      : isAttemptTrialFixture
+                                        ? attemptTrialFixtureExtras()
+                                        : isAboutToFailFixture
+                                          ? aboutToFailFixtureExtras()
+                                          : null
         : null;
     return { fixtureDeck, extras };
   };
