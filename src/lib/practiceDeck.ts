@@ -377,6 +377,14 @@ export const PRACTICE_COMPLETION_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0,
 export const PRACTICE_COMPLETION_CREW_TSV = `1\tWeyoun Loyal Subject of the Dominion
 1\tHeyath Yar`;
 
+// The cards `?fixture=completion` adds after its other rows (#2507): Respect in Diversity in the core, whose chip a
+// completion offers, and Homeward Bound at the end of the hand, whose order loses 5 points while the player commands
+// Aldea, a planet mission. Its play requirement is not met, so the order shows it as not met.
+export const PRACTICE_COMPLETION_CORE = 'Respect in Diversity';
+export const PRACTICE_COMPLETION_HAND = 'Homeward Bound';
+export const PRACTICE_COMPLETION_EXTRAS_TSV = `1\t${PRACTICE_COMPLETION_CORE}
+1\t${PRACTICE_COMPLETION_HAND}`;
+
 // The deck of `?fixture=set67` (#1828): the practice deck with the three missions of set 67 (60S), Cheron Aid
 // Planetary Recovery in slot 0 (the planet of the away team of 20, of more than four species), Caldos IV
 // Upgrade Colony in slot 1 and Crescent Nebula Take Out the Trash in slot 2 (the space mission of the crewed

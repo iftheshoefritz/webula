@@ -7,6 +7,7 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { clauseUseLimit, ONE_COPY_EACH_TURN } from '../../../lib/useLimit';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { abilityOfClause } from '../../../lib/modelCoverage';
 import { MODIFIER_ROWS } from '../../../lib/modifiers';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
@@ -273,6 +274,17 @@ describe('Homeward Bound (#2402)', () => {
   it('loses no points without a planet mission', () => {
     const scored = run(start(false), { type: 'useOrder', id: 'hb', order: 0 }, { type: 'effectStep' });
     expect(scored.table.score).toBe(20);
+  });
+
+  it('"When you play this interrupt, if you command a planet mission, lose 5 points." has its own ability, lost once (#2507)', () => {
+    const clause = 'When you play this interrupt, if you command a planet mission, lose 5 points.';
+    const ability = abilityOfClause(cardDefinitionOf('Homeward Bound'), clause);
+    expect([ability?.clause, ability?.model?.concern, ability?.mandatory]).toEqual([clause, 'play', true]);
+    // The order's use is the play: its steps hold the one loss, and the whole use loses 5, not 10.
+    expect(orderModelsOf('Homeward Bound')[0].steps.filter((st) => st.kind === 'score')).toHaveLength(1);
+    const done = run(start(), { type: 'useOrder', id: 'hb', order: 0 }, { type: 'effectStep' }, { type: 'effectStep' });
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(done.table.score).toBe(15);
   });
 
   it('shows its play requirement as not met, and still offers the order', () => {

@@ -78,8 +78,8 @@
 //   every card ("all stopped cards commanded by all players become unstopped", 3. Discard Excess Cards, p. 13): up to N of
 //   the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only those of the order
 //   card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group (`present`) or the
-//   event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups. Each unstop is a
-//   game event, `unstopped`.
+//   event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups; `anyNumber` lifts
+//   `upTo`, and `differentSpecies` refuses a pick of two of one species. Each unstop is a game event, `unstopped`.
 // - `chooseValue` (#2330): the shared "choose a value": the player picks one value of a selector (`ChooseValueOf`),
 //   kept on the order's card, where a later step or rule reads it. Its record keeps the name of the value it chose.
 //   - `skill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
@@ -536,6 +536,13 @@ export interface UnstopStep {
    * groups of the same size, up to `upTo` each, the first of `test` and the second of this test, no card in both.
    */
   pairedWith?: { test: DownloadTest[]; testText: string };
+  /** "Any number of …" (#2507, Respect in Diversity): a pick of any of the candidates, with no `upTo`. */
+  anyNumber?: true;
+  /**
+   * "They must each be a different species." (#2507, Respect in Diversity): no two cards of the pick share a species, each
+   * personnel's whole `species` value, as `score`'s `perSpeciesOf` counts it. A card with no species shares none.
+   */
+  differentSpecies?: true;
   may?: boolean;
 }
 
@@ -1399,7 +1406,7 @@ export const unstop = (
   upTo: number,
   testText: string,
   test: DownloadTest[],
-  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions'>> = {},
+  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions' | 'anyNumber' | 'differentSpecies'>> = {},
 ): UnstopStep => ({
   kind: 'unstop',
   upTo,
@@ -1410,8 +1417,28 @@ export const unstop = (
   ...(opts.each ? { each: true as const } : {}),
   ...(opts.pairedWith ? { pairedWith: opts.pairedWith } : {}),
   ...(opts.atMissions ? { atMissions: opts.atMissions } : {}),
+  ...(opts.anyNumber ? { anyNumber: true as const } : {}),
+  ...(opts.differentSpecies ? { differentSpecies: true as const } : {}),
   may: true,
 });
+
+/** Whether the player's pick of an unstop fits the step: Fel Hands-on's two groups, and each a different species. */
+export function unstopPickFits(
+  step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
+  cards: (DownloadedCard | null | undefined)[],
+): boolean {
+  if (step.differentSpecies) {
+    const species = cards
+      .map((c) =>
+        String(c?.species ?? '')
+          .trim()
+          .toLowerCase(),
+      )
+      .filter(Boolean);
+    if (new Set(species).size !== species.length) return false;
+  }
+  return pairedPickFits(step, cards);
+}
 
 /**
  * Whether `cards` split into Fel Hands-on's two groups (#2197): every card passes one test, and some `n` of them, no

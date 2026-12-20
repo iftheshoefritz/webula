@@ -31,7 +31,7 @@ import {
   downloadPlaceText,
   downloadTakes,
   exchangeAffiliationOf,
-  pairedPickFits,
+  unstopPickFits,
   cardSourceText,
   beneathPickedMission,
   type NameCardOf,
@@ -487,15 +487,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'orderCost',
           task: step.pairedWith
             ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}`
-            : `Unstop up to ${step.upTo} ${step.testText}`,
+            : step.anyNumber
+              ? `Unstop any number of ${step.testText}${step.differentSpecies ? ', each a different species' : ''}`
+              : `Unstop up to ${step.upTo} ${step.testText}`,
           action: 'Unstop',
-          count: step.pairedWith ? step.upTo * 2 : step.upTo,
+          count: step.pairedWith ? step.upTo * 2 : step.anyNumber ? cards.length : step.upTo,
           upTo: true,
           cards,
-          ...(step.pairedWith
+          ...(step.pairedWith || step.differentSpecies
             ? {
                 accepts: (ids: string[]) =>
-                  pairedPickFits(
+                  unstopPickFits(
                     step,
                     ids.map((id) => byId.get(id)?.card),
                   ),

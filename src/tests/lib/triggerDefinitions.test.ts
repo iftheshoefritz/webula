@@ -323,7 +323,8 @@ const CONTEXTS: TriggerContext[] = [
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
 // The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
-const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command'];
+// Respect in Diversity (#2507): a core row on the completion.
+const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command', 'Respect in Diversity'];
 // The interrupt of the hand at the start of an attempt (#2401).
 const ATTEMPT_STARTED_SINCE = ['Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
@@ -630,6 +631,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Hostile Takeover',
         "Tenak'talar Vanguard of the Occupation",
         'Hurried Departure',
+        // An optional core row that reads no cover (#2507): ATtS.
+        'Respect in Diversity',
         // The optional rows that read the cover (#2269, #2283), in set order: CA, WYLB, Unity.
         'Weyoun Loyal Subject of the Dominion',
         // The optional rows that read the cover (#2264, #2282, #2283), in set order with Debate Over Dinner.
