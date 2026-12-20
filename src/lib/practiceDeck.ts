@@ -385,6 +385,30 @@ export const PRACTICE_COMPLETION_HAND = 'Homeward Bound';
 export const PRACTICE_COMPLETION_EXTRAS_TSV = `1\t${PRACTICE_COMPLETION_CORE}
 1\t${PRACTICE_COMPLETION_HAND}`;
 
+// The deck of `?fixture=voyager` (#2488): a Voyager deck with no headquarters, for Finding Our Way's "When a card
+// instructs you to place a personnel on your headquarters mission, that personnel may be placed aboard your [Voy] ship
+// instead." The practice deck with its missions replaced, in slot order Aldea (the planet of the away team), Starbase
+// 718 Investigate Cryosatellite, Bassen Rift (the space mission of the crewed ship), Caretaker's Array Protect Ocampa
+// and Gateway. Finding Our Way is placed on Caretaker's Array (`PRACTICE_VOYAGER_ON_MISSION`), U.S.S. Voyager Home Away
+// From Home, a [Voy] ship with no crew, stands on its ship row (`PRACTICE_VOYAGER_SHIP`), and two unique personnel of
+// total cost 4, whose titles are on no other card of the deck, are in the discard pile (`PRACTICE_VOYAGER_DISCARD`).
+// A completion of Starbase 718 offers them, and the panel names U.S.S. Voyager as a destination, beside the crewed
+// U.S.S. Relativity at Bassen Rift, a [Voy] ship too.
+export const PRACTICE_VOYAGER_SHIP = 'U.S.S. Voyager Home Away From Home';
+export const PRACTICE_VOYAGER_SHIP_SLOT = 3;
+export const PRACTICE_VOYAGER_ON_MISSION = ['Finding Our Way'];
+export const PRACTICE_VOYAGER_DISCARD = ['Kes Curious Ocampa', 'Joe Carey Next In Line'];
+export const PRACTICE_VOYAGER_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
+1\t${PRACTICE_VOYAGER_SHIP}
+1\t${PRACTICE_VOYAGER_ON_MISSION[0]}
+1\t${PRACTICE_VOYAGER_DISCARD[0]}
+1\t${PRACTICE_VOYAGER_DISCARD[1]}
+1\tAldea Aid Legendary Civilization
+1\tStarbase 718 Investigate Cryosatellite
+1\tBassen Rift Interdict Genocidal Praetor
+1\tCaretaker's Array Protect Ocampa
+1\tGateway Flee in Terror`;
+
 // The deck of `?fixture=set67` (#1828): the practice deck with the three missions of set 67 (60S), Cheron Aid
 // Planetary Recovery in slot 0 (the planet of the away team of 20, of more than four species), Caldos IV
 // Upgrade Colony in slot 1 and Crescent Nebula Take Out the Trash in slot 2 (the space mission of the crewed

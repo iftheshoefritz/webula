@@ -165,6 +165,7 @@ export function useDeckLoad({
             ...(extras.discard ?? []),
             ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
             ...(extras.placedOnShip ?? []),
+            ...(extras.placedOnMission ?? []).flatMap((p) => p.rows),
           ].map((c: any) => c.collectorsinfo)
         : [],
     );
@@ -199,6 +200,10 @@ export function useDeckLoad({
           : {}),
         // After the ships (#2019), so every other card keeps its id.
         ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
+        // Last (#2488), face up like the cards placed on a ship.
+        ...(extras.placedOnMission?.length
+          ? { extraPlacedOnMission: extras.placedOnMission.map(({ slot, rows }) => ({ slot, cards: createCardInstances(rows, 'up') })) }
+          : {}),
       };
     };
     const deal: TableAction = {
