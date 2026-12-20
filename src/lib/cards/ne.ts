@@ -3,7 +3,7 @@
 import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
-import { shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
+import { losePoints, revealCards, revealedBeneathMission, shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
@@ -11,7 +11,7 @@ import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { discardACard, playDownload } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { cardTitleOf, rowCardTitleOf } from '../cardTitle';
 import { isPersonnel as isPersonnelPlay } from '../playPlaces/words';
@@ -220,6 +220,19 @@ export const NE: CardDefinition[] = [
       steps: [takeNamedDilemmas()],
       needsOpponentDilemmaPile: true,
     }),
+  ]),
+  defineCard('Field Studies', [
+    // (#2548) In a bot game only (`needsOpponentDilemmaPile`), where the table's dilemma pile is the bot's, "an
+    // opponent's dilemma pile"; in a game by hand the event resolves by hand. The condition of play, "a completed mission
+    // and three [Fed] personnel at your space mission", is not checked. "Lose 5 points to reveal" is the score's stage,
+    // then the reveal's: the revealed space and dual dilemmas go beneath the space mission the player picks, "that
+    // mission", the first by default. "Replace the remaining cards in any order": the rest stay on top of the bot's pile
+    // in the order revealed, since the examine rest `topOrdered` reorders only the draw deck.
+    resolvedAs(
+      "To play this event, you must command acompleted mission and three [Fed] personnel at your space mission. Lose 5 points to reveal the top two cards of an opponent's dilemma pile. Place face up beneath that mission any dilemmas that could be faced there. Replace the remaining cards in any order. Destroy this event.",
+      [losePoints(5), revealCards({ kind: 'dilemmaPileTop', count: 2 }), revealedBeneathMission('your space mission', 'space')],
+      { needsOpponentDilemmaPile: true },
+    ),
   ]),
   defineCard('At What Cost?', [
     // "Lose 5 points to spend 7 additional counters this turn. Destroy this event." The printed cost, and the

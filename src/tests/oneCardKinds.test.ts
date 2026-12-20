@@ -326,7 +326,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         add('place.to', step.to.kind, user);
         if (step.of.kind === 'fromSource') {
           add('card.source', step.of.source.kind, user);
-          add('card.selector', step.of.onePer.kind, user);
+          if (step.of.onePer) add('card.selector', step.of.onePer.kind, user);
         }
         // The cards of a source the player picks (#2359).
         if (step.of.kind === 'pickedFromSource') {
@@ -460,7 +460,6 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
-  ['examine.of dilemmaPileTop', 'the top of a dilemma pile, revealed or examined'], // Joachim Sensible Challenger; Nog Eager Cadet, Worf Security Detail Leader
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
@@ -469,10 +468,9 @@ const ALLOWED = new Map<string, string>([
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
-  ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
   ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
-  ['place.to headquarters', 'on your headquarters mission (#2547)'], // Common Ground; Rescue Captives, Life Support
+  ['place.of revealedThisWay', 'the cards a reveal revealed that could be faced at the mission (#2548)'], // Field Studies; Lauren Seductress, Malcolm Reed Weapons Expert
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds

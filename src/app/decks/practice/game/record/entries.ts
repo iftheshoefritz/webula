@@ -130,6 +130,11 @@ export interface EffectStepTail {
   dilemmaPileShuffled?: true;
   /** The cards a `topOnThis` place after the stage's lead put on the trigger's card (#2439, Cardassian Protectorate). */
   placedOnThis?: string[];
+  /**
+   * The cards a place of a source after the stage's lead put on a headquarters mission (#2548, Rescue Captives), by name,
+   * and the mission's name, or the ship's they boarded.
+   */
+  placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -229,7 +234,8 @@ export type EffectStepRecord = EffectStepTail &
     // they went beneath; no `mission` when there was no completed mission or no copy.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
     // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
-    | { step: 'revealDilemmas'; cards: string[]; removed: string[] }
+    // Field Studies (#2548): `beneath`, the revealed cards a place put beneath `mission`; with it the pile is not shuffled.
+    | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     | { step: 'place'; ship?: string; mission?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
@@ -971,6 +977,16 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
   if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
+  if (s.placedAtHeadquarters !== undefined) {
+    const p = s.placedAtHeadquarters as Record<string, unknown> | null;
+    if (
+      !p ||
+      !isNames(p.cards) ||
+      (p.mission !== undefined && typeof p.mission !== 'string') ||
+      (p.ship !== undefined && typeof p.ship !== 'string')
+    )
+      return false;
+  }
   if (s.step === 'attemptChange') return true;
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
@@ -1025,7 +1041,13 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
         : s.removed === undefined && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== ''))
     );
   if (s.step === 'revealDilemmas')
-    return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
+    return (
+      isNames(s.cards) &&
+      isNames(s.removed) &&
+      s.removed.every((r) => (s.cards as string[]).includes(r)) &&
+      (s.beneath === undefined || (isNames(s.beneath) && s.beneath.every((r) => (s.cards as string[]).includes(r)))) &&
+      (s.mission === undefined || (s.beneath !== undefined && typeof s.mission === 'string'))
+    );
   if (s.step === 'place')
     return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';

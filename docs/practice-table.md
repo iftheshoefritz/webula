@@ -433,15 +433,13 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.filter sameAffiliation` | The Crossing | Orb of Prophecy and Change |
 | `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
 | `exchange.filter notFacedThisTurn` | Telle Macet's Aide | none in the data yet |
-| `examine.of dilemmaPileTop` | Joachim Sensible Challenger | Nog Eager Cadet, Worf Security Detail Leader |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
-| `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
-| `place.to headquarters` | Common Ground | Rescue Captives, Life Support |
+| `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
