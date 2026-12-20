@@ -13,7 +13,8 @@
 // - a `playPlace` permission row of the card (#1917), "may (and must) play to {Ba'ku Planet}": the slot of that
 //   mission, and then no other source;
 // - `PLACE_MODELS`, by title, for the texts the parser does not read: the `place` abilities of the card definitions
-//   (`src/lib/cards/`), which take their tests from `words.ts`.
+//   (`src/lib/cards/`), which take their tests from `words.ts`; a card of the core adds places for another card's play
+//   with its `grants` (Captain on the Bridge, Regeneration Alcoves).
 //
 // A cost the text names ("at cost +2") stays with the cost registry: a text with a cost and no place adds
 // no place. A clause whose condition the parser cannot read adds none either (`parse.ts`).
@@ -158,6 +159,11 @@ export interface PlaceModel {
   title: string;
   /** The places the played card's own text adds. */
   places?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
+  /**
+   * The places a card of this title in the core adds for the played card `card` (#2481): "You may play a Commander that
+   * corresponds with your ship aboard that ship." (Captain on the Bridge). Each copy adds the same places.
+   */
+  grants?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
   /** The crews a ship of this title on the table takes for `card`. */
   aboard?: (card: PlaceCardRow, table: PlaceTable, ship: PlaceShip, slotIndex: number) => boolean;
   /** A headquarters mission's rule (#2106): the cards it lets the player play there (`headquarters.ts`). */
@@ -195,12 +201,13 @@ export const PLACE_MODELS: PlaceModel[] = [
   ...indexOf('place'),
 ];
 
-// A model that reads a played card or a crew; a headquarters' rule and a `reportsTo` value are `headquarters.ts`'s.
-const PLAYED_MODELS = PLACE_MODELS.filter((m) => m.places || m.aboard);
+// A model that reads a played card, a crew or a core card's grant; a headquarters' rule and a `reportsTo` value are
+// `headquarters.ts`'s.
+const PLAYED_MODELS = PLACE_MODELS.filter((m) => m.places || m.aboard || m.grants);
 
 const modelOf = (title: string): PlaceModel | undefined => PLAYED_MODELS.find((m) => m.title.toLowerCase() === title.toLowerCase());
 
-/** The titles of the `PLACE_MODELS` that read a played card or a crew. */
+/** The titles of the `PLACE_MODELS` that read a played card, a crew or a core card's grant. */
 export const PLACE_MODEL_TITLES: ReadonlySet<string> = new Set(PLAYED_MODELS.map((m) => m.title));
 
 /**
@@ -233,6 +240,11 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
       for (const place of clause.places) addOwnPlace(places, table, card, place);
     }
   }
+
+  // "Personnel, Ships, and Equipment are played at a headquarters mission if that mission's game text allows those
+  // cards to be played there." (Playing and Drawing Cards › Playing Specific Kinds of Cards, p. 9) A card of the core
+  // may allow another place, as its text says (#2481).
+  for (const title of new Set(table.core.map((c) => titleOf(c)))) modelOf(title)?.grants?.(card, table, add);
 
   table.slots.forEach((slot, i) => {
     const here = hostClausesOf(slot.mission, 'here');
