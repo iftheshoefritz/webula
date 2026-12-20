@@ -53,7 +53,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
-- `?fixture=bot-responses`: a bot attempt with Relam in the crew.
+- `?fixture=bot-responses`: a bot attempt with Relam in the crew and Watch Dog at the end of the core.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 - `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission.
 - `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".

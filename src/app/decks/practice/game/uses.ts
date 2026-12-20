@@ -2,7 +2,17 @@
 // attempt ability. Each is one entry of the record that one undo takes back.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
-import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
+import {
+  CardInstance,
+  facedDilemmaOf,
+  findInstanceAnywhere,
+  ResolveOp,
+  resolvableSnapshot,
+  revealSnapshotOf,
+  TableState,
+  tableReducer,
+} from '../tableReducer';
+import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf } from '../tableView';
 import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
@@ -91,8 +101,10 @@ export function orderUseState(
   // An interrupt's order plays it from the hand (#2402), once its cost is paid: "An interrupt is a card representing an
   // important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game (Glossary › remove from the game, p. 19). It leaves the hand before
-  // the order's steps, so no pick of the hand offers it.
-  const interrupt = start.hand.some((c) => c.id === action.id) && table.hand.some((c) => c.id === action.id);
+  // the order's steps, so no pick of the hand offers it. One a `playFrom` row opens (#2517) is played from the card it is
+  // placed on, with the charge of a play from the hand.
+  const playedFrom = stillPlayedFrom(start, table, action.id);
+  const interrupt = playedFrom !== null;
   if (interrupt) {
     const charge = moveCharge(table.segment, 'hand', 'discard', order.instance.card);
     table = tableReducer(table, { type: 'move', id: action.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
@@ -106,6 +118,7 @@ export function orderUseState(
     order: action.order,
     ...(record ? { cost: record } : {}),
     ...(interrupt ? { played: order.model.removeFromGame ? ('removed' as const) : ('discarded' as const) } : {}),
+    ...(playedFrom?.from === 'on' ? { playedFrom: playedFrom.hostName } : {}),
     effect: { ...(condition ? { condition: condition.status } : {}), steps: [] },
     turn: table.turn,
     segment: table.segment,
@@ -252,14 +265,13 @@ export function triggerUseState(
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
   // game, p. 19). A cost that already moved it, Dessert Disaster's discard of itself, leaves nothing to play.
-  // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand.
-  const interrupt =
-    offer.row.source === 'hand' &&
-    !useCost.some((st) => st.kind === 'reveal') &&
-    offer.source &&
-    table.hand.some((c) => c.id === offer.source!.id)
-      ? offer.source
+  // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is
+  // played from the card it is placed on.
+  const playedFrom =
+    offer.row.source === 'hand' && !useCost.some((st) => st.kind === 'reveal') && offer.source
+      ? stillPlayedFrom(start, table, offer.source.id)
       : null;
+  const interrupt = playedFrom ? offer.source : null;
   if (interrupt) {
     const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
     table = tableReducer(table, {
@@ -269,7 +281,11 @@ export function triggerUseState(
       ...(charge?.kind === 'play' ? { cost: charge.cost } : {}),
     });
     if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
-    cost = { ...cost, played: offer.row.removeFromGame ? 'removed' : 'discarded' };
+    cost = {
+      ...cost,
+      played: offer.row.removeFromGame ? 'removed' : 'discarded',
+      ...(playedFrom?.from === 'on' ? { playedFrom: playedFrom.hostName } : {}),
+    };
   }
   // A bot dilemma's end-of-turn clause (#2191) runs its pile model's hook with the roll the page made.
   let placedDilemma: PlacedTurnEndRecord | undefined;
@@ -556,11 +572,12 @@ export function attemptAbilityUseState(
   if (!paid || !paid.table.attempt) return state;
   // An interrupt's use plays it from the hand (#2398), as a trigger's does (#2083): "An interrupt is a card representing
   // an important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
-  // Interrupt, p. 5)
+  // Interrupt, p. 5) One a `playFrom` row opens (#2517) is played from the card it is placed on.
   let afterCost = paid.table;
-  const played = sourceOf(offer.ability) === 'hand' && afterCost.hand.some((c) => c.id === offer.id);
+  const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
+  const played = playedFrom !== null;
   if (played) {
-    const card = afterCost.hand.find((c) => c.id === offer.id)!;
+    const card = findInstanceAnywhere(afterCost, offer.id)!.instance;
     const charge = moveCharge(afterCost.segment, 'hand', 'discard', card.card);
     afterCost = tableReducer(afterCost, {
       type: 'move',
@@ -655,6 +672,7 @@ export function attemptAbilityUseState(
     changes: { ...changes },
     ...(involved ? { changed: involved.map((id) => cardName(state.table, id)) } : {}),
     ...(played ? { played: 'discarded' as const } : {}),
+    ...(playedFrom?.from === 'on' ? { playedFrom: playedFrom.hostName } : {}),
     ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
     ...(keywords.length ? { keywords } : {}),
     ...(lose ? { lostSkills: true as const } : {}),

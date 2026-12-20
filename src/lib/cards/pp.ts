@@ -146,8 +146,9 @@ export const PP: CardDefinition[] = [
         }),
       ),
     ),
-    // Only the Order clause. Its play from {Watch Dog} and its "When an interrupt is played, prevent that interrupt" wait
-    // for a play from a card in play and a prevent of a play (#2057, #1758). An interrupt's order is used from the hand:
+    // Only the Order clause. Its play from {Watch Dog} waits for part 3 of #2433, a `playFrom` row on the play source of
+    // #2517 (`asIfInHandOf`); its "When an interrupt is played, prevent that interrupt" for a prevent of a play (#2057,
+    // #1758). An interrupt's order is used from the hand:
     // its use plays it (Rulebook v4, 2. Execute Orders, p. 10). A game by hand holds only the player's own events, so the
     // owner's deck is the draw deck.
     ordered({

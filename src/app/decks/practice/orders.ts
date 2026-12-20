@@ -1,6 +1,7 @@
 // The cards of the table that may use an order (#1866), each from its own place: a personnel or an equipment in
 // an away team or a crew, a ship on a ship row, an event in the core or placed on a mission card, and an interrupt in
-// the hand (#2402), whose use plays it. The order
+// the hand (#2402), or one a `playFrom` row lets the player play as if it were in hand (#2517, `asIfInHandOf`), whose
+// use plays it. The order
 // registry is `src/lib/orderModels/`; the record is in `game/record/`, the reducer in `game/gameReducer.ts` and the pending order in `game/pending.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -35,6 +36,7 @@ import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { commandedCardsOf, commandedNotOwnedOf } from './game/select';
+import { asIfInHandOf } from './playFrom';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
 export interface OrderCard {
@@ -70,8 +72,9 @@ export function orderCardsOf(table: TableState): OrderCard[] {
   }
   for (const c of table.core) add(c, ['event']);
   // An interrupt's order is used from the hand (#2402): "You may execute only one order at a time. This includes playing
-  // interrupts" (Rulebook v4, 2. Execute Orders, p. 10). Its use plays it (`orderUseState`).
-  for (const c of table.hand) add(c, ['interrupt']);
+  // interrupts" (Rulebook v4, 2. Execute Orders, p. 10). Its use plays it (`orderUseState`). An interrupt placed on a
+  // card that lets the player play it as if it were in hand (#2517) is offered as the hand's.
+  for (const { instance } of asIfInHandOf(table)) add(instance, ['interrupt']);
   return out;
 }
 

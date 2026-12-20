@@ -133,6 +133,8 @@ const AMOUNT_PLACES: Record<
   stop: [['self', 'self']],
   // A core card's guard of its own command (#2448), read by `mayLoseCommandTo` of `playRules.ts`.
   loseCommand: [['core', 'self']],
+  // A core card's play of the cards placed on it as if they were in hand (#2517), read by `asIfInHandOf` of `playFrom.ts`.
+  playFrom: [['core', 'placedOn']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);
