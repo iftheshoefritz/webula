@@ -6,7 +6,8 @@
 // (or from beneath an incomplete mission), that mission's owner may discard a non-[Bor] personnel from hand to place
 // that dilemma beneath their non-headquarters mission instead." The cards are the real ones of the card data: the bot's
 // Ostensible Malfunction, a no-effect dilemma that returns to the dilemma pile, is revealed at Bilana System.
-import { botResolveOf } from '../../../app/decks/practice/attempt';
+import { BOT_REVEAL_FIXTURES, botResolveOf } from '../../../app/decks/practice/attempt';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 import { aboutToReturnEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -15,6 +16,7 @@ import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import type { TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToReturnTriggersOf, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
+import { PLAYING_BY_THE_RULES_TITLE, PRACTICE_BOT_RETURN_TSV } from '../../../lib/practiceDeck';
 import { STEP_OF_EVENT, eventMissionIndex, eventSubjects, type GameEvent } from '../../../lib/triggers';
 import { cardData, dealRevealFixtureWithDeck, type BotFixtureExtras } from '../../fixtures/botFixtureTables';
 
@@ -156,5 +158,43 @@ describe('Playing by the Rules in a bot game (#2491)', () => {
     const pressed = gameReducer(skipped, step.press);
     expect(pressed.table.dilemmaPile.at(-1)?.id).toBe(top.id);
     expect(ids(pressed.table.hand)).toEqual(ids(s.table.hand));
+  });
+});
+
+describe('?fixture=bot-resolve-return (#2492)', () => {
+  // The page's extras, read from the fixture's TSV: Playing by the Rules joins the core, Altman the hand.
+  const titles = PRACTICE_BOT_RETURN_TSV.split('\n').map((line) => line.split('\t')[1]);
+  const rows = titles.map((t) => cardData.find((r) => r.originalName === t));
+  const fixture = () =>
+    deal(
+      { core: rows.filter((r) => r.originalName === PLAYING_BY_THE_RULES_TITLE), hand: rows.filter((r) => r.type === 'personnel') },
+      'bot-resolve-return',
+    );
+
+  it('is a bot fixture that reveals the returning dilemma, and its extras are in the card data', () => {
+    expect(BOT_REVEAL_FIXTURES['bot-resolve-return']).toEqual(RETURNING);
+    expect(practiceFixtureOf('bot-resolve-return')).toMatchObject({ bot: true, botReveal: RETURNING });
+    expect(rows.every(Boolean)).toBe(true);
+    const extras = practiceFixtureOf('bot-resolve-return')!.extras(cardData)!;
+    expect(extras.core.map((r: any) => r.originalName)).toEqual([RULES]);
+    expect(extras.lateHand.map((r: any) => r.originalName)).toEqual(['Altman']);
+    expect(rows.find((r) => r.type === 'personnel')?.affiliation).not.toMatch(/borg/);
+  });
+
+  it('stops the Resolve at the return with the offer; its use places the dilemma beneath the mission, not on the pile', () => {
+    const s = fixture();
+    const top = s.table.dilemmaStack[0];
+    expect(top.card?.originalName).toBe(RETURNING.title);
+    expect(s.table.core.at(-1)?.card?.originalName).toBe(RULES);
+    const o = offer(s)!;
+    expect(pendingTriggersOf(s).some((p) => p.name === RULES)).toBe(true);
+    const altman = s.table.hand.at(-1)!;
+    expect(altman.card?.type).toBe('personnel');
+    const paid = gameReducer(s, { type: 'useTrigger', target: o.target, ids: [altman.id] } as GameAction);
+    const attempted = s.table.attempt!.missionIndex;
+    const { table } = gameReducer(paid, { type: 'effectStep', missionIndex: attempted } as GameAction);
+    expect(ids(table.missions[attempted].underMission)).toContain(top.id);
+    expect(table.dilemmaPile.at(-1)?.id).toBe(s.table.dilemmaPile.at(-1)?.id);
+    expect(table.discard.some((c) => c.id === altman.id)).toBe(true);
   });
 });

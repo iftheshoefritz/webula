@@ -1007,6 +1007,7 @@ export function fixtureAttemptStack(table: TableState): Extract<TableAction, { t
 // `?fixture=bot-resolve-60s` (#1845) reveals Urgent Search, a dual dilemma of 60S whose label names an attribute.
 // `?fixture=bot-resolve-jailbreak` (#1846) reveals Jailbreak, whose Resolve puts personnel on top of the draw deck,
 // over a Distraction the bot cannot resolve (#2412).
+// `?fixture=bot-resolve-return` (#2492) reveals Ostensible Malfunction, which returns to the pile, for Playing by the Rules.
 export const FIXTURE_BOT_LABEL_DILEMMA = 'Well-Prepared Defenses';
 
 // The dilemma each revealing bot fixture adds to the bot's pile and reveals, by title and collector's info.
@@ -1125,6 +1126,12 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // take of the kept roll of 2, and Resolve takes command of them into the bot's commanded zone, which logs "taken
   // command of by the bot" and gives one `commandLost`.
   'bot-space-seed': { title: 'Space Seed', collectorsInfo: '41V003', awayTeamSlot: 0, stopped: ['Marris'] },
+  // Ostensible Malfunction, a no-effect space dilemma that returns to the bottom of the dilemma pile, at Bilana System's
+  // crew, with Playing by the Rules at the end of the core and Altman, a [Fed] personnel, at the end of the hand (#2492,
+  // `PRACTICE_BOT_RETURN_TSV`). Resolve stops at the return with Playing by the Rules' offer, "about to be returned";
+  // its use discards Altman and places the dilemma beneath the non-headquarters mission the player picks, so the
+  // pile's bottom does not gain it. A skip, or a press of Resolve, returns it.
+  'bot-resolve-return': { title: 'Ostensible Malfunction', collectorsInfo: '65V003' },
 };
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`

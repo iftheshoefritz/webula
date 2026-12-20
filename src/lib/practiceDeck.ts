@@ -243,6 +243,13 @@ export const REPLACE_PICK_FIXTURE_TITLE = 'Dessert Disaster';
 export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 1\t${REPLACE_PICK_FIXTURE_TITLE}`;
 
+// The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
+// the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
+// discards.
+export const PLAYING_BY_THE_RULES_TITLE = 'Playing by the Rules';
+export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
+1\tAltman`;
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
