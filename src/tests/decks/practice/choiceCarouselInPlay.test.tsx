@@ -1,5 +1,5 @@
 // The steps of the resolving panel that pick cards in play, in the choice mode of the carousel (#2383, of #2363):
-// `destroyEvent`, `removeDilemma` and `removeDamage`. With "Search piles in a carousel" on, each Confirm hands the
+// `destroyEvent`, `removeDilemma` and `removeDamage`. With "Choose cards in a carousel" on, each Confirm hands the
 // step's callback the same ids the panel's button does, each card is labelled with its place, and with nothing to
 // pick, or with the setting off, the panel is as it was. `inPlayPlaceOf` names the place.
 import React from 'react';

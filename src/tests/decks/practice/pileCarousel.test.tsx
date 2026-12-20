@@ -154,25 +154,45 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
     await drawOpeningHand();
   };
 
-  it('opens the grid panel while the setting is off', async () => {
+  // #2061: the grid panel of the three piles is gone, and the setting is on by default.
+  it('reads the setting On with nothing stored, and the draw deck opens the carousel', async () => {
     await renderWithDeck(false);
-    await openSearch();
-    expect(screen.queryByTestId('pile-carousel')).not.toBeInTheDocument();
-    expect(screen.getByTestId('card-list-panel-drawDeck')).toBeInTheDocument();
-    // #1937: the pile shows no count on the table, so the panel's title states the pile's size.
-    expect(screen.getByRole('heading', { name: 'Draw deck · 8 cards' })).toBeInTheDocument();
-  });
-
-  it('turns the setting on from the game menu', async () => {
-    await renderWithDeck(false);
+    expect(localStorage.getItem(PILE_CAROUSEL_KEY)).toBeNull();
     const menuButton = screen.getByRole('button', { name: 'Game menu' });
     if (menuButton.getAttribute('aria-expanded') !== 'true') await tap(menuButton);
     await tap(screen.getByTestId('game-menu-settings-item'));
     const toggle = screen.getByTestId('game-menu-pile-carousel');
-    expect(toggle).toHaveTextContent('Search piles in a carousel: Off');
+    expect(toggle).toHaveTextContent('Choose cards in a carousel: On');
+    expect(screen.getByTestId('game-menu-lean-in')).toBeEnabled();
     await tap(toggle);
-    expect(toggle).toHaveTextContent('Search piles in a carousel: On');
-    expect(localStorage.getItem(PILE_CAROUSEL_KEY)).toBe('true');
+    expect(toggle).toHaveTextContent('Choose cards in a carousel: Off');
+    expect(localStorage.getItem(PILE_CAROUSEL_KEY)).toBe('false');
+    await tap(screen.getByRole('button', { name: 'Back' }));
+    await tap(screen.getByRole('button', { name: 'Continue' }));
+    await openSearch();
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'drawDeck');
+    expect(screen.getByTestId('card-list-panel-drawDeck')).toBeInTheDocument();
+  });
+
+  it('opens the carousel for the three piles with the setting stored off', async () => {
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
+    await renderWithDeck(false);
+    await openSearch();
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'drawDeck');
+    // #1937: the pile shows no count on the table, so the search's title states the pile's size.
+    expect(screen.getByRole('heading', { name: 'Search draw deck · 8 cards' })).toBeInTheDocument();
+    await tap(middleCard());
+    await tap(screen.getByRole('button', { name: 'Discard' }));
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    await tap(screen.getByRole('button', { name: /^download from the dilemma pile$/i }));
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'dilemmaPile');
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    await tap(screen.getByAltText('Discard pile').parentElement!);
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'discard');
   });
 
   it('opens the carousel on the top card, titled "Search draw deck"', async () => {

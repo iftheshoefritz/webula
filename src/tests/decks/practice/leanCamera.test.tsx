@@ -173,6 +173,7 @@ describe('the setting "Lean in on a mission"', () => {
   // #2250: the leaned table opens its choices in the carousel, so the lean needs it.
   it('disables the toggle while the carousel setting is off, and says why', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     await act(async () => {
       render(<PracticeDrawPage />);
     });
@@ -182,7 +183,7 @@ describe('the setting "Lean in on a mission"', () => {
     const toggle = screen.getByTestId('game-menu-lean-in');
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('game-menu-lean-in-note')).toHaveTextContent('Needs Search piles in a carousel');
+    expect(screen.getByTestId('game-menu-lean-in-note')).toHaveTextContent('Needs Choose cards in a carousel');
     // The carousel on again restores the stored lean.
     fireEvent.click(screen.getByTestId('game-menu-pile-carousel'));
     expect(screen.getByTestId('game-menu-lean-in')).toBeEnabled();
@@ -192,6 +193,7 @@ describe('the setting "Lean in on a mission"', () => {
 
   it('leaves the table unleaned with the lean stored on and the carousel off', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     await act(async () => {
       render(<PracticeDrawPage />);
     });

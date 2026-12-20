@@ -4,7 +4,7 @@
 // row, and the bottom step picks the cards in the hand arc (`CardHand`'s `choice`). `presentationOf` is the
 // one place that decides between the panel, the prompt and the carousel, so every other event and step keeps the panel.
 //
-// With "Search piles in a carousel" on (#2380, of #2363), the draw step's candidates show in the choice mode of
+// With "Choose cards in a carousel" on (#2380, of #2363), the draw step's candidates show in the choice mode of
 // `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
 // task, the count, "Draw N" and Cancel, since the carousel covers the prompt bar. Close, the backdrop and Escape
 // collapse it to the small card with the pick kept. The bottom step stays in the hand arc with the prompt bar. With
@@ -32,7 +32,7 @@ import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 
 /**
  * Whether the step of the resolving event shows in the modal panel, in the prompt (#1870), or in the choice mode of
- * the carousel (#2380): the draw step's choice of personnel, while "Search piles in a carousel" is on.
+ * the carousel (#2380): the draw step's choice of personnel, while "Choose cards in a carousel" is on.
  */
 export function presentationOf(
   model: ResolveModel | undefined,

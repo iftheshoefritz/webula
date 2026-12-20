@@ -121,11 +121,9 @@ describe('Practice draw: the dilemma pile has a Shuffle button (#785)', () => {
     });
   });
 
-  const panelNames = () => {
-    const panel = document.body.querySelector('[data-testid="card-list-panel-dilemmaPile"]') as HTMLElement;
-    expect(panel).not.toBeNull();
-    return Array.from(panel.querySelectorAll('img')).map((img) => img.getAttribute('alt'));
-  };
+  // The dilemma pile's card ids in pile order, from the saved game: the carousel (#2061) draws only the
+  // cards near its middle.
+  const pileIds = (): string[] => JSON.parse(localStorage.getItem('practiceGame')!).table.dilemmaPile.map((c: { id: string }) => c.id);
 
   it('shuffles the dilemma pile, keeps its count, and leaves the draw deck alone', async () => {
     await act(async () => {
@@ -137,14 +135,8 @@ describe('Practice draw: the dilemma pile has a Shuffle button (#785)', () => {
     const dilemmaPile = screen.getByTestId('dilemma-pile');
     const countBefore = dilemmaPile.textContent;
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Download from the dilemma pile' }));
-    });
-    const before = panelNames();
+    const before = pileIds();
     expect(before).toHaveLength(dilemmaCards.length);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Download from the dilemma pile' }));
-    });
 
     (shuffleArray as jest.Mock).mockClear();
     (shuffleArray as jest.Mock).mockImplementation((arr) => [...arr].reverse());
@@ -160,10 +152,7 @@ describe('Practice draw: the dilemma pile has a Shuffle button (#785)', () => {
 
     expect(screen.getByTestId('dilemma-pile').textContent).toBe(countBefore);
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Download from the dilemma pile' }));
-    });
-    expect(panelNames()).toEqual([...before].reverse());
+    expect(pileIds()).toEqual([...before].reverse());
     expect(within(dilemmaPile).queryByRole('button', { name: /shuffle/i })).toBeNull();
   });
 

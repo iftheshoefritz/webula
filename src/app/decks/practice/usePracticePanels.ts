@@ -202,20 +202,22 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   };
 
   const openCrewShip = openCrewShipId ? findInstanceAnywhere(table, openCrewShipId)?.instance : null;
-  // The pile that shows as a carousel, or null for the grid panel: the search of the draw deck,
-  // the dilemma pile or the discard pile (#1899, #1900, #1901), a ship's crew or a mission's away
-  // team (#2249). No open state of its own: it reads the panel that is open.
-  const carouselPile: CarouselPile | null = !pileCarouselOn
-    ? null
-    : openChoice
-      ? 'dilemmaChoice'
-      : openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
-        ? openFlatLocation
-        : openPile?.pile === 'awayTeam'
-          ? 'awayTeam'
-          : openCrewShip
-            ? 'crew'
-            : null;
+  // The pile that shows as a carousel, or null for the grid panel. The search of the draw deck, the
+  // dilemma pile or the discard pile (#1899, #1900, #1901) is always the carousel (#2061); a dilemma's
+  // choice, a mission's away team or a ship's crew (#2249, #2250) is the carousel while the setting
+  // "Choose cards in a carousel" is on. No open state of its own: it reads the panel that is open.
+  const carouselPile: CarouselPile | null =
+    openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
+      ? openFlatLocation
+      : !pileCarouselOn
+        ? null
+        : openChoice
+          ? 'dilemmaChoice'
+          : openPile?.pile === 'awayTeam'
+            ? 'awayTeam'
+            : openCrewShip
+              ? 'crew'
+              : null;
 
   const openPlacedOnTarget = openPlacedOnTargetId ? findInstanceAnywhere(table, openPlacedOnTargetId)?.instance : null;
   // The cards of whichever card list panel is currently open, if any — only one panel is ever open
