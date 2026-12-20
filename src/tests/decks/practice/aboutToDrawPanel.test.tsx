@@ -50,12 +50,12 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
     card: { ...cardData.find((r) => r.originalName === 'Cardassian Protectorate')!, count: 1 },
     face: 'up',
   };
-  const usedOffer = () => {
+  const usedOffer = (deck = ['d1', 'd2', 'd3', 'd4']) => {
     const start = initialGameState({
       ...initialTableState,
       segment: 'playAndDraw',
       core: [protectorate],
-      drawDeck: ['d1', 'd2', 'd3', 'd4'].map(card),
+      drawDeck: deck.map(card),
     });
     const held = play(start, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
     return play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
@@ -77,10 +77,7 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
     expect((done.table.core[0].placedOn ?? []).map((c) => c.id)).toEqual(['d2']);
   });
 
-  it('refuses the apply after one pick: "take the other two"', () => {
-    const step = stagesOf(usedOffer()).stages.triggerStep;
-    if (step?.step !== 'examineTake') throw new Error('no examine take');
-    const onApply = jest.spyOn(step, 'onApply');
+  const renderPanel = (step: Parameters<typeof ResolvingPanel>[0]['step']) =>
     render(
       <DndContext>
         <ResolvingPanel
@@ -93,6 +90,12 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
         />
       </DndContext>,
     );
+
+  it('refuses the apply after one pick: "take the other two"', () => {
+    const step = stagesOf(usedOffer()).stages.triggerStep;
+    if (step?.step !== 'examineTake') throw new Error('no examine take');
+    const onApply = jest.spyOn(step, 'onApply');
+    renderPanel(step);
     expect(screen.getByText(/take 2$/)).toBeInTheDocument();
     const apply = screen.getByTestId('resolve-examine-apply');
     const cards = screen.getAllByTestId('resolve-examine-card');
@@ -103,6 +106,25 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
     fireEvent.click(cards[2]);
     expect(apply).toBeEnabled();
     expect(apply).toHaveTextContent('Take 2, place 1 on top');
+  });
+
+  // (#2497) "as much as you can" (Glossary › actions › Effects, p. 15): on a deck of two, one into hand, one on the event.
+  it('on a deck of two, takes exactly one and enables the apply after one pick', () => {
+    const used = usedOffer(['d1', 'd2']);
+    const { stages, dispatch } = stagesOf(used);
+    const step = stages.triggerStep;
+    expect(step).toMatchObject({ step: 'examineTake', min: 1, max: 1, toTop: true });
+    if (step?.step !== 'examineTake') throw new Error('no examine take');
+    renderPanel(step);
+    const apply = screen.getByTestId('resolve-examine-apply');
+    expect(apply).toBeDisabled();
+    fireEvent.click(screen.getAllByTestId('resolve-examine-card')[1]);
+    expect(apply).toBeEnabled();
+    expect(apply).toHaveTextContent('Take 1, place 1 on top');
+    fireEvent.click(apply);
+    const done = play(used, dispatch.mock.calls[0][0]);
+    expect(done.table.hand.map((c) => c.id)).toEqual(['d2']);
+    expect((done.table.core[0].placedOn ?? []).map((c) => c.id)).toEqual(['d1']);
   });
 });
 
