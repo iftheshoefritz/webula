@@ -8,10 +8,15 @@ import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 
-// Lustful Distraction's "stop two of your [AU][SF] personnel" (#2403): one stop step for each.
+// Lustful Distraction's "stop two of your [AU][SF] personnel" (#2403): one stop step for each. [SF] is the Starfleet
+// affiliation icon, which the card data writes as the affiliation, not in the icons; [AU] is in the icons.
 const STOP_AU_SF: CostStep = {
   kind: 'stop',
-  of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], allIcons: ['[au]', '[sf]'] }], text: 'one of your [AU][SF] personnel' },
+  of: {
+    kind: 'yourPersonnel',
+    test: [{ types: ['personnel'], affiliations: ['starfleet'], allIcons: ['[au]'] }],
+    text: 'one of your [AU][SF] personnel',
+  },
 };
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -140,10 +145,14 @@ export const PP: CardDefinition[] = [
       'To play this interrupt, stop two of your [AU][SF] personnel.',
       PLAYED,
       toPlay(
-        commands(commandedPersonnel({ where: (p) => p.icons.includes('[au]') && p.icons.includes('[sf]') }), '[AU][SF] personnel', {
-          min: 2,
-          text: 'you command two unstopped [AU][SF] personnel',
-        }),
+        commands(
+          commandedPersonnel({ where: (p) => p.icons.includes('[au]') && p.affiliation.includes('starfleet') }),
+          '[AU][SF] personnel',
+          {
+            min: 2,
+            text: 'you command two unstopped [AU][SF] personnel',
+          },
+        ),
       ),
     ),
     // (#2518, part 3 of #2433) A play source beside the hand (`asIfInHandOf`): while the hand is empty, this card placed

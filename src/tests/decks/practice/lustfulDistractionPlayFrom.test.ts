@@ -37,8 +37,8 @@ const ausf = (id: string) =>
     type: 'personnel',
     name: `invented terran ${id}`,
     originalName: `Invented Terran ${id}`,
-    affiliation: 'federation',
-    icons: '[AU][SF]',
+    affiliation: 'starfleet',
+    icons: '[AU]',
     integrity: '5',
     cunning: '5',
     strength: '5',
@@ -148,5 +148,20 @@ describe('`?fixture=watch-dog`', () => {
     ]);
     const s = initialGameState({ ...dealt, segment: 'orders' });
     expect(offered(s)).toContainEqual([dog.placedOn![0].id, 0]);
+  });
+
+  // [SF] is the Starfleet affiliation of the card data, not one of its icons: the crew's two [AU] Starfleet personnel
+  // pay the stop cost.
+  it('pays the stop cost with the two [AU][SF] personnel of the crew', () => {
+    const s = initialGameState({ ...dealt, segment: 'orders' });
+    const crew = dealt.missions[2].ships[0].crew!.slice(-2);
+    expect(crew.map((c) => [c.card.originalName, c.card.affiliation])).toEqual([
+      ['Logan Black', 'starfleet'],
+      ['Travis Mayweather Opportunistic Sergeant', 'starfleet'],
+    ]);
+    const ld = dealt.core.at(-1)!.placedOn![0].id;
+    const used = run(s, { type: 'useOrder', id: ld, order: 0, picks: [[crew[0].id], [crew[1].id]] });
+    expect(used.table.missions[2].ships[0].crew!.slice(-2).map((c) => !!c.stopped)).toEqual([true, true]);
+    expect(ids(used.table.discard)).toEqual([ld]);
   });
 });
