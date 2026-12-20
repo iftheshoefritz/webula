@@ -5,7 +5,8 @@
 // before its first action; it takes the reveal's kept roll again under the new mode before the dispatch
 // (`withShuffleOrders`), so an undo restores the old picks and a reload rolls nothing.
 import { facingDilemmaOffersOf } from '../../../app/decks/practice/attemptAbilities';
-import { botResolveOf } from '../../../app/decks/practice/attempt';
+import { BOT_REVEAL_FIXTURES, botResolveOf } from '../../../app/decks/practice/attempt';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -13,6 +14,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import type { TableState } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
+import { BOT_OVERRUN_CREW, OVERRUN_TITLE } from '../../../lib/practiceDeck';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -133,5 +135,44 @@ describe('Overrun (#2528)', () => {
     expect(restored.attempt!.timed).toEqual(used.table.attempt!.timed);
     expect(restored.attempt!.revealSnapshot!.picks).toBeUndefined();
     expect(preview(restored)).toBe(preview(used.table));
+  });
+});
+
+describe('?fixture=bot-overrun (#2529)', () => {
+  // The page's fixture: its extras and its deck, which the save keys its cards by.
+  const fixture = practiceFixtureOf('bot-overrun')!;
+  const pageDeck = fixture.deck(cardData);
+  const extras = fixture.extras(cardData)!;
+  const dealFixture = () => initialGameState(dealRevealFixtureWithDeck('bot-overrun', true, extras).table);
+
+  it('is a bot fixture that reveals Becalmed, with Overrun in the core and ten [Bor] personnel in the crew', () => {
+    expect(BOT_REVEAL_FIXTURES['bot-overrun']).toEqual(BOT_REVEAL_FIXTURES['bot-resolve-becalmed']);
+    expect(fixture).toMatchObject({ bot: true, botReveal: BOT_REVEAL_FIXTURES['bot-overrun'] });
+    expect(extras.core.map((r: any) => r.originalName)).toEqual([OVERRUN_TITLE]);
+    expect(extras.crew.map((r: any) => r.originalName)).toEqual(BOT_OVERRUN_CREW);
+    expect(extras.crew.every((r: any) => r.type === 'personnel' && r.affiliation === 'borg')).toBe(true);
+    expect(extras.lateHand).toEqual([]);
+  });
+
+  it('deals that table: Becalmed revealed with its roll kept, and Overrun offered on it', () => {
+    const state = dealFixture();
+    expect(state.table.dilemmaStack[0].card?.originalName).toBe('Becalmed');
+    expect(state.table.core.at(-1)?.card?.originalName).toBe(OVERRUN_TITLE);
+    const crew = state.table.missions[2].ships[0].crew!.map((c) => c.card?.originalName);
+    expect(crew.slice(-10)).toEqual(BOT_OVERRUN_CREW);
+    expect(state.table.attempt!.revealSnapshot!.picks![0]).toHaveLength(3);
+    expect(offersOf(state)).toHaveLength(1);
+    expect(preview(run(state, overrun(state)).table)).toBe('Choose 3 personnel to be stopped');
+  });
+
+  it("reloads with the page's deck: the table, the kept roll, and after Overrun's use the player's choice", () => {
+    const state = dealFixture();
+    const restored = saveAndRestore(state.table, pageDeck);
+    const names = (t: TableState) => [...t.core, ...t.missions[2].ships[0].crew!].map((c) => [c.id, c.card?.originalName]);
+    expect(names(restored)).toEqual(names(state.table));
+    expect(restored.attempt!.revealSnapshot!.picks).toEqual(state.table.attempt!.revealSnapshot!.picks);
+    expect(offersOf(initialGameState(restored))).toHaveLength(1);
+    const used = run(state, overrun(state));
+    expect(preview(saveAndRestore(used.table, pageDeck))).toBe('Choose 3 personnel to be stopped');
   });
 });

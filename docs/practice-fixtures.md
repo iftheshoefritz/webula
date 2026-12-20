@@ -52,6 +52,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
 - `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules.
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
+- `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew. Use it for a random selection made the player's choice.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew and Watch Dog at the end of the core.

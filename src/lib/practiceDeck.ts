@@ -259,6 +259,24 @@ export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
 // places one less.
 export const PRACTICE_BOT_CONSUME_TSV = `1\tDebate Over Dinner`;
 
+// The cards `?fixture=bot-overrun` (#2529) adds to the `?fixture=bot` table: Overrun at the end of the core, and ten
+// [Bor] Drones with no game text at the end of the crew at Bilana System, so ten [Bor] personnel face the revealed
+// Becalmed and Overrun is offered on it.
+export const OVERRUN_TITLE = 'Overrun';
+export const BOT_OVERRUN_CREW = [
+  'Allocation Drone',
+  'Appraisal Drone',
+  'Archival Drone',
+  'Cartography Drone',
+  'Continuity Drone',
+  'Evaluation Drone',
+  'Guidance Drone',
+  'Information Drone',
+  'Preservation Drone',
+  'Research Drone',
+];
+export const PRACTICE_BOT_OVERRUN_TSV = [OVERRUN_TITLE, ...BOT_OVERRUN_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';

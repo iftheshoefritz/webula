@@ -1193,6 +1193,11 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // hand placed on Moab IV (#2485, `PRACTICE_BOT_CONSUME_TSV`). Its Consume places one less: the preview reads "Consume 1
   // (2 indicated)", and Resolve puts the top card of the bot's dilemma pile beneath Moab IV before its own actions.
   'bot-consume': { title: 'Frozen in Place', collectorsInfo: '67V007', awayTeamSlot: 0, onMission: 'Debate Over Dinner' },
+  // Becalmed, as `bot-resolve-becalmed`, with Overrun at the end of the core and ten [Bor] Drones at the end of Bilana
+  // System's crew (#2529, `PRACTICE_BOT_OVERRUN_TSV`): Overrun is offered on the revealed Becalmed. Its use drops the
+  // kept roll of three, so the Resolve waits for the player's choice of three, "Choose 3 personnel to be stopped"; one
+  // undo restores the roll.
+  'bot-overrun': { title: 'Becalmed', collectorsInfo: '36V002' },
 };
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`
