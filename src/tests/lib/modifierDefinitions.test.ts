@@ -46,7 +46,8 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // `attemptingInterrupts.test.ts` tests it.
 // The play requirements of Homeward Bound and Signs of Sentience came with their orders (#2402): `interruptOrders.test.ts`.
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
-// its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`.
+// its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`. Those of Worth the Price and Common Ground came with their
+// resolves (#2547): `worthThePriceAndCommonGround.test.ts`.
 const LATER_ROWS = new Set([
   'Oo-mox',
   'Accession',
@@ -55,6 +56,8 @@ const LATER_ROWS = new Set([
   'Coordinated Attack',
   'Lustful Distraction',
   "Quark's Advice",
+  'Worth the Price',
+  'Common Ground',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
