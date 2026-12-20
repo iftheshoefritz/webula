@@ -84,8 +84,8 @@ export function runDrawDeckExamine(
   const top = shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
   const ids = [...input.take, ...toTop, ...toBottom];
   if (new Set(ids).size !== ids.length || ids.length !== top.length || !top.every((c) => ids.includes(c.id))) return null;
-  const max = examineTakeMax(step, costFactsOf(table, []));
   const examined = top.map((c) => c.card);
+  const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
   if (input.take.length > max || input.take.length < examineTakeMin(step, examined, max)) return null;
   const byId = new Map(top.map((c) => [c.id, c]));
   if (!input.take.every((id) => examineTakes(step, byId.get(id)!.card))) return null;

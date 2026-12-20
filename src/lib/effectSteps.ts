@@ -343,10 +343,12 @@ export interface ExamineDrawDeckStep {
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
   /**
-   * Whether the examine takes its most, not "up to" it (#2439): Cardassian Protectorate's "take the other two". With
-   * fewer cards it may take, it takes each of them.
+   * The examined cards a later step of the effect places (#2439, #2497): Cardassian Protectorate's "place one of them
+   * on this event, and take the other two", `leaves: 1`. The take is then exactly `min(count, examined - leaves)`, not
+   * "up to" it: with fewer cards the effect does as much as it can, in the card's order (Glossary › actions ›
+   * Effects, p. 15: "you must perform as much as you can and ignore the rest").
    */
-  takeAll?: true;
+  leaves?: number;
   /**
    * The shared card test of a download (#2309), OR-ed across the list by `downloadTakes`: "an interrupt or a Temporal
    * card" is two tests, `{ types: ['interrupt'] }` and `{ keywords: ['temporal'] }`.
@@ -1581,24 +1583,33 @@ export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: Down
   return !step.test || downloadTakes({ test: step.test }, card);
 }
 
-/** The most cards the examine may take: the fixed number, or one for each different title of the core with the keyword. */
-export function examineTakeMax(step: Pick<ExamineDrawDeckStep, 'take'>, facts: { coreCards?: CostCoreCard[] }): number {
-  if (step.take.kind === 'fixed') return step.take.count;
-  const keyword = step.take.keyword;
-  return new Set((facts.coreCards ?? []).filter((c) => c.keywords.includes(keyword)).map((c) => c.title.toLowerCase())).size;
+/**
+ * The most cards the examine may take: the fixed number, or one for each different title of the core with the keyword.
+ * An examine that `leaves` cards for a later step takes no more than the `examined` cards it does not leave.
+ */
+export function examineTakeMax(
+  step: Pick<ExamineDrawDeckStep, 'take' | 'leaves'>,
+  facts: { coreCards?: CostCoreCard[] },
+  examined = Infinity,
+): number {
+  const most = step.take.kind === 'fixed' ? step.take.count : keywordTitles(facts.coreCards ?? [], step.take.keyword);
+  return step.leaves === undefined ? most : Math.max(0, Math.min(most, examined - step.leaves));
 }
 
+const keywordTitles = (coreCards: CostCoreCard[], keyword: string): number =>
+  new Set(coreCards.filter((c) => c.keywords.includes(keyword)).map((c) => c.title.toLowerCase())).size;
+
 /**
- * The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none; for a
- * `takeAll`, its most, or each card it may take when fewer.
+ * The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none; for an
+ * examine that `leaves` cards, exactly its most, or each card it may take when fewer.
  */
 export const examineTakeMin = (
-  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'takeAll' | 'test'>,
+  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'leaves' | 'test'>,
   examined: (DownloadedCard | null | undefined)[],
   max: number,
 ): number => {
   const takeable = examined.filter((c) => examineTakes(step, c)).length;
-  if (step.takeAll) return Math.min(max, takeable);
+  if (step.leaves !== undefined) return Math.min(max, takeable);
   return step.mustTake && max > 0 && takeable > 0 ? 1 : 0;
 };
 
