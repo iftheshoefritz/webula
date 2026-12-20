@@ -132,6 +132,7 @@
 // It imports no React and no reducer.
 
 import { rowCardTitleOf } from './cardTitle';
+import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
 import { missions, requiresSkill, type TableReader } from './tableView';
 
@@ -187,6 +188,10 @@ export interface DownloadTest {
   unique?: true;
   /** A Damage card (#2153, `isDamageCard`): "download a Damage card". */
   damage?: true;
+  /** A personnel whose Commander keyword names a ship of one of these card titles (#2537, `isCommanderOf`). */
+  commanderOf?: string[];
+  /** A ship a Commander keyword of one of these keywords cells names (#2537, `isCommanderOf`). */
+  shipOf?: string[];
 }
 
 /** The cards of a draw step. */
@@ -280,6 +285,15 @@ export type DownloadOf =
        * any one of a dual affiliation. None discarded, none passes.
        */
       sameAffiliationAsDiscarded?: true;
+      /**
+       * The Commander keyword's correspondence (#2537, How Would You Like a Trip to Romulus?), read from the table when the
+       * stage runs (`withCorrespondence`): `commanderOfShip`, "a Commander that corresponds with your ship", a card whose
+       * Commander keyword names a ship the player commands; `shipOfCommander`, "a ship that corresponds with your
+       * Commander", a card named by a Commander keyword of a personnel the player commands. "This keyword used on
+       * personnel is always followed by a colon and the name of a ship, establishing a corresponding relationship between
+       * the personnel and ship." (Glossary › Commander, p. 17). None corresponds, none passes.
+       */
+      corresponds?: 'commanderOfShip' | 'shipOfCommander';
     }
   | { kind: 'copyOfCommanded' };
 
@@ -419,6 +433,25 @@ export function withDiscardedAffiliation<O extends { test: DownloadTest[]; sameA
     .map((a) => a.trim())
     .filter(Boolean);
   return { ...of, test: affiliations.length ? of.test.map((t) => ({ ...t, affiliations })) : [] };
+}
+
+/**
+ * The test of a `corresponds` download (#2537) with the cards the player commands: each test with the card titles of
+ * the ships (`commanderOf`), or the keywords of the personnel (`shipOf`); with none, no test, so none passes. Any other
+ * download as it is.
+ */
+export function withCorrespondence<O extends { test: DownloadTest[]; corresponds?: 'commanderOfShip' | 'shipOfCommander' }>(
+  of: O,
+  commanded: (DownloadedCard | null | undefined)[],
+): O {
+  if (!of.corresponds) return of;
+  const typed = (type: string) => commanded.filter((c): c is DownloadedCard => !!c && String(c.type ?? '').toLowerCase() === type);
+  const field: Pick<DownloadTest, 'commanderOf' | 'shipOf'> =
+    of.corresponds === 'commanderOfShip'
+      ? { commanderOf: typed('ship').map((c) => rowCardTitleOf(c)) }
+      : { shipOf: typed('personnel').map((c) => String(c.keywords ?? '')) };
+  const names = field.commanderOf ?? field.shipOf ?? [];
+  return { ...of, test: names.length ? of.test.map((t) => ({ ...t, ...field })) : [] };
 }
 
 /**
@@ -1494,6 +1527,14 @@ export const downloadSameAffiliationAsDiscarded = (testText: string, test: Downl
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, sameAffiliationAsDiscarded: true },
 });
+/**
+ * "download a Commander that corresponds with your ship" or "a ship that corresponds with your Commander" (#2537):
+ * `corresponds`, a personnel or a ship.
+ */
+export const downloadCorresponding = (corresponds: 'commanderOfShip' | 'shipOfCommander', testText: string): DownloadStep => {
+  const test = [{ types: [corresponds === 'commanderOfShip' ? 'personnel' : 'ship'] }];
+  return { ...download(1, testText, test), of: { kind: 'test', test, testText, corresponds } };
+};
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   to: { kind: 'discardPile' },
@@ -1805,7 +1846,9 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
     (t.cost === undefined || (Number(card.cost) || 0) === t.cost) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
-    (!t.damage || isDamageCard(card));
+    (!t.damage || isDamageCard(card)) &&
+    (!t.commanderOf || t.commanderOf.some((ship) => isCommanderOf(String(card.keywords ?? ''), ship))) &&
+    (!t.shipOf || t.shipOf.some((commander) => isCommanderOf(commander, title)));
   return of.test.some(passes);
 }
 

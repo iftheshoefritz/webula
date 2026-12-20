@@ -2,7 +2,7 @@
 
 import { toPlay } from '../modifiers/builders';
 import { allConditions, commands, commandsNone, thisMissionShowsFront } from '../tableView';
-import { changeDraw, changeSpend, download, draw, fromDiscardToDeckBottom, shuffle } from '../effectSteps';
+import { changeDraw, changeSpend, chooseOne, download, draw, fromDiscardToDeckBottom, shuffle } from '../effectSteps';
 import type { Cost } from '../costSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
@@ -11,7 +11,7 @@ import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { reportsToRule } from './placeAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
-import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, unmodelledOrder, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { commandingTitled, commandingTitledAt } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
@@ -25,6 +25,9 @@ const SENTIENCE_COST: Cost = [
   { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], species: ['android'] }], text: 'your Android' } },
   { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], notSpecies: ['android'] }], text: 'your non-Android' } },
 ];
+
+// Waken Superior Sleeper (#2537): "a [Pa] Genetically Enhanced personnel".
+const GENETICALLY_ENHANCED = [{ types: ['personnel'], allIcons: ['[pa]'], keywords: ['genetically enhanced'] }];
 
 export const US: CardDefinition[] = [
   defineCard('To Rule in Hell', [
@@ -148,5 +151,28 @@ export const US: CardDefinition[] = [
     // The second order destroys "an event that costs less than the number of Androids revealed": no test of a destroy
     // reads a count of the revealed hand, so it stays unmodelled.
     unmodelledOrder('Order - Reveal your hand to destroy an event that costs less than the number of Androids revealed.'),
+  ]),
+  defineCard('Waken Superior Sleeper', [
+    // "Choose one: download a [Pa] Genetically Enhanced personnel, or take a [Pa] Genetically Enhanced personnel from
+    // your discard pile and place him or her on the bottom of his or her owner's deck." (#2537) The download goes to the
+    // hand and shuffles the rest of the deck (Play and Draw Cards › Download, p. 9); the take is the verb place, as Signs
+    // of Sentience's. The Khan clause, "Then, if you command {Khan Noonien Singh}, you may shuffle this event into your
+    // deck. Otherwise, destroy this event.", stays unmodelled: no resolve step places the resolving event, and none
+    // has an "if you command" condition. The resolve sends the event to the discard pile, right whenever Khan is absent.
+    resolvedAs(
+      "Choose one: download a [Pa] Genetically Enhanced personnel, or take a [Pa] Genetically Enhanced personnel from your discard pile and place him or her on the bottom of his or her owner's deck.",
+      [
+        chooseOne(
+          {
+            text: 'download a [Pa] Genetically Enhanced personnel',
+            steps: [download(1, 'a [Pa] Genetically Enhanced personnel', GENETICALLY_ENHANCED), shuffle()],
+          },
+          {
+            text: "take a [Pa] Genetically Enhanced personnel from your discard pile and place him or her on the bottom of his or her owner's deck",
+            steps: [fromDiscardToDeckBottom('a [Pa] Genetically Enhanced personnel', GENETICALLY_ENHANCED)],
+          },
+        ),
+      ],
+    ),
   ]),
 ];
