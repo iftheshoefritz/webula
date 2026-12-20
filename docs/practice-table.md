@@ -806,7 +806,7 @@ with `ifCommands`; and the use costs, a discard of the card itself then of the t
 Rehabilitate Convict and The Manheim Effect are not modelled: Argratha changes the bot's own choice of dilemmas,
 not a response, and The Manheim Effect takes a dilemma from an opponent's completed mission, which neither the bot
 nor a solo game has. `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
-System, for a bot attempt with a 2.a offer (AGENTS.md is at its size budget, so the fixture is listed here).
+System, for a bot attempt with a 2.a offer.
 
 Attempt done on a mission that is not completed fails the attempt (#2195, 5.c). The player completes
 the mission first with the existing control; otherwise the page asks "Fail the attempt? Remaining
