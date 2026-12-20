@@ -628,6 +628,17 @@ export const PRACTICE_PERMISSIONS_TSV = `1\tParticle 010
 1\tAnij Guiding Light`;
 export const PRACTICE_PERMISSIONS_CORE = ['Rule of Acquisition #6'];
 export const PRACTICE_PERMISSIONS_HAND = ['Particle 010', 'Anij Guiding Light'];
+// The cards `?fixture=watch-dog` (#2518, part 3 of #2433) adds to the `?fixture=piles` table, whose hand it deals into
+// the draw deck: Watch Dog at the end of the core with Lustful Distraction placed on it, and two [AU][SF] personnel at
+// the end of the crew of the ship at Bilana System, for the order's stop cost. With the hand empty, "While you have no
+// cards in hand, you may play this interrupt from on your {Watch Dog}." opens Lustful Distraction's order there.
+export const PRACTICE_WATCH_DOG_TSV = `1\tWatch Dog
+1\tLustful Distraction
+1\tLogan Black
+1\tTravis Mayweather Opportunistic Sergeant`;
+export const PRACTICE_WATCH_DOG_CORE = ['Watch Dog'];
+export const PRACTICE_WATCH_DOG_ON_CORE = ['Lustful Distraction'];
+export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opportunistic Sergeant'];
 // The cards `?fixture=triggers` (#1904) adds to the `?fixture=piles` table: VIP Welcome at the end of the core,
 // Enrique Muniz Dependable Troubleshooter at the end of the crew of the ship at Bilana System, U.S.S. Enterprise-E
 // Federation Envoy on the ship row of Moab IV, a [Fed] planet mission, so its completion offers the Envoy's score,

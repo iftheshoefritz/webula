@@ -223,7 +223,7 @@ describe('Grav-Plating Trap (#2403): "Order - Destroy one of your non-Hand Weapo
 });
 
 describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of that event shuffles it into his or her deck."', () => {
-  const ausf = (id: string) => person(id, `Invented Terran ${id}`, { icons: '[AU][SF]' });
+  const ausf = (id: string) => person(id, `Invented Terran ${id}`, { affiliation: 'starfleet', icons: '[AU]' });
   const start = () =>
     initialGameState(
       table(
@@ -241,8 +241,12 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
       ),
     );
 
-  it('models its play cost and its Order clause; the play from {Watch Dog} and the prevent wait', () => {
-    expect(cardDefinitionOf('Lustful Distraction')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order']);
+  it('models its play cost and its Order clause (the play from {Watch Dog} is #2518); the prevent waits', () => {
+    expect(cardDefinitionOf('Lustful Distraction')?.abilities.map((a) => a.model?.concern ?? null)).toEqual([
+      'modifier',
+      'modifier',
+      'order',
+    ]);
     const [row] = MODIFIER_ROWS.filter((r) => r.title === 'Lustful Distraction');
     const holds = (t: TableState) => row.condition!.holds(costFactsSource(costFactsOf(t, [])));
     const t = start().table;

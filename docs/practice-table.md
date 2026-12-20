@@ -554,7 +554,8 @@ its use plays the card to the discard pile ("which you destroy (place in your di
 Cards › Interrupt, p. 5), and `who` tests the personnel it may go to ("your [Kli] personnel"). Since #2517 the
 offers of an interrupt of the hand (its order, its trigger rows and its attempt abilities of `source: 'hand'`) read
 `asIfInHandOf` of `playFrom.ts`: the hand, then each interrupt placed on a core card whose `playFrom` permission row is
-open (Watch Dog, while a personnel faces a dilemma). Its use plays it from on that card, and the log names the card. The
+open (Watch Dog, while a personnel faces a dilemma), or whose own `placedOnCore` row is open (#2518, Lustful
+Distraction on a Watch Dog while the hand is empty). Its use plays it from on that card, and the log names the card. The
 hand stays the hand: a cost or a count "from hand" never sees those cards. Its "When … is facing a
 dilemma" opens `{ when: 'dilemma.action' }`, an optional response offered at the moments of the facing a "While" row
 uses. The verb gain takes a `GainOf`: a value of "choose a value", or `copy`, the skills, attributes or keywords of a

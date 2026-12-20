@@ -1,15 +1,19 @@
 // The cards the player may play as if from the hand (#2517, part 2 of #2433): the hand, then the interrupts a
 // `playFrom` permission row of a core card opens, Watch Dog's "While your personnel is facing a dilemma, you may play
 // interrupts on this event as if they were in hand." A row opens the cards placed on its source while the span its
-// ability opens `during` holds (`spansOf`) and its condition holds. The offers of an interrupt read this source in place
-// of the hand: the orders (`orderCardsOf`), the trigger offers of `source: 'hand'` (`sourcesOf`) and the attempt
-// abilities of `source: 'hand'` (`attemptAbilitiesOf`). Each use plays the card from where it stands
-// (`playedFromOf`). The hand stays the hand: a cost or a pick "from hand", and a count of the hand, never see these
-// cards.
+// ability opens `during` holds (`spansOf`) and its condition holds. A row of `placedOnCore` opens its own card instead,
+// while it stands on a core card of the title `onTitle` (#2518, part 3 of #2433): Lustful Distraction's "While you have
+// no cards in hand, you may play this interrupt from on your {Watch Dog}." Each row opens a source of its own, so
+// Lustful Distraction on Watch Dog is open with an empty hand outside the facing-a-dilemma span too. The offers of an
+// interrupt read this source in place of the hand: the orders (`orderCardsOf`), the trigger offers of `source: 'hand'`
+// (`sourcesOf`) and the attempt abilities of `source: 'hand'` (`attemptAbilitiesOf`). Each use plays the card from where
+// it stands (`playedFromOf`). The hand stays the hand: a cost or a pick "from hand", and a count of the hand, never see
+// these cards.
 //
 // It imports no React.
 
 import { cardDisplayName } from '../../../lib/cardCount';
+import { cardTitleOf } from '../../../lib/cardTitle';
 import { abilityRowsOf } from '../../../lib/cards';
 import type { Span } from '../../../lib/cards/model';
 import { rowTitleKey } from '../../../lib/modifiers/words';
@@ -34,7 +38,8 @@ const PLAY_FROM_ROWS: readonly { row: ModifierRow; during?: Span }[] = abilityRo
 const isInterrupt = (c: CardInstance): boolean => String(c.card?.type ?? '').toLowerCase() === 'interrupt';
 
 /**
- * The hand, in hand order, then each interrupt placed on a core card whose `playFrom` row is open now, in core order.
+ * The hand, in hand order, then each interrupt placed on a core card whose `playFrom` row is open now, or whose own
+ * `placedOnCore` row is open now, in core order.
  * A hand card comes first, so an offer of a title with a copy in the hand plays that copy.
  */
 export function asIfInHandOf(table: TableState): AsIfInHand[] {
@@ -45,15 +50,25 @@ export function asIfInHandOf(table: TableState): AsIfInHand[] {
   for (const host of table.core) {
     if (!host.card || !host.placedOn?.length) continue;
     const key = rowTitleKey(host.card);
-    const open = PLAY_FROM_ROWS.some(
-      ({ row, during }) =>
-        row.title.toLowerCase() === key &&
-        row.source === 'core' &&
-        row.target === 'placedOn' &&
-        spanHolds((spans ??= spansOf(table)), during) &&
-        (!row.condition || row.condition.holds((view ??= tableViewOf(table)))),
+    const holds = ({ row, during }: (typeof PLAY_FROM_ROWS)[number]) =>
+      spanHolds((spans ??= spansOf(table)), during) && (!row.condition || row.condition.holds((view ??= tableViewOf(table))));
+    const hostOpen = PLAY_FROM_ROWS.some(
+      (r) => r.row.title.toLowerCase() === key && r.row.source === 'core' && r.row.target === 'placedOn' && holds(r),
     );
-    if (open) for (const instance of host.placedOn) if (isInterrupt(instance)) out.push({ instance, on: host });
+    for (const instance of host.placedOn) {
+      if (!isInterrupt(instance)) continue;
+      const own = rowTitleKey(instance.card);
+      const selfOpen = () =>
+        PLAY_FROM_ROWS.some(
+          (r) =>
+            r.row.title.toLowerCase() === own &&
+            r.row.source === 'placedOnCore' &&
+            r.row.target === 'self' &&
+            (!r.row.onTitle || cardTitleOf(r.row.onTitle).toLowerCase() === key) &&
+            holds(r),
+        );
+      if (hostOpen || selfOpen()) out.push({ instance, on: host });
+    }
   }
   return out;
 }
