@@ -779,6 +779,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           const groups = table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])]);
           return cards.length ? [{ kind: 'placed', cards: cards.map((n) => heldCard(groups, n)), to: 'joinsAttempt' }] : [];
         }
+        // The cards a prevent of a take into the hand placed instead (#2439, Emanations), on the bottom of the draw deck.
+        const prevented = s.to === 'hand' && s.prevented ? names(s.prevented.cards) : [];
+        if (prevented.length) return [{ kind: 'placed', cards: prevented.map((n) => heldCard(table.drawDeck, n)), to: 'drawDeckBottom' }];
         return s.fromDeck === undefined && s.to !== 'hand' && cards.length
           ? [
               {
@@ -1236,6 +1239,8 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     }
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
+      // A held counter draw (#2439) has not drawn yet: its responses answer it first.
+      if (entry.held === true) return [{ kind: 'aboutToDrawCard', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
     case 'openingHand':
       return [{ kind: 'drew', count: typeof entry.count === 'number' ? entry.count : 0, opening: true }];

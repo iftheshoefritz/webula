@@ -219,7 +219,8 @@ export type ResolveStep =
       onPay: (ids: string[]) => void;
     }
   // The examine of the top of the draw deck of a played card (#1809): the `examined` cards, of which the player
-  // takes from `min` to `max` that pass `takes`, and orders the rest for the bottom of the draw deck.
+  // takes from `min` to `max` that pass `takes`, and orders the rest for the bottom of the draw deck, or with `toTop`
+  // for the top (#2439), the first on top.
   | {
       step: 'examineTake';
       examined: CardInstance[];
@@ -227,7 +228,8 @@ export type ResolveStep =
       max: number;
       takes: (instance: CardInstance) => boolean;
       testText?: string;
-      onApply: (take: string[], bottom: string[]) => void;
+      toTop?: true;
+      onApply: (take: string[], rest: string[]) => void;
     }
   // An examine that takes no card and puts the `examined` cards back (#2017): all on top in the player's order
   // (`'topOrdered'`), or each to the top or the bottom (`'topOrBottom'`). `top` starts with the very top card.
@@ -2004,8 +2006,9 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   const restOf = (picks: string[]) =>
     [...order, ...examinedIds.filter((id) => !order.includes(id))].filter((id) => byId.has(id) && !picks.includes(id));
   const rest = restOf(picked);
+  const end = step.toTop ? 'top' : 'bottom';
   const applyLabel = (picks: string[], left: number) =>
-    picks.length ? `Take ${picks.length}, place ${left} on bottom` : `Place ${left} on bottom`;
+    picks.length ? `Take ${picks.length}, place ${left} on ${end}` : `Place ${left} on ${end}`;
   const toggle = (id: string) => {
     if (picked.includes(id)) {
       setTaken(picked.filter((i) => i !== id));
@@ -2020,7 +2023,14 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   };
   const shift = (from: number, to: number) => setOrder(arrayMove(rest, from, to));
   const n = step.examined.length;
-  const take = step.max === 0 ? 'no card to take' : step.max === 1 ? `take ${step.testText ?? 'one'}` : `take up to ${step.max}`;
+  const take =
+    step.max === 0
+      ? 'no card to take'
+      : step.max === 1
+        ? `take ${step.testText ?? 'one'}`
+        : step.min === step.max
+          ? `take ${step.max}`
+          : `take up to ${step.max}`;
   return (
     <div data-testid="resolve-step-examine" className="flex min-h-0 min-w-0 flex-col gap-2">
       {carousel?.open && (
@@ -2037,7 +2047,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
             labelOf: (c) => (step.takes(c) ? undefined : 'Cannot be taken'),
             confirm: (picks) => {
               const left = restOf(picks).length;
-              return left > 1 ? `Take ${picks.length}, then order the bottom` : applyLabel(picks, left);
+              return left > 1 ? `Take ${picks.length}, then order the ${end}` : applyLabel(picks, left);
             },
             onConfirm: (picks) => (restOf(picks).length > 1 ? carousel.setOpen(false) : step.onApply(picks, restOf(picks))),
           }}
@@ -2060,7 +2070,14 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
           />
         ))}
       </div>
-      {rest.length > 0 && <BottomOrder ids={rest} nameOf={(id) => cardDisplayName(byId.get(id)!.card)} onShift={shift} />}
+      {rest.length > 0 && (
+        <BottomOrder
+          ids={rest}
+          nameOf={(id) => cardDisplayName(byId.get(id)!.card)}
+          onShift={shift}
+          {...(step.toTop ? { testId: 'resolve-order-top', footer: 'The first goes on top.' } : {})}
+        />
+      )}
       <button
         type="button"
         data-testid="resolve-examine-apply"

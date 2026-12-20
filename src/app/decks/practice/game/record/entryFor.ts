@@ -205,6 +205,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         to: action.to as 'hand' | 'dilemmaHand',
         ...(drawReshuffles(before, action) ? { shuffled: true as const } : {}),
         ...(typeof action.cost === 'number' ? { cost: action.cost } : {}),
+        ...(action.held ? { held: true as const } : {}),
         ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
       };
     case 'move': {

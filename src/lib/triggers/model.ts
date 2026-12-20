@@ -32,6 +32,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   in an entry from before #1703), and where it landed;
  * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
  *   (#2355, `drewEventsOf`). No row listens yet;
+ * - `aboutToDrawCard` (#2439): the counter draw, "You may pay one counter to draw a card." (Play and Draw Cards, p. 8),
+ *   held before its card moves (`TableState.heldDraw`) while a "When you spend 1 counter to draw a card" row listens: the
+ *   held `draw` entry gives it in place of `drew`. A free draw (Draw 7, a card's verb draw) gives none. Not
+ *   `aboutToDrawDilemmas`;
  * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
  * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
  *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
@@ -125,6 +129,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   is revealed to all players (Glossary › discarding, p. 17), so the event names it. The hand is not in play, so it is
  *   not `placed`; the take into the draw deck (#2282) wrote the record of a place there, so it gives `placed`. A take of
  *   no card gives none. No row listens yet;
+ * - `aboutToTake` (#2439): a take of the verb `take` from the discard pile into the hand, before its cards move, one
+ *   event for each picked card of the discard pile, with its lowercased type (`aboutToTakePreventsOf` in `triggers.ts`). The take verb applies
+ *   the prevents of its rows itself, as the take runs inside an effect, where no offer stands; no entry gives it;
  * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
  *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
  *   (`from`) and how many cards were shown. An examine is shown to the player alone, so its event carries a count and,
@@ -175,6 +182,7 @@ export type DownloadedTo = 'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'cor
 type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
   | { kind: 'drew'; count: number; opening?: true }
+  | { kind: 'aboutToDrawCard'; count: number }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | {
       kind: 'aboutToDrawDilemmas';
@@ -259,6 +267,7 @@ type GameEventBody =
     }
   | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
   | { kind: 'taken'; cards: GameEventCard[]; to: TakeTo['kind'] }
+  | { kind: 'aboutToTake'; cards: GameEventCard[]; types: string[]; from: 'discardPile'; to: TakeTo['kind'] }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
@@ -332,6 +341,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'h
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   played: 'play.played',
+  aboutToDrawCard: 'cards.aboutToDraw',
   drew: 'cards.drawn',
   attemptStarted: 'attempt.begins',
   aboutToDrawDilemmas: 'attempt.aboutToDrawDilemmas',
@@ -352,6 +362,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   shipMoved: 'ship.moved',
   exchanged: 'cards.exchanged',
   placed: 'cards.placed',
+  aboutToTake: 'cards.aboutToTake',
   taken: 'cards.taken',
   cardsExamined: 'cards.examined',
   cardsRevealed: 'cards.revealed',
@@ -415,6 +426,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
       return [...event.original, ...event.replacement];
     case 'placed':
     case 'taken':
+    case 'aboutToTake':
       return event.cards;
     case 'cardsRevealed':
     case 'removedFromGame':

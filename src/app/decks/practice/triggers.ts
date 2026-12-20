@@ -655,6 +655,57 @@ export function botDrawWaiting(state: { table: TableState; log: RecordEntry[] })
 }
 
 /**
+ * The "When you spend 1 counter to draw a card" offers of the held counter draw (#2439), `aboutToDrawCard`: the held
+ * `draw` entry gives the event, so they stand at that entry as any offer of the last action entry does. Empty with no
+ * such row, which reads nothing.
+ */
+export function aboutToDrawCardTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!state.table.heldDraw || !triggerRowsAtStep('cards.aboutToDraw', 'aboutToDrawCard').length) return [];
+  return pendingTriggersOf(state).filter((o) => o.event.kind === 'aboutToDrawCard');
+}
+
+/**
+ * The prevents of a take of the cards `ids` from the discard pile into the hand (#2439), `aboutToTake`: for each card,
+ * the first row opened at step `'cards.aboutToTake'` whose response is a prevent, whose source card stands in its place
+ * and whose filter and condition pass on that card's event, with the name of its source card. Emanations' "When any
+ * player is about to take an event or interrupt from his or her discard pile into hand, prevent that and place it on
+ * the bottom of its owner's deck." The take verb applies them itself, as a take runs inside an effect, where no offer
+ * stands (`pendingTriggersOf` lists none while an effect is pending), so such a prevent has no Skip: the owner's decision
+ * on #2439. Empty with no such row, which reads nothing.
+ */
+export function aboutToTakePreventsOf(table: TableState, ids: readonly string[]): { id: string; row: TriggerRow; by: string }[] {
+  const rows = triggerRowsAtStep('cards.aboutToTake', 'aboutToTake').filter((r) => responseOfRow(r).kind === 'prevent');
+  if (!rows.length) return [];
+  let view: TableView | null = null;
+  const viewOf = () => (view ??= tableViewOf(table));
+  return ids.flatMap((id) => {
+    const card = table.discard.find((c) => c.id === id);
+    if (!card) return [];
+    const event: GameEvent = {
+      kind: 'aboutToTake',
+      cards: [{ id, name: cardDisplayName(card.card) }],
+      types: [String(card.card?.type ?? '').toLowerCase()],
+      from: 'discardPile',
+      to: 'hand',
+      step: STEP_OF_EVENT.aboutToTake,
+    };
+    for (const row of rows) {
+      for (const { instance, slot } of sourcesOf(row, event, table)) {
+        const context: TriggerContext = {
+          view: viewOf(),
+          source: instance ? viewCardOf(instance) : null,
+          ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}),
+        };
+        if (!eventPasses(row, event, context, instance?.id)) continue;
+        if (row.condition && !row.condition.holds(viewOf(), instance ? { id: instance.id } : {})) continue;
+        return [{ id, row, by: instance?.card ? cardDisplayName(instance.card) : row.title }];
+      }
+    }
+    return [];
+  });
+}
+
+/**
  * The "When … is about to be …" offers of the pending action of the revealed dilemma (#2076), `aboutToEventOf`: the
  * rows opened at step `'dilemma.action'` for an `aboutTo` event. An offer has no log entry of its own to stand at, so
  * its address is the dilemma's entry in progress, or the flip that revealed the dilemma before its first action, with

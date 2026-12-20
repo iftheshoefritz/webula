@@ -962,6 +962,19 @@ pile is the bot's, and the use resolves the reveal snapshot, so the faced dilemm
 with the actions after its overcome (Tragic Turn's) not played. With an empty pile the step has no effect.
 `?fixture=attempt-trial` deals the solo attempt with the card in the core.
 
+Two more "about to" steps answer a move of cards outside an attempt (#2439). The counter draw, "You may pay
+one counter to draw a card." (Play and Draw Cards, p. 8), is held while a `'cards.aboutToDraw'` row
+listens (Cardassian Protectorate in the core): the counter is spent in a `draw` entry with `held`, no card
+moves (`TableState.heldDraw`), and the entry gives `aboutToDrawCard` in place of `drew`, so its offers
+stand at that entry. A use replaces the draw and clears the hold; a Skip that leaves no offer completes
+the draw at no second charge, in an entry of its own. While an offer stands a draw does nothing; once
+none does, a tap of the draw deck completes a held draw. A free draw is never held. The take of the
+verb take from the discard pile into the hand reads the prevents of `'cards.aboutToTake'`
+(`aboutToTakePreventsOf`, Emanations) before it moves its picks, as the take runs inside an effect,
+where no offer stands: a prevented card goes to the bottom of the draw deck, unrevealed, and the
+record's `prevented` names it and the card that prevented it, read back as `placed`. Such a prevent
+has no Skip. `?fixture=replacements` deals the piles table with both events in the core.
+
 A dilemma that has the player choose, as Command Decisions does, has a pending action only once the
 choice is on the table (#2077). When an "about to" response would answer the action the selection
 feeds, the press records the selection on the snapshot (`RevealSnapshot.chosen`), applies no action,
