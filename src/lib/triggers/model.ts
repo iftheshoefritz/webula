@@ -91,6 +91,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   face-up top dilemma of the stack, before the player moves it. The dilemma, the mission slot, `bot` in a bot game, and
  *   `action`, the index of the overcome in the dilemma's list (0 in a solo game). No entry gives it
  *   (`aboutToOvercomeEventOf`);
+ * - `aboutToReturn`: the return of the faced dilemma to the dilemma pile, pending (#2491): "When a dilemma is about to be
+ *   returned to a dilemma pile during a mission attempt in which it was faced", and a response may place it elsewhere
+ *   instead. Only in a bot game, while the next action of the dilemma's Resolve is its own `return`: in a solo game the
+ *   player moves the dilemma by hand. The dilemma, the mission slot and `action`, the index of the return in the
+ *   dilemma's list. No entry gives it (`aboutToReturnEventOf`);
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
@@ -230,6 +235,7 @@ type GameEventBody =
       stopped?: string[];
     }
   | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
+  | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number }
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
@@ -338,6 +344,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
   aboutToOvercome: 'dilemma.aboutToOvercome',
+  aboutToReturn: 'dilemma.aboutToReturn',
   dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
   aboutToFail: 'attempt.aboutToFail',
@@ -393,6 +400,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'dilemmaResolved':
     case 'dilemmaOvercome':
     case 'aboutToOvercome':
+    case 'aboutToReturn':
       return [event.dilemma];
     case 'facingDilemma':
     case 'aboutToRevealDilemma':
@@ -435,7 +443,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'aboutTo' ||
     event.kind === 'dilemmaRevealed' ||
     event.kind === 'dilemmaOvercome' ||
-    event.kind === 'aboutToOvercome'
+    event.kind === 'aboutToOvercome' ||
+    event.kind === 'aboutToReturn'
     ? event.missionIndex
     : undefined;
 };

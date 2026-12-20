@@ -575,6 +575,23 @@ export function pendingOvercomeIndexOf(table: TableState, prevented: string | nu
   return actions[index]?.kind === 'overcome' ? index : null;
 }
 
+/**
+ * The index of the pending return of the revealed dilemma to the dilemma pile (#2491): the next action of its list after
+ * the snapshot's progress, when that action is its own `return`; null otherwise. A dilemma a `returnRevealedDilemma` row
+ * returns at its reveal (#1789, `returned`) was never faced, and gives none. A return that ends the stack (`endsStack`)
+ * takes the rest of the stack with it, which a place of the dilemma alone would leave behind: it gives none either. The
+ * "When … about to be returned" responses answer it (`aboutToReturnEventOf`).
+ */
+export function pendingReturnIndexOf(table: TableState, prevented: string | null = null): number | null {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || !resolvableSnapshot(table, snapshot.dilemmaId)) return null;
+  const { resolve, actions } = botResolveWithActionsOf(table, snapshot, [], prevented);
+  if (!resolve.resolvable || resolve.pending || resolve.returned || !actions) return null;
+  const index = snapshot.applied?.length ?? 0;
+  const action = actions[index];
+  return action?.kind === 'return' && !action.endsStack ? index : null;
+}
+
 // The prompt by Done on the attempt strip (#1600), or null: in a bot game's `'face'`, once the last
 // revealed dilemma is resolved, "No one left" when the attempting row holds no unstopped personnel and the
 // stack still holds cards, or "Stack overcome" when that dilemma was overcome over the spend with the rest
