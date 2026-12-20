@@ -818,7 +818,8 @@ export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null
  * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and the events in play the player
  * picked, #2347), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
  * deck (`discardedTop`, Quintessence), by count; one `discarded` from the `hand` for each `discard` record that names
- * a card (#2353, the hand's pick, `discardFromHand`), each found in the discard pile; and one `killed` for each random
+ * a card (#2353, the hand's pick, `discardFromHand`), and for each record's `discardedAtRandom` (#2531), each found in
+ * the discard pile; and one `killed` for each random
  * kill (`killRandom`, Empok Nor), not by a dilemma. A record that moved no card, or skipped, gives none.
  */
 export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
@@ -827,6 +828,8 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s) return [];
     const cards = names((s as { cards?: unknown }).cards);
+    // Disruptive Presence's random discard after the stage's lead (#2531).
+    const atRandom = names(s.discardedAtRandom);
     return [
       ...(s.step === 'destroy' && cards.length
         ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }]
@@ -841,6 +844,16 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
               from: 'hand' as const,
               cards: cards.map((n) => namedCard(table, n, inDiscard)),
               count: cards.length,
+            },
+          ]
+        : []),
+      ...(atRandom.length
+        ? [
+            {
+              kind: 'discarded' as const,
+              from: 'hand' as const,
+              cards: atRandom.map((n) => namedCard(table, n, inDiscard)),
+              count: atRandom.length,
             },
           ]
         : []),

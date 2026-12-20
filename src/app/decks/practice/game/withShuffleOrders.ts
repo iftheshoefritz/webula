@@ -324,6 +324,10 @@ export function withShuffleOrders(
           : [...(Array.isArray(action.ids) && !joining.length ? action.ids : []), ...(Array.isArray(action.deckIds) ? action.deckIds : [])];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
     }
+    // A random discard from the hand (#2531, Disruptive Presence) carries the roll, so undo, redo and a reload discard
+    // the same card.
+    if (out.roll === undefined && steps.some((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand'))
+      out = { ...out, roll: Math.random() };
     // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
     const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
     const warnings =

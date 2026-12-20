@@ -34,8 +34,8 @@ export const takeCandidates = (table: TableState, of: TakeOf): CardInstance[] =>
 
 /**
  * Runs a take stage on `table` with the player's pick `ids`: the table after it and its record, or null when the stage
- * does not fit. A pick takes 0 to `upTo` cards of the candidates, and one while one is there; `eachFromSource` takes
- * every candidate, which the panel sends.
+ * does not fit. A pick takes 0 to `upTo` cards of the candidates, and one while one is there; with `exactly` (#2531),
+ * `upTo` of them, or each when fewer; `eachFromSource` takes every candidate, which the panel sends.
  */
 export function runTake(table: TableState, step: TakeStep, ids: unknown): { table: TableState; record: EffectStepRecord } | null {
   if (!Array.isArray(ids)) return null;
@@ -45,7 +45,9 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
   if (
     step.of.kind === 'eachFromSource'
       ? picked.length !== candidates.length
-      : picked.length > step.of.upTo || (!picked.length && candidates.length)
+      : step.of.exactly
+        ? picked.length !== Math.min(step.of.upTo, candidates.length)
+        : picked.length > step.of.upTo || (!picked.length && candidates.length)
   )
     return null;
   const picks = picked as string[];

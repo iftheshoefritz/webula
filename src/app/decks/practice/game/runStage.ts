@@ -41,7 +41,7 @@ import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
-import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
+import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import { handPlaceCandidates, pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
@@ -294,6 +294,15 @@ export function runStage(
         if (!ran) return null;
         table = ran.table;
         record = ran.record;
+        continue;
+      }
+      if (step.of.kind === 'randomFromHand') {
+        // The verb discard on the page's roll (#2531, Disruptive Presence): one card of the hand at random.
+        const ran = runDiscardRandom(table, input.roll);
+        if (!ran) return null;
+        table = ran.table;
+        if (lead) record = { step: 'discard', cards: ran.cards };
+        else tail.discardedAtRandom = ran.cards;
         continue;
       }
       // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds.
@@ -682,6 +691,7 @@ export function runStage(
       ...record,
       ...(tail.drew !== undefined ? { drew: tail.drew } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
+      ...(tail.discardedAtRandom !== undefined ? { discardedAtRandom: tail.discardedAtRandom } : {}),
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),

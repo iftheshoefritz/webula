@@ -39,7 +39,8 @@
 //   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
 //   as many as the printed cost of the card the download before it took (#1904, Quintessence); or (#2353) N cards of
 //   the hand the player picks, or the whole hand when it holds fewer, with a test (#1904, Six of Ten) only those that
-//   pass it, the cost steps' `fromHand`. Each discard of a card is a game event of its own, `discarded`.
+//   pass it, the cost steps' `fromHand`; or (#2531, Disruptive Presence) one card of the hand at random, which the page
+//   rolls. Each discard of a card is a game event of its own, `discarded`.
 // - `score`: N points; or N for each different species of a selector's cards (#2262, Risa Shore Leave).
 // - `stop` (#2315): the verb of Glossary › stopped (p. 19), the cards of a selector (`CardSelector`) stopped through the
 //   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
@@ -273,6 +274,12 @@ export type DownloadOf =
        * `HandPick.notSpeciesOfTarget`.
        */
       notSpeciesOfPlayed?: true;
+      /**
+       * "a personnel with the same affiliation as that discarded personnel" (#2531, Disruptive Presence): a card passes
+       * only with an affiliation of the card the resolve's discard from the hand took before it (`resolveDiscardedOf`),
+       * any one of a dual affiliation. None discarded, none passes.
+       */
+      sameAffiliationAsDiscarded?: true;
     }
   | { kind: 'copyOfCommanded' };
 
@@ -397,6 +404,24 @@ export interface ExamineDrawDeckStep {
 }
 
 /**
+ * The test of a `sameAffiliationAsDiscarded` download (#2531) with the discarded card: each test with the card's
+ * affiliations, each of a "Bajoran/Federation" cell; with no card, or one with no affiliation, no test, so none passes.
+ * Any other download as it is.
+ */
+export function withDiscardedAffiliation<O extends { test: DownloadTest[]; sameAffiliationAsDiscarded?: true }>(
+  of: O,
+  discarded: DownloadedCard | null | undefined,
+): O {
+  if (!of.sameAffiliationAsDiscarded) return of;
+  const affiliations = String(discarded?.affiliation ?? '')
+    .toLowerCase()
+    .split('/')
+    .map((a) => a.trim())
+    .filter(Boolean);
+  return { ...of, test: affiliations.length ? of.test.map((t) => ({ ...t, affiliations })) : [] };
+}
+
+/**
  * An examine of another selector (#2307): the cards are shown to the player and stay where they are, "return it to where
  * it came from" (Glossary › examine, p. 17). The record counts them and names none, so neither the save nor the log
  * holds the bot's dilemmas (#1561).
@@ -458,9 +483,14 @@ export interface FromHand {
 /**
  * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
  * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds;
- * or `fromHand` (#2353), the cards of the hand the player picks.
+ * `fromHand` (#2353), the cards of the hand the player picks; or `randomFromHand` (#2531, Disruptive Presence's "then
+ * discard a random card from hand"), one card of the hand as the steps before it leave it, at random, which the page
+ * rolls before the dispatch (`withShuffleOrders`), so undo, redo and a reload discard the same card. Glossary ›
+ * selections (p. 19): "When a card is to be chosen by random selection, shuffle together all eligible cards … and let
+ * your opponent indicate a single card, at random". A resolving event is not in the hand, so never a candidate; an
+ * empty hand discards nothing.
  */
-export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } } | FromHand;
+export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } } | FromHand | { kind: 'randomFromHand' };
 
 /**
  * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
@@ -760,7 +790,16 @@ export interface RemoveDamageStep {
  * `testText` names the cards for the panel: "[TNG] card".
  */
 export type TakeOf =
-  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; orFrom?: CardSource; test: DownloadTest[]; testText: string }
+  | {
+      kind: 'pickedFromSource';
+      source: CardSource;
+      upTo: number;
+      orFrom?: CardSource;
+      test: DownloadTest[];
+      testText: string;
+      /** Exactly `upTo`, or every candidate when fewer (#2531, Invocation of Kosst Amojan's "take two personnel"). */
+      exactly?: true;
+    }
   | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string };
 
 /**
@@ -1166,6 +1205,8 @@ export const discardFromHand = (count: number, may = false, test?: DownloadTest[
   of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
   ...(may ? { may } : {}),
 });
+/** "discard a random card from hand" (#2531): the verb discard, one card of the hand at random, with no pick. */
+export const discardRandomFromHand = (): DiscardStep => ({ kind: 'discard', of: { kind: 'randomFromHand' } });
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
 export const bottomFromHand = (count: number): PlaceStep => ({
   kind: 'place',
@@ -1337,10 +1378,13 @@ export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
   to: { kind: 'drawDeck' },
 });
-/** "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. */
-export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+/**
+ * "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. With
+ * `exactly` (#2531), "take two personnel": exactly `upTo`, or each candidate when fewer.
+ */
+export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[], exactly?: true): TakeStep => ({
   kind: 'take',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText, ...(exactly ? { exactly } : {}) },
   to: { kind: 'hand' },
 });
 /**
@@ -1444,6 +1488,11 @@ export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): Remov
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
+});
+/** "download a personnel with the same affiliation as that discarded personnel" (#2531): `sameAffiliationAsDiscarded`. */
+export const downloadSameAffiliationAsDiscarded = (testText: string, test: DownloadTest[]): DownloadStep => ({
+  ...download(1, testText, test),
+  of: { kind: 'test', test, testText, sameAffiliationAsDiscarded: true },
 });
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
@@ -1559,7 +1608,7 @@ export const destroyNeedsNoPick = (step: DestroyStep): boolean => step.of.kind =
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'shuffle' && !step.may) ||
-  (step.kind === 'discard' && step.of.kind === 'drawDeckTop') ||
+  (step.kind === 'discard' && (step.of.kind === 'drawDeckTop' || step.of.kind === 'randomFromHand')) ||
   (step.kind === 'changeDraw' && !step.upTo) ||
   (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'place' && placeNeedsNoPick(step)) ||

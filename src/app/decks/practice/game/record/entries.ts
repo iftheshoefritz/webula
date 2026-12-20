@@ -120,6 +120,8 @@ export interface EffectStepTail {
   shuffled?: boolean;
   /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
   discardedTop?: number;
+  /** The card a `randomFromHand` discard after the stage's lead took from the hand, none or one (#2531). */
+  discardedAtRandom?: string[];
   /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
   drawChange?: number;
   spendChange?: number;
@@ -947,6 +949,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.skipped === true) return true;
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
+  if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
   if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;

@@ -45,7 +45,24 @@ export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: r
     case 'fromHand':
       // The player's pick, which `runDiscardFromHand` reads from the input.
       return [];
+    case 'randomFromHand':
+      // The page's roll, which `runDiscardRandom` reads from the input.
+      return [];
   }
+}
+
+/**
+ * Discards one card of the hand at random (#2531, the selector `randomFromHand`): the card at `roll`, a number from 0 to
+ * 1 the page rolled (`withShuffleOrders`), of the hand as the stage's steps before it left it, so undo, redo and a
+ * reload discard the same card. An empty hand discards nothing; null for a hand with cards and no roll. The names of the
+ * cards discarded, none or one.
+ */
+export function runDiscardRandom(table: TableState, roll: unknown): { table: TableState; cards: string[] } | null {
+  if (!table.hand.length) return { table, cards: [] };
+  if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
+  const card = table.hand[Math.floor(roll * table.hand.length)];
+  const moved = moveCards(table, [card.id], { to: 'discard' });
+  return moved ? { table: moved, cards: [cardName(table, card.id)] } : null;
 }
 
 /** Discards the cards of the step's selector; the stage's record counts them (`discardedTop`). */

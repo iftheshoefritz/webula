@@ -476,7 +476,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |
-| `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | none yet | One With the Borg |
@@ -485,6 +484,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity
 `exchange.filter affiliation`.
+Disruptive Presence (#2531) gave `discard.of randomFromHand` its second user, an effect step's "discard a random
+card from hand" beside Escape's cost, and took it off the list.
 Fajo's Menagerie (#2403) gave `draw.count perUser` its second user, with the card selector `commanded`, the cards
 the player commands, which Grav-Plating Trap's cost destroys one of; Lustful Distraction gave `place.to drawDeck`
 its second user.

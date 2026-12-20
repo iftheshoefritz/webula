@@ -388,14 +388,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there. Tacking Into the Wind (#2530):
-        // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes.
+        // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes. Invocation of Kosst
+        // Amojan (#2531): exactly two, or each when fewer.
+        const exactly = of.exactly ? Math.min(of.upTo, cards.length) : undefined;
         return {
           step: 'orderCost',
-          task: `Take ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : 'into your deck'}`,
+          task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : 'into your deck'}`,
           action: 'Take',
           count: of.upTo,
           ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
-          ...(cards.length && of.upTo > 1 ? { accepts: (ids: string[]) => ids.length > 0 } : {}),
+          ...(exactly !== undefined
+            ? { accepts: (ids: string[]) => ids.length === exactly }
+            : cards.length && of.upTo > 1
+              ? { accepts: (ids: string[]) => ids.length > 0 }
+              : {}),
           cards,
           onPay: (ids) => send({ ids }),
         };
