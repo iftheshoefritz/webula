@@ -970,13 +970,20 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
   ];
 }
 
+// " (played from on Watch Dog)" after an interrupt played from on a card (#2517); '' for a play from the hand, and for an
+// older save, which has no `playedFrom`.
+const playedFromText = (playedFrom: unknown): string =>
+  typeof playedFrom === 'string' && playedFrom ? ` (played from on ${playedFrom})` : '';
+
 // "Used Damar Ambitious Glinn's order: discarded Hideki Class, drew 3 cards" (#1866).
 function orderUsedText(entry: Extract<RecordEntry, { kind: 'orderUsed' }>): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const costParts = costRecordParts(entry.cost);
   const steps = isPlayEffectRecord(entry.effect) ? orderStepsText(entry.effect) : '';
   // An interrupt's order (#2402) played it: "Used Old Feelings's order: stopped Data, …, discarded Old Feelings".
-  const played = entry.played === 'removed' ? `removed ${card} from the game` : entry.played === 'discarded' ? `discarded ${card}` : '';
+  const played =
+    (entry.played === 'removed' ? `removed ${card} from the game` : entry.played === 'discarded' ? `discarded ${card}` : '') +
+    (entry.played ? playedFromText(entry.playedFrom) : '');
   const parts = [...costParts, ...(steps ? [steps] : []), ...(played ? [played] : [])];
   const condition = isPlayEffectRecord(entry.effect)
     ? entry.effect.condition === 'notMet'
@@ -1037,7 +1044,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : '';
   const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || 'used';
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
-  const paid = [...(entry.played === 'discarded' ? ['played it'] : []), ...costRecordParts(entry.cost)].join(', ');
+  // From on a card (#2517): "played it from on Watch Dog".
+  const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';
+  const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost)].join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
@@ -1080,7 +1089,9 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(placed.removed === true ? ['removed it from the game'] : []),
   ];
   // An interrupt played by its use (#2083): "then discarded Escape", "then removed The Central Command from the game".
-  const played = cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '';
+  const played =
+    (cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '') +
+    (cost.played ? playedFromText(cost.playedFrom) : '');
   const parts = [...costParts, ...placedParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

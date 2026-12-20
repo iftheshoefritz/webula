@@ -11,7 +11,8 @@
 //
 // Since #2401 a row of source `hand` is an interrupt, offered from one card of its title in the hand at steps 3.h and
 // 5.a of the attempt only, to the personnel its `who` names; its use plays it to the discard pile. A "When … is facing a
-// dilemma" one (#2398) only while a dilemma is faced. A gain's values (#2398) are `gainOptionsOf`: a skill, or a copy of
+// dilemma" one (#2398) only while a dilemma is faced. Since #2517 an interrupt a `playFrom` row opens (`asIfInHandOf`)
+// is offered as the same interrupt in the hand would be, and its use plays it from where it stands. A gain's values (#2398) are `gainOptionsOf`: a skill, or a copy of
 // another personnel's skills, attributes or keywords.
 //
 // A `gain` row (#1958, #2331) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
@@ -56,6 +57,7 @@ import { abilityUsable } from './game/record/facts';
 import { costPayable, discardPileCards } from './orders';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
+import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
 
@@ -487,7 +489,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   // is faced, and once the stack is empty, never while the dilemmas are drawn and chosen.
   const inAttemptingSteps = spanHolds(spans, 'facingDilemma') || spanHolds(spans, 'checkingRequirements');
   const titles = new Set<string>();
-  for (const card of table.hand) {
+  // The interrupts a `playFrom` row opens (#2517) come after the hand, so a title with a copy in the hand offers that copy.
+  for (const { instance: card } of asIfInHandOf(table)) {
     if (!card.card) continue;
     const title = cardTitleOf(nameOf(card)).toLowerCase();
     if (titles.has(title)) continue;

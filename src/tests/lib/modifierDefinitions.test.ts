@@ -23,7 +23,8 @@ const ORDER_FREE =
 // Still Coming Through!), which `ownership.test.ts` tests, and the Consume count of #2485 (Debate Over Dinner), which
 // `consume.test.ts` tests, and the attempt permission of an event on a mission card of #2481 (Biogenic Weapon), which
 // `placeAttemptPermissions.test.ts` tests, and the replacement of the headquarters destination of #2487 (Finding Our
-// Way), which `findingOurWay.test.ts` tests.
+// Way), which `findingOurWay.test.ts` tests, and the play from on an event of #2517 (Watch Dog), which
+// `watchDogPlayFrom.test.ts` tests.
 const LATER_MOVE_ROWS = new Set([
   'Barzan Wormhole Preliminary Incursion',
   'Hawk Conn Officer',
@@ -53,6 +54,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.keywords &&
     !r.changes.stop &&
     !r.changes.loseCommand &&
+    !r.changes.playFrom &&
     r.changes.consume === undefined &&
     !r.changes.hqPlacement &&
     !(r.source === 'missionCard' && r.changes.attempt) &&

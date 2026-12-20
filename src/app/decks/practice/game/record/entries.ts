@@ -515,6 +515,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
     // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
     // so the cost and every step are one entry and one undo.
     // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game.
+    // `playedFrom`: the name of the card it was played from on (#2517), absent for a play from the hand.
     | {
         kind: 'orderUsed';
         id: string;
@@ -522,6 +523,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         order: number;
         cost?: OrderCostRecord;
         played?: 'discarded' | 'removed';
+        playedFrom?: string;
         effect: PlayEffectRecord;
       }
     // Stages of an order that could not amend its entry, because another entry came after it: the order's entry
@@ -583,8 +585,10 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         changes: Partial<Record<AmountQuantity, number>>;
         // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
         changed?: string[];
-        // An interrupt of the hand played by its use (#2401): to the discard pile.
+        // An interrupt of the hand played by its use (#2401): to the discard pile. `playedFrom`: the name of the card it
+        // was played from on (#2517), absent for a play from the hand.
         played?: 'discarded';
+        playedFrom?: string;
         skill?: string;
         // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
         // the personnel copied, by name. `changes` holds the copied attributes too.
@@ -694,6 +698,8 @@ export interface TriggerCostRecord {
   discardedTop?: string[];
   // An interrupt played from the hand by its use (#2083): to the discard pile, or removed from the game.
   played?: 'discarded' | 'removed';
+  // The name of the card the interrupt was played from on (#2517), absent for a play from the hand.
+  playedFrom?: string;
   // The personnel a cost step `stop` of `yourPersonnel` stopped aboard the moved ship (#2153).
   stoppedPersonnel?: string[];
   // The source a cost step `reveal` of `thisCard` showed from the hand, where it stays (#2175, U.S.S. Oberth).

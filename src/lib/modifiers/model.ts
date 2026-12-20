@@ -37,11 +37,21 @@ export type Quantity =
  * counters to draw ("You cannot spend counters to draw cards"), and a stop of the card itself ("he cannot be stopped",
  * #2167), which the dilemma bot reads while the card faces a dilemma (`cannotBeStoppedOf`), and a loss of command of the
  * card itself ("Cards you own cannot make you lose command of this event", #2448), which every take of command reads
- * (`mayLoseCommandTo`). A permission has no number: it is in no amount's sum.
+ * (`mayLoseCommandTo`), and a play of the cards placed on the card as if they were in hand (`playFrom`, #2517, "you may
+ * play interrupts on this event as if they were in hand"), which the offers of the hand's interrupts read
+ * (`asIfInHandOf`). A permission has no number: it is in no amount's sum.
  */
-export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand';
+export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand' | 'playFrom';
 
-export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = ['play', 'playPlace', 'attempt', 'spendToDraw', 'stop', 'loseCommand'];
+export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = [
+  'play',
+  'playPlace',
+  'attempt',
+  'spendToDraw',
+  'stop',
+  'loseCommand',
+  'playFrom',
+];
 
 /**
  * A permission's change: `forbid`, the action breaks the rule unless the row's condition holds; `allow`, the action
@@ -100,10 +110,23 @@ export type SourcePlace =
  * table too (`any`), or a move: its two missions and its ship (`move`), the card being played (`play`, #1888), or
  * the counters the player may spend this turn (`turnLimit`, #1888); for an `attempt` row, every attempting
  * personnel (`attempting`) or the one card of `targetId` (`card`), which no evaluator reads (#1889); every personnel
- * the player commands, in an away team or a crew, a stopped one too (`commanded`, #2111).
+ * the player commands, in an away team or a crew, a stopped one too (`commanded`, #2111); the cards placed on the
+ * source (`placedOn`, #2517).
  */
 export type TargetRelation =
-  'self' | 'group' | 'crew' | 'itsShip' | 'shipsOnRows' | 'any' | 'move' | 'play' | 'turnLimit' | 'attempting' | 'card' | 'commanded';
+  | 'self'
+  | 'group'
+  | 'crew'
+  | 'itsShip'
+  | 'shipsOnRows'
+  | 'any'
+  | 'move'
+  | 'play'
+  | 'turnLimit'
+  | 'attempting'
+  | 'card'
+  | 'commanded'
+  | 'placedOn';
 
 /**
  * How long a row applies: while its source stands in its place, for the next play of the turn that passes its

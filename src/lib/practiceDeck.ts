@@ -338,6 +338,13 @@ export const PRACTICE_BOT_STOP_PREVENTS_TSV = `1\tCunningham Assigned to the Gal
 1\tUnyielding
 1\tRequisitions Drone`;
 
+// The card the page's `?fixture=bot-responses` adds after those (#2517, part 2 of #2433): Watch Dog at the end of the
+// core. An interrupt placed on it by hand (a hold on `on-<id>`) is offered as if it were in hand while a personnel faces
+// the dilemma: Adapt, placed on it at the reveal of Command Decisions, is offered from there, and its use plays it from
+// on Watch Dog to the discard pile.
+export const BOT_WATCH_DOG_CORE = ['Watch Dog'];
+export const PRACTICE_BOT_WATCH_DOG_TSV = '1\tWatch Dog';
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

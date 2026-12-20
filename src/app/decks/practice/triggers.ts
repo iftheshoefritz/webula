@@ -47,6 +47,7 @@ import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
+import { asIfInHandOf } from './playFrom';
 
 /** One offer: its address, its row, the event that fired it, and its source card (null for the bot's deck). */
 export interface TriggerOffer {
@@ -100,7 +101,10 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
     case 'core':
       return table.core.filter(titled).map((instance) => ({ instance }));
     case 'hand':
-      return table.hand.filter(titled).map((instance) => ({ instance }));
+      // The hand, and the interrupts a `playFrom` row lets the player play as if they were in hand (#2517).
+      return asIfInHandOf(table)
+        .filter((c) => titled(c.instance))
+        .map(({ instance }) => ({ instance }));
     case 'missionCard':
       return table.missions.flatMap((slot, i) => (slot.mission?.placedOn ?? []).filter(titled).map((instance) => ({ instance, slot: i })));
     case 'mission':
