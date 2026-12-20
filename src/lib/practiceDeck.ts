@@ -322,6 +322,18 @@ export const PRACTICE_BOT_INTERRUPT_PREVENTS_TSV = `1\tMartok Soldier of the Emp
 1\tRelentless
 1\tAdapt`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2499, part A of #2474), for the events of the core
+// that prevent a stop by a dilemma: Cunningham Assigned to the Galley, a [SF] Officer, at the end of the crew (Command
+// Decisions can choose him, which offers Accumulated Knowledge before his stop); Accumulated Knowledge and Unyielding at
+// the end of the core; and Requisitions Drone, a [Bor] personnel, at the end of the hand, for Unyielding's cost. Choosing
+// Borg Queen Guardian of the Hive, a [Bor] Leadership personnel, offers Unyielding.
+export const BOT_STOP_PREVENTS_CREW = ['Cunningham Assigned to the Galley'];
+export const BOT_STOP_PREVENTS_CORE = ['Accumulated Knowledge', 'Unyielding'];
+export const PRACTICE_BOT_STOP_PREVENTS_TSV = `1\tCunningham Assigned to the Galley
+1\tAccumulated Knowledge
+1\tUnyielding
+1\tRequisitions Drone`;
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

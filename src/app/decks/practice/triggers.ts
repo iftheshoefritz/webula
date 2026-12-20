@@ -383,7 +383,7 @@ export const triggerCostCandidates = (
 ): CardInstance[] => costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option);
 
 /**
- * The personnel a `preventsOne` or `preventsUpTo` offer (#2082, #2083) may prevent its "about to" action for: each card of the action whose
+ * The personnel a `preventsOne`, `preventsUpTo` or `preventsEach` offer (#2082, #2083, #2499) may prevent its "about to" action for: each card of the action whose
  * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
  * personnel present with him. Empty for an offer of any other event.
  */

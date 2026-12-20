@@ -601,6 +601,12 @@ export interface TriggerRow {
    */
   preventsUpTo?: number;
   /**
+   * A prevent for every one of those personnel (#2499), as `preventsOne` reads them, with no pick: Accumulated
+   * Knowledge's "When any number of your [SF] personnel are about to be stopped … to prevent that" prevents the stop of
+   * its [SF] personnel, and the others of the action are still stopped.
+   */
+  preventsEach?: true;
+  /**
    * The action a prevent does in place of the prevented one (#2083): `stop`, to the same personnel, Escape's "Those
    * personnel are stopped instead.", the card's effect, not the dilemma's (Glossary › instead, p. 17); `overcome`, to the
    * dilemma (#2397), Bridge Officer's Test's "to prevent and overcome that dilemma" (Analyze's "overcome that dilemma
@@ -627,7 +633,10 @@ export interface TriggerRow {
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
 export type TriggerExtra = Partial<
-  Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'instead' | 'removeFromGame' | 'botPolicy'>
+  Pick<
+    TriggerRow,
+    'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'preventsEach' | 'instead' | 'removeFromGame' | 'botPolicy'
+  >
 >;
 
 /** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
