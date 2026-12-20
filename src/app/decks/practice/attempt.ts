@@ -1141,7 +1141,8 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Decisions from beneath Bilana System on the bottom of the dilemma pile. Lore The One follows Shran (#2167): he
   // cannot be stopped while he faces a dilemma, so the choice does not offer him. A second Command Decisions lies beneath
   // Bilana System (#2397), and the page adds Martok Soldier of the Empire at the end of the crew and Bridge Officer's Test,
-  // Relentless and Adapt at the end of the hand (`PRACTICE_BOT_INTERRUPT_PREVENTS_TSV` says what each offers).
+  // Relentless and Adapt at the end of the hand (`PRACTICE_BOT_INTERRUPT_PREVENTS_TSV` says what each offers), then
+  // Accumulated Knowledge and Unyielding in the core (#2499, `PRACTICE_BOT_STOP_PREVENTS_TSV`).
   'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017', beneath: true },
   // The Needs of the Many, "Randomly select a personnel who has [Cmd] or Science to be killed", at Bilana System's
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the

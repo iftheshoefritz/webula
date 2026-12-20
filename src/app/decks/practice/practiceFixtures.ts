@@ -14,6 +14,8 @@ import {
   BOT_REPLACE_CREW,
   BOT_REPLACE_DISCARD,
   BOT_RESPONSES_CREW,
+  BOT_STOP_PREVENTS_CORE,
+  BOT_STOP_PREVENTS_CREW,
   PRACTICE_60S_CORE,
   PRACTICE_60S_DRAW_TOP,
   PRACTICE_60S_HAND,
@@ -45,6 +47,7 @@ import {
   PRACTICE_BOT_RESPONSES_TSV,
   PRACTICE_BOT_ROADBLOCK_TSV,
   PRACTICE_BOT_SELECT_AGAIN_TSV,
+  PRACTICE_BOT_STOP_PREVENTS_TSV,
   PRACTICE_COMPLETION_CREW_TSV,
   PRACTICE_COMPLETION_TSV,
   PRACTICE_COSTS_CORE,
@@ -318,7 +321,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
             : fixture === 'bot-drills'
               ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}`
               : fixture === 'bot-responses'
-                ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}`
+                ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}\n${PRACTICE_BOT_STOP_PREVENTS_TSV}`
                 : fixture === 'bot-damar'
                   ? PRACTICE_BOT_DAMAR_TSV
                   : fixture === 'bot-resolve-return'
@@ -597,7 +600,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Counseling (#2401) and Fitting In (#2398) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
     // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`).
     // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
-    // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397.
+    // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397, then
+    // Cunningham in the crew, Accumulated Knowledge and Unyielding in the core, Requisitions Drone in the hand (#2499).
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
@@ -606,11 +610,18 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const inCore = (r: any) =>
         r.originalName === SELECT_AGAIN_FIXTURE_TITLE ||
         r.originalName === SECURITY_DRILLS_TITLE ||
-        r.originalName === PLAYING_BY_THE_RULES_TITLE;
+        r.originalName === PLAYING_BY_THE_RULES_TITLE ||
+        (fixture === 'bot-responses' && BOT_STOP_PREVENTS_CORE.includes(r.originalName));
       if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
       const inCrew = (r: any) =>
         (fixture === 'bot-responses' &&
-          [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW, ...BOT_REPLACE_CREW, ...BOT_INTERRUPT_PREVENTS_CREW].includes(r.originalName)) ||
+          [
+            ...BOT_RESPONSES_CREW,
+            ...BOT_INTERRUPTS_CREW,
+            ...BOT_REPLACE_CREW,
+            ...BOT_INTERRUPT_PREVENTS_CREW,
+            ...BOT_STOP_PREVENTS_CREW,
+          ].includes(r.originalName)) ||
         (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
         (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);

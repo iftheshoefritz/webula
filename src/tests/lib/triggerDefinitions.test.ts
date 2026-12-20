@@ -330,6 +330,8 @@ const ATTEMPT_STARTED_SINCE = ['Accession'];
 const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
 const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
+// The events of the core that prevent a stop by a dilemma (#2499, part A of #2474): ATtS, FT.
+const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
@@ -526,6 +528,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...TURN_END_SINCE,
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
+            ...CORE_PREVENTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -691,10 +694,19 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397): En, IMD, RTS, SE.
+    // Relam's `rank` first, then in set order (#2397, #2499): ATtS, En, FT, IMD, RTS, SE.
     [
       'aboutTo',
-      ['Relam', 'Relentless', 'Revised Chakotay Imposturous First Officer', "Bridge Officer's Test", 'Escape', 'The Central Command'],
+      [
+        'Relam',
+        'Accumulated Knowledge',
+        'Relentless',
+        'Unyielding',
+        'Revised Chakotay Imposturous First Officer',
+        "Bridge Officer's Test",
+        'Escape',
+        'The Central Command',
+      ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],

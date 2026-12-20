@@ -212,6 +212,10 @@ export function triggerUseState(
       return state;
     }
     subjects = distinct as string[];
+  } else if (offer.row.preventsEach) {
+    // A prevent for every personnel its filter accepts (#2499), with no pick.
+    subjects = preventableSubjectsOf(offer, state.table);
+    if (!subjects.length) return state;
   }
   const start = state.table;
   let table = start;
@@ -276,8 +280,8 @@ export function triggerUseState(
   // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
   // after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). The use cost is paid
   // above and nothing refunds it: "any costs of the prevented action remain paid" (p. 15). A "this personnel" row
-  // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082); any other prevents it
-  // whole.
+  // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082), a `preventsEach` row
+  // for each personnel its filter accepts (#2499); any other prevents it whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
   let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' } | undefined;
   if (preventing && offer.row.instead === 'overcome' && table.attempt?.revealSnapshot) {

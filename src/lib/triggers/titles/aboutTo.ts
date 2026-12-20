@@ -47,7 +47,8 @@ export function takesAllFacing(event: GameEventOf<'aboutTo'>, view: TableView): 
  * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
  * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
  * `cost` is the use cost's steps (#2341): a discard from hand of a card that passes a test, an interrupt's random
- * discard or the top of the draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsUpTo`), the replacement (`instead`)
+ * discard or the top of the draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsOne`, `preventsUpTo`, or `preventsEach` for every one
+ * its filter accepts), the replacement (`instead`)
  * and an interrupt's removal from the game.
  */
 export const preventAboutTo = (
