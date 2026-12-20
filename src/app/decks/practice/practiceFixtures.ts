@@ -244,10 +244,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // For #2021, Geordi La Forge Battleship Engineer and Brunt FCA Liquidator follow Korby in the crew: their orders return
   // them to hand, Geordi's to place the ship at another mission, Brunt's to destroy an event.
   const isOrdersFixture = fixture === 'orders';
-  // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
-  // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
-  // (`PRACTICE_TRIGGERS_TSV`). A double-tap on Moab IV offers the Envoy's score (`trigger-offer`); a play of Garak
-  // offers VIP Welcome's draw and Enrique's.
+  // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome and Noble Intentions in the core, Enrique Muniz
+  // in the crew at Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9]
+  // Cardassian and a [SF] Vulcan in hand (`PRACTICE_TRIGGERS_TSV`). A double-tap on Moab IV offers the Envoy's score
+  // (`trigger-offer`); a play of Garak offers VIP Welcome's draw and Enrique's, a play of T'Pol Noble Intentions.
   const isTriggersFixture = fixture === 'triggers';
   // `?fixture=unique` (#1821) deals the piles table with a second copy of a unique personnel in play, of one in
   // the discard pile, and two copies each of a "(limit one per mission)" and a "(limit one per ship)" event

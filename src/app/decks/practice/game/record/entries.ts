@@ -534,6 +534,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
     // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
     // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
     // cover, which a download "with that skill" (`usedSkill`) reads.
+    // `eventPlayed` (#2512): the instance id of the card of a `played` event, for a row whose steps read it
+    // (`readsPlayedCard`), Noble Intentions' "a personnel of a different species" and "If neither of those personnel".
     // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
     // `unchosenOnThis` and an examine of the unchosen dilemmas (#2307) read. Ids, not names, as the `botAttempt` entry records them.
     // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
@@ -551,6 +553,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         eventUnchosen?: string[];
         eventUsers?: string[];
         eventSkills?: string[];
+        eventPlayed?: string;
         unstopScope?: string[];
         placedDilemma?: PlacedTurnEndRecord;
       }

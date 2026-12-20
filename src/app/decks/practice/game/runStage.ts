@@ -58,7 +58,7 @@ import {
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
+import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, eventDownloadOf } from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -355,10 +355,12 @@ export function runStage(
       const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
-      const of = usedSkillDownloadOf(state.log, subject.kind === 'trigger' ? subject.pending : null, step.of);
+      const of = eventDownloadOf(state, subject.kind === 'trigger' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
+      // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".
+      picked = downloaded[0];
       if (to.kind === 'hand' || to.kind === 'drawDeckTop') {
         // The verb download (#2357, `game/download.ts`): into the hand; on top of the draw deck (#1811) after the
         // shuffle of its stage.

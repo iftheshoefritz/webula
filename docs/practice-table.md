@@ -451,7 +451,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `attemptAbilityField presentWith` | Julian Bashir Displaced Doctor | Surmak Ren Resistance Doctor, Talak'talan Keen Third |
-| `draw.count ifPicked` | Second Edition | Vian Test |
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |
@@ -511,7 +510,7 @@ The kinds the sub-issues recomposed, by issue (and pull request), and what they 
 | #2309 (#2313) | `examine.test costAtLeast` | the shared card test |
 | #2315 (#2323) | `effectStep stopUsers` | the verb `stop` with the selector `coverUsers` |
 | #2321 (#2322) | `nameCard.of any`, `nameCard.of personnel`, `nameCard.of dilemmaOrEvent` | the one selector `cardTitle` |
-| #2319 (#2324) | `draw.count ifPickedIcon` | `draw.count ifPicked` with the shared card test, kept above |
+| #2319 (#2324) | `draw.count ifPickedIcon` | `draw.count ifPicked` with the shared card test, off the list since Noble Intentions became its second user (#2512) |
 | #2316 (#2325) | `effectStep beneathMission`, `effectStep overcomeDilemmaToPile` | the verb `place`, with its selectors and destinations |
 | #2318 (#2326) | `effectStep fromBotBrig` | `place` from the source `botBrig` |
 | #2320 (#2328) | `download.to aboardShip`, `download.to coreAndDiscard`, `download.to coreOrPresent`, `download.to discard`, `download.to drawDeckTop`, `download.to onThis`, `download.to playAboardThis` | the destinations of `place` (`PlaceTo`), and the routes of `each` |

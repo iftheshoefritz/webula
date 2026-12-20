@@ -197,7 +197,9 @@ export type DrawCount =
   | { kind: 'personnelCost' }
   // `count` when the card the step before picked passes the shared card test, else none (#1746, #2319): Second
   // Edition's "If that personnel is an [AU] personnel, draw a card".
-  | { kind: 'ifPicked'; test: DownloadTest[]; count: number }
+  // With `andPlayed` (#2512), the card of the trigger's `played` event must pass the test too, the card the use recorded
+  // (`eventPlayed`): Noble Intentions' "If neither of those personnel are Human, you may draw a card".
+  | { kind: 'ifPicked'; test: DownloadTest[]; count: number; andPlayed?: true }
   // One for each mission of the player that passes the test, read when the stage runs (#2148): Purification Drone's "a
   // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
   // that requires Treachery".
@@ -255,15 +257,43 @@ export type DownloadCount = number | { kind: 'perCompletedMission'; each: number
  * What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746).
  * With `usedSkill` (#2284, Kes Experienced Ocampa's "download a personnel with that skill"), a card passes only with one
  * of the skills the trigger's card used to complete the mission, as the use recorded them (`eventSkills`,
- * `usedSkillDownloadOf`); none recorded, none passes.
+ * `eventDownloadOf`); none recorded, none passes.
  */
-export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string; usedSkill?: true } | { kind: 'copyOfCommanded' };
+export type DownloadOf =
+  | {
+      kind: 'test';
+      test: DownloadTest[];
+      testText: string;
+      usedSkill?: true;
+      /**
+       * "a personnel of a different species" (#2512, Noble Intentions): a card passes only when it shares no species
+       * with the card of the trigger's `played` event, read whole as `notSpecies` reads it, from the card the use
+       * recorded (`eventPlayed`, `eventDownloadOf`). None recorded, none passes. The download-side counterpart of
+       * `HandPick.notSpeciesOfTarget`.
+       */
+      notSpeciesOfPlayed?: true;
+    }
+  | { kind: 'copyOfCommanded' };
 
 /** The test of a `usedSkill` download (#2284) with the skills the use recorded, lowercased; any other download as it is. */
 export function withUsedSkills<O extends { test: DownloadTest[]; usedSkill?: true }>(of: O, skills: string[] | undefined): O {
   if (!of.usedSkill) return of;
   const words = (skills ?? []).map((sk) => sk.toLowerCase());
   return { ...of, test: words.length ? of.test.map((t) => ({ ...t, skills: words })) : [] };
+}
+
+/**
+ * The test of a `notSpeciesOfPlayed` download (#2512) with the played card the use recorded: each test with its species
+ * added to `notSpecies`; with no played card, no test, so none passes. Any other download as it is.
+ */
+export function withPlayedSpecies<O extends { test: DownloadTest[]; notSpeciesOfPlayed?: true }>(
+  of: O,
+  played: DownloadedCard | null | undefined,
+): O {
+  if (!of.notSpeciesOfPlayed) return of;
+  if (!played) return { ...of, test: [] };
+  const species = speciesWords(played);
+  return { ...of, test: of.test.map((t) => ({ ...t, notSpecies: [...(t.notSpecies ?? []), ...species] })) };
 }
 
 /**
@@ -1116,7 +1146,10 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
   ...(may ? { may } : {}),
 });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
-export const drawIfPicked = (test: DownloadTest[], count: number): DrawStep => ({ kind: 'draw', count: { kind: 'ifPicked', test, count } });
+export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'ifPicked', test, count, ...(andPlayed ? { andPlayed } : {}) },
+});
 /** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
 export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardStep & { of: FromHand } => ({
   kind: 'discard',
@@ -1569,11 +1602,12 @@ export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
 export function drawWanted(
   count: DrawCount,
-  facts: { anyCompleted: boolean; picked?: DownloadedCard | null; reader?: TableReader },
+  facts: { anyCompleted: boolean; picked?: DownloadedCard | null; played?: DownloadedCard | null; reader?: TableReader },
 ): number | null {
   if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
-  if (count.kind === 'ifPicked') return downloadTakes(count, facts.picked) ? count.count : 0;
+  if (count.kind === 'ifPicked')
+    return downloadTakes(count, facts.picked) && (!count.andPlayed || downloadTakes(count, facts.played)) ? count.count : 0;
   return null;
 }
 
@@ -1640,6 +1674,24 @@ export const examineTakeMin = (
   return step.mustTake && max > 0 && takeable > 0 ? 1 : 0;
 };
 
+/** The species of a card row, lowercased, each of a "Human/Vulcan" cell. */
+const speciesWords = (card: DownloadedCard): string[] =>
+  String(card.species ?? '')
+    .toLowerCase()
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Whether a row's steps read the card of its `played` event (#2512): a `notSpeciesOfPlayed` download or an `andPlayed` draw. */
+export const readsPlayedCard = (steps: readonly { kind: string }[]): boolean =>
+  steps.some((s) => {
+    const step = s as EffectStep;
+    return (
+      (step.kind === 'download' && step.of.kind === 'test' && step.of.notSpeciesOfPlayed === true) ||
+      (step.kind === 'draw' && step.count.kind === 'ifPicked' && step.count.andPlayed === true)
+    );
+  });
+
 /** Whether a download may take `card`: it passes one of the tests. */
 export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard | null | undefined): boolean {
   if (!card) return false;
@@ -1652,11 +1704,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
       .match(/\[[a-z0-9]+\]/g) ?? [];
   // A keyword with a value ("Decay: 3.") counts as its name too, "decay", for "a Decay event" (#1960).
   const keywords = words(card.keywords).flatMap((k) => (k.includes(':') ? [k, k.slice(0, k.indexOf(':')).trim()] : [k]));
-  const species = String(card.species ?? '')
-    .toLowerCase()
-    .split('/')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const species = speciesWords(card);
   // The skills as words, the counts dropped, as `skillWordsOf` reads them.
   const skills = String(card.skills ?? '')
     .toLowerCase()
