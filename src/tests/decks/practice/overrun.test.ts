@@ -90,7 +90,7 @@ describe('Overrun (#2528)', () => {
     expect(before).toHaveLength(1);
     expect(before![0]).toHaveLength(3);
     // Before: the kept roll of three, and their check.
-    expect(preview(state.table)).toMatch(/of 3 has|None of 3/);
+    expect(preview(state.table)).toMatch(/of 3 ha(s|ve) /);
     expect(botResolveOf(state.table)).toMatchObject({ resolvable: true });
     expect(botResolveOf(state.table)).not.toMatchObject({ pending: true });
 

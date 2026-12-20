@@ -472,6 +472,7 @@ const ALLOWED = new Map<string, string>([
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
   ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
+  ['place.to headquarters', 'on your headquarters mission (#2547)'], // Common Ground; Rescue Captives, Life Support
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
@@ -495,6 +496,7 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
+  ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
