@@ -216,6 +216,8 @@ export type ResolveStep =
       accepts?: (ids: string[]) => boolean;
       // Every card is taken, with no pick (#2402, "Unstop each of …"): the cards are shown chosen, and a tap changes nothing.
       each?: true;
+      // The chosen option takes no card to pick (#2504, the top of the draw deck): the button pays with none.
+      noPick?: true;
       onPay: (ids: string[]) => void;
     }
   // The examine of the top of the draw deck of a played card (#1809): the `examined` cards, of which the player
@@ -1106,8 +1108,10 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         data-testid="resolve-order-cost"
         className="btn-primary w-full whitespace-nowrap text-sm"
         disabled={
-          (step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) ||
-          (step.accepts ? !step.accepts(picked) : false)
+          step.noPick
+            ? false
+            : (step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) ||
+              (step.accepts ? !step.accepts(picked) : false)
         }
         onClick={() => step.onPay(picked)}
       >

@@ -271,6 +271,9 @@ function eventOffers(
     event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' || event.kind === 'aboutToRevealDilemma'
       ? event.dilemma.id
       : undefined;
+  // The dilemma a `per: 'dilemma'` limit counts by: the faced one, or the dilemma of a pending action (#2504, The Die Is
+  // Cast's "You may do this only once each dilemma."), whose use records it as the faced dilemma.
+  const limitDilemma = faced ?? (event.kind === 'aboutTo' ? event.dilemma.id : undefined);
   for (const row of rowsAt(event)) {
     // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
     if (onRevealedCard(row)) continue;
@@ -281,7 +284,7 @@ function eventOffers(
       const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}), ...rule };
       if (records.some((r) => r && sameTarget(r, target))) continue;
       const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule };
-      if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
+      if (!abilityUsable(log, table.turn, key, row.limit, limitDilemma)) continue;
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
       if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit))
         continue;

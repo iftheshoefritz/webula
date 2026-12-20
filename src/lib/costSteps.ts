@@ -16,7 +16,9 @@
 //   him and discard a Prophet card from hand" (#2186).
 // - `discard` of `fromHandChoice`: one of several `fromHand` options, each with its own count, test and text, "Discard
 //   three non-personnel cards (or two [TN] cards) from hand" (#2016). The player chooses the option, then the cards; an
-//   option the hand cannot pay is not offered, and a pick must be all of the chosen option's.
+//   option the hand cannot pay is not offered, and a pick must be all of the chosen option's. An option with
+//   `drawDeckTop` (#2504) is the top `count` cards of the draw deck instead, with no pick and the same all-or-nothing
+//   rule as a `drawDeckTop` discard, The Die Is Cast's "discard the top two cards of your deck (or an event from hand)".
 // - `discard` of `drawDeckTop`: the top N cards of the draw deck, top first, with no pick, "discard four cards from
 //   the top of your deck" (#2012). It cannot be paid with fewer than N cards: "You cannot play these cards unless you
 //   pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8). After a `discard` of `thisCard`, Surprise
@@ -68,11 +70,15 @@ import type { DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effe
 
 export type { HandPick };
 
-/** One option of a `fromHandChoice` discard (#2016): `count` cards of the hand that pass `test`, "two [TN] cards". */
+/**
+ * One option of a `fromHandChoice` discard (#2016): `count` cards of the hand that pass `test`, "two [TN] cards", or
+ * with `drawDeckTop` (#2504) the top `count` cards of the draw deck, "the top two cards of your deck", with no pick.
+ */
 export interface DiscardOption {
   count: number;
   test?: DownloadTest[];
   text: string;
+  drawDeckTop?: true;
 }
 
 /** What a cost discards: cards of the hand, one option of several, the top of the draw deck, the card itself, or a card of the hand at random. */
@@ -185,7 +191,8 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   }
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice') {
     const chosen = option === undefined ? undefined : step.of.options[option];
-    return { task: `Discard ${chosen ? chosen.text : step.of.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
+    const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
+    return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
