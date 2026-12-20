@@ -29,6 +29,7 @@ import type {
   AmountQuantity,
   CountedChange,
   Delta,
+  HeadquartersPlacement,
   ModifierCard,
   ModifierRow,
   PermissionQuantity,
@@ -52,6 +53,7 @@ const AMOUNT_PLACES: Record<
   | 'skillLoss'
   | 'keywords'
   | 'consume'
+  | 'hqPlacement'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -124,6 +126,9 @@ const AMOUNT_PLACES: Record<
   // The Consume count of a dilemma revealed at a mission (#2485), read by `consumeChangeAt`: an event placed on that
   // mission card.
   consume: [['missionCard', 'any']],
+  // A replacement of the destination "your headquarters mission" (#2487), read by `headquartersPlacementsOf`: an event
+  // placed on a mission card, Finding Our Way on Caretaker's Array.
+  hqPlacement: [['missionCard', 'any']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`.
   stop: [['self', 'self']],
   // A core card's guard of its own command (#2448), read by `mayLoseCommandTo` of `playRules.ts`.
@@ -145,7 +150,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'selfGain' ||
             q === 'skillLoss' ||
             q === 'keywords' ||
-            q === 'consume'
+            q === 'consume' ||
+            q === 'hqPlacement'
           ? q
           : 'attributes';
 
@@ -430,6 +436,22 @@ export function consumeChangeAt(view: TableView, index: number): number {
   return slot.placedOn.reduce(
     (sum, event) => sum + rowsAt(view, event, 'missionCard', 'any', 'consume').reduce((s, r) => s + (r.changes.consume ?? 0), 0),
     0,
+  );
+}
+
+/**
+ * The replacements of the destination "your headquarters mission" that cover a placed card of `type` (#2487): the
+ * `hqPlacement` of each event placed on one of the player's mission cards, in slot order. Finding Our Way "Plays on your
+ * {Caretaker's Array}", so it stands there, and it applies only while it is in play there.
+ */
+export function headquartersPlacementsOf(view: TableView, type: string): HeadquartersPlacement[] {
+  const want = type.toLowerCase();
+  return view.missions.flatMap((slot) =>
+    slot.placedOn.flatMap((event) =>
+      rowsAt(view, event, 'missionCard', 'any', 'hqPlacement').flatMap((r) =>
+        r.changes.hqPlacement && r.changes.hqPlacement.types.includes(want) ? [r.changes.hqPlacement] : [],
+      ),
+    ),
   );
 }
 

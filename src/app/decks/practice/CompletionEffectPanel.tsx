@@ -12,7 +12,7 @@ import {
   discardableInvolved,
   downloadActions,
   downloadCandidates,
-  hqSlotsFor,
+  hqDestinationsFor,
   involvedPersonnel,
   involvedSpecies,
   killActions,
@@ -23,14 +23,18 @@ import {
   toDeckBottomActions,
   totalCost,
 } from './completionEffects';
+import type { HeadquartersDestination } from './game/place';
 import { ScrollIndicator } from './ScrollIndicator';
-import type { CardInstance, TableAction, TableState } from './tableReducer';
+import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { useEscapeLayer } from './useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 // The card data is lowercased: "human/vulcan" shows as "Human/Vulcan".
 const speciesLabel = (species: string): string =>
   species.replace(/(^|[\s/'-])([a-z])/g, (_, sep: string, c: string) => sep + c.toUpperCase());
+
+// A headquarters destination's key (#2487): its test id and the pick's state.
+const destinationKey = (d: HeadquartersDestination): string => (d.kind === 'headquarters' ? `hq-${d.missionIndex}` : `ship-${d.shipId}`);
 
 // The panel of a mission's completion effect (#1757): it names the mission and quotes its effect, and
 // offers its choice. Confirm completes the mission with the effect, Skip completes it with none, and
@@ -51,7 +55,7 @@ export function CompletionEffectPanel({
 }) {
   useEscapeLayer(onClose);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [hqChoice, setHqChoice] = useState<number | null>(null);
+  const [hqChoice, setHqChoice] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const mission = cardDisplayName(table.missions[missionIndex]?.mission?.card);
 
@@ -72,8 +76,12 @@ export function CompletionEffectPanel({
   const picked = chosen.flatMap((id) => candidates.filter((c) => c.id === id));
   const total = totalCost(picked);
   const overCap = effect.cap !== undefined && total > effect.cap;
-  const hqs = effect.kind === 'discardToHq' ? hqSlotsFor(table, picked) : [];
-  const hq = hqChoice !== null && hqs.includes(hqChoice) ? hqChoice : hqs[0];
+  const hqs = effect.kind === 'discardToHq' ? hqDestinationsFor(table, picked) : [];
+  const hq = hqs.find((d) => destinationKey(d) === hqChoice) ?? hqs[0];
+  const destinationName = (d: HeadquartersDestination): string =>
+    cardDisplayName(
+      d.kind === 'headquarters' ? table.missions[d.missionIndex].mission?.card : findInstanceAnywhere(table, d.shipId)?.instance.card,
+    );
   const ships = table.missions[missionIndex]?.ships ?? [];
   const species = effect.kind === 'score' ? involvedSpecies(table, missionIndex) : [];
   const scores = effect.kind === 'score' && scoreHolds(table, missionIndex, effect);
@@ -214,18 +222,22 @@ export function CompletionEffectPanel({
         )}
         {effect.kind === 'discardToHq' && hqs.length > 1 && (
           <div className="flex flex-wrap gap-1" role="group" aria-label="Headquarters">
-            {hqs.map((i) => (
-              <button
-                key={i}
-                type="button"
-                data-testid={`completion-effect-hq-${i}`}
-                aria-pressed={i === hq}
-                onClick={() => setHqChoice(i)}
-                className={`min-h-11 rounded border px-2 text-sm ${i === hq ? 'border-blue-400 bg-blue-500/20' : 'border-white/10'} text-text-primary`}
-              >
-                {cardDisplayName(table.missions[i].mission?.card)}
-              </button>
-            ))}
+            {hqs.map((d) => {
+              const key = destinationKey(d);
+              const on = hq !== undefined && key === destinationKey(hq);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  data-testid={`completion-effect-${key}`}
+                  aria-pressed={on}
+                  onClick={() => setHqChoice(key)}
+                  className={`min-h-11 rounded border px-2 text-sm ${on ? 'border-blue-400 bg-blue-500/20' : 'border-white/10'} text-text-primary`}
+                >
+                  {destinationName(d)}
+                </button>
+              );
+            })}
           </div>
         )}
         {note && (

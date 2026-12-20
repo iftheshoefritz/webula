@@ -76,3 +76,8 @@ export const mustPlayToBakuPlanet = (): AbilityInput =>
 
 /** "When … is about to move …": a span waiver or a change of the span total, read as the move adds it up. */
 export const ABOUT_TO_MOVE: Opener = { when: 'ship.aboutToMove' };
+/**
+ * "When a card instructs you to place … on your headquarters mission, … may be placed … instead" (#2487): a replacement
+ * of the place's destination, read as the place resolves it (`headquartersDestinationsOf`).
+ */
+export const ON_PLACE: Opener = { when: 'cards.placed' };
