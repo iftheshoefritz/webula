@@ -26,6 +26,7 @@ import { GameState, RedoStep } from './game/state';
 import { isRecordEntry, RecordEntry } from './game/record/entries';
 import { revealPicksOf } from './attempt';
 import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
+import { SELECTION_CHANGES, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
 import { migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import { OVERWHELMED } from '../../../lib/dilemmaBot/pile/titles/championshipBatch2';
 import { drawSpend } from './drawSpend';
@@ -313,6 +314,7 @@ const isValidTimed = (value: unknown): boolean =>
           typeof t.requirement.level === 'number' &&
           Number.isInteger(t.requirement.level) &&
           t.requirement.level > 0)) &&
+      (t.selection === undefined || SELECTION_CHANGES.includes(t.selection as SelectionChange)) &&
       isObject(t.changes) &&
       Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n)),
   );

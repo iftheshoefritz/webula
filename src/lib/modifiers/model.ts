@@ -4,6 +4,7 @@
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
 import type { DownloadTest } from '../effectSteps';
 import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import type { CrewedCard } from './words';
 
@@ -410,6 +411,13 @@ export interface TimedChange {
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Absent: none.
    */
   requirement?: { skill: string; with: string; level: number };
+  /**
+   * A change of who makes the selections of the dilemma `targetId` (#2435, `SelectionChange`): Overrun's "each random
+   * selection made by that dilemma your choice", to the end of the attempt, or Rousing Reminiscence's "make the selection
+   * random instead", keyed to that dilemma (`untilDilemma`). The bot's play of that dilemma reads it
+   * (`PileAttempt.faceSelectionChanges`). Absent: none.
+   */
+  selection?: SelectionChange;
   /**
    * The card id of the dilemma it lasts for (#1956), "until the end of that dilemma": the table drops the change as
    * soon as that dilemma is no longer the one being faced (`pruneDilemmaTimed`), before `endAttempt`, and it does not

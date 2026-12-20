@@ -415,6 +415,13 @@ const isChoice = (e: PlayEffect): e is ChoiceEffect & { count: number; pool: num
  */
 export const REQUIREMENTS_UNREAD = "the bot's model of this dilemma cannot read its changed requirements";
 
+/**
+ * The reason of a dilemma whose random selections the player's card made the player's choice (#2435), when one is a
+ * random order whose use depends on the order (Chula: The Precipice): no row selection gives an order, so the player
+ * resolves it by hand.
+ */
+export const RANDOM_ORDER_CHOSEN = "the bot's model of this dilemma cannot take a chosen order from the row selection";
+
 /** The reason of a random select with no roll the reveal kept (#1628). */
 export const NOT_ROLLED = 'the random selection is not rolled yet';
 /**
@@ -901,6 +908,8 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   let unread = false;
   const modelPlay = recordPlay(played, model, rest, { ...kept(), requirementsUnread: () => (unread = true) });
   if (unread) return { resolvable: false, reason: REQUIREMENTS_UNREAD };
+  if (played.faceSelectionChanges?.includes('randomIsPlayerChoice') && modelPlay.kept.some((e) => e.op === 'select' && e.order))
+    return { resolvable: false, reason: RANDOM_ORDER_CHOSEN };
   // A mission that raised the cost past the spend (#1760): the dilemma and the rest are overcome.
   if (played.missionCost && modelPlay.own.some((e) => e.op === 'overcome')) return overcomeResolve(played.missionCost.source, input);
   if (model.noChoice) return { resolvable: false, reason: model.noChoice };

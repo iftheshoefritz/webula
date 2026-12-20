@@ -13,6 +13,7 @@ import {
   PlayEffect,
   PlayModifiers,
   RequirementChange,
+  SelectionChange,
   lastingDamage,
   revealCostOf,
 } from './model';
@@ -166,6 +167,13 @@ export class PlayState {
   private facingFirst = false;
   /** Set once that play checks its requirements as branches (#2400): a skill read after it is no requirement read. */
   private branchChecked = false;
+  /** The changes of who makes the faced dilemma's selections (#2435), or null with none: a fork takes none. */
+  private readonly selectionChanges: ReadonlyArray<SelectionChange> | null = null;
+  /**
+   * Set from the reveal of the first dilemma of the play until the next dilemma's (#2435): its own play, and the hooks
+   * of its overcome, which act for it. A first dilemma revealed over the cost is not faced and never sets it.
+   */
+  private facingFirstTitle = false;
   /** Set while a check sums whole profiles, whose skill reads `passes` judges by its branches (#1761). */
   private summing = false;
   /** Buffers the requirement checks reuse, so a play allocates no array per check. */
@@ -191,6 +199,7 @@ export class PlayState {
     this.skillRead = context.skillRead;
     this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
     this.requirementsUnread = context.requirementsUnread;
+    this.selectionChanges = context.attempt.faceSelectionChanges?.length ? context.attempt.faceSelectionChanges : null;
     this.reportModifiers = context.modifiers;
     this.alive = new Uint8Array(this.group.length).fill(1);
     this.present = new Uint8Array(this.group.length).fill(1);
@@ -477,6 +486,9 @@ export class PlayState {
    * first dilemma of the stack is faced, `picks`, when set, decides the selection in place of the roll.
    */
   select(count: number, pool: number[] = this.unstopped(), { order, why }: { order?: boolean; why?: string } = {}): number[] {
+    // The player's choice in place of the roll (#2435), over the same pool and count. A random order stays a roll: its
+    // use depends on the order, which no row selection gives, so `pileResolveOf` gives no Resolve.
+    if (!why && !order && this.selectionChanged('randomIsPlayerChoice')) return this.chooseFor(pool.slice(), count);
     const take = Math.min(count, pool.length);
     let picked: number[];
     if (this.picks && !why && this.faced.length === 1) {
@@ -722,6 +734,7 @@ export class PlayState {
     own.checks = undefined;
     own.prevented = undefined;
     own.reportModifiers = undefined;
+    own.selectionChanges = null;
     if (this.attrLoss) f.attrLoss = this.attrLoss.slice();
     // `settle` writes the profiles of the personnel with partner gains, so the copy needs its own.
     if (this.partnered) {
@@ -777,6 +790,7 @@ export class PlayState {
   faceRest() {
     while (this.queue.length) {
       const model = this.queue.shift()!;
+      this.facingFirstTitle = false;
       const first = !this.pastFirst;
       this.pastFirst = true;
       const fetched = this.fetchedFront > 0;
@@ -795,6 +809,7 @@ export class PlayState {
       }
       this.current = model.title;
       this.faced.push(model.title);
+      this.facingFirstTitle = first;
       // A title a card named at the mission returns to the dilemma pile when revealed, with no effect (#1789,
       // `returnedHere`): its cost is spent.
       if (this.attempt.table.returnedHere?.includes(model.title)) {
@@ -905,10 +920,25 @@ export class PlayState {
    * and the personnel it returned.
    */
   playerChooses(candidates: number[], count = 1): number[] {
-    const pool = candidates.filter((k) => this.alive[k]);
+    return this.chooseFor(
+      candidates.filter((k) => this.alive[k]),
+      count,
+    );
+  }
+
+  /** The player's choice of `count` personnel from `pool`: `chooses` while the first dilemma is faced, else the model's. */
+  private chooseFor(pool: number[], count: number): number[] {
     const chosen = this.chooses && this.faced.length === 1 ? this.chosenBy(this.chooses, count, pool) : this.modelChooses(count, pool);
     if (this.effects) this.record({ op: 'playerChooses', count, pool, ks: chosen.slice() });
     return chosen;
+  }
+
+  /**
+   * Does `change` reach a selection made now (#2435)? Only while the first dilemma of the play, the faced one, acts:
+   * never in a fork, and never for a later dilemma of the stack.
+   */
+  private selectionChanged(change: SelectionChange): boolean {
+    return this.facingFirstTitle && this.faced.length === 1 && !!this.selectionChanges?.includes(change);
   }
 
   /** The answer of `chooses` (#1593): its indexes that are live candidates, each once, up to `count`. */
@@ -936,14 +966,19 @@ export class PlayState {
    * mission requirements first, then the most valuable.
    */
   botChooses(candidates: number[], count = 1): number[] {
+    const live = candidates.filter((k) => this.alive[k]);
+    // A random selection in place of the bot's choice (#2435), which records as one and takes the kept roll.
+    if (this.selectionChanged('botChoiceIsRandom')) return this.select(count, live);
     const chosen: number[] = [];
-    const pool = candidates.filter((k) => this.alive[k]);
+    const pool = live.slice();
     while (chosen.length < count && pool.length) {
       let pick = pool.findIndex((k) => !this.meetsWithout([...chosen, k]));
       if (pick < 0) pick = pool.reduce((best, k, i) => (this.value(k) > this.value(pool[best]) ? i : best), 0);
       chosen.push(pool[pick]);
       pool.splice(pick, 1);
     }
+    // The pool the choice draws from (#2435), so a response to it can name it.
+    if (this.effects) this.record({ op: 'botChooses', count, pool: live, ks: chosen.slice() });
     return chosen;
   }
 
@@ -953,8 +988,11 @@ export class PlayState {
    * that picks a personnel only to name its title (He Wasn't Nice) calls `botChooses` and labels "Named".
    */
   botChoice(candidates: number[], count = 1): number[] {
+    const random = this.selectionChanged('botChoiceIsRandom');
     const chosen = this.botChooses(candidates, count);
-    this.labelChosen(chosen);
+    // Made random (#2435), the label names the random pick.
+    if (random && chosen.length) this.label(`Selected at random: ${chosen.map((k) => this.name(k)).join(', ')}`);
+    else this.labelChosen(chosen);
     return chosen;
   }
 
