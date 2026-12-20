@@ -408,9 +408,10 @@ export interface PlayContext {
   /**
    * The picks a random `select` of the first dilemma of the stack returns in place of its roll (#1588),
    * from the `count` it asks and its `pool`. Absent: every select rolls. A fork, and the select of
-   * Chula: The Game, never take it. The search and the label never set it.
+   * Chula: The Game, never take it. The search and the label never set it. `botChoice`: the select is the opponent's
+   * choice of personnel made random (#2524, `botChoiceIsRandom`), not a select of the dilemma's own text.
    */
-  picks?: (count: number, pool: number[]) => number[];
+  picks?: (count: number, pool: number[], botChoice?: true) => number[];
   /**
    * The player's choice (#1593): the indexes a `playerChooses` call of the first dilemma's own play returns
    * in place of the model's pick, from the `count` it asks and its live candidates `pool`. Absent: the model

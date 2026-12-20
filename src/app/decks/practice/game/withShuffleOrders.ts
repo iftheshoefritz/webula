@@ -226,7 +226,11 @@ export function withShuffleOrders(
     if (!before || before.resolved) return action;
     const count = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).length;
     if (count(next) <= count(table)) return action;
-    const picks = revealPicksOf(next, Math.random);
+    // The opponent's choice made random (#2524, Rousing Reminiscence) rolls alone: every select of the dilemma's own
+    // text keeps its old pick, so its preview and any applied select stay as they were.
+    const random = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).includes('botChoiceIsRandom');
+    const keep = random(next) && !random(table) ? (before.picks ?? []) : undefined;
+    const picks = revealPicksOf(next, Math.random, keep);
     return { ...action, revealPicks: picks ?? [] };
   }
   // The stops of the placed dilemmas' 3.g hooks (#2185), rolled before the flip that reveals a bot attempt's dilemma,

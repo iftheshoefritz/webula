@@ -277,6 +277,14 @@ export const BOT_OVERRUN_CREW = [
 ];
 export const PRACTICE_BOT_OVERRUN_TSV = [OVERRUN_TITLE, ...BOT_OVERRUN_CREW].map((title) => `1\t${title}`).join('\n');
 
+// The cards `?fixture=bot-rousing` (#2524) adds to the `?fixture=bot` table: Rousing Reminiscence at the end of the core,
+// and three Dissidents at the end of the crew at Bilana System, Damar Cardassian Liberator with 2 Leadership first, so
+// the bot's choice of the revealed The Oracle's Punishment draws from a pool with three Dissidents and Rousing
+// Reminiscence is offered on it.
+export const ROUSING_REMINISCENCE_TITLE = 'Rousing Reminiscence';
+export const BOT_ROUSING_CREW = ['Damar Cardassian Liberator', 'Noram', 'Talvin'];
+export const PRACTICE_BOT_ROUSING_TSV = [ROUSING_REMINISCENCE_TITLE, ...BOT_ROUSING_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';

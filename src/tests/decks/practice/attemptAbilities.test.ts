@@ -58,7 +58,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The interrupts of the hand of #2401: A Day Long Remembered, Comfort Women, I Need A Little Counseling, Standard
     // Punishment. The interrupts of #2399: Common Enemy, Driven, Infinite Combinations, Natural Instincts, Relative
     // Dimensions, Strength for Our Struggle, Stricken Dumb. The interrupts of #2400: Ascertain, Rule of Acquisition #33.
-    // The core event of #2528: Overrun.
+    // The core events of #2528 and #2524: Overrun, Rousing Reminiscence.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
@@ -79,6 +79,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Neural Transceiver',
       'Overrun',
       'Relative Dimensions',
+      'Rousing Reminiscence',
       'Rule of Acquisition #33',
       'Security Drills',
       'Standard Punishment',
