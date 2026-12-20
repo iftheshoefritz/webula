@@ -6,6 +6,7 @@ import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
+import { handPlaceCandidates } from './place';
 import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -308,7 +309,10 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
         { kind: 'order', id: o.instance.id, index: o.model.index, ...(o.model.limit?.allCopies ? { title: o.model.title } : {}) },
         o.model.limit,
       ) &&
-      costPayable(table, o.model.cost, o.instance.id),
+      costPayable(table, o.model.cost, o.instance.id) &&
+      // A place of the hand on the order's card (#2516, Watch Dog's "Place an interrupt from hand on this event") is the
+      // whole of the order: with no card of the hand to place, it is not offered.
+      o.model.steps.every((step) => step.kind !== 'place' || step.to.kind !== 'onThis' || handPlaceCandidates(table, step).length > 0),
   );
 }
 

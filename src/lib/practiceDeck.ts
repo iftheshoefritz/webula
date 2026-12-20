@@ -535,12 +535,14 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOld Feelings
 1\tFajo's Menagerie
 1\tGrav-Plating Trap
-1\tBiological Distinctiveness`;
+1\tBiological Distinctiveness
+1\tWatch Dog`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 // Biological Distinctiveness (#2448) ends the core's events: every personnel of the table is the player's own, so its
-// order offers no personnel to place.
+// order offers no personnel to place. Watch Dog (#2516) follows it: its order places an interrupt of the hand, Defend It
+// and Hope, Old Feelings or Grav-Plating Trap, on it.
 export const PRACTICE_ORDERS_CORE = [
   'Indebtedness',
   'Optimism',
@@ -549,6 +551,7 @@ export const PRACTICE_ORDERS_CORE = [
   'Foresight',
   "They're Still Coming Through!",
   'Biological Distinctiveness',
+  'Watch Dog',
 ];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
