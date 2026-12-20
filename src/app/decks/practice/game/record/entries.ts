@@ -546,7 +546,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         cost?: TriggerCostRecord;
         effect: PlayEffectRecord;
         dilemmaId?: string;
-        prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' };
+        prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string };
         eventDilemma?: string;
         eventUnchosen?: string[];
         eventUsers?: string[];

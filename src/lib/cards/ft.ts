@@ -9,7 +9,7 @@ import { whenPlayed } from './effectAbilities';
 import { score, topOnThis, unchosenOnThis } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { hasAffiliation } from '../modifiers/words';
+import { hasAffiliation, hasWholeIcon } from '../modifiers/words';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -83,6 +83,28 @@ export const FT: CardDefinition[] = [
         },
       ],
       { preventsOne: true },
+    ),
+  ]),
+  defineCard('Medical Teams', [
+    // A response of the core (#2505, part 2 of #2500), offered on a dilemma's pending kill of an unstopped [DS9]
+    // personnel: that one personnel (`preventsOne`) is placed on this event in place of the kill, out of play. "Instead"
+    // replaces the kill and does not prevent it (Glossary › instead, p. 17), but the row is carried on a prevent, as
+    // Escape's "stopped instead" is, so that the Resolve's re-play skips the kill for that personnel. "In the case of
+    // dilemmas, "prevent" response actions can be taken before or after any action of the dilemma." (Glossary ›
+    // actions › Response actions, p. 15) "When this event is destroyed, you may place each personnel here at your
+    // headquarters mission." is not modelled: no row listens to a `destroyed` event yet, and a move of the event keeps
+    // no record of the cards that were placed on it.
+    preventAboutTo(
+      'When your [DS9] personnel is about to be killed by a dilemma, you may place him or her on this event instead.',
+      'core',
+      ['kill'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasWholeIcon(p, '[ds9]');
+        }),
+      [],
+      { preventsOne: true, instead: 'placeOnThis' },
     ),
   ]),
   defineCard('Kira Taban Husband and Father', [

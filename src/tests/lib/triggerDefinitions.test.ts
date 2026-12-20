@@ -330,8 +330,9 @@ const ATTEMPT_STARTED_SINCE = ['Accession'];
 const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
 const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
-// The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504): ATtS, FT, SB.
-const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'The Die Is Cast'];
+// The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
+// places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
+const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
@@ -694,7 +695,7 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504): ATtS, En, FT, IMD, RTS, SB, SE.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505): ATtS, En, FT, IMD, RTS, SB, SE.
     [
       'aboutTo',
       [
@@ -702,6 +703,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Accumulated Knowledge',
         'Relentless',
         'Unyielding',
+        'Medical Teams',
         'Revised Chakotay Imposturous First Officer',
         "Bridge Officer's Test",
         'The Die Is Cast',
