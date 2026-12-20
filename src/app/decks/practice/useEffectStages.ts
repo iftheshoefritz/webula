@@ -33,6 +33,7 @@ import {
   exchangeAffiliationOf,
   pairedPickFits,
   cardSourceText,
+  beneathPickedMission,
   type NameCardOf,
 } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
@@ -51,6 +52,7 @@ import {
   destroyEventCandidates,
   removableDilemmasOf,
   inPlayPlaceOf,
+  placeBeneathMissionsOf,
   placeShipMissionsOf,
   scoreStepPoints,
   unstopCandidates,
@@ -279,6 +281,21 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             ...(ship ? { ship } : {}),
             atText: to.atText,
             missions,
+            onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+          };
+        }
+        if (beneathPickedMission(to)) {
+          // Playing by the Rules (#2491): the faced dilemma, the top card of the stack, beneath a mission the player
+          // picks, the attempted mission by default.
+          const top = table.dilemmaStack[0];
+          const missions = placeBeneathMissionsOf(table, to).map((index) => ({ index, mission: table.missions[index].mission! }));
+          return {
+            step: 'placeShip',
+            ...(top ? { ship: top } : {}),
+            beneath: true,
+            atText: to.atText,
+            missions,
+            ...(table.attempt ? { picked: table.attempt.missionIndex } : {}),
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }

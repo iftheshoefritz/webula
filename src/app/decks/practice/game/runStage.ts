@@ -9,6 +9,7 @@ import {
   nameCardTitles,
   discardPileCards,
   destroyEventCandidates,
+  placeBeneathMissionsOf,
   placeShipMissionsOf,
   completedMissionSlots,
   namedDilemmaCopies,
@@ -30,6 +31,7 @@ import {
   pairedPickFits,
   coverUsers,
   placeNeedsNoPick,
+  beneathPickedMission,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -226,6 +228,10 @@ export function runStage(
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
+      } else if (beneathPickedMission(step.to)) {
+        // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
+        if (!lead || subject.kind !== 'trigger') return null;
+        pick = { beneath: placeBeneathMissionsOf(table, step.to), missionIndex: input.missionIndex };
       } else if (step.of.kind === 'pickedFromSource') {
         if (!lead) return null;
         pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };

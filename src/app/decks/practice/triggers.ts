@@ -26,6 +26,7 @@ import {
   aboutToFailEventOf,
   aboutToFaceEventOf,
   aboutToOvercomeEventOf,
+  aboutToReturnEventOf,
   aboutToRevealEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
@@ -510,6 +511,7 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   }
   offers.push(...aboutToTriggersOf(state));
   offers.push(...aboutToOvercomeTriggersOf(state));
+  offers.push(...aboutToReturnTriggersOf(state));
   offers.push(...aboutToFailTriggersOf(state));
   return offers;
 }
@@ -738,6 +740,25 @@ export function aboutToOvercomeTriggersOf(state: { table: TableState; log: Recor
   const { table } = state;
   const event = aboutToOvercomeEventOf(table, revealedPreventionOf(state)?.by ?? null);
   if (!event || event.kind !== 'aboutToOvercome') return [];
+  const log = effectiveRecord(state.log);
+  const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
+  const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
+  if (at < 0) return [];
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
+}
+
+/**
+ * The "When … about to be returned" offers of the faced dilemma (#2491), `aboutToReturnEventOf`: the rows opened at step
+ * `'dilemma.aboutToReturn'`, standing as the "about to be overcome" offers do (`aboutToOvercomeTriggersOf`), with the
+ * return's index in the dilemma's list. The stepped Resolve stops before the return while one stands
+ * (`botResolveStepOf`), and the press declines it. Empty with no such row, which reads no Resolve at all.
+ */
+export function aboutToReturnTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('dilemma.aboutToReturn', 'aboutToReturn').length) return [];
+  const { table } = state;
+  const event = aboutToReturnEventOf(table, revealedPreventionOf(state)?.by ?? null);
+  if (!event || event.kind !== 'aboutToReturn') return [];
   const log = effectiveRecord(state.log);
   const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');

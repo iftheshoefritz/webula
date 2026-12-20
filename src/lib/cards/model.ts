@@ -44,6 +44,11 @@ export const TIMING_EVENTS = [
   'dilemma.aboutToFace', // 3.g
   'dilemma.action', // 3.i: an action about to happen or just happened
   'dilemma.aboutToOvercome', // 4.a, before: a "When … about to be overcome" response may place the dilemma elsewhere instead
+  // 3.i, the faced dilemma about to return to a dilemma pile (#2491): a "When … about to be returned" response may place it
+  // elsewhere instead. Facing Dilemmas (p. 11): "Sometimes a dilemma will tell you to place it in a specific location,
+  // like back in your opponent's dilemma pile (place such cards face up on the bottom of that pile)"; Other Important
+  // Rules › Damage (p. 14): "Any dilemma is returned face up to the bottom of its owner's dilemma pile."
+  'dilemma.aboutToReturn',
   'dilemma.overcome', // 4.a: "if the Active Player has not been instructed to place it somewhere, it is overcome" (p. 16)
   'attempt.aboutToFail', // 5.c, before the stop: "When … about to fail a mission attempt", and a prevent of the stop
   'attempt.failed', // 5.c

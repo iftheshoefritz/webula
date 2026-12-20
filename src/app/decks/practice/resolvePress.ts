@@ -7,13 +7,20 @@
 // the table, the press is the same as before.
 // Since #2076 it also stops before a pending action that an "about to" response answers (`aboutToTriggersOf`), the first
 // action too, and the preview then names that action. Since #2170 it stops before the dilemma's overcome too, when a
-// "When … about to be overcome" response answers it (`aboutToOvercomeTriggersOf`).
+// "When … about to be overcome" response answers it (`aboutToOvercomeTriggersOf`), and since #2491 before its return to
+// the dilemma pile, when a "When … about to be returned" response answers it (`aboutToReturnTriggersOf`).
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
 import type { RecordEntry } from './game/record/entries';
 import type { TableState } from './tableReducer';
-import { aboutToOvercomeTriggersOf, aboutToTriggersOf, dilemmaPreventionOf, facingDilemmaTriggersOf } from './triggers';
+import {
+  aboutToOvercomeTriggersOf,
+  aboutToReturnTriggersOf,
+  aboutToTriggersOf,
+  dilemmaPreventionOf,
+  facingDilemmaTriggersOf,
+} from './triggers';
 
 export function botResolveStepOf(
   game: { table: TableState; log: RecordEntry[] },
@@ -25,6 +32,9 @@ export function botResolveStepOf(
     selected,
     prevented,
     (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0 || facingDilemmaTriggersOf({ table, log: game.log }).length > 0,
-    (table) => aboutToTriggersOf({ table, log: game.log }).length > 0 || aboutToOvercomeTriggersOf({ table, log: game.log }).length > 0,
+    (table) =>
+      aboutToTriggersOf({ table, log: game.log }).length > 0 ||
+      aboutToOvercomeTriggersOf({ table, log: game.log }).length > 0 ||
+      aboutToReturnTriggersOf({ table, log: game.log }).length > 0,
   );
 }

@@ -184,10 +184,13 @@ export type ResolveStep =
   // A "may" change of the attempt's spend (#2152): the clause, and `blocked`, why it cannot apply, when it cannot.
   | { step: 'attemptChange'; text: string; action: string; blocked?: string; onApply: () => void }
   // "place that ship at your mission" (#2021): the `ship` the order's card left, and the mission `missions` it may go
-  // to, by slot; with no ship or no mission, `onPlace` gets no slot and places nothing.
+  // to, by slot; with no ship or no mission, `onPlace` gets no slot and places nothing. With `beneath` (#2491, Playing
+  // by the Rules), `ship` is the faced dilemma, placed beneath the mission, and `picked` the slot picked at first.
   | {
       step: 'placeShip';
       ship?: CardInstance;
+      beneath?: true;
+      picked?: number;
       atText: string;
       missions: { index: number; mission: CardInstance }[];
       onPlace: (missionIndex?: number) => void;
@@ -1922,14 +1925,19 @@ function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attem
 // The placement of a ship at a mission (#2021): the missions as a list, a tap picks one (another tap moves the pick),
 // and the button places the ship there. With no ship or no mission it says so, and Done ends the order.
 function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip' }> }) {
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(step.missions.some((m) => m.index === step.picked) ? step.picked! : null);
   const chosen = step.missions.find((m) => m.index === picked) ?? null;
   const shipName = step.ship ? cardDisplayName(step.ship.card) : '';
+  const at = step.beneath ? 'beneath' : 'at';
   if (!step.ship || !step.missions.length)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
         <p className="text-sm text-text-primary">
-          {step.ship ? `No mission to place ${shipName} at` : 'This card was aboard no ship: no ship to place'}
+          {step.ship
+            ? `No mission to place ${shipName} ${at}`
+            : step.beneath
+              ? 'No dilemma to place'
+              : 'This card was aboard no ship: no ship to place'}
         </p>
         <button
           type="button"
@@ -1944,7 +1952,7 @@ function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip
   return (
     <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        Place {shipName} at {step.atText}
+        Place {shipName} {at} {step.atText}
       </p>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
         {step.missions.map((m) => (
@@ -1964,7 +1972,7 @@ function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip
         disabled={!chosen}
         onClick={() => chosen && step.onPlace(chosen.index)}
       >
-        {chosen ? `Place at ${cardDisplayName(chosen.mission.card)}` : 'Choose a mission'}
+        {chosen ? `Place ${at} ${cardDisplayName(chosen.mission.card)}` : 'Choose a mission'}
       </button>
     </div>
   );
