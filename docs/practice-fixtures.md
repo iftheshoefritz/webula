@@ -1,0 +1,59 @@
+# Practice table fixtures
+
+A fixture is a fixed deal of the practice table, opened with `/decks/practice?fixture=<name>`. Each
+fixture deals the same table every load. Its deal is in the comment beside it: its entry in
+`practiceFixtureOf` (`practiceFixtures.ts`), its TSV constant in `src/lib/practiceDeck.ts`, its entry
+of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWithPiles` and the
+`FIXTURE_*` constants in `tableReducer.ts`.
+
+Add `reset=1&menu=0` to deal the fixture again and skip the game menu splash; AGENTS.md ("Browser
+checks") explains both. When you add a fixture, add its line here: its name and when to use it.
+
+- `?fixture=1`: a plain new game with no hand ("Draw 7"). Use it for a fresh game, the draw deck or the dilemma pile.
+- `?fixture=piles`: a hand of 7, an away team at Moab IV (mission 0), a crewed ship at Bilana System (mission 2), the brig and the core. Use it for most checks of the table.
+- `?fixture=costs`: the piles table and cards with cost changes in the hand. Use it for the cost of a play, a counted choice or a Download.
+- `?fixture=resolving`: the costs table with an event already resolving. Use it for the resolve prompt.
+- `?fixture=recall`: the costs table with Recall events in the discard pile. Use it for a play from the discard pile.
+- `?fixture=attributes`: the piles table with attribute changes in the core. Use it for the arrows of the attribute bands.
+- `?fixture=completion`: the piles table with the missions whose completion acts on your cards. Use it for completion effects.
+- `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
+- `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
+- `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
+- `?fixture=playable`: the piles table with a headquarters, damaged ships, Tosk aboard and play places in hand. Use it for those or a mandatory clause.
+- `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
+- `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.
+- `?fixture=downloads`: the piles table with personnel that download in the hand. Use it for a download into hand or to a place.
+- `?fixture=60s`: the piles table with cards of set 60S. Use it for Blue Skies' cap and their downloads.
+- `?fixture=dissident`: the piles table with The New Resistance and Dissidents. Use it for the reveal and the reduced cost.
+- `?fixture=orders`: the piles table with order cards in the core and crew. Use it for the orders step.
+- `?fixture=permissions`: the piles table with a play requirement and a draw ban. Use it for the rule warnings of a play or a draw.
+- `?fixture=triggers`: the piles table with cards that trigger on a play or a completion. Use it for trigger offers.
+- `?fixture=replacements`: the piles table with Cardassian Protectorate and Emanations in the core. Use it for a replaced counter draw or a prevented take from the discard pile.
+- `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
+- `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
+- `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
+- `?fixture=attempt-trial`: the attempt with The Trial Never Ended in the core. Use it for "about to be overcome".
+- `?fixture=about-to-fail`: Five of Twelve in an attempt at Archer IV. Use it for "about to fail".
+- `?fixture=bot`: the piles table as a bot game with the Chula pile. Use it for a bot game.
+- `?fixture=bot-costs`: the bot table with Ptol in the hand. Use it for a cost that reveals the bot's dilemma pile.
+- `?fixture=bot-orders`: the bot table with Krim and Joachim in the crew and Moab IV completed. Use it for the orders on the bot's dilemma pile.
+- `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock in the hand. Use it for an event that names a dilemma.
+- `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
+- `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect.
+- `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection.
+- `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal.
+- `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check.
+- `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes the skills for the attempt.
+- `?fixture=bot-resolve-overcome`: a bot attempt where the mission raises a cost past the spend.
+- `?fixture=bot-resolve-prevent`: a bot attempt where the mission prevents the dilemma.
+- `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
+- `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
+- `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules.
+- `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
+- `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
+- `?fixture=bot-responses`: a bot attempt with Relam in the crew.
+- `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
+- `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission.
+- `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".
+- `?fixture=bot-compulsion`: a bot attempt with Programmed Compulsion, for the turn's end.
+- `?fixture=bot-space-seed`: Space Seed revealed at Moab IV. Use it for a take of command.
