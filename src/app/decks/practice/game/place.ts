@@ -38,6 +38,7 @@ import { findInstanceAnywhere, type CardInstance, type TableAction, type TableSt
 import { tableViewOf } from '../tableView';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { INTO_THE_HAND } from './download';
 import { moveCards } from './move';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
@@ -369,12 +370,14 @@ export function runPlace(
  * Moves the downloaded card `id` to the place destination `to` (#2320), `holder` the trigger's own card: the table
  * after it and the words of the download's record, "in the core", or null when the destination is not there or not one
  * a download takes here. `onThis`: on the holder, wherever it is on the table (#2153); `presentWithThis`: into the
- * holder's away team or crew (#2264).
+ * holder's away team or crew (#2264); `beneathMission` of a card title (#2538, Quark's Advice): beneath the first slot of
+ * the player's mission of that title, as Oo-mox's place, and none without one; `hand`: a route of an `each` download
+ * (#2538, Call of the Nagus's "place the other personnel in your hand").
  */
 export function placeDownloaded(
   table: TableState,
   id: string,
-  to: PlaceTo,
+  to: PlaceTo | { kind: 'hand' },
   holder: string | undefined,
 ): { table: TableState; placed: string } | null {
   const at = holder === undefined ? null : findInstanceAnywhere(table, holder);
@@ -384,6 +387,19 @@ export function placeDownloaded(
       return moved(moveCards(table, [id], { to: 'core' }), 'in the core');
     case 'discardPile':
       return moved(moveCards(table, [id], { to: 'discard' }), 'in the discard pile');
+    case 'hand':
+      return moved(moveCards(table, [id], { to: 'hand' }), INTO_THE_HAND);
+    case 'beneathMission': {
+      if (!('title' in to)) return null;
+      const title = to.title.toLowerCase();
+      const slot = table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title);
+      return slot < 0
+        ? null
+        : moved(
+            moveCards(table, [id], { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } }),
+            `beneath ${missionName(table, slot)}`,
+          );
+    }
     case 'onThis':
       return at
         ? moved(moveCards(table, [id], { to: { zone: 'on', targetId: at.instance.id } }), `on ${cardName(table, at.instance.id)}`)

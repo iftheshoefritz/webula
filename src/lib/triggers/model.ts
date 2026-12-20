@@ -175,9 +175,11 @@ export type GameEvent = GameEventBody & {
 
 /**
  * Where a download put its cards (#2357, #2358): the hand, the top of the draw deck, the away team of a mission's spend,
- * a ship's crew (with or without `play`), the core, the discard pile, on a card, or present with a card.
+ * a ship's crew (with or without `play`), the core, the discard pile, on a card, present with a card, or beneath a
+ * mission (#2538).
  */
-export type DownloadedTo = 'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith';
+export type DownloadedTo =
+  'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith' | 'beneathMission';
 
 type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }

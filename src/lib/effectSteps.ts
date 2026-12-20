@@ -330,19 +330,37 @@ export function withPlayedSpecies<O extends { test: DownloadTest[]; notSpeciesOf
  * the second to the discard pile. "place it in your core (if it is an event) or present with this personnel (if it is
  * an equipment)" (#2264, Arctus Baran Treasure Seeker): an event into the core, any other card present.
  */
-export type DownloadOwnTo = { kind: 'hand' } | { kind: 'thisAwayTeam' } | { kind: 'each'; to: DownloadRoute[]; text: string };
+export type DownloadOwnTo = { kind: 'hand' } | { kind: 'thisAwayTeam' } | EachDownloadTo;
 
-/** One route of an `each` download (#2320): a place destination, and the card test a card must pass to take it. */
+/**
+ * The routes of an `each` download (#2320). With `forOpponent` (#2538, Call of the Nagus's "Choose an opponent to select
+ * two of those personnel"), the pick of the routes is an opponent's: on the solo table the player makes it, and the
+ * record says so.
+ */
+export interface EachDownloadTo {
+  kind: 'each';
+  to: DownloadRoute[];
+  text: string;
+  forOpponent?: true;
+}
+
+/**
+ * One route of an `each` download (#2320): a place destination, or the hand (#2538); the card test a card must pass to
+ * take it; and `otherwise`, where the card goes when `to` has no destination (#2538, Call of the Nagus's "discard them
+ * if you do not command Ferenginar").
+ */
 export interface DownloadRoute {
-  to: PlaceTo;
+  to: PlaceTo | { kind: 'hand' };
   test?: DownloadTest[];
+  otherwise?: PlaceTo;
 }
 
 /**
  * Where a downloaded card goes: a destination of the download's own, or one of the verb place (#2320). Of the place
  * destinations a download takes `aboardShip`, `aboardThis`, `drawDeckTop` (after the shuffle of its stage), `onThis`
  * (the trigger's own card, wherever it is on the table: #2153, NX-Prototype's "place it on this ship"), `core`,
- * `discardPile` and `presentWithThis`; with another one the stage is refused.
+ * `discardPile`, `presentWithThis` and `beneathMission` of a card title (#2538, Quark's Advice's "place it beneath your
+ * Ferenginar"); with another one the stage is refused.
  */
 export type DownloadTo = DownloadOwnTo | PlaceTo;
 
@@ -1298,9 +1316,10 @@ export const downloadEach = (
   test: DownloadTest[],
   routes: DownloadRoute[],
   text: string,
+  opts: { forOpponent?: true } = {},
 ): DownloadStep => ({
   ...download(upTo, testText, test),
-  to: { kind: 'each', to: routes, text },
+  to: { kind: 'each', to: routes, text, ...opts },
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */

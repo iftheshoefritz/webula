@@ -27,6 +27,7 @@ import {
   handCount,
   drawToSpendCount,
   type ChooseValueOf,
+  type DownloadRoute,
   type DownloadTest,
   pairedPickFits,
   coverUsers,
@@ -399,27 +400,35 @@ export function runStage(
       }
       if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') {
         // A place destination (#2320, `placeDownloaded`), or one per card (`each`): each card in pick order to the first
-        // route an earlier card did not take whose test it passes. The record names the first card's place, and a
-        // second card's only when it went to the discard pile (#2175, Kreetassa's `discarded`).
+        // route an earlier card did not take whose test it passes, or to the route's `otherwise` when its destination is
+        // not there (#2538). The record names the first card's place, and a second card's only when it went to the
+        // discard pile (#2175, Kreetassa's `discarded`); any other set of places, each card's (`placeEach`, #2538).
         const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
-        const routes = to.kind === 'each' ? [...to.to] : [{ to }];
+        const routes: DownloadRoute[] = to.kind === 'each' ? [...to.to] : [{ to }];
         const placed: string[] = [];
         for (const id of ids) {
           const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
-          const done = route < 0 ? null : placeDownloaded(table, id, routes[route].to, holder);
+          const at = routes[route];
+          const done = !at
+            ? null
+            : (placeDownloaded(table, id, at.to, holder) ?? (at.otherwise ? placeDownloaded(table, id, at.otherwise, holder) : null));
           if (!done) return null;
           table = done.table;
           placed.push(done.placed);
           routes.splice(route, 1);
         }
-        if (placed.length > 2 || (placed.length === 2 && placed[1] !== 'in the discard pile')) return null;
-        record = {
-          step: 'download',
-          cards: names,
-          placed: placed[0],
-          ...(placed.length === 2 ? { discarded: names[1] } : {}),
-          ...unshuffled,
-        };
+        const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
+        record =
+          placed.length === 1 || (placed.length === 2 && placed[1] === 'in the discard pile')
+            ? {
+                step: 'download',
+                cards: names,
+                placed: placed[0],
+                ...(placed.length === 2 ? { discarded: names[1] } : {}),
+                ...forOpponent,
+                ...unshuffled,
+              }
+            : { step: 'download', cards: names, placeEach: placed, ...forOpponent, ...unshuffled };
         continue;
       }
       if (subject.kind !== 'play') return null;

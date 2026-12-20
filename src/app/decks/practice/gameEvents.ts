@@ -32,7 +32,7 @@ import {
   type RecordMove,
   type RecordPlace,
 } from './game/record/entries';
-import { INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
+import { INTO_ITS_AWAY_TEAM, INTO_THE_HAND, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -918,6 +918,8 @@ function downloadedTo(placed: unknown, played: boolean): DownloadedTo | undefine
   if (placed === INTO_ITS_AWAY_TEAM) return 'awayTeam';
   if (placed === 'in the core') return 'core';
   if (placed === 'in the discard pile') return 'discardPile';
+  if (placed === INTO_THE_HAND) return 'hand';
+  if (placed.startsWith('beneath ')) return 'beneathMission';
   if (placed.startsWith('aboard ')) return 'aboard';
   if (placed.startsWith('present with ')) return 'presentWith';
   if (ON_CARD.test(placed)) return 'on';
@@ -945,6 +947,31 @@ export function downloadedEventsOf(
   const anywhere = (n: string, pick: (f: Located) => boolean) => namedCard(table, n, pick);
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s || s.step !== 'download') return [];
+    const where = (to: DownloadedTo, n: string): GameEventCard => {
+      switch (to) {
+        case 'hand':
+          return heldCard(table.hand, n);
+        case 'drawDeckTop':
+          return heldCard(table.drawDeck, n);
+        case 'awayTeam':
+          return anywhere(n, (f) => f.place === 'awayTeam');
+        case 'aboard':
+          return anywhere(n, (f) => f.place === 'crew');
+        case 'core':
+          return heldCard(table.core, n);
+        case 'discardPile':
+          return heldCard(table.discard, n);
+        case 'presentWith':
+          return anywhere(n, onTable);
+        case 'on':
+          return anywhere(n, (f) => f.on === String(s.placed).replace(ON_CARD, ''));
+        case 'beneathMission':
+          return heldCard(
+            table.missions.flatMap((m) => m.underMission),
+            n,
+          );
+      }
+    };
     const all = names(s.cards);
     if (!all.length) return [];
     if (typeof s.copyOf === 'string')
@@ -952,6 +979,14 @@ export function downloadedEventsOf(
         all.map((n) => heldCard(table.hand, n)),
         'hand',
       );
+    if (Array.isArray(s.placeEach)) {
+      // Call of the Nagus (#2538): each card to its own place, in the order of `cards`.
+      const each = s.placeEach;
+      return all.flatMap((n, i) => {
+        const to = downloadedTo(each[i], false);
+        return to ? event([where(to, n)], to) : [];
+      });
+    }
     const discarded = typeof s.discarded === 'string' && all.length > 1 && all[all.length - 1] === s.discarded ? [s.discarded] : [];
     const cards = discarded.length ? all.slice(0, -1) : all;
     const rest = discarded.length
@@ -965,17 +1000,13 @@ export function downloadedEventsOf(
       cards.some((n) => played.has(n)),
     );
     if (!to) return [];
-    const where: Record<DownloadedTo, (n: string) => GameEventCard> = {
-      hand: (n) => heldCard(table.hand, n),
-      drawDeckTop: (n) => heldCard(table.drawDeck, n),
-      awayTeam: (n) => anywhere(n, (f) => f.place === 'awayTeam'),
-      aboard: (n) => anywhere(n, (f) => f.place === 'crew'),
-      core: (n) => heldCard(table.core, n),
-      discardPile: (n) => heldCard(table.discard, n),
-      presentWith: (n) => anywhere(n, onTable),
-      on: (n) => anywhere(n, (f) => f.on === String(s.placed).replace(ON_CARD, '')),
-    };
-    return [...event(cards.map(where[to]), to), ...rest];
+    return [
+      ...event(
+        cards.map((n) => where(to, n)),
+        to,
+      ),
+      ...rest,
+    ];
   });
 }
 
