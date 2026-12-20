@@ -545,7 +545,6 @@ const ALLOWED = new Map<string, string>([
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
   ['remove.of fromDiscardPile', 'a card of the discard pile that passes a test, removed from the game'], // Covenant; Dukat Anjohl Tennan, Jaro Essa Leader of the Circle
-  ['discard.of randomFromHand', 'a card of the hand at random, never the card of the ability, discarded'], // Escape; Dimensional Shifting, Lovok Founder Puppet Master
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
   // "a personnel you command but do not own" (#2449): "You command each card you have in play … You remain the owner of

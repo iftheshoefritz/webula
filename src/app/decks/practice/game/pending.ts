@@ -20,8 +20,10 @@ import {
   stagesOf,
   unchosenTypeTakes,
   withPlayedSpecies,
+  withDiscardedAffiliation,
   withUsedSkills,
   type DownloadOf,
+  type DownloadedCard,
   type UnstopStep,
 } from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
@@ -60,7 +62,7 @@ export function resolveStageOf(state: { table: TableState; log: RecordEntry[] })
 function resolveProgressOf(state: {
   table: TableState;
   log: RecordEntry[];
-}): { name: string; model: ResolveModel; stage: EffectStage; choices: number[] } | null {
+}): { name: string; model: ResolveModel; stage: EffectStage; choices: number[]; records: EffectStepRecord[] } | null {
   const event = state.table.resolving;
   if (!event) return null;
   const name = cardName(state.table, event.id);
@@ -88,7 +90,19 @@ function resolveProgressOf(state: {
   }
   const choices = orderChoicesOf(records);
   const stage = resolveStagesOf(model, choices)[done];
-  return stage ? { name, model, stage, choices } : null;
+  return stage ? { name, model, stage, choices, records } : null;
+}
+
+/**
+ * The card the resolve's latest discard from the hand took (#2531, Disruptive Presence's "that discarded personnel"):
+ * the first card its `discard` record names, found in the discard pile, where the discard put it. Null with no resolve
+ * in progress or no such discard.
+ */
+export function resolveDiscardedOf(state: { table: TableState; log: RecordEntry[] }): DownloadedCard | null {
+  const records = resolveProgressOf(state)?.records ?? [];
+  const name = [...records].reverse().flatMap((r) => (r.step === 'discard' && 'cards' in r && isNames(r.cards) ? r.cards : []))[0];
+  if (!name) return null;
+  return [...state.table.discard].reverse().find((c) => cardName(state.table, c.id) === name)?.card ?? null;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -363,6 +377,7 @@ export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>
   pending: Pick<PendingTrigger, 'entry'> | null,
   of: O,
 ): O {
+  if (of.sameAffiliationAsDiscarded) return withDiscardedAffiliation(of, resolveDiscardedOf(state));
   if (!of.usedSkill && !of.notSpeciesOfPlayed) return of;
   const used = pending ? state.log[pending.entry] : undefined;
   const skilled = withUsedSkills(of, used?.kind === 'triggerUsed' && isNames(used.eventSkills) ? used.eventSkills : undefined);

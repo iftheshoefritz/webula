@@ -882,6 +882,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...own,
     ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
+    ...(isNames(s.discardedAtRandom)
+      ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]
+      : []),
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(isNames(s.placedOnThis) && s.placedOnThis.length ? [`placed ${cardsText(s.placedOnThis)} on this card`] : []),

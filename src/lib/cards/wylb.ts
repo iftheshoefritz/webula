@@ -19,8 +19,16 @@ import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
-import { download, draw, scorePerUserSpecies, shuffle } from '../effectSteps';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import {
+  discardFromHand,
+  discardRandomFromHand,
+  download,
+  downloadSameAffiliationAsDiscarded,
+  draw,
+  scorePerUserSpecies,
+  shuffle,
+} from '../effectSteps';
 import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { commandsEvents } from '../tableView';
@@ -277,5 +285,23 @@ export const WYLB: CardDefinition[] = [
       who: [{ types: ['personnel'], affiliations: ['ferengi'] }],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Acquisition', level: 3 } }],
     }),
+  ]),
+  defineCard('Disruptive Presence', [
+    // "Discard a personnel from hand to download a personnel with the same affiliation as that discarded personnel, then
+    // discard a random card from hand. Destroy this event." (#2531) The discard before "to" is the cost, the first step
+    // (Glossary › actions, p. 15). The download reads the affiliation of the personnel discarded, either one of a dual
+    // affiliation, goes to the hand and shuffles the rest of the deck (Play and Draw Cards › Download, p. 9). The random
+    // discard is of the hand after the download, rolled by the page (Glossary › selections, p. 19: "shuffle together
+    // all eligible cards … and let your opponent indicate a single card, at random"). The resolve sends the event to the
+    // discard pile.
+    resolvedAs(
+      'Discard a personnel from hand to download a personnel with the same affiliation as that discarded personnel, then discard a random card from hand. Destroy this event.',
+      [
+        discardFromHand(1, false, [{ types: ['personnel'] }]),
+        downloadSameAffiliationAsDiscarded('a personnel with the same affiliation as that discarded personnel', [{ types: ['personnel'] }]),
+        shuffle(),
+        discardRandomFromHand(),
+      ],
+    ),
   ]),
 ];

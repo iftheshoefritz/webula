@@ -169,6 +169,8 @@ export interface EffectStepInput {
   name?: string;
   /** The place of the option a `chooseOne` step picks (#2018). */
   option?: number;
+  /** The page's roll, from 0 to 1, of a `randomFromHand` discard of the stage (#2531, `withShuffleOrders`). */
+  roll?: number;
 }
 
 // Whether an action carries a charge of the table (#1607), so the page shows its chip.
