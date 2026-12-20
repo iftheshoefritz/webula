@@ -216,6 +216,65 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
     expect(offered(playAt(game, 'small'))).toEqual([]);
   });
 
+  describe('Noble Intentions (#2512)', () => {
+    // "When you play a [SF] personnel, you may discard the top card of your deck to download a personnel of a different
+    // species. If neither of those personnel are Human, you may draw a card. You may do this only once each turn."
+    const noble = event('ni', 'Noble Intentions');
+    const sf = (id: string, species: string) => person(id, id, { species, affiliation: 'Starfleet' });
+    const deckPerson = (id: string, species: string) =>
+      card(id, { type: 'personnel', name: id, originalName: id, cost: '2', species }, { face: 'down' });
+    const deck = [
+      deckCard('top'),
+      deckPerson('vulcan', 'Vulcan'),
+      deckPerson('human', 'Human'),
+      deckPerson('andorian', 'Andorian/Human'),
+      ...Array.from({ length: 4 }, (_, i) => deckCard(`e${i}`)),
+    ];
+    const start = (...hand: CardInstance[]) => initialGameState(table({ core: [noble], hand, drawDeck: deck }));
+
+    it('offers the row only on a [SF] personnel play', () => {
+      const fed = person('fed', 'Fed', { species: 'Vulcan' });
+      const game = start(sf('tpol', 'Vulcan'), fed);
+      expect(offered(playAt(game, 'tpol'))).toEqual(['Noble Intentions@ni']);
+      expect(offered(playAt(game, 'fed'))).toEqual([]);
+    });
+
+    it('discards the top card and downloads only a personnel of a different species, with no draw when one is Human', () => {
+      const game = playAt(start(sf('tpol', 'Vulcan')), 'tpol');
+      const taken = take(game);
+      expect(taken.table.discard.map((c) => c.id)).toEqual(['top']);
+      // Another Vulcan is refused.
+      expect(gameReducer(taken, { type: 'effectStep', ids: ['vulcan'] })).toBe(taken);
+      // An Andorian/Human is of a different species, and Human: no draw.
+      const downloaded = send(taken, { type: 'effectStep', ids: ['andorian'] });
+      expect(downloaded.table.hand.map((c) => c.id)).toEqual(['andorian']);
+      expect(pendingTriggerOf(downloaded)).toBeNull();
+      // A Human play still offers the download, of a non-Human, but no draw.
+      const humanPlay = playAt(start(sf('archer', 'Human')), 'archer');
+      const humanTaken = take(humanPlay);
+      expect(gameReducer(humanTaken, { type: 'effectStep', ids: ['human'] })).toBe(humanTaken);
+      const fromHuman = send(humanTaken, { type: 'effectStep', ids: ['vulcan'] });
+      expect(fromHuman.table.hand.map((c) => c.id)).toEqual(['vulcan']);
+    });
+
+    it('draws a card when neither personnel is Human', () => {
+      const game = playAt(start(sf('shran', 'Andorian')), 'shran');
+      const drew = send(take(game), { type: 'effectStep', ids: ['vulcan'] });
+      expect(drew.table.hand).toHaveLength(2);
+      expect(drew.table.hand[0].id).toBe('vulcan');
+      expect(drew.table.drawDeck).toHaveLength(deck.length - 3);
+    });
+
+    it('is used only once each turn, and one undo restores the table', () => {
+      const game = playAt(start(sf('shran', 'Andorian'), sf('tpol', 'Vulcan')), 'shran');
+      const drew = send(take(game), { type: 'effectStep', ids: ['vulcan'] });
+      expect(offered(playAt(drew, 'tpol'))).toEqual([]);
+      const taken = take(game);
+      expect(undo(taken).table).toBe(game.table);
+      expect(offered(undo(taken))).toEqual(['Noble Intentions@ni']);
+    });
+  });
+
   it('Quintessence downloads a [Bor] card at the start of the turn and discards the top of the deck by its cost', () => {
     const quintessence = event('q', 'Quintessence');
     const drone = card('drone', { type: 'personnel', name: 'drone', originalName: 'Drone', cost: '3', icons: '[Bor]' }, { face: 'down' });

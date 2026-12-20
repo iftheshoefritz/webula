@@ -18,6 +18,7 @@ import {
   EffectStep,
   stagesOf,
   unchosenTypeTakes,
+  withPlayedSpecies,
   withUsedSkills,
   type DownloadOf,
   type UnstopStep,
@@ -42,6 +43,7 @@ import {
   isNames,
 } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { eventPlayedCardOf } from './select';
 import { abilityUsable, entryCharges } from './record/facts';
 
 // The stage of the resolving event's resolve model (#1739, #1863), derived from the log so an undo and a reload
@@ -339,16 +341,19 @@ export function triggerUnstopCandidatesOf(
 
 /**
  * What a download of a trigger in progress takes (#2284): a `usedSkill` download only a card with one of the skills its
- * `triggerUsed` entry recorded (`eventSkills`), Kes Experienced Ocampa's "a personnel with that skill"; any other as it is.
+ * `triggerUsed` entry recorded (`eventSkills`), Kes Experienced Ocampa's "a personnel with that skill"; a
+ * `notSpeciesOfPlayed` download (#2512) only a card of no species of the played card it recorded (`eventPlayed`), Noble
+ * Intentions' "a personnel of a different species"; any other as it is.
  */
-export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
-  log: RecordEntry[],
+export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
+  state: { log: RecordEntry[]; table: TableState },
   pending: Pick<PendingTrigger, 'entry'> | null,
   of: O,
 ): O {
-  if (!of.usedSkill) return of;
-  const used = pending ? log[pending.entry] : undefined;
-  return withUsedSkills(of, used?.kind === 'triggerUsed' && isNames(used.eventSkills) ? used.eventSkills : undefined);
+  if (!of.usedSkill && !of.notSpeciesOfPlayed) return of;
+  const used = pending ? state.log[pending.entry] : undefined;
+  const skilled = withUsedSkills(of, used?.kind === 'triggerUsed' && isNames(used.eventSkills) ? used.eventSkills : undefined);
+  return withPlayedSpecies(skilled, eventPlayedCardOf(state.table, used));
 }
 
 /**

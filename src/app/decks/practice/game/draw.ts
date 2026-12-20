@@ -16,7 +16,7 @@ import { type CardInstance, findInstanceAnywhere, type TableState } from '../tab
 import { tableViewOf } from '../tableView';
 import { moveCards } from './move';
 import type { RecordEntry } from './record/entries';
-import { selectedCardsOf } from './select';
+import { eventPlayedCardOf, selectedCardsOf } from './select';
 import type { EffectStepInput } from './state';
 
 /** What a draw's count reads besides the player's input: the table as the stage started, and the step before's pick. */
@@ -83,7 +83,13 @@ export function runDraw(
           selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
             downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
           ).length
-        : (drawWanted(count, { anyCompleted: context.anyCompleted, picked: picked?.card, reader }) ?? 0);
+        : (drawWanted(count, {
+            anyCompleted: context.anyCompleted,
+            picked: picked?.card,
+            // The trigger's played card (#2512), for an `andPlayed` draw.
+            played: eventPlayedCardOf(table, context.triggerEntry),
+            reader,
+          }) ?? 0);
   }
   const drawn = drawCards(table, wanted);
   if (!drawn) return null;

@@ -54,7 +54,7 @@ import {
   type GainUntil,
   type ModifyStep,
 } from '../../../../lib/attemptAbilities';
-import { downloadTakes } from '../../../../lib/effectSteps';
+import { downloadTakes, readsPlayedCard } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
 import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
@@ -381,6 +381,8 @@ export function triggerUseState(
   // The skills the trigger's card used in that cover (#2284), for a download "with that skill".
   const eventSkills =
     e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
+  // The played card (#2512), for a row whose steps read it.
+  const eventPlayed = e.kind === 'played' && readsPlayedCard(offer.row.steps) ? e.card.id : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -394,6 +396,7 @@ export function triggerUseState(
     ...(eventUnchosen ? { eventUnchosen } : {}),
     ...(eventUsers ? { eventUsers } : {}),
     ...(eventSkills?.length ? { eventSkills } : {}),
+    ...(eventPlayed ? { eventPlayed } : {}),
     ...(unstopScope ? { unstopScope } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,

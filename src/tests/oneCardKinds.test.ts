@@ -493,7 +493,6 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
   // #2294, the shared selectors and sources: the destinations of download and the selectors of name.
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
-  ['draw.count ifPicked', 'a draw when the card the step before picked passes a card test'], // Second Edition; Vian Test
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath

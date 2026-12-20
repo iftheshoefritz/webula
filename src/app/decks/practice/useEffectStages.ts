@@ -12,7 +12,7 @@ import {
   faceExchangeCandidatesOf,
   resolveStageOf,
   triggerUnstopCandidatesOf,
-  usedSkillDownloadOf,
+  eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
 import {
@@ -195,8 +195,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // The download of #1810: the cards of the draw deck that pass the step's test, in deck order. A download to
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
-        // A download "with that skill" (#2284) reads the skills the trigger's use recorded.
-        const of = usedSkillDownloadOf(game.log, pendingTrigger, step.of);
+        // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
+        // (#2512) the played card.
+        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger, step.of);
         const to = step.to;
         const max =
           to.kind === 'hand' || to.kind === 'each'

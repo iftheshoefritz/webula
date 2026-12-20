@@ -323,8 +323,15 @@ const CONTEXTS: TriggerContext[] = [
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
 // The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
-// Respect in Diversity (#2507): a core row on the completion.
-const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command', 'Respect in Diversity'];
+// Respect in Diversity (#2507): a core row on the completion. Noble Intentions (#2512): a core row on a play.
+const ADDED_SINCE = [
+  'Relam',
+  'Revised Chakotay Imposturous First Officer',
+  'Escape',
+  'The Central Command',
+  'Respect in Diversity',
+  'Noble Intentions',
+];
 // The interrupt of the hand at the start of an attempt (#2401).
 const ATTEMPT_STARTED_SINCE = ['Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
@@ -657,7 +664,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "Nuu'Bari Space Liberate Photonic Servants",
       ],
     ],
-    ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
+    ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome', 'Noble Intentions']],
     ['turnStarted', TURN_STARTED()],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).

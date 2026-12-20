@@ -6,7 +6,7 @@
 import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
 import { destroyEventCandidates } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
-import type { CardInstance, TableState } from '../tableReducer';
+import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 
 /**
@@ -78,3 +78,12 @@ export function commandedCardsOf(table: TableState, { stopped = false }: { stopp
  */
 export const commandedNotOwnedOf = (table: TableState): CardInstance[] =>
   commandedCardsOf(table, { stopped: true }).filter((c) => ownerOf(c) !== 'player');
+
+/**
+ * The card of the `played` event a trigger was taken on (#2512), by the instance id its `triggerUsed` entry recorded
+ * (`eventPlayed`), wherever it is now; null for another entry, or a card no longer anywhere.
+ */
+export function eventPlayedCardOf(table: TableState, used: RecordEntry | undefined): CardInstance['card'] | null {
+  if (used?.kind !== 'triggerUsed' || typeof used.eventPlayed !== 'string') return null;
+  return findInstanceAnywhere(table, used.eventPlayed)?.instance.card ?? null;
+}
