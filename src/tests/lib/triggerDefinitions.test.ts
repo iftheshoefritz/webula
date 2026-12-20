@@ -447,6 +447,8 @@ const NAMED_GAIN_SINCE = [
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
+// The core event that makes a dilemma's random selections the player's choice (#2528).
+const SELECTION_SINCE = ['Overrun'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
@@ -552,7 +554,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197), Bashir's examine (#2194) and the interrupts of #2398, #2399, #2400 and #2401 came after the move.
+    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400 and #2401 and Overrun
+    // (#2528) came after the move.
     expectSameRegistry(
       OLD_ATTEMPT_ABILITIES,
       ATTEMPT_ABILITIES.filter(
@@ -562,6 +565,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COPY_SINCE,
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
+            ...SELECTION_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',
           ].includes(a.title),

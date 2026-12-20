@@ -58,6 +58,7 @@ import {
   loseStepOf,
   replaceStepOf,
   requirementReplaceOf,
+  selectionChangeStepOf,
   sourceOf,
   stepUntilOf,
   windowOf,
@@ -541,6 +542,7 @@ export function attemptAbilityUseState(
     option?: number;
     replacementId?: string;
     requirementSkill?: string;
+    revealPicks?: string[][];
   },
 ): GameState {
   const offer = attemptAbilitiesOf(state).find(
@@ -647,6 +649,26 @@ export function attemptAbilityUseState(
       untilDilemma: facedNow.id,
     });
   }
+  // A change of who makes the faced dilemma's selections (#2528, Overrun): keyed to that dilemma, to the end of the
+  // attempt ("This effect lasts until the end of the mission attempt."). The reveal's kept roll is taken again under the
+  // new mode before the dispatch (`withShuffleOrders`), and the action carries it to the snapshot, so an undo restores
+  // the old picks with the table and a reload rolls nothing.
+  const selection = selectionChangeStepOf(offer.ability);
+  if (selection && facedNow) {
+    changed = setUntil(changed, {
+      title: offer.ability.title,
+      sourceId: offer.id,
+      targetId: facedNow.id,
+      changes: {},
+      selection: selection.to,
+    });
+    const kept = changed.attempt?.revealSnapshot;
+    if (kept && kept.dilemmaId === facedNow.id && Array.isArray(action.revealPicks)) {
+      const { picks: _old, ...rest } = kept;
+      const revealSnapshot = action.revealPicks.length ? { ...rest, picks: action.revealPicks.map((p) => [...p]) } : rest;
+      changed = { ...changed, attempt: { ...changed.attempt!, revealSnapshot } };
+    }
+  }
   const changes = [modified, ...gained.map((g) => g.option.changes)].reduce<Partial<Record<AmountQuantity, number>>>((sum, c) => {
     for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
     return sum;
@@ -677,6 +699,7 @@ export function attemptAbilityUseState(
     ...(keywords.length ? { keywords } : {}),
     ...(lose ? { lostSkills: true as const } : {}),
     ...(replaced ? { requirement: { ...replaced } } : {}),
+    ...(selection && facedNow ? { selection: selection.to } : {}),
     ...(from.length ? { from } : {}),
     ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),

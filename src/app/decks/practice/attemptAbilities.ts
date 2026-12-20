@@ -34,6 +34,7 @@ import {
   gainStepsOf,
   replaceStepOf,
   requirementReplaceOf,
+  selectionChangeStepOf,
   skillLevelsOf,
   sourceOf,
   windowOf,
@@ -477,6 +478,18 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     if (!card.card) continue;
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'core' || !open(card, ability)) continue;
+      // A change of who makes the faced dilemma's selections (#2528, Overrun) goes to no personnel: one offer, its target
+      // that dilemma, while no change of the same kind is on it and before its first action, so no selection it already
+      // made changes mode and the kept roll is taken again whole.
+      const selection = selectionChangeStepOf(ability);
+      if (selection) {
+        const dilemma = facedDilemmaOf(table);
+        const snapshot = table.attempt!.revealSnapshot;
+        const started = snapshot?.dilemmaId === dilemma?.id && !!snapshot?.applied?.length;
+        const already = (table.attempt!.timed ?? []).some((t) => t.targetId === dilemma?.id && t.selection === selection.to);
+        if (dilemma && !started && !already) offer(card, ability, dilemma);
+        continue;
+      }
       for (const target of personnel) if (may(ability, target)) offer(card, ability, target);
     }
   }

@@ -486,9 +486,12 @@ const ALLOWED = new Map<string, string>([
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
   // card's wording, with one user today and a card of the data whose text needs it too.
-  // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
+  // Julian Bashir Displaced Doctor's ban (#2312), with a card of the data whose text needs it too. His "present with"
+  // left the list when Overrun's count of [Bor] personnel facing a dilemma used it (#2528).
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
-  ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
+  // A change of who makes the faced dilemma's selections (#2528, Glossary › selections, p. 19), random to the player's
+  // choice; Rousing Reminiscence's "make the selection random instead" is the other mode of the same change.
+  ['attemptAbilityStep changeSelection', "a change of who makes the faced dilemma's selections"], // Overrun; Rousing Reminiscence
   // #2294, the shared selectors and sources: the destinations of download and the selectors of name.
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator

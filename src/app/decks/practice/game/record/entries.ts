@@ -14,6 +14,7 @@ import { ReorderZone, AttemptPhase, TurnSegment, TURN_SEGMENTS, ResolveNote, Res
 import { ruleWarningsIn, type RuleWarning } from '../../playRules';
 import { PlayConditionStatus } from '../../../../../lib/playModels';
 import type { AmountQuantity } from '../../../../../lib/modifiers/model';
+import type { SelectionChange } from '../../../../../lib/dilemmaBot/pile/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
 import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
 import type { SkillUse } from '../../../../../lib/triggers';
@@ -599,6 +600,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
         // `with`, in the requirements of `dilemma`, until its end.
         requirement?: { skill: string; with: string; level: number };
+        // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt.
+        selection?: SelectionChange;
         from?: string[];
         // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
         untilTurnEnd?: true;

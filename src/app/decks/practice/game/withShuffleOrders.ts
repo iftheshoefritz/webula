@@ -13,7 +13,7 @@ import {
 } from '../tableReducer';
 import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
-import { branchPicksOf, faceHooksOf, revealPicksOf } from '../attempt';
+import { branchPicksOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies } from '../orders';
 import { revealedThisWayOf } from './examine';
@@ -212,10 +212,22 @@ export function withShuffleOrders(
     action.type === 'effectSkip' ||
     action.type === 'useOrder' ||
     action.type === 'skipTrigger' ||
-    action.type === 'passTriggers' ||
-    action.type === 'useAttemptAbility'
+    action.type === 'passTriggers'
   ) {
     return action;
+  }
+  // A change of who makes the faced dilemma's selections (#2528, Overrun) takes the reveal's kept roll again under the
+  // new mode: the play's order of random selects shifts with it. The selects that stay random keep their roll's place
+  // in the new play, and any other is rolled here, so the reducer rolls nothing and an undo restores the old picks.
+  if (action.type === 'useAttemptAbility') {
+    if (action.revealPicks) return action;
+    const before = table.attempt?.revealSnapshot;
+    const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
+    if (!before || before.resolved) return action;
+    const count = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).length;
+    if (count(next) <= count(table)) return action;
+    const picks = revealPicksOf(next, Math.random);
+    return { ...action, revealPicks: picks ?? [] };
   }
   // The stops of the placed dilemmas' 3.g hooks (#2185), rolled before the flip that reveals a bot attempt's dilemma,
   // which applies them before its snapshot, so the roll of the snapshot is made over the group they leave.

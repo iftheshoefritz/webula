@@ -37,6 +37,11 @@
 //   happen". "Exchange" (Glossary, p. 18) is another rule, and no row models it.
 // - `replace` of a requirement (#2400): "replace all levels of any one skill in that dilemma's requirements with 2
 //   Programming", the verb replace on the faced dilemma's requirements (`ReplaceRequirementStep`), not on a card.
+// - `changeSelection` (#2528, part 1 of #2523): a change of who makes the selections of the faced dilemma
+//   (`SelectionChange`), Overrun's "make each random selection made by that dilemma your choice". The use sets a
+//   `TimedChange` keyed to that dilemma with `selection`, with no `untilDilemma`, so it lasts to the end of the attempt;
+//   the bot's play of that dilemma reads it (`PileAttempt.faceSelectionChanges`). A `core` row with it offers once, on
+//   the faced dilemma, and goes to no personnel.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -86,6 +91,7 @@ import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
 import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
+import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -274,8 +280,20 @@ export interface LoseStep {
   until?: GainUntil;
 }
 
+/**
+ * A change of who makes the selections of the faced dilemma (#2528, `SelectionChange`): "you may make each random
+ * selection made by that dilemma your choice. This effect lasts until the end of the mission attempt." (Overrun). A
+ * random selection is the Glossary's (selections, p. 19): "When a card is to be chosen by random selection, shuffle
+ * together all eligible cards …". Keyed to the faced dilemma until the end of the attempt.
+ */
+export interface ChangeSelectionStep {
+  kind: 'changeSelection';
+  to: SelectionChange;
+}
+
 export type AttemptAbilityStep =
   | ModifyStep
+  | ChangeSelectionStep
   | GainStep
   | LoseStep
   | KillAtEndOfTurnStep
@@ -399,6 +417,10 @@ export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined =>
 /** The `replace` step of an ability that replaces a skill of the faced dilemma's requirements (#2400), if any. */
 export const requirementReplaceOf = (a: AttemptAbility): ReplaceRequirementStep | undefined =>
   a.steps.find((s): s is ReplaceRequirementStep => s.kind === 'replace' && 'of' in s);
+
+/** The step of an ability that changes who makes the faced dilemma's selections (#2528), if any. */
+export const selectionChangeStepOf = (a: AttemptAbility): ChangeSelectionStep | undefined =>
+  a.steps.find((s): s is ChangeSelectionStep => s.kind === 'changeSelection');
 
 /** The `examine` step of an ability (#2194, #2307), if any. */
 export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined =>
