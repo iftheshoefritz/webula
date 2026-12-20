@@ -214,7 +214,10 @@ export type DrawCount =
   // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
   // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover; Fajo's
   // Menagerie's "draw a card for each non-Hand Weapon equipment you command" (#2403), the cards the player commands.
-  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] };
+  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] }
+  // One for each different affiliation among the personnel of the selector `of`, read when the stage runs (#2544):
+  // Common Cause's "Count the number of different affiliations among your personnel, then draw that many cards."
+  | { kind: 'perAffiliation'; of: CardSelector };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -1389,6 +1392,14 @@ export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
   count: { kind: 'perUser', of: { kind: 'commanded' }, test },
 });
 /**
+ * "Count the number of different affiliations among your personnel, then draw that many cards." (#2544, Common Cause):
+ * one card for each different affiliation among the personnel the player commands.
+ */
+export const drawPerAffiliationCommanded = (): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'perAffiliation', of: { kind: 'commanded' } },
+});
+/**
  * "Choose an event. The owner of that event shuffles it into his or her deck." (#2403, Lustful Distraction): the verb
  * place of one event in play the player picks into the draw deck, which the `shuffle` after it shuffles.
  */
@@ -1660,7 +1671,11 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' &&
-    (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
+    (step.count.kind === 'fixed' ||
+      step.count.kind === 'ifPicked' ||
+      step.count.kind === 'perMission' ||
+      step.count.kind === 'perUser' ||
+      step.count.kind === 'perAffiliation'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
