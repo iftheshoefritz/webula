@@ -48,7 +48,10 @@ import {
   PRACTICE_BOT_ROADBLOCK_TSV,
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_BOT_STOP_PREVENTS_TSV,
+  PRACTICE_COMPLETION_CORE,
   PRACTICE_COMPLETION_CREW_TSV,
+  PRACTICE_COMPLETION_EXTRAS_TSV,
+  PRACTICE_COMPLETION_HAND,
   PRACTICE_COMPLETION_TSV,
   PRACTICE_COSTS_CORE,
   PRACTICE_COSTS_CREW,
@@ -181,7 +184,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=completion` (#1757) deals the piles table with the five missions whose completion acts on the
   // player's cards, and Population 9 Billion - All Borg in the draw deck (`PRACTICE_COMPLETION_TSV`). It has
   // no headquarters. Weyoun Loyal Subject of the Dominion and Heyath Yar end the crew at Bassen Rift (#2269,
-  // `PRACTICE_COMPLETION_CREW_TSV`): a completion there after an attempt asks for its cover first.
+  // `PRACTICE_COMPLETION_CREW_TSV`): a completion there after an attempt asks for its cover first. Respect in Diversity
+  // is in the core and Homeward Bound ends the hand (#2507, `PRACTICE_COMPLETION_EXTRAS_TSV`).
   const isCompletionFixture = fixture === 'completion';
   // `?fixture=set67` (#1828) deals the piles table with Cheron, Caldos IV and Crescent Nebula, the missions of set 67.
   const isSet67Fixture = fixture === 'set67';
@@ -531,13 +535,17 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         ships: named([PRACTICE_TRIGGERS_SHIP]).map((row) => ({ slot: PRACTICE_TRIGGERS_SHIP_SLOT, row })),
       };
     };
-    // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun and Heyath Yar.
-    const completionFixtureExtras = () => ({
-      hand: [] as any[],
-      crew: extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data)),
-      core: [] as any[],
-      lateHand: [] as any[],
-    });
+    // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun and Heyath Yar; and (#2507)
+    // Respect in Diversity in the core and Homeward Bound at the end of the hand.
+    const completionFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_EXTRAS_TSV, data));
+      return {
+        hand: [] as any[],
+        crew: extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data)),
+        core: rows.filter((r: any) => r.originalName === PRACTICE_COMPLETION_CORE),
+        lateHand: rows.filter((r: any) => r.originalName === PRACTICE_COMPLETION_HAND),
+      };
+    };
     // The cards `?fixture=unique` adds (#1821): one Yarka to the crew at Bilana System, one Vina to the discard
     // pile, and the other copies to the end of the hand.
     const uniqueFixtureExtras = () => {
@@ -634,7 +642,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       };
     };
     const fixtureDeck = (): DeckList => {
-      if (isCompletionFixture) return { ...deckFromTsv(PRACTICE_COMPLETION_TSV, data), ...deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data) };
+      if (isCompletionFixture)
+        return {
+          ...deckFromTsv(PRACTICE_COMPLETION_TSV, data),
+          ...deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data),
+          ...deckFromTsv(PRACTICE_COMPLETION_EXTRAS_TSV, data),
+        };
       if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
       if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
       if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
@@ -705,39 +718,41 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       piles
         ? isCostsFixture
           ? costsFixtureExtras()
-          : isAttributesFixture
-            ? attributesFixtureExtras()
-            : isBotCostsFixture
-              ? botCostsFixtureExtras()
-              : isMissionsFixture
-                ? missionsFixtureExtras()
-                : isPlayableFixture
-                  ? playableFixtureExtras()
-                  : isKmtarFixture
-                    ? kmtarFixtureExtras()
-                    : isTainFixture
-                      ? tainFixtureExtras()
-                      : isDissidentFixture
-                        ? dissidentFixtureExtras()
-                        : isOrdersFixture
-                          ? ordersFixtureExtras()
-                          : isTriggersFixture
-                            ? triggersFixtureExtras()
-                            : isUniqueFixture
-                              ? uniqueFixtureExtras()
-                              : isDownloadsFixture
-                                ? downloadsFixtureExtras()
-                                : is60sFixture
-                                  ? sixtySFixtureExtras()
-                                  : isReplacementsFixture
-                                    ? replacementsFixtureExtras()
-                                    : isPermissionsFixture
-                                      ? permissionsFixtureExtras()
-                                      : isAttemptTrialFixture
-                                        ? attemptTrialFixtureExtras()
-                                        : isAboutToFailFixture
-                                          ? aboutToFailFixtureExtras()
-                                          : null
+          : isCompletionFixture
+            ? completionFixtureExtras()
+            : isAttributesFixture
+              ? attributesFixtureExtras()
+              : isBotCostsFixture
+                ? botCostsFixtureExtras()
+                : isMissionsFixture
+                  ? missionsFixtureExtras()
+                  : isPlayableFixture
+                    ? playableFixtureExtras()
+                    : isKmtarFixture
+                      ? kmtarFixtureExtras()
+                      : isTainFixture
+                        ? tainFixtureExtras()
+                        : isDissidentFixture
+                          ? dissidentFixtureExtras()
+                          : isOrdersFixture
+                            ? ordersFixtureExtras()
+                            : isTriggersFixture
+                              ? triggersFixtureExtras()
+                              : isUniqueFixture
+                                ? uniqueFixtureExtras()
+                                : isDownloadsFixture
+                                  ? downloadsFixtureExtras()
+                                  : is60sFixture
+                                    ? sixtySFixtureExtras()
+                                    : isReplacementsFixture
+                                      ? replacementsFixtureExtras()
+                                      : isPermissionsFixture
+                                        ? permissionsFixtureExtras()
+                                        : isAttemptTrialFixture
+                                          ? attemptTrialFixtureExtras()
+                                          : isAboutToFailFixture
+                                            ? aboutToFailFixtureExtras()
+                                            : null
         : null;
     return { fixtureDeck, extras };
   };

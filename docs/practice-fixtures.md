@@ -15,7 +15,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=resolving`: the costs table with an event already resolving. Use it for the resolve prompt.
 - `?fixture=recall`: the costs table with Recall events in the discard pile. Use it for a play from the discard pile.
 - `?fixture=attributes`: the piles table with attribute changes in the core. Use it for the arrows of the attribute bands.
-- `?fixture=completion`: the piles table with the missions whose completion acts on your cards. Use it for completion effects.
+- `?fixture=completion`: the piles table with the missions whose completion acts on your cards, Respect in Diversity in the core and Homeward Bound in the hand. Use it for completion effects.
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
 - `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.

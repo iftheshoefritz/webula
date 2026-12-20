@@ -15,7 +15,7 @@
 // unstopped" (3. Discard Excess Cards, p. 13). Its record keeps the shape the kind wrote before, `unstop` with the
 // cards by name, and `stoppedEventsOf` reads it back as one `unstopped` event.
 
-import { pairedPickFits, type CardSelector, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
+import { unstopPickFits, type CardSelector, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
@@ -68,8 +68,9 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
 
 /**
  * Unstops the player's pick `picked` of the candidates of an unstop (#2020, #2197): distinct, no more than the step
- * takes (`upTo`, twice that for Fel Hands-on's two groups, every candidate for `each`), and in two equal groups for
- * `pairedWith`. Null for a pick that does not fit, which changes nothing. A pick of none is a use that unstops no one.
+ * takes (`upTo`, twice that for Fel Hands-on's two groups, every candidate for `each` and `anyNumber`), in two equal
+ * groups for `pairedWith`, and each of a different species for `differentSpecies`. Null for a pick that does not fit,
+ * which changes nothing. A pick of none is a use that unstops no one.
  */
 export function runUnstop(
   table: TableState,
@@ -80,11 +81,11 @@ export function runUnstop(
   if (!Array.isArray(picked)) return null;
   const ids = [...new Set(picked as unknown[])];
   const allowed = new Map(candidates.map((c) => [c.id, c]));
-  const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
+  const most = step.pairedWith ? step.upTo * 2 : step.each || step.anyNumber ? candidates.length : step.upTo;
   if (ids.length !== picked.length || ids.length > most || !ids.every((id) => typeof id === 'string' && allowed.has(id))) return null;
   const unstopped = ids as string[];
   if (
-    !pairedPickFits(
+    !unstopPickFits(
       step,
       unstopped.map((id) => allowed.get(id)!.card),
     )
