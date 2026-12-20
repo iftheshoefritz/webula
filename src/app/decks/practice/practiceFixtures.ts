@@ -28,6 +28,8 @@ import {
   PRACTICE_ATTRIBUTES_TSV,
   PRACTICE_BOT_COSTS_TSV,
   PRACTICE_BOT_DAMAR_TSV,
+  PRACTICE_BOT_RETURN_TSV,
+  PLAYING_BY_THE_RULES_TITLE,
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_DRILLS_HAND_TSV,
   PRACTICE_BOT_REQUIREMENTS_TSV,
@@ -307,7 +309,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                 ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}`
                 : fixture === 'bot-damar'
                   ? PRACTICE_BOT_DAMAR_TSV
-                  : null;
+                  : fixture === 'bot-resolve-return'
+                    ? PRACTICE_BOT_RETURN_TSV
+                    : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -566,9 +570,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
     // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397.
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
+    // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
-      const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
+      const inCore = (r: any) =>
+        r.originalName === SELECT_AGAIN_FIXTURE_TITLE ||
+        r.originalName === SECURITY_DRILLS_TITLE ||
+        r.originalName === PLAYING_BY_THE_RULES_TITLE;
       if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
       const inCrew = (r: any) =>
         (fixture === 'bot-responses' &&
