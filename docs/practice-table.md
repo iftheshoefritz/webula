@@ -433,7 +433,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.filter sameAffiliation` | The Crossing | Orb of Prophecy and Change |
 | `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
 | `exchange.filter notFacedThisTurn` | Telle Macet's Aide | none in the data yet |
-| `examine.of hand` | Briori Sector | Christening, Indelicate Repairs |
 | `examine.of dilemmaPileTop` | Joachim Sensible Challenger | Nog Eager Cadet, Worf Security Detail Leader |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
@@ -443,7 +442,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
-| `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
