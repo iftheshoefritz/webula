@@ -1042,7 +1042,15 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     r && typeof r === 'object' && typeof r.skill === 'string' && typeof r.with === 'string' && typeof r.level === 'number'
       ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
       : '';
-  const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || 'used';
+  // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
+  const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
+  const selection =
+    entry.selection === 'randomIsPlayerChoice'
+      ? `made each random selection of ${dilemma} your choice until the end of this mission attempt`
+      : entry.selection === 'botChoiceIsRandom'
+        ? `made the opponent's selection of ${dilemma} random`
+        : '';
+  const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || selection || 'used';
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   // From on a card (#2517): "played it from on Watch Dog".
   const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';

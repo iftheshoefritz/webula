@@ -82,6 +82,8 @@ export type GameAction =
   // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s. `replacementId` is
   // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`.
   // `gains` (#2398) holds the keys of the gain steps' picks (`gainOptionsOf`), one per step that gains, in order.
+  // `revealPicks` (#2528) is the reveal's kept roll taken again under a change of who makes the faced dilemma's
+  // selections, which `withShuffleOrders` rolls; empty when no select of the play stays random.
   | {
       type: 'useAttemptAbility';
       id: string;
@@ -94,6 +96,7 @@ export type GameAction =
       option?: number;
       replacementId?: string;
       requirementSkill?: string;
+      revealPicks?: string[][];
     }
   // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
