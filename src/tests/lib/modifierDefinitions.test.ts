@@ -45,8 +45,17 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // `endOfTurnEvents.test.tsx` tests it. Accession's play requirement came with its interrupt (#2401):
 // `attemptingInterrupts.test.ts` tests it.
 // The play requirements of Homeward Bound and Signs of Sentience came with their orders (#2402): `interruptOrders.test.ts`.
-// Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`.
-const LATER_ROWS = new Set(['Oo-mox', 'Accession', 'Homeward Bound', 'Signs of Sentience', 'Coordinated Attack', 'Lustful Distraction']);
+// Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
+// its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`.
+const LATER_ROWS = new Set([
+  'Oo-mox',
+  'Accession',
+  'Homeward Bound',
+  'Signs of Sentience',
+  'Coordinated Attack',
+  'Lustful Distraction',
+  "Quark's Advice",
+]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
     !r.changes.selfGain &&

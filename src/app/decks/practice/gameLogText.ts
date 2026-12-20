@@ -713,11 +713,17 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
         const discarded = typeof s.discarded === 'string' && s.discarded ? s.discarded : '';
         const placed = typeof s.placed === 'string' && s.placed ? `placed ${discarded ? s.cards[0] : 'it'} ${s.placed}` : '';
+        // Call of the Nagus (#2538): "selected for the opponent, placed A beneath Ferenginar, placed C into the hand".
+        const each = Array.isArray(s.placeEach)
+          ? s.placeEach.flatMap((p, i) => (typeof p === 'string' && s.cards[i] ? [`placed ${s.cards[i]} ${p}`] : []))
+          : [];
         return [
           `downloaded ${what}${event ? ` (${event})` : ''}`,
           ...(shuffled ? ['shuffled the draw deck'] : []),
+          ...(s.forOpponent === true ? ['selected for the opponent'] : []),
           ...(placed ? [placed] : []),
           ...(discarded ? [`discarded ${discarded}`] : []),
+          ...each,
         ];
       }
       case 'revealHand':

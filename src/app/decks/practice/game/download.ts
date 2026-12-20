@@ -31,6 +31,9 @@ export function downloadOntoDrawDeck(table: TableState, id: string): TableState 
   return moveCards(table, [id], { to: 'drawDeck', position: 'top' });
 }
 
+/** The words of a download record's `placeEach` for a card an `each` route took into the hand (#2538). */
+export const INTO_THE_HAND = 'into the hand';
+
 /** The record's `placed` of a download into the away team of a mission's spend (#2098), which the log prints. */
 export const INTO_ITS_AWAY_TEAM = 'into its away team';
 
