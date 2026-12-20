@@ -798,6 +798,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'handOnThis':
         // Watch Dog's order (#2516): "placed Invented Interrupt from hand on Watch Dog".
         return [s.cards.length ? `placed ${cardsText(s.cards)} from hand on ${s.on ?? 'this card'}` : 'placed no card from hand'];
+      case 'atHeadquarters':
+        // Common Ground (#2547): "placed Invented Officer from hand at Earth".
+        return [
+          s.cards.length
+            ? `placed ${cardsText(s.cards)} from hand ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}`
+            : 'placed no card from hand',
+        ];
       case 'beneath':
         return [
           s.mission

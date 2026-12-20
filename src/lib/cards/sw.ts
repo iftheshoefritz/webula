@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, draw, exchangeDiscardWithDeck, shuffle } from '../effectSteps';
+import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, shuffle } from '../effectSteps';
 import { attributes, rowAt } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -9,7 +9,7 @@ import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { withAbility } from '../costModels/titles/counterLimit';
@@ -106,6 +106,18 @@ export const SW: CardDefinition[] = [
     }),
   ]),
   defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
+  defineCard('Worth the Price', [
+    mustCommand('event', 2, '[Fer]'),
+    // (#2547) "Destroy an event. The player who commands that event may draw cards equal to its cost." On the solo table
+    // the player commands every event, so the event destroyed is one of the player's own (`destroyEventCandidates`), never
+    // this one, which is resolving; with none in play the destroy has no effect and nothing is drawn. The draw reads the
+    // destroyed event's printed cost (`pickedCost`) and runs with the destroy. "Destroy this event." is the discard of
+    // the resolve.
+    resolvedAs('Destroy an event. The player who commands that event may draw cards equal to its cost. Destroy this event.', [
+      destroyEvent(),
+      drawPickedCost(),
+    ]),
+  ]),
   // "Order - If an opponent commands more events in his or her core than you, return this personnel to his owner's
   // hand to destroy an event." (#2021) A practice game has no opponent, so the condition is shown, not checked, and
   // the event destroyed is one of the player's own (`destroyEventCandidates`).

@@ -47,25 +47,36 @@ export const placeRecordName = (
   step: PlaceStep,
 ): Extract<
   EffectRecordStepName,
-  'beneath' | 'overcomeToPile' | 'topOnThis' | 'handOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'
+  | 'beneath'
+  | 'overcomeToPile'
+  | 'topOnThis'
+  | 'handOnThis'
+  | 'unchosenOnThis'
+  | 'fromBotBrig'
+  | 'place'
+  | 'bottom'
+  | 'fromDiscard'
+  | 'atHeadquarters'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.of.kind === 'pickedFromSource'
-      ? 'fromDiscard'
-      : step.to.kind === 'shipRow'
-        ? 'place'
-        : step.to.kind === 'drawDeckBottom'
-          ? 'bottom'
-          : step.to.kind === 'beneathMission'
-            ? 'beneath'
-            : step.to.kind === 'dilemmaPileBottom'
-              ? 'overcomeToPile'
-              : step.to.kind === 'aboardShipHere'
-                ? 'fromBotBrig'
-                : step.of.kind === 'unchosenDilemmas'
-                  ? 'unchosenOnThis'
-                  : 'topOnThis';
+    : step.to.kind === 'headquarters'
+      ? 'atHeadquarters'
+      : step.of.kind === 'pickedFromSource'
+        ? 'fromDiscard'
+        : step.to.kind === 'shipRow'
+          ? 'place'
+          : step.to.kind === 'drawDeckBottom'
+            ? 'bottom'
+            : step.to.kind === 'beneathMission'
+              ? 'beneath'
+              : step.to.kind === 'dilemmaPileBottom'
+                ? 'overcomeToPile'
+                : step.to.kind === 'aboardShipHere'
+                  ? 'fromBotBrig'
+                  : step.of.kind === 'unchosenDilemmas'
+                    ? 'unchosenOnThis'
+                    : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -114,9 +125,19 @@ export const placeAtHeadquartersActions = (ids: string[], to: HeadquartersDestin
         : { zone: 'crew', shipId: to.shipId },
   }));
 
-/** The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. */
-export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>
-  step.of.kind === 'fromHand' ? discardableFromHand(step.of, table.hand) : [];
+/**
+ * The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. On a headquarters mission
+ * (#2547), only those with a destination there (`headquartersDestinationsOf`), so Common Ground offers no personnel that
+ * no headquarters admits.
+ */
+export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] => {
+  if (step.of.kind !== 'fromHand') return [];
+  const cards = discardableFromHand(step.of, table.hand);
+  const to = step.to;
+  return to.kind === 'headquarters'
+    ? cards.filter((c) => headquartersDestinationsOf(table, [c], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0)
+    : cards;
+};
 /** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
 export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => {
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
@@ -150,7 +171,7 @@ function attemptGroupZone(
  * (`placeShipMissionsOf`) and the slot sent.
  */
 export type PlacePick =
-  | { ids: unknown; candidates: CardInstance[] }
+  | { ids: unknown; candidates: CardInstance[]; at?: { missionIndex?: unknown; shipId?: unknown } }
   | { ship: string | undefined; missions: number[]; missionIndex: unknown }
   | { beneath: number[]; missionIndex: unknown };
 
@@ -296,6 +317,42 @@ export function runPlace(
     return {
       table: moved,
       record: { step: 'handOnThis', cards: (ids as string[]).map((id) => cardName(table, id)), on: cardName(table, source) },
+    };
+  }
+  if (pair === 'fromHand>headquarters' && step.of.kind === 'fromHand' && step.to.kind === 'headquarters') {
+    // Common Ground (#2547): the card of the hand the player picks, 0 to `count` with `upTo`, on the headquarters
+    // destination the player picks (`at`), the first by default. A place, not a play: no cost, and no `played` event.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (step.of.upTo ? ids.length > n : ids.length !== n) return null;
+    if (!ids.length) return { table, record: { step: 'atHeadquarters', cards: [] } };
+    const picked = ids as string[];
+    const cards = picked.map((id) => table.hand.find((c) => c.id === id)!);
+    const destinations = headquartersDestinationsOf(table, cards, { whereTheyCouldBePlayed: step.to.whereCouldBePlayed });
+    const at = pick.at;
+    const to =
+      at?.missionIndex !== undefined
+        ? destinations.find((d) => d.kind === 'headquarters' && d.missionIndex === at.missionIndex)
+        : at?.shipId !== undefined
+          ? destinations.find((d) => d.kind === 'aboard' && d.shipId === at.shipId)
+          : destinations[0];
+    if (!to) return null;
+    const moved = moveCards(table, picked, {
+      to:
+        to.kind === 'headquarters'
+          ? { zone: 'missionPile', missionIndex: to.missionIndex, pile: 'awayTeam' }
+          : { zone: 'crew', shipId: to.shipId },
+    });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: picked.map((id) => cardName(table, id)),
+        ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
+      },
     };
   }
   if (

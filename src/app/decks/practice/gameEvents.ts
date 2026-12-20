@@ -751,6 +751,22 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].ships, s.ship!)], to: 'shipRow', missionIndex: slot }]
           : [];
       }
+      case 'atHeadquarters': {
+        // Common Ground (#2547): the cards of the hand in the away team of the headquarters mission, or aboard the ship,
+        // the record names. A place of no card gives none.
+        const cards = names(s.cards);
+        const slot = !cards.length
+          ? -1
+          : typeof s.ship === 'string'
+            ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship))
+            : table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission);
+        if (slot < 0) return [];
+        const group =
+          typeof s.ship === 'string'
+            ? table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? [])
+            : table.missions[slot].awayTeam;
+        return [{ kind: 'placed', cards: cards.map((n) => heldCard(group, n)), to: 'headquarters', missionIndex: slot }];
+      }
       case 'topOnThis':
       case 'unchosenOnThis':
       case 'handOnThis': {
