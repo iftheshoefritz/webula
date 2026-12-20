@@ -13,7 +13,8 @@ import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { discardACard, playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
-import { cardTitleOf } from '../cardTitle';
+import { cardTitleOf, rowCardTitleOf } from '../cardTitle';
+import { isPersonnel as isPersonnelPlay } from '../playPlaces/words';
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { forEachEventInDiscard } from '../costModels/titles/handAndDiscard';
@@ -267,6 +268,25 @@ export const NE: CardDefinition[] = [
   defineCard('Captain on the Bridge', [
     // "Plays in your core. You may play a Commander that corresponds with your ship aboard that ship. When
     // you do, he or she is cost -1." A "Commander: <ship>." keyword names the ship.
+    // The place (#2481): while it is in the core, a personnel whose Commander keyword names a ship on one of the
+    // player's ship rows may be played into that ship's crew, wherever the ship is. "The Commander keyword [establishes]
+    // a corresponding relationship between the personnel and ship … the game text of other cards may allow you to take
+    // advantage of it." (Glossary › Commander, p. 17)
+    {
+      clause: 'You may play a Commander that corresponds with your ship aboard that ship.',
+      is: 'continuous',
+      opens: { when: 'play.declared' },
+      model: {
+        concern: 'place',
+        row: {
+          grants: (card, table, add) => {
+            if (!isPersonnelPlay(card)) return;
+            for (const ship of table.slots.flatMap((s) => s.ships))
+              if (isCommanderOf(String(card.keywords ?? ''), rowCardTitleOf(ship.card))) add.crew(ship.id);
+          },
+        },
+      },
+    },
     // Its family stays `ownCost`, as before its row: it is a card of the core that prices another card's play.
     costAction(
       'When you do, he or she is cost -1.',

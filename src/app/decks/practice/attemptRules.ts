@@ -1,13 +1,15 @@
 // The rules an attempt breaks as it begins (#1917, part 3 of #1890): the `attempt` permission rows of the modifier
 // kind, in the card definitions of `src/lib/cards/` (#2000). A ship on a ship row whose crew "cannot attempt missions"
 // (Delta Flyer Innovative Vessel) warns when that ship attempts, and a core card that sets the fewest personnel an
-// attempt may begin with (They're Still Coming Through!) warns when the attempt has fewer. Like every play rule they
+// attempt may begin with (They're Still Coming Through!) warns when the attempt has fewer, and an event placed on the
+// attempted mission that forbids its attempt while its condition fails (Biogenic Weapon, #2481) warns. Like every play rule they
 // only warn, under the setting "Check uniqueness and limits": `withShuffleOrders` stamps them on `startAttempt` and
 // `botAttempt`, the attempt's log entry keeps them, and the popup shows them. Start still starts the attempt.
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { modifierRowsOf } from '../../../lib/modifiers';
 import { rowTitleKey } from '../../../lib/modifiers/words';
+import { tableViewOf } from './tableView';
 import type { RuleWarning } from './playRules';
 import type { TableState } from './tableReducer';
 
@@ -20,7 +22,10 @@ export interface AttemptRuleInput {
 
 const titleOf = (card: any): string => cardTitleOf(cardDisplayName(card ?? {}) ?? '');
 
-/** The warnings of the attempt `attempt` on `table`, each title once, the attempting ship's first, then the core's. */
+/**
+ * The warnings of the attempt `attempt` on `table`, each title once: the attempting ship's first, then the core's, then
+ * those of the events placed on the attempted mission.
+ */
 export function attemptWarningsOf(table: TableState, attempt: AttemptRuleInput): RuleWarning[] {
   const warnings: RuleWarning[] = [];
   const seen = new Set<string>();
@@ -39,6 +44,15 @@ export function attemptWarningsOf(table: TableState, attempt: AttemptRuleInput):
     for (const r of modifierRowsOf(rowTitleKey(c.card))) {
       if (r.source !== 'core' || r.target !== 'attempting' || r.changes.attempt !== 'forbid' || !r.minAttempting) continue;
       if (attempt.personnel < r.minAttempting) warn(titleOf(c.card), r.words ?? '');
+    }
+  }
+  const placed = table.missions[attempt.missionIndex]?.mission?.placedOn ?? [];
+  const view = placed.length ? tableViewOf(table) : undefined;
+  for (const c of placed) {
+    for (const r of modifierRowsOf(rowTitleKey(c.card))) {
+      if (r.source !== 'missionCard' || r.target !== 'attempting' || r.changes.attempt !== 'forbid') continue;
+      if (view && r.condition?.holds(view, { missionIndex: attempt.missionIndex })) continue;
+      warn(titleOf(c.card), r.words ?? '');
     }
   }
   return warnings;

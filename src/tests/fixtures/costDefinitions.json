@@ -1,6 +1,7 @@
 {
  "order": {
   "coreCostsOf": [
+   "Regeneration Alcoves",
    "Captain on the Bridge",
    "Disadvantage Into Advantage",
    "Spiteful Strategy",
@@ -206,6 +207,7 @@
   "Cardassia Prime Bastion of Resistance": "missionRule Cardassia Prime 553cdddd12497934866c83af5aaffe91a65e71ba",
   "Vidiia Locus of Infection": "missionRule Vidiia e871c52afa99d9d79bb8bc39ec3eaf379e4273f6",
   "Anthwara Leader of the Tribal Council": "personnelRule Anthwara eb90824a7df7619833f72b8b40c06ea1cb9e2696",
-  "Starship Defiant Ripe for the Taking": "ownCost - 212458b14262842ca3d55b5ec9000e014aa8a93a"
+  "Starship Defiant Ripe for the Taking": "ownCost - 212458b14262842ca3d55b5ec9000e014aa8a93a",
+  "Regeneration Alcoves": "ownCost - 712bab6523c4ac9ec88fcce248a5960e77ce690c"
  }
 }

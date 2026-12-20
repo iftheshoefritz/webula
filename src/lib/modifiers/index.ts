@@ -97,12 +97,14 @@ const AMOUNT_PLACES: Record<
     ['unstopped', 'turnLimit'],
   ],
   // The permissions (#1915), each read by the check of its action: the played card's own requirement and place, a
-  // ship whose crew cannot attempt or a core card that limits every attempt, and a core card that forbids a draw.
+  // ship whose crew cannot attempt, a core card that limits every attempt, an event placed on a mission card that
+  // forbids its attempt (#2481), and a core card that forbids a draw.
   play: [['played', 'play']],
   playPlace: [['played', 'play']],
   attempt: [
     ['shipRow', 'crew'],
     ['core', 'attempting'],
+    ['missionCard', 'attempting'],
   ],
   spendToDraw: [['core', 'turnLimit']],
   // The skill gains (#1836), read by `skillsGainedOf`: an equipment or a personnel of a group gives its group ("your

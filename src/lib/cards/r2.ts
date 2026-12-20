@@ -12,7 +12,7 @@ import { triggered, usedInAttempt } from './actionAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { downloadSteps, nonHeadquartersInAlpha, nonHeadquartersRequire } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { core } from '../tableView';
+import { core, eachOtherNonHeadquartersMissionCompleted } from '../tableView';
 import { coreIds } from '../costModels/titles/tableUse';
 import { costAction, costRule } from './costAbilities';
 import { discardEquipmentOrEventCost } from '../costModels/titles/ownCost';
@@ -108,7 +108,25 @@ export const R2: CardDefinition[] = [
       rank: 10,
     },
   ]),
-  defineCard('Biogenic Weapon', [mustCommand('event', 2, '[Fed][Maq]')]),
+  defineCard('Biogenic Weapon', [
+    mustCommand('event', 2, '[Fed][Maq]'),
+    // "Plays on a mission." (#2481) On one of the player's missions its attempt breaks the rule, and warns, unless
+    // each other non-headquarters mission of the player's slots is completed (`attemptRules.ts`). On an opponent's
+    // mission it waits for #1758.
+    modifier(
+      'This mission cannot be attempted unless its owner has completed each other non-headquarters mission he or she commands.',
+      ALWAYS,
+      rowAt(
+        'missionCard',
+        'attempting',
+        { attempt: 'forbid' },
+        {
+          condition: eachOtherNonHeadquartersMissionCompleted(),
+          words: 'this mission cannot be attempted unless you have completed each other non-headquarters mission you command',
+        },
+      ),
+    ),
+  ]),
   defineCard('Distant Exploration', [
     // "Plays on your headquarters mission."
     {

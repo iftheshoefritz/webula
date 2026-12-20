@@ -160,6 +160,57 @@ describe('the attempt rules (#1917)', () => {
   });
 });
 
+describe('Biogenic Weapon (#2481)', () => {
+  // "To play this event, you must command two [Fed][Maq] personnel. Plays on a mission. This mission cannot be attempted
+  // unless its owner has completed each other non-headquarters mission he or she commands."
+  const biogenic = named('bio', 'Biogenic Weapon', 'event');
+  const hq = named('hq', 'Earth Cradle of the Federation', 'mission', { missiontype: 'h' });
+  const WORDS = 'this mission cannot be attempted unless you have completed each other non-headquarters mission you command';
+  // Biogenic Weapon on Moab IV (slot 0); Ba'ku Planet (1) and Bilana System (2) are the other missions, `completed` those.
+  const withWeapon = (completed: number[], over: Partial<TableState> = {}): TableState => {
+    const t = table(over);
+    return {
+      ...t,
+      missions: t.missions.map((slot, i) => ({
+        ...slot,
+        ...(i === 0 && slot.mission ? { mission: { ...slot.mission, placedOn: [biogenic] } } : {}),
+        ...(completed.includes(i) ? { completed: true } : {}),
+      })),
+    };
+  };
+
+  it('is a valid row', () => {
+    expect(modifierRowsOf('biogenic weapon').map((r) => [r.source, r.target, r.changes])).toEqual([
+      ['played', 'play', { play: 'forbid' }],
+      ['missionCard', 'attempting', { attempt: 'forbid' }],
+    ]);
+  });
+
+  it('warns for an attempt of its mission while another non-headquarters mission is uncompleted', () => {
+    const warning = [{ rule: 'attempt', title: 'Biogenic Weapon', condition: WORDS }];
+    expect(attemptWarningsOf(withWeapon([]), { missionIndex: 0, personnel: 1 })).toEqual(warning);
+    expect(attemptWarningsOf(withWeapon([1]), { missionIndex: 0, personnel: 1 })).toEqual(warning);
+  });
+
+  it('does not warn once each other non-headquarters mission is completed, with a headquarters uncompleted', () => {
+    expect(attemptWarningsOf(withWeapon([1, 2]), { missionIndex: 0, personnel: 1 })).toEqual([]);
+    const t = withWeapon([1, 2]);
+    t.missions[3] = { ...t.missions[3], mission: hq };
+    expect(attemptWarningsOf(t, { missionIndex: 0, personnel: 1 })).toEqual([]);
+  });
+
+  it('does not warn for an attempt of another mission, or with the event in the core', () => {
+    expect(attemptWarningsOf(withWeapon([]), { missionIndex: 1, personnel: 1 })).toEqual([]);
+    expect(attemptWarningsOf(table({ core: [biogenic] }), { missionIndex: 0, personnel: 1 })).toEqual([]);
+  });
+
+  it('stamps startAttempt with the setting on', () => {
+    const t = withWeapon([]);
+    const on = withShuffleOrders(t, { type: 'startAttempt', missionIndex: 0, personnel: 1, subtract: 0 }, [], false, true);
+    expect(on.type === 'startAttempt' && on.ruleWarnings?.map((w) => w.title)).toEqual(['Biogenic Weapon']);
+  });
+});
+
 describe('saves of the new warnings (#1917)', () => {
   it('reads the new kinds and drops a malformed one', () => {
     const good = { rule: 'attempt', title: 'X', condition: 'y' };

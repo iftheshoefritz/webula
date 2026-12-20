@@ -988,6 +988,17 @@ export function eachOtherMissionNonHeadquartersIn(quadrant: string, what: string
 }
 
 /**
+ * "Unless its owner has completed each other non-headquarters mission he or she commands" (#2481, Biogenic Weapon):
+ * every mission card of a slot other than `at.missionIndex` is a headquarters or is completed. Empty slots are no
+ * missions.
+ */
+export function eachOtherNonHeadquartersMissionCompleted(options: ConditionOptions = {}): Condition {
+  const holds = (reader: TableReader, at: ConditionAt | undefined): boolean =>
+    at?.missionIndex !== undefined && missions(reader).every((m) => m.index === at.missionIndex || m.type === 'h' || m.completed);
+  return condition(holds, () => 'you have completed each other non-headquarters mission you command', options);
+}
+
+/**
  * "If any opponent has had a turn" (#2149), the one place a card reads the turn order. "Determine randomly who goes
  * first. … Make sure to remember who takes the first turn, as it may be important later in the game." (Setting Up the
  * Game, p. 6) The solo table has no opponent and its player always takes turn 1, so no opponent has had a turn before
