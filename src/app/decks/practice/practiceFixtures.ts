@@ -718,39 +718,41 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       piles
         ? isCostsFixture
           ? costsFixtureExtras()
-          : isAttributesFixture
-            ? attributesFixtureExtras()
-            : isBotCostsFixture
-              ? botCostsFixtureExtras()
-              : isMissionsFixture
-                ? missionsFixtureExtras()
-                : isPlayableFixture
-                  ? playableFixtureExtras()
-                  : isKmtarFixture
-                    ? kmtarFixtureExtras()
-                    : isTainFixture
-                      ? tainFixtureExtras()
-                      : isDissidentFixture
-                        ? dissidentFixtureExtras()
-                        : isOrdersFixture
-                          ? ordersFixtureExtras()
-                          : isTriggersFixture
-                            ? triggersFixtureExtras()
-                            : isUniqueFixture
-                              ? uniqueFixtureExtras()
-                              : isDownloadsFixture
-                                ? downloadsFixtureExtras()
-                                : is60sFixture
-                                  ? sixtySFixtureExtras()
-                                  : isReplacementsFixture
-                                    ? replacementsFixtureExtras()
-                                    : isPermissionsFixture
-                                      ? permissionsFixtureExtras()
-                                      : isAttemptTrialFixture
-                                        ? attemptTrialFixtureExtras()
-                                        : isAboutToFailFixture
-                                          ? aboutToFailFixtureExtras()
-                                          : null
+          : isCompletionFixture
+            ? completionFixtureExtras()
+            : isAttributesFixture
+              ? attributesFixtureExtras()
+              : isBotCostsFixture
+                ? botCostsFixtureExtras()
+                : isMissionsFixture
+                  ? missionsFixtureExtras()
+                  : isPlayableFixture
+                    ? playableFixtureExtras()
+                    : isKmtarFixture
+                      ? kmtarFixtureExtras()
+                      : isTainFixture
+                        ? tainFixtureExtras()
+                        : isDissidentFixture
+                          ? dissidentFixtureExtras()
+                          : isOrdersFixture
+                            ? ordersFixtureExtras()
+                            : isTriggersFixture
+                              ? triggersFixtureExtras()
+                              : isUniqueFixture
+                                ? uniqueFixtureExtras()
+                                : isDownloadsFixture
+                                  ? downloadsFixtureExtras()
+                                  : is60sFixture
+                                    ? sixtySFixtureExtras()
+                                    : isReplacementsFixture
+                                      ? replacementsFixtureExtras()
+                                      : isPermissionsFixture
+                                        ? permissionsFixtureExtras()
+                                        : isAttemptTrialFixture
+                                          ? attemptTrialFixtureExtras()
+                                          : isAboutToFailFixture
+                                            ? aboutToFailFixtureExtras()
+                                            : null
         : null;
     return { fixtureDeck, extras };
   };

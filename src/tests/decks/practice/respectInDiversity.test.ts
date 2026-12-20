@@ -19,6 +19,7 @@ import {
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { unstopPickFits, type UnstopStep } from '../../../lib/effectSteps';
 import { cardData } from '../../fixtures/botFixtureTables';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -118,5 +119,13 @@ describe('Respect in Diversity (#2507)', () => {
 
   it('offers nothing when it is not in the core', () => {
     expect(pendingTriggersOf(completed(false)).find((o) => o.name === RESPECT)).toBeUndefined();
+  });
+
+  // The visual check of #2510 found `?fixture=completion` dealt neither card: its extras were never returned.
+  it('`?fixture=completion` deals Respect in Diversity to the core and Homeward Bound to the end of the hand', () => {
+    const extras = practiceFixtureOf('completion')!.extras(cardData)!;
+    expect(extras.core.map((r: any) => r.originalName)).toEqual([RESPECT]);
+    expect(extras.lateHand.map((r: any) => r.originalName)).toEqual(['Homeward Bound']);
+    expect(extras.crew.map((r: any) => r.originalName)).toEqual(['Weyoun Loyal Subject of the Dominion', 'Heyath Yar']);
   });
 });
