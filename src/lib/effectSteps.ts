@@ -1034,7 +1034,8 @@ export interface UnchosenDilemmasOf {
  *   holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/` says whose pile "your dilemma pile"
  *   is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on the bottom of [their owner's]
  *   dilemma pile";
- * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`);
+ * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`). An order's place of `fromHand`
+ *   (#2516, Watch Dog's "Place an interrupt from hand on this event") puts the picked cards on the order's card;
  * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect;
@@ -1172,6 +1173,16 @@ export const bottomFromHand = (count: number): PlaceStep => ({
   to: { kind: 'drawDeckBottom' },
 });
 const COUNT_WORDS: Readonly<Record<number, string>> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five' };
+/**
+ * The verb place of `count` cards of the hand that pass `test`, which the player picks, on the ability's own card in the
+ * core (#2516): Watch Dog's "Place an interrupt from hand on this event." A place, not a play (Glossary › play and
+ * place, p. 18).
+ */
+export const fromHandOnThis = (count: number, text: string, test: DownloadTest[]): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'fromHand', count, test, text },
+  to: { kind: 'onThis' },
+});
 export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
   kind: 'download',
   of: { kind: 'test', test, testText },

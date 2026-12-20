@@ -14,8 +14,9 @@
 // one-card kind `placeShip`), `bottom` (the cards of the hand the player picks to the bottom of the draw deck, #2354,
 // Miracle Working, Optimism, the one-card kind `bottomFromHand`) and `fromDiscard` (the cards of the discard pile the
 // player picks into the draw deck, #2015, Three of Nine Tactician Drone, or on its top with `to: 'deckTop'`, #2190,
-// Duranja, #2359, the kind `fromDiscardToDeck` wrote, or on its bottom with `to: 'deckBottom'`, #2402, Old Feelings). A pair with no record shape is not modelled yet, and its stage is
-// refused.
+// Duranja, #2359, the kind `fromDiscardToDeck` wrote, or on its bottom with `to: 'deckBottom'`, #2402, Old Feelings).
+// `handOnThis` (the cards of the hand the player picks on the ability's own card in the core, #2516, Watch Dog) is the
+// one shape the verb wrote first. A pair with no record shape is not modelled yet, and its stage is refused.
 // `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
@@ -45,23 +46,25 @@ export const placeRecordName = (
   step: PlaceStep,
 ): Extract<
   EffectRecordStepName,
-  'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'
+  'beneath' | 'overcomeToPile' | 'topOnThis' | 'handOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'
 > =>
-  step.of.kind === 'pickedFromSource'
-    ? 'fromDiscard'
-    : step.to.kind === 'shipRow'
-      ? 'place'
-      : step.to.kind === 'drawDeckBottom'
-        ? 'bottom'
-        : step.to.kind === 'beneathMission'
-          ? 'beneath'
-          : step.to.kind === 'dilemmaPileBottom'
-            ? 'overcomeToPile'
-            : step.to.kind === 'aboardShipHere'
-              ? 'fromBotBrig'
-              : step.of.kind === 'unchosenDilemmas'
-                ? 'unchosenOnThis'
-                : 'topOnThis';
+  step.of.kind === 'fromHand' && step.to.kind === 'onThis'
+    ? 'handOnThis'
+    : step.of.kind === 'pickedFromSource'
+      ? 'fromDiscard'
+      : step.to.kind === 'shipRow'
+        ? 'place'
+        : step.to.kind === 'drawDeckBottom'
+          ? 'bottom'
+          : step.to.kind === 'beneathMission'
+            ? 'beneath'
+            : step.to.kind === 'dilemmaPileBottom'
+              ? 'overcomeToPile'
+              : step.to.kind === 'aboardShipHere'
+                ? 'fromBotBrig'
+                : step.of.kind === 'unchosenDilemmas'
+                  ? 'unchosenOnThis'
+                  : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -275,6 +278,24 @@ export function runPlace(
     const moved = n ? moveCards(table, ids as string[], { to: 'drawDeck', position: 'bottom' }) : table;
     if (!moved) return null;
     return { table: moved, record: { step: 'bottom', count: n } };
+  }
+  if (pair === 'fromHand>onThis' && step.of.kind === 'fromHand') {
+    // Watch Dog (#2516): "Order - Place an interrupt from hand on this event." The cards of the hand the player picks,
+    // `count` of them or all that pass the test when fewer do, onto the order's card while it is in the core: its
+    // `placedOn`. Glossary › play and place (p. 18): "If a card you place on an event comes from anywhere under a player's
+    // command, it remains under that player's command", and it is not played. A pick of none places none.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || ids.length !== n || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (!n) return { table, record: { step: 'handOnThis', cards: [] } };
+    if (source === undefined || !table.core.some((c) => c.id === source)) return null;
+    const moved = moveCards(table, ids as string[], { to: { zone: 'on', targetId: source } });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: { step: 'handOnThis', cards: (ids as string[]).map((id) => cardName(table, id)), on: cardName(table, source) },
+    };
   }
   if (
     (pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop' || pair === 'pickedFromSource>drawDeckBottom') &&

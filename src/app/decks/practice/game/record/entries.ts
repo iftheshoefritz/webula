@@ -104,6 +104,7 @@ export type EffectRecordStepName =
   | 'flipMission'
   | 'killRandom'
   | 'topOnThis'
+  | 'handOnThis'
   | 'beneath'
   | 'unrevealedDilemma'
   | 'examineStack'
@@ -195,6 +196,9 @@ export type EffectStepRecord = EffectStepTail &
       }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
+    // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
+    // name, `on`; none of either when nothing was placed.
+    | { step: 'handOnThis'; cards: string[]; on?: string }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
@@ -917,6 +921,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'flipMission',
   'killRandom',
   'topOnThis',
+  'handOnThis',
   'beneath',
   'unrevealedDilemma',
   'examineStack',
@@ -954,6 +959,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
+  if (s.step === 'handOnThis') return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);

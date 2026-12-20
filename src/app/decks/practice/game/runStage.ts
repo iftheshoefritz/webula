@@ -242,7 +242,9 @@ export function runStage(
             ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) }
             : undefined;
       }
-      const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step, pick);
+      // The ability's own card: the trigger's, or the order's (#2516, Watch Dog's place on this event).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runPlace(table, triggerEntry, source, step, pick);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;

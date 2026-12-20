@@ -5,7 +5,17 @@ import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
-import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, score, shuffle, unstop } from '../effectSteps';
+import {
+  bottomFromHand,
+  discardFromHand,
+  fromHandOnThis,
+  download,
+  drawPersonnelCost,
+  nameCard,
+  score,
+  shuffle,
+  unstop,
+} from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -233,7 +243,19 @@ export const IMD: CardDefinition[] = [
     }),
   ]),
   defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
-  defineCard('Watch Dog', [mustCommand('event', 3, '[AU][SF]')]),
+  defineCard('Watch Dog', [
+    mustCommand('event', 3, '[AU][SF]'),
+    // (#2516) "Order - Place an interrupt from hand on this event." A place, not a play: "When you "place" a card
+    // somewhere in play … you have not "played" that card" (Glossary › play and place, p. 18), so the interrupt has no
+    // effect and its own card is not destroyed. It goes on this event's `placedOn` while it is in the core, and the
+    // order is not offered with no interrupt in hand. "While your personnel is facing a dilemma, you may play
+    // interrupts on this event as if they were in hand." waits for #2433's play from on a card.
+    ordered({
+      text: 'Place an interrupt from hand on this event.',
+      cost: [],
+      steps: [fromHandOnThis(1, 'an interrupt', [{ types: ['interrupt'] }])],
+    }),
+  ]),
   // "Order - Name a dilemma. While this personnel is facing that dilemma, he cannot be killed or stopped. This effect
   // lasts until this order is executed again." (#2024) The order keeps the dilemma title on Data, shown on the card
   // and in the log; the "While …" clause, his protection while he faces that dilemma, is not enforced: it waits for
