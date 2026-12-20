@@ -33,6 +33,7 @@ import {
   pileActionsText,
   pileFaceHooksOf,
   pileResolveOf,
+  pileBotChoicesOf,
   pileRevealPicksOf,
   playModifiersOf,
   reconcile,
@@ -695,7 +696,9 @@ export function attemptModifiersText(table: TableState): string {
 // card ids each random select of its play picks, rolled with `rand` from the group of the table's reveal
 // snapshot. Undefined when the snapshot is not for the top card, or for a title with no such select. The page rolls it before the `flip` that takes the snapshot (`withShuffleOrders`), and a restore
 // for the fresh snapshot it takes, never at render.
-export function revealPicksOf(table: TableState, rand: Rand): string[][] | undefined {
+// `keep` (#2524): the old roll, which the selects of the dilemma's own text take again, so only the opponent's choice
+// made random rolls.
+export function revealPicksOf(table: TableState, rand: Rand, keep?: ReadonlyArray<ReadonlyArray<string>>): string[][] | undefined {
   const snapshot = table.attempt?.revealSnapshot;
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return undefined;
@@ -704,6 +707,30 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
     revealed: play.revealed,
     rest: play.rest,
     rand,
+    ...(keep ? { keep } : {}),
+  });
+}
+
+/**
+ * The opponent's choices of the player's personnel that the revealed dilemma has still to make (#2524,
+ * `pileBotChoicesOf`), each with its count and its pool as card ids: none once its Resolve applied the actions the
+ * choice feeds, for a resolved dilemma, or when the reveal snapshot is not for it. A game by hand has no snapshot and
+ * none. Derived from the table, never stored.
+ */
+export function pendingBotChoicesOf(table: TableState): { count: number; pool: string[] }[] {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || !resolvableSnapshot(table, snapshot.dilemmaId)) return [];
+  const play = revealedPlayOf(table, snapshot);
+  if (!play || play.top.id !== snapshot.dilemmaId) return [];
+  return pileBotChoicesOf(play.top.card, play.attempt, {
+    personnelIds: play.personnelIds,
+    snapshotIds: snapshot.personnel.map((p) => p.id),
+    where: (id) => resolveWhereOf(table, id),
+    revealed: play.revealed,
+    rest: play.rest,
+    ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
+    ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
+    ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
   });
 }
 
@@ -1198,6 +1225,12 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // kept roll of three, so the Resolve waits for the player's choice of three, "Choose 3 personnel to be stopped"; one
   // undo restores the roll.
   'bot-overrun': { title: 'Becalmed', collectorsInfo: '36V002' },
+  // The Oracle's Punishment, "Your opponent chooses two personnel to be stopped.", at Bilana System's crew, with Rousing
+  // Reminiscence at the end of the core and three Dissidents, Damar Cardassian Liberator with 2 Leadership first, at the
+  // end of the crew (#2524, `PRACTICE_BOT_ROUSING_TSV`). The bot's choice is pending, so Rousing Reminiscence is offered on
+  // the revealed dilemma; its use reveals the three and makes the choice a random selection of two, which it rolls and
+  // keeps, and the preview names the two stopped. One undo restores the bot's choice.
+  'bot-rousing': { title: "The Oracle's Punishment", collectorsInfo: '24V011' },
 };
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`

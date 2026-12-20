@@ -41,6 +41,9 @@ import {
   PRACTICE_BOT_OVERRUN_TSV,
   OVERRUN_TITLE,
   BOT_OVERRUN_CREW,
+  PRACTICE_BOT_ROUSING_TSV,
+  ROUSING_REMINISCENCE_TITLE,
+  BOT_ROUSING_CREW,
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_DRILLS_HAND_TSV,
   PRACTICE_BOT_REQUIREMENTS_TSV,
@@ -364,7 +367,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                       ? PRACTICE_BOT_CONSUME_TSV
                       : fixture === 'bot-overrun'
                         ? PRACTICE_BOT_OVERRUN_TSV
-                        : null;
+                        : fixture === 'bot-rousing'
+                          ? PRACTICE_BOT_ROUSING_TSV
+                          : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -680,6 +685,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
+    // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -687,6 +693,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         r.originalName === SECURITY_DRILLS_TITLE ||
         r.originalName === PLAYING_BY_THE_RULES_TITLE ||
         r.originalName === OVERRUN_TITLE ||
+        r.originalName === ROUSING_REMINISCENCE_TITLE ||
         (fixture === 'bot-responses' && [...BOT_STOP_PREVENTS_CORE, ...BOT_WATCH_DOG_CORE].includes(r.originalName));
       if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
       const inCrew = (r: any) =>
@@ -700,7 +707,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
           ].includes(r.originalName)) ||
         (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
         (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName));
+        (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],

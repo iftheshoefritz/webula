@@ -447,8 +447,8 @@ const NAMED_GAIN_SINCE = [
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
-// The core event that makes a dilemma's random selections the player's choice (#2528).
-const SELECTION_SINCE = ['Overrun'];
+// The core events that change who makes a dilemma's selections (#2528, #2524).
+const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',

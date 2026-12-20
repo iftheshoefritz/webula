@@ -39,6 +39,7 @@ import {
   sourceOf,
   windowOf,
   type AttemptAbility,
+  type ChangeSelectionStep,
   type CopyFrom,
   type GainSource,
   type GainStep,
@@ -52,7 +53,8 @@ import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillLossOf, tim
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { personnelCandidateGroups } from './personnelChoice';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { missions } from '../../../lib/tableView';
+import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
+import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
 import { costPayable, discardPileCards } from './orders';
@@ -61,6 +63,7 @@ import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
+import { pendingBotChoicesOf } from './attempt';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
 export interface AttemptAbilityOffer {
@@ -407,6 +410,38 @@ export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEnt
 }
 
 /**
+ * Whether a change of who makes the faced dilemma's selections may be used now: null when it may not, else the card ids
+ * its cost reveals (none for a step with no `reveal`). Overrun's (#2528) before the dilemma's first action, so no
+ * selection it already made changes mode. Rousing Reminiscence's (#2524), "When a dilemma your Dissident with 2
+ * Leadership is facing requires an opponent to choose any number of your personnel, you may reveal three Dissidents
+ * among the eligible personnel": while one of the unstopped personnel facing it passes `facedBy` and the dilemma has a
+ * choice of the opponent still to make whose pool holds the personnel `reveal` names (`pendingBotChoicesOf`), the first
+ * of them in the pool's order; its kept roll keeps every pick of the dilemma's own selects (`withShuffleOrders`). In a
+ * game by hand the player makes every selection, the opponent's too, and the personnel facing the dilemma stand for the
+ * pool: the use is offered and logged with no effect on any model.
+ */
+export function selectionChangeRevealOf(table: TableState, step: ChangeSelectionStep): string[] | null {
+  const facing = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
+  if (step.to === 'randomIsPlayerChoice') {
+    const snapshot = table.attempt?.revealSnapshot;
+    return snapshot?.dilemmaId === facedDilemmaOf(table)?.id && snapshot?.applied?.length ? null : [];
+  }
+  const { facedBy, reveal } = step;
+  if (facedBy) {
+    const skill = SKILL_INDEX[facedBy.skill.toLowerCase()];
+    const levels = new Map(viewPersonnel(tableViewOf(table), { unstopped: true }).map((p) => [p.id, p.skills[skill] ?? 0]));
+    if (!facing.some((c) => (levels.get(c.id) ?? 0) >= facedBy.level && hasKeywordOnTable(table, c.id, facedBy.keyword))) return null;
+  }
+  const pools = table.attempt?.botSpend !== undefined ? pendingBotChoicesOf(table).map((c) => c.pool) : [facing.map((c) => c.id)];
+  for (const pool of pools) {
+    if (!reveal) return [];
+    const shown = pool.filter((id) => hasKeywordOnTable(table, id, reveal.keyword));
+    if (shown.length >= reveal.count) return shown.slice(0, reveal.count);
+  }
+  return null;
+}
+
+/**
  * The span during which an attempt ability may be used (#2005): the `during` of the "While" that opens its ability in
  * its card's definition, `attemptingMission` or `facingDilemma`. A row with no definition (an invented card of a test)
  * reads its `window`.
@@ -484,10 +519,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       const selection = selectionChangeStepOf(ability);
       if (selection) {
         const dilemma = facedDilemmaOf(table);
-        const snapshot = table.attempt!.revealSnapshot;
-        const started = snapshot?.dilemmaId === dilemma?.id && !!snapshot?.applied?.length;
         const already = (table.attempt!.timed ?? []).some((t) => t.targetId === dilemma?.id && t.selection === selection.to);
-        if (dilemma && !started && !already) offer(card, ability, dilemma);
+        if (dilemma && !already && selectionChangeRevealOf(table, selection)) offer(card, ability, dilemma);
         continue;
       }
       for (const target of personnel) if (may(ability, target)) offer(card, ability, target);

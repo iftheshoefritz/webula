@@ -72,7 +72,7 @@ export class PlayState {
   /** The effect recorder (#1579), or undefined: a fork records nothing. */
   readonly effects?: (effect: PlayEffect) => void;
   /** The picks a random select of the first dilemma returns in place of its roll (#1588), or undefined: a fork takes none. */
-  readonly picks?: (count: number, pool: number[]) => number[];
+  readonly picks?: (count: number, pool: number[], botChoice?: true) => number[];
   /** The player's choice of a `playerChooses` call of the first dilemma (#1593), or undefined: a fork takes none. */
   readonly chooses?: (count: number, pool: number[]) => number[];
   /** The recorded outcomes of the first dilemma's checks (#2059), or undefined: a fork takes none. */
@@ -483,16 +483,21 @@ export class PlayState {
    * Up to `count` different unstopped personnel, in a random order, from `pool` or the whole group. With
    * the recorder on, it records the selection (#1588); `order` marks a selection of the whole pool whose
    * order the play reads, and `why` a selection that is not the dilemma's own (Chula: The Game). While the
-   * first dilemma of the stack is faced, `picks`, when set, decides the selection in place of the roll.
+   * first dilemma of the stack is faced, `picks`, when set, decides the selection in place of the roll. `botChoice` marks
+   * the opponent's choice made random (#2524), so `picks` can tell it from a select the play made before the change.
    */
-  select(count: number, pool: number[] = this.unstopped(), { order, why }: { order?: boolean; why?: string } = {}): number[] {
+  select(
+    count: number,
+    pool: number[] = this.unstopped(),
+    { order, why, botChoice }: { order?: boolean; why?: string; botChoice?: true } = {},
+  ): number[] {
     // The player's choice in place of the roll (#2435), over the same pool and count. A random order stays a roll: its
     // use depends on the order, which no row selection gives, so `pileResolveOf` gives no Resolve.
     if (!why && !order && this.selectionChanged('randomIsPlayerChoice')) return this.chooseFor(pool.slice(), count);
     const take = Math.min(count, pool.length);
     let picked: number[];
     if (this.picks && !why && this.faced.length === 1) {
-      picked = this.picks(take, pool.slice()).slice(0, take);
+      picked = this.picks(take, pool.slice(), botChoice).slice(0, take);
     } else {
       const out = pool.slice();
       for (let i = 0; i < take; i++) {
@@ -968,7 +973,7 @@ export class PlayState {
   botChooses(candidates: number[], count = 1): number[] {
     const live = candidates.filter((k) => this.alive[k]);
     // A random selection in place of the bot's choice (#2435), which records as one and takes the kept roll.
-    if (this.selectionChanged('botChoiceIsRandom')) return this.select(count, live);
+    if (this.selectionChanged('botChoiceIsRandom')) return this.select(count, live, { botChoice: true });
     const chosen: number[] = [];
     const pool = live.slice();
     while (chosen.length < count && pool.length) {
