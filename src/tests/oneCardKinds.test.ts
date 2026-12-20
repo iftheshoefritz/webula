@@ -493,6 +493,7 @@ const ALLOWED = new Map<string, string>([
   // mode (#2524).
   // #2294, the shared selectors and sources: the destinations of download and the selectors of name.
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
+  ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath

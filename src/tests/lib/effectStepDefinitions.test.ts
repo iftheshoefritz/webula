@@ -80,6 +80,7 @@ const RESOLVES_ADDED_SINCE: Record<string, string> = {
   'Disruptive Presence': '#2531',
   'How Would You Like a Trip to Romulus?': '#2537',
   'Waken Superior Sleeper': '#2537',
+  'Common Cause': '#2544',
 };
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
