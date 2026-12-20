@@ -204,6 +204,15 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
   topOfDeck: 'put on top of the draw deck',
 };
 
+// What a prevent of a dilemma's action did in its place (#2083, #2505): ", stopped instead", ", placed on Medical Teams
+// instead".
+const preventedInstead = (prevented: { instead?: unknown; placedOn?: unknown }): string =>
+  prevented.instead === 'stop'
+    ? ', stopped instead'
+    : prevented.instead === 'placeOnThis'
+      ? `, placed on ${typeof prevented.placedOn === 'string' ? prevented.placedOn : 'this event'} instead`
+      : '';
+
 const resolveNoteText = (note: ResolveNote): string =>
   note.kind === 'alreadyDone' ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand` : `${note.text} goes by the table`;
 
@@ -1053,7 +1062,7 @@ function triggerUsedText(entry: TriggerUse): string {
     entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
       ? entry.prevented.instead === 'overcome'
         ? 'prevented and overcame the dilemma'
-        : `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
+        : `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${preventedInstead(entry.prevented)}`
       : '';
   // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
   // removed it from the game".

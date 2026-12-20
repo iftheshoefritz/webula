@@ -495,6 +495,11 @@ its second user.
 The Die Is Cast (#2504) gave an option of `discard.of fromHandChoice` the flag `drawDeckTop`: "the top two cards
 of your deck (or an event from hand)", the top of the draw deck with no pick, all or nothing; no new kind. A
 `per: 'dilemma'` limit on an `aboutTo` row counts by the dilemma of the pending action.
+Medical Teams (#2505) gave `triggerRowField instead` the value `placeOnThis`, its first user: "you may place him or
+her on this event instead", the prevented personnel placed on the row's own card, out of play, through the move
+primitive, as Escape's `stop` sets the stop. Its second clause, "When this event is destroyed, you may place each
+personnel here at your headquarters mission.", is not modelled: no row listens to a `destroyed` event, and a move
+of the event keeps no record of the cards placed on it.
 
 The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
 

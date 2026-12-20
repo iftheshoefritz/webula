@@ -69,6 +69,7 @@ import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
+import { moveCards } from './move';
 import { shipRangeOnTable } from '../shipRange';
 import { shipAttributesOnTable } from '../attributeModels';
 
@@ -288,7 +289,7 @@ export function triggerUseState(
   // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082), a `preventsEach` row
   // for each personnel its filter accepts (#2499); any other prevents it whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
-  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' } | undefined;
+  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string } | undefined;
   if (preventing && offer.row.instead === 'overcome' && table.attempt?.revealSnapshot) {
     // "… to prevent and overcome that dilemma" (#2397, Bridge Officer's Test): the whole dilemma is prevented from its
     // pending action on, as a prevent of the revealed dilemma records it (`preventedBy`), so the Resolve overcomes it with
@@ -305,7 +306,7 @@ export function triggerUseState(
           ? [offer.source.id]
           : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
-    const instead = offer.row.instead === 'stop' ? { instead: 'stop' as const } : {};
+    const instead = offer.row.instead === 'stop' || offer.row.instead === 'placeOnThis' ? { instead: offer.row.instead } : {};
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
     const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};
@@ -323,7 +324,19 @@ export function triggerUseState(
     // (`game/stop.ts`) stops them, and the record's `prevented.instead` is the stop's record, which `insteadStopped`
     // (`gameEvents.ts`) reads back as one `stopped` event.
     if (offer.row.instead === 'stop') table = setStatus(table, ids, { stopped: true });
-    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead };
+    // Medical Teams' "you may place him or her on this event instead." (#2505): the same path as Escape's, with the move
+    // primitive in the stop's place. "Instead" replaces the kill but does not prevent it in the rulebook's sense
+    // (Glossary › instead, p. 17); the row stays a prevent so that the re-play skips the kill for that personnel, and the
+    // log reads the replacement, with no `killed` event. A personnel placed on an event is out of play, so the
+    // dilemma's later actions skip it too.
+    let placedOn: string | undefined;
+    if (offer.row.instead === 'placeOnThis') {
+      const moved = offer.source ? moveCards(table, ids, { to: { zone: 'on', targetId: offer.source.id } }) : null;
+      if (!moved) return state;
+      table = moved;
+      placedOn = cardName(start, offer.source!.id);
+    }
+    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead, ...(placedOn ? { placedOn } : {}) };
   }
   // A prevent of the pending stop of a failing attempt (#2196) takes its personnel out of the stop, on the attempt's
   // failing state: a "this personnel" row its own card, any other row every personnel of the stop. "When you fail a
