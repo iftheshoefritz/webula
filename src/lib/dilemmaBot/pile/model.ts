@@ -216,7 +216,25 @@ export interface PileAttempt {
    * order; a check of a later dilemma and the mission check do not. Only the table's label and Resolve set it.
    */
   faceRequirementChanges?: RequirementChange[];
+  /**
+   * The changes the player's cards made to who makes the selections of the first dilemma of the play, the faced one
+   * (#2435, `SelectionChange`). They reach that dilemma's own selections only, as the kept roll does (`PlayContext.picks`):
+   * a selection with a `why`, a later dilemma's and a fork's do not change. Only the table's label and Resolve set it.
+   */
+  faceSelectionChanges?: SelectionChange[];
 }
+
+/**
+ * A change of who makes a selection of the faced dilemma (#2435):
+ * - `randomIsPlayerChoice`: "you may make each random selection made by that dilemma your choice" (Overrun). Each
+ *   `select` of its own plays and records as `playerChooses` over the same pool and count; a random order (`order`)
+ *   cannot be taken from a row selection, so the Resolve is unavailable. A `roll` is no selection and stays random.
+ * - `botChoiceIsRandom`: "requires an opponent to choose any number of your personnel … make the selection random
+ *   instead" (Rousing Reminiscence). Each `botChooses` of its own plays and records as `select` over its live pool and
+ *   count, so it takes the kept roll.
+ */
+export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom';
+export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = ['randomIsPlayerChoice', 'botChoiceIsRandom'];
 
 /** Every level of the skill `skill` of a dilemma's requirements replaced with `level` of `with` (#2400), as `BOT_SKILLS` indexes. */
 export interface RequirementChange {
@@ -366,6 +384,11 @@ export type PlayEffect = {
      * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588).
      */
     | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[] }
+    /**
+     * A call of `botChooses` (#2435): the opponent's choice of `count` personnel from the live candidates `pool`, and
+     * the `ks` it chose. No action of the Resolve: what the choice feeds is. It names the pool a choice draws from.
+     */
+    | { op: 'botChooses'; count: number; pool: number[]; ks: number[] }
     /** A roll of the random function outside `select` (#1588), such as the cards Reflections reveals. */
     | { op: 'roll' }
     /**

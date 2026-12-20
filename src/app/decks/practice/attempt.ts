@@ -38,7 +38,7 @@ import {
   reconcile,
   stepsOf,
 } from '../../../lib/dilemmaBot/pile/resolve';
-import type { PileModifiers, RequirementChange } from '../../../lib/dilemmaBot/pile/model';
+import type { PileModifiers, RequirementChange, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
@@ -127,7 +127,10 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const hooked = snapshot?.dilemmaId === top.id && snapshot.hooks ? { ...priced, hooksDone: true as const } : priced;
   // The player's changes of the top card's requirements (#2400), which its own checks read.
   const faceRequirementChanges = faceRequirementChangesOf(table, top.id);
-  const costed = faceRequirementChanges.length ? { ...hooked, faceRequirementChanges } : hooked;
+  const changed = faceRequirementChanges.length ? { ...hooked, faceRequirementChanges } : hooked;
+  // The player's changes of who makes the top card's selections (#2435), which its own selections read.
+  const faceSelectionChanges = faceSelectionChangesOf(table, top.id);
+  const costed = faceSelectionChanges.length ? { ...changed, faceSelectionChanges } : changed;
   const revealedIds = attempt.botRevealed ?? [];
   const at = revealedIds.indexOf(top.id);
   return {
@@ -149,6 +152,12 @@ export function faceRequirementChangesOf(table: TableState, dilemmaId: string): 
     const by = r ? BOT_SKILLS.indexOf(r.with.toLowerCase()) : -1;
     return r && skill !== -1 && by !== -1 ? [{ skill, with: by, level: r.level }] : [];
   });
+}
+
+// The changes of who makes the selections of the dilemma `dilemmaId` the player's abilities made (#2435), in the order
+// of use: the `selection` of each timed change keyed to it.
+export function faceSelectionChangesOf(table: TableState, dilemmaId: string): SelectionChange[] {
+  return (table.attempt?.timed ?? []).flatMap((t) => (t.targetId === dilemmaId && t.selection ? [t.selection] : []));
 }
 
 // The bot's label on the revealed top card of the dilemma stack (#1519), or null. It reads the group of
