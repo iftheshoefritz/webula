@@ -125,13 +125,40 @@ describe('Cardassian Protectorate: the counter draw, held (#2439)', () => {
     expect(play(used, { type: 'effectStep', take: ['d1'], top: ['d2', 'd3'] })).toBe(used);
   });
 
-  it('takes each card examined when the deck held fewer than three', () => {
-    const short = { ...start(), table: { ...start().table, drawDeck: [card('d1'), card('d2')] } };
-    const held = play(short, DRAW);
-    const used = play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
-    expect(play(used, { type: 'effectStep', take: ['d1'], top: ['d2'] })).toBe(used);
-    const done = play(used, { type: 'effectStep', take: ['d1', 'd2'], top: [] });
-    expect(ids(done.table.hand)).toEqual(['d1', 'd2']);
+  // (#2497) Glossary › actions › Effects (p. 15): "you must perform as much as you can and ignore the rest". One card
+  // goes on the event whenever one was examined, and the rest, up to two, into hand.
+  const shortDeck = (n: number) => {
+    const base = start();
+    const held = play({ ...base, table: { ...base.table, drawDeck: ['d1', 'd2', 'd3'].slice(0, n).map((id) => card(id)) } }, DRAW);
+    return play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
+  };
+
+  it('on a deck of three, takes exactly two and places one', () => {
+    const used = shortDeck(3);
+    expect(play(used, { type: 'effectStep', take: ['d1', 'd2', 'd3'], top: [] })).toBe(used);
+    const done = play(used, { type: 'effectStep', take: ['d2', 'd3'], top: ['d1'] });
+    expect(ids(done.table.hand)).toEqual(['d2', 'd3']);
+    expect(ids(done.table.core[0].placedOn ?? [])).toEqual(['d1']);
+    expect(done.table.drawDeck).toEqual([]);
+  });
+
+  it('on a deck of two, takes exactly one and places the other on the event', () => {
+    const used = shortDeck(2);
+    expect(play(used, { type: 'effectStep', take: ['d1', 'd2'], top: [] })).toBe(used);
+    expect(play(used, { type: 'effectStep', take: [], top: ['d1', 'd2'] })).toBe(used);
+    const done = play(used, { type: 'effectStep', take: ['d2'], top: ['d1'] });
+    expect(ids(done.table.hand)).toEqual(['d2']);
+    expect(ids(done.table.core[0].placedOn ?? [])).toEqual(['d1']);
+    expect(done.table.drawDeck).toEqual([]);
+  });
+
+  it('on a deck of one, takes none and places the card on the event', () => {
+    const used = shortDeck(1);
+    expect(play(used, { type: 'effectStep', take: ['d1'], top: [] })).toBe(used);
+    const done = play(used, { type: 'effectStep', take: [], top: ['d1'] });
+    expect(ids(done.table.hand)).toEqual([]);
+    expect(ids(done.table.core[0].placedOn ?? [])).toEqual(['d1']);
+    expect(done.table.drawDeck).toEqual([]);
   });
 
   it('completes the draw before another action, as a Skip would, in an entry undo takes back on its own', () => {

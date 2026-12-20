@@ -159,7 +159,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         // The examine of #1809: the top of the draw deck, which stays there until the button.
         const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
-        const max = examineTakeMax(step, costFactsOf(table, []));
+        const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
         // An examine that puts the cards back (#2017) has a panel of its own. One that takes and puts the rest on top
         // (#2439, Cardassian Protectorate) shares the take's panel, the rest ordered for the top.
         if (step.rest === 'topOrBottom' || (step.rest === 'topOrdered' && max === 0))
