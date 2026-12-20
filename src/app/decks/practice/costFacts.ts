@@ -25,19 +25,33 @@ const speciesOf = (card: ViewRow): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+// The keywords of a card row, lowercased: "Q. Temporal." gives "q" and "temporal".
+const keywordsOfRow = (card: ViewRow): string[] => [
+  ...new Set(
+    text(card?.keywords)
+      .split('.')
+      .map((k) => k.trim())
+      .filter(Boolean),
+  ),
+];
+
 /**
  * The traits of a played card that a standing rule (#1703) or a mission (#1752) tests: its species, its
- * skills, and `quadrant`, that of the mission slot it landed at, absent for a play to no slot.
+ * skills, its keywords (#2513), and `quadrant`, that of the mission slot it landed at, absent for a play to no slot.
  */
-export const turnPlayOf = (card: CardInstance['card'] | null | undefined, quadrant?: string): CostTurnPlay => ({
-  type: text(card?.type),
-  unique: text(card?.unique) === 'y',
-  icons: text(card?.icons).match(/\[[a-z0-9]+\]/g) ?? [],
-  species: speciesOf(card),
-  skills: skillWordsOf(card?.skills),
-  ...(text(card?.affiliation) ? { affiliation: text(card?.affiliation) } : {}),
-  ...(quadrant ? { quadrant } : {}),
-});
+export const turnPlayOf = (card: CardInstance['card'] | null | undefined, quadrant?: string): CostTurnPlay => {
+  const keywords = keywordsOfRow(card);
+  return {
+    type: text(card?.type),
+    unique: text(card?.unique) === 'y',
+    icons: text(card?.icons).match(/\[[a-z0-9]+\]/g) ?? [],
+    species: speciesOf(card),
+    skills: skillWordsOf(card?.skills),
+    ...(keywords.length ? { keywords } : {}),
+    ...(text(card?.affiliation) ? { affiliation: text(card?.affiliation) } : {}),
+    ...(quadrant ? { quadrant } : {}),
+  };
+};
 
 /** The quadrant of the mission at slot `missionIndex`, lowercased, or undefined. */
 export const slotQuadrantOf = (table: TableState, missionIndex: number | undefined): string | undefined =>

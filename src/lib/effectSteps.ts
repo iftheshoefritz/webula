@@ -107,7 +107,8 @@
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
 //   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
-//   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down.
+//   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down; with `removeOne`
+//   (#2513, Ohhhh! Nothing Happened!), the first copy removed from the game instead.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
@@ -861,6 +862,14 @@ export interface NameCardStep {
  */
 export interface TakeNamedDilemmasStep {
   kind: 'takeNamedDilemmas';
+  /**
+   * "Choose an opponent to take a copy of that dilemma from his or her dilemma pile and remove it from the game. That
+   * opponent shuffles and replaces his or her dilemma pile face down." (#2513, Ohhhh! Nothing Happened!): the first copy
+   * found in the bot's dilemma pile, the player cannot see the pile, removed from the game (Glossary › remove from the
+   * game, p. 19) in place of beneath a completed mission. With no copy nothing is removed, and the pile is still
+   * shuffled. It runs in an order or in a trigger's use.
+   */
+  removeOne?: true;
 }
 
 /** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
@@ -1419,7 +1428,7 @@ export const downloadToDiscard = (testText: string, test: DownloadTest[]): Downl
   ...download(1, testText, test),
   to: { kind: 'discardPile' },
 });
-export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
+export const takeNamedDilemmas = (options: { removeOne?: true } = {}): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas', ...options });
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
 export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceStep => ({
   kind: 'place',

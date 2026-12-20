@@ -810,7 +810,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'takeDilemmas':
         return [
           `named ${s.named}`,
-          s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'took no copy',
+          s.cards.length
+            ? s.removed
+              ? `removed ${cardsText(s.cards)} from the game`
+              : `placed ${cardsText(s.cards)} beneath ${s.mission}`
+            : 'took no copy',
           "shuffled the bot's dilemma pile",
         ];
       case 'revealDilemmas':

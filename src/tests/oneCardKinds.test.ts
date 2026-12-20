@@ -509,12 +509,12 @@ const ALLOWED = new Map<string, string>([
   // The bot's dilemma pile (#2332), each with one user today and a card of the data whose text needs it too. None is a
   // verb on the move primitive: a redraw returns the drawn dilemmas face up to the bottom of the pile and draws again
   // (Glossary › attempting missions, 2.c, p. 16); a revealed dilemma returned "face up to the bottom of its owner's
-  // dilemma pile" (Damage, p. 14) is the move of the bot's Resolve, with no effect, not a stage; and a take of the named
-  // copies is one stage with its name and its shuffle, one `takeDilemmas` record a save replays.
+  // dilemma pile" (Damage, p. 14) is the move of the bot's Resolve, with no effect, not a stage. A take of the named
+  // copies is one stage with its name and its shuffle, one `takeDilemmas` record a save replays; it has two users since
+  // #2513 (Krim Thoughtful Tactician, Ohhhh! Nothing Happened!).
   ['effectStep botRedrawDilemmas', 'the drawn dilemmas returned to the dilemma pile, and as many drawn again'], // Unexpected Difficulties; Second Breakfast
   ['triggerRowField botPolicy', 'when the bot uses a row of its deck on its drawn dilemmas'], // Unexpected Difficulties; Second Breakfast
   ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams
-  ['effectStep takeNamedDilemmas', 'each copy of a named dilemma taken from a dilemma pile, then the pile shuffled'], // Krim Thoughtful Tactician; Aceton Assimilators, My Patience Has Limits
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.

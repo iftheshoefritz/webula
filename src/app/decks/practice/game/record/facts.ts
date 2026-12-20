@@ -117,6 +117,7 @@ const isTurnPlay = (play: unknown): play is CostTurnPlay => {
     p.icons.every((i) => typeof i === 'string') &&
     strings(p.species) &&
     strings(p.skills) &&
+    strings(p.keywords) &&
     (p.quadrant === undefined || typeof p.quadrant === 'string') &&
     (p.affiliation === undefined || typeof p.affiliation === 'string')
   );

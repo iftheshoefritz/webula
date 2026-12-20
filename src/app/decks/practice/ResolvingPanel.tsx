@@ -157,10 +157,12 @@ export type ResolveStep =
   // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
   | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
   // Krim's take (#2026): one of the dilemma `titles`, and with more than one of the completed `missions` the one the
-  // copies go beneath. With none, `onTake` gets no slot: no copy moves, and the pile is still shuffled.
+  // copies go beneath. With none, `onTake` gets no slot: no copy moves, and the pile is still shuffled. With `removeOne`
+  // (#2513), no missions: the first copy is removed from the game.
   | {
       step: 'takeDilemmas';
       titles: string[];
+      removeOne?: true;
       missions: { index: number; mission: CardInstance }[];
       onTake: (name: string, missionIndex?: number) => void;
     }
@@ -1530,9 +1532,11 @@ function TakeDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDi
   return (
     <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {step.missions.length
-          ? "Name a dilemma: each copy of it in the bot's dilemma pile goes beneath your completed mission"
-          : "Name a dilemma: you have no completed mission, so no copy moves, and the bot's dilemma pile is shuffled"}
+        {step.removeOne
+          ? "Name a dilemma: a copy of it in the bot's dilemma pile is removed from the game, and the pile is shuffled"
+          : step.missions.length
+            ? "Name a dilemma: each copy of it in the bot's dilemma pile goes beneath your completed mission"
+            : "Name a dilemma: you have no completed mission, so no copy moves, and the bot's dilemma pile is shuffled"}
       </p>
       <NameChips titles={step.titles} what="a dilemma" chosen={chosen} onPick={setPicked} />
       {many && (

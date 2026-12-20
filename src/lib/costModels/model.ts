@@ -183,6 +183,8 @@ export interface CostTurnPlay {
   quadrant?: string;
   /** Its affiliation, lowercased (#1750). Absent in a play the log recorded before #1750. */
   affiliation?: string;
+  /** Its keywords, lowercased ("temporal", #2513). Absent for a card with none, and in a play the log recorded before #2513. */
+  keywords?: string[];
 }
 
 /**
