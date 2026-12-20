@@ -274,7 +274,9 @@ keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as be
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
 it is in the core, `beneathMission` of a card title, the row's; Shran In Archer's Debt places the
 `overcomeDilemma`, the dilemma the trigger's event names while it is beneath a mission, on the
-`dilemmaPileBottom`, face up. The destination `onThis` is the trigger's own card in the core (#2317): Rule
+`dilemmaPileBottom`, face up. Playing by the Rules (#2491) places the `overcomeDilemma` of its `aboutToReturn`
+event, the face-up top card of the stack, `beneathMission` with no title: the player picks a non-headquarters
+mission. The destination `onThis` is the trigger's own card in the core (#2317): Rule
 of Acquisition #102 and Learning Curve place the `drawDeckTop`, Storage Compartment and Heightened
 Perception the `unchosenDilemmas` the player picks. Whether a place needs a pick follows from its selector
 (`placeNeedsNoPick`): only the unchosen dilemmas do, and the panel's words come from that selector. With no
@@ -436,8 +438,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
-| `place.of overcomeDilemma` | Shran In Archer's Debt | U.S.S. Defiant Commandeered Warship |
-| `place.to beneathMission` | Oo-mox | Ferengi Whip, Rule of Acquisition #34 |
 | `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
 | `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |

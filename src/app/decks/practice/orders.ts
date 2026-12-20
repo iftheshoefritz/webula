@@ -11,11 +11,13 @@ import {
   type DownloadTest,
   type ChooseValueOf,
   type NameCardOf,
+  type BeneathPickedMissionTo,
   type ShipRowTo,
   type RemoveDamageStep,
   type ScoreStep,
   type UnstopStep,
 } from '../../../lib/effectSteps';
+import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { SKILLS } from '../../../lib/missionRequirements';
 import {
   costOptionsOf,
@@ -432,6 +434,13 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
   if (at === -1) return [];
   return table.missions.flatMap((slot, i) => (i !== at && slot.mission && missionPasses(slot.mission.card, to.at ?? {}) ? [i] : []));
 }
+
+/**
+ * The mission slots a place beneath a picked mission (#2491, `PlaceTo` `beneathPickedMission`) may put its cards
+ * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission.
+ */
+export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
+  table.missions.flatMap((slot, i) => (slot.mission && !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) ? [i] : []));
 
 /** Whether a mission card has the quadrant letter and the type of `at` (#2021, #2402); any when `at` names neither. */
 function missionPasses(card: Record<string, unknown> | null | undefined, at: NonNullable<ShipRowTo['at']>): boolean {

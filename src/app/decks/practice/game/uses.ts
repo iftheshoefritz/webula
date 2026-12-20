@@ -348,7 +348,7 @@ export function triggerUseState(
   const eventDilemma =
     e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' || e.kind === 'commandLost'
       ? e.dilemma?.id
-      : e.kind === 'aboutToOvercome'
+      : e.kind === 'aboutToOvercome' || e.kind === 'aboutToReturn'
         ? e.dilemma.id
         : undefined;
   // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.

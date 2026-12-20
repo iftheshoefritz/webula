@@ -95,7 +95,9 @@ function attemptGroupZone(
  * (`placeShipMissionsOf`) and the slot sent.
  */
 export type PlacePick =
-  { ids: unknown; candidates: CardInstance[] } | { ship: string | undefined; missions: number[]; missionIndex: unknown };
+  | { ids: unknown; candidates: CardInstance[] }
+  | { ship: string | undefined; missions: number[]; missionIndex: unknown }
+  | { beneath: number[]; missionIndex: unknown };
 
 /**
  * Runs a place stage on `table`: the table after it and its record, or null when the stage does not fit. `used` is the
@@ -111,7 +113,7 @@ export function runPlace(
   pick?: PlacePick,
 ): { table: TableState; record: EffectStepRecord } | null {
   const pair = `${step.of.kind}>${step.to.kind}`;
-  if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission') {
+  if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission' && 'title' in step.to) {
     // Oo-mox: the trigger's card, while in the core, beneath the first slot of the player's mission of that title.
     if (source === undefined) return null;
     const title = step.to.title.toLowerCase();
@@ -134,6 +136,28 @@ export function runPlace(
       table: moved ?? table,
       record: { step: 'overcomeToPile', ...(moved ? { card: cardName(table, id!), mission: missionName(table, slot) } : {}) },
     };
+  }
+  if (pair === 'overcomeDilemma>beneathMission') {
+    // Playing by the Rules (#2491): the dilemma the trigger's event named, while it is the face-up top card of the
+    // stack, beneath the picked mission instead of its return to the dilemma pile. Its Resolve ends there, so its
+    // snapshot is resolved and the press moves it no more. With no dilemma or no mission it stays, and returns.
+    if (!pick || !('beneath' in pick)) return null;
+    const { beneath, missionIndex } = pick;
+    const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
+    const top = table.dilemmaStack[0];
+    if (id === undefined) return null;
+    if (top?.id !== id || top.face !== 'up' || !beneath.length)
+      return missionIndex === undefined ? { table, record: { step: 'beneath', card: cardName(table, id) } } : null;
+    if (typeof missionIndex !== 'number' || !beneath.includes(missionIndex)) return null;
+    const moved = moveCards(table, [id], { to: { zone: 'missionPile', missionIndex, pile: 'underMission' } });
+    if (!moved) return null;
+    const attempt = moved.attempt;
+    const snapshot = attempt?.revealSnapshot;
+    const placed =
+      attempt && snapshot?.dilemmaId === id && !snapshot.resolved
+        ? { ...moved, attempt: { ...attempt, revealSnapshot: { ...snapshot, resolved: true as const } } }
+        : moved;
+    return { table: placed, record: { step: 'beneath', card: cardName(table, id), mission: missionName(table, missionIndex) } };
   }
   if (pair === 'fromSource>aboardShipHere' && step.of.kind === 'fromSource' && step.to.kind === 'aboardShipHere') {
     // Akritirian Detention Facility: the first cards of the bot's brig, one for each user of the cover, aboard the ship a
@@ -176,7 +200,7 @@ export function runPlace(
     // Geordi La Forge Battleship Engineer (#2021): the ship, with its crew and the cards on it, to the ship row of the
     // picked mission. A placement is no move, so the ship's used Range stays as it was. With no ship or no mission the
     // stage takes no mission and places nothing.
-    if (!pick || !('missions' in pick)) return null;
+    if (!pick || !('ship' in pick)) return null;
     const { ship, missions, missionIndex } = pick;
     if (!ship || !missions.length) return missionIndex === undefined ? { table, record: { step: 'place' } } : null;
     if (typeof missionIndex !== 'number' || !missions.includes(missionIndex)) return null;

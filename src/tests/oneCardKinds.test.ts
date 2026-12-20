@@ -469,8 +469,6 @@ const ALLOWED = new Map<string, string>([
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
-  ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
-  ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search

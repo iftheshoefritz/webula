@@ -895,7 +895,10 @@ export const cardSourceText = (source: CardSource): string => {
  * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event");
  * - `overcomeDilemma`: the dilemma the trigger's `stopped`, `killed` or `brigged` event names, while it is beneath a
  *   mission: "Each dilemma beneath a mission is an overcome dilemma" (Glossary › dilemma). A dilemma anywhere else is not
- *   one and stays (Shran In Archer's Debt's "take your overcome dilemma");
+ *   one and stays (Shran In Archer's Debt's "take your overcome dilemma"). For a place beneath a mission (#2491), the
+ *   dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack: the place
+ *   overcomes it, "A dilemma being placed beneath a mission for any reason is being overcome" (Glossary › dilemmas,
+ *   p. 17), Playing by the Rules' "place that dilemma beneath their non-headquarters mission instead";
  * - `drawDeckTop` (#2317): the top `count` cards of the draw deck, top first. No pick; a short draw deck places what it
  *   holds ("place the top card of your deck on this event", Rule of Acquisition #102, Learning Curve);
  * - `unchosenDilemmas` (#2317): the player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's
@@ -972,7 +975,8 @@ export interface UnchosenDilemmasOf {
 /**
  * Where a place puts its cards (#2316, `PlaceStep`):
  * - `beneathMission`: beneath the first mission of the player's whose card title is `title` ("When you name a card, you
- *   do so by card title only", Glossary › naming cards, p. 18), as a card under a mission. The title is the row's;
+ *   do so by card title only", Glossary › naming cards, p. 18), as a card under a mission. The title is the row's.
+ *   With no title (#2491, `BeneathPickedMissionTo`), beneath the mission the player picks;
  * - `dilemmaPileBottom`: the bottom of the table's dilemma pile, face up, as a `move` to the bottom lands. The table
  *   holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/` says whose pile "your dilemma pile"
  *   is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on the bottom of [their owner's]
@@ -1003,6 +1007,7 @@ export interface UnchosenDilemmasOf {
  */
 export type PlaceTo =
   | { kind: 'beneathMission'; title: string }
+  | BeneathPickedMissionTo
   | { kind: 'dilemmaPileBottom' }
   | { kind: 'onThis' }
   | { kind: 'drawDeckTop' }
@@ -1016,6 +1021,20 @@ export type PlaceTo =
   | { kind: 'aboardThis' }
   | { kind: 'aboardShipHere'; prefer: CardSelector }
   | ShipRowTo;
+
+/**
+ * A place beneath a mission the player picks (#2491, `PlaceTo` `beneathMission` with no title): with `notHeadquarters`
+ * never a headquarters mission, and the attempted mission the pick's default. `atText` names the missions for the
+ * panel: "your non-headquarters mission". With no mission to go to, the place has no effect.
+ */
+export interface BeneathPickedMissionTo {
+  kind: 'beneathMission';
+  atText: string;
+  notHeadquarters?: true;
+}
+
+/** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */
+export const beneathPickedMission = (to: PlaceTo): to is BeneathPickedMissionTo => to.kind === 'beneathMission' && !('title' in to);
 
 /** The ship row of a mission a place picks (#2021, #2347, `PlaceTo`). */
 export interface ShipRowTo {
@@ -1145,6 +1164,15 @@ export const overcomeDilemmaToPile = (): PlaceStep => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'dilemmaPileBottom' },
+});
+/**
+ * "place that dilemma beneath their non-headquarters mission instead" (#2491, Playing by the Rules): the verb place, the
+ * faced dilemma beneath the non-headquarters mission the player picks.
+ */
+export const facedDilemmaBeneathMission = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'overcomeDilemma' },
+  to: { kind: 'beneathMission', atText: 'your non-headquarters mission', notHeadquarters: true },
 });
 /** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
 export const exchangeWithPileTop = (): ExchangeStep => ({
@@ -1408,13 +1436,15 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
 
 /**
  * Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick,
- * the cost's ship a pick of its mission (#2347), the hand a pick of its cards (#2354) and the cards of a source a pick
- * of them (#2359).
+ * the cost's ship a pick of its mission (#2347), the faced dilemma a pick of its mission (#2491), the hand a pick of
+ * its cards (#2354) and the cards of a source a pick of them (#2359).
  */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
-    case 'thisCard':
+    // Playing by the Rules (#2491): the mission it goes beneath is a pick.
     case 'overcomeDilemma':
+      return !beneathPickedMission(step.to);
+    case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
       return true;
@@ -1661,7 +1691,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
     case 'aboardThis':
       return 'and place it aboard this ship';
     case 'beneathMission':
-      return `and place it beneath your ${to.title}`;
+      return 'title' in to ? `and place it beneath your ${to.title}` : `and place it beneath ${to.atText}`;
     case 'dilemmaPileBottom':
       return 'and place it on the bottom of your dilemma pile';
     case 'aboardShipHere':

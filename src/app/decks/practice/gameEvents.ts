@@ -33,7 +33,7 @@ import {
   type RecordPlace,
 } from './game/record/entries';
 import { INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
-import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
+import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
@@ -526,6 +526,29 @@ export function aboutToOvercomeEventOf(table: TableState, prevented: string | nu
     action,
     ...(bot ? { bot: true as const } : {}),
     step: STEP_OF_EVENT.aboutToOvercome,
+  };
+}
+
+/**
+ * The pending return of the faced dilemma to the dilemma pile as an "about to be returned" event (#2491), or null:
+ * Facing Dilemmas (p. 11), "Sometimes a dilemma will tell you to place it in a specific location, like back in your
+ * opponent's dilemma pile (place such cards face up on the bottom of that pile)". The "When … about to be returned"
+ * responses answer it first, at step `'dilemma.aboutToReturn'`, while the next action of the revealed dilemma's Resolve
+ * is its own return (`pendingReturnIndexOf`), so the stepped Resolve stops before it. Only in a bot game: in a solo game
+ * the player moves the dilemma by hand, and no return action is there to wait for. Derived, never stored.
+ */
+export function aboutToReturnEventOf(table: TableState, prevented: string | null = null): GameEvent | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (!attempt || attempt.phase !== 'face' || attempt.botSpend === undefined || !top || top.face !== 'up') return null;
+  const action = pendingReturnIndexOf(table, prevented);
+  if (action === null) return null;
+  return {
+    kind: 'aboutToReturn',
+    dilemma: { id: top.id, name: nameOf(top) },
+    missionIndex: attempt.missionIndex,
+    action,
+    step: STEP_OF_EVENT.aboutToReturn,
   };
 }
 
