@@ -3,7 +3,7 @@
 import { ABOUT_TO_MOVE, modifier } from './modifierAbilities';
 import { rowAt, shipsAt, subtractWhen } from '../modifiers/builders';
 import { scoreOnCompletion } from '../triggers/titles/completion';
-import { COMPLETED, missionAbility } from './missionAbilities';
+import { COMPLETED, missionAbility, REVEALED } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { cardTitleOf } from '../cardTitle';
 import { costAction, costRule } from './costAbilities';
@@ -30,7 +30,15 @@ export const TUC: CardDefinition[] = [
     ),
   ]),
   defineCard('Debate Over Dinner', [
-    // "Plays on a mission with no dilemmas beneath it (limit one per mission)." The Consume clause is left out (#1904).
+    // "Plays on a mission with no dilemmas beneath it (limit one per mission)."
+    // (#2485) -1 to the Consume count of a dilemma revealed at the mission it is placed on, read by the bot's Resolve
+    // (`consumeOf` of `attempt.ts`), which floors the count at 0. Rulebook v4, Glossary › Consume (p. 17): "X is
+    // determined by the number of cards actually placed underneath the mission by this text."
+    modifier(
+      'When a Consume dilemma is revealed at this mission, place one less dilemma under this mission than that Consume dilemma indicates.',
+      REVEALED,
+      rowAt('missionCard', 'any', { consume: -1 }),
+    ),
     scoreOnCompletion(
       'When a player completes this mission, he or she may score 5 points.',
       'missionCard',

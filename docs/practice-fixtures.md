@@ -49,6 +49,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
 - `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules.
+- `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew.

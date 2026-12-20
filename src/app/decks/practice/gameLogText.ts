@@ -236,6 +236,8 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
   // The player's choice (#2077), before the effects: "chose Data". A dilemma that has applied nothing else reads it alone.
   const chose = isNames(entry.chosen) && entry.chosen.length ? [`chose ${cardsText(entry.chosen)}`] : [];
+  // Its Consume (#2485), first: "consumed 2 from the dilemma pile".
+  const consumed = typeof entry.consumed === 'number' && entry.consumed > 0 ? [`consumed ${entry.consumed} from the dilemma pile`] : [];
   const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || (chose.length ? '' : 'no effect');
   // The steps of a kept roll (#1629): each selection, then each check, before the effects. An old
   // entry has none.
@@ -280,7 +282,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
         ...[prevented || returned || overcome, modifiers].filter(Boolean),
       ]
     : [...steps, effects];
-  return `${head}: ${[...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
+  return `${head}: ${[...consumed, ...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
 }
 
 export function logEntryText(entry: RecordEntry): string {

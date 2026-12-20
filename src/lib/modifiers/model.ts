@@ -26,6 +26,7 @@ export type Quantity =
   | 'selfGain'
   | 'skillLoss'
   | 'keywords'
+  | 'consume'
   | PermissionQuantity;
 
 /**
@@ -250,6 +251,11 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * facts, and by `keywordChangesInForce` for the dilemma lab's decks. No other trait reader of the table reads it.
    */
   keywords?: KeywordChange;
+  /**
+   * The change of a revealed Consume dilemma's count at the source's mission (#2485), "place one less dilemma under this
+   * mission than that Consume dilemma indicates": -1. Read by `consumeChangeAt`; the count is floored at 0.
+   */
+  consume?: number;
 }
 
 export interface ModifierRow {

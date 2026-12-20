@@ -403,6 +403,10 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         dilemmaId: action.dilemmaId,
         ...(!done ? { progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
         ...(action.chosen?.length ? { chosen: names(action.chosen) } : {}),
+        ...(() => {
+          const consumed = (action.consumed ?? []).filter((id) => !after.dilemmaPile.some((c) => c.id === id)).length;
+          return consumed ? { consumed } : {};
+        })(),
         ...(selects.length ? { selected: selects.map(names) } : {}),
         ...(steps?.checks.length
           ? {

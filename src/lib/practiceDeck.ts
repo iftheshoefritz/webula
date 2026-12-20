@@ -250,6 +250,11 @@ export const PLAYING_BY_THE_RULES_TITLE = 'Playing by the Rules';
 export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
 1\tAltman`;
 
+// The card `?fixture=bot-consume` (#2485) adds to the end of the hand of the `?fixture=bot` table: Debate Over Dinner,
+// which the fixture's attempt places on Moab IV (`BOT_REVEAL_FIXTURES`), so the Consume of the revealed Frozen in Place
+// places one less.
+export const PRACTICE_BOT_CONSUME_TSV = `1\tDebate Over Dinner`;
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
