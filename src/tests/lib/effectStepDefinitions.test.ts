@@ -83,6 +83,7 @@ const RESOLVES_ADDED_SINCE: Record<string, string> = {
   'Waken Superior Sleeper': '#2537',
   "Quark's Advice": '#2538',
   'Call of the Nagus': '#2538',
+  'Common Cause': '#2544',
   'Worth the Price': '#2547',
   'Common Ground': '#2547',
 };

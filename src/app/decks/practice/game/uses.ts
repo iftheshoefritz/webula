@@ -159,7 +159,10 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
   stage.lead.kind === 'unrevealedDilemma' ||
   (stage.lead.kind === 'draw' &&
-    (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
+    (stage.lead.count.kind === 'fixed' ||
+      stage.lead.count.kind === 'perMission' ||
+      stage.lead.count.kind === 'perUser' ||
+      stage.lead.count.kind === 'perAffiliation'));
 
 // The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
 // before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card

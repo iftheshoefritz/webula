@@ -2,15 +2,18 @@
 // Draw Cards (p. 8): "you may play cards from your hand and draw cards from your deck", and › Drawing Cards: "You may pay
 // one counter to draw a card." A card's draw pays no counter. A draw row names a count
 // (`DrawCount`): a fixed number, up to a number the player picks, the printed cost of a personnel the player picks, one
-// if the card the step before picked passes a test, one per mission, or one per card of a selector. The verb draws as
+// if the card the step before picked passes a test, one per mission, one per card of a selector, or one per different
+// affiliation among the personnel of a selector. The verb draws as
 // many as the draw deck holds, the top card first, and no card row names the move.
 //
 // The records keep the shapes the kind wrote before the verb, so a saved game's log and its replays read the same: a
 // lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
 // stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
 
-import { drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { type CardSelector, drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
+import { affiliationOf } from '../keptAffiliation';
 import { personnelCandidateGroups } from '../personnelChoice';
 import { type CardInstance, findInstanceAnywhere, type TableState } from '../tableReducer';
 import { tableViewOf } from '../tableView';
@@ -37,6 +40,16 @@ export function drawCards(table: TableState, wanted: number): { table: TableStat
   const next = moveCards(table, ids, { to: 'hand' });
   return next ? { table: next, count: ids.length } : null;
 }
+
+/** The different affiliations among the personnel of `of` on `table` (#2544): the count of a `perAffiliation` draw, which
+ * the resolving panel shows too. */
+export const affiliationsCounted = (of: CardSelector, triggerEntry: RecordEntry | undefined, table: TableState): number =>
+  differentAffiliations(
+    selectedCardsOf(of, triggerEntry, table).flatMap((id) => {
+      const instance = findInstanceAnywhere(table, id)?.instance;
+      return instance?.card?.type === 'personnel' ? [affiliationOf(instance)] : [];
+    }),
+  );
 
 /**
  * The verb draw: the count of the step's `DrawCount` with the player's input, then the draw. Null when the input does
@@ -77,19 +90,25 @@ export function runDraw(
     // A count per mission (#2148) reads the missions as the stage starts.
     const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
     wanted =
-      count.kind === 'perUser'
-        ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-          // player commands in play as the draw runs.
-          selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
-            downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
-          ).length
-        : (drawWanted(count, {
-            anyCompleted: context.anyCompleted,
-            picked: picked?.card,
-            // The trigger's played card (#2512), for an `andPlayed` draw.
-            played: eventPlayedCardOf(table, context.triggerEntry),
-            reader,
-          }) ?? 0);
+      count.kind === 'perAffiliation'
+        ? // Common Cause (#2544): the different affiliations among the personnel of the selector, each read as play reads
+          // it, a kept affiliation in place of the printed one (`affiliationOf`). Non-Aligned is an affiliation of its own:
+          // "There are many affiliations in the game, including: … [NA] Non-Aligned" (How the Card Types Fit Together ›
+          // Affiliations, p. 6).
+          affiliationsCounted(count.of, context.triggerEntry, table)
+        : count.kind === 'perUser'
+          ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
+            // player commands in play as the draw runs.
+            selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
+              downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
+            ).length
+          : (drawWanted(count, {
+              anyCompleted: context.anyCompleted,
+              picked: picked?.card,
+              // The trigger's played card (#2512), for an `andPlayed` draw.
+              played: eventPlayedCardOf(table, context.triggerEntry),
+              reader,
+            }) ?? 0);
   }
   const drawn = drawCards(table, wanted);
   if (!drawn) return null;

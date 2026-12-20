@@ -1,4 +1,5 @@
 import { shownCardsOf } from './game/show';
+import { affiliationsCounted } from './game/draw';
 import { revealedThisWayOf } from './game/examine';
 import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
 import { takeCandidates } from './game/take';
@@ -129,7 +130,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return {
           step: 'draw',
           groups: [],
-          fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0,
+          fixed:
+            step.count.kind === 'perAffiliation'
+              ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
+              : (drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {
