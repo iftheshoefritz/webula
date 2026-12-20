@@ -2023,7 +2023,14 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   };
   const shift = (from: number, to: number) => setOrder(arrayMove(rest, from, to));
   const n = step.examined.length;
-  const take = step.max === 0 ? 'no card to take' : step.max === 1 ? `take ${step.testText ?? 'one'}` : `take up to ${step.max}`;
+  const take =
+    step.max === 0
+      ? 'no card to take'
+      : step.max === 1
+        ? `take ${step.testText ?? 'one'}`
+        : step.min === step.max
+          ? `take ${step.max}`
+          : `take up to ${step.max}`;
   return (
     <div data-testid="resolve-step-examine" className="flex min-h-0 min-w-0 flex-col gap-2">
       {carousel?.open && (

@@ -53,7 +53,39 @@ import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseStat
 // reset.
 // The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`).
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withPlaysRecorded(state, action, reduce(state, action));
+  return withPlaysRecorded(state, action, heldDrawAnswered(state, action));
+}
+
+// The actions that leave a held counter draw held (#2439): the answers of its offers, a draw from the draw deck
+// (`heldDrawState`), the history and a deal.
+const KEEPS_HELD_DRAW: ReadonlySet<GameAction['type']> = new Set([
+  'useTrigger',
+  'skipTrigger',
+  'passTriggers',
+  'undo',
+  'redo',
+  'restore',
+  'reset',
+  'resetWithPiles',
+]);
+
+// Any other action that changes the game completes the held draw first (#2439), as a Skip would: the card moves at no
+// charge in an entry of its own, then the action applies in its own, so one undo takes back the action and the next the
+// draw, which leaves it held with its offers again. So a draw is never left held behind another action.
+function heldDrawAnswered(state: GameState, action: GameAction): GameState {
+  const next = reduce(state, action);
+  if (!state.table.heldDraw || next === state || KEEPS_HELD_DRAW.has(action.type)) return next;
+  if (action.type === 'drawCard' && action.from === 'drawDeck' && action.to === 'hand') return next;
+  return reduce(heldDrawCompleted(state), action);
+}
+
+// The held draw completed while its offers still stand, past `heldDrawState`, which waits for them.
+function heldDrawCompleted(state: GameState): GameState {
+  const draw: TableAction = { type: 'drawCard', from: 'drawDeck', to: 'hand' };
+  const table = tableReducer(state.table, draw);
+  const entry = recordEntryFor(state.table, draw, table);
+  if (table === state.table || !entry) return state;
+  return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
 function reduce(state: GameState, action: GameAction): GameState {

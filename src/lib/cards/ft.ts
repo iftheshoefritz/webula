@@ -26,13 +26,14 @@ export const FT: CardDefinition[] = [
     // Not a prevent: "instead" replaces the draw, and "Only the word "prevent" will prevent … from occurring in the first
     // place" (Glossary › instead, p. 17). The counter stays spent. The examine takes two of the top three into hand and
     // puts the third back on top, and the place puts that card on this event; with fewer than three, it examines those.
+    // "take the other two": exactly two (`takeAll`), or each card examined when the deck held fewer.
     triggered(
       { when: 'cards.aboutToDraw' },
       triggerRow(
         'When you spend 1 counter to draw a card, instead examine the top three cards of your deck, place one of them on this event, and take the other two into hand.',
         'core',
         { kind: 'aboutToDrawCard' },
-        [{ kind: 'examine', count: 3, take: { kind: 'fixed', count: 2 }, mustTake: true, rest: 'topOrdered' }, topOnThis(1)],
+        [{ kind: 'examine', count: 3, take: { kind: 'fixed', count: 2 }, mustTake: true, takeAll: true, rest: 'topOrdered' }, topOnThis(1)],
       ),
     ),
   ]),

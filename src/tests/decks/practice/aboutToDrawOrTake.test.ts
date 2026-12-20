@@ -119,6 +119,40 @@ describe('Cardassian Protectorate: the counter draw, held (#2439)', () => {
     expect(counters(again)).toBe(1);
   });
 
+  it('takes exactly two: a take of one is refused', () => {
+    const held = play(start(), DRAW);
+    const used = play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
+    expect(play(used, { type: 'effectStep', take: ['d1'], top: ['d2', 'd3'] })).toBe(used);
+  });
+
+  it('takes each card examined when the deck held fewer than three', () => {
+    const short = { ...start(), table: { ...start().table, drawDeck: [card('d1'), card('d2')] } };
+    const held = play(short, DRAW);
+    const used = play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
+    expect(play(used, { type: 'effectStep', take: ['d1'], top: ['d2'] })).toBe(used);
+    const done = play(used, { type: 'effectStep', take: ['d1', 'd2'], top: [] });
+    expect(ids(done.table.hand)).toEqual(['d1', 'd2']);
+  });
+
+  it('completes the draw before another action, as a Skip would, in an entry undo takes back on its own', () => {
+    const base = start();
+    const held = play({ ...base, table: { ...base.table, hand: [card('h1')] } }, DRAW);
+    const moved = play(held, { type: 'move', id: 'h1', to: 'discard' });
+    expect(moved.table.heldDraw).toBeUndefined();
+    expect(ids(moved.table.hand)).toEqual(['d1']);
+    expect(ids(moved.table.discard)).toEqual(['h1']);
+    expect(counters(moved)).toBe(1);
+    expect(moved.log).toHaveLength(held.log.length + 2);
+    expect(gameEventsOf(moved.log[held.log.length], moved.table).map((e) => e.kind)).toEqual(['drew']);
+    // One undo takes back the move, the next the completion, which holds the draw with its offer again.
+    const unmoved = gameReducer(moved, { type: 'undo' });
+    expect(ids(unmoved.table.hand)).toEqual(['h1', 'd1']);
+    expect(unmoved.table.heldDraw).toBeUndefined();
+    const back = gameReducer(unmoved, { type: 'undo' });
+    expect(back.table).toBe(held.table);
+    expect(pendingTriggersOf(back).map((o) => o.name)).toEqual([PROTECTORATE]);
+  });
+
   it('holds no free draw, no draw outside the segment, and no draw without the event in the core', () => {
     for (const state of [start([real('cp', PROTECTORATE)], 'orders'), start([])]) {
       const drawn = play(state, DRAW);

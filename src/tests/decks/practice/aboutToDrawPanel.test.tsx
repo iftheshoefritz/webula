@@ -1,10 +1,12 @@
 // Issue #2439: Cardassian Protectorate's examine takes two of the top three and puts the rest on top. The page must
 // offer the take, not the panel of an examine that only puts the cards back (#2017), whose empty take the step refuses.
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { DndContext } from '@dnd-kit/core';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -43,12 +45,12 @@ const stagesOf = (game: GameState) => {
 };
 
 describe('Cardassian Protectorate: the examine panel (#2439)', () => {
-  it('offers the take of two, the rest on top, and sends both', () => {
-    const protectorate: CardInstance = {
-      id: 'cp',
-      card: { ...cardData.find((r) => r.originalName === 'Cardassian Protectorate')!, count: 1 },
-      face: 'up',
-    };
+  const protectorate: CardInstance = {
+    id: 'cp',
+    card: { ...cardData.find((r) => r.originalName === 'Cardassian Protectorate')!, count: 1 },
+    face: 'up',
+  };
+  const usedOffer = () => {
     const start = initialGameState({
       ...initialTableState,
       segment: 'playAndDraw',
@@ -56,10 +58,14 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
       drawDeck: ['d1', 'd2', 'd3', 'd4'].map(card),
     });
     const held = play(start, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
-    const used = play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
+    return play(held, { type: 'useTrigger', target: pendingTriggersOf(held)[0].target });
+  };
+
+  it('offers the take of two, the rest on top, and sends both', () => {
+    const used = usedOffer();
     const { stages, dispatch } = stagesOf(used);
     const step = stages.triggerStep;
-    expect(step).toMatchObject({ step: 'examineTake', min: 1, max: 2, toTop: true });
+    expect(step).toMatchObject({ step: 'examineTake', min: 2, max: 2, toTop: true });
     if (step?.step !== 'examineTake') throw new Error('no examine take');
     expect(step.examined.map((c) => c.id)).toEqual(['d1', 'd2', 'd3']);
     act(() => step.onApply(['d1', 'd3'], ['d2']));
@@ -69,6 +75,34 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
     const done = play(used, action);
     expect(done.table.hand.map((c) => c.id)).toEqual(['d1', 'd3']);
     expect((done.table.core[0].placedOn ?? []).map((c) => c.id)).toEqual(['d2']);
+  });
+
+  it('refuses the apply after one pick: "take the other two"', () => {
+    const step = stagesOf(usedOffer()).stages.triggerStep;
+    if (step?.step !== 'examineTake') throw new Error('no examine take');
+    const onApply = jest.spyOn(step, 'onApply');
+    render(
+      <DndContext>
+        <ResolvingPanel
+          instance={protectorate}
+          hidden={false}
+          escapeActive={false}
+          onViewTable={jest.fn()}
+          step={step}
+          played={{ text: '', condition: null, started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+        />
+      </DndContext>,
+    );
+    expect(screen.getByText(/take 2$/)).toBeInTheDocument();
+    const apply = screen.getByTestId('resolve-examine-apply');
+    const cards = screen.getAllByTestId('resolve-examine-card');
+    fireEvent.click(cards[0]);
+    expect(apply).toBeDisabled();
+    fireEvent.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(cards[2]);
+    expect(apply).toBeEnabled();
+    expect(apply).toHaveTextContent('Take 2, place 1 on top');
   });
 });
 
