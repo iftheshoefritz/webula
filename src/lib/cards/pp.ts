@@ -2,7 +2,7 @@
 
 import { attributes, rowAt, toPlay, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
-import { commands, commandsKeywordCard, missionAt, type TableReader } from '../tableView';
+import { commands, commandsKeywordCard, missionAt, noCardsInHand, type TableReader } from '../tableView';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -146,11 +146,20 @@ export const PP: CardDefinition[] = [
         }),
       ),
     ),
-    // Only the Order clause. Its play from {Watch Dog} waits for part 3 of #2433, a `playFrom` row on the play source of
-    // #2517 (`asIfInHandOf`); its "When an interrupt is played, prevent that interrupt" for a prevent of a play (#2057,
-    // #1758). An interrupt's order is used from the hand:
-    // its use plays it (Rulebook v4, 2. Execute Orders, p. 10). A game by hand holds only the player's own events, so the
-    // owner's deck is the draw deck.
+    // (#2518, part 3 of #2433) A play source beside the hand (`asIfInHandOf`): while the hand is empty, this card placed
+    // on one of the player's Watch Dogs in the core is offered as it would be from the hand, today its order, and its use
+    // plays it from on Watch Dog to the discard pile. Watch Dog is named by card title: "When you name a card, you do so
+    // by card title only, not subtitle." (Glossary › naming cards, p. 18) The facing-a-dilemma span does not matter:
+    // Watch Dog's own clause opens a source of its own. The hand stays the hand: "no cards in hand" never counts this card.
+    modifier(
+      'While you have no cards in hand, you may play this interrupt from on your {Watch Dog}.',
+      WHILE,
+      rowAt('placedOnCore', 'self', { playFrom: 'allow' }, { onTitle: 'Watch Dog', condition: noCardsInHand() }),
+    ),
+    // Its "When an interrupt is played, prevent that interrupt" waits for a prevent of a play (#2057, #1758), an
+    // opponent's clause. An interrupt's order is used from the hand, or from on Watch Dog as above: its use plays it
+    // ("This includes playing interrupts", Rulebook v4, 2. Execute Orders, p. 10). A game by hand holds only the player's
+    // own events, so the owner's deck is the draw deck.
     ordered({
       text: 'Choose an event. The owner of that event shuffles it into his or her deck.',
       cost: [STOP_AU_SF, STOP_AU_SF],

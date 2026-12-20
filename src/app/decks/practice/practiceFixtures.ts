@@ -83,6 +83,10 @@ import {
   PRACTICE_PERMISSIONS_CORE,
   PRACTICE_PERMISSIONS_HAND,
   PRACTICE_PERMISSIONS_TSV,
+  PRACTICE_WATCH_DOG_CORE,
+  PRACTICE_WATCH_DOG_CREW,
+  PRACTICE_WATCH_DOG_ON_CORE,
+  PRACTICE_WATCH_DOG_TSV,
   PRACTICE_PLAYABLE_CREW,
   PRACTICE_PLAYABLE_DAMAGED_SHIP,
   PRACTICE_PLAYABLE_DAMAGE_TSV,
@@ -132,6 +136,10 @@ export interface FixtureExtras {
   ships?: { slot: number; row: any; placedOn?: any[] }[];
   placedOnShip?: any[];
   placedOnMission?: { slot: number; rows: any[] }[];
+  // The cards placed on the last card of `core` (#2518), face up.
+  placedOnCore?: any[];
+  // The deal's hand of 7 goes to the draw deck (#2518), so the hand holds only `hand` and `lateHand`.
+  noHand?: boolean;
 }
 
 export interface PracticeFixture {
@@ -292,6 +300,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `data-rule="spendToDraw"`. With no Ba'ku Planet in play, a drag of Anij makes no slot glow, and her play
   // warns with `data-rule="playPlace"`.
   const isPermissionsFixture = fixture === 'permissions';
+  // `?fixture=watch-dog` (#2518) deals the piles table with an empty hand, Watch Dog at the end of the core with
+  // Lustful Distraction placed on it, and two [AU][SF] personnel at the end of the crew (`PRACTICE_WATCH_DOG_TSV`). In
+  // the orders segment Lustful Distraction offers its order from on Watch Dog; a card drawn into the hand closes it.
+  const isWatchDogFixture = fixture === 'watch-dog';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -371,6 +383,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     is60sFixture ||
     isReplacementsFixture ||
     isPermissionsFixture ||
+    isWatchDogFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -393,6 +406,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     is60sFixture ||
     isReplacementsFixture ||
     isPermissionsFixture ||
+    isWatchDogFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -493,6 +507,20 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_PERMISSIONS_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
+    };
+    // The cards `?fixture=watch-dog` adds (#2518): Watch Dog to the core with Lustful Distraction on it, two [AU][SF]
+    // personnel to the crew, and no hand.
+    const watchDogFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_WATCH_DOG_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_WATCH_DOG_CREW),
+        core: named(PRACTICE_WATCH_DOG_CORE),
+        lateHand: [] as any[],
+        placedOnCore: named(PRACTICE_WATCH_DOG_ON_CORE),
+        noHand: true,
+      };
     };
     // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
     // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
@@ -703,6 +731,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };
       if (isReplacementsFixture) return { ...deck, ...deckFromTsv(PRACTICE_REPLACEMENTS_TSV, data) };
       if (isPermissionsFixture) return { ...deck, ...deckFromTsv(PRACTICE_PERMISSIONS_TSV, data) };
+      if (isWatchDogFixture) return { ...deck, ...deckFromTsv(PRACTICE_WATCH_DOG_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -784,11 +813,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                         ? replacementsFixtureExtras()
                                         : isPermissionsFixture
                                           ? permissionsFixtureExtras()
-                                          : isAttemptTrialFixture
-                                            ? attemptTrialFixtureExtras()
-                                            : isAboutToFailFixture
-                                              ? aboutToFailFixtureExtras()
-                                              : null
+                                          : isWatchDogFixture
+                                            ? watchDogFixtureExtras()
+                                            : isAttemptTrialFixture
+                                              ? attemptTrialFixtureExtras()
+                                              : isAboutToFailFixture
+                                                ? aboutToFailFixtureExtras()
+                                                : null
         : null;
     return { fixtureDeck, extras };
   };

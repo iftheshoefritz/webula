@@ -166,6 +166,7 @@ export function useDeckLoad({
             ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
             ...(extras.placedOnShip ?? []),
             ...(extras.placedOnMission ?? []).flatMap((p) => p.rows),
+            ...(extras.placedOnCore ?? []),
           ].map((c: any) => c.collectorsinfo)
         : [],
     );
@@ -204,6 +205,11 @@ export function useDeckLoad({
         ...(extras.placedOnMission?.length
           ? { extraPlacedOnMission: extras.placedOnMission.map(({ slot, rows }) => ({ slot, cards: createCardInstances(rows, 'up') })) }
           : {}),
+        // Last (#2518), on the last core card, face up.
+        ...(core.length && extras.placedOnCore?.length
+          ? { extraCore: [...core.slice(0, -1), { ...core[core.length - 1], placedOn: createCardInstances(extras.placedOnCore, 'up') }] }
+          : {}),
+        ...(extras.noHand ? { noHand: true } : {}),
       };
     };
     const deal: TableAction = {

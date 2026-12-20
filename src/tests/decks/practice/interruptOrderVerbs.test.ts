@@ -241,8 +241,12 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
       ),
     );
 
-  it('models its play cost and its Order clause; the play from {Watch Dog} and the prevent wait', () => {
-    expect(cardDefinitionOf('Lustful Distraction')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order']);
+  it('models its play cost and its Order clause (the play from {Watch Dog} is #2518); the prevent waits', () => {
+    expect(cardDefinitionOf('Lustful Distraction')?.abilities.map((a) => a.model?.concern ?? null)).toEqual([
+      'modifier',
+      'modifier',
+      'order',
+    ]);
     const [row] = MODIFIER_ROWS.filter((r) => r.title === 'Lustful Distraction');
     const holds = (t: TableState) => row.condition!.holds(costFactsSource(costFactsOf(t, [])));
     const t = start().table;

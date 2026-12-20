@@ -693,6 +693,7 @@ export type TableAction =
   // `extraShips` (#1856, `?fixture=playable`) puts each ship, with no crew, at the end of its slot's ship row.
   // `extraPlacedOnShip` (#2019, `?fixture=orders`) joins the cards placed on the crewed ship after its events.
   // `extraPlacedOnMission` (#2488, `?fixture=voyager`) places each slot's cards on its mission card.
+  // `noHand` (#2518, `?fixture=watch-dog`) deals the hand of 7 into the draw deck, so the hand holds only `extraHand`.
   | {
       type: 'resetWithPiles';
       cards: CardInstance[];
@@ -708,6 +709,7 @@ export type TableAction =
       extraShips?: { slot: number; ship: CardInstance }[];
       extraPlacedOnShip?: CardInstance[];
       extraPlacedOnMission?: { slot: number; cards: CardInstance[] }[];
+      noHand?: boolean;
     };
 
 export const FIXTURE_HAND = 7;
@@ -1983,7 +1985,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       });
       // The fixture deals its own hand; `reset` deals none. So it skips the opening hand (#1736).
       delete dealt.openingHand;
-      const handSize = Math.min(FIXTURE_HAND, rest.length);
+      const handSize = action.noHand ? 0 : Math.min(FIXTURE_HAND, rest.length);
       const missions = dealt.missions
         .map((slot, i) => {
           if (i === 0) {

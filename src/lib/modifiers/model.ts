@@ -39,8 +39,9 @@ export type Quantity =
  * #2167), which the dilemma bot reads while the card faces a dilemma (`cannotBeStoppedOf`), and a loss of command of the
  * card itself ("Cards you own cannot make you lose command of this event", #2448), which every take of command reads
  * (`mayLoseCommandTo`), and a play of the cards placed on the card as if they were in hand (`playFrom`, #2517, "you may
- * play interrupts on this event as if they were in hand"), which the offers of the hand's interrupts read
- * (`asIfInHandOf`). A permission has no number: it is in no amount's sum.
+ * play interrupts on this event as if they were in hand"), or of the card itself from on a core card (#2518, "you may
+ * play this interrupt from on your {Watch Dog}"), which the offers of the hand's interrupts read (`asIfInHandOf`). A
+ * permission has no number: it is in no amount's sum.
  */
 export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand' | 'playFrom';
 
@@ -71,6 +72,7 @@ export const ATTRIBUTE_QUANTITIES: readonly AmountQuantity[] = ['integrity', 'cu
  * - `group`: a personnel or an equipment of an away team or a crew;
  * - `aboard`: a personnel of a ship's crew;
  * - `placedOnShip`: placed on a ship;
+ * - `placedOnCore`: placed on a core card, of the title `onTitle` when the row names one (#2518);
  * - `shipRow`: a ship on a ship row;
  * - `missionCard`: placed on a mission card;
  * - `mission`: the mission card of a slot;
@@ -93,6 +95,7 @@ export type SourcePlace =
   | 'group'
   | 'aboard'
   | 'placedOnShip'
+  | 'placedOnCore'
   | 'shipRow'
   | 'missionCard'
   | 'mission'
@@ -332,6 +335,11 @@ export interface ModifierRow {
    * cannot make you lose command of this event"). A row without it refuses every cause.
    */
   refuses?: 'owned';
+  /**
+   * The title of the core card a `placedOnCore` source must stand on (#2518), as a brace reference: "Watch Dog" of Lustful
+   * Distraction's "you may play this interrupt from on your {Watch Dog}".
+   */
+  onTitle?: string;
 }
 
 /** Each copy of the title `title` in `source` changes `changes` of `target`, while `whileInPlay`. */

@@ -660,6 +660,18 @@ export function commandsNone(selection: Selection | Selection[], options: Requir
 }
 
 /**
+ * "While you have no cards in hand" (#2518, Lustful Distraction): holds while the view's hand is empty. A `CostFacts`
+ * source has no hand and never holds it.
+ */
+export function noCardsInHand(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.hand.length === 0,
+    () => 'you have no cards in hand',
+    options,
+  );
+}
+
+/**
  * "You must command {<name>}" (#1916, They're Still Coming Through!'s {To Rule in Hell}): a card of that card title,
  * any subtitle, in play (`inPlay`). "When you name a card, you do so by card title only, not subtitle." (Glossary ›
  * naming cards, p. 18) It reads a table view; a `CostFacts` source never holds it.

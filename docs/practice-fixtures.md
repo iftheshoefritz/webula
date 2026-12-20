@@ -28,6 +28,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=dissident`: the piles table with The New Resistance and Dissidents. Use it for the reveal and the reduced cost.
 - `?fixture=orders`: the piles table with order cards in the core and crew. Use it for the orders step.
 - `?fixture=permissions`: the piles table with a play requirement and a draw ban. Use it for the rule warnings of a play or a draw.
+- `?fixture=watch-dog`: the piles table with no hand and Lustful Distraction on Watch Dog in the core. Use it for a play from on a core card.
 - `?fixture=triggers`: the piles table with cards that trigger on a play or a completion. Use it for trigger offers.
 - `?fixture=replacements`: the piles table with Cardassian Protectorate and Emanations in the core. Use it for a replaced counter draw or a prevented take from the discard pile.
 - `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
