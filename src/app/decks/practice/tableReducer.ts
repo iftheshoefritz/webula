@@ -692,6 +692,7 @@ export type TableAction =
   // top of the draw deck, and `extraDiscard` (#1764, `?fixture=recall`) into the discard pile.
   // `extraShips` (#1856, `?fixture=playable`) puts each ship, with no crew, at the end of its slot's ship row.
   // `extraPlacedOnShip` (#2019, `?fixture=orders`) joins the cards placed on the crewed ship after its events.
+  // `extraPlacedOnMission` (#2488, `?fixture=voyager`) places each slot's cards on its mission card.
   | {
       type: 'resetWithPiles';
       cards: CardInstance[];
@@ -706,6 +707,7 @@ export type TableAction =
       extraDiscard?: CardInstance[];
       extraShips?: { slot: number; ship: CardInstance }[];
       extraPlacedOnShip?: CardInstance[];
+      extraPlacedOnMission?: { slot: number; cards: CardInstance[] }[];
     };
 
 export const FIXTURE_HAND = 7;
@@ -2012,6 +2014,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           const extraShips = (action.extraShips ?? []).filter((s) => s.slot === i);
           return extraShips.length
             ? { ...slot, ships: [...slot.ships, ...extraShips.map(({ ship }) => ({ ...ship, face: SHIP_ROW_FACE }))] }
+            : slot;
+        })
+        .map((slot, i) => {
+          const onMission = (action.extraPlacedOnMission ?? []).filter((p) => p.slot === i).flatMap((p) => p.cards);
+          return onMission.length && slot.mission
+            ? { ...slot, mission: { ...slot.mission, placedOn: onMission.map((c) => ({ ...c, face: ON_FACE })) } }
             : slot;
         });
       return {

@@ -105,6 +105,11 @@ import {
   PRACTICE_UNIQUE_HAND,
   PRACTICE_UNIQUE_IN_PLAY,
   PRACTICE_UNIQUE_TSV,
+  PRACTICE_VOYAGER_DISCARD,
+  PRACTICE_VOYAGER_ON_MISSION,
+  PRACTICE_VOYAGER_SHIP,
+  PRACTICE_VOYAGER_SHIP_SLOT,
+  PRACTICE_VOYAGER_TSV,
   SECURITY_DRILLS_TITLE,
   SELECT_AGAIN_FIXTURE_TITLE,
 } from '../../../lib/practiceDeck';
@@ -124,6 +129,7 @@ export interface FixtureExtras {
   discard?: any[];
   ships?: { slot: number; row: any; placedOn?: any[] }[];
   placedOnShip?: any[];
+  placedOnMission?: { slot: number; rows: any[] }[];
 }
 
 export interface PracticeFixture {
@@ -187,6 +193,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `PRACTICE_COMPLETION_CREW_TSV`): a completion there after an attempt asks for its cover first. Respect in Diversity
   // is in the core and Homeward Bound ends the hand (#2507, `PRACTICE_COMPLETION_EXTRAS_TSV`).
   const isCompletionFixture = fixture === 'completion';
+  // `?fixture=voyager` (#2488) deals the piles table of a Voyager deck with no headquarters (`PRACTICE_VOYAGER_TSV`):
+  // Aldea, Starbase 718, Bassen Rift, Caretaker's Array and Gateway, Finding Our Way placed on Caretaker's Array (slot 3),
+  // U.S.S. Voyager Home Away From Home with no crew on its ship row, and Kes Curious Ocampa and Joe Carey Next In Line in
+  // the discard pile. Complete Starbase 718 (`mission-toggle-1`): its panel offers the two, and as their destination U.S.S.
+  // Voyager and the crewed U.S.S. Relativity, a [Voy] ship too; a pick of Voyager places them aboard it (`crew-<its id>`).
+  const isVoyagerFixture = fixture === 'voyager';
   // `?fixture=set67` (#1828) deals the piles table with Cheron, Caldos IV and Crescent Nebula, the missions of set 67.
   const isSet67Fixture = fixture === 'set67';
   // `?fixture=missions` (#1754) deals the piles table with the two missions whose text spends counters in slots 0
@@ -341,6 +353,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isCostsFixture ||
     isAttributesFixture ||
     isCompletionFixture ||
+    isVoyagerFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
     isTurnStartFixture ||
@@ -363,6 +376,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isCostsFixture ||
     isAttributesFixture ||
     isCompletionFixture ||
+    isVoyagerFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
     isPlayableFixture ||
@@ -546,6 +560,21 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         lateHand: rows.filter((r: any) => r.originalName === PRACTICE_COMPLETION_HAND),
       };
     };
+    // The cards `?fixture=voyager` adds (#2488): U.S.S. Voyager on the ship row of Caretaker's Array, Finding Our Way on
+    // that mission card, and two unique personnel in the discard pile.
+    const voyagerFixtureExtras = () => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_VOYAGER_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: [] as any[],
+        lateHand: [] as any[],
+        discard: named(PRACTICE_VOYAGER_DISCARD),
+        ships: named([PRACTICE_VOYAGER_SHIP]).map((row) => ({ slot: PRACTICE_VOYAGER_SHIP_SLOT, row })),
+        placedOnMission: [{ slot: PRACTICE_VOYAGER_SHIP_SLOT, rows: named(PRACTICE_VOYAGER_ON_MISSION) }],
+      };
+    };
     // The cards `?fixture=unique` adds (#1821): one Yarka to the crew at Bilana System, one Vina to the discard
     // pile, and the other copies to the end of the hand.
     const uniqueFixtureExtras = () => {
@@ -648,6 +677,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
           ...deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data),
           ...deckFromTsv(PRACTICE_COMPLETION_EXTRAS_TSV, data),
         };
+      if (isVoyagerFixture) return deckFromTsv(PRACTICE_VOYAGER_TSV, data);
       if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
       if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
       if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
@@ -720,39 +750,41 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
           ? costsFixtureExtras()
           : isCompletionFixture
             ? completionFixtureExtras()
-            : isAttributesFixture
-              ? attributesFixtureExtras()
-              : isBotCostsFixture
-                ? botCostsFixtureExtras()
-                : isMissionsFixture
-                  ? missionsFixtureExtras()
-                  : isPlayableFixture
-                    ? playableFixtureExtras()
-                    : isKmtarFixture
-                      ? kmtarFixtureExtras()
-                      : isTainFixture
-                        ? tainFixtureExtras()
-                        : isDissidentFixture
-                          ? dissidentFixtureExtras()
-                          : isOrdersFixture
-                            ? ordersFixtureExtras()
-                            : isTriggersFixture
-                              ? triggersFixtureExtras()
-                              : isUniqueFixture
-                                ? uniqueFixtureExtras()
-                                : isDownloadsFixture
-                                  ? downloadsFixtureExtras()
-                                  : is60sFixture
-                                    ? sixtySFixtureExtras()
-                                    : isReplacementsFixture
-                                      ? replacementsFixtureExtras()
-                                      : isPermissionsFixture
-                                        ? permissionsFixtureExtras()
-                                        : isAttemptTrialFixture
-                                          ? attemptTrialFixtureExtras()
-                                          : isAboutToFailFixture
-                                            ? aboutToFailFixtureExtras()
-                                            : null
+            : isVoyagerFixture
+              ? voyagerFixtureExtras()
+              : isAttributesFixture
+                ? attributesFixtureExtras()
+                : isBotCostsFixture
+                  ? botCostsFixtureExtras()
+                  : isMissionsFixture
+                    ? missionsFixtureExtras()
+                    : isPlayableFixture
+                      ? playableFixtureExtras()
+                      : isKmtarFixture
+                        ? kmtarFixtureExtras()
+                        : isTainFixture
+                          ? tainFixtureExtras()
+                          : isDissidentFixture
+                            ? dissidentFixtureExtras()
+                            : isOrdersFixture
+                              ? ordersFixtureExtras()
+                              : isTriggersFixture
+                                ? triggersFixtureExtras()
+                                : isUniqueFixture
+                                  ? uniqueFixtureExtras()
+                                  : isDownloadsFixture
+                                    ? downloadsFixtureExtras()
+                                    : is60sFixture
+                                      ? sixtySFixtureExtras()
+                                      : isReplacementsFixture
+                                        ? replacementsFixtureExtras()
+                                        : isPermissionsFixture
+                                          ? permissionsFixtureExtras()
+                                          : isAttemptTrialFixture
+                                            ? attemptTrialFixtureExtras()
+                                            : isAboutToFailFixture
+                                              ? aboutToFailFixtureExtras()
+                                              : null
         : null;
     return { fixtureDeck, extras };
   };
