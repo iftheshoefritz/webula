@@ -138,6 +138,8 @@ export function costCandidates(
     // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
     if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
     const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
+    // An option of the top of the draw deck (#2504) takes its count of cards from the top, with no pick.
+    if (chosen?.drawDeckTop) return table.drawDeck.slice(0, chosen.count);
     return chosen ? handPicks(table, chosen, sourceId) : [];
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {

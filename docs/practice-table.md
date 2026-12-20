@@ -492,6 +492,9 @@ uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and A
 Fajo's Menagerie (#2403) gave `draw.count perUser` its second user, with the card selector `commanded`, the cards
 the player commands, which Grav-Plating Trap's cost destroys one of; Lustful Distraction gave `place.to drawDeck`
 its second user.
+The Die Is Cast (#2504) gave an option of `discard.of fromHandChoice` the flag `drawDeckTop`: "the top two cards
+of your deck (or an event from hand)", the top of the draw deck with no pick, all or nothing; no new kind. A
+`per: 'dilemma'` limit on an `aboutTo` row counts by the dilemma of the pending action.
 
 The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
 

@@ -439,6 +439,15 @@ function costStepPaid(
     const options = costOptionsOf(step);
     const chosen = options.length ? (isIndex(option) ? options[option] : undefined) : undefined;
     if (options.length && !chosen) return null;
+    if (chosen?.drawDeckTop) {
+      // "the top two cards of your deck" (#2504): the whole count from the top, or not at all; the pick is empty, and
+      // the moves are a `drawDeckTop` discard's.
+      if (pick?.length) return null;
+      const top = start.drawDeck.slice(0, chosen.count);
+      if (chosen.count < 1 || top.length < chosen.count) return null;
+      const table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), start);
+      return changed(table, { names: top.map((c) => cardName(start, c.id)), option: chosen.text });
+    }
     const ids = Array.isArray(pick) ? [...new Set(pick)] : [];
     const allowed = new Set(costCandidates(start, step, sourceId, group, option, payment.targetId).map((c) => c.id));
     const count = costPickCount(step, option);

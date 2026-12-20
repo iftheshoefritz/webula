@@ -63,14 +63,33 @@ export function triggerUseStepOf(
     const payable = options.flatMap((o, i) => (triggerCostCandidates(offer, table, step, i).length >= o.count ? [i] : []));
     const chosen = pick.option !== undefined && payable.includes(pick.option) ? pick.option : payable[0];
     const option = options[chosen ?? 0];
+    // The personnel to prevent for comes next when there is a choice (#2504); the deck top's pick is no card.
+    const then = (ids: string[], option: number | undefined) =>
+      subjects.length
+        ? onPick({ ...pick, ids, option })
+        : onUse({ type: 'useTrigger', target: offer.target, ids, ...(option !== undefined ? { option } : {}) });
+    const chips = payable.map((i) => ({ text: options[i].text, chosen: i === chosen, onChoose: () => onPick({ ...pick, option: i }) }));
+    // The top of the draw deck (#2504): no card is shown or picked, the button discards them unseen; the use's pick is
+    // empty (`ids: []`).
+    if (option.drawDeckTop)
+      return {
+        step: 'orderCost',
+        task: `Discard ${option.text} to use ${offer.name}`,
+        action: 'Discard',
+        count: 0,
+        cards: [],
+        noPick: true,
+        options: chips,
+        onPay: () => then([], chosen),
+      };
     return {
       step: 'orderCost',
       task: `Discard ${option.text} from your hand to use ${offer.name}`,
       action: 'Discard',
       count: option.count,
       cards: triggerCostCandidates(offer, table, step, chosen ?? 0),
-      options: payable.map((i) => ({ text: options[i].text, chosen: i === chosen, onChoose: () => onPick({ ...pick, option: i }) })),
-      onPay: (ids) => onUse({ type: 'useTrigger', target: offer.target, ids, ...(chosen !== undefined ? { option: chosen } : {}) }),
+      options: chips,
+      onPay: (ids) => then(ids, chosen),
     };
   }
   const upTo = offer.row.preventsUpTo;

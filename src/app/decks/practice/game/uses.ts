@@ -153,13 +153,18 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // reads where the card was and its type, never the verb's name.
 export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, source: CardInstance | null): TriggerCostRecord {
   const type = String(source?.card?.type ?? '');
-  return paid.reduce<TriggerCostRecord>((record, { step, names, lostPoints }) => {
+  return paid.reduce<TriggerCostRecord>((record, { step, names, option, lostPoints }) => {
     const discarded = (more: string[]): TriggerCostRecord => ({ ...record, discarded: [...(record.discarded ?? []), ...more] });
     if (step.kind === 'discard' && step.of.kind === 'thisCard') {
       const fromHand = !!source && start.hand.some((c) => c.id === source.id) && type !== 'interrupt';
       return fromHand || type.toLowerCase() === 'personnel' ? discarded(names) : { ...record, destroyed: true };
     }
-    if (step.kind === 'discard') return step.of.kind === 'drawDeckTop' ? { ...record, discardedTop: names } : discarded(names);
+    // An option of the top of the draw deck (#2504) records its cards as a `drawDeckTop` discard does.
+    const fromTop =
+      step.kind === 'discard' &&
+      (step.of.kind === 'drawDeckTop' ||
+        (step.of.kind === 'fromHandChoice' && step.of.options.some((o) => o.drawDeckTop && o.text === option)));
+    if (step.kind === 'discard') return fromTop ? { ...record, discardedTop: names } : discarded(names);
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
     if (step.kind === 'kill')
