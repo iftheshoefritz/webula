@@ -85,12 +85,15 @@ describe('the registries as lists of steps (#1863)', () => {
     }
   });
 
-  // Christening (#2530) reveals the hand, then downloads: two stages.
-  it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages, Miracle Working and Christening 2, the other events 1', () => {
+  // Christening (#2530) reveals the hand, then downloads: two stages. Invocation of Kosst Amojan and Disruptive Presence
+  // (#2531) discard from hand as their cost, then choose or download: two stages, the choice's options after it.
+  it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan and Disruptive Presence 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([model.title, model.title.startsWith('Enabran Tain') ? 2 : 1]);
     for (const model of RESOLVE_MODELS) {
-      const two = ['These Are The Voyages', 'Miracle Working', 'Christening'].includes(model.title);
+      const two = ['These Are The Voyages', 'Miracle Working', 'Christening', 'Invocation of Kosst Amojan', 'Disruptive Presence'].includes(
+        model.title,
+      );
       expect([model.title, stageCount(model.steps)]).toEqual([model.title, two ? 2 : 1]);
     }
   });
