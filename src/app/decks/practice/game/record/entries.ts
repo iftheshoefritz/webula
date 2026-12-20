@@ -150,8 +150,18 @@ export type EffectStepRecord = EffectStepTail &
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
-    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`.
-    | { step: 'download'; cards: string[]; placed?: string; copyOf?: string; discarded?: string }
+    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`. Any other set of places of
+    // an `each` download names each card's, in the order of `cards` (#2538, Call of the Nagus, `placeEach`), and
+    // `forOpponent` says the player made an opponent's selection of the routes on the solo table.
+    | {
+        step: 'download';
+        cards: string[];
+        placed?: string;
+        copyOf?: string;
+        discarded?: string;
+        placeEach?: string[];
+        forOpponent?: true;
+      }
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
