@@ -1343,6 +1343,16 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'hand' },
 });
+/**
+ * "shuffle up to ten cards that are personnel or ships from your discard pile into your deck" (#2530, Tacking Into the
+ * Wind): the verb take, 0 to `upTo` picked cards of the discard pile that pass `test`, into the draw deck, for the row's
+ * `shuffle` after it to shuffle in.
+ */
+export const fromDiscardIntoDeck = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+  kind: 'take',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
+  to: { kind: 'drawDeck' },
+});
 /** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks. */
 export const destroyEvent = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'eventsInPlay' } });
 /** Exactly `count` events in play of `test` (#2282, #2347): the verb destroy. */

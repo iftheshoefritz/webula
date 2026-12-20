@@ -5,7 +5,7 @@ import { str } from '../playPlaces/words';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { byPersonnel, withRows } from '../costModels/rows';
 import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
@@ -20,7 +20,7 @@ import { attributes, rowAt } from '../modifiers/builders';
 import { commanded, hasAffiliation, isPersonnel } from '../modifiers/words';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { beneathMission, download, shuffle } from '../effectSteps';
+import { beneathMission, chooseOne, destroyEvent, download, fromDiscardIntoDeck, shuffle } from '../effectSteps';
 import { atThatMission, coverUserPasses } from '../triggers/titles/completion';
 
 export const Unity: CardDefinition[] = [
@@ -88,6 +88,25 @@ export const Unity: CardDefinition[] = [
       family: 'ownCost',
       playCost: forEachChosen(2, 5, 'Completed missions of the opponent', `${MINUS}2 for each completed mission the opponent commands`),
     }),
+    // "Choose one: download a ship; destroy an event; or shuffle up to ten cards that are personnel or ships from your
+    // discard pile into your deck. Remove this event from the game." (#2530) The player picks the option as the event
+    // resolves (#2018). A download goes to the hand and shuffles the rest of the deck (Play and Draw Cards › Download,
+    // p. 9: "place it in your hand, and shuffle the remaining cards in your deck"). The take into the deck lets the
+    // player pick 0 to ten personnel or ships. "Remove this event from the game" needs no step: `removesItselfFromGame`
+    // reads it from the game text (#1730).
+    resolvedAs(
+      'Choose one: download a ship; destroy an event; or shuffle up to ten cards that are personnel or ships from your discard pile into your deck. Remove this event from the game.',
+      [
+        chooseOne(
+          { text: 'download a ship', steps: [download(1, 'a ship', [{ types: ['ship'] }]), shuffle()] },
+          { text: 'destroy an event', steps: [destroyEvent()] },
+          {
+            text: 'shuffle up to ten cards that are personnel or ships from your discard pile into your deck',
+            steps: [fromDiscardIntoDeck(10, 'personnel or ships', [{ types: ['personnel'] }, { types: ['ship'] }]), shuffle()],
+          },
+        ),
+      ],
+    ),
   ]),
   defineCard('Anthwara Leader of the Tribal Council', [
     // "When you are about to play an event on a mission, if you command {For the Cause}, you may play that

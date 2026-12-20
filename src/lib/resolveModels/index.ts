@@ -28,8 +28,8 @@ export interface ResolveModel {
   prompt?: 'inPlace';
 }
 
-/** The stages of a resolve model, in order (#1863). */
-export const resolveStagesOf = (model: ResolveModel): EffectStage[] => stagesOf(model.steps);
+/** The stages of a resolve model, in order (#1863), with the options its `chooseOne` stages picked so far (#2530). */
+export const resolveStagesOf = (model: ResolveModel, choices: number[] = []): EffectStage[] => stagesOf(model.steps, choices);
 
 /** The resolve models: the `resolve` abilities of the card definitions (#1998). Read by title, one model per title. */
 export const RESOLVE_MODELS: ResolveModel[] = [...indexOf('resolve')];

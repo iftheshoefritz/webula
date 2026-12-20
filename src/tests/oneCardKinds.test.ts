@@ -460,7 +460,6 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
-  ['examine.of hand', 'the hand, revealed'], // Briori Sector; Christening, Indelicate Repairs
   ['examine.of dilemmaPileTop', 'the top of a dilemma pile, revealed or examined'], // Joachim Sensible Challenger; Nog Eager Cadet, Worf Security Detail Leader
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
@@ -476,7 +475,6 @@ const ALLOWED = new Map<string, string>([
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
-  ['take.to drawDeck', 'into the draw deck, which a shuffle after it shuffles'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.

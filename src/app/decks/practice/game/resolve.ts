@@ -42,11 +42,12 @@ export function resolvingRecalled(state: { table: TableState; log: RecordEntry[]
   return !!move?.fromDiscard && move.target !== null;
 }
 
-// The end of a resolve model's last step: the event goes to the discard pile, and a recalled one (#1764) is
-// then removed from the game there, as Resolved → Remove from game leaves it.
-export function finishResolving(table: TableState, id: string, recalled: boolean): TableState {
+// The end of a resolve model's last step: the event goes to the discard pile, and a `removed` one (a recalled one,
+// #1764, or one whose text removes it, #2530) is then removed from the game there, as Resolved → Remove from game
+// leaves it.
+export function finishResolving(table: TableState, id: string, removed: boolean): TableState {
   const discarded = tableReducer(table, { type: 'move', id, to: 'discard' });
-  return recalled && discarded !== table
+  return removed && discarded !== table
     ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true })
     : discarded;
 }

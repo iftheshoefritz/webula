@@ -387,13 +387,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: () => send({ ids: cards.map((c) => c.id) }),
           };
         }
-        // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.
+        // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there. Tacking Into the Wind (#2530):
+        // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes.
         return {
           step: 'orderCost',
-          task: `Take ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} into hand`,
+          task: `Take ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : 'into your deck'}`,
           action: 'Take',
           count: of.upTo,
-          ...(cards.length ? {} : { upTo: true as const }),
+          ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
+          ...(cards.length && of.upTo > 1 ? { accepts: (ids: string[]) => ids.length > 0 } : {}),
           cards,
           onPay: (ids) => send({ ids }),
         };
