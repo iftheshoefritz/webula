@@ -74,6 +74,7 @@ import {
   ATTEMPT_FAIL_CONFIRM,
   botLabelOf,
   botResolveOf,
+  faceSelectionChangesOf,
   coverChoiceOf,
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
@@ -496,15 +497,18 @@ function PracticeDrawContent() {
   } = usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels, leanInOn });
   // Issue #1519: in a bot game's facing phase, the revealed top card of the dilemma stack shows the
   // bot's choice for it. Worked out once per revealed top card, from the table as it stands when the
-  // card is revealed, so a stop made while resolving it leaves the label alone.
+  // card is revealed, so a stop made while resolving it leaves the label alone. A change of who makes its
+  // selections (#2435, Overrun, Rousing Reminiscence) works it out again, as the Resolve reads the change.
   const botLabelCardId =
     table.attempt?.botDraw !== undefined && table.attempt.phase === 'face' && dilemmaStack[0]?.face === 'up' ? dilemmaStack[0].id : null;
-  const [botLabel, setBotLabel] = useState<{ id: string; text: string | null } | null>(null);
-  if ((botLabel?.id ?? null) !== botLabelCardId) {
+  const botLabelSelections = botLabelCardId ? faceSelectionChangesOf(table, botLabelCardId).join(',') : '';
+  const [botLabel, setBotLabel] = useState<{ id: string; selections: string; text: string | null } | null>(null);
+  if ((botLabel?.id ?? null) !== botLabelCardId || (botLabel?.selections ?? '') !== botLabelSelections) {
     setBotLabel(
       botLabelCardId && table.attempt
         ? {
             id: botLabelCardId,
+            selections: botLabelSelections,
             text: botLabelOf(table),
           }
         : null,

@@ -1063,7 +1063,11 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   // From on a card (#2517): "played it from on Watch Dog".
   const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';
-  const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost)].join(', ');
+  // "revealed Damar, Noram and Talvin" (#2524): Rousing Reminiscence's cost.
+  const revealed = isNames(entry.revealed) && entry.revealed.length ? [`revealed ${cardsText(entry.revealed)}`] : [];
+  const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost), ...revealed].join(
+    ', ',
+  );
   return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 

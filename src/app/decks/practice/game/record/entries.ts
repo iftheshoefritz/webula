@@ -612,8 +612,11 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
         // `with`, in the requirements of `dilemma`, until its end.
         requirement?: { skill: string; with: string; level: number };
-        // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt.
+        // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
+        // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
         selection?: SelectionChange;
+        // The names of the personnel the use's cost revealed (#2524): "reveal three Dissidents".
+        revealed?: string[];
         from?: string[];
         // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
         untilTurnEnd?: true;

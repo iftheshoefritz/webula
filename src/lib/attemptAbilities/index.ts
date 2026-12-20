@@ -41,7 +41,9 @@
 //   (`SelectionChange`), Overrun's "make each random selection made by that dilemma your choice". The use sets a
 //   `TimedChange` keyed to that dilemma with `selection`, with no `untilDilemma`, so it lasts to the end of the attempt;
 //   the bot's play of that dilemma reads it (`PileAttempt.faceSelectionChanges`). A `core` row with it offers once, on
-//   the faced dilemma, and goes to no personnel.
+//   the faced dilemma, and goes to no personnel. Rousing Reminiscence (#2524) has the other mode, `botChoiceIsRandom`:
+//   offered while the dilemma has an opponent's choice still to make, with a personnel facing it (`facedBy`) and the
+//   personnel its cost reveals among that choice's pool (`reveal`), until that dilemma ends.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -289,6 +291,20 @@ export interface LoseStep {
 export interface ChangeSelectionStep {
   kind: 'changeSelection';
   to: SelectionChange;
+  /**
+   * The personnel that must face the dilemma (#2524): "When a dilemma your Dissident with 2 Leadership is facing", an
+   * unstopped personnel of the attempting group with `keyword` and at least `level` of `skill`, both read on the table.
+   * Absent: any.
+   */
+  facedBy?: { keyword: string; skill: string; level: number };
+  /**
+   * The cost of a change of the opponent's choice (#2524): "reveal three Dissidents among the eligible personnel",
+   * `count` personnel with `keyword` among the pool of a choice the dilemma has still to make (`pendingBotChoicesOf`).
+   * Absent: none.
+   */
+  reveal?: { count: number; keyword: string };
+  /** `'dilemma'`: the change lasts until the faced dilemma ends (`TimedChange.untilDilemma`). Absent: the attempt. */
+  until?: 'dilemma';
 }
 
 export type AttemptAbilityStep =

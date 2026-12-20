@@ -47,6 +47,7 @@ import {
   modifyStepOf,
   replaceOptionsOf,
   requirementSkillOptionsOf,
+  selectionChangeRevealOf,
   targetsChosenPersonnel,
   type GainOption,
 } from '../attemptAbilities';
@@ -653,7 +654,9 @@ export function attemptAbilityUseState(
   // attempt ("This effect lasts until the end of the mission attempt."). The reveal's kept roll is taken again under the
   // new mode before the dispatch (`withShuffleOrders`), and the action carries it to the snapshot, so an undo restores
   // the old picks with the table and a reload rolls nothing.
+  // Rousing Reminiscence's (#2524) lasts until that dilemma ends, and its cost reveals the personnel it names.
   const selection = selectionChangeStepOf(offer.ability);
+  const revealed = selection && facedNow ? (selectionChangeRevealOf(state.table, selection) ?? []) : [];
   if (selection && facedNow) {
     changed = setUntil(changed, {
       title: offer.ability.title,
@@ -661,6 +664,7 @@ export function attemptAbilityUseState(
       targetId: facedNow.id,
       changes: {},
       selection: selection.to,
+      ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
     });
     const kept = changed.attempt?.revealSnapshot;
     if (kept && kept.dilemmaId === facedNow.id && Array.isArray(action.revealPicks)) {
@@ -700,6 +704,7 @@ export function attemptAbilityUseState(
     ...(lose ? { lostSkills: true as const } : {}),
     ...(replaced ? { requirement: { ...replaced } } : {}),
     ...(selection && facedNow ? { selection: selection.to } : {}),
+    ...(revealed.length ? { revealed: revealed.map((id) => cardName(state.table, id)) } : {}),
     ...(from.length ? { from } : {}),
     ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),

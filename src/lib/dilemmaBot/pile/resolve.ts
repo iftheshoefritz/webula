@@ -800,12 +800,23 @@ function picksFrom(input: PileResolveInput, picks: ReadonlyArray<ReadonlyArray<s
 export function pileRevealPicksOf(
   row: LabelRow,
   attempt: PileAttempt,
-  input: Pick<PileResolveInput, 'personnelIds' | 'revealed' | 'rest'> & { rand: Rand },
+  input: Pick<PileResolveInput, 'personnelIds' | 'revealed' | 'rest'> & { rand: Rand; keep?: ReadonlyArray<ReadonlyArray<string>> },
 ): string[][] | undefined {
   const model = row?.originalName ? modelOf(row.originalName) : undefined;
   if (!model) return undefined;
   const picked: string[][] = [];
-  const picks = (count: number, pool: number[]): number[] => {
+  // `keep` (#2524): the old roll, which each select of the dilemma's own text takes again in order, so only the
+  // opponent's choice made random (`botChoice`) rolls.
+  let kept = 0;
+  const picks = (count: number, pool: number[], botChoice?: true): number[] => {
+    if (input.keep && !botChoice && kept < input.keep.length) {
+      const old = input.keep[kept++];
+      picked.push([...old]);
+      return old
+        .map((id) => input.personnelIds.indexOf(id))
+        .filter((k) => pool.includes(k))
+        .slice(0, count);
+    }
     const rest = pool.slice();
     const ks: number[] = [];
     while (ks.length < count && rest.length) ks.push(rest.splice(Math.floor(input.rand() * rest.length), 1)[0]);
@@ -815,6 +826,31 @@ export function pileRevealPicksOf(
   const { own } = recordPlay(withRevealedCost(attempt, model, input.revealed ?? []), model, modelsOf(input.rest ?? []), { picks });
   if (!picked.length || own.some((e) => e.op === 'select' && e.order)) return undefined;
   return picked;
+}
+
+/**
+ * The opponent's choices of personnel of `row`'s own play still to come (#2524): each `botChooses` call whose actions
+ * the Resolve has not applied yet (`input.applied`), with its `count` and its `pool` as card ids. Rousing Reminiscence's
+ * "When a dilemma … requires an opponent to choose any number of your personnel" reads it. The play is the Resolve's,
+ * with the kept roll, the applied checks and the prevented actions; empty for a title with no model.
+ */
+export function pileBotChoicesOf(row: LabelRow, attempt: PileAttempt, input: PileResolveInput): { count: number; pool: string[] }[] {
+  const model = row?.originalName ? modelOf(row.originalName) : undefined;
+  if (!model) return [];
+  const applied = input.applied ?? [];
+  const prevented = input.prevented ?? [];
+  const { kept } = recordPlay(withRevealedCost(attempt, model, input.revealed ?? []), model, modelsOf(input.rest ?? []), {
+    ...(input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {}),
+    ...(applied.length ? { checks: checksFrom(input, applied) } : {}),
+    ...(prevented.length
+      ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
+      : {}),
+  });
+  return kept.flatMap((e, i) =>
+    e.op === 'botChooses' && actionsOf(kept.slice(0, i), input.personnelIds).length >= applied.length
+      ? [{ count: e.count, pool: e.pool.map((k) => input.personnelIds[k]).filter((id): id is string => !!id) }]
+      : [],
+  );
 }
 
 /**
