@@ -59,6 +59,8 @@ const LATER_ROWS = new Set([
   'Worth the Price',
   'Common Ground',
   'Bajoran Gratitude Festival',
+  // The play requirement of an interrupt modelled with its 2.a row (#2561).
+  'Disinterested Visitant',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

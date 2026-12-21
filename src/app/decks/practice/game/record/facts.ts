@@ -163,6 +163,22 @@ export function turnMissionFactsOf(log: RecordEntry[], table: TableState): TurnM
   return { attempted: [...attempted], flipped: [...flipped] };
 }
 
+/**
+ * The mission slots the player completed this game (#2561), in the order of the completions of the effective log: each
+ * `missionCompleted` entry that completed its mission, by the mission's name, as `turnMissionFactsOf` finds a slot. An
+ * undone completion is not in the effective log. A mission completed with no entry (a fixture, an old save) is not
+ * known, so it counts as no completion (#2475).
+ */
+export function gameCompletionsOf(log: RecordEntry[], table: TableState): number[] {
+  const out: number[] = [];
+  for (const entry of effectiveRecord(log)) {
+    if (entry.kind !== 'missionCompleted' || entry.completed !== true) continue;
+    const i = table.missions.findIndex((m, k) => !!m.mission && missionName(table, k) === entry.mission);
+    if (i >= 0 && !out.includes(i)) out.push(i);
+  }
+  return out;
+}
+
 // The uses offered for each cost of a move (#1713), an empty list for one with none or a malformed save.
 const moveUses = (move: RecordMove): CostUse[][] => {
   const uses = Array.isArray(move.uses) && move.uses.length === move.cards.length ? move.uses : [];
