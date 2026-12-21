@@ -326,6 +326,9 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 // Respect in Diversity (#2507): a core row on the completion. Noble Intentions (#2512) and Ohhhh! Nothing Happened!
 // (#2513): core rows on a play.
 const ADDED_SINCE = [
+  // The places on the event at the start of the turn (#2566).
+  'Energize',
+  "Humanity's Worst Enemy",
   'Relam',
   'Revised Chakotay Imposturous First Officer',
   'Escape',
@@ -380,8 +383,11 @@ const TURN_START_SINCE = [
 // The `turnStarted` rows in chip order: the mandatory Sendrii System first, then by rank (Quintessence's 10), then in
 // definition order.
 const TURN_STARTED = (invented: string[] = [], ranked = false) => [
-  // Mandatory (#2190), so ahead of every optional row whatever its rank.
+  // Mandatory (#2190), so ahead of every optional row whatever its rank, in definition order: Humanity's Worst Enemy and
+  // Energize (#2566) among them.
+  "Humanity's Worst Enemy",
   'A Sight for Sore Eyes',
+  'Energize',
   'Sendrii System Seek Savior',
   ...(ranked ? invented : []),
   'Quintessence',

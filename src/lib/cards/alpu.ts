@@ -12,6 +12,9 @@ import { ownWhen, withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
+import { topOnThis } from '../effectSteps';
 
 export const ALPU: CardDefinition[] = [
   defineCard('Emanuel Stevens', [
@@ -27,6 +30,14 @@ export const ALPU: CardDefinition[] = [
     ),
   ]),
   defineCard("Humanity's Worst Enemy", [
+    // (#2566) A mandatory start-of-turn trigger of the event in the core, as Energize's: "When your turn begins, you may
+    // complete any actions that happen "at the start of each of your turns."" (Turn Sequence, p. 8).
+    triggered(
+      { turn: 'start' },
+      triggerRow('At the start of your turn, place the top card of your deck on this event.', 'core', { kind: 'turnStarted' }, [
+        topOnThis(1),
+      ]),
+    ),
     // A solo table has no opponent ship, as Pi Off Course reads it.
     modifier(
       'Plays in your core. While no opponent commands a ship at a Region: Sector 001 mission, each of your [SF] Dissident personnel is Cunning +1 and Strength +1.',

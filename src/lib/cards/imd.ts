@@ -15,6 +15,7 @@ import {
   nameCard,
   score,
   shuffle,
+  topOnThis,
   unstop,
 } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
@@ -462,6 +463,16 @@ export const IMD: CardDefinition[] = [
     // "Plays in your core. At the start of each of your turns, place the top card of your deck on this event.
     // The first non-[TNG] personnel you play each turn is cost -2 for each card on this event." The first such
     // personnel takes the discount of the cards on Energize as they stand, none when it has none.
+    // (#2566) The place is a mandatory start-of-turn trigger of the event in the core, Rule of Acquisition #102's row at
+    // the start of the turn: "When your turn begins, you may complete any actions that happen "at the start of each of
+    // your turns." Each of these actions may be performed only once per turn." (Turn Sequence, p. 8). Each copy in the
+    // core triggers on its own; with an empty draw deck the place moves nothing.
+    triggered(
+      { turn: 'start' },
+      triggerRow('At the start of each of your turns, place the top card of your deck on this event.', 'core', { kind: 'turnStarted' }, [
+        topOnThis(1),
+      ]),
+    ),
     costRule(
       'The first non-[TNG] personnel you play each turn is cost -2 for each card on this event.',
       withRows(
