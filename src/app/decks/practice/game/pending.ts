@@ -23,6 +23,7 @@ import {
   withDiscardedAffiliation,
   withCorrespondence,
   withUsedSkills,
+  withCardsOnThisCost,
   type DownloadOf,
   type DownloadedCard,
   type UnstopStep,
@@ -264,6 +265,17 @@ function costRecordAboard(record: unknown): string | undefined {
   return of(record) ?? (Array.isArray(parts) ? parts.map(of).find(Boolean) : undefined);
 }
 
+// The count of cards on the ability's own card a cost step `destroy` recorded (#2554), in a one-step record or any part
+// of a list; 0 with none.
+function costRecordOnThis(record: unknown): number {
+  const of = (r: unknown): number => {
+    const n = r && typeof r === 'object' ? (r as OrderCostRecord).onThis : undefined;
+    return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0;
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return of(record) || (Array.isArray(parts) ? (parts.map(of).find((n) => n > 0) ?? 0) : 0);
+}
+
 export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'orderUsed' }> =>
   entry.kind === 'orderUsed' &&
   typeof entry.id === 'string' &&
@@ -374,7 +386,8 @@ export function triggerUnstopCandidatesOf(
  * `notSpeciesOfPlayed` download (#2512) only a card of no species of the played card it recorded (`eventPlayed`), Noble
  * Intentions' "a personnel of a different species"; a `corresponds` download (#2537) only a card of the Commander
  * keyword's correspondence with the cards the player commands, stopped ones too ("When your card is stopped, you do not
- * "lose command" of that card", Glossary › stopped, p. 19), never the brig; any other as it is.
+ * "lose command" of that card", Glossary › stopped, p. 19), never the brig; a `costOfCardsOnThis` download of an order
+ * in progress (#2554) only a card of the cost its `orderUsed` entry recorded; any other as it is.
  */
 export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
   state: { log: RecordEntry[]; table: TableState },
@@ -382,6 +395,11 @@ export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>
   of: O,
 ): O {
   if (of.sameAffiliationAsDiscarded) return withDiscardedAffiliation(of, resolveDiscardedOf(state));
+  if (of.costOfCardsOnThis) {
+    // Straight and Steady (#2554): the count its order's cost recorded.
+    const used = pending ? state.log[pending.entry] : undefined;
+    return withCardsOnThisCost(of, used?.kind === 'orderUsed' ? costRecordOnThis(used.cost) : 0);
+  }
   if (of.corresponds)
     return withCorrespondence(
       of,

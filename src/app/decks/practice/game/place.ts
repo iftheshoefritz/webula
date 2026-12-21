@@ -259,6 +259,14 @@ export function runPlace(
       },
     };
   }
+  if (pair === 'drawDeckTop>drawDeckBottom' && step.of.kind === 'drawDeckTop') {
+    // Vendetta (#2554): the top of the draw deck to its bottom, as the draw deck holds; the record counts them, as a place
+    // of the hand on the bottom does.
+    const ids = table.drawDeck.slice(0, step.of.count).map((c) => c.id);
+    const moved = ids.length ? moveCards(table, ids, { to: 'drawDeck', position: 'bottom' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'bottom', count: ids.length } };
+  }
   if (pair === 'drawDeckTop>onThis' && step.of.kind === 'drawDeckTop') {
     // Rule of Acquisition #102, Learning Curve: the top of the draw deck, one card at a time, onto the trigger's card in
     // the core. A card no longer in the core takes none; a short draw deck places what it holds.
