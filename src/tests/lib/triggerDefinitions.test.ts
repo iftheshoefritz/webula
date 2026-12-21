@@ -452,6 +452,9 @@ const NAMED_GAIN_SINCE = [
   'Relative Dimensions',
   'Stricken Dumb',
   'Strength for Our Struggle',
+  // Cluttering Irrelevancies and Lingering Grief (#2562), a named skill and a loss while facing a dilemma.
+  'Cluttering Irrelevancies',
+  'Lingering Grief',
   // Vulcan Mindmeld and Helping Hand (#2563), core events while facing a dilemma.
   'Vulcan Mindmeld',
   'Helping Hand',

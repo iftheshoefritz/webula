@@ -488,7 +488,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `gain.of namedSkill` | Vulcan Mindmeld | Diplomatic Offer |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
-| `attemptAbilityStep lose` | Stricken Dumb | Hanok Trade Minister |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `triggerRowField preventsEach` | Accumulated Knowledge (#2499) | Kathryn Janeway Mindful Keeper |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |

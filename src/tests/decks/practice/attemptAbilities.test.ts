@@ -59,12 +59,14 @@ describe('the attempt ability registry (#1835)', () => {
     // Punishment. The interrupts of #2399: Common Enemy, Driven, Infinite Combinations, Natural Instincts, Relative
     // Dimensions, Strength for Our Struggle, Stricken Dumb. The interrupts of #2400: Ascertain, Rule of Acquisition #33.
     // The core events of #2528 and #2524: Overrun, Rousing Reminiscence.
+    // The interrupt and the core event of #2562: Cluttering Irrelevancies, Lingering Grief.
     // The core events of #2563: Helping Hand, Vulcan Mindmeld.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
+      'Cluttering Irrelevancies',
       'Comfort Women',
       'Common Enemy',
       'Covenant',
@@ -76,6 +78,7 @@ describe('the attempt ability registry (#1835)', () => {
       "Ikat'ika Honorable Warrior",
       'Infinite Combinations',
       'Julian Bashir Displaced Doctor',
+      'Lingering Grief',
       'Mardel Overseer',
       'Natural Instincts',
       'Neural Transceiver',
