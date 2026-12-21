@@ -662,7 +662,8 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
       case 'examine': {
         // The top of the draw deck: the cards taken, and those placed on the bottom or the top.
         const count = names(s.taken).length + (typeof s.bottom === 'number' ? s.bottom : 0) + (typeof s.top === 'number' ? s.top : 0);
-        return [{ kind: 'cardsExamined', from: 'drawDeckTop', count }];
+        // The dilemma pile (#2567): `ExamineOf` has no selector of its bottom, so either end reads as an examine of the pile.
+        return [{ kind: 'cardsExamined', from: s.dilemmaPile ? 'dilemmaPileTop' : 'drawDeckTop', count }];
       }
       case 'examineStack':
         return [{ kind: 'cardsExamined', from: 'dilemmaStack', count: typeof s.count === 'number' ? s.count : 0 }];

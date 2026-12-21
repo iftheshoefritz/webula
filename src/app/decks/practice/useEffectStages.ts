@@ -1,6 +1,6 @@
 import { shownCardsOf } from './game/show';
 import { affiliationsCounted } from './game/draw';
-import { revealedThisWayOf } from './game/examine';
+import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { sourceCardsOf } from './game/select';
@@ -25,7 +25,6 @@ import {
   stepOf,
   discardableFromHand,
   handCount,
-  examineCount,
   examinesDrawDeck,
   eventsInPlayTest,
   examineTakeMax,
@@ -63,6 +62,8 @@ import {
   yourShipCandidates,
   scoreStepPoints,
   unstopCandidates,
+  chooseOnePayable,
+  costCandidates,
 } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
@@ -110,6 +111,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           ? `trigger-${pendingTrigger.entry}`
           : null);
   const [resolvingCollapsed, setResolvingCollapsed] = useState(false);
+  // The option a `chooseOne` with costs has chosen and not yet paid (#2567). Page state, cleared with the payment.
+  const [optionPick, setOptionPick] = useState<number | undefined>(undefined);
   const [prevResolvingId, setPrevResolvingId] = useState(resolvingId);
   if (resolvingId !== prevResolvingId) {
     setPrevResolvingId(resolvingId);
@@ -192,7 +195,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
         }
         // The examine of #1809: the top of the draw deck, which stays there until the button.
-        const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
+        const examined = examinedCardsOf(table, step);
         const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
         // An examine that puts the cards back (#2017) has a panel of its own. One that takes and puts the rest on top
         // (#2439, Cardassian Protectorate) shares the take's panel, the rest ordered for the top.
@@ -201,6 +204,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             step: 'examineReplace',
             examined,
             rest: step.rest,
+            ...(step.dilemmaPile ? { dilemmaPile: step.dilemmaPile } : {}),
             onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }),
           };
         return {
@@ -276,9 +280,33 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
         };
       }
-      case 'chooseOne':
+      case 'chooseOne': {
+        // An option with a cost (#2567): the options the player can pay as chips, the first chosen at first, and the
+        // pick of the chosen one's stop; the button pays it and chooses the option.
+        const costSource = sourceId ?? pendingTrigger?.target.source ?? '';
+        const costStep = (i: number | undefined) => (i === undefined ? undefined : step.options[i]?.cost?.[0]);
+        if (step.options.some((o) => o.cost?.length)) {
+          const payable = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
+          const chosen = optionPick !== undefined && payable.includes(optionPick) ? optionPick : payable[0];
+          const stop = costStep(chosen);
+          return {
+            step: 'orderCost',
+            task: stop ? `Choose one, and stop ${stop.of.text}` : 'Choose one',
+            action: stop ? 'Stop' : 'Choose',
+            count: stop ? 1 : 0,
+            cards: stop ? costCandidates(table, stop, costSource) : [],
+            ...(stop ? {} : { noPick: true as const }),
+            options: payable.map((i) => ({ text: step.options[i].text, chosen: i === chosen, onChoose: () => setOptionPick(i) })),
+            onPay: (ids) => {
+              if (chosen === undefined) return;
+              setOptionPick(undefined);
+              send({ option: chosen, ...(stop ? { ids } : {}) });
+            },
+          };
+        }
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+      }
       case 'removeDamage': {
         // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
         // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.

@@ -330,6 +330,8 @@ const ADDED_SINCE = [
   // The places on the event at the start of the turn (#2566).
   'Energize',
   "Humanity's Worst Enemy",
+  // The examine of the bot's dilemma pile at the start of the turn (#2567).
+  'Tampering With Time',
   // The exchange beneath Ferenginar at the start of the turn (#2568).
   'Rule of Acquisition #141',
   'Relam',
@@ -396,6 +398,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Quintessence',
   "Caretaker's Array Protect Ocampa",
   'Athos IV Maquis Base',
+  'Tampering With Time',
   'Gateway Historical Research',
   'Six of Ten Invalidation Drone',
   'Briori Sector Investigate Corrosion',

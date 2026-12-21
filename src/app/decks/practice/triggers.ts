@@ -35,7 +35,7 @@ import {
 } from './gameEvents';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
-import { effectSubjectOf } from './game/pending';
+import { effectSubjectOf, triggerPlayerSteps } from './game/pending';
 import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import {
@@ -49,7 +49,7 @@ import {
 import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
-import { costCandidates, costPayable } from './orders';
+import { chooseOnePayable, costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
@@ -387,7 +387,15 @@ export const triggerCostPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | '
       group: triggerCostGroupOf(table, offer.event),
       randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
     },
-  });
+  }) && leadingChoicePayable(offer.row, table, offer.source?.id ?? '');
+
+// A row that leads with a `chooseOne` whose options have costs (#2567) offers only while one of its options is payable:
+// with no option to choose, the use would do nothing.
+const leadingChoicePayable = (row: TriggerRow, table: TableState, sourceId: string): boolean => {
+  const first = triggerPlayerSteps(row)[0];
+  if (first?.kind !== 'chooseOne' || !first.options.some((o) => o.cost?.length)) return true;
+  return first.options.some((o) => chooseOnePayable(table, o, sourceId));
+};
 
 /**
  * The cards the pick step `step` of a trigger's cost may take: its candidates (`costCandidates`), with the group of

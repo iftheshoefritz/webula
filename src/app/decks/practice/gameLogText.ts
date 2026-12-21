@@ -705,6 +705,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
       case 'examine':
+        // Tampering With Time (#2567): the bot's dilemmas counted, never named (#1561).
+        if (s.dilemmaPile)
+          return [
+            `examined the ${s.dilemmaPile} ${cardsCountText((s.top ?? 0) + s.bottom)} of the dilemma pile`,
+            ...(s.top ? [`put ${s.top} on top`] : []),
+            ...(s.bottom ? [`placed ${s.bottom} on the bottom`] : []),
+          ];
         return isIndex(s.top)
           ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken)
           : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
@@ -862,7 +869,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : [s.beneath.length ? `placed ${cardsText(s.beneath)} beneath ${s.mission}` : 'placed no dilemma beneath a mission']),
         ];
       case 'option':
-        return [`chose to ${s.text}`];
+        return [`chose to ${s.text}`, ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : [])];
       case 'exchangeTop':
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
       case 'attemptChange':

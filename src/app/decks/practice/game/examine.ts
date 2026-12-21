@@ -72,11 +72,49 @@ export function runExamineInPlace(
  * the player's order (`input.take`, `input.bottom`, `input.top`). Null when the input does not fit. A `'bottomOrdered'`
  * examine takes no `top`, a `'topOrdered'` one no `bottom` (#2017).
  */
+/**
+ * The cards an examine of the top of the draw deck shows (#1809), or of one end of the dilemma pile (#2567): with
+ * fewer cards there, those there are (`examineCount`). The bottom's are in pile order, the very bottom card last.
+ */
+export function examinedCardsOf(table: TableState, step: ExamineDrawDeckStep): CardInstance[] {
+  if (!step.dilemmaPile) return shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
+  const n = examineCount(step, table.dilemmaPile.length);
+  return step.dilemmaPile === 'top' ? table.dilemmaPile.slice(0, n) : table.dilemmaPile.slice(table.dilemmaPile.length - n);
+}
+
+/**
+ * Runs an examine of one end of the dilemma pile (#2567): the examined cards back on the pile, `input.top` on its top
+ * in order (the first goes on top) and `input.bottom` on its bottom in order (the last goes to the very bottom), every
+ * examined card in one of the two. The record counts them and names no dilemma (#1561). Null when the input does not fit.
+ */
+function runDilemmaPileExamine(
+  table: TableState,
+  step: ExamineDrawDeckStep,
+  input: EffectStepInput,
+): { table: TableState; record: EffectStepRecord } | null {
+  const toTop = input.top ?? [];
+  const toBottom = input.bottom ?? [];
+  if (!Array.isArray(toTop) || !Array.isArray(toBottom) || (input.take ?? []).length) return null;
+  const examined = examinedCardsOf(table, step);
+  const ids = [...toTop, ...toBottom];
+  if (new Set(ids).size !== ids.length || ids.length !== examined.length || !examined.every((c) => ids.includes(c.id))) return null;
+  const shown = showCards(table, ids, 'player');
+  if (!shown) return null;
+  const byId = new Map(examined.map((c) => [c.id, c]));
+  const rest = shown.table.dilemmaPile.filter((c) => !byId.has(c.id));
+  const pile = [...toTop.map((id) => byId.get(id)!), ...rest, ...toBottom.map((id) => byId.get(id)!)];
+  return {
+    table: { ...shown.table, dilemmaPile: pile },
+    record: { step: 'examine', taken: [], top: toTop.length, bottom: toBottom.length, dilemmaPile: step.dilemmaPile! },
+  };
+}
+
 export function runDrawDeckExamine(
   table: TableState,
   step: ExamineDrawDeckStep,
   input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord } | null {
+  if (step.dilemmaPile) return runDilemmaPileExamine(table, step, input);
   const toTop = input.top ?? [];
   const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
   if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop)) return null;

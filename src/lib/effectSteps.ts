@@ -137,6 +137,7 @@
 import { rowCardTitleOf } from './cardTitle';
 import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
+import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
 import { missions, requiresSkill, type TableReader } from './tableView';
 
@@ -461,6 +462,13 @@ export interface ExamineDrawDeckStep {
    */
   rest: ExamineRest;
   may?: boolean;
+  /**
+   * The end of the dilemma pile it examines instead of the top of the draw deck (#2567, Tampering With Time's "examine
+   * the top three cards of an opponent's dilemma pile", or "the bottom three"): with no take, the cards go back to
+   * the top or the bottom of that pile in the player's order (`rest: 'topOrBottom'`). In a practice game the opponent's
+   * pile is the bot's, the table's dilemma pile, so the record counts the cards and names none (#1561).
+   */
+  dilemmaPile?: 'top' | 'bottom';
 }
 
 /**
@@ -995,7 +1003,17 @@ export interface ChooseOneOption {
   /** The option as the card writes it, "draw three cards". */
   text: string;
   steps: Exclude<EffectStep, ChooseOneStep>[];
+  /**
+   * The cost of the option (#2567), paid when it is chosen, before its steps: "stop one of your [Fut] personnel to
+   * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). Only the existing stop of one of your
+   * personnel (`CostStopOf`'s `yourPersonnel`) is modelled here. An option is offered only while its cost is payable
+   * (`chooseOnePayable`), and a trigger row that leads with such a step only while one option is.
+   */
+  cost?: StopOneCost[];
 }
+
+/** The cost step an option of a `chooseOne` pays (#2567): stop one of your personnel that passes the test. */
+export type StopOneCost = Extract<CostStep, { kind: 'stop' }> & { of: { kind: 'yourPersonnel' } };
 
 /** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
 export interface ChooseOneStep {
@@ -1471,6 +1489,11 @@ export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottom
   take: { kind: 'fixed', count: 0 },
   mustTake: false,
   rest,
+});
+/** An examine of `count` cards of one end of the dilemma pile, each put back on its top or its bottom (#2567). */
+export const examineDilemmaPileReplace = (count: number, end: 'top' | 'bottom'): ExamineDrawDeckStep => ({
+  ...examineReplace(count, 'topOrBottom'),
+  dilemmaPile: end,
 });
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
