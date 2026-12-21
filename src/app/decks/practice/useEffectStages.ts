@@ -442,6 +442,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'destroy': {
         // The verb destroy of the player's pick (#2347), the panel's words the selector's. This card needs no input.
         const of = step.of;
+        // At What Cost?'s "Destroy this event." (#2543) is a confirm, so the player makes the play's choice (+7) first,
+        // and Cancel stays until then.
+        if (of.kind === 'thisCard' && !pendingTrigger) {
+          return {
+            step: 'orderCost',
+            task: 'Destroy this event',
+            action: 'Destroy',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
+        }
         if (of.kind !== 'eventsInPlay') return undefined;
         // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
         if (of.exactly) {
@@ -492,6 +505,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             noPick: true,
             cards: [],
             onPay: () => send({}),
+          };
+        }
+        // Bajoran Gratitude Festival (#2543): 0 to `upTo` cards of the discard pile, not those already removed.
+        if (step.of.kind === 'pickedFromSource') {
+          const cards = sourceCardsOf(table, step.of.source);
+          const most = Math.min(step.of.upTo, cards.length);
+          return {
+            step: 'orderCost',
+            task: `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
+            action: 'Remove',
+            count: most,
+            upTo: true,
+            cards,
+            onPay: (ids) => send({ ids }),
           };
         }
         if (step.of.kind !== 'pickedDilemma') return undefined;

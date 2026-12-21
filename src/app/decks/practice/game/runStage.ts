@@ -138,6 +138,8 @@ export function runStage(
   let revealedThisWay: CardInstance[] = [];
   // The cards the stage's discard from the hand took, for a place of as many after it (#2548, Rescue Captives).
   let discarded = 0;
+  // The cards the stage's removal took, for a draw of as many after it (#2543, Bajoran Gratitude Festival).
+  let removedCount = 0;
   const tail: EffectStepTail = {};
   const completedMissions = start.missions.filter((s) => s.completed === true).length;
   const anyCompleted = completedMissions > 0;
@@ -147,7 +149,7 @@ export function runStage(
     const lead = i === 0;
     if (step.kind === 'draw') {
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry });
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks: removedCount });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;
@@ -157,7 +159,9 @@ export function runStage(
       if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
       // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
-      else if ((step.count.kind !== 'ifPicked' && step.count.kind !== 'pickedCost') || drawn.wanted > 0) tail.drew = drawn.count;
+      // A draw of as many as the removal took (#2543) names none when it took none.
+      else if ((step.count.kind !== 'ifPicked' && step.count.kind !== 'pickedCost' && step.count.kind !== 'perPick') || drawn.wanted > 0)
+        tail.drew = drawn.count;
       continue;
     }
     if (step.kind === 'reveal') {
@@ -322,6 +326,7 @@ export function runStage(
       table = ran.table;
       if (ran.record) record = ran.record;
       else if (record?.step === 'revealDilemmas') record = { ...record, removed: ran.removed };
+      removedCount = ran.removed.length;
       continue;
     }
     if (step.kind === 'discard') {
@@ -640,6 +645,13 @@ export function runStage(
     if (step.kind === 'destroy') {
       // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
       // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
+      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last step of its model, whose end
+      // (`finishResolving`) moves it to the discard pile, so the step moves nothing itself.
+      if (step.of.kind === 'thisCard' && subject.kind === 'resolving') {
+        if (!subject.last) return null;
+        record = { step: 'destroy', thisEvent: true };
+        continue;
+      }
       if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
       const pick =
         step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;

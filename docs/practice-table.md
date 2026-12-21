@@ -392,8 +392,8 @@ The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the mo
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps
 such a card in the discard pile, flagged, and the same helper removes a bot dilemma placed on the table.
-Its selector is `RemoveOf`: Borg Nanoprobes' `pickedDilemma`, Rayva Bureaucratic Ally's `dilemmaPileTop`
-and Joachim Sensible Challenger's `revealedThisWay`. Its event is `removedFromGame`, never `discarded`.
+Its selector is `RemoveOf`: Borg Nanoprobes' `pickedDilemma`, Rayva Bureaucratic Ally's `dilemmaPileTop`,
+Joachim Sensible Challenger's `revealedThisWay` and Bajoran Gratitude Festival's `pickedFromSource`. Its event is `removedFromGame`, never `discarded`.
 Remove damage is its own verb, not a discard plus a place. Other Important Rules › Damage (p. 14): "When
 you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
 up to the bottom of its owner's dilemma pile." Its event is `damageRemoved`. The records keep their
@@ -455,10 +455,12 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
+| `remove.of pickedFromSource` | Bajoran Gratitude Festival | Julian Bashir "Unnatural Freak", Winn Adami Uneasy Shepherd |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
+| `draw.count perPick` | Bajoran Gratitude Festival | Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |

@@ -812,6 +812,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : `kept ${s.card} where it was, with no mission of that title to place it beneath`,
         ];
       case 'destroy':
+        // The event's own destroy (#2543): the entry's end says it, "and At What Cost? went to the discard pile".
+        if ('thisEvent' in s) return [];
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'return':
         // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
@@ -819,6 +821,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'remove':
         // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
         if ('thisEvent' in s) return [];
+        // Bajoran Gratitude Festival (#2543): "removed Tricorder and Phaser of the discard pile from the game".
+        if ('fromDiscard' in s)
+          return [
+            s.fromDiscard.length
+              ? `removed ${cardsText(s.fromDiscard)} of the discard pile from the game`
+              : 'removed no card of the discard pile from the game',
+          ];
         if ('cards' in s)
           return [
             s.cards.length

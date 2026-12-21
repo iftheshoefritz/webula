@@ -29,6 +29,8 @@ export interface DrawContext {
   picked?: CardInstance;
   /** The trigger's entry, which a count over a selector reads (#2283); none for another subject. */
   triggerEntry?: RecordEntry;
+  /** The cards the stage's lead took (#2543), for a draw of as many (`perPick`). */
+  picks?: number;
 }
 
 /**
@@ -90,25 +92,28 @@ export function runDraw(
     // A count per mission (#2148) reads the missions as the stage starts.
     const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
     wanted =
-      count.kind === 'perAffiliation'
-        ? // Common Cause (#2544): the different affiliations among the personnel of the selector, each read as play reads
-          // it, a kept affiliation in place of the printed one (`affiliationOf`). Non-Aligned is an affiliation of its own:
-          // "There are many affiliations in the game, including: … [NA] Non-Aligned" (How the Card Types Fit Together ›
-          // Affiliations, p. 6).
-          affiliationsCounted(count.of, context.triggerEntry, table)
-        : count.kind === 'perUser'
-          ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-            // player commands in play as the draw runs.
-            selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
-              downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
-            ).length
-          : (drawWanted(count, {
-              anyCompleted: context.anyCompleted,
-              picked: picked?.card,
-              // The trigger's played card (#2512), for an `andPlayed` draw.
-              played: eventPlayedCardOf(table, context.triggerEntry),
-              reader,
-            }) ?? 0);
+      count.kind === 'perPick'
+        ? // Bajoran Gratitude Festival (#2543): "then draw an equal number of cards".
+          (context.picks ?? 0)
+        : count.kind === 'perAffiliation'
+          ? // Common Cause (#2544): the different affiliations among the personnel of the selector, each read as play reads
+            // it, a kept affiliation in place of the printed one (`affiliationOf`). Non-Aligned is an affiliation of its own:
+            // "There are many affiliations in the game, including: … [NA] Non-Aligned" (How the Card Types Fit Together ›
+            // Affiliations, p. 6).
+            affiliationsCounted(count.of, context.triggerEntry, table)
+          : count.kind === 'perUser'
+            ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
+              // player commands in play as the draw runs.
+              selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
+                downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
+              ).length
+            : (drawWanted(count, {
+                anyCompleted: context.anyCompleted,
+                picked: picked?.card,
+                // The trigger's played card (#2512), for an `andPlayed` draw.
+                played: eventPlayedCardOf(table, context.triggerEntry),
+                reader,
+              }) ?? 0);
   }
   const drawn = drawCards(table, wanted);
   if (!drawn) return null;
