@@ -216,7 +216,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
         // (#2512) the played card.
-        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger, step.of);
+        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
         const to = step.to;
         const max =
           to.kind === 'hand' || to.kind === 'each'
