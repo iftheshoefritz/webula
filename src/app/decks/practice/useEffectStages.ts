@@ -481,6 +481,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'removeFromGame':
         // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
         // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
+        // The resolving event's own removal (#2545, Common Purpose) is a confirm, so the player makes the play's choice
+        // first, and Cancel stays until then.
+        if (step.of.kind === 'thisCard') {
+          return {
+            step: 'orderCost',
+            task: 'Remove this event from the game',
+            action: 'Remove',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
+        }
         if (step.of.kind !== 'pickedDilemma') return undefined;
         return {
           step: 'removeDilemma',
