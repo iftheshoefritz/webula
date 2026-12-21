@@ -4,6 +4,8 @@
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
 import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
+import { rowCardTitleOf } from '../../../../lib/cardTitle';
+import { timedCannotUseOf } from '../../../../lib/modifiers';
 import { destroyEventCandidates } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
@@ -33,9 +35,10 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
 /**
  * The card ids a selector names. `used` is the trigger entry of a trigger's stage: its `eventUsers` are the users of the
  * cover of its `missionCompleted` event (#2262), as the use recorded them, whether or not they are still on the table. A
- * stage of another subject, and an entry from before the cover, give none.
+ * stage of another subject, and an entry from before the cover, give none. `sourceId` is the trigger's source card, whose
+ * named title `namedPersonnel` reads (#2483).
  */
-export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined, table: TableState): string[] {
+export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined, table: TableState, sourceId?: string): string[] {
   switch (of.kind) {
     case 'coverUsers':
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
@@ -46,8 +49,23 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'commandedNotOwned':
       // "a personnel you command but do not own" (#2449): a consumer such as `perUser` supplies the personnel test.
       return commandedNotOwnedOf(table).map((c) => c.id);
+    case 'namedPersonnel': {
+      // Deal With the Count Man (#2483): the personnel the player commands, stopped too, with the source's named title.
+      const named = sourceId ? findInstanceAnywhere(table, sourceId)?.instance.named : undefined;
+      if (!named) return [];
+      return commandedCardsOf(table, { stopped: true })
+        .filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && rowCardTitleOf(c.card) === named.toLowerCase())
+        .map((c) => c.id);
+    }
   }
 }
+
+/**
+ * Whether the card `id` cannot use its abilities, attributes and skills on `table` (#2483): a `cannotUse` change of the
+ * attempt or of the turn (`timedCannotUseOf`). The collectors of orders, attempt abilities and trigger offers read it.
+ */
+export const cannotUseOnTable = (table: Pick<TableState, 'attempt' | 'turnTimed'>, id: string): boolean =>
+  timedCannotUseOf({ timed: [...(table.attempt?.timed ?? []), ...(table.turnTimed ?? [])] }, id);
 
 /**
  * The cards in play the player commands (#2403): the away teams, the ships and their crews, the core and the cards

@@ -253,8 +253,11 @@ export type DrawCount =
  *   ones too, "When your card is stopped, you do not "lose command" of that card" (Glossary › stopped, p. 19); "a
  *   personnel you command but do not own" (p. 9) with a personnel test. A cost's place of one is `CostPlaceOf` of the
  *   same name.
+ * - `namedPersonnel` (#2483): the personnel the player commands, stopped ones too, whose card title is the title the
+ *   trigger's source card named (`CardInstance.named`, Glossary › naming cards, p. 18): Deal With the Count Man's "each
+ *   personnel who has that card title". None while the source named nothing.
  */
-export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' };
+export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' } | { kind: 'namedPersonnel' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -841,6 +844,20 @@ export interface StopStep {
 }
 
 /**
+ * The verb lose for a time (#2483), the shape of the attempt abilities' `lose` (#2399) on a selector: each personnel of
+ * `target` loses `of` until `until`. `useOfAbilitiesAttributesSkills`: it cannot use its abilities, attributes and skills
+ * ("each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn",
+ * Deal With the Count Man), a `TimedChange` with `cannotUse`. `turn`: on the table's `turnTimed`, which the next turn
+ * clears. It needs no input, so a take runs it at once.
+ */
+export interface LoseStep {
+  kind: 'lose';
+  target: CardSelector;
+  of: 'useOfAbilitiesAttributesSkills';
+  until: 'turn';
+}
+
+/**
  * Which cards a destroy takes (#2329, `DestroyStep`):
  * - `thisCard`: the trigger's source card, an event of the core, with the cards placed on it ("At the end of your turn,
  *   destroy this event.", #2190, Sickbay);
@@ -1421,6 +1438,7 @@ export type EffectStep =
   | ReturnStep
   | FlipMissionStep
   | StopStep
+  | LoseStep
   | RemoveFromGameStep
   | DrawStep
   | RevealStep
@@ -1614,6 +1632,13 @@ export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
 export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
+/** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
+export const namedCannotUseUntilTurnEnd = (): LoseStep => ({
+  kind: 'lose',
+  target: { kind: 'namedPersonnel' },
+  of: 'useOfAbilitiesAttributesSkills',
+  until: 'turn',
+});
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
  * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
@@ -1938,6 +1963,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
+  step.kind === 'lose' ||
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||

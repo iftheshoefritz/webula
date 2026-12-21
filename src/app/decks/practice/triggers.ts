@@ -55,6 +55,7 @@ import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 import { asIfInHandOf } from './playFrom';
+import { cannotUseOnTable } from './game/select';
 
 /** One offer: its address, its row, the event that fired it, and its source card (null for the bot's deck). */
 export interface TriggerOffer {
@@ -100,8 +101,13 @@ export function lastActionEntry(log: RecordEntry[]): number {
 
 const titleKey = (c: CardInstance): string => (c.card ? cardTitleOf(cardDisplayName(c.card)).toLowerCase() : '');
 
-// The cards of `row`'s title in its source place, each with the slot it stands at, for the event `event`.
+// The cards of `row`'s title in its source place, each with the slot it stands at, for the event `event`. A card that
+// cannot use its abilities for a time (#2483) is no source; a stopped card still is, as before (the owner's decision).
 function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { instance: CardInstance | null; slot?: number }[] {
+  return placedSourcesOf(row, event, table).filter(({ instance }) => !instance || !cannotUseOnTable(table, instance.id));
+}
+
+function placedSourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { instance: CardInstance | null; slot?: number }[] {
   const key = row.title.toLowerCase();
   const titled = (c: CardInstance) => titleKey(c) === key;
   switch (row.source) {

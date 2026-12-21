@@ -114,6 +114,7 @@ export type EffectRecordStepName =
   | 'exchangeFacedDilemma'
   | 'exchangeBeneath'
   | 'stopUsers'
+  | 'lose'
   | 'fromBotBrig'
   | 'atHeadquarters';
 
@@ -191,6 +192,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'flipMission'; mission: string; flipped: boolean }
     // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
+    // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
+    | { step: 'lose'; cards: string[] }
     // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -1003,6 +1006,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'exchangeFacedDilemma',
   'exchangeBeneath',
   'stopUsers',
+  'lose',
   'fromBotBrig',
   'atHeadquarters',
 ]);
@@ -1048,6 +1052,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
+  if (s.step === 'lose') return isNames(s.cards);
   if (s.step === 'handOnThis') return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
     return (

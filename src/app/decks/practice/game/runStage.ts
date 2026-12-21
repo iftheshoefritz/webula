@@ -44,7 +44,7 @@ import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
-import { runStop, runUnstop, setUntil, stopRecordName } from './stop';
+import { runLose, runStop, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
@@ -122,7 +122,9 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
                                 ? 'searchDilemmas'
                                 : step.kind === 'stop'
                                   ? stopRecordName(step.of)
-                                  : step.kind;
+                                  : step.kind === 'lose'
+                                    ? 'lose'
+                                    : step.kind;
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
@@ -825,6 +827,15 @@ export function runStage(
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
       const ran = runStop(table, triggerEntry, step);
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'lose') {
+      // The verb lose for a time (#2483, `game/stop.ts`): Deal With the Count Man's named personnel, from its source.
+      if (subject.kind !== 'trigger') return null;
+      const id = subject.pending.target.source;
+      const ran = runLose(table, triggerEntry, step, { id, title: cardName(table, id) });
       table = ran.table;
       record = ran.record;
       continue;

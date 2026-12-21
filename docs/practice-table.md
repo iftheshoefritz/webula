@@ -269,6 +269,14 @@ selector `coverUsers` (`game/select.ts`) gives the users of a completion's cover
 a Bridge's `perUser` draw counts those that pass a test, each a reader of the one selector. The record
 keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as before.
 
+`lose` (#2483, `runLose` of `game/stop.ts`) is the verb lose for a time on a selector, the shape of the
+attempt abilities' `lose`: each personnel of its `target` gets a `TimedChange` until its `until`, on the
+characteristic `setUntil` primitive. Deal With the Count Man's `useOfAbilitiesAttributesSkills` until the
+turn's end, with the selector `namedPersonnel` (the personnel of the title its source named, stopped too),
+sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf` reads 0, `timedSkillLossOf`
+holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
+trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
+
 `place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
 (p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
@@ -505,6 +513,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | none yet | One With the Borg |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
+| `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
+| `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity

@@ -37,7 +37,7 @@ import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { commandedCardsOf, commandedNotOwnedOf } from './game/select';
+import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
@@ -56,6 +56,9 @@ export function orderCardsOf(table: TableState): OrderCard[] {
   const out: OrderCard[] = [];
   const add = (instance: CardInstance, types: string[], group?: CardInstance[]) => {
     if (!instance.card || !types.includes(typeOf(instance))) return;
+    // A card that cannot use its abilities for a time offers no order (#2483). Only that mark: a stopped card's orders
+    // are still offered, as before, the owner's decision on #2483.
+    if (cannotUseOnTable(table, instance.id)) return;
     const name = cardDisplayName(instance.card);
     for (const model of orderModelsOf(name)) {
       // An order on an opponent's dilemma pile (#2026) only in a bot game, where the table's pile is the bot's.
