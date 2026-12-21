@@ -96,7 +96,8 @@ function missionOf(slot: MissionSlot, index: number, requirements: string): View
     type: text(card?.missiontype).charAt(0),
     icons: iconsOf(text(card?.affiliation).trim()),
     quadrant: text(card?.quadrant),
-    regions: regionsOf(text(card?.keywords)),
+    // The Regions in play (#2571): the printed ones and those the cards placed on it give.
+    regions: regionsOf(text(slot.mission ? inPlayRowOf(slot.mission)?.keywords : '')),
     underMission: slot.underMission.map(viewCardOf),
     placedOn: (slot.mission?.placedOn ?? []).map(viewCardOf),
     awayTeam: slot.awayTeam.flatMap((c) => tableCardOf(c, index)),

@@ -28,6 +28,7 @@ export type Quantity =
   | 'selfGain'
   | 'skillLoss'
   | 'keywords'
+  | 'regions'
   | 'consume'
   | 'hqPlacement'
   | PermissionQuantity;
@@ -130,7 +131,8 @@ export type TargetRelation =
   | 'attempting'
   | 'card'
   | 'commanded'
-  | 'placedOn';
+  | 'placedOn'
+  | 'itsMission';
 
 /**
  * How long a row applies: while its source stands in its place, for the next play of the turn that passes its
@@ -280,6 +282,12 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * facts, and by `keywordChangesInForce` for the dilemma lab's decks. No other trait reader of the table reads it.
    */
   keywords?: KeywordChange;
+  /**
+   * The Regions the mission card it is placed on gains (#2571), as the card data writes them: "This mission gains
+   * Region: Delphic Expanse" is `['Delphic Expanse']`. Read by `regionsGainedOf` where a mission's row in play is built
+   * (`inPlayRowOf`), so every reader of its Regions sees them.
+   */
+  regions?: string[];
   /**
    * The change of a revealed Consume dilemma's count at the source's mission (#2485), "place one less dilemma under this
    * mission than that Consume dilemma indicates": -1. Read by `consumeChangeAt`; the count is floored at 0.

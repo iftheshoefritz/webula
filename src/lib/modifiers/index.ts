@@ -52,6 +52,7 @@ const AMOUNT_PLACES: Record<
   | 'selfGain'
   | 'skillLoss'
   | 'keywords'
+  | 'regions'
   | 'consume'
   | 'hqPlacement'
   | PermissionQuantity,
@@ -127,6 +128,9 @@ const AMOUNT_PLACES: Record<
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
   // every personnel the player commands.
   keywords: [['shipRow', 'commanded']],
+  // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
+  // placed on that mission card.
+  regions: [['missionCard', 'itsMission']],
   // The Consume count of a dilemma revealed at a mission (#2485), read by `consumeChangeAt`: an event placed on that
   // mission card.
   consume: [['missionCard', 'any']],
@@ -160,6 +164,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'selfGain' ||
             q === 'skillLoss' ||
             q === 'keywords' ||
+            q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement'
           ? q
@@ -200,6 +205,9 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
     const quantities = Object.keys(r.changes) as Quantity[];
     if (r.condition && quantities.some((q) => familyOf(q) === 'span'))
       throw new Error(`"${r.title}" changes the span with a condition, which \`spanOf\` does not read`);
+    // A mission's Regions are read from its instance alone, with no view (#2571).
+    if (r.condition && quantities.includes('regions'))
+      throw new Error(`"${r.title}" gives a Region with a condition, which the mission's row in play cannot read`);
     const costError = costRowError(r);
     if (costError) throw new Error(`"${r.title}": ${costError}`);
     for (const q of quantities) {
@@ -544,6 +552,18 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
 
 /** The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force (#2111). */
 export const tableFactsOf = (view: TableView): BotTableFacts => botTableFactsOfView(view, (c) => keywordChangesOn(view, c));
+
+/**
+ * The Regions that the cards placed on a mission card give it (#2571), each once, in order: the `regions` rows of each
+ * card's row. Plain data with no condition (`rowsByTitle`), so a mission's row in play needs no view.
+ */
+export const regionsGainedOf = (placedOn: readonly any[]): string[] => [
+  ...new Set(
+    placedOn.flatMap((row) =>
+      row ? modifierRowsOf(rowTitleKey(row)).flatMap((r) => (r.source === 'missionCard' && r.changes.regions) || []) : [],
+    ),
+  ),
+];
 
 /** The keywords of `target` on the table (#2111), lowercased: its printed ones after `keywordChangesOn`. */
 export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>
