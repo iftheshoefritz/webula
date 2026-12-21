@@ -127,6 +127,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     const send = (input: EffectStepInput) => dispatch({ type: 'effectStep', ...input });
     switch (step.kind) {
       case 'draw':
+        // Quantum Incursions (#2569): any number of cards of the hand, in the order they go on top of the deck.
+        if (step.count.kind === 'setAsideFromHand')
+          return {
+            step: 'orderCost',
+            task: 'Set aside any number of cards from your hand, draw as many, then put them on top of your deck: the first you choose goes on top',
+            action: 'Set aside',
+            count: table.hand.length,
+            upTo: true,
+            cards: table.hand,
+            onPay: (ids) => send({ ids }),
+          };
         if (step.count.kind === 'upTo')
           return { step: 'drawUpTo', max: step.count.count, deck: table.drawDeck.length, onDraw: (count) => send({ count }) };
         if (step.count.kind === 'personnelCost')

@@ -231,7 +231,12 @@ export type DrawCount =
   | { kind: 'pickedCost' }
   // As many as the cards the stage's lead took (#2543): Bajoran Gratitude Festival's "Remove up to four cards in your
   // discard pile from the game, then draw an equal number of cards." The removal's pick feeds it; none with no pick.
-  | { kind: 'perPick' };
+  | { kind: 'perPick' }
+  // As many as the cards of the hand the player sets aside (#2569): "choose any number of cards in your hand and set them
+  // aside face down. Draw an equal number of cards". The draw leads its stage and its pick is any number of cards of the
+  // hand (`ids`), none included. The table has no place aside: the cards stay in the hand while the draw takes the top of
+  // the deck, which they are not in, and a `place` of `setAside` after it puts them where the card says.
+  | { kind: 'setAsideFromHand' };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -1182,6 +1187,9 @@ export const cardSourceText = (source: CardSource): string => {
  */
 export type PlaceOf =
   | { kind: 'thisCard' }
+  // The cards the stage's `setAsideFromHand` draw set aside (#2569), in the player's order: "then put the cards you set
+  // aside on top of your deck in any order", the first picked on top.
+  | { kind: 'setAside' }
   | { kind: 'overcomeDilemma' }
   | { kind: 'drawDeckTop'; count: number }
   | UnchosenDilemmasOf
@@ -1692,6 +1700,10 @@ export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({
 });
 /** "then draw an equal number of cards" (#2543): as many as the cards the stage's lead took. */
 export const drawPerPick = (): DrawStep => ({ kind: 'draw', count: { kind: 'perPick' } });
+/** "Choose any number of cards in your hand and set them aside face down. Draw an equal number of cards" (#2569). */
+export const drawForSetAside = (): DrawStep => ({ kind: 'draw', count: { kind: 'setAsideFromHand' } });
+/** "then put the cards you set aside on top of your deck in any order" (#2569). */
+export const setAsideOnTop = (): PlaceStep => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
 export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
@@ -1898,6 +1910,8 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
+    // Quantum Incursions (#2569): the cards the draw before it set aside, in the order of its pick.
+    case 'setAside':
       return true;
     // Field Studies (#2548): it runs with the reveal before it, and the stage's input names the mission.
     case 'revealedThisWay':

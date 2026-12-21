@@ -334,6 +334,8 @@ const ADDED_SINCE = [
   'Tampering With Time',
   // The exchange beneath Ferenginar at the start of the turn (#2568).
   'Rule of Acquisition #141',
+  // The set-aside draw at the start of the turn (#2569).
+  'Quantum Incursions',
   'Relam',
   'Revised Chakotay Imposturous First Officer',
   'Escape',
@@ -398,6 +400,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Quintessence',
   "Caretaker's Array Protect Ocampa",
   'Athos IV Maquis Base',
+  'Quantum Incursions',
   'Tampering With Time',
   'Gateway Historical Research',
   'Six of Ten Invalidation Drone',

@@ -513,6 +513,8 @@ const ALLOWED = new Map<string, string>([
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
   ['draw.count perPick', 'a count equal to the cards the step before picked (#2543)'], // Bajoran Gratitude Festival; Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
+  ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
+  ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its

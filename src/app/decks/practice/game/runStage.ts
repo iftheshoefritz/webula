@@ -53,6 +53,7 @@ import {
   placeDownloaded,
   placeRecordName,
   placeRevealedBeneath,
+  placeOnDrawDeckTop,
   runPlace,
   type PlacePick,
 } from './place';
@@ -153,6 +154,8 @@ export function runStage(
   let discarded = 0;
   // The cards the stage's removal took, for a draw of as many after it (#2543, Bajoran Gratitude Festival).
   let removedCount = 0;
+  // The cards of the hand a `setAsideFromHand` draw set aside, in the player's order, for the place after it (#2569).
+  let setAside: string[] = [];
   const tail: EffectStepTail = {};
   const completedMissions = start.missions.filter((s) => s.completed === true).length;
   const anyCompleted = completedMissions > 0;
@@ -161,15 +164,23 @@ export function runStage(
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     if (step.kind === 'draw') {
+      // Quantum Incursions (#2569): any number of distinct cards of the hand, none included, set aside for the place after.
+      if (step.count.kind === 'setAsideFromHand') {
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (!lead || new Set(ids).size !== ids.length || !ids.every((id) => table.hand.some((c) => c.id === id))) return null;
+        setAside = ids;
+      }
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks: removedCount });
+      const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;
       // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
       const noneChosen = drawn.noneChosen ? { noneChosen: true as const } : {};
-      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen };
+      const aside = step.count.kind === 'setAsideFromHand' ? { setAside: setAside.length } : {};
+      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen, ...aside };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
       // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
       // A draw of as many as the removal took (#2543) names none when it took none.
@@ -251,6 +262,15 @@ export function runStage(
       // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
       // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
+      if (step.of.kind === 'setAside') {
+        // Quantum Incursions (#2569): the cards the draw before it set aside, still in the hand, onto the top of the draw
+        // deck, the first picked on top. None set aside, nothing moves.
+        if (lead || step.to.kind !== 'drawDeckTop') return null;
+        const moved = setAside.length ? placeOnDrawDeckTop(table, setAside) : table;
+        if (!moved) return null;
+        table = moved;
+        continue;
+      }
       if (step.to.kind === 'onPlacedShip') {
         // Exceed Engine Output (#2559): "then place this event on that ship", the ship the place before it placed, onto
         // its `placedOn`. With no ship placed, or the card no longer in the core, it stays where it is.

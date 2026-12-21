@@ -418,10 +418,11 @@ or now has two users fails too, so the list only shrinks. It does not cover the 
 **The audit of the allow list.** The final audit of #2266 (#2335). The sub-issues #2292 to #2297 decided
 every entry of `ALLOWED`, and no entry waits for a later issue. An entry is kept only for a rulebook term
 that a second card of the data needs too, so the kind is not one card's wording; it leaves the list when
-that card gets a definition. Seven have no second card yet: the dual and the "not faced this turn" filters
+that card gets a definition. Eight have no second card yet: the dual and the "not faced this turn" filters
 of an exchange of dilemmas, the card itself revealed from the hand as a cost, Exceed Engine Output's
-pick of "your ship with your Engineer aboard", which the owner chose to model with its entry (#2473), and
-Rule of Acquisition #141's exchange of itself beneath a mission with a Rule of the core (#2568).
+pick of "your ship with your Engineer aboard", which the owner chose to model with its entry (#2473),
+Rule of Acquisition #141's exchange of itself beneath a mission with a Rule of the core (#2568), and
+Quantum Incursions' draw of as many cards as the hand set aside (#2569).
 
 `attemptAbilityStep replace` stays its own kind (#2335). Glossary › replace (p. 19): "When one card
 replaces another, any effects that were about to happen to the original card are transferred to the
@@ -470,6 +471,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
 | `draw.count perPick` | Bajoran Gratitude Festival | Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
+| `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
+| `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |
 | `place.to aboardShip` | Gelnon Aloof Tactician | Good Shepherd |
