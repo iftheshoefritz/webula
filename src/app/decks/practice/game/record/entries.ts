@@ -766,6 +766,9 @@ export interface OrderCostRecord {
   placedOnThis?: string[];
   // The ability's own card, destroyed (#2013, Borg Nanoprobes).
   destroyed?: string[];
+  // The count of the cards of the revealed hand that pass the reveal's test (#2555, Signs of Sentience's Androids).
+  revealedCount?: number;
+  revealedOf?: string;
   // The cards of the discard pile a `remove` part removed from the game (#2398, Covenant).
   removed?: string[];
   // The cards a `discardTop` part sent from the top of the draw deck to the discard pile, top first (#2012).

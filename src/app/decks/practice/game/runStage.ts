@@ -33,6 +33,7 @@ import {
   coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
+  eventsInPlayTest,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -68,7 +69,14 @@ import {
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import { runReturn } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, eventDownloadOf } from './pending';
+import {
+  type EffectSubject,
+  costRecordRevealed,
+  downloadPlaceShipsOf,
+  unchosenCandidatesOf,
+  triggerUnstopCandidatesOf,
+  eventDownloadOf,
+} from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -653,8 +661,13 @@ export function runStage(
         continue;
       }
       if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
+      // Signs of Sentience (#2555): an event of a cost below the count the order's reveal of the hand recorded.
+      const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
+      const revealed = orderUsed?.kind === 'orderUsed' ? costRecordRevealed(orderUsed.cost) : 0;
       const pick =
-        step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;
+        step.of.kind === 'eventsInPlay'
+          ? { ids: input.ids, candidates: destroyEventCandidates(table, eventsInPlayTest(step.of, revealed)) }
+          : undefined;
       const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
       if (!ran) return null;
       // The event destroyed, for a draw of its cost after it (#2547, Worth the Price): one picked event.

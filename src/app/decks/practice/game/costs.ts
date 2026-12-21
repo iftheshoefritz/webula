@@ -16,6 +16,7 @@ import {
 import { costCandidates, shipAboardOf } from '../orders';
 import { killMoves } from './toDiscardPile';
 import { moveCards } from './move';
+import { downloadTakes } from '../../../../lib/effectSteps';
 import { choiceDiscardTop, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../../lib/costModels/model';
 import { chosenPersonnel, personnelChoiceDelta } from '../personnelChoice';
 import type { CostUse } from '../../../../lib/costModels/model';
@@ -304,6 +305,9 @@ export interface CostStepPaid {
   option?: string;
   aboard?: string;
   lostPoints?: number;
+  /** The count of the cards of the revealed hand that pass the reveal's test (#2555), and the name of one. */
+  revealedCount?: number;
+  revealedOf?: string;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -372,7 +376,10 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'stop') return { stopped: names };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
-  if (step.kind === 'reveal') return {};
+  if (step.kind === 'reveal')
+    return paid.revealedCount !== undefined
+      ? { revealedCount: paid.revealedCount, ...(paid.revealedOf ? { revealedOf: paid.revealedOf } : {}) }
+      : {};
   return { lostPoints: paid.lostPoints ?? 0 };
 }
 
@@ -479,6 +486,19 @@ function costStepPaid(
     const moved = tableReducer(start, { type: 'move', id: sourceId, to: 'discard' });
     if (moved === start) return null;
     return changed(tableReducer(moved, { type: 'setRemovedFromGame', ids: [sourceId], removedFromGame: true }), { names });
+  }
+  // Signs of Sentience (#2555): "Reveal your hand": no card moves, and the record counts the cards that pass the test.
+  if (step.kind === 'reveal' && step.of.kind === 'hand') {
+    const { counting } = step.of;
+    return {
+      table: start,
+      paid: {
+        step,
+        names: [],
+        revealedCount: start.hand.filter((c) => downloadTakes({ test: counting }, c.card)).length,
+        revealedOf: step.of.countText,
+      },
+    };
   }
   // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the record changes.
   if (step.kind === 'reveal') return start.hand.some((c) => c.id === sourceId) ? { table: start, paid: { step, names } } : null;
