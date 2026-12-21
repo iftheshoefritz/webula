@@ -894,6 +894,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'examineUnchosen':
         return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
+      case 'exchangeBeneath':
+        // "exchanged Rule B from beneath Ferenginar with Rule A from the core; Rule A goes beneath it"
+        return [
+          s.card
+            ? `exchanged ${s.card} from beneath ${s.mission} with ${s.took} from the core; ${s.took} goes beneath it`
+            : 'exchanged no card',
+        ];
       case 'exchangeFacedDilemma':
         // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
         return [
