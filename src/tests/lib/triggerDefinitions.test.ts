@@ -123,7 +123,8 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
   ),
   trigger(
     'Quintessence',
-    'At the start of your turn, you may download a [Bor] personnel or [Bor] ship.',
+    // Its text quotes the discard after the download too (#2568).
+    'At the start of your turn, you may download a [Bor] personnel or [Bor] ship. When you do this, discard cards from the top of your deck equal to the cost of that card.',
     'core',
     { kind: 'turnStarted' },
     [
@@ -329,6 +330,8 @@ const ADDED_SINCE = [
   // The places on the event at the start of the turn (#2566).
   'Energize',
   "Humanity's Worst Enemy",
+  // The exchange beneath Ferenginar at the start of the turn (#2568).
+  'Rule of Acquisition #141',
   'Relam',
   'Revised Chakotay Imposturous First Officer',
   'Escape',
@@ -398,6 +401,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Briori Sector Investigate Corrosion',
   'Obrist Temporal Tactician',
   'Curnab Sector Prevent Historical Disruption',
+  'Rule of Acquisition #141',
   'U.S.S. Oberth',
   'Purification Drone',
   'Levin',

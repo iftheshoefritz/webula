@@ -464,6 +464,11 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
   ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
+  // Rule of Acquisition #141 (#2568): no other card of the data exchanges itself where it lies, or with a card of the
+  // core of a keyword; the beneath-Ferenginar sides of Ishka Moogie and Rom Professional Soldier pick a card there.
+  ['exchange.place sourceCard', "the ability's own card where it lies, beneath one of your missions (#2568)"], // Rule of Acquisition #141: no second card in the data yet
+  ['exchange.place core', "a card of the player's core, the player's pick (#2568)"], // Rule of Acquisition #141: no second card in the data yet
+  ['exchange.filter keyword', 'a card with a keyword, "a Rule" (#2568)'], // Rule of Acquisition #141: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
