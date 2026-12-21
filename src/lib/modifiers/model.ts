@@ -28,6 +28,7 @@ export type Quantity =
   | 'selfGain'
   | 'skillLoss'
   | 'keywords'
+  | 'icons'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -260,6 +261,16 @@ export interface SkillGain {
   where?: (c: AmountContext) => boolean;
 }
 
+/**
+ * A change of the icons of the personnel the player commands (#2570), plain data: "Each unique personnel you command
+ * gains [AU]." `who` is over the printed traits; the icons are tokens, lowercased: "[cmd]".
+ */
+export interface IconChange {
+  who: TraitQuery & { unique?: boolean };
+  gain?: string[];
+  lose?: string[];
+}
+
 /** What a row changes: each quantity with its own change. One shared change is the same function under each. */
 export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>, Partial<Record<PermissionQuantity, Permission>> {
   span?: SpanChange;
@@ -282,6 +293,11 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * facts, and by `keywordChangesInForce` for the dilemma lab's decks. No other trait reader of the table reads it.
    */
   keywords?: KeywordChange;
+  /**
+   * The icons the targets gain and lose (#2570): "Each of your [Stf] personnel loses [Stf] and gains [Cmd]." Read by
+   * `iconChangesOfCore` while the table view builds each personnel in play, so every reader of its icons sees them.
+   */
+  icons?: IconChange;
   /**
    * The Regions the mission card it is placed on gains (#2571), as the card data writes them: "This mission gains
    * Region: Delphic Expanse" is `['Delphic Expanse']`. Read by `regionsGainedOf` where a mission's row in play is built

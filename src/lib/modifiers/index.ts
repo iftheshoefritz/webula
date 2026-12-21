@@ -30,6 +30,7 @@ import type {
   CountedChange,
   Delta,
   HeadquartersPlacement,
+  IconChange,
   ModifierCard,
   ModifierRow,
   PermissionQuantity,
@@ -52,6 +53,7 @@ const AMOUNT_PLACES: Record<
   | 'selfGain'
   | 'skillLoss'
   | 'keywords'
+  | 'icons'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -128,6 +130,9 @@ const AMOUNT_PLACES: Record<
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
   // every personnel the player commands.
   keywords: [['shipRow', 'commanded']],
+  // The icon changes (#2570), read by `iconChangesOfCore` while the table view is built: a core card changes every
+  // personnel the player commands.
+  icons: [['core', 'commanded']],
   // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
   // placed on that mission card.
   regions: [['missionCard', 'itsMission']],
@@ -164,6 +169,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'selfGain' ||
             q === 'skillLoss' ||
             q === 'keywords' ||
+            q === 'icons' ||
             q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement'
@@ -205,6 +211,9 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
     const quantities = Object.keys(r.changes) as Quantity[];
     if (r.condition && quantities.some((q) => familyOf(q) === 'span'))
       throw new Error(`"${r.title}" changes the span with a condition, which \`spanOf\` does not read`);
+    // The icons are applied while the view is built, so a condition would read the view it is building (#2570).
+    if (r.condition && quantities.includes('icons'))
+      throw new Error(`"${r.title}" changes icons with a condition, which the table view cannot read while it builds`);
     // A mission's Regions are read from its instance alone, with no view (#2571).
     if (r.condition && quantities.includes('regions'))
       throw new Error(`"${r.title}" gives a Region with a condition, which the mission's row in play cannot read`);
@@ -552,6 +561,27 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
 
 /** The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force (#2111). */
 export const tableFactsOf = (view: TableView): BotTableFacts => botTableFactsOfView(view, (c) => keywordChangesOn(view, c));
+
+/**
+ * The icon changes of the core's cards (#2570), each `icons` row of each card's row in core order. A core card is
+ * never stopped, and an icon row has no condition (`rowsByTitle`), so the rows need no view.
+ */
+export const iconChangesOfCore = (core: readonly any[]): IconChange[] =>
+  core.flatMap((row) =>
+    row ? modifierRowsOf(rowTitleKey(row)).flatMap((r) => (r.source === 'core' && r.changes.icons ? [r.changes.icons] : [])) : [],
+  );
+
+/** The icons of `card` after each change whose `who` its printed traits pass: the lost icons leave, then each gained one joins. */
+export function withIconChanges(card: ViewTableCard, changes: readonly IconChange[]): string[] {
+  let out = card.icons.slice();
+  for (const c of changes) {
+    const { unique, ...traits } = c.who;
+    if (!cardHasTraits(traits, card) || (unique && !card.unique)) continue;
+    out = out.filter((i) => !c.lose?.includes(i));
+    for (const i of c.gain ?? []) if (!out.includes(i)) out.push(i);
+  }
+  return out;
+}
 
 /**
  * The Regions that the cards placed on a mission card give it (#2571), each once, in order: the `regions` rows of each
