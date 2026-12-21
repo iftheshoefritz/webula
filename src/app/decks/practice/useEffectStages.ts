@@ -59,6 +59,7 @@ import {
   inPlayPlaceOf,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
+  yourShipCandidates,
   scoreStepPoints,
   unstopCandidates,
 } from './orders';
@@ -306,6 +307,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       case 'place': {
         const to = step.to;
+        if (to.kind === 'shipRow' && step.of.kind === 'yourShip') {
+          // Exceed Engine Output (#2559): the player picks one of their ships with an Engineer aboard, then the mission.
+          const ships = yourShipCandidates(table, step.of);
+          const missionsOf = (shipId: string) =>
+            placeShipMissionsOf(table, to, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
+          return {
+            step: 'placeShip',
+            ...(ships.length === 1 ? { ship: ships[0] } : {}),
+            ships,
+            shipText: step.of.text,
+            missionsOf,
+            atText: to.atText,
+            missions: ships.length === 1 ? missionsOf(ships[0].id) : [],
+            onPlace: (missionIndex, shipId) =>
+              send({ ...(missionIndex === undefined ? {} : { missionIndex }), ...(shipId === undefined ? {} : { shipId }) }),
+          };
+        }
         if (to.kind === 'shipRow') {
           // Geordi La Forge Battleship Engineer (#2021, #2347): the ship his cost recorded, to a mission the player picks.
           const shipId = pendingOrder?.ship;

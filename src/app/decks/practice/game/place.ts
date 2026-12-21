@@ -282,8 +282,8 @@ export function runPlace(
     }
     return { table: next, record: { step: 'topOnThis', cards: placed } };
   }
-  if (pair === 'costShip>shipRow') {
-    // Geordi La Forge Battleship Engineer (#2021): the ship, with its crew and the cards on it, to the ship row of the
+  if (pair === 'costShip>shipRow' || pair === 'yourShip>shipRow') {
+    // Geordi La Forge Battleship Engineer (#2021), Exceed Engine Output's picked ship (#2559): the ship, with its crew and the cards on it, to the ship row of the
     // picked mission. A placement is no move, so the ship's used Range stays as it was. With no ship or no mission the
     // stage takes no mission and places nothing.
     if (!pick || !('ship' in pick)) return null;
