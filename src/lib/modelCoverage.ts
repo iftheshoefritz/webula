@@ -165,8 +165,11 @@ const sentencesOf = (text: string): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** A sentence that starts a trigger or an action of its own, and so starts a new clause. */
-const CLAUSE_START = /^(Order|Interrupt|Response|When|Whenever|While|At the (start|end))\b/i;
+/**
+ * A sentence that starts a trigger or an action of its own, and so starts a new clause. "Damage - " (#2559) starts the
+ * clause of a Damage card, which applies once the card is placed on a ship (Exceed Engine Output's after its order).
+ */
+const CLAUSE_START = /^(Order|Interrupt|Response|Damage|When|Whenever|While|At the (start|end))\b/i;
 /** Where an event or an equipment plays: placement, not an effect. Trellium-D "Plays aboard your ship" (#1915). */
 const PLAYS_WHERE = /^Plays? (in|on|aboard)\b/i;
 const WHEN_PLAYED = /^When you play this (personnel|ship)\b/i;
