@@ -928,6 +928,19 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
 }
 
 /**
+ * The returns of an effect's records (#2553, `game/returnToHand.ts`): one `returned` for each `return` record that names a
+ * card, each found in the hand. A return of no card, or skipped, gives none.
+ */
+export function returnedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s || s.step !== 'return') return [];
+    const cards = names(s.cards);
+    return cards.length ? [{ kind: 'returned', cards: cards.map((n) => heldCard(table.hand, n)), to: 'hand' }] : [];
+  });
+}
+
+/**
  * The removals of damage of an effect's records (#2297, `game/removeDamage.ts`): one `damageRemoved` for each
  * `removeDamage` record that names a card, found where it went (the discard pile, or the dilemma pile for a dilemma),
  * with the ship it left, found on a ship row. A removal of no card, or skipped, gives none.
@@ -1078,7 +1091,7 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
 /**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
  * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
- * kills (#2329), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
+ * kills (#2329), its returns to the hand (#2553), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
  * `played` names the cards the entry played from the draw deck, a download with `play`.
  */
 const effectRecordEventsOf = (
@@ -1093,6 +1106,7 @@ const effectRecordEventsOf = (
   ...placedEventsOf(table, effect),
   ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),
+  ...returnedEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),
   ...downloadedEventsOf(table, effect, played),

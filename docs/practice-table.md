@@ -317,6 +317,16 @@ Engineer's "place that ship at your mission" is `place` of the cost's ship (`cos
 `shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
 completion's `effect.killed`, `unstop` and `place`.
 
+`return` is an effect verb too (#2553, `game/returnToHand.ts`), beside the cost step of the same name. Rule
+of Acquisition #76's "Return a Rule to its owner's hand." returns the events in play of the destroy's
+selector, `eventsInPlay` with `exactly` one of a test, to the hand, the order's own card among the
+candidates; with fewer candidates than the count it takes every one. Its record is `return` and its event
+`returned`. Optimism's "Shuffle your dilemma pile." carries the enforced `needsOwnDilemmaPile`, the
+counterpart of `needsOpponentDilemmaPile`: it is never offered in a bot game, where the table's pile is the
+bot's. Its "Discard a card from hand that has the same title as a unique card you command" is a cost's
+`fromHand` with `sameTitleAsCommandedUnique`, which `handPicks` (`orders.ts`) reads for the offer and the
+payment alike.
+
 The cards into and out of the hand are verbs too (#2297). A discard of cards of the hand the player picks
 is the verb `discard` with the selector `fromHand` (#2353), the same selector a cost's discard reads
 (`HandPick` in `costSteps.ts` adds only its panel words). The builder `discardFromHand(…)` builds it, so no

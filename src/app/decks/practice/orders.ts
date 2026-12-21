@@ -5,7 +5,7 @@
 // registry is `src/lib/orderModels/`; the record is in `game/record/`, the reducer in `game/gameReducer.ts` and the pending order in `game/pending.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { rowCardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import {
   downloadTakes,
   isDamageCard,
@@ -58,6 +58,8 @@ export function orderCardsOf(table: TableState): OrderCard[] {
     for (const model of orderModelsOf(name)) {
       // An order on an opponent's dilemma pile (#2026) only in a bot game, where the table's pile is the bot's.
       if (model.needsOpponentDilemmaPile && table.opponent !== 'bot') continue;
+      // An order on the player's own dilemma pile (#2553, Optimism) never in a bot game, where the table's pile is the bot's.
+      if (model.needsOwnDilemmaPile && table.opponent === 'bot') continue;
       out.push({ instance, name, model, ...(group ? { group } : {}) });
     }
   };
@@ -98,16 +100,22 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 // Security Drills #1957).
 const handPicks = (
   table: TableState,
-  of: Pick<HandPick, 'test' | 'notSpeciesOfTarget'>,
+  of: Pick<HandPick, 'test' | 'notSpeciesOfTarget' | 'sameTitleAsCommandedUnique'>,
   sourceId: string,
   targetId?: string,
-): CardInstance[] =>
-  table.hand.filter(
+): CardInstance[] => {
+  // Optimism (#2553): the card titles of the unique cards the player commands.
+  const titles = of.sameTitleAsCommandedUnique
+    ? new Set(commandedCardsOf(table).flatMap((c) => (String(c.card?.unique ?? '').toLowerCase() === 'y' ? [rowCardTitleOf(c.card)] : [])))
+    : null;
+  return table.hand.filter(
     (c) =>
       c.id !== sourceId &&
       (!of.test || downloadTakes({ test: of.test }, c.card)) &&
-      (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)),
+      (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)) &&
+      (!titles || titles.has(rowCardTitleOf(c.card))),
   );
+};
 
 /** The species of a card row, lowercased, each of a "Human/Vulcan" cell. */
 const speciesOf = (c: CardInstance | undefined): string[] =>

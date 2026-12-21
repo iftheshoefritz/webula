@@ -66,6 +66,7 @@ export const TIMING_EVENTS = [
   'cards.examined', // Glossary › examine (p. 17): "that card is shown only to that player"
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"
   'cards.destroyed', // Play and Draw Cards › Important Game Terms (p. 9): "Destroy … means that the card comes from in play"
+  'cards.returned', // a card's "return … to its owner's hand" (#2553): an event in play into the hand; the rulebook has no entry
   'cards.discarded', // the same entry: "Discard means that the card comes from a player's hand or deck"
   'skill.gained', // the same entry › Skills (p. 9): "Some cards allow personnel to gain skills"
   'cards.removedFromGame', // Glossary › remove from the game (p. 19): "do not place it in any discard pile"

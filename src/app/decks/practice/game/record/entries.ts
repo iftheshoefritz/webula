@@ -89,6 +89,7 @@ export type EffectRecordStepName =
   | 'unstop'
   | 'fromDiscard'
   | 'destroy'
+  | 'return'
   | 'remove'
   | 'option'
   | 'exchangeTop'
@@ -225,6 +226,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beneath'; card: string; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
+    // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
+    | { step: 'return'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
     // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
@@ -942,6 +945,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'unstop',
   'fromDiscard',
   'destroy',
+  'return',
   'remove',
   'option',
   'exchangeTop',
