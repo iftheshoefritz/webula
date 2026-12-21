@@ -18,6 +18,7 @@ import { removedThisWay } from './examine';
 import { moveCards } from './move';
 import type { EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
+import { sourceCardsOf } from './select';
 
 /**
  * Removes the cards `ids` from the game, in order: each to the discard pile (the move primitive), then flagged. Null when
@@ -53,6 +54,15 @@ export function removedCardsOf(
     case 'thisCard':
       // The resolving event: the end of its stage removes it (`finishResolving`), so the step itself moves none.
       return [];
+    case 'pickedFromSource': {
+      // Bajoran Gratitude Festival (#2543): 0 to `upTo` distinct cards of the source, each one of its cards.
+      if (!Array.isArray(ids)) return null;
+      const from = sourceCardsOf(table, step.of.source);
+      const picked = [...new Set(ids)];
+      if (picked.length !== ids.length || picked.length > step.of.upTo) return null;
+      const cards = picked.map((id) => from.find((c) => c.id === id));
+      return cards.every((c): c is CardInstance => c !== undefined) ? cards : null;
+    }
   }
 }
 
@@ -84,5 +94,7 @@ export function runRemoveFromGame(
       return { table: next, removed };
     case 'thisCard':
       return { table: next, record: { step: 'remove', thisEvent: true }, removed };
+    case 'pickedFromSource':
+      return { table: next, record: { step: 'remove', fromDiscard: removed }, removed };
   }
 }

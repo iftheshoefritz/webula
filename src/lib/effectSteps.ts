@@ -224,7 +224,10 @@ export type DrawCount =
   // The printed cost of the card the step before picked, none with no pick (#2547): Worth the Price's "Destroy an event.
   // The player who commands that event may draw cards equal to its cost." The destroy's pick (`eventsInPlay`) feeds it,
   // as a pick feeds `ifPicked`.
-  | { kind: 'pickedCost' };
+  | { kind: 'pickedCost' }
+  // As many as the cards the stage's lead took (#2543): Bajoran Gratitude Festival's "Remove up to four cards in your
+  // discard pile from the game, then draw an equal number of cards." The removal's pick feeds it; none with no pick.
+  | { kind: 'perPick' };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -930,10 +933,14 @@ export interface TakeStep {
  *   of its resolve model, with no pick. The end of that stage (`finishResolving`) moves the event out of the resolving
  *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the step moves nothing itself. A
  *   stage of its own lets the player confirm it after the play's choice.
+ * - `pickedFromSource` (#2543): 0 to `upTo` cards of `source` the player picks, Bajoran Gratitude Festival's "Remove up
+ *   to four cards in your discard pile from the game". The discard pile's source leaves out the cards already removed
+ *   from the game, which the table keeps there too (`sourceCardsOf`).
  */
 export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true }
   | { kind: 'thisCard' }
+  | { kind: 'pickedFromSource'; source: CardSource; upTo: number }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
 
@@ -1578,6 +1585,13 @@ export const returnEvent = (testText: string, test: DownloadTest[]): ReturnStep 
   of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
 });
 export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
+/** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
+export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({
+  kind: 'removeFromGame',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
+});
+/** "then draw an equal number of cards" (#2543): as many as the cards the stage's lead took. */
+export const drawPerPick = (): DrawStep => ({ kind: 'draw', count: { kind: 'perPick' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
 export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
@@ -1806,7 +1820,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
-  (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma') ||
+  (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' &&
@@ -1815,7 +1829,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
       step.count.kind === 'perMission' ||
       step.count.kind === 'perUser' ||
       step.count.kind === 'perAffiliation' ||
-      step.count.kind === 'pickedCost'));
+      step.count.kind === 'pickedCost' ||
+      step.count.kind === 'perPick'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>

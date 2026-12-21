@@ -3,7 +3,7 @@
 import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
-import { losePoints, revealCards, revealedBeneathMission, shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
+import { destroyThis, losePoints, revealCards, revealedBeneathMission, shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
@@ -236,7 +236,8 @@ export const NE: CardDefinition[] = [
   ]),
   defineCard('At What Cost?', [
     // "Lose 5 points to spend 7 additional counters this turn. Destroy this event." The printed cost, and the
-    // choice of +7. The points and the destroy stay by hand.
+    // choice of +7. The points stay by hand (#2543). Types of Cards › Event, p. 4: "Some events instruct you to
+    // destroy them (place them in your discard pile) after you play them."
     costRule('Lose 5 points to spend 7 additional counters this turn.', {
       family: 'limit',
       playCost: (play) => ({
@@ -245,6 +246,7 @@ export const NE: CardDefinition[] = [
         choice: { label: 'Raise the limit: +7', limit: 7 },
       }),
     }),
+    resolvedAs('Destroy this event.', [destroyThis()]),
   ]),
   defineCard('Treyam Militia Soldier', [
     // "For each event in your discard pile, he is cost -1."
