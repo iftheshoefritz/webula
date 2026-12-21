@@ -370,7 +370,12 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     if (of.kind === 'copy') {
       add('gain.of', of.kind, user);
       for (const from of of.from) add('gain.from', from.of.kind, user);
-    } else if (of.kind === 'everySkillItHas' || of.kind === 'attributes' || of.kind === 'oneOf') {
+    } else if (
+      of.kind === 'everySkillItHas' ||
+      of.kind === 'attributes' ||
+      of.kind === 'oneOf' ||
+      of.kind === 'skillRequiredByCompletedMission'
+    ) {
       add('gain.of', of.kind, user);
       if (of.kind === 'oneOf') for (const value of of.of) gainOf(value, user);
     } else {
@@ -541,6 +546,8 @@ const ALLOWED = new Map<string, string>([
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
   ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
   ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality
+  // A skill a mission's requirements name (#2564), with one user today and a card of the data whose text needs it too.
+  ['gain.of skillRequiredByCompletedMission', "a skill the requirements of a completed mission name, the player's pick"], // Interlink Module; U.S.S. Pasteur Medical Ship
   ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.

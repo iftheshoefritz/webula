@@ -455,6 +455,9 @@ const NAMED_GAIN_SINCE = [
   // Cluttering Irrelevancies and Lingering Grief (#2562), a named skill and a loss while facing a dilemma.
   'Cluttering Irrelevancies',
   'Lingering Grief',
+  // Confessions in the Pale Moonlight and Interlink Module (#2564), core events while attempting a mission.
+  'Confessions in the Pale Moonlight',
+  'Interlink Module',
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
