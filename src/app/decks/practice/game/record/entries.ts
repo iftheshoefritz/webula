@@ -226,6 +226,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beneath'; card: string; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
+    // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
+    // going to the discard pile, so the record names no card.
+    | { step: 'destroy'; thisEvent: true }
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
     | { step: 'return'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
@@ -236,6 +239,8 @@ export type EffectStepRecord = EffectStepTail &
     // The resolving event's own removal (#2545, Common Purpose's "Remove this event from the game."): the entry's `removed`
     // names the event's end, so the record names no card.
     | { step: 'remove'; thisEvent: true }
+    // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name.
+    | { step: 'remove'; fromDiscard: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
@@ -1037,8 +1042,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
+  if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
+    if ('fromDiscard' in s) return isNames(s.fromDiscard);
     return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   }
   if (s.step === 'takeDilemmas')

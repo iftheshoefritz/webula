@@ -481,6 +481,7 @@ const ALLOWED = new Map<string, string>([
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
+  ['remove.of pickedFromSource', "up to N cards of a source, the player's pick (#2543)"], // Bajoran Gratitude Festival; Julian Bashir "Unnatural Freak", Winn Adami Uneasy Shepherd
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
@@ -494,6 +495,7 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
+  ['draw.count perPick', 'a count equal to the cards the step before picked (#2543)'], // Bajoran Gratitude Festival; Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath

@@ -58,7 +58,7 @@ describe('the resolve models (#1739)', () => {
   it('holds These Are The Voyages and Miracle Working by title', () => {
     expect(resolveModelOf('These Are The Voyages')?.steps).toEqual([drawPersonnelCost(), bottomFromHand(3)]);
     expect(resolveModelOf('Miracle Working')?.steps).toEqual([draw(4), bottomFromHand(3)]);
-    expect(resolveModelOf('At What Cost?')).toBeUndefined();
+    expect(resolveModelOf('Tactical Planning')).toBeUndefined();
   });
 
   it('lists only the unstopped personnel, never the brig (#1942)', () => {
@@ -169,7 +169,7 @@ describe('the step and the log (#1739)', () => {
   });
 
   it('has no step for an event with no model, or nothing resolving', () => {
-    expect(resolveStageOf(resolvingGame(table(10, event('x', 'At What Cost?'))))).toBeNull();
+    expect(resolveStageOf(resolvingGame(table(10, event('x', 'Tactical Planning'))))).toBeNull();
     expect(resolveStageOf(initialGameState(initialTableState))).toBeNull();
   });
 

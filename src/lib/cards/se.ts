@@ -1,7 +1,17 @@
 // The card definitions of SE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { isCommanderOf } from '../commander';
-import { chooseOne, discardFromHand, downloadCorresponding, draw, exchangePersonnelFromHand, removeDamage, shuffle } from '../effectSteps';
+import {
+  chooseOne,
+  discardFromHand,
+  downloadCorresponding,
+  draw,
+  drawPerPick,
+  exchangePersonnelFromHand,
+  removeDamage,
+  removeFromDiscardUpTo,
+  shuffle,
+} from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
@@ -9,7 +19,7 @@ import { personnel, viewCardTitleOf } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -301,6 +311,16 @@ export const SE: CardDefinition[] = [
         { kind: 'discard', of: { kind: 'fromHand', count: 0, upToSource: { kind: 'botBrig' } } },
         { kind: 'place', of: { kind: 'fromSource', source: { kind: 'botBrig' }, perPick: true }, to: { kind: 'headquarters' } },
       ],
+    ),
+  ]),
+  defineCard('Bajoran Gratitude Festival', [
+    mustCommand('event', 3, '[Baj]'),
+    // (#2543) Glossary › remove from the game, p. 19: a removed card "is no longer in play" and no card may return
+    // it. "Up to four": the player picks 0 to 4 cards of the discard pile, and draws as many (`perPick`), so a
+    // pick of none draws none.
+    resolvedAs(
+      'To play this event, you must command three [Baj] personnel. Remove up to four cards in your discard pile from the game, then draw an equal number of cards. Destroy this event.',
+      [removeFromDiscardUpTo(4), drawPerPick()],
     ),
   ]),
   defineCard('Days of Atonement', [

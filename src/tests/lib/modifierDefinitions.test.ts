@@ -58,6 +58,7 @@ const LATER_ROWS = new Set([
   "Quark's Advice",
   'Worth the Price',
   'Common Ground',
+  'Bajoran Gratitude Festival',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
