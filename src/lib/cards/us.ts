@@ -11,7 +11,7 @@ import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { reportsToRule } from './placeAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
-import { ordered, resolvedAs, unmodelledOrder, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { commandingTitled, commandingTitledAt } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
@@ -148,9 +148,18 @@ export const US: CardDefinition[] = [
       cost: SENTIENCE_COST,
       steps: [fromDiscardToDeckBottom('an Android', [{ types: ['personnel'], species: ['android'] }])],
     }),
-    // The second order destroys "an event that costs less than the number of Androids revealed": no test of a destroy
-    // reads a count of the revealed hand, so it stays unmodelled.
-    unmodelledOrder('Order - Reveal your hand to destroy an event that costs less than the number of Androids revealed.'),
+    // (#2555) The second order: the play's two stops, then "Reveal your hand", which moves no card and records the count
+    // of Androids in it. The destroy takes only an event of a printed cost below that count, so with no Android in hand
+    // none qualifies and it has no effect. Open question 1 of the plan on #2472: the interrupt itself is no Android, so
+    // whether it is still in the hand at the reveal does not change the count.
+    ordered({
+      text: 'Reveal your hand to destroy an event that costs less than the number of Androids revealed.',
+      cost: [
+        ...SENTIENCE_COST,
+        { kind: 'reveal', of: { kind: 'hand', counting: [{ types: ['personnel'], species: ['android'] }], countText: 'Android' } },
+      ],
+      steps: [{ kind: 'destroy', of: { kind: 'eventsInPlay', costLessThanRevealed: true } }],
+    }),
   ]),
   defineCard('Waken Superior Sleeper', [
     // "Choose one: download a [Pa] Genetically Enhanced personnel, or take a [Pa] Genetically Enhanced personnel from

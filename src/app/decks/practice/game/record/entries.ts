@@ -771,6 +771,9 @@ export interface OrderCostRecord {
   destroyed?: string[];
   // The captive a cost killed (#2557, Face Off's "Kill your captive").
   killed?: string[];
+  // The count of the cards of the revealed hand that pass the reveal's test (#2555, Signs of Sentience's Androids).
+  revealedCount?: number;
+  revealedOf?: string;
   // The count of cards on the ability's own card when its destroy moved them (#2554, Straight and Steady); absent is 0.
   onThis?: number;
   // The cards of the discard pile a `remove` part removed from the game (#2398, Covenant).

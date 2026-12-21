@@ -265,6 +265,19 @@ function costRecordAboard(record: unknown): string | undefined {
   return of(record) ?? (Array.isArray(parts) ? parts.map(of).find(Boolean) : undefined);
 }
 
+/**
+ * The count a cost step `reveal` of the hand recorded (#2555), in a one-step record or any part of a list; 0 with none.
+ * Signs of Sentience's "the number of Androids revealed".
+ */
+export function costRecordRevealed(record: unknown): number {
+  const of = (r: unknown): number | undefined => {
+    const n = r && typeof r === 'object' ? (r as OrderCostRecord).revealedCount : undefined;
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : undefined;
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return of(record) ?? (Array.isArray(parts) ? parts.map(of).find((n) => n !== undefined) : undefined) ?? 0;
+}
+
 // The count of cards on the ability's own card a cost step `destroy` recorded (#2554), in a one-step record or any part
 // of a list; 0 with none.
 function costRecordOnThis(record: unknown): number {

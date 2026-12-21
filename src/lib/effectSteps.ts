@@ -188,6 +188,8 @@ export interface DownloadTest {
   costAtLeast?: number;
   /** The printed cost exactly (#2312): "who each have a cost of 2". */
   cost?: number;
+  /** A printed cost below this (#2555): "an event that costs less than the number of Androids revealed". */
+  costBelow?: number;
   /** A unique card (#1866): "two unique [Bor] personnel". */
   unique?: true;
   /** A Damage card (#2153, `isDamageCard`): "download a Damage card". */
@@ -833,6 +835,18 @@ export type DestroyOf = { kind: 'thisCard' } | EventsInPlayOf;
 export interface EventsInPlayOf {
   kind: 'eventsInPlay';
   exactly?: { count: number; test: DownloadTest[]; testText: string };
+  /**
+   * "an event that costs less than the number of Androids revealed" (#2555, Signs of Sentience): only an event of a
+   * printed cost below the count the order's cost revealed (`OrderCostRecord.revealedCount`, `eventsInPlayTest`); none
+   * recorded is 0, so no event qualifies.
+   */
+  costLessThanRevealed?: true;
+}
+
+/** The test of the events in play a step takes (#2555): its `exactly` test, and with the bound, a cost below `revealed`. */
+export function eventsInPlayTest(of: EventsInPlayOf, revealed: number): DownloadTest[] | undefined {
+  if (!of.costLessThanRevealed) return of.exactly?.test;
+  return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow: revealed }));
 }
 
 /**
@@ -2038,6 +2052,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.notSkills || !t.notSkills.some((sk) => skills.includes(sk))) &&
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
     (t.cost === undefined || (Number(card.cost) || 0) === t.cost) &&
+    (t.costBelow === undefined || (Number(card.cost) || 0) < t.costBelow) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
     (!t.damage || isDamageCard(card)) &&
     (!t.commanderOf || t.commanderOf.some((ship) => isCommanderOf(String(card.keywords ?? ''), ship))) &&

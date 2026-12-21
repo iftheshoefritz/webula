@@ -14,6 +14,7 @@ import {
   faceExchangeCandidatesOf,
   resolveStageOf,
   triggerUnstopCandidatesOf,
+  costRecordRevealed,
   eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ import {
   handCount,
   examineCount,
   examinesDrawDeck,
+  eventsInPlayTest,
   examineTakeMax,
   examineTakeMin,
   examineTakes,
@@ -492,10 +494,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
-        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
+        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none. Signs of Sentience
+        // (#2555): only an event of a cost below the count its reveal of the hand recorded.
+        const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
+        const revealed = used?.kind === 'orderUsed' ? costRecordRevealed(used.cost) : 0;
         return {
           step: 'destroyEvent',
-          events: destroyEventCandidates(table),
+          events: destroyEventCandidates(table, eventsInPlayTest(of, revealed)),
           placeOf: (id) => inPlayPlaceOf(table, id),
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };

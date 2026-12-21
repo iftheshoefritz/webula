@@ -43,7 +43,8 @@
 //   a card of the discard pile that passes a test, the player's pick, set apart where it is (#2398, Covenant's "remove
 //   a [Baj] personnel in your discard pile from the game").
 // - `reveal` of `thisCard`: the card shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card
-//   from hand"). It changes no table, and the record names it.
+//   from hand"). It changes no table, and the record names it. Of `hand` (#2555, Signs of Sentience's "Reveal your
+//   hand"): no table changes either, and the record counts the cards of the hand that pass its test (`revealedCount`).
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
 //   `fromDiscardPile` or `commandedNotOwned` (#2449), to `drawDeckBottom` or `onThis` (the ability's own card). Cards from the hand go to the bottom
 //   one after another in the order picked, the last picked at the very bottom (#2022). A card placed on this card
@@ -140,8 +141,11 @@ export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; tes
  */
 export type CostDestroyOf = { kind: 'commanded'; test: DownloadTest[]; text: string };
 
-/** What a cost reveals: the ability's own card, from the hand. */
-export type CostRevealOf = { kind: 'thisCard' };
+/**
+ * What a cost reveals: the ability's own card, from the hand; or the whole hand (#2555, Signs of Sentience's "Reveal your
+ * hand"), whose cards that pass `counting` the record counts; `countText` names one of them for the log, "Android".
+ */
+export type CostRevealOf = { kind: 'thisCard' } | { kind: 'hand'; counting: DownloadTest[]; countText: string };
 
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
