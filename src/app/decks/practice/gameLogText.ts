@@ -1080,10 +1080,12 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const who = (name: string) => (name === card ? 'itself' : name);
   // The verb lose (#2399): "made Data lose all skills".
   const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : ''].filter(Boolean).join(' and ');
-  // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target.
+  // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
+  // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
+  const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);
   const made = isNames(entry.changed)
     ? [
-        gain ? `made ${who(target)} ${gain}${from}` : '',
+        gain ? `made ${gainedBy} ${gain}${from}` : '',
         changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '',
       ]
         .filter(Boolean)
