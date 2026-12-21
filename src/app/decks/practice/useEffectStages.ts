@@ -14,7 +14,7 @@ import {
   faceExchangeCandidatesOf,
   resolveStageOf,
   triggerUnstopCandidatesOf,
-  costRecordRevealed,
+  costRecordBound,
   eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
@@ -501,6 +501,30 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         if (of.kind !== 'eventsInPlay') return undefined;
+        // Desperate Sacrifice (#2558): the player picks the events to keep, and the rest are destroyed. With no more than
+        // `keep` events, a confirm keeps them all.
+        if (of.keep !== undefined) {
+          const events = destroyEventCandidates(table);
+          if (events.length <= of.keep) {
+            return {
+              step: 'orderCost',
+              task: events.length ? 'Keep each of your events' : 'You command no other event',
+              action: 'Done',
+              count: 0,
+              noPick: true,
+              cards: [],
+              onPay: () => send({ ids: events.map((c) => c.id) }),
+            };
+          }
+          return {
+            step: 'orderCost',
+            task: `Choose ${of.keep} of your events to keep; destroy each other event`,
+            action: 'Keep',
+            count: of.keep,
+            cards: events,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
         if (of.exactly) {
           return {
@@ -515,10 +539,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none. Signs of Sentience
         // (#2555): only an event of a cost below the count its reveal of the hand recorded.
         const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
-        const revealed = used?.kind === 'orderUsed' ? costRecordRevealed(used.cost) : 0;
+        const bound = of.costLessThan && used?.kind === 'orderUsed' ? costRecordBound(used.cost, of.costLessThan) : 0;
         return {
           step: 'destroyEvent',
-          events: destroyEventCandidates(table, eventsInPlayTest(of, revealed)),
+          events: destroyEventCandidates(table, eventsInPlayTest(of, bound)),
           placeOf: (id) => inPlayPlaceOf(table, id),
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };

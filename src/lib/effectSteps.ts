@@ -836,17 +836,29 @@ export interface EventsInPlayOf {
   kind: 'eventsInPlay';
   exactly?: { count: number; test: DownloadTest[]; testText: string };
   /**
-   * "an event that costs less than the number of Androids revealed" (#2555, Signs of Sentience): only an event of a
-   * printed cost below the count the order's cost revealed (`OrderCostRecord.revealedCount`, `eventsInPlayTest`); none
-   * recorded is 0, so no event qualifies.
+   * Only an event of a printed cost below a number the order's cost recorded (`eventsInPlayTest`); none recorded is 0,
+   * so no event qualifies.
+   * - `revealed`: "an event that costs less than the number of Androids revealed" (#2555, Signs of Sentience), the
+   *   count of the reveal (`OrderCostRecord.revealedCount`).
+   * - `stoppedCost`: "an event with a cost less than that personnel's" (#2558, Moment of Triumph), the printed cost of
+   *   the personnel the cost stopped (`OrderCostRecord.stoppedCost`).
    */
-  costLessThanRevealed?: true;
+  costLessThan?: CostBound;
+  /**
+   * "choose two events he or she commands, then destroy each other event he or she commands" (#2558, Desperate
+   * Sacrifice): the player picks the `keep` events to keep, every one with no more than `keep`, and the destroy takes
+   * every other event the player commands. Only the player's own events: the other players' half is not modelled.
+   */
+  keep?: number;
 }
 
-/** The test of the events in play a step takes (#2555): its `exactly` test, and with the bound, a cost below `revealed`. */
-export function eventsInPlayTest(of: EventsInPlayOf, revealed: number): DownloadTest[] | undefined {
-  if (!of.costLessThanRevealed) return of.exactly?.test;
-  return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow: revealed }));
+/** The number of an order's cost record that bounds the cost of the events a destroy takes (#2555, #2558). */
+export type CostBound = 'revealed' | 'stoppedCost';
+
+/** The test of the events in play a step takes (#2555): its `exactly` test, and with a bound, a cost below `bound`. */
+export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTest[] | undefined {
+  if (!of.costLessThan) return of.exactly?.test;
+  return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow: bound }));
 }
 
 /**

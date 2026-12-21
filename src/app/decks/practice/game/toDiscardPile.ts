@@ -147,6 +147,16 @@ export function runDestroy(
     case 'eventsInPlay': {
       if (!pick || !Array.isArray(pick.ids)) return null;
       const ids = [...new Set(pick.ids as unknown[])];
+      // Desperate Sacrifice (#2558): the picks are the events kept, and every other candidate is destroyed.
+      if (step.of.keep !== undefined) {
+        const keep = Math.min(step.of.keep, pick.candidates.length);
+        if (ids.length !== pick.ids.length || ids.length !== keep || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+          return null;
+        const destroyed = pick.candidates.map((c) => c.id).filter((id) => !ids.includes(id));
+        const after = destroyed.length ? moveCards(table, destroyed, { to: 'discard' }) : table;
+        if (!after) return null;
+        return { table: after, record: { step: 'destroy', cards: destroyed.map((id) => cardName(table, id)) } };
+      }
       const wanted = step.of.exactly ? step.of.exactly.count : Math.min(1, pick.candidates.length);
       if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
         return null;
