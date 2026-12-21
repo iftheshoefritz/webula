@@ -4,7 +4,7 @@ import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/bu
 import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, FACING_DILEMMA, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, WHILE } from './modifierAbilities';
 import {
   bottomFromHand,
   discardFromHand,
@@ -213,7 +213,7 @@ export const IMD: CardDefinition[] = [
     mustCommand('event', 3, '[Bor]'),
     // "When you play this event, for each unique Borg personnel you command, this event is cost -1. Plays in
     // your core. You may spend an additional counter each turn." −1 per unique Borg commanded, each name once,
-    // and +1 to the limit while a copy is in the core. The play requirement and the [AU] stay by hand.
+    // and +1 to the limit while a copy is in the core.
     costAction(
       'When you play this event, for each unique Borg personnel you command, this event is cost -1.',
       withRows(
@@ -227,6 +227,8 @@ export const IMD: CardDefinition[] = [
         onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) }),
       ),
     ),
+    // While it is in the core (#2570); a second copy changes nothing more.
+    iconChange('Each unique personnel you command gains [AU].', { who: { unique: true }, gain: ['[au]'] }),
   ]),
   defineCard('Defiant Mirror Warship', [
     mustCommand('ship', 3, '[AU]'),

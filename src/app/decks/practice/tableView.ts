@@ -8,6 +8,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
+import { iconChangesOfCore, withIconChanges, type IconChange } from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
@@ -53,20 +54,41 @@ export const viewCardOf = (c: CardInstance): ViewCard => ({
 
 const pileCardOf = (c: CardInstance): ViewPileCard => ({ ...viewCardOf(c), ...(c.removedFromGame ? { removedFromGame: true } : {}) });
 
-/** A card of an away team, a crew or a ship row with a row; a card with no row is left out. */
-const tableCardOf = (c: CardInstance, missionIndex: number, shipId?: string): ViewTableCard[] =>
-  c.card
-    ? [
-        {
-          ...partnerTraitsOf(inPlayRowOf(c)),
-          ...viewCardOf(c),
-          unique: text(c.card.unique) === 'y',
-          stopped: !!c.stopped,
-          missionIndex,
-          ...(shipId !== undefined ? { shipId } : {}),
-        },
-      ]
-    : [];
+/**
+ * A card of an away team, a crew or a ship row with a row; a card with no row is left out. A personnel's icons are
+ * after the icon changes of the core (#2570, Condition Red), in its traits and its row alike, so every reader of the
+ * view (`traitTest`, `hasIcon`, the cost facts, the bot's rows) sees them. The instance's `card` stays printed.
+ */
+function tableCardOf(c: CardInstance, missionIndex: number, shipId: string | undefined, icons: readonly IconChange[]): ViewTableCard[] {
+  if (!c.card) return [];
+  const card: ViewTableCard = {
+    ...partnerTraitsOf(inPlayRowOf(c)),
+    ...viewCardOf(c),
+    unique: text(c.card.unique) === 'y',
+    stopped: !!c.stopped,
+    missionIndex,
+    ...(shipId !== undefined ? { shipId } : {}),
+  };
+  if (!icons.length || card.type !== 'personnel') return [card];
+  const changed = withIconChanges(card, icons);
+  return [{ ...card, icons: changed, row: iconsRowOf(card.row, changed) }];
+}
+
+// A row with `icons`, lowercased as every reader of a row's icons reads them, or the row itself when they are its own.
+function iconsRowOf(row: any, icons: readonly string[]): any {
+  const printed = text(row?.icons).match(/\[[a-z0-9]+\]/g) ?? [];
+  if (printed.length === icons.length && printed.every((i, k) => i === icons[k])) return row;
+  return { ...row, icons: icons.join('') };
+}
+
+/**
+ * The row of a personnel in play with the icons the core's cards change (#2570): `inPlayRowOf`, then the icon
+ * changes of `core`. A reader of a `CardInstance` in play that builds a bot row calls it in place of `inPlayRowOf`.
+ */
+export function personnelRowInPlay(c: CardInstance, core: readonly CardInstance[]): CardInstance['card'] {
+  const icons = iconChangesOfCore(core.map((k) => k.card));
+  return icons.length ? (tableCardOf(c, -1, undefined, icons)[0]?.row ?? inPlayRowOf(c)) : inPlayRowOf(c);
+}
 
 /**
  * A card as the modifier evaluators read it (#1887): its view card, with its crew for a ship, so a card off the
@@ -74,13 +96,16 @@ const tableCardOf = (c: CardInstance, missionIndex: number, shipId?: string): Vi
  */
 export const modifierCardOf = (c: CardInstance): ViewCard & { crew: ViewTableCard[] } => ({
   ...viewCardOf(c),
-  crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, -1, c.id)),
+  crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, -1, c.id, [])),
 });
 
-const shipOf = (c: CardInstance, missionIndex: number): ViewShip[] =>
-  tableCardOf(c, missionIndex).map((ship) => ({ ...ship, crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id)) }));
+const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] =>
+  tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
+    ...ship,
+    crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id, icons)),
+  }));
 
-function missionOf(slot: MissionSlot, index: number, requirements: string): ViewMission {
+function missionOf(slot: MissionSlot, index: number, requirements: string, icons: readonly IconChange[]): ViewMission {
   const card = slot.mission?.card;
   const points = Number.parseInt(String(card?.points ?? ''), 10);
   return {
@@ -99,8 +124,8 @@ function missionOf(slot: MissionSlot, index: number, requirements: string): View
     regions: regionsOf(text(card?.keywords)),
     underMission: slot.underMission.map(viewCardOf),
     placedOn: (slot.mission?.placedOn ?? []).map(viewCardOf),
-    awayTeam: slot.awayTeam.flatMap((c) => tableCardOf(c, index)),
-    ships: slot.ships.flatMap((c) => shipOf(c, index)),
+    awayTeam: slot.awayTeam.flatMap((c) => tableCardOf(c, index, undefined, icons)),
+    ships: slot.ships.flatMap((c) => shipOf(c, index, icons)),
   };
 }
 
@@ -150,8 +175,10 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
     table.missions.map((m) => m.mission?.card),
     core,
   );
+  // The icon changes of the core (#2570), applied to each personnel in play as the view builds it.
+  const icons = iconChangesOfCore((table.core ?? []).map((c) => c.card));
   return {
-    missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]))),
+    missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]), icons)),
     core,
     hand: (table.hand ?? []).map(pileCardOf),
     discard: (table.discard ?? []).map(pileCardOf),
