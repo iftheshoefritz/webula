@@ -158,7 +158,7 @@ export const US: CardDefinition[] = [
         ...SENTIENCE_COST,
         { kind: 'reveal', of: { kind: 'hand', counting: [{ types: ['personnel'], species: ['android'] }], countText: 'Android' } },
       ],
-      steps: [{ kind: 'destroy', of: { kind: 'eventsInPlay', costLessThanRevealed: true } }],
+      steps: [{ kind: 'destroy', of: { kind: 'eventsInPlay', costLessThan: 'revealed' } }],
     }),
   ]),
   defineCard('Waken Superior Sleeper', [

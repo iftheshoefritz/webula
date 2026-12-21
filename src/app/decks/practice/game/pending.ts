@@ -11,6 +11,7 @@ import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
+import type { CostBound } from '../../../../lib/effectSteps';
 import { costPayable, orderCardsOf, OrderCard, scopedUnstopCandidates } from '../orders';
 import {
   downloadPlaceShips,
@@ -266,12 +267,16 @@ function costRecordAboard(record: unknown): string | undefined {
 }
 
 /**
- * The count a cost step `reveal` of the hand recorded (#2555), in a one-step record or any part of a list; 0 with none.
- * Signs of Sentience's "the number of Androids revealed".
+ * The number of an order's cost record that bounds the cost of the events its destroy takes (#2555, #2558,
+ * `EventsInPlayOf.costLessThan`): the count of a reveal, or the printed cost of the personnel a stop stopped; 0 with none.
  */
-export function costRecordRevealed(record: unknown): number {
+export function costRecordBound(record: unknown, bound: CostBound): number {
+  return costRecordNumber(record, bound === 'revealed' ? 'revealedCount' : 'stoppedCost');
+}
+
+function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost'): number {
   const of = (r: unknown): number | undefined => {
-    const n = r && typeof r === 'object' ? (r as OrderCostRecord).revealedCount : undefined;
+    const n = r && typeof r === 'object' ? (r as OrderCostRecord)[field] : undefined;
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : undefined;
   };
   const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;

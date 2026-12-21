@@ -85,6 +85,7 @@ import { DS } from './ds';
 import { FTB } from './ftb';
 import { QP } from './qp';
 import { AR } from './ar';
+import { WPAD } from './wpad';
 
 export * from './model';
 
@@ -161,6 +162,8 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   SC,
   // The ship that reads a completion's cover (#2283).
   Leg,
+  // Moment of Triumph's order (#2558).
+  WPAD,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();

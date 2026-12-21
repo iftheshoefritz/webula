@@ -276,10 +276,11 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
 });
 
 describe('the clauses of batch 7 left unmodelled (#2403)', () => {
-  it('has no definition for Historical Monitor nor Moment of Triumph', () => {
+  it('has no definition for Historical Monitor', () => {
     // Historical Monitor: whether the interrupt is shuffled into the deck or removed from the game turns on the top card
-    // of an opponent's deck (#1758). Moment of Triumph: its destroy reads the cost of the personnel its cost stopped.
+    // of an opponent's deck (#1758). Moment of Triumph, once beside it, is modelled since #2558
+    // (`sacrificeAndTriumph.test.ts`).
     const titles = new Set(CARD_DEFINITIONS.map((d) => d.title));
-    expect([titles.has('Historical Monitor'), titles.has('Moment of Triumph')]).toEqual([false, false]);
+    expect(titles.has('Historical Monitor')).toBe(false);
   });
 });

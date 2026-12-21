@@ -77,6 +77,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Face Off 0': '#2557',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
+  // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.
+  'Desperate Sacrifice 0': '#2558',
+  'Moment of Triumph 0': '#2558',
   // Vendetta and Straight and Steady (#2554): `vendettaAndStraightAndSteady.test.ts` tests them.
   'Vendetta 0': '#2554',
   'Straight and Steady 0': '#2554',

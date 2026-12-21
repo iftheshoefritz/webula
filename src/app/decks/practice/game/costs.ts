@@ -310,6 +310,8 @@ export interface CostStepPaid {
   revealedOf?: string;
   /** The count of cards on the ability's own card before its destroy (#2554); absent with none. */
   onThis?: number;
+  /** The printed cost of the personnel a stop with `recordCost` stopped (#2558). */
+  stoppedCost?: number;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -377,7 +379,12 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
-  if (step.kind === 'stop') return { stopped: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
+  if (step.kind === 'stop')
+    return {
+      stopped: names,
+      ...(paid.aboard ? { aboard: paid.aboard } : {}),
+      ...(paid.stoppedCost !== undefined ? { stoppedCost: paid.stoppedCost } : {}),
+    };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
   if (step.kind === 'reveal')
@@ -471,7 +478,16 @@ function costStepPaid(
     if (step.kind === 'stop') {
       // Preeminent Precision (#2557): the ship the stopped personnel is aboard, for "that ship".
       const ship = step.of.kind === 'yourPersonnel' && step.of.aboardShip ? shipAboardOf(start, ids[0]) : undefined;
-      return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), { names, ...(ship ? { aboard: ship.id } : {}) });
+      // Moment of Triumph (#2558): the printed cost of the personnel stopped, for the destroy's bound.
+      const stoppedCost =
+        step.of.kind === 'yourPersonnel' && step.of.recordCost
+          ? ids.reduce((sum, id) => sum + (Number(findInstanceAnywhere(start, id)?.instance.card?.cost) || 0), 0)
+          : undefined;
+      return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), {
+        names,
+        ...(ship ? { aboard: ship.id } : {}),
+        ...(stoppedCost !== undefined ? { stoppedCost } : {}),
+      });
     }
     // Face Off (#2557): "Kill your captive": the personnel of the brig to the discard pile, the verb kill's moves.
     if (step.kind === 'kill') return changed(killMoves(ids).reduce(tableReducer, start), { names });

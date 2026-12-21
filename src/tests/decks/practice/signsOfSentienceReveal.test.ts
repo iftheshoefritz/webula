@@ -57,7 +57,7 @@ describe("Signs of Sentience's second order (#2555)", () => {
     const model = orderModelsOf('Signs of Sentience')[1];
     expect(model.text).toBe('Reveal your hand to destroy an event that costs less than the number of Androids revealed.');
     expect(model.cost.map((s) => s.kind)).toEqual(['stop', 'stop', 'reveal']);
-    expect(model.steps).toEqual([{ kind: 'destroy', of: { kind: 'eventsInPlay', costLessThanRevealed: true } }]);
+    expect(model.steps).toEqual([{ kind: 'destroy', of: { kind: 'eventsInPlay', costLessThan: 'revealed' } }]);
     expect(availableOrdersOf(initialGameState(table(twoAndroids()))).some((o) => o.model.index === 1)).toBe(true);
   });
 

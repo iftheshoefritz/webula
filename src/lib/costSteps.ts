@@ -93,10 +93,13 @@ export type CostDiscardOf =
 /**
  * Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`; with `present`, of the
  * source's own group; with `aboardShip` (#2557, Preeminent Precision's "your [SF] Engineer aboard your ship"), only one
- * aboard a ship, which the payment records (`aboard`) for "that ship".
+ * aboard a ship, which the payment records (`aboard`) for "that ship"; with `recordCost` (#2558, Moment of Triumph's "an
+ * event with a cost less than that personnel's"), the payment records the printed cost of the personnel it stopped
+ * (`OrderCostRecord.stoppedCost`), which a later step reads.
  */
 export type CostStopOf =
-  { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; aboardShip?: true };
+  | { kind: 'thisCard' }
+  | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; aboardShip?: true; recordCost?: true };
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,

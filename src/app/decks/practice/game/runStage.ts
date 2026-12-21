@@ -71,7 +71,7 @@ import { runReturn } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
-  costRecordRevealed,
+  costRecordBound,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
   triggerUnstopCandidatesOf,
@@ -662,12 +662,16 @@ export function runStage(
         continue;
       }
       if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
-      // Signs of Sentience (#2555): an event of a cost below the count the order's reveal of the hand recorded.
+      // Signs of Sentience (#2555), Moment of Triumph (#2558): an event of a cost below a number the order's cost
+      // recorded, the count of its reveal or the cost of the personnel it stopped.
       const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
-      const revealed = orderUsed?.kind === 'orderUsed' ? costRecordRevealed(orderUsed.cost) : 0;
+      const bound =
+        step.of.kind === 'eventsInPlay' && step.of.costLessThan && orderUsed?.kind === 'orderUsed'
+          ? costRecordBound(orderUsed.cost, step.of.costLessThan)
+          : 0;
       const pick =
         step.of.kind === 'eventsInPlay'
-          ? { ids: input.ids, candidates: destroyEventCandidates(table, eventsInPlayTest(step.of, revealed)) }
+          ? { ids: input.ids, candidates: destroyEventCandidates(table, eventsInPlayTest(step.of, bound)) }
           : undefined;
       const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
       if (!ran) return null;
