@@ -21,7 +21,7 @@ import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modi
 import { ONCE_EACH_TURN } from '../useLimit';
 import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, iconChange, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -34,6 +34,15 @@ import { printedHeadquartersRule } from './placeAbilities';
 export const TV: CardDefinition[] = [
   // (#2264) A user of the completion's cover (`cover: 'user'`); the score is mandatory. The play at {Mouth of the
   // Wormhole} is not modelled here.
+  // "Each of your [Stf] personnel loses [Stf] and gains [Cmd]." (#2570), while it is in the core. Its start-of-turn
+  // download reads whether an opponent commands more ships, which the table does not model (#1758).
+  defineCard('Condition Red', [
+    iconChange('Each of your [Stf] personnel loses [Stf] and gains [Cmd].', {
+      who: { icon: '[stf]' },
+      lose: ['[stf]'],
+      gain: ['[cmd]'],
+    }),
+  ]),
   defineCard('Bejal Otner Wormhole Theorist', [
     scoreOnCompletion(
       'When this personnel uses a skill to complete a [GQ] mission, score 5 points. You may do this only once each turn.',

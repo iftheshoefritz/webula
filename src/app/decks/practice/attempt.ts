@@ -53,7 +53,7 @@ import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import {
@@ -109,7 +109,11 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
-              return { card: found && personnelRowOnTable(table, found, inPlayRowOf(found), cardText), stopped: p.stopped, id: p.id };
+              return {
+                card: found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText),
+                stopped: p.stopped,
+                id: p.id,
+              };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
           ],
@@ -920,7 +924,7 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const live = pileTableInputOf(table, missionIndex, shipId);
   const input: PileTableInput = {
     ...live,
-    cards: involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, inPlayRowOf(c), true) })),
+    cards: involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table.core), true) })),
     mission: missionRowOnTable(
       view,
       missionIndex,

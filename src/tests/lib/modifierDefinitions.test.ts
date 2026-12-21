@@ -67,6 +67,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.selfGain &&
     !r.changes.skillLoss &&
     !r.changes.keywords &&
+    !r.changes.icons &&
     !r.changes.stop &&
     !r.changes.loseCommand &&
     !r.changes.playFrom &&
@@ -86,6 +87,10 @@ if (process.env.MODIFIER_ROW_SHAPES === 'record') {
 
 // The nine titles whose attribute row of a function became a gain row of plain data (#2110), which the table reads
 // with the same numbers (`attributeModels*.test.ts`, the equivalence of `modifiers.test.ts`).
+//
+// Three recorded digests changed with the icon changes of the core (#2570): Slar Gorn, Jonathan Archer Defiant
+// Commander and Watch Dog read the [AU] of a personnel, which Unimatrix Zero in the core of a context now gives
+// (`iconChanges.test.ts`).
 const NOW_GAIN_ROWS = [
   'Akorem Laan Revered Poet',
   'Bruce Maddox Chair of Robotics',
@@ -156,6 +161,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'selfGain',
       'skillLoss',
       'keywords',
+      'icons',
       'stop',
       'loseCommand',
       'consume',

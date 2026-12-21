@@ -4,6 +4,7 @@
 
 import { mustCommandClause, mustCommandPersonnel, rowAt, toPlay, type ModifierRowInput } from '../modifiers/builders';
 import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { IconChange } from '../modifiers/model';
 import type { AbilityInput, Opener } from './model';
 
 /** A clause with no condition: "Each of your …", "This ship is Range +1 for each …". */
@@ -59,6 +60,13 @@ export const cannotBeStoppedFacingDilemma = (clause: string): AbilityInput =>
  */
 export const keywordChange = (clause: string, change: KeywordChange): AbilityInput =>
   modifier(clause, WHILE, rowAt('shipRow', 'commanded', { keywords: change }));
+
+/**
+ * "Each of your [Stf] personnel loses [Stf] and gains [Cmd]." (#2570): a core card's change of the icons of every
+ * personnel the player commands whose printed traits pass `who`, which the table view applies as it builds them.
+ */
+export const iconChange = (clause: string, change: IconChange): AbilityInput =>
+  modifier(clause, WHILE, rowAt('core', 'commanded', { icons: change }));
 
 /**
  * "While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills (and his next ability)."
