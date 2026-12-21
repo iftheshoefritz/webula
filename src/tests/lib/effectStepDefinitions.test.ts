@@ -88,7 +88,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
-const PLAYS_ADDED_SINCE: Record<string, string> = { 'Homeward Bound': '#2507', 'Self-Replicating Roadblock': '#2114' };
+const PLAYS_ADDED_SINCE: Record<string, string> = {
+  'Homeward Bound': '#2507',
+  'Deal With the Count Man': '#2483',
+  'Self-Replicating Roadblock': '#2114',
+};
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and
 // `kosstAmojanAndDisruptivePresence.test.ts`, `tripToRomulusAndWakenSuperiorSleeper.test.ts` and
 // `quarksAdviceAndCallOfTheNagus.test.ts`, `worthThePriceAndCommonGround.test.ts` and `fieldStudiesAndRescueCaptives.test.ts` test them.

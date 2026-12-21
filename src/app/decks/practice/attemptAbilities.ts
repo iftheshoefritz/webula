@@ -49,6 +49,7 @@ import {
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
 import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
+import { cannotUseOnTable } from './game/select';
 import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillLossOf, timedSkillsOf } from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -567,6 +568,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   const offer = (card: CardInstance, ability: AttemptAbility, target: CardInstance) =>
     offers.push({ id: card.id, name: nameOf(card), ability, targetId: target.id, targetName: nameOf(target) });
   for (const card of personnel) {
+    // A personnel that cannot use its abilities for a time offers none (#2483); it is still present.
+    if (cannotUseOnTable(table, card.id)) continue;
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'self') continue;
       const replace = replaceStepOf(ability);

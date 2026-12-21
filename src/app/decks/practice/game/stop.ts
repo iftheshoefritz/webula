@@ -15,7 +15,7 @@
 // unstopped" (3. Discard Excess Cards, p. 13). Its record keeps the shape the kind wrote before, `unstop` with the
 // cards by name, and `stoppedEventsOf` reads it back as one `unstopped` event.
 
-import { unstopPickFits, type CardSelector, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
+import { unstopPickFits, type CardSelector, type LoseStep, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
@@ -47,6 +47,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
     case 'coverUsers':
     case 'commanded':
     case 'commandedNotOwned':
+    case 'namedPersonnel':
       return 'stopUsers';
   }
 };
@@ -64,6 +65,26 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
     table: setStatus(table, ids, { stopped: true }),
     record: { step: stopRecordName(step.of), cards: ids.map((id) => cardName(table, id)) },
   };
+}
+
+/**
+ * The verb lose for a time (#2483, `LoseStep`): each personnel of the selector still on the table cannot use its
+ * abilities, attributes and skills until the end of the turn, a `TimedChange` with `cannotUse` on `turnTimed`
+ * (`setUntil`), which the next turn clears and which outlasts the source card. None selected marks no one.
+ */
+export function runLose(
+  table: TableState,
+  used: RecordEntry | undefined,
+  step: LoseStep,
+  source: { id: string; title: string },
+): { table: TableState; record: EffectStepRecord } {
+  const ids = selectedCardsOf(step.target, used, table, source.id).filter(
+    (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
+  );
+  let next = table;
+  for (const id of ids)
+    next = setUntil(next, { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotUse: true }, true);
+  return { table: next, record: { step: 'lose', cards: ids.map((id) => cardName(table, id)) } };
 }
 
 /**

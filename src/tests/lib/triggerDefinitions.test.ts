@@ -336,6 +336,8 @@ const ADDED_SINCE = [
   'Rule of Acquisition #141',
   // The set-aside draw at the start of the turn (#2569).
   'Quantum Incursions',
+  // The mark at the start of Execute Orders, and the place on the event at the start of the turn (#2483).
+  'Deal With the Count Man',
   'Relam',
   'Revised Chakotay Imposturous First Officer',
   'Escape',
@@ -396,6 +398,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'A Sight for Sore Eyes',
   'Energize',
   'Sendrii System Seek Savior',
+  'Deal With the Count Man',
   ...(ranked ? invented : []),
   'Quintessence',
   "Caretaker's Array Protect Ocampa",

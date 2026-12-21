@@ -430,6 +430,14 @@ export interface TimedChange {
    */
   losesSkills?: true;
   /**
+   * The target cannot use its abilities, attributes and skills while it lasts (#2483, Deal With the Count Man): its
+   * modifier rows apply nowhere, it offers no order, attempt ability or trigger, its Integrity, Cunning and Strength are
+   * 0 and it has no skill, as for `losesSkills`. Its other characteristics stay usable. The nearest rule is Glossary ›
+   * stopped (p. 20): "You cannot use the game text, attributes, icons, or any other characteristic of any of your
+   * personnel or ships that are stopped". Absent: none.
+   */
+  cannotUse?: true;
+  /**
    * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
    * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Absent: none.

@@ -271,7 +271,7 @@ function rowsAt(
   target: TargetRelation,
   quantity: Quantity,
 ): ModifierRow[] {
-  if (!card || isStoppedSource(card)) return [];
+  if (!card || !canUseAbilities(view, card)) return [];
   return modifierRowsOf(rowTitleKey(card.row)).filter(
     (r) => r.source === source && r.target === target && quantity in r.changes && (!r.condition || r.condition.holds(view)),
   );
@@ -377,6 +377,8 @@ export function rangeOf(view: TableView, target: ModifierCard): number {
  * value plus the rows of other sources; equipment never stops.
  */
 export function attributeOf(view: TableView, target: ModifierCard, quantity: Exclude<AmountQuantity, 'range'>, own: OwnGains = {}): number {
+  // A personnel that cannot use its attributes (#2483) reads 0 for each, the owner's decision on #2483: everywhere.
+  if (isPersonnel(target) && timedCannotUseOf(view, target.id)) return 0;
   const sum = summer(quantity);
   let gained = 0;
   const rangeOfShip = (s: ModifierCard) => rangeOf(view, s);
@@ -484,7 +486,20 @@ export const timedSkillsOf = (view: TableView, id: string): string[] =>
 
 /** Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none. */
 export const timedSkillLossOf = (view: TableView, id: string): boolean =>
-  (view.timed ?? []).some((t) => t.targetId === id && t.losesSkills === true);
+  (view.timed ?? []).some((t) => t.targetId === id && (t.losesSkills === true || t.cannotUse === true));
+
+/**
+ * Whether the card `id` cannot use its abilities, attributes and skills for a time (#2483, `TimedChange.cannotUse`,
+ * Deal With the Count Man). It implies the loss of its skills (`timedSkillLossOf`).
+ */
+export const timedCannotUseOf = (view: Pick<TableView, 'timed'>, id: string): boolean =>
+  (view.timed ?? []).some((t) => t.targetId === id && t.cannotUse === true);
+
+/**
+ * Whether a card can use its abilities (#2483): not a stopped personnel or ship (#1942, Glossary › stopped, p. 20), and
+ * not a card marked by `timedCannotUseOf`. The modifier rows read it for every source.
+ */
+export const canUseAbilities = (view: TableView, card: ViewCard): boolean => !isStoppedSource(card) && !timedCannotUseOf(view, card.id);
 
 /** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
 export const timedKeywordsOf = (view: TableView, id: string): string[] => [
@@ -658,7 +673,7 @@ export function spanOf(
     [from, 'moveMission'],
     [to, 'moveMission'],
     [ship, 'moveShip'],
-    ...(ship.crew ?? []).filter((p) => isPersonnel(p) && !isStoppedSource(p)).map((p): [ViewCard, SourcePlace] => [p, 'aboard']),
+    ...(ship.crew ?? []).filter((p) => isPersonnel(p) && canUseAbilities(view, p)).map((p): [ViewCard, SourcePlace] => [p, 'aboard']),
     ...view.missions.flatMap((m): [ViewCard, SourcePlace][] => (m.card ? [[m.card, 'mission']] : [])),
   ];
   for (const [source, place] of sources) {
