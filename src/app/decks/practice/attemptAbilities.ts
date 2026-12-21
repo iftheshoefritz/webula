@@ -58,7 +58,7 @@ import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
 import { costPayable, discardPileCards } from './orders';
-import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
+import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
@@ -206,6 +206,7 @@ function gainSourceCards(
   of: GainSource,
   targetId: string,
   costIds: readonly string[],
+  sourceId?: string,
 ): { card: CardInstance; inPlay: boolean }[] {
   const passes = (c: CardInstance) =>
     c.id !== targetId && isPersonnelCard(c) && !c.stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
@@ -215,6 +216,11 @@ function gainSourceCards(
       .map((card) => ({ card, inPlay: false }));
   if (of.kind === 'costCard')
     return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
+  // "Each personnel on this event" (#2563): the personnel placed on the ability's own card, read on the printed card.
+  if (of.kind === 'onThisCard') {
+    const host = sourceId !== undefined ? findInstanceAnywhere(table, sourceId)?.instance : undefined;
+    return (host?.placedOn ?? []).filter(isPersonnelCard).map((card) => ({ card, inPlay: false }));
+  }
   const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
   const cards =
     of.kind === 'present'
@@ -260,12 +266,45 @@ function characteristicsOf(
 }
 
 /** The options of one source of a copy (#2398): one per source card for `all`, one per skill or attribute for `one`. */
-function copyOptionsOf(table: TableState, from: CopyFrom, targetId: string, costIds: readonly string[] | undefined): GainOption[] {
+function copyOptionsOf(
+  table: TableState,
+  from: CopyFrom,
+  targetId: string,
+  costIds: readonly string[] | undefined,
+  sourceId?: string,
+): GainOption[] {
   // Before the cost is paid, a copy of the cost's card is one option, which the use reads once the cost took it.
   if (from.of.kind === 'costCard' && costIds === undefined) {
     return [{ key: 'cost', text: `gains the ${copyWords(from)} of ${from.of.text}`, changes: {}, skills: [], keywords: [] }];
   }
-  return gainSourceCards(table, from.of, targetId, costIds ?? []).flatMap(({ card, inPlay }): GainOption[] => {
+  // A copy of the personnel on the ability's card (#2563) is read after the cost, which may place one there: before the
+  // payment it is one option, `ON_THIS_CARD`, and the player picks the skills once the cost is paid (`deferredGain`).
+  if (from.of.kind === 'onThisCard' && costIds === undefined) {
+    return [{ key: ON_THIS_CARD, text: `gains ${copyWords(from)} from ${from.of.text}`, changes: {}, skills: [], keywords: [] }];
+  }
+  const take = from.take;
+  if ('each' in take) {
+    // One skill of each source, one option per combination, its key the skills joined in the order of the sources; with
+    // no source, one option that gains nothing (Vulcan Mindmeld with no personnel on it still gains Telepathy).
+    const sources = gainSourceCards(table, from.of, targetId, costIds ?? [], sourceId).map(({ card, inPlay }) => ({
+      name: nameOf(card),
+      skills: [...new Set(characteristicsOf(table, card, inPlay).skills)],
+    }));
+    let combos: { skills: string[]; from: string[] }[] = [{ skills: [], from: [] }];
+    for (const source of sources) {
+      if (!source.skills.length) continue;
+      combos = combos.flatMap((c) => source.skills.map((k) => ({ skills: [...c.skills, k], from: [...c.from, source.name] })));
+    }
+    return combos.map((c) => ({
+      key: c.skills.join(EACH_SEPARATOR),
+      text: c.skills.length ? `gains ${c.skills.map((k, i) => `${k} (${c.from[i]})`).join(', ')}` : 'gains no skill',
+      changes: {},
+      skills: c.skills,
+      keywords: [],
+      ...(c.from.length ? { from: c.from.join(', ') } : {}),
+    }));
+  }
+  return gainSourceCards(table, from.of, targetId, costIds ?? [], sourceId).flatMap(({ card, inPlay }): GainOption[] => {
     const name = nameOf(card);
     const has = characteristicsOf(table, card, inPlay);
     const take = from.take;
@@ -283,7 +322,7 @@ function copyOptionsOf(table: TableState, from: CopyFrom, targetId: string, cost
         },
       ];
     }
-    if (take.one === 'attribute') {
+    if ('one' in take && take.one === 'attribute') {
       return PERSONNEL_QUANTITIES.map((q) => ({
         key: `${card.id}:${q}`,
         text: `${QUANTITY_NAME[q]} +${has.attributes[q]} (${name})`,
@@ -304,9 +343,22 @@ function copyOptionsOf(table: TableState, from: CopyFrom, targetId: string, cost
   });
 }
 
+/** The key of a copy of the personnel on the ability's card before the cost is paid (#2563). */
+export const ON_THIS_CARD = 'onThisCard';
+
+/** The separator of the skills of an `each` copy's key (#2563), "Diplomacy + Law". */
+export const EACH_SEPARATOR = ' + ';
+
+/**
+ * Whether a gain step's value is read only once the use's cost is paid (#2563): a copy of the personnel on the ability's
+ * card, which the cost may place there. The player picks it after the cost, and the reducer checks it on the paid table.
+ */
+export const deferredGain = (step: GainStep): boolean => step.of.kind === 'copy' && step.of.from.some((f) => f.of.kind === 'onThisCard');
+
 /** The words of what a copy takes (#2398): "skills and attributes", "skills, attributes and keywords". */
 function copyWords(from: CopyFrom): string {
   const take = from.take;
+  if ('each' in take) return 'a skill';
   if (!('all' in take)) return take.one;
   const parts = take.all;
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
@@ -319,9 +371,15 @@ function copyWords(from: CopyFrom): string {
  * step's `condition` does not hold: the step then gains nothing and asks for no pick. `costIds` are the cards the use's
  * cost took, for a copy of the cost's card; absent before the payment.
  */
-export function gainOptionsOf(table: TableState, step: GainStep, targetId: string, costIds?: readonly string[]): GainOption[] {
+export function gainOptionsOf(
+  table: TableState,
+  step: GainStep,
+  targetId: string,
+  costIds?: readonly string[],
+  sourceId?: string,
+): GainOption[] {
   if (!gainStepActive(table, step)) return [];
-  return valueOptionsOf(table, step.of, targetId, costIds);
+  return valueOptionsOf(table, step.of, targetId, costIds, sourceId);
 }
 
 /**
@@ -329,8 +387,16 @@ export function gainOptionsOf(table: TableState, step: GainStep, targetId: strin
  * the target has on the table once, and none when it has no skill; `attributes` one option, its numbers; `oneOf` the
  * options of each of its values in turn, "choose one".
  */
-function valueOptionsOf(table: TableState, of: GainStep['of'], targetId: string, costIds?: readonly string[]): GainOption[] {
+function valueOptionsOf(
+  table: TableState,
+  of: GainStep['of'],
+  targetId: string,
+  costIds?: readonly string[],
+  sourceId?: string,
+): GainOption[] {
   const skill = (s: string): GainOption => ({ key: s, text: `gains ${s}`, changes: {}, skills: [s], keywords: [] });
+  // "Gain Telepathy" (#2563): the one skill the card names, with no pick.
+  if (of.kind === 'namedSkill') return [skill(of.skill)];
   if (of.kind === 'skillItHas' || of.kind === 'skillOfPersonnel') return gainSkillOptionsOf(table, targetId, of).map(skill);
   if (of.kind === 'skill') {
     // "Name a skill that none of your personnel facing that dilemma has" (#2399): the unstopped attempting personnel.
@@ -366,8 +432,8 @@ function valueOptionsOf(table: TableState, of: GainStep['of'], targetId: string,
   const seen = new Set<string>();
   const options =
     of.kind === 'oneOf'
-      ? of.of.flatMap((v) => valueOptionsOf(table, v, targetId, costIds))
-      : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds));
+      ? of.of.flatMap((v) => valueOptionsOf(table, v, targetId, costIds, sourceId))
+      : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds, sourceId));
   return options.filter((o) => !seen.has(o.key) && !!seen.add(o.key));
 }
 
@@ -534,11 +600,17 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       }
       // A change of each personnel the row names (#2564, `involved`): one offer, its target the event, while one of them
       // attempts and a gain has a value to give.
-      if (!targetsChosenPersonnel(ability)) {
+      if (ability.steps.some((st) => (st.kind === 'gain' || st.kind === 'modify') && st.target === 'involved')) {
         if (involvedOf(table, ability).length && gainPickable(table, ability, card.id)) offer(card, ability, card);
         continue;
       }
-      for (const target of personnel) if (may(ability, target)) offer(card, ability, target);
+      // A change of the ship the chosen personnel is aboard (#2563, Helping Hand): only a personnel of the attempting
+      // ship's crew, so none at a planet mission; a cost relative to the target needs a card to pay it for that target.
+      const toShip = modifyStepOf(ability)?.target === 'chosenPersonnelShip';
+      const aboard = (target: CardInstance) => !toShip || (!!group.ship && (group.ship.crew ?? []).some((c) => c.id === target.id));
+      const payableFor = (target: CardInstance) =>
+        !ability.cost || costPayable(table, ability.cost, card.id, { handPicks: true, targetId: target.id });
+      for (const target of personnel) if (may(ability, target) && aboard(target) && payableFor(target)) offer(card, ability, target);
     }
   }
   // An interrupt of the hand (#2401), one copy of each title: the copies offer the same. A chosen target is one of the

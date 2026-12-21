@@ -19,7 +19,12 @@
 //   Since #2398 the value may be a copy of another personnel's skills, attributes or keywords (`CopyOf`, read by
 //   `gainOptionsOf` of the page), and a gain lasts `until` the end of the dilemma, the attempt or the turn.
 //   Since #2399 it may be a `GainValue`: every skill the target has, a change of numbers, or "choose one" of several.
+//   Since #2563 a `GainValue` may be one named skill with no pick (`namedSkill`, Vulcan Mindmeld's "gain Telepathy"), and
+//   a copy may read the personnel placed on the ability's own card (`onThisCard`), read after the cost, so a card the
+//   cost placed counts, and take one skill of each of them (`{ each: 'skill' }`), the player's pick per personnel.
 // - `lose` (#2399): the verb lose, all the skills of a chosen personnel until an end (`TimedChange.losesSkills`).
+// - `modify` of `chosenPersonnelShip` (#2563, Helping Hand): the ship the chosen personnel is aboard, the attempting
+//   ship at a space mission; at a planet mission the away team is aboard no ship, so a row with it is not offered there.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
 //   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
 //   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
@@ -105,7 +110,7 @@ export interface ModifyStep {
    * The card itself, the ship it is aboard, a chosen personnel, or (#2401) `involved`: each unstopped personnel of the
    * attempting group that passes the ability's `who`, "each of your [AU][Pa] personnel".
    */
-  target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved';
+  target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved' | 'chosenPersonnelShip';
   changes: Partial<Record<AmountQuantity, number>>;
   /**
    * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
@@ -202,6 +207,7 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  *   with no pick (Infinite Combinations, Strength for Our Struggle; Naomi Wildman Obliging Assistant).
  * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
  *   Melora Pazlar Independent Personality).
+ * - `namedSkill` (#2563): one skill the card names, with no pick, "gain Telepathy" (Vulcan Mindmeld).
  * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
  *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
  *   with no completed mission that names a skill.
@@ -211,6 +217,7 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  */
 export type GainValue =
   | { kind: 'everySkillItHas' }
+  | { kind: 'namedSkill'; skill: string }
   | { kind: 'skillRequiredByCompletedMission' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
   | { kind: 'oneOf'; of: GainOf[] };
@@ -234,9 +241,11 @@ export interface CopyFrom {
 /**
  * What a copy takes of its source: `all` of the listed characteristics ("all skills, attributes, and keywords"), each
  * skill at its level, each attribute added to the target's; or `one` skill or attribute the player picks ("an attribute
- * from …", "a skill that one of your personnel has").
+ * from …", "a skill that one of your personnel has"); or (#2563) `each`, one skill of each source, the player's pick per
+ * personnel, "a skill from each personnel on this event": one option per combination, its key the skills joined by "|"
+ * in the order of the sources.
  */
-export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' };
+export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' } | { each: 'skill' };
 
 /**
  * The personnel a copy reads (#2398), each passing `test` (`DownloadTest`, OR-ed), never the target itself:
@@ -248,6 +257,8 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
  * - `commanded`: an unstopped personnel the player commands anywhere in play, "one of your personnel", as the table
  *   reads it;
  * - `costCard`: the card the use's cost took ("that [Baj] personnel removed from the game"), read on its printed card.
+ * - `onThisCard` (#2563): each personnel placed on the ability's own card, "each personnel on this event", read on its
+ *   printed card after the cost is paid, so one the cost placed counts.
  * A stopped personnel is never a source: "Stopped personnel … cannot use their skills or attributes" (Glossary ›
  * stopped, p. 19).
  */
@@ -256,7 +267,8 @@ export type GainSource =
   | { kind: 'present'; test: DownloadTest[]; text: string }
   | { kind: 'atMission'; test: DownloadTest[]; text: string }
   | { kind: 'commanded'; test: DownloadTest[]; text: string }
-  | { kind: 'costCard'; text: string };
+  | { kind: 'costCard'; text: string }
+  | { kind: 'onThisCard'; text: string };
 
 /** "He is killed at the end of this turn": a delayed trigger the use sets up. */
 export interface KillAtEndOfTurnStep {
@@ -380,7 +392,7 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   if (sourceOf(a) === 'hand')
     return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
   return sourceOf(a) === 'core'
-    ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
+    ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved' || t === 'chosenPersonnelShip')
     : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 

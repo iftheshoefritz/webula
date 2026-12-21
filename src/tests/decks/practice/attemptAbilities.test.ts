@@ -60,6 +60,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Dimensions, Strength for Our Struggle, Stricken Dumb. The interrupts of #2400: Ascertain, Rule of Acquisition #33.
     // The core events of #2528 and #2524: Overrun, Rousing Reminiscence.
     // The interrupt and the core event of #2562: Cluttering Irrelevancies, Lingering Grief.
+    // The core events of #2563: Helping Hand, Vulcan Mindmeld.
     // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -73,6 +74,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Covenant',
       'Driven',
       'Fitting In',
+      'Helping Hand',
       'Honatta',
       'I Need A Little Counseling',
       "Ikat'ika Honorable Warrior",
@@ -94,6 +96,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Stricken Dumb',
       'The Enemy of My Enemy',
       'The Promise',
+      'Vulcan Mindmeld',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {

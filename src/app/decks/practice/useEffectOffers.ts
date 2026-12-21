@@ -12,6 +12,7 @@ import {
   attemptingGroupOf,
   facingDilemmaOffersOf,
   gainOptionsOf,
+  deferredGain,
   gainOptionsOfOffer,
   gainStepActive,
   replaceOptionsOf,
@@ -19,6 +20,7 @@ import {
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
 import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementReplaceOf } from '../../../lib/attemptAbilities';
+import { costPaid } from './game/costs';
 import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
@@ -34,6 +36,10 @@ export interface EffectOffersArgs {
   game: GameState;
   dispatch: (action: GameAction) => void;
 }
+
+/** Whether two uses of an attempt ability name the same ability and target. */
+const sameAbilityUse = (a: { id: string; index: number; targetId: string }, b: { id: string; index: number; targetId: string }) =>
+  a.id === b.id && a.index === b.index && a.targetId === b.targetId;
 
 export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const triggerOffers = pendingTriggersOf(game);
@@ -138,7 +144,52 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           },
         }
       : undefined;
+  // A gain read after the cost (#2563, Vulcan Mindmeld's "a skill from each personnel on this event"): once the cost is
+  // picked, its options are read on the table the payment would leave, and the player picks one of them, each combination
+  // of one skill per personnel; with one option the use goes on at once.
+  const [abilityDeferred, setAbilityDeferred] = useState<{
+    use: AbilityUse;
+    payment: { ids?: string[]; picks?: string[][]; option?: number };
+    at: number;
+    options: string[];
+  } | null>(null);
+  const deferredFor = abilityDeferred && abilityChoice && sameAbilityUse(abilityDeferred.use, abilityChoice) ? abilityDeferred : null;
+  const abilityDeferredStep: ResolveStep | undefined =
+    deferredFor && choosingAbility
+      ? {
+          step: 'chooseSkill',
+          prompt: `Choose a skill of each personnel on ${choosingAbility.name} for ${choosingAbility.targetName}`,
+          skills: deferredFor.options,
+          onChoose: (key) => {
+            const gains = [...(deferredFor.use.gains ?? [])];
+            gains[deferredFor.at] = key;
+            setAbilityDeferred(null);
+            setAbilityChoice(null);
+            dispatch({ type: 'useAttemptAbility', ...deferredFor.use, gains, ...deferredFor.payment });
+          },
+        }
+      : undefined;
+  /** The use of an ability once its cost is picked: a gain read after the cost asks for its pick first (#2563). */
+  const payAbility = (use: AbilityUse, payment: { ids?: string[]; picks?: string[][]; option?: number }) => {
+    const offer = offerOf(use);
+    const steps = offer ? gainStepsOf(offer.ability).filter((st) => gainStepActive(table, st)) : [];
+    const at = steps.findIndex(deferredGain);
+    if (offer && at >= 0) {
+      const paid = costPaid(table, offer.ability.cost ?? [], offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, payment, {
+        targetId: offer.targetId,
+      });
+      const costIds = payment.picks ? payment.picks.flat() : (payment.ids ?? []);
+      const options = paid ? gainOptionsOf(paid.table, steps[at], offer.targetId, costIds, offer.id).map((o) => o.key) : [];
+      if (options.length > 1) return setAbilityDeferred({ use, payment, at, options });
+      const gains = [...(use.gains ?? [])];
+      gains[at] = options[0] ?? '';
+      use = { ...use, gains };
+    }
+    setAbilityChoice(null);
+    dispatch({ type: 'useAttemptAbility', ...use, ...payment });
+  };
   const abilityCostStep: ResolveStep | undefined =
+    abilityDeferredStep ??
     abilitySkillStep ??
     (abilityChoice && choosingAbility && abilityCost && abilityPickStep
       ? {
@@ -154,12 +205,9 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];
             if (picks.length < pickStepsOf(abilityCost).length) return setAbilityPicks(picks);
-            setAbilityChoice(null);
             setAbilityPicks([]);
             setAbilityOption(undefined);
-            dispatch({
-              type: 'useAttemptAbility',
-              ...abilityChoice,
+            payAbility(abilityChoice, {
               ...(picks.length === 1 ? { ids } : { picks }),
               ...(abilityCostOption !== undefined ? { option: abilityCostOption } : {}),
             });

@@ -41,6 +41,7 @@ import {
 import {
   attemptAbilitiesOf,
   attemptingGroupOf,
+  deferredGain,
   gainOptionsOf,
   gainStepActive,
   involvedOf,
@@ -562,7 +563,13 @@ export function attemptAbilityUseState(
   const gainSteps = gainStepsOf(offer.ability).filter((st) => gainStepActive(state.table, st));
   const keys: unknown[] = Array.isArray(action.gains) ? action.gains : action.skill !== undefined ? [action.skill] : [];
   if (keys.length !== gainSteps.length) return state;
-  if (!gainSteps.every((st, i) => gainOptionsOf(state.table, st, offer.targetId).some((o) => o.key === keys[i]))) return state;
+  // A gain read after the cost (#2563, `deferredGain`) is checked on the paid table below.
+  if (
+    !gainSteps.every(
+      (st, i) => deferredGain(st) || gainOptionsOf(state.table, st, offer.targetId, undefined, offer.id).some((o) => o.key === keys[i]),
+    )
+  )
+    return state;
   const replace = replaceStepOf(offer.ability);
   if (!!replace !== (action.replacementId !== undefined)) return state;
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
@@ -607,7 +614,7 @@ export function attemptAbilityUseState(
   const costIds = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
   const gained: { option: GainOption; until: GainUntil; involved?: true }[] = [];
   for (const [i, st] of gainSteps.entries()) {
-    const option = gainOptionsOf(afterCost, st, offer.targetId, costIds).find((o) => o.key === keys[i]);
+    const option = gainOptionsOf(afterCost, st, offer.targetId, costIds, offer.id).find((o) => o.key === keys[i]);
     if (!option) return state;
     gained.push({ option, until: gainUntilOf(offer.ability, st), ...(st.target === 'involved' ? { involved: true as const } : {}) });
   }
@@ -643,8 +650,14 @@ export function attemptAbilityUseState(
   }
   // A change lasts its own `until` (#2399, Common Enemy's "until the end of this mission attempt"), else its window's.
   const modifiedUntil = step ? stepUntilOf(offer.ability, step) : 'attempt';
+  // A change of the ship the chosen personnel is aboard (#2563, Helping Hand) goes to that ship.
+  const shipOfTarget =
+    step?.target === 'chosenPersonnelShip'
+      ? state.table.missions.flatMap((m) => m.ships).find((sh) => (sh.crew ?? []).some((c) => c.id === offer.targetId))
+      : undefined;
+  if (step?.target === 'chosenPersonnelShip' && !shipOfTarget) return state;
   if (involved && step?.target === 'involved') for (const id of involved) set(modified, {}, modifiedUntil, id);
-  else set(modified, {}, modifiedUntil);
+  else set(modified, {}, modifiedUntil, shipOfTarget?.id ?? offer.targetId);
   // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
   const lose = loseStepOf(offer.ability);
   if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
@@ -705,7 +718,8 @@ export function attemptAbilityUseState(
     id: offer.id,
     card: offer.name,
     ability: offer.ability.index,
-    target: offer.targetName,
+    // A change of the ship the chosen personnel is aboard (#2563) names that ship.
+    target: shipOfTarget ? cardName(state.table, shipOfTarget.id) : offer.targetName,
     changes: { ...changes },
     ...(involved ? { changed: involved.map((id) => cardName(state.table, id)) } : {}),
     ...(played ? { played: 'discarded' as const } : {}),
