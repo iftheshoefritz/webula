@@ -13,6 +13,7 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
 import { personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
+import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
 import {
   initialTableState,
   MISSION_SLOTS,
@@ -98,6 +99,8 @@ describe("Preeminent Precision's order (#2557)", () => {
     const done = run(used, { type: 'effectStep' });
     expect(pendingOrderOf(done)).toBeNull();
     expect(shipRangeOnTable(done.table, shipOf(done, 'sh'))).toBe(9);
+    // The band of the ship shows it: the map reads the table's `turnTimed`, which PracticeTable passes it.
+    expect(attributesOnTableOf(done.table, true).sh).toEqual({ range: 9 });
     expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
     expect(logEntryText(done.log[0])).toContain('stopped Invented eng');
     expect(logEntryText(done.log[0])).toContain('made Invented Ship sh Range +2');
