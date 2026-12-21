@@ -541,7 +541,6 @@ const ALLOWED = new Map<string, string>([
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
   ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
   ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality
-  ['attemptAbilityStep lose', 'the verb lose: all the skills of a personnel, until an end'], // Stricken Dumb; Hanok Trade Minister
   ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
