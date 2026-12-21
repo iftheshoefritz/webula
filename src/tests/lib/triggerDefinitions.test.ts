@@ -336,6 +336,9 @@ const ADDED_SINCE = [
   // The rows of the core at the start of an attempt (#2560).
   'New Life',
   'Alvera Tree Ritual',
+  // Running a Tight Ship (a core row) and Disinterested Visitant (an interrupt of the hand) on step 2.a (#2561).
+  'Running a Tight Ship',
+  'Disinterested Visitant',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips

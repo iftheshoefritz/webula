@@ -148,6 +148,20 @@ export interface TableView {
    * mission card turned over this turn. Absent: none.
    */
   thisTurn?: TurnMissionFacts;
+  /**
+   * From the log, as the caller gives them (#2561): the mission slots the player completed this game, in the order of
+   * the completions. Absent: none known.
+   */
+  completions?: number[];
+}
+
+/**
+ * The type of the first mission the player completed this game (#2561, Disinterested Visitant's "if the first mission
+ * you completed this game was a space mission"): "p", "s" or "h", from the view's `completions`; undefined with none.
+ */
+export function firstCompletedMissionType(view: TableView): string | undefined {
+  const first = view.completions?.[0];
+  return first === undefined ? undefined : view.missions[first]?.type || undefined;
 }
 
 /** The facts of the current turn that a condition reads of the missions (#2189), by slot index. */
@@ -882,12 +896,17 @@ export function scoreAtLeast(min: number, options: ConditionOptions = {}): Condi
 export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
-    return (reader.missions[at.missionIndex]?.ships ?? []).some((ship) =>
-      ship.crew.some((c) => c.type === 'personnel' && isCommanderOf(String(c.row?.keywords ?? ''), viewCardTitleOf(ship))),
-    );
+    return (reader.missions[at.missionIndex]?.ships ?? []).some(hasCommanderAboard);
   };
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
 }
+
+/**
+ * Whether a ship's crew holds its Commander (`isCommanderOf`, #2561): Running a Tight Ship's "a ship with its Commander
+ * aboard", and `shipWithCommanderAt`'s.
+ */
+export const hasCommanderAboard = (ship: ViewShip): boolean =>
+  ship.crew.some((c) => c.type === 'personnel' && isCommanderOf(String(c.row?.keywords ?? ''), viewCardTitleOf(ship)));
 
 /**
  * "If your staffed [Maq] ship is at this mission" (#2150, Soltok IV): a ship with the icon `icon` ("maq") on the ship
