@@ -286,6 +286,8 @@ export function runStage(
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
       if (step.of.kind !== 'revealedThisWay' && !lead) return null;
+      // The resolving event's own removal (#2545) ends its model, whose end removes it.
+      if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
       const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay);
       if (!ran) return null;
       table = ran.table;

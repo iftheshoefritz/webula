@@ -814,6 +814,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
+        // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
+        if ('thisEvent' in s) return [];
         if ('cards' in s)
           return [
             s.cards.length

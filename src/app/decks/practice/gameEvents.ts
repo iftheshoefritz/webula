@@ -894,7 +894,11 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
     cards.length ? [{ kind: 'removedFromGame', from, cards: cards.map((n) => heldCard(removed, n)) }] : [];
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s) return [];
-    if (s.step === 'remove') return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
+    if (s.step === 'remove') {
+      // The resolving event's own removal (#2545) names no card: its entry's end is the event's.
+      if ('thisEvent' in s) return [];
+      return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
+    }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));
     return [];
   });
