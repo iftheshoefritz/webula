@@ -28,6 +28,16 @@ export const modifier = (clause: string, opens: Opener, row: ModifierRowInput): 
 export const selfGain = (clause: string, gain: SelfGain): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { selfGain: gain }));
 
+/**
+ * "While your personnel are attempting a space mission worth 35 or fewer points, if you command a completed space
+ * mission, they are attributes +1." (#2565, Thirst for Knowledge): an event of the core gives each attempting personnel
+ * a gain of the same plain data as a personnel's own (`SelfGain`), its mission and table conditions included. The
+ * practice attempt adds it to each attempting personnel's own gains (`coreAttemptGainsOf`), so the bot checks it as it
+ * checks an own gain; the table shows none of it, as it shows no own gain with a `mission`.
+ */
+export const coreAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
+  modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('core', 'attempting', { selfGain: gain }));
+
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));

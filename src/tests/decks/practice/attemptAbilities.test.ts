@@ -61,7 +61,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The core events of #2528 and #2524: Overrun, Rousing Reminiscence.
     // The interrupt and the core event of #2562: Cluttering Irrelevancies, Lingering Grief.
     // The core events of #2563: Helping Hand, Vulcan Mindmeld.
-    // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module.
+    // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module. Of #2565: Power Shift.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
@@ -86,6 +86,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Natural Instincts',
       'Neural Transceiver',
       'Overrun',
+      'Power Shift',
       'Relative Dimensions',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
