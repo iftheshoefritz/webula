@@ -38,7 +38,7 @@ import {
   pendingOrderOf,
   pendingPlayEffectOf,
   pendingTriggerOf,
-  triggerPlayerSteps,
+  triggerStagesOf,
 } from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
@@ -242,7 +242,7 @@ export function effectSkipState(state: GameState): GameState {
   if (trigger) {
     const handEmpty = state.table.hand.length === 0;
     if (trigger.steps.length === 0 && !trigger.stage.may && !handEmpty) return state;
-    const left = stagesOf(triggerPlayerSteps(trigger.row)).slice(trigger.steps.length);
+    const left = triggerStagesOf(trigger.row, trigger.steps).slice(trigger.steps.length);
     const steps = left.map((s, i): EffectStepRecord =>
       i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && trigger.steps.length === 0
         ? { step: 'discard', cards: [] }
@@ -299,7 +299,7 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
 // The trigger in progress on the table advances by the same steps (#2220), and ends after its last stage.
 export function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: EffectStepRecord[], stepped: TableState): GameState {
   const recorded = [...pending.steps, ...steps];
-  const more = !!stagesOf(triggerPlayerSteps(pending.row))[recorded.length];
+  const more = !!triggerStagesOf(pending.row, recorded)[recorded.length];
   const table = withTriggerInProgress(
     stepped,
     more ? { entry: pending.entry, target: { ...pending.target }, card: pending.name, steps: recorded } : undefined,

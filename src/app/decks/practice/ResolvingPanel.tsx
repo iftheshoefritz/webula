@@ -254,6 +254,8 @@ export type ResolveStep =
       step: 'examineReplace';
       examined: CardInstance[];
       rest: 'topOrdered' | 'topOrBottom';
+      // The end of the dilemma pile examined instead of the top of the draw deck (#2567).
+      dilemmaPile?: 'top' | 'bottom';
       onApply: (top: string[], bottom: string[]) => void;
     }
   // The download into hand of a played card (#1810): the `cards` of the draw deck that pass the model's test
@@ -2223,7 +2225,13 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
   return (
     <div data-testid="resolve-step-examine-replace" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${what} of your draw deck: ${task}`}
+        {step.dilemmaPile
+          ? n === 0
+            ? 'The dilemma pile is empty: nothing to examine.'
+            : `The ${step.dilemmaPile} ${what} of the dilemma pile: ${task}`
+          : n === 0
+            ? 'Your draw deck is empty: nothing to examine.'
+            : `The top ${what} of your draw deck: ${task}`}
       </p>
       <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.examined.map((c) => (
