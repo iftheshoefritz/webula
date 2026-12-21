@@ -12,11 +12,14 @@
 // A limit may also count the uses of the whole game (`per: 'game'`, #2113): "once a game", the bot's use of a
 // `botDeck` row. Its count runs over the whole effective log, so an undo of the use gives it back.
 //
+// And the uses of one mission attempt (`per: 'attempt'`, #2563): "You may do this only once each mission attempt.", the
+// uses since the last start of an attempt in the effective log, so the next attempt starts again.
+//
 // It imports no React and no reducer.
 
-/** At most `times` uses each turn, on each dilemma faced, or in the whole game. */
+/** At most `times` uses each turn, on each dilemma faced, in each mission attempt, or in the whole game. */
 export interface UseLimit {
-  per: 'turn' | 'dilemma' | 'game';
+  per: 'turn' | 'dilemma' | 'attempt' | 'game';
   times: number;
   /**
    * The uses of every copy of the card count together (#2402), not those of one card in play: "You may only play one
@@ -40,6 +43,9 @@ export const ONCE_PER_DILEMMA: UseLimit = limitPerDilemma(1);
 /** "You may only play one copy of this interrupt each turn." (#2402): one use each turn of all the copies together. */
 export const ONE_COPY_EACH_TURN: UseLimit = { per: 'turn', times: 1, allCopies: true };
 
+/** "You may do this only once each mission attempt." (#2563): at most one use in each mission attempt. */
+export const ONCE_EACH_ATTEMPT: UseLimit = { per: 'attempt', times: 1 };
+
 /** "Once a game" (#2113): at most one use in the whole game. */
 export const ONCE_PER_GAME: UseLimit = { per: 'game', times: 1 };
 
@@ -48,14 +54,14 @@ export const isUseLimit = (limit: unknown): limit is UseLimit => {
   const l = limit as UseLimit | null | undefined;
   return (
     !!l &&
-    (l.per === 'turn' || l.per === 'dilemma' || l.per === 'game') &&
+    (l.per === 'turn' || l.per === 'dilemma' || l.per === 'attempt' || l.per === 'game') &&
     typeof l.times === 'number' &&
     Number.isInteger(l.times) &&
     l.times >= 1
   );
 };
 
-/** Whether an ability used `uses` times this turn, on this dilemma or in the game, may be used again: always with no limit. */
+/** Whether an ability used `uses` times this turn, on this dilemma, in this attempt or in the game, may be used again: always with no limit. */
 export const withinUseLimit = (limit: UseLimit | undefined, uses: number): boolean => !limit || uses < limit.times;
 
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -73,6 +79,8 @@ export function clauseUseLimit(text: string): UseLimit | null {
   if (/\bonly (?:do this )?once (each|per) turn\b/.test(t) || /\bthe first\b[^.]*\beach turn\b/.test(t)) return ONCE_EACH_TURN;
   // "You may do this only once each dilemma" (#2085, Borg Queen Guardian of the Hive).
   if (/\bonly (?:do this )?once (each|per) dilemma\b/.test(t)) return ONCE_PER_DILEMMA;
+  // "You may do this only once each mission attempt." (#2563, Vulcan Mindmeld).
+  if (/\bonly (?:do this )?once (each|per) (?:mission )?attempt\b/.test(t)) return ONCE_EACH_ATTEMPT;
   const m = /\(limit (\w+) (?:times )?per turn\)/.exec(t);
   if (!m) return null;
   const times = NUMBERS[m[1]] ?? (m[1] === 'once' ? 1 : m[1] === 'twice' ? 2 : Number(m[1]));

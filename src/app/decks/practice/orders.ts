@@ -101,7 +101,7 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 // Security Drills #1957).
 const handPicks = (
   table: TableState,
-  of: Pick<HandPick, 'test' | 'notSpeciesOfTarget' | 'sameTitleAsCommandedUnique'>,
+  of: Pick<HandPick, 'test' | 'notSpeciesOfTarget' | 'sameClassAsTargetShip' | 'sameTitleAsCommandedUnique'>,
   sourceId: string,
   targetId?: string,
 ): CardInstance[] => {
@@ -114,6 +114,7 @@ const handPicks = (
       c.id !== sourceId &&
       (!of.test || downloadTakes({ test: of.test }, c.card)) &&
       (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)) &&
+      (!of.sameClassAsTargetShip || targetId === undefined || sameClassAsShipOf(table, c, targetId)) &&
       (!titles || titles.has(rowCardTitleOf(c.card))),
   );
 };
@@ -125,6 +126,22 @@ const speciesOf = (c: CardInstance | undefined): string[] =>
     .split('/')
     .map((x) => x.trim())
     .filter(Boolean);
+
+/** The printed class of a ship row, lowercased: "" for none. */
+const classOf = (c: CardInstance | undefined): string =>
+  String(c?.card?.class ?? '')
+    .trim()
+    .toLowerCase();
+
+/**
+ * Whether the card `c` is a ship of the class of the ship the personnel `targetId` is aboard (#2563, Helping Hand): the
+ * ship whose crew holds it. A personnel aboard no ship, or a ship with no class, matches no card.
+ */
+function sameClassAsShipOf(table: TableState, c: CardInstance, targetId: string): boolean {
+  const ship = table.missions.flatMap((m) => m.ships).find((sh) => (sh.crew ?? []).some((p) => p.id === targetId));
+  const wanted = classOf(ship);
+  return String(c.card?.type ?? '').toLowerCase() === 'ship' && wanted !== '' && classOf(c) === wanted;
+}
 
 /** Whether the card `c` shares a printed species with the card `targetId` of the table (#2399). */
 function sharesSpecies(table: TableState, c: CardInstance, targetId: string): boolean {

@@ -576,6 +576,20 @@ export function abilityUsesThisGame(log: RecordEntry[], key: AbilityKey): number
 }
 
 /**
+ * The uses of the ability `key` in the mission attempt in progress (#2563), from the effective log: the uses since the
+ * last start of an attempt (`attemptStarted`, `botAttempt`), so an undo gives the use back and the next attempt starts
+ * at 0.
+ */
+export function abilityUsesThisAttempt(log: RecordEntry[], key: AbilityKey): number {
+  const record = effectiveRecord(log);
+  let start = -1;
+  record.forEach((e, i) => {
+    if (e.kind === 'attemptStarted' || e.kind === 'botAttempt') start = i;
+  });
+  return record.slice(start + 1).reduce((n, e) => n + usesOf(e, key), 0);
+}
+
+/**
  * The uses of the ability `key` in the turn `turn` (#1834), from the effective log: an undo, which takes the entry
  * out, gives the use back, a cancelled play's corrections no longer count, and the next turn starts at 0.
  */
@@ -598,7 +612,7 @@ export function abilityUsesOnDilemma(log: RecordEntry[], turn: number, key: Abil
 /**
  * Whether the ability `key`, with `limit`, may be used again (#1834): this turn, or, for a `per: 'dilemma'` limit, on
  * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits, or, for a `per: 'game'` limit, in the
- * game (#2113). Always with no limit.
+ * game (#2113), or, for a `per: 'attempt'` limit, in the attempt in progress (#2563). Always with no limit.
  */
 export const abilityUsable = (
   log: RecordEntry[],
@@ -612,4 +626,6 @@ export const abilityUsable = (
     ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))
     : limit.per === 'game'
       ? withinUseLimit(limit, abilityUsesThisGame(log, key))
-      : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
+      : limit.per === 'attempt'
+        ? withinUseLimit(limit, abilityUsesThisAttempt(log, key))
+        : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
