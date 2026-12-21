@@ -141,6 +141,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'flipMission' ||
   stage.lead.kind === 'stop' ||
+  // The named personnel marked (#2483, Deal With the Count Man).
+  stage.lead.kind === 'lose' ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'dilemmaPileTop') ||
   // The trigger's own card destroyed (#2190, Sickbay).

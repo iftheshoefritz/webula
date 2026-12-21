@@ -112,6 +112,14 @@ describe(`${TITLE} (#2483)`, () => {
     expect(integrity(marked, 'p1')).toBe(0);
   });
 
+  it('runs the mark with its take, with no effect step: the page sends only the use', () => {
+    const atOrders = dispatch(initialGameState(table('Krim')), { type: 'advanceSegment' });
+    const [offer] = offers(atOrders);
+    const taken = dispatch(atOrders, { type: 'useTrigger', target: offer.target });
+    expect(pendingTriggerOf(taken)).toBeNull();
+    expect(integrity(taken, 'p0')).toBe(0);
+  });
+
   it('marks no one with no name', () => {
     const marked = toOrders();
     expect(marked.table.turnTimed ?? []).toEqual([]);
