@@ -11,6 +11,7 @@ import {
   isDamageCard,
   type DownloadTest,
   type ChooseValueOf,
+  type ChooseOneOption,
   type NameCardOf,
   type BeneathPickedMissionTo,
   type ShipRowTo,
@@ -264,6 +265,13 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
   });
+
+/**
+ * Whether the player can pay the cost of an option of a `chooseOne` (#2567, Tampering With Time's "stop one of your
+ * [Fut] personnel"): the counts of its steps, as a trigger's offer reads them. An option with no cost always can.
+ */
+export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sourceId: string): boolean =>
+  costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } });
 
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped

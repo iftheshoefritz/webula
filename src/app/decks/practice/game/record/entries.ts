@@ -154,7 +154,8 @@ export type EffectStepRecord = EffectStepTail &
     // The examine of the top of the draw deck (#1809): the names of the cards it took into hand, and how many it
     // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
     // has none.
-    | { step: 'examine'; taken: string[]; bottom: number; top?: number }
+    // `dilemmaPile` (#2567): the end of the dilemma pile examined instead of the top of the draw deck; no card taken.
+    | { step: 'examine'; taken: string[]; bottom: number; top?: number; dilemmaPile?: 'top' | 'bottom' }
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
@@ -255,7 +256,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
-    | { step: 'option'; option: number; text: string }
+    // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
+    | { step: 'option'; option: number; text: string; stopped?: string[] }
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
     | { step: 'exchangeTop'; card?: string }
@@ -1039,7 +1041,13 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
-  if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
+  if (s.step === 'examine')
+    return (
+      isIndex(s.bottom) &&
+      isNames(s.taken) &&
+      (s.top === undefined || isIndex(s.top)) &&
+      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom')
+    );
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
   if (s.step === 'affiliation')
@@ -1090,7 +1098,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return s.ship === undefined
       ? s.mission === undefined && s.eventOnShip === undefined
       : typeof s.ship === 'string' && typeof s.mission === 'string' && (s.eventOnShip === undefined || typeof s.eventOnShip === 'string');
-  if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
+  if (s.step === 'option')
+    return isIndex(s.option) && typeof s.text === 'string' && s.text !== '' && (s.stopped === undefined || isNames(s.stopped));
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')
     return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));

@@ -57,6 +57,7 @@ import {
   type PlacePick,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
+import { costStepsPaid } from './costs';
 import { removeFromGame, runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
@@ -590,10 +591,22 @@ export function runStage(
     if (step.kind === 'chooseOne') {
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
       // card; the option's steps are the stages after it.
-      if ((subject.kind !== 'order' && subject.kind !== 'resolving') || !isIndex(input.option)) return null;
+      // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
+      if ((subject.kind !== 'order' && subject.kind !== 'resolving' && subject.kind !== 'trigger') || !isIndex(input.option)) return null;
       const option = step.options[input.option];
       if (!option) return null;
-      record = { step: 'option', option: input.option, text: option.text };
+      let stopped: string[] | undefined;
+      if (option.cost?.length) {
+        const sourceId =
+          subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : subject.event.id;
+        const paid = costStepsPaid(table, option.cost, sourceId, cardName(table, sourceId), () => undefined, {
+          ...(input.ids !== undefined ? { ids: input.ids } : {}),
+        });
+        if (!paid) return null;
+        table = paid.table;
+        stopped = paid.paid.flatMap((p) => p.names);
+      }
+      record = { step: 'option', option: input.option, text: option.text, ...(stopped ? { stopped } : {}) };
       continue;
     }
     if (step.kind === 'removeDamage') {

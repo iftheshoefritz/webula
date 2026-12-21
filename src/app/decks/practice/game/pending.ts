@@ -465,6 +465,13 @@ export const triggerPlayerSteps = (row: TriggerRow): EffectStep[] =>
   row.steps.filter((s): s is EffectStep => s.kind !== 'botRedrawDilemmas' && s.kind !== 'selectAgain' && s.kind !== 'replacePick');
 
 /**
+ * The stages of a trigger row's player steps, with the options its `chooseOne` stages picked in `steps` (#2567,
+ * Tampering With Time), as an order's (`orderStagesOf`).
+ */
+export const triggerStagesOf = (row: TriggerRow, steps: EffectStepRecord[] = []): EffectStage[] =>
+  stagesOf(triggerPlayerSteps(row), orderChoicesOf(steps));
+
+/**
  * The trigger in progress (#1904), read from `table.effect.trigger` (#2220): its `triggerUsed` entry of the current
  * turn, while its record lacks a stage of its row. `triggerUseState` sets the field, `withTriggerSteps` advances it
  * and clears it after the last stage, and the end of the turn clears it (`withEffectEnds`). Its card need not be on
@@ -487,7 +494,7 @@ export function pendingTriggerOf(state: { table: TableState; log: RecordEntry[] 
   const row = triggerRowsOf(trigger.card)[trigger.target.row];
   if (!row) return null;
   const { steps } = trigger;
-  const stage = stagesOf(triggerPlayerSteps(row))[steps.length];
+  const stage = triggerStagesOf(row, steps)[steps.length];
   if (!stage) return null;
   const instance = trigger.target.source === 'botDeck' ? null : (findInstanceAnywhere(table, trigger.target.source)?.instance ?? null);
   return { entry: trigger.entry, target: trigger.target, row, name: trigger.card, instance, steps, stage };

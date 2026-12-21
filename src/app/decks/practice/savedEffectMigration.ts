@@ -19,14 +19,13 @@ import {
   type RecordEntry,
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
-import { isOrderUsed, isTriggerUsed, orderChoicesOf, triggerPlayerSteps } from './game/pending';
+import { isOrderUsed, isTriggerUsed, orderChoicesOf, triggerStagesOf } from './game/pending';
 import { withOrderInProgress, withPlaysInProgress, withTriggerInProgress } from './game/effectInProgress';
 import type { RedoStep } from './game/state';
 import type { OrderInProgress, PlayInProgress, TableState, TriggerInProgress } from './tableReducer';
 import { isTriggerTarget } from './game/record/entries';
 import { sameTriggerTarget } from './triggers';
 import { triggerRowsOf } from '../../../lib/triggers';
-import { stagesOf } from '../../../lib/effectSteps';
 
 // The stages the log holds for the order at `entry`: its own record, then each `orderEffect` entry that names it.
 function orderRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] {
@@ -82,7 +81,7 @@ function triggerInProgressOf(table: TableState, log: RecordEntry[]): TriggerInPr
     const row = triggerRowsOf(entry.card)[entry.target.row];
     if (!row) return undefined;
     const steps = triggerRecordOf(log, i);
-    if (!stagesOf(triggerPlayerSteps(row))[steps.length]) return undefined;
+    if (!triggerStagesOf(row, steps)[steps.length]) return undefined;
     return { entry: i, target: entry.target, card: entry.card, steps };
   }
   return undefined;
