@@ -90,6 +90,7 @@ export type EffectRecordStepName =
   | 'fromDiscard'
   | 'destroy'
   | 'return'
+  | 'modify'
   | 'remove'
   | 'option'
   | 'exchangeTop'
@@ -231,6 +232,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'destroy'; thisEvent: true }
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
     | { step: 'return'; cards: string[] }
+    // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
+    | { step: 'modify'; cards: string[]; changes: Partial<Record<AmountQuantity, number>> }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
     // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
@@ -766,6 +769,8 @@ export interface OrderCostRecord {
   placedOnThis?: string[];
   // The ability's own card, destroyed (#2013, Borg Nanoprobes).
   destroyed?: string[];
+  // The captive a cost killed (#2557, Face Off's "Kill your captive").
+  killed?: string[];
   // The count of the cards of the revealed hand that pass the reveal's test (#2555, Signs of Sentience's Androids).
   revealedCount?: number;
   revealedOf?: string;
@@ -958,6 +963,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'fromDiscard',
   'destroy',
   'return',
+  'modify',
   'remove',
   'option',
   'exchangeTop',
@@ -1050,6 +1056,13 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
+  if (s.step === 'modify')
+    return (
+      isNames(s.cards) &&
+      !!s.changes &&
+      typeof s.changes === 'object' &&
+      Object.values(s.changes).every((n) => typeof n === 'number' && Number.isFinite(n))
+    );
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
     if ('fromDiscard' in s) return isNames(s.fromDiscard);

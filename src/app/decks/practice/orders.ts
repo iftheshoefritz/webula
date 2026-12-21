@@ -155,12 +155,17 @@ export function costCandidates(
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {
     // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
-    const { test, present } = step.of;
+    const { test, present, aboardShip } = step.of;
     const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
     return personnelCandidateGroups(table)
       .flatMap((g) => g.cards.map((c) => c.card))
-      .filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
+      .filter(
+        (c) =>
+          (!members || members.has(c.id)) && (!aboardShip || shipAboardOf(table, c.id) !== undefined) && downloadTakes({ test }, c.card),
+      );
   }
+  // Face Off (#2557): "your captive", a personnel in the player's brig.
+  if (step.kind === 'kill' && step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment".
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
     const { test } = step.of;
@@ -231,6 +236,8 @@ export const costPayable = (
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
+    // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
+    if (step.kind === 'kill' && step.of.kind === 'captive') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
     // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.

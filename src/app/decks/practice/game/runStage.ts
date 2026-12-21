@@ -42,7 +42,7 @@ import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
-import { runStop, runUnstop, stopRecordName } from './stop';
+import { runStop, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
@@ -679,6 +679,27 @@ export function runStage(
       if (pick && Array.isArray(pick.ids) && pick.ids.length === 1) picked = findInstanceAnywhere(table, pick.ids[0])?.instance;
       table = ran.table;
       record = ran.record;
+      continue;
+    }
+    if (step.kind === 'modify') {
+      // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
+      // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
+      // personnel the player commands now, stopped ones too.
+      if (subject.kind !== 'order') return null;
+      const of = step.of;
+      const targets =
+        of.kind === 'costShip'
+          ? table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship)
+          : personnelCandidateGroups(table)
+              .flatMap((g) => g.cards.map((c) => c.card))
+              .filter((c) => downloadTakes({ test: of.test }, c.card));
+      for (const target of targets)
+        table = setUntil(
+          table,
+          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...step.changes } },
+          true,
+        );
+      record = { step: 'modify', cards: targets.map((c) => cardName(table, c.id)), changes: { ...step.changes } };
       continue;
     }
     if (step.kind === 'return') {
