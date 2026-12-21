@@ -54,6 +54,7 @@ const AMOUNT_PLACES: Record<
   | 'skillLoss'
   | 'keywords'
   | 'icons'
+  | 'regions'
   | 'consume'
   | 'hqPlacement'
   | PermissionQuantity,
@@ -132,6 +133,9 @@ const AMOUNT_PLACES: Record<
   // The icon changes (#2570), read by `iconChangesOfCore` while the table view is built: a core card changes every
   // personnel the player commands.
   icons: [['core', 'commanded']],
+  // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
+  // placed on that mission card.
+  regions: [['missionCard', 'itsMission']],
   // The Consume count of a dilemma revealed at a mission (#2485), read by `consumeChangeAt`: an event placed on that
   // mission card.
   consume: [['missionCard', 'any']],
@@ -166,6 +170,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'skillLoss' ||
             q === 'keywords' ||
             q === 'icons' ||
+            q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement'
           ? q
@@ -209,6 +214,9 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
     // The icons are applied while the view is built, so a condition would read the view it is building (#2570).
     if (r.condition && quantities.includes('icons'))
       throw new Error(`"${r.title}" changes icons with a condition, which the table view cannot read while it builds`);
+    // A mission's Regions are read from its instance alone, with no view (#2571).
+    if (r.condition && quantities.includes('regions'))
+      throw new Error(`"${r.title}" gives a Region with a condition, which the mission's row in play cannot read`);
     const costError = costRowError(r);
     if (costError) throw new Error(`"${r.title}": ${costError}`);
     for (const q of quantities) {
@@ -589,6 +597,18 @@ export function withIconChanges(card: ViewTableCard, changes: readonly IconChang
   }
   return out;
 }
+
+/**
+ * The Regions that the cards placed on a mission card give it (#2571), each once, in order: the `regions` rows of each
+ * card's row. Plain data with no condition (`rowsByTitle`), so a mission's row in play needs no view.
+ */
+export const regionsGainedOf = (placedOn: readonly any[]): string[] => [
+  ...new Set(
+    placedOn.flatMap((row) =>
+      row ? modifierRowsOf(rowTitleKey(row)).flatMap((r) => (r.source === 'missionCard' && r.changes.regions) || []) : [],
+    ),
+  ),
+];
 
 /** The keywords of `target` on the table (#2111), lowercased: its printed ones after `keywordChangesOn`. */
 export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>

@@ -556,7 +556,7 @@ The kinds the sub-issues recomposed, by issue (and pull request), and what they 
 | #2359 (#2371) | `place.to drawDeckTop` | a second user, Duranja |
 | #2397 | `kill.of randomAboutToFace`, `triggerRowField instead`, `triggerRowField preventsOne` | second users: Bridge Officer's Test's cost kills one facing the dilemma at random, and its prevent overcomes the dilemma (`instead: 'overcome'`); Relentless prevents the stop of one Honor Klingon |
 
-The modifier rows (attributes, Range, span, skills, keywords, icons and permissions) are all in the definitions
+The modifier rows (attributes, Range, span, skills, keywords, icons, Regions and permissions) are all in the definitions
 (#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of
 `modifier(clause, opens, rowAt(source, target, changes))` of `cards/modifierAbilities.ts`, and a play
 requirement "To play this event, you must command three [Bor] personnel." is

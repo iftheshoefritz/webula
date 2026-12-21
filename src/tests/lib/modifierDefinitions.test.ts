@@ -68,6 +68,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.skillLoss &&
     !r.changes.keywords &&
     !r.changes.icons &&
+    !r.changes.regions &&
     !r.changes.stop &&
     !r.changes.loseCommand &&
     !r.changes.playFrom &&
@@ -162,6 +163,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'skillLoss',
       'keywords',
       'icons',
+      'regions',
       'stop',
       'loseCommand',
       'consume',
