@@ -23,13 +23,24 @@ export const whenPlayed = (clause: string, row: PlayRow): AbilityInput => ({
 
 /**
  * The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. `options.prompt` is how
- * the table shows the steps (`ResolveModel`'s `prompt`).
+ * the table shows the steps (`ResolveModel`'s `prompt`); `options.needsOpponentDilemmaPile` keeps it to a bot game.
  */
-export const resolvedAs = (clause: string, steps: EffectStep[], options: Pick<ResolveModel, 'prompt'> = {}): AbilityInput => ({
+export const resolvedAs = (
+  clause: string,
+  steps: EffectStep[],
+  options: Pick<ResolveModel, 'prompt' | 'needsOpponentDilemmaPile'> = {},
+): AbilityInput => ({
   clause,
   is: 'action',
   opens: { play: true },
-  model: { concern: 'resolve', row: { steps, ...(options.prompt ? { prompt: options.prompt } : {}) } },
+  model: {
+    concern: 'resolve',
+    row: {
+      steps,
+      ...(options.prompt ? { prompt: options.prompt } : {}),
+      ...(options.needsOpponentDilemmaPile ? { needsOpponentDilemmaPile: true as const } : {}),
+    },
+  },
 });
 
 /** The order `row`, of the clause "Order - <its text>", with its limit. */

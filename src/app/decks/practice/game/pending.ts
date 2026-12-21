@@ -7,7 +7,7 @@ import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer'
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
-import { type ResolveModel, resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
+import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
@@ -67,7 +67,8 @@ function resolveProgressOf(state: {
   const event = state.table.resolving;
   if (!event) return null;
   const name = cardName(state.table, event.id);
-  const model = resolveModelOf(name);
+  // Field Studies (#2548): a model of the bot's dilemma pile resolves by hand outside a bot game.
+  const model = resolveModelOn(name, state.table.opponent);
   if (!model) return null;
   let done = 0;
   const records: EffectStepRecord[] = [];

@@ -167,7 +167,15 @@ export type ResolveStep =
       onTake: (name: string, missionIndex?: number) => void;
     }
   // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
-  | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
+  // Field Studies' (#2548): `beneath`, the missions the revealed dilemmas may go beneath, each with the ones that could
+  // be faced there; the rest stay on top of the pile, and no pile is shuffled.
+  | {
+      step: 'revealDilemmas';
+      revealed: CardInstance[];
+      removed: CardInstance[];
+      beneath?: { atText: string; missions: { index: number; mission: CardInstance; beneath: CardInstance[] }[] };
+      onContinue: (missionIndex?: number) => void;
+    }
   // The panel of the verb examine on a dilemma selector (#2307): the unchosen dilemmas (#2177, Cold Calculations), and a
   // button that ends it; with `stack`, the dilemma stack (#2187, Math is Just Another Language); with `top`, the
   // face-down top card an attempt ability examined (#2194), shown to the player alone and left face down on the stack.
@@ -1567,6 +1575,7 @@ function TakeDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDi
 
 // Joachim's reveal (#2026): the revealed dilemmas, the ones to remove from the game marked, and one button.
 function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'revealDilemmas' }> }) {
+  if (step.beneath) return <RevealBeneathStep step={step} beneath={step.beneath} />;
   const removed = new Set(step.removed.map((c) => c.id));
   return (
     <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
@@ -1596,6 +1605,63 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
         onClick={() => step.onContinue()}
       >
         {step.revealed.length ? 'Reveal and shuffle' : 'Shuffle'}
+      </button>
+    </div>
+  );
+}
+
+// Field Studies' reveal (#2548): the top two dilemmas of the bot's pile, those that could be faced at the picked mission
+// marked to go beneath it, and with more than one mission the mission; the rest stay on top of the pile.
+function RevealBeneathStep({
+  step,
+  beneath,
+}: {
+  step: Extract<ResolveStep, { step: 'revealDilemmas' }>;
+  beneath: NonNullable<Extract<ResolveStep, { step: 'revealDilemmas' }>['beneath']>;
+}) {
+  const [mission, setMission] = useState<number | null>(null);
+  const many = beneath.missions.length > 1;
+  const at = beneath.missions.find((m) => m.index === mission) ?? beneath.missions[0] ?? null;
+  const placed = new Set((at?.beneath ?? []).map((c) => c.id));
+  return (
+    <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {!step.revealed.length
+          ? "The bot's dilemma pile is empty: nothing is revealed"
+          : at
+            ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: those that could be faced at ${cardDisplayName(at.mission.card)} go beneath it, the rest stay on top`
+            : `You command no ${beneath.atText.replace(/^your /, '')}: the revealed cards stay on top of the bot's dilemma pile`}
+      </p>
+      {step.revealed.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+          {step.revealed.map((c) => (
+            <li key={c.id} data-testid="resolve-revealed-dilemma" data-beneath={placed.has(c.id) || undefined}>
+              {cardDisplayName(c.card)}
+              {placed.has(c.id) ? ': beneath the mission' : ': stays on top'}
+            </li>
+          ))}
+        </ul>
+      )}
+      {many && (
+        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+          {beneath.missions.map((m) => (
+            <DownloadOption
+              key={m.mission.id}
+              card={m.mission}
+              on={m.index === at?.index}
+              disabled={false}
+              onToggle={() => setMission(m.index)}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="resolve-reveal-dilemmas"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onContinue(many ? at?.index : undefined)}
+      >
+        {placed.size ? 'Reveal and place' : 'Reveal'}
       </button>
     </div>
   );

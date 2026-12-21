@@ -99,12 +99,20 @@ export function runDiscardFromHand(
   of: FromHand,
   ids: readonly string[],
   costOf: boolean,
+  most?: number,
 ): { table: TableState; record: EffectStepRecord } | null {
   const picked = [...new Set(ids)];
   const allowed = discardableFromHand(of, table.hand);
-  const n = handCount(of, allowed.length);
-  if (picked.length !== ids.length || picked.length !== n || !picked.every((id) => allowed.some((c) => c.id === id))) return null;
-  if (n === 0 && (costOf || of.test)) return null;
+  // With `upToSource` (#2548, Rescue Captives), any number from 0 to `most`, the cards its source holds.
+  const upTo = of.upToSource !== undefined;
+  const n = upTo ? Math.min(most ?? 0, allowed.length) : handCount(of, allowed.length);
+  if (
+    picked.length !== ids.length ||
+    (upTo ? picked.length > n : picked.length !== n) ||
+    !picked.every((id) => allowed.some((c) => c.id === id))
+  )
+    return null;
+  if (!upTo && n === 0 && (costOf || of.test)) return null;
   const moved = picked.length ? moveCards(table, picked, { to: 'discard' }) : table;
   if (!moved) return null;
   return { table: moved, record: { step: 'discard', cards: picked.map((id) => cardName(table, id)) } };

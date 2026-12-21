@@ -442,10 +442,17 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
 
 /**
  * The mission slots a place beneath a picked mission (#2491, `PlaceTo` `beneathPickedMission`) may put its cards
- * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission.
+ * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, and with
+ * `missionType` (#2548) only a mission of that type.
  */
 export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
-  table.missions.flatMap((slot, i) => (slot.mission && !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) ? [i] : []));
+  table.missions.flatMap((slot, i) =>
+    slot.mission &&
+    !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
+    (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType }))
+      ? [i]
+      : [],
+  );
 
 /** Whether a mission card has the quadrant letter and the type of `at` (#2021, #2402); any when `at` names neither. */
 function missionPasses(card: Record<string, unknown> | null | undefined, at: NonNullable<ShipRowTo['at']>): boolean {

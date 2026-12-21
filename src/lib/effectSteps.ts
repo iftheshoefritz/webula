@@ -536,6 +536,12 @@ export interface FromHand {
   kind: 'fromHand';
   count: number;
   test?: DownloadTest[];
+  /**
+   * "Discard any number of cards from hand to take an equal number of your personnel from your opponents' brigs"
+   * (#2548, Rescue Captives): any number of cards, from 0 up to the cards the source holds, the player's pick; `count`
+   * is not read. A place of `fromSource` with `perPick` after it takes as many cards of its source.
+   */
+  upToSource?: CardSource;
 }
 
 /**
@@ -1066,7 +1072,15 @@ export const cardSourceText = (source: CardSource): string => {
  *   the dilemmas and knows them;
  * - `fromSource`: the cards of `source` that come first, one for each card of the selector `onePer` (#2318, Akritirian
  *   Detention Facility's "for each personnel that used a skill to complete this mission, take one of your personnel
- *   from your opponent's brig"). An empty source places none;
+ *   from your opponent's brig"), or with `perPick` one for each card the discard of the stage's lead took (#2548, Rescue
+ *   Captives' "Discard any number of cards from hand to take an equal number of your personnel from your opponents'
+ *   brigs"). An empty source places none;
+ * - `revealedThisWay` (#2548): the cards the reveal of the stage's lead revealed, "the cards revealed this way", with
+ *   `couldBeFacedThere` only the dilemmas that could be faced at the mission they go beneath: at a planet mission a
+ *   planet or dual dilemma, at a space mission a space or dual dilemma ("*Dual* dilemmas may be used at planet
+ *   missions or space missions", Types of Cards › Dilemma, p. 6). Field Studies' "Place face up beneath that mission
+ *   any dilemmas that could be faced there."; Lauren Seductress and Malcolm Reed Weapons Expert place a revealed dilemma
+ *   beneath a mission too. The rest stay where they were;
  * - `costShip` (#2347): the ship the order's card was aboard when its `returnThisToHand` cost was paid (#2021, "return
  *   him to his owner's hand to place that ship at your mission"), with its crew and the cards on it. None when the card
  *   was aboard no ship;
@@ -1082,10 +1096,22 @@ export type PlaceOf =
   | { kind: 'overcomeDilemma' }
   | { kind: 'drawDeckTop'; count: number }
   | UnchosenDilemmasOf
-  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector }
+  | FromSourceOf
   | { kind: 'costShip' }
+  | RevealedThisWayOf
   | HandPick
   | PickedFromSourceOf;
+
+/** The first cards of a source a place takes (#2318, #2548, `PlaceOf`): one for each card of `onePer`, or each pick. */
+export type FromSourceOf =
+  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector; perPick?: never }
+  | { kind: 'fromSource'; source: CardSource; perPick: true; onePer?: never };
+
+/** The cards revealed this way a place takes (#2548, `PlaceOf`), only those that could be faced at the mission. */
+export interface RevealedThisWayOf {
+  kind: 'revealedThisWay';
+  couldBeFacedThere: true;
+}
 
 /** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards" (#2340, #2354). */
 export interface HandPick {
@@ -1204,6 +1230,8 @@ export interface BeneathPickedMissionTo {
   kind: 'beneathMission';
   atText: string;
   notHeadquarters?: true;
+  /** Only a mission of this type (#2548, Field Studies' "your space mission"); absent: any. */
+  missionType?: 'planet' | 'space';
 }
 
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */
@@ -1368,6 +1396,16 @@ export const facedDilemmaBeneathMission = (): PlaceStep => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'beneathMission', atText: 'your non-headquarters mission', notHeadquarters: true },
+});
+/**
+ * "Place face up beneath that mission any dilemmas that could be faced there." (#2548, Field Studies): the verb place,
+ * the cards the reveal before it revealed that could be faced at the mission, beneath the mission of `missionType` the
+ * player picks. A placed card is always face up on this table (#809).
+ */
+export const revealedBeneathMission = (atText: string, missionType: 'planet' | 'space'): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'revealedThisWay', couldBeFacedThere: true },
+  to: { kind: 'beneathMission', atText, missionType },
 });
 /** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
 export const exchangeWithPileTop = (): ExchangeStep => ({
@@ -1698,6 +1736,9 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
+      return true;
+    // Field Studies (#2548): it runs with the reveal before it, and the stage's input names the mission.
+    case 'revealedThisWay':
       return true;
     case 'unchosenDilemmas':
     case 'costShip':
