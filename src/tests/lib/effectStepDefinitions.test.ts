@@ -86,6 +86,7 @@ const RESOLVES_ADDED_SINCE: Record<string, string> = {
   'Common Cause': '#2544',
   'Worth the Price': '#2547',
   'Common Ground': '#2547',
+  'Common Purpose': '#2545',
   'Field Studies': '#2548',
   'Rescue Captives': '#2548',
 };

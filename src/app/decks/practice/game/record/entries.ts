@@ -230,6 +230,9 @@ export type EffectStepRecord = EffectStepTail &
     // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
     // from an empty pile.
     | { step: 'remove'; cards: string[] }
+    // The resolving event's own removal (#2545, Common Purpose's "Remove this event from the game."): the entry's `removed`
+    // names the event's end, so the record names no card.
+    | { step: 'remove'; thisEvent: true }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
@@ -1030,7 +1033,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'remove') return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
+  if (s.step === 'remove') {
+    if ('thisEvent' in s) return s.thisEvent === true;
+    return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
+  }
   if (s.step === 'takeDilemmas')
     return (
       typeof s.named === 'string' &&

@@ -101,8 +101,8 @@
 //   p. 19) of the cards of its selector (`RemoveOf`): one dilemma with no card placed on it, in the core or placed on a
 //   mission card of the player (#2013, Borg Nanoprobes); the top cards of the player's own dilemma pile, no pick (#2284,
 //   Rayva Bureaucratic Ally); or the cards the stage's reveal revealed "this way" that have a copy beneath one of the
-//   player's planet missions, no pick (#2308, Joachim Sensible Challenger). Its event is `removedFromGame`, never
-//   `discarded`.
+//   player's planet missions, no pick (#2308, Joachim Sensible Challenger); or the resolving event itself, no pick
+//   (#2545, Common Purpose). Its event is `removedFromGame`, never `discarded`.
 // - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
@@ -898,9 +898,14 @@ export interface TakeStep {
  *   selector of control flow), each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma
  *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
  *   beneath your planet mission from the game."
+ * - `thisCard`: the resolving event itself, "Remove this event from the game." (#2545, Common Purpose), as the last step
+ *   of its resolve model, with no pick. The end of that stage (`finishResolving`) moves the event out of the resolving
+ *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the step moves nothing itself. A
+ *   stage of its own lets the player confirm it after the play's choice.
  */
 export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true }
+  | { kind: 'thisCard' }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
 
@@ -1604,6 +1609,8 @@ export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
+/** "Remove this event from the game." (#2545): the resolving event, as the last step of its resolve model. */
+export const removeThisFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
 export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({
   kind: 'removeFromGame',
   of: { kind: 'dilemmaPileTop', count },

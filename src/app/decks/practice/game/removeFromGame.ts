@@ -7,7 +7,8 @@
 // The records keep the shapes the one-card kind `removeDilemma` wrote, so a saved game's log and its replays read the
 // same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
 // (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
-// (Joachim Sensible Challenger). `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
+// (Joachim Sensible Challenger). The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
+// entry's `removed` says the event left the game. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
 import type { RemoveFromGameStep } from '../../../../lib/effectSteps';
@@ -49,6 +50,9 @@ export function removedCardsOf(
       return table.opponent === 'bot' ? [] : table.dilemmaPile.slice(0, step.of.count);
     case 'revealedThisWay':
       return removedThisWay(table, [...revealed], step);
+    case 'thisCard':
+      // The resolving event: the end of its stage removes it (`finishResolving`), so the step itself moves none.
+      return [];
   }
 }
 
@@ -78,5 +82,7 @@ export function runRemoveFromGame(
       return { table: next, record: { step: 'remove', cards: removed }, removed };
     case 'revealedThisWay':
       return { table: next, removed };
+    case 'thisCard':
+      return { table: next, record: { step: 'remove', thisEvent: true }, removed };
   }
 }
