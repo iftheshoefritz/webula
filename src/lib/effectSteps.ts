@@ -714,6 +714,10 @@ export interface UnstopStep {
  * one removed from the game (`discardPileCards`). `drawDeck`: cards of the draw deck, anywhere in it (#2303).
  */
 export type ExchangePlace =
+  // The trigger's own card where it lies, beneath one of the player's missions (#2568): the replacement goes there.
+  | { kind: 'sourceCard' }
+  // A card of the core the player picks, of the step's `keyword` filter (#2568); the original goes to the core.
+  | { kind: 'core' }
   | { kind: 'eventDilemma' }
   | { kind: 'beneathMission' }
   | { kind: 'dilemmaPileTop' }
@@ -729,7 +733,12 @@ export type ExchangePlace =
  * both sides. `sameAffiliation`: two personnel that share an affiliation, whichever it is (The Crossing).
  */
 export type ExchangeFilter =
-  { kind: 'dual' } | { kind: 'notFacedThisTurn' } | { kind: 'affiliation'; affiliation: string } | { kind: 'sameAffiliation' };
+  | { kind: 'dual' }
+  | { kind: 'notFacedThisTurn' }
+  | { kind: 'affiliation'; affiliation: string }
+  | { kind: 'sameAffiliation' }
+  // A card with that keyword, lowercased (#2568): "a Rule in your core".
+  | { kind: 'keyword'; keyword: string; text: string };
 
 /**
  * One side of an exchange: its place, and whether the player picks the card there (`pick`) or the place gives it. With
@@ -1763,6 +1772,9 @@ export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscar
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
   step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
+/** Whether `card` passes an exchange's `keyword` filters (#2568): every card for a step with none. */
+export const exchangeKeywordTakes = (step: ExchangeStep, card: DownloadedCard | null | undefined): boolean =>
+  (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });

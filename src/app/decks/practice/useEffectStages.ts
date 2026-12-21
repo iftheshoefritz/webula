@@ -1,6 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { affiliationsCounted } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
@@ -653,6 +654,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);
+        if (step.original.place.kind === 'sourceCard' && step.replacement.place.kind === 'core') {
+          // A card beneath a mission for one of the core (#2568): one card of the filter, or none.
+          const what = step.filter?.find((f) => f.kind === 'keyword')?.text ?? 'a card';
+          const cards = coreExchangeCandidatesOf(table, step);
+          return {
+            step: 'orderCost',
+            task: `Exchange this card with ${what} in your core`,
+            action: 'Exchange',
+            count: 1,
+            upTo: true,
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         if (step.replacement.place.kind === 'beneathMission') {
           // Telle Macet's Aide (#2187): one dilemma beneath the attempted mission, or none.
           if (!pendingTrigger) return undefined;

@@ -12,7 +12,7 @@
 // exchange event.
 
 import type { CardInstance, MoveTarget, TableState } from '../tableReducer';
-import { exchangeAffiliationOf, type ExchangePlace, type ExchangeStep } from '../../../../lib/effectSteps';
+import { exchangeAffiliationOf, exchangeKeywordTakes, type ExchangePlace, type ExchangeStep } from '../../../../lib/effectSteps';
 import { underUnfacedOf } from '../gameEvents';
 import { exchangeCandidatesOf, exchangeMatches } from '../personnelChoice';
 import { discardPileCards } from '../orders';
@@ -38,17 +38,26 @@ export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[]
   return under.filter((c) => ids.has(c.id));
 }
 
+/** The cards of the core a `core` side may take (#2568): those of the step's keyword filter. */
+export const coreExchangeCandidatesOf = (table: TableState, step: ExchangeStep): CardInstance[] =>
+  table.core.filter((c) => exchangeKeywordTakes(step, c.card));
+
+// The slot whose `underMission` holds the card `id`, or -1.
+const slotBeneath = (table: TableState, id: string): number => table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
+
 /** The name a record gives an exchange stage: the shape its pair of places wrote before the verb. */
 export const exchangeRecordName = (step: ExchangeStep): EffectRecordStepName =>
-  step.original.place.kind === 'eventDilemma'
-    ? step.replacement.place.kind === 'dilemmaPileTop'
-      ? 'exchangeDilemma'
-      : 'exchangeFacedDilemma'
-    : step.original.place.kind === 'hand'
-      ? 'exchangeTop'
-      : step.original.place.kind === 'discardPile'
-        ? 'fromDiscard'
-        : 'exchange';
+  step.original.place.kind === 'sourceCard'
+    ? 'exchangeBeneath'
+    : step.original.place.kind === 'eventDilemma'
+      ? step.replacement.place.kind === 'dilemmaPileTop'
+        ? 'exchangeDilemma'
+        : 'exchangeFacedDilemma'
+      : step.original.place.kind === 'hand'
+        ? 'exchangeTop'
+        : step.original.place.kind === 'discardPile'
+          ? 'fromDiscard'
+          : 'exchange';
 
 /** The dilemma a trigger's event names, and what was about to happen to it: faced next, or overcome. */
 interface EventDilemma {
@@ -70,10 +79,18 @@ function placeTarget(
   place: ExchangePlace,
   event: EventDilemma | undefined,
   group: MoveTarget | undefined,
+  sourceSlot?: number,
 ): MovePlace | null {
   const attempt = table.attempt;
   const under: MoveTarget | null = attempt ? { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' } : null;
   switch (place.kind) {
+    case 'sourceCard':
+      // The slot the source lies beneath, read before either move (`sourceSlot`).
+      return sourceSlot !== undefined && sourceSlot >= 0
+        ? { to: { zone: 'missionPile', missionIndex: sourceSlot, pile: 'underMission' } }
+        : null;
+    case 'core':
+      return { to: 'core' };
     case 'eventDilemma':
       // The transfer: the replacement is about to be faced, on top of the stack face down, or it is overcome, beneath
       // the attempted mission.
@@ -120,7 +137,18 @@ export function runExchange(
   let replacement: string[] = [];
   // The away team or crew a commanded personnel leaves, which the replacement joins.
   let group: MoveTarget | undefined;
-  if (pair === 'eventDilemma>dilemmaPileTop' || pair === 'eventDilemma>beneathMission') {
+  // The slot the trigger's own card lies beneath (#2568).
+  let sourceSlot: number | undefined;
+  if (pair === 'sourceCard>core') {
+    // The trigger's card while it is still beneath a mission, and 0 or 1 card of the core of the filter (`ids`).
+    if (used?.kind !== 'triggerUsed') return null;
+    const ids = Array.isArray(input.ids) ? input.ids : [];
+    const candidates = coreExchangeCandidatesOf(table, step);
+    if (ids.length > 1 || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
+    sourceSlot = slotBeneath(table, used.target.source);
+    original = sourceSlot >= 0 ? [used.target.source] : [];
+    replacement = ids.slice(0, 1);
+  } else if (pair === 'eventDilemma>dilemmaPileTop' || pair === 'eventDilemma>beneathMission') {
     if (pair === 'eventDilemma>beneathMission') {
       const ids = Array.isArray(input.ids) ? input.ids : [];
       const candidates = beneathMissionCandidatesOf(table, log, step);
@@ -171,9 +199,9 @@ export function runExchange(
   let next = table;
   const went = original.length > 0 && replacement.length > 0;
   if (went) {
-    const toOriginal = placeTarget(table, step.original.place, event, group);
+    const toOriginal = placeTarget(table, step.original.place, event, group, sourceSlot);
     const toReplacement =
-      step.originalTo === 'discard' ? { to: 'discard' as const } : placeTarget(table, step.replacement.place, event, group);
+      step.originalTo === 'discard' ? { to: 'discard' as const } : placeTarget(table, step.replacement.place, event, group, sourceSlot);
     if (!toOriginal || !toReplacement) return null;
     const took = moveCards(table, replacement, toOriginal);
     const put = took && moveCards(took, original, toReplacement);
@@ -200,6 +228,16 @@ export function runExchange(
       };
     case 'hand>drawDeckTop':
       return { table: next, record: { step: 'exchangeTop', ...(went ? { card: cardName(table, original[0]) } : {}) } };
+    case 'sourceCard>core':
+      return {
+        table: next,
+        record: {
+          step: 'exchangeBeneath',
+          ...(went
+            ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), mission: missionName(table, sourceSlot!) }
+            : {}),
+        },
+      };
     case 'discardPile>drawDeck':
       return { table: next, record: { step: 'fromDiscard', cards: names(original), fromDeck: names(replacement) } };
     default:
