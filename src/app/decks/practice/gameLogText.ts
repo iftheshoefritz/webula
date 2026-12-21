@@ -1010,6 +1010,12 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
       ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
       : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
+    // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).
+    ...(isIndex(cost.revealedCount)
+      ? [
+          `revealed the hand${typeof cost.revealedOf === 'string' && cost.revealedOf ? `: ${cost.revealedCount} ${cost.revealedOf}${cost.revealedCount === 1 ? '' : 's'}` : ''}`,
+        ]
+      : []),
   ];
 }
 

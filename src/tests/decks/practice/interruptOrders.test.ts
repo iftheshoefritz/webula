@@ -207,9 +207,12 @@ describe('Signs of Sentience (#2402): "To play this interrupt, stop your Android
       ),
     );
 
-  it('offers the first order only: the second, a destroy by a count of the revealed hand, is not modelled', () => {
-    expect(offered(start())).toEqual([['ss', 0]]);
-    expect(cardDefinitionOf('Signs of Sentience')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order', null]);
+  it('offers both orders: the second, a destroy by a count of the revealed hand, since #2555', () => {
+    expect(offered(start())).toEqual([
+      ['ss', 0],
+      ['ss', 1],
+    ]);
+    expect(cardDefinitionOf('Signs of Sentience')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order', 'order']);
   });
 
   it('stops an Android and a non-Android, then places an Android of the discard pile on the bottom of the deck', () => {
