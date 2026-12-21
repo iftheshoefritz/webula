@@ -89,8 +89,13 @@ export type CostDiscardOf =
   | { kind: 'thisCard' }
   | { kind: 'randomFromHand' };
 
-/** Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`. */
-export type CostStopOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
+/**
+ * Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`; with `present`, of the
+ * source's own group; with `aboardShip` (#2557, Preeminent Precision's "your [SF] Engineer aboard your ship"), only one
+ * aboard a ship, which the payment records (`aboard`) for "that ship".
+ */
+export type CostStopOf =
+  { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; aboardShip?: true };
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
@@ -114,7 +119,15 @@ export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }
 export type CostReturnOf = { kind: 'thisCard' };
 
 /** Whom a cost kills: the ability's own card, or one of the personnel facing the dilemma at random. */
-export type CostKillOf = { kind: 'thisCard' } | { kind: 'randomAboutToFace' };
+export type CostKillOf =
+  | { kind: 'thisCard' }
+  | { kind: 'randomAboutToFace' }
+  /**
+   * "your captive" (#2557, Face Off): a personnel in the player's brig, the player's pick. Other Important Rules › Brig
+   * and Captives (p. 13): "When a card uses the phrase "your captive" … this refers to an opponent's personnel in your
+   * brig".
+   */
+  | { kind: 'captive' };
 
 /** What a cost removes from the game: the ability's own card. */
 export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
@@ -159,6 +172,7 @@ export const stepNeedsPick = (step: CostStep): boolean =>
     !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
+  (step.kind === 'kill' && step.of.kind === 'captive') ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -195,6 +209,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
+  if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';

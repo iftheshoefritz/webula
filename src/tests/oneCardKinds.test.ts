@@ -477,6 +477,7 @@ const ALLOWED = new Map<string, string>([
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
+  ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.

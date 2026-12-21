@@ -371,8 +371,9 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
+  if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
-  if (step.kind === 'stop') return { stopped: names };
+  if (step.kind === 'stop') return { stopped: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
   if (step.kind === 'reveal') return {};
@@ -460,7 +461,13 @@ function costStepPaid(
       const table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), start);
       return changed(table, { names, ...(chosen ? { option: chosen.text } : {}) });
     }
-    if (step.kind === 'stop') return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), { names });
+    if (step.kind === 'stop') {
+      // Preeminent Precision (#2557): the ship the stopped personnel is aboard, for "that ship".
+      const ship = step.of.kind === 'yourPersonnel' && step.of.aboardShip ? shipAboardOf(start, ids[0]) : undefined;
+      return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), { names, ...(ship ? { aboard: ship.id } : {}) });
+    }
+    // Face Off (#2557): "Kill your captive": the personnel of the brig to the discard pile, the verb kill's moves.
+    if (step.kind === 'kill') return changed(killMoves(ids).reduce(tableReducer, start), { names });
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
     // Covenant (#2398): the picked cards of the discard pile set apart there, removed from the game.
     if (step.kind === 'remove') return changed(tableReducer(start, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names });

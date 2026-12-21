@@ -137,6 +137,7 @@
 import { rowCardTitleOf } from './cardTitle';
 import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
+import type { AmountQuantity } from './modifiers/model';
 import { missions, requiresSkill, type TableReader } from './tableView';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
@@ -1303,7 +1304,28 @@ export interface PlaceStep {
   to: PlaceTo;
 }
 
+/**
+ * Whose numbers a `modify` step changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
+ * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each personnel the player commands that
+ * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too.
+ */
+export type ModifyOf = { kind: 'costShip' } | { kind: 'commandedPersonnel'; test: DownloadTest[] };
+
+/**
+ * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
+ * `nextTurn` clears it. On this table that is both "until the end of this turn" (Preeminent Precision) and "until the
+ * start of your next turn" (Face Off). Each change is keyed to its card, so a card that comes into play after the step
+ * gets none. `text` is the card's words for the panel, "make that ship Range +2 until the end of this turn".
+ */
+export interface ModifyEffectStep {
+  kind: 'modify';
+  of: ModifyOf;
+  changes: Partial<Record<AmountQuantity, number>>;
+  text: string;
+}
+
 export type EffectStep =
+  | ModifyEffectStep
   | PlaceStep
   | ChangeDrawStep
   | ChangeSpendStep

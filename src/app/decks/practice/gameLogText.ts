@@ -815,6 +815,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // The event's own destroy (#2543): the entry's end says it, "and At What Cost? went to the discard pile".
         if ('thisEvent' in s) return [];
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
+      case 'modify':
+        // Preeminent Precision, Face Off (#2557): "made U.S.S. Defiant Range +2", "made Joret Dal attributes +1".
+        return [s.cards.length ? `made ${cardsText(s.cards)} ${changesText(s.changes)}` : 'changed no card'];
       case 'return':
         // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
         return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : 'returned no event'];
@@ -1004,6 +1007,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
+    ...(isNames(cost.killed) && cost.killed.length ? [`killed ${cardsText(cost.killed)}`] : []),
     ...(isNames(cost.removed) && cost.removed.length ? [`removed ${cardsText(cost.removed)} from the game`] : []),
     ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length

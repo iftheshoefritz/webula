@@ -31,7 +31,7 @@ import { crewPersonnel, hasAffiliation, hasKeyword, hasSkill, speciesOf } from '
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
-import { resolvedAs } from './effectAbilities';
+import { ordered, resolvedAs } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
@@ -170,7 +170,28 @@ export const BG: CardDefinition[] = [
       ),
     ),
   ]),
-  defineCard('Preeminent Precision', [mustCommand('event', 3, '[SF]')]),
+  defineCard('Preeminent Precision', [
+    mustCommand('event', 3, '[SF]'),
+    // (#2557) The cost stops an [SF] Engineer aboard a ship, and records that ship; the change is Range +2 on it, kept
+    // until `nextTurn` (the table's `turnTimed`), so its remaining Range rises by 2 for this turn.
+    ordered({
+      text: 'Stop your [SF] Engineer aboard your ship to make that ship Range +2 until the end of this turn.',
+      cost: [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], icons: ['[sf]'], skills: ['engineer'] }],
+            text: 'your [SF] Engineer aboard your ship',
+            aboardShip: true,
+          },
+        },
+      ],
+      steps: [
+        { kind: 'modify', of: { kind: 'costShip' }, changes: { range: 2 }, text: 'make that ship Range +2 until the end of this turn' },
+      ],
+    }),
+  ]),
   defineCard("Earth Humanity's Home", [
     printedHeadquartersRule('You may play [SF] cards, [NA] cards, and equipment at this mission.'),
     // Only the player's missions count: "no other space mission" of an opponent is not on the table.

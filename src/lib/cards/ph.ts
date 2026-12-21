@@ -8,7 +8,8 @@ import { titleMatches } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
-import { resolvedAs } from './effectAbilities';
+import { ordered, resolvedAs } from './effectAbilities';
+import { ONCE_EACH_TURN } from '../useLimit';
 import { cardTitleOf } from '../cardTitle';
 import { costFactsSource } from '../costModels/factsSource';
 import { costRule } from './costAbilities';
@@ -80,7 +81,26 @@ export const Ph: CardDefinition[] = [
       rowAt('moveShip', 'move', { quadrantWaiver: () => true }),
     ),
   ]),
-  defineCard('Face Off', [mustCommand('event', 3, '[Vid]')]),
+  defineCard('Face Off', [
+    mustCommand('event', 3, '[Vid]'),
+    // (#2557) "your captive" is a personnel in the player's brig (Other Important Rules › Brig and Captives, p. 13). The
+    // +1 goes to each [Vid] personnel the player commands at the use, each change keyed to its card, so one played later
+    // gets none. It lasts until `nextTurn`, the start of the player's next turn on this table. The opponent's "-1" is
+    // not modelled: the table holds no opponent's personnel in play.
+    ordered({
+      text: "Kill your captive to make each of your [Vid] personnel attributes +1 and each opponent's personnel attributes -1 until the start of your next turn. You may do this only once each turn.",
+      cost: [{ kind: 'kill', of: { kind: 'captive' } }],
+      limit: ONCE_EACH_TURN,
+      steps: [
+        {
+          kind: 'modify',
+          of: { kind: 'commandedPersonnel', test: [{ types: ['personnel'], icons: ['[vid]'] }] },
+          changes: { integrity: 1, cunning: 1, strength: 1 },
+          text: 'make each of your [Vid] personnel attributes +1 until the start of your next turn',
+        },
+      ],
+    }),
+  ]),
   // #2022: the cost places two cards of the hand on the bottom of the draw deck in the order picked; the download
   // takes one card for each of the player's mission slots marked completed, none with no mission completed. The card
   // data writes the keywords "Capture." and "Punishment.".
