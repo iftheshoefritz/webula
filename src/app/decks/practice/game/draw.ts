@@ -92,8 +92,8 @@ export function runDraw(
     // A count per mission (#2148) reads the missions as the stage starts.
     const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
     wanted =
-      count.kind === 'perPick'
-        ? // Bajoran Gratitude Festival (#2543): "then draw an equal number of cards".
+      count.kind === 'perPick' || count.kind === 'setAsideFromHand'
+        ? // Bajoran Gratitude Festival (#2543): "then draw an equal number of cards"; Quantum Incursions (#2569) the same.
           (context.picks ?? 0)
         : count.kind === 'perAffiliation'
           ? // Common Cause (#2544): the different affiliations among the personnel of the selector, each read as play reads

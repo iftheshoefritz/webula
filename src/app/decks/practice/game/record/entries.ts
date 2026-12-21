@@ -144,8 +144,17 @@ export interface EffectStepTail {
 export type EffectStepRecord = EffectStepTail &
   // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
   // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
+  // `setAside` (#2569): the cards of the hand set aside before the draw, then put on top of the draw deck.
   (
-    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true; noneChosen?: true }
+    | {
+        step: 'draw';
+        count: number;
+        personnel?: string;
+        personnelCost?: number;
+        botNoEffect?: true;
+        noneChosen?: true;
+        setAside?: number;
+      }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
     | { step: 'discard'; cards: string[] }
@@ -1029,7 +1038,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (s.to === undefined || s.to === 'stackBottom' || s.to === 'shuffleStack') && s.card === undefined && s.mission === undefined;
   }
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
+  if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
+  if (s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);

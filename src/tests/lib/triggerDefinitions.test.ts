@@ -331,6 +331,8 @@ const ADDED_SINCE = [
   "Humanity's Worst Enemy",
   // The examine of the bot's dilemma pile at the start of the turn (#2567).
   'Tampering With Time',
+  // The set-aside draw at the start of the turn (#2569).
+  'Quantum Incursions',
   'Relam',
   'Revised Chakotay Imposturous First Officer',
   'Escape',
@@ -395,6 +397,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Quintessence',
   "Caretaker's Array Protect Ocampa",
   'Athos IV Maquis Base',
+  'Quantum Incursions',
   'Tampering With Time',
   'Gateway Historical Research',
   'Six of Ten Invalidation Drone',
