@@ -259,7 +259,8 @@ describe('the trigger registry (#1903)', () => {
       // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140). A
       // personnel's "… is prevented and overcome" reads as `ongoing`, a whole dilemma's prevent row too (#2141). A
       // dilemma's text is one clause, which a bot dilemma's completion row ends (#2263, Hostile Takeover).
-      const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter(
+      const all = clausesOf({ name: row.title, type: data!.type, gametext: data!.text });
+      const triggers = all.filter(
         (c) =>
           TRIGGER_CONCERNS.has(c.concern) ||
           c.concern === 'interrupt' ||
@@ -270,7 +271,13 @@ describe('the trigger registry (#1903)', () => {
       // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
       // World, #2150).
       const quotes = (c: { text: string }) => (row.source === 'mission' ? c.text.includes(row.text) : c.text.endsWith(row.text));
-      expect([row.title, triggers.some(quotes)]).toEqual([row.title, true]);
+      // A row may quote a trigger clause and the clause after it, which its effect runs too (#2568, Quintessence's
+      // "When you do this, discard …").
+      const quotesWithNext = (c: { text: string }) => {
+        const next = all[all.indexOf(c as (typeof all)[number]) + 1];
+        return !!next && `${c.text} ${next.text}`.endsWith(row.text);
+      };
+      expect([row.title, triggers.some((c) => quotes(c) || quotesWithNext(c))]).toEqual([row.title, true]);
     }
   });
 

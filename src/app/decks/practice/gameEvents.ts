@@ -607,6 +607,11 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
         return typeof s.card === 'string' && typeof s.took === 'string'
           ? [exchangedEvent([heldCard(under, s.card)], [heldCard(table.dilemmaStack, s.took)], 'eventDilemma', 'beneathMission')]
           : [];
+      case 'exchangeBeneath':
+        // The trigger's card from beneath a mission into the core, the core card beneath the mission (#2568).
+        return typeof s.card === 'string' && typeof s.took === 'string'
+          ? [exchangedEvent([heldCard(table.core, s.card)], [heldCard(under, s.took)], 'sourceCard', 'core')]
+          : [];
       case 'exchangeTop':
         // Seven of Nine Efficient Analyst: the hand card on top of the draw deck; the card taken is not named.
         return typeof s.card === 'string' ? [exchangedEvent([heldCard(table.drawDeck, s.card)], [], 'hand', 'drawDeckTop')] : [];

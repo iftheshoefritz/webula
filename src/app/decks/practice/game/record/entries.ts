@@ -112,6 +112,7 @@ export type EffectRecordStepName =
   | 'unrevealedDilemma'
   | 'examineStack'
   | 'exchangeFacedDilemma'
+  | 'exchangeBeneath'
   | 'stopUsers'
   | 'fromBotBrig'
   | 'atHeadquarters';
@@ -144,8 +145,17 @@ export interface EffectStepTail {
 export type EffectStepRecord = EffectStepTail &
   // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
   // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
+  // `setAside` (#2569): the cards of the hand set aside before the draw, then put on top of the draw deck.
   (
-    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true; noneChosen?: true }
+    | {
+        step: 'draw';
+        count: number;
+        personnel?: string;
+        personnelCost?: number;
+        botNoEffect?: true;
+        noneChosen?: true;
+        setAside?: number;
+      }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
     | { step: 'discard'; cards: string[] }
@@ -282,6 +292,9 @@ export type EffectStepRecord = EffectStepTail &
     // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
     // (#2187), by name. None of the three with no exchange.
     | { step: 'exchangeFacedDilemma'; card?: string; took?: string; mission?: string }
+    // The exchange of the trigger's card beneath `mission` with a card of the core (#2568): the `card` now in the core,
+    // the one it `took` now beneath the mission. None of the three with no exchange.
+    | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string }
     // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
@@ -988,6 +1001,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'unrevealedDilemma',
   'examineStack',
   'exchangeFacedDilemma',
+  'exchangeBeneath',
   'stopUsers',
   'fromBotBrig',
   'atHeadquarters',
@@ -1018,7 +1032,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'attemptChange') return true;
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
-  if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma') {
+  if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath') {
     return s.card === undefined
       ? s.took === undefined && s.mission === undefined
       : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
@@ -1029,7 +1043,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (s.to === undefined || s.to === 'stackBottom' || s.to === 'shuffleStack') && s.card === undefined && s.mission === undefined;
   }
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
+  if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
+  if (s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);

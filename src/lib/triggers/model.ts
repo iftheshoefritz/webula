@@ -484,8 +484,20 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
  * - `placedBotDilemma`: a dilemma of the bot's of its title, placed on a mission card or a ship of the player's in a bot
  *   game, whose `turn.end` hook would act (#2191). Only a rule of the table has it.
  */
+// `beneathMission` (#2568): a card among those beneath one of the player's missions (a slot's `underMission`), with
+// that slot as `sourceSlot`, so a row reads the mission's title in its filter ("if this event is beneath your
+// {Ferenginar}").
 export type TriggerSource =
-  'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters' | 'placedBotDilemma';
+  | 'core'
+  | 'missionCard'
+  | 'mission'
+  | 'table'
+  | 'hand'
+  | 'self'
+  | 'botDeck'
+  | 'damagedShipAtHeadquarters'
+  | 'placedBotDilemma'
+  | 'beneathMission';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {

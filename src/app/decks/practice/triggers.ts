@@ -116,6 +116,8 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
       return table.missions.flatMap((slot, i) => (slot.mission?.placedOn ?? []).filter(titled).map((instance) => ({ instance, slot: i })));
     case 'mission':
       return table.missions.flatMap((slot, i) => (slot.mission && titled(slot.mission) ? [{ instance: slot.mission, slot: i }] : []));
+    case 'beneathMission':
+      return table.missions.flatMap((slot, i) => slot.underMission.filter(titled).map((instance) => ({ instance, slot: i })));
     case 'table':
       return table.missions.flatMap((slot, i) =>
         [...slot.awayTeam, ...slot.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]

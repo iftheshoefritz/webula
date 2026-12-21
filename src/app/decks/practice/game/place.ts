@@ -182,6 +182,19 @@ export type PlacePick =
  * another subject. `pick` is the player's pick of the unchosen dilemmas, among the candidates of `unchosenCandidatesOf`
  * (`game/pending.ts`).
  */
+/**
+ * The cards `ids` onto the top of the draw deck in that order, the first on top (#2569): each moved to the top in turn,
+ * the last first. Null when a move does not happen.
+ */
+export function placeOnDrawDeckTop(table: TableState, ids: readonly string[]): TableState | null {
+  let next: TableState | null = table;
+  for (const id of [...ids].reverse()) {
+    next = next && moveCards(next, [id], { to: 'drawDeck', position: 'top' });
+    if (!next) return null;
+  }
+  return next;
+}
+
 export function runPlace(
   table: TableState,
   used: RecordEntry | undefined,
