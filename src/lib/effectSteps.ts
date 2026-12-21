@@ -1200,6 +1200,12 @@ export interface HandPick {
    */
   notSpeciesOfTarget?: true;
   /**
+   * An attempt ability's cost (#2563): only a ship of the same class as the ship the personnel the use changes is
+   * aboard, Helping Hand's "discard a ship that is the same class as the ship he or she is aboard from hand" (the `Class`
+   * column). Read where the target is known; a target aboard no ship takes no card.
+   */
+  sameClassAsTargetShip?: true;
+  /**
    * "a card from hand that has the same title as a unique card you command" (#2553, Optimism): only a card of the card
    * title of a unique card the player commands (`commandedCardsOf`), read when the cost is offered and paid. "When you
    * name a card, you do so by card title only" (Glossary › naming cards, p. 18).

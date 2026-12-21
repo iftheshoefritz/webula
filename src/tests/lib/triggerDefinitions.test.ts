@@ -452,6 +452,9 @@ const NAMED_GAIN_SINCE = [
   'Relative Dimensions',
   'Stricken Dumb',
   'Strength for Our Struggle',
+  // Vulcan Mindmeld and Helping Hand (#2563), core events while facing a dilemma.
+  'Vulcan Mindmeld',
+  'Helping Hand',
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];

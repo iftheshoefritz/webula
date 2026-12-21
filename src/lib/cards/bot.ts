@@ -3,6 +3,7 @@
 import { placeShip, removeTopDilemmasFromGame } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
+import { ONCE_EACH_ATTEMPT } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -24,6 +25,9 @@ export const BoT: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user' },
         [removeTopDilemmasFromGame(2)],
+        // Its clause's limit (#2563), read by `clauseUseLimit`: a mission completes once in an attempt, so it limits
+        // nothing more.
+        { limit: ONCE_EACH_ATTEMPT },
       ),
     ),
   ]),

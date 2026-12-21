@@ -370,7 +370,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     if (of.kind === 'copy') {
       add('gain.of', of.kind, user);
       for (const from of of.from) add('gain.from', from.of.kind, user);
-    } else if (of.kind === 'everySkillItHas' || of.kind === 'attributes' || of.kind === 'oneOf') {
+    } else if (of.kind === 'everySkillItHas' || of.kind === 'attributes' || of.kind === 'oneOf' || of.kind === 'namedSkill') {
       add('gain.of', of.kind, user);
       if (of.kind === 'oneOf') for (const value of of.of) gainOf(value, user);
     } else {
@@ -541,6 +541,10 @@ const ALLOWED = new Map<string, string>([
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
   ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
   ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality
+  // A named skill with no pick and the personnel placed on the ability's card (#2563), each with one user today and a card
+  // of the data whose text needs it too.
+  ['gain.of namedSkill', 'one skill the card names, gained with no pick, "gain Telepathy"'], // Vulcan Mindmeld; Diplomatic Offer
+  ['gain.from onThisCard', "the personnel placed on the ability's own card, whose skills a gain copies"], // Vulcan Mindmeld; Renewal Scroll
   ['attemptAbilityStep lose', 'the verb lose: all the skills of a personnel, until an end'], // Stricken Dumb; Hanok Trade Minister
   ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
