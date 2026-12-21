@@ -20,7 +20,7 @@ import {
   tableReducer,
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
-import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
+import { coreAttemptGainsOf, personnelGainsOf, type BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand, requirementProfileOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
@@ -789,7 +789,10 @@ function personnelRowOnTable(
       ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed }
       : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
-  return { ...row, ...attributes, ...skills };
+  // The gains of the core's events to each attempting personnel (#2565) join its own, so the bot
+  // checks their mission and table conditions as it checks an own gain's.
+  const coreGains = coreAttemptGainsOf(table.core.flatMap((c) => (c.card ? [c.card] : [])));
+  return { ...row, ...attributes, ...skills, ...(coreGains.length ? { gains: [...personnelGainsOf(row), ...coreGains] } : {}) };
 }
 
 // A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.

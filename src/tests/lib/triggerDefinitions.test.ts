@@ -461,6 +461,8 @@ const NAMED_GAIN_SINCE = [
   // Confessions in the Pale Moonlight and Interlink Module (#2564), core events while attempting a mission.
   'Confessions in the Pale Moonlight',
   'Interlink Module',
+  // Power Shift (#2565), a core event while attempting a mission.
+  'Power Shift',
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
