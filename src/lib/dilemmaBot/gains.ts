@@ -301,6 +301,14 @@ export function personnelGainsOf(card: { name: string; originalName?: string }):
 }
 
 /**
+ * The gains the player's core events give each attempting personnel (#2565): the `selfGain` rows
+ * of each event's definition, in core order. The practice attempt adds them to each attempting personnel's own.
+ */
+export function coreAttemptGainsOf(core: ReadonlyArray<{ name: string; originalName?: string; type?: unknown }>): PersonnelGain[] {
+  return core.filter((c) => String(c.type ?? '').toLowerCase() === 'event').flatMap(personnelGainsOf);
+}
+
+/**
  * Whether a card row cannot be stopped while it faces a dilemma (#2167): a `stop` row of its definition that forbids
  * the stop ("While this personnel is facing a dilemma, he cannot be stopped", Lore The One).
  */
