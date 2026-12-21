@@ -462,6 +462,22 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };
       }
+      case 'return': {
+        // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
+        // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.
+        const of = step.of;
+        const cards = destroyEventCandidates(table, of.exactly?.test);
+        const count = Math.min(of.exactly?.count ?? 1, cards.length);
+        return {
+          step: 'orderCost',
+          task: `Return ${of.exactly ? `a ${of.exactly.testText}` : 'an event'} to its owner's hand`,
+          action: 'Return',
+          count,
+          cards,
+          ...(count === 0 ? { noPick: true as const } : {}),
+          onPay: (ids) => send({ ids }),
+        };
+      }
       case 'removeFromGame':
         // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
         // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.

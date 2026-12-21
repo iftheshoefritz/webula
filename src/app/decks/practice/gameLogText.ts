@@ -813,6 +813,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
+      case 'return':
+        // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
+        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : 'returned no event'];
       case 'remove':
         if ('cards' in s)
           return [

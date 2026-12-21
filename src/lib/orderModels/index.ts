@@ -45,6 +45,12 @@ export interface OrderModel {
    */
   needsOpponentDilemmaPile?: true;
   /**
+   * The order acts on the player's own dilemma pile (#2553, Optimism's "Shuffle your dilemma pile."): never offered in a
+   * bot game, where the table's dilemma pile is the bot's, as Temporal Delineation's trigger excludes the bot's draw
+   * (`event.bot !== true`, `bg.ts`). Unlike `condition`, this is enforced.
+   */
+  needsOwnDilemmaPile?: true;
+  /**
    * An interrupt's order (#2402): its use plays the interrupt from the hand and removes it from the game, "Remove this
    * interrupt from the game." (Homeward Bound), instead of the discard pile. Glossary › remove from the game (p. 19):
    * "do not place it in any discard pile".

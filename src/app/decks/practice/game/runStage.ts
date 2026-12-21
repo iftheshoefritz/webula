@@ -66,6 +66,7 @@ import {
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
+import { runReturn } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, eventDownloadOf } from './pending';
 
@@ -644,6 +645,15 @@ export function runStage(
       if (!ran) return null;
       // The event destroyed, for a draw of its cost after it (#2547, Worth the Price): one picked event.
       if (pick && Array.isArray(pick.ids) && pick.ids.length === 1) picked = findInstanceAnywhere(table, pick.ids[0])?.instance;
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'return') {
+      // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
+      // "Return a Rule to its owner's hand.", the order's own card a candidate.
+      const ran = runReturn(table, step, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
+      if (!ran) return null;
       table = ran.table;
       record = ran.record;
       continue;

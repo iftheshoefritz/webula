@@ -13,6 +13,7 @@ import {
   fromDiscardToDeck,
   searchDilemmaPile,
   shuffle,
+  shuffleDilemmaPile,
 } from '../effectSteps';
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
@@ -23,7 +24,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 import { playDownload } from '../playModels/rows';
-import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { twoPaKlingons } from '../costModels/titles/namedGroup';
@@ -210,8 +211,32 @@ export const TV: CardDefinition[] = [
       cost: [],
       steps: [bottomFromHand(1)],
     }),
-    unmodelledOrder('Order - Shuffle your dilemma pile.'),
-    unmodelledOrder('Order - Discard a card from hand that has the same title as a unique card you command to draw a card.'),
+    // Its second: "Order - Shuffle your dilemma pile." (#2553) No cost. The pile is the player's own, so not in a bot game
+    // (`needsOwnDilemmaPile`), where the table's dilemma pile is the bot's.
+    ordered({
+      text: 'Shuffle your dilemma pile.',
+      cost: [],
+      steps: [shuffleDilemmaPile()],
+      needsOwnDilemmaPile: true,
+    }),
+    // Its third: "Order - Discard a card from hand that has the same title as a unique card you command to draw a card."
+    // (#2553) The cost is the discard of one card of the hand of the card title of a unique card the player commands
+    // (`sameTitleAsCommandedUnique`), so the order is not paid without one; the effect draws one card.
+    ordered({
+      text: 'Discard a card from hand that has the same title as a unique card you command to draw a card.',
+      cost: [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            text: 'a card with the same title as a unique card you command',
+            sameTitleAsCommandedUnique: true,
+          },
+        },
+      ],
+      steps: [draw(1)],
+    }),
   ]),
   defineCard('Seven of Nine Efficient Analyst', [
     // Seven's first order of two: "Order - Examine the top two cards of your deck. Replace those cards in any order."

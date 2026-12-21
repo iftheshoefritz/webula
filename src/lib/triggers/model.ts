@@ -143,6 +143,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   the `DiscardOf` kind they came from, as the record names none; or (#2353) from the `hand`, the player's pick,
  *   named as its record names them: Glossary › discarding (p. 17), "cards are discarded one at a time so all players
  *   can see what is being discarded". The kill of the verb `kill` is `killed`. No row listens yet;
+ * - `returned`: a use of the effect verb `return` (#2553), read back from its record (`returnedEventsOf` in
+ *   `gameEvents.ts`): the events returned to their owner's hand, each with its instance id where the hand holds it. A
+ *   cost's return gives none. No row listens yet;
  * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
  *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
  *   the discard pile holds it flagged, and the `RemoveOf` kind they came from. A card removed from the game is placed in
@@ -273,6 +276,7 @@ type GameEventBody =
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
+  | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
   | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
@@ -369,6 +373,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   cardsExamined: 'cards.examined',
   cardsRevealed: 'cards.revealed',
   destroyed: 'cards.destroyed',
+  returned: 'cards.returned',
   discarded: 'cards.discarded',
   removedFromGame: 'cards.removedFromGame',
   damageRemoved: 'damage.removed',
@@ -428,6 +433,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
       return [...event.original, ...event.replacement];
     case 'placed':
     case 'taken':
+    case 'returned':
     case 'aboutToTake':
       return event.cards;
     case 'cardsRevealed':

@@ -75,6 +75,9 @@
 //   selector (`DestroyOf`) to the discard pile: the trigger's own card with the cards placed on it (#2190, Sickbay); or
 //   (#2347) the events in play the player picks, one (#2014) or exactly N of a test (#2282, Azetbur Visionary
 //   Chancellor). Each destroy is a game event, `destroyed`.
+// - `return` (#2553): the verb of the cards' "return … to its owner's hand" (the rulebook has no entry for it), the events in play of a selector
+//   (`EventsInPlayOf`) the player picks, to the hand (Rule of Acquisition #76's "Return a Rule to its owner's hand.").
+//   Each return is a game event, `returned`. A cost's return of the card itself is the cost step's.
 // - `unstop`: the status of Glossary › stopped (p. 19) cleared, on the set primitive (#2347), as the turn's end does for
 //   every card ("all stopped cards commanded by all players become unstopped", 3. Discard Excess Cards, p. 13): up to N of
 //   the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only those of the order
@@ -827,6 +830,19 @@ export interface DestroyStep {
 }
 
 /**
+ * The verb return (#2553), the effect's: the events in play of its selector, which the player picks, each to its
+ * owner's hand, which in a practice game is the player's own. Rule of Acquisition #76's "Return a Rule to its owner's
+ * hand.": `exactly` one event of the test, the order's own card among the candidates (`destroyEventCandidates`); with
+ * fewer candidates than `count`, every one, so with none the step has no effect: "you may take that action even if it
+ * will have no effect." (Glossary › actions › Effects, p. 15). The cards placed on an event go to the discard pile, as
+ * a destroy's do. A cost's return is the cost step's (`CostReturnOf`). Its event is `returned`.
+ */
+export interface ReturnStep {
+  kind: 'return';
+  of: EventsInPlayOf;
+}
+
+/**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
@@ -1121,6 +1137,12 @@ export interface HandPick {
    * Combinations' "discard a personnel of a different species from hand". Read where the target is known.
    */
   notSpeciesOfTarget?: true;
+  /**
+   * "a card from hand that has the same title as a unique card you command" (#2553, Optimism): only a card of the card
+   * title of a unique card the player commands (`commandedCardsOf`), read when the cost is offered and paid. "When you
+   * name a card, you do so by card title only" (Glossary › naming cards, p. 18).
+   */
+  sameTitleAsCommandedUnique?: true;
 }
 
 /** The cards of a source a place picks (#2359, `PlaceOf`): 0 to `upTo`, those of `orFrom` after `source`'s. */
@@ -1269,6 +1291,7 @@ export type EffectStep =
   | NameCardStep
   | TakeStep
   | DestroyStep
+  | ReturnStep
   | FlipMissionStep
   | StopStep
   | RemoveFromGameStep
@@ -1531,6 +1554,11 @@ export const destroyEvent = (): DestroyStep => ({ kind: 'destroy', of: { kind: '
 export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyStep => ({
   kind: 'destroy',
   of: { kind: 'eventsInPlay', exactly: { count, test, testText } },
+});
+/** "Return a Rule to its owner's hand." (#2553): the verb return, one event in play of `test` the player picks. */
+export const returnEvent = (testText: string, test: DownloadTest[]): ReturnStep => ({
+  kind: 'return',
+  of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
 });
 export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */

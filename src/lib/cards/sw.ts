@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, shuffle } from '../effectSteps';
+import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
 import { attributes, rowAt } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -105,7 +105,16 @@ export const SW: CardDefinition[] = [
       steps: [draw(1)],
     }),
   ]),
-  defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
+  defineCard('Rule of Acquisition #76', [
+    mustCommand('event', 3, '[Fer]'),
+    // "Order - Return a Rule to its owner's hand." (#2553) No cost. The verb return of one event in play with the keyword
+    // Rule, this card among them, so one is always there to return; in a practice game the owner's hand is the player's.
+    ordered({
+      text: "Return a Rule to its owner's hand.",
+      cost: [],
+      steps: [returnEvent('Rule', [{ keywords: ['rule'] }])],
+    }),
+  ]),
   defineCard('Worth the Price', [
     mustCommand('event', 2, '[Fer]'),
     // (#2547) "Destroy an event. The player who commands that event may draw cards equal to its cost." On the solo table

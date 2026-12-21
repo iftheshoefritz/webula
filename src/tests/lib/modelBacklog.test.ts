@@ -240,7 +240,7 @@ describe('the coverage report', () => {
     expect(md).not.toContain('| Modelled | Event');
   });
 
-  it('marks an order modelled by the ability that quotes it (#1866, #2003): Damar whole, Optimism only its first order', () => {
+  it('marks an order modelled by the ability that quotes it (#1866, #2003): Damar whole, Optimism each of its three (#2553)', () => {
     const rows = cardRows();
     const of = (title: string) => rows.find((r) => r.name === title)!;
     const orders = (title: string) =>
@@ -248,7 +248,7 @@ describe('the coverage report', () => {
         .filter((c) => c.concern === 'order')
         .map((c) => modelledToday('order', title, of(title), c.text));
     expect(orders('Damar Ambitious Glinn')).toEqual([true]);
-    expect(orders('Optimism')).toEqual([true, false, false]);
+    expect(orders('Optimism')).toEqual([true, true, true]);
   });
 
   it('marks a trigger clause modelled when an ability of the card quotes it (#1903, #2003)', () => {
