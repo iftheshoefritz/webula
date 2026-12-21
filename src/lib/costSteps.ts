@@ -91,7 +91,10 @@ export type CostDiscardOf =
   | { kind: 'randomFromHand' };
 
 /** Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`. */
-export type CostStopOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
+// `recordCost` (#2558, Moment of Triumph's "an event with a cost less than that personnel's"): the payment records the
+// printed cost of the personnel it stopped (`OrderCostRecord.stoppedCost`), which a later step reads.
+export type CostStopOf =
+  { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; recordCost?: true };
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
