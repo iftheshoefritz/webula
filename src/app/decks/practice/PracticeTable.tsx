@@ -404,10 +404,23 @@ function PracticeDrawContent() {
           score: table.score,
           rangeUsed: table.rangeUsed,
           attempt: table.attempt,
+          // The changes until the end of the turn (#2398, #2557), which the bands show too.
+          turnTimed: table.turnTimed,
         },
         cardTextOn,
       ),
-    [table.missions, table.core, table.hand, table.discard, table.brig, table.score, table.rangeUsed, table.attempt, cardTextOn],
+    [
+      table.missions,
+      table.core,
+      table.hand,
+      table.discard,
+      table.brig,
+      table.score,
+      table.rangeUsed,
+      table.attempt,
+      table.turnTimed,
+      cardTextOn,
+    ],
   );
   const rangeUsedInfo = useMemo(
     () => ({

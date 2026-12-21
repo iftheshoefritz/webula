@@ -505,6 +505,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };
       }
+      case 'modify':
+        // Preeminent Precision, Face Off (#2557): a confirm in the card's words.
+        return {
+          step: 'orderCost',
+          task: step.text.charAt(0).toUpperCase() + step.text.slice(1),
+          action: 'Apply',
+          count: 0,
+          noPick: true,
+          cards: [],
+          onPay: () => send({}),
+        };
       case 'return': {
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.

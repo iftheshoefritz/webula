@@ -72,6 +72,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Rule of Acquisition #76 0': '#2553',
   'Optimism 1': '#2553',
   'Optimism 2': '#2553',
+  // Preeminent Precision and Face Off (#2557), the first orders to change numbers: `precisionAndFaceOff.test.ts`.
+  'Preeminent Precision 0': '#2557',
+  'Face Off 0': '#2557',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Vendetta and Straight and Steady (#2554): `vendettaAndStraightAndSteady.test.ts` tests them.
