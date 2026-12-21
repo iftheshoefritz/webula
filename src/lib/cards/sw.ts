@@ -14,7 +14,7 @@ import { costAction, costRule } from './costAbilities';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
-import { triggered, usedInAttempt } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -248,6 +248,24 @@ export const SW: CardDefinition[] = [
         },
       ],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Programming', level: 2 } }],
+    }),
+  ]),
+  defineCard('Cluttering Irrelevancies', [
+    // (#2562) An interrupt of the hand, a "When" one, so once each dilemma: "name a skill" is the shared choice of a
+    // skill, and the gain and the +2 go to the same chosen Hologram (a species of the card data) until the end of that
+    // dilemma, as Infinite Combinations'. Its last sentence, "At the end of this mission attempt, return that Hologram to
+    // its owner's hand.", is not modelled: the delayed rows (`killedAtEndOfTurn`) wait only for the end of the turn and
+    // act on their own card, and this one would wait for the end of the attempt and act on the use's target (#2430).
+    usedInAttempt({
+      text: 'When your Hologram is facing a dilemma, name a skill. That Hologram gains that skill and is attributes +2 until the end of that dilemma.',
+      label: 'Gain a skill, attributes +2',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ species: ['hologram'] }],
+      steps: [
+        { kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'dilemma' },
+        { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2) },
+      ],
     }),
   ]),
 ];

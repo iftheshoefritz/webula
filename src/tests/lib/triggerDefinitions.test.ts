@@ -449,6 +449,9 @@ const NAMED_GAIN_SINCE = [
   'Relative Dimensions',
   'Stricken Dumb',
   'Strength for Our Struggle',
+  // Cluttering Irrelevancies and Lingering Grief (#2562), a named skill and a loss while facing a dilemma.
+  'Cluttering Irrelevancies',
+  'Lingering Grief',
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
