@@ -333,12 +333,17 @@ const ADDED_SINCE = [
   'Respect in Diversity',
   'Noble Intentions',
   'Ohhhh! Nothing Happened!',
+  // The rows of the core at the start of an attempt (#2560).
+  'New Life',
+  'Alvera Tree Ritual',
   // Running a Tight Ship (a core row) and Disinterested Visitant (an interrupt of the hand) on step 2.a (#2561).
   'Running a Tight Ship',
   'Disinterested Visitant',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
-const ATTEMPT_STARTED_SINCE = ['Accession'];
+// New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
+// put the core's rows before the hand's.
+const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
 const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).

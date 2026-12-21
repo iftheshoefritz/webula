@@ -75,6 +75,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Preeminent Precision and Face Off (#2557), the first orders to change numbers: `precisionAndFaceOff.test.ts`.
   'Preeminent Precision 0': '#2557',
   'Face Off 0': '#2557',
+  // Exceed Engine Output (#2559): `exceedEngineOutput.test.ts`.
+  'Exceed Engine Output 0': '#2559',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.

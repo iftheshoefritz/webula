@@ -11,6 +11,7 @@ import {
   destroyEventCandidates,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
+  yourShipCandidates,
   completedMissionSlots,
   namedDilemmaCopies,
   scoreStepPoints,
@@ -39,6 +40,7 @@ import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
@@ -138,6 +140,8 @@ export function runStage(
   let table = start;
   let record: EffectStepRecord | null = null;
   let picked: CardInstance | undefined;
+  // The ship a place to a ship row placed (#2559), for a place "on that ship" after it.
+  let placedShip: string | undefined;
   let toTop: string | undefined;
   let played: Extract<TableAction, { type: 'move' }> | undefined;
   // The cards the stage's download took, for a `discard` after it (#1904).
@@ -246,6 +250,20 @@ export function runStage(
       // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
       // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
+      if (step.to.kind === 'onPlacedShip') {
+        // Exceed Engine Output (#2559): "then place this event on that ship", the ship the place before it placed, onto
+        // its `placedOn`. With no ship placed, or the card no longer in the core, it stays where it is.
+        const source = subject.kind === 'order' ? subject.pending.id : undefined;
+        if (step.of.kind !== 'thisCard' || !source) return null;
+        if (placedShip && table.core.some((c) => c.id === source)) {
+          const moved = moveCards(table, [source], { to: { zone: 'on', targetId: placedShip } });
+          if (!moved) return null;
+          const name = cardName(table, source);
+          table = moved;
+          if (record?.step === 'place') record = { ...record, eventOnShip: name };
+        }
+        continue;
+      }
       if (step.of.kind === 'revealedThisWay') {
         // Field Studies (#2548): the cards the stage's reveal revealed, beneath the mission the input names, the first
         // candidate by default. The reveal's record names them.
@@ -269,7 +287,14 @@ export function runStage(
         };
       } else if (step.to.kind === 'shipRow') {
         if (subject.kind !== 'order') return null;
-        const ship = subject.pending.ship;
+        let ship = subject.pending.ship;
+        if (step.of.kind === 'yourShip') {
+          // Exceed Engine Output (#2559): the ship the player picks among their ships with a personnel of the test
+          // aboard; with none, the place has no effect.
+          const ships = yourShipCandidates(table, step.of).map((c) => c.id);
+          if (ships.length && (typeof input.shipId !== 'string' || !ships.includes(input.shipId))) return null;
+          ship = ships.length ? (input.shipId as string) : undefined;
+        }
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
       } else if (beneathPickedMission(step.to)) {
         // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
@@ -290,6 +315,8 @@ export function runStage(
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
+      // The ship a place to a ship row placed (#2559), for "that ship" of a place after it.
+      if (pick && 'ship' in pick && ran.record.step === 'place' && 'ship' in ran.record && ran.record.ship) placedShip = pick.ship;
       if (lead) record = ran.record;
       // Rescue Captives' place after its discard (#2548): the log names the cards and the headquarters.
       else if (ran.record.step === 'atHeadquarters' && 'cards' in ran.record) {

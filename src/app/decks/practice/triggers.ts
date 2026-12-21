@@ -648,14 +648,18 @@ export function aboutToDrawTriggersOf(state: { table: TableState; log: RecordEnt
 }
 
 /**
- * Whether the bot's Start splits (#2151): the table that the attempt's start alone would leave has a 2.a offer. With
- * none, the page dispatches today's single `botAttempt`. With one, it dispatches `start`, marked `botSplit`, and the
+ * Whether the bot's Start splits (#2151): the table that the attempt's start alone would leave has a 2.a offer, or
+ * (#2560) an offer of its start, 1.b. With none, the page dispatches today's single `botAttempt`. With one, it dispatches `start`, marked `botSplit`, and the
  * bot draws once the window is empty (`botDrawWaiting`).
  */
 export function botStartSplits(state: GameState, start: Extract<TableAction, { type: 'startAttempt' }>): boolean {
-  if (!triggerRowsAtStep('attempt.aboutToDrawDilemmas', 'aboutToDrawDilemmas').length) return false;
+  // An offer of step 1.b (#2560, Alvera Tree Ritual's shuffle of the bot's pile) splits it too, so it resolves before
+  // the bot draws at 2.b.
+  const begins = triggerRowsAtStep('attempt.begins', 'attemptStarted').length > 0;
+  if (!begins && !triggerRowsAtStep('attempt.aboutToDrawDilemmas', 'aboutToDrawDilemmas').length) return false;
   const started = gameReducer(state, { ...start, botSplit: true });
-  return started !== state && aboutToDrawTriggersOf(started).length > 0;
+  if (started === state) return false;
+  return aboutToDrawTriggersOf(started).length > 0 || (begins && pendingTriggersOf(started).some((o) => o.event.kind === 'attemptStarted'));
 }
 
 /**
