@@ -308,6 +308,8 @@ export interface CostStepPaid {
   /** The count of the cards of the revealed hand that pass the reveal's test (#2555), and the name of one. */
   revealedCount?: number;
   revealedOf?: string;
+  /** The count of cards on the ability's own card before its destroy (#2554); absent with none. */
+  onThis?: number;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -372,7 +374,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   }
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
-  if (step.kind === 'destroy' || step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
+  if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
+  if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop') return { stopped: names };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
@@ -479,7 +482,9 @@ function costStepPaid(
   // Borg Nanoprobes (#2013): the source to the discard pile, the core destroy of `CostUseEffect` `'destroy'`. A
   // trigger's discard and kill of its own card move it there too (#1835, #2148).
   if (step.kind === 'destroy' || step.kind === 'kill' || (step.kind === 'discard' && step.of.kind === 'thisCard')) {
-    return changed(tableReducer(start, { type: 'move', id: sourceId, to: 'discard' }), { names });
+    // Straight and Steady (#2554): "the number of cards on this event", counted before the move takes them along.
+    const onThis = step.kind === 'destroy' ? (findInstanceAnywhere(start, sourceId)?.instance.placedOn?.length ?? 0) : 0;
+    return changed(tableReducer(start, { type: 'move', id: sourceId, to: 'discard' }), { names, ...(onThis ? { onThis } : {}) });
   }
   if (step.kind === 'remove') {
     // Fel Hands-on (#2197): "remove him from the game", to the discard pile and set apart there.

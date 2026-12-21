@@ -65,12 +65,15 @@ export function runDiscardRandom(table: TableState, roll: unknown): { table: Tab
   return moved ? { table: moved, cards: [cardName(table, card.id)] } : null;
 }
 
-/** Discards the cards of the step's selector; the stage's record counts them (`discardedTop`). */
+/**
+ * Discards the cards of the step's selector; the stage's record counts them (`discardedTop`), or, where the discard leads
+ * its stage (#2554, Vendetta's option "place it in your discard pile"), names them (`cards`).
+ */
 export function runDiscard(
   table: TableState,
   step: DiscardStep,
   downloaded: readonly CardInstance[],
-): { table: TableState; discardedTop: number } {
+): { table: TableState; discardedTop: number; cards: string[] } {
   const cards = discardedCardsOf(table, step.of, downloaded);
   return {
     table: toDiscardPile(
@@ -78,6 +81,7 @@ export function runDiscard(
       cards.map((c) => c.id),
     ),
     discardedTop: cards.length,
+    cards: cards.map((c) => cardName(table, c.id)),
   };
 }
 

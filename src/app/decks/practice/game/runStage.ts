@@ -362,7 +362,8 @@ export function runStage(
       // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds.
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
-      tail.discardedTop = ran.discardedTop;
+      if (lead) record = { step: 'discard', cards: ran.cards };
+      else tail.discardedTop = ran.discardedTop;
       continue;
     }
     if (!lead) return null;
@@ -420,7 +421,7 @@ export function runStage(
       const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
-      const of = eventDownloadOf(state, subject.kind === 'trigger' ? subject.pending : null, step.of);
+      const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);

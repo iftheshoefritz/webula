@@ -25,6 +25,7 @@ import {
   discardFromHand,
   discardRandomFromHand,
   download,
+  downloadCostOfCardsOnThis,
   downloadSameAffiliationAsDiscarded,
   draw,
   scorePerUserSpecies,
@@ -137,6 +138,15 @@ export const WYLB: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }] },
       ),
     ),
+    // (#2554) "Order - Destroy this event to download a card that has a cost equal to the number of cards on this event."
+    // The destroy sends the event and its cards to the discard pile, so the cost records the count first; with none on
+    // it, a card of cost 0 is the match. The download goes to the hand and shuffles the deck (Play and Draw Cards ›
+    // Download, p. 9).
+    ordered({
+      text: 'Destroy this event to download a card that has a cost equal to the number of cards on this event.',
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [downloadCostOfCardsOnThis('a card that has a cost equal to the number of cards on this event'), shuffle()],
+    }),
   ]),
   defineCard('Near Marva IV Elude Federation Forces', [
     scoreOnComplete(

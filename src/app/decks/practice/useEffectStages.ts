@@ -141,7 +141,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onDraw: () => send({}),
         };
       case 'discard': {
-        // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none.
+        // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none; where the top leads its
+        // stage (#2554, Vendetta's option "place it in your discard pile"), a confirm.
+        if (step.of.kind === 'drawDeckTop')
+          return {
+            step: 'orderCost',
+            task: step.of.count === 1 ? 'Discard the top card of your deck' : `Discard the top ${step.of.count} cards of your deck`,
+            action: 'Discard',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         if (step.of.kind !== 'fromHand') return undefined;
         // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
         if (step.of.upToSource) {
@@ -218,7 +229,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
         // (#2512) the played card.
-        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger, step.of);
+        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
         const to = step.to;
         const max =
           to.kind === 'hand' || to.kind === 'each'
@@ -323,6 +334,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
+        // Vendetta (#2554): the top of the draw deck to its bottom, a confirm.
+        if (step.of.kind === 'drawDeckTop' && to.kind === 'drawDeckBottom')
+          return {
+            step: 'orderCost',
+            task:
+              step.of.count === 1
+                ? 'Place the top card of your deck on the bottom'
+                : `Place the top ${step.of.count} cards of your deck on the bottom`,
+            action: 'Place',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         // The cards of the hand the player picks, to the bottom of the draw deck (#2354, Miracle Working, Optimism): the
         // panel of the one-card kind `bottomFromHand` it replaced.
         if (step.of.kind === 'fromHand' && to.kind === 'drawDeckBottom') {

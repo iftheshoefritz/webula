@@ -74,6 +74,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Optimism 2': '#2553',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
+  // Vendetta and Straight and Steady (#2554): `vendettaAndStraightAndSteady.test.ts` tests them.
+  'Vendetta 0': '#2554',
+  'Straight and Steady 0': '#2554',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

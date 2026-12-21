@@ -309,8 +309,20 @@ export type DownloadOf =
        * the personnel and ship." (Glossary › Commander, p. 17). None corresponds, none passes.
        */
       corresponds?: 'commanderOfShip' | 'shipOfCommander';
+      /**
+       * "a card that has a cost equal to the number of cards on this event" (#2554, Straight and Steady): a card passes
+       * only with that printed cost, the count the order's cost recorded before its destroy moved the event and its
+       * cards (`OrderCostRecord.onThis`, `withCardsOnThisCost`). None recorded is 0.
+       */
+      costOfCardsOnThis?: true;
     }
   | { kind: 'copyOfCommanded' };
+
+/** The test of a `costOfCardsOnThis` download (#2554) with the count the use recorded: each test of that printed cost. */
+export function withCardsOnThisCost<O extends { test: DownloadTest[]; costOfCardsOnThis?: true }>(of: O, count: number): O {
+  if (!of.costOfCardsOnThis) return of;
+  return { ...of, test: of.test.map((t) => ({ ...t, cost: count })) };
+}
 
 /** The test of a `usedSkill` download (#2284) with the skills the use recorded, lowercased; any other download as it is. */
 export function withUsedSkills<O extends { test: DownloadTest[]; usedSkill?: true }>(of: O, skills: string[] | undefined): O {
@@ -1692,6 +1704,11 @@ export const downloadSameAffiliationAsDiscarded = (testText: string, test: Downl
 export const downloadCorresponding = (corresponds: 'commanderOfShip' | 'shipOfCommander', testText: string): DownloadStep => {
   const test = [{ types: [corresponds === 'commanderOfShip' ? 'personnel' : 'ship'] }];
   return { ...download(1, testText, test), of: { kind: 'test', test, testText, corresponds } };
+};
+/** "download a card that has a cost equal to the number of cards on this event" (#2554): `costOfCardsOnThis`. */
+export const downloadCostOfCardsOnThis = (testText: string): DownloadStep => {
+  const test = [{}];
+  return { ...download(1, testText, test), of: { kind: 'test', test, testText, costOfCardsOnThis: true } };
 };
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
