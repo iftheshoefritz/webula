@@ -199,11 +199,16 @@ export type ResolveStep =
   | {
       step: 'placeShip';
       ship?: CardInstance;
+      // Exceed Engine Output (#2559): the ships the player picks among, "your ship with your Engineer aboard", and the
+      // missions each may go to; `ship` and `missions` are then those of the one candidate, if only one.
+      ships?: CardInstance[];
+      shipText?: string;
+      missionsOf?: (shipId: string) => { index: number; mission: CardInstance }[];
       beneath?: true;
       picked?: number;
       atText: string;
       missions: { index: number; mission: CardInstance }[];
-      onPlace: (missionIndex?: number) => void;
+      onPlace: (missionIndex?: number, shipId?: string) => void;
     }
   // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): one card of `hand` goes on
   // top of a draw deck of `deck` cards, and the top card to the hand. With an empty hand or deck, `onExchange` gets no
@@ -1998,26 +2003,43 @@ function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attem
 
 // The placement of a ship at a mission (#2021): the missions as a list, a tap picks one (another tap moves the pick),
 // and the button places the ship there. With no ship or no mission it says so, and Done ends the order.
-function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip' }> }) {
+function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'placeShip' }> }) {
+  // A pick of the ship first (#2559), when there is more than one: its missions are those of the ship picked.
+  const [shipId, setShipId] = useState<string | null>(given.ship?.id ?? null);
+  const pickedShip = given.ships && !given.ship ? given.ships.find((s) => s.id === shipId) : undefined;
+  const step = pickedShip && given.missionsOf ? { ...given, ship: pickedShip, missions: given.missionsOf(pickedShip.id) } : given;
   const [picked, setPicked] = useState<number | null>(step.missions.some((m) => m.index === step.picked) ? step.picked! : null);
   const chosen = step.missions.find((m) => m.index === picked) ?? null;
   const shipName = step.ship ? cardDisplayName(step.ship.card) : '';
+  if (given.ships && given.ships.length > 1 && !pickedShip)
+    return (
+      <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">Choose {given.shipText ?? 'a ship'}</p>
+        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+          {given.ships.map((s) => (
+            <DownloadOption key={s.id} card={s} on={false} disabled={false} onToggle={() => setShipId(s.id)} />
+          ))}
+        </div>
+      </div>
+    );
   const at = step.beneath ? 'beneath' : 'at';
   if (!step.ship || !step.missions.length)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
         <p className="text-sm text-text-primary">
-          {step.ship
-            ? `No mission to place ${shipName} ${at}`
-            : step.beneath
-              ? 'No dilemma to place'
-              : 'This card was aboard no ship: no ship to place'}
+          {given.ships && !given.ships.length
+            ? `You have no ${given.shipText?.replace(/^your /, '') ?? 'ship'}: no ship to place`
+            : step.ship
+              ? `No mission to place ${shipName} ${at}`
+              : step.beneath
+                ? 'No dilemma to place'
+                : 'This card was aboard no ship: no ship to place'}
         </p>
         <button
           type="button"
           data-testid="resolve-place-ship"
           className="btn-primary w-full whitespace-nowrap text-sm"
-          onClick={() => step.onPlace()}
+          onClick={() => step.onPlace(undefined, given.ships ? step.ship?.id : undefined)}
         >
           Done
         </button>
@@ -2044,7 +2066,7 @@ function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip
         data-testid="resolve-place-ship"
         className="btn-primary w-full whitespace-nowrap text-sm"
         disabled={!chosen}
-        onClick={() => chosen && step.onPlace(chosen.index)}
+        onClick={() => chosen && step.onPlace(chosen.index, given.ships ? step.ship?.id : undefined)}
       >
         {chosen ? `Place ${at} ${cardDisplayName(chosen.mission.card)}` : 'Choose a mission'}
       </button>

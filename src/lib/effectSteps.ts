@@ -1148,9 +1148,20 @@ export type PlaceOf =
   | UnchosenDilemmasOf
   | FromSourceOf
   | { kind: 'costShip' }
+  | YourShipOf
   | RevealedThisWayOf
   | HandPick
   | PickedFromSourceOf;
+
+/**
+ * "your ship with your Engineer aboard" (#2559, Exceed Engine Output, `PlaceOf`): a ship of the player's, at a mission,
+ * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to.
+ */
+export interface YourShipOf {
+  kind: 'yourShip';
+  crewTest: DownloadTest[];
+  text: string;
+}
 
 /** The first cards of a source a place takes (#2318, #2548, `PlaceOf`): one for each card of `onePer`, or each pick. */
 export type FromSourceOf =
@@ -1261,7 +1272,10 @@ export type PlaceTo =
   | { kind: 'aboardThis' }
   | { kind: 'aboardShipHere'; prefer: CardSelector }
   | ShipRowTo
-  | HeadquartersTo;
+  | HeadquartersTo
+  // "then place this event on that ship" (#2559, Exceed Engine Output): the ship the place before it in the stage placed,
+  // its `placedOn`; with no ship placed, the card stays where it is.
+  | { kind: 'onPlacedShip' };
 
 /**
  * A place "on your headquarters mission" (#2547, `PlaceTo`): into the away team of a headquarters mission the player
@@ -1837,6 +1851,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
       return true;
     case 'unchosenDilemmas':
     case 'costShip':
+    case 'yourShip':
     case 'fromHand':
     case 'pickedFromSource':
       return false;
@@ -2130,5 +2145,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return `and place it at ${to.atText}`;
     case 'headquarters':
       return 'and place it on your headquarters mission';
+    case 'onPlacedShip':
+      return 'and place it on that ship';
   }
 }

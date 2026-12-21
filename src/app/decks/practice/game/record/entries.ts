@@ -251,7 +251,8 @@ export type EffectStepRecord = EffectStepTail &
     // Field Studies (#2548): `beneath`, the revealed cards a place put beneath `mission`; with it the pile is not shuffled.
     | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
-    | { step: 'place'; ship?: string; mission?: string }
+    // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
+    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     | { step: 'option'; option: number; text: string }
@@ -1084,7 +1085,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.mission === undefined || (s.beneath !== undefined && typeof s.mission === 'string'))
     );
   if (s.step === 'place')
-    return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
+    return s.ship === undefined
+      ? s.mission === undefined && s.eventOnShip === undefined
+      : typeof s.ship === 'string' && typeof s.mission === 'string' && (s.eventOnShip === undefined || typeof s.eventOnShip === 'string');
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')

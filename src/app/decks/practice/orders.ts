@@ -14,6 +14,7 @@ import {
   type NameCardOf,
   type BeneathPickedMissionTo,
   type ShipRowTo,
+  type YourShipOf,
   type RemoveDamageStep,
   type ScoreStep,
   type UnstopStep,
@@ -449,6 +450,15 @@ const lower = (value: unknown): string =>
  * order: each slot with a mission card that passes the destination's test, never the slot the ship is at. None when
  * the ship is not on a ship row.
  */
+/**
+ * The ships a place of `yourShip` may take (#2559, Exceed Engine Output's "your ship with your Engineer aboard"): each
+ * ship on a ship row with a personnel of its crew that passes the test, stopped or not, in slot order.
+ */
+export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
+  table.missions.flatMap((slot) =>
+    slot.ships.filter((ship) => (ship.crew ?? []).some((p) => typeOf(p) === 'personnel' && downloadTakes({ test: of.crewTest }, p.card))),
+  );
+
 export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: string | undefined): number[] {
   const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
   if (at === -1) return [];
