@@ -77,12 +77,12 @@ const offered = (state: GameState, id: string) => availableOrdersOf(state).some(
 const shipOf = (state: GameState, id: string) => state.table.missions.flatMap((s) => s.ships).find((c) => c.id === id)!;
 
 describe("Preeminent Precision's order (#2557)", () => {
-  const engineer = person('eng', { icons: '[SF]', skills: 'Engineer' });
+  const engineer = person('eng', { affiliation: 'Starfleet', skills: 'Engineer' });
   const start = () =>
     initialGameState(
       table(
         { core: [PRECISION] },
-        { ships: [ship('sh', [engineer])], awayTeam: [person('ground', { icons: '[SF]', skills: 'Engineer' })] },
+        { ships: [ship('sh', [engineer])], awayTeam: [person('ground', { affiliation: 'Starfleet', skills: 'Engineer' })] },
       ),
     );
 
@@ -107,7 +107,7 @@ describe("Preeminent Precision's order (#2557)", () => {
 });
 
 describe("Face Off's order (#2557)", () => {
-  const vid = (id: string) => person(id, { icons: '[Vid]', affiliation: 'vidiian' });
+  const vid = (id: string) => person(id, { affiliation: 'Vidiian' });
   const start = (brig: CardInstance[] = [person('cap')]) =>
     initialGameState(table({ core: [FACE_OFF], brig }, { awayTeam: [vid('v1'), vid('v2'), person('fed', { icons: '[TNG]' })] }));
   const at = (state: GameState, id: string) =>

@@ -94,7 +94,7 @@ export const Ph: CardDefinition[] = [
       steps: [
         {
           kind: 'modify',
-          of: { kind: 'commandedPersonnel', test: [{ types: ['personnel'], icons: ['[vid]'] }] },
+          of: { kind: 'commandedPersonnel', test: [{ types: ['personnel'], affiliations: ['vidiian'] }] },
           changes: { integrity: 1, cunning: 1, strength: 1 },
           text: 'make each of your [Vid] personnel attributes +1 until the start of your next turn',
         },

@@ -181,7 +181,7 @@ export const BG: CardDefinition[] = [
           kind: 'stop',
           of: {
             kind: 'yourPersonnel',
-            test: [{ types: ['personnel'], icons: ['[sf]'], skills: ['engineer'] }],
+            test: [{ types: ['personnel'], affiliations: ['starfleet'], skills: ['engineer'] }],
             text: 'your [SF] Engineer aboard your ship',
             aboardShip: true,
           },
