@@ -6,7 +6,7 @@ import { commands, commandsKeywordCard, missionAt, noCardsInHand, type TableRead
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 
 // Lustful Distraction's "stop two of your [AU][SF] personnel" (#2403): one stop step for each. [SF] is the Starfleet
 // affiliation icon, which the card data writes as the affiliation, not in the icons; [AU] is in the icons.
@@ -86,6 +86,13 @@ export const PP: CardDefinition[] = [
     ),
   ]),
   defineCard('Holding Cell', [mustCommand('event', 6, '[DS9]')]),
+  // "This mission gains Region: Delphic Expanse" (#2571), while it is placed on the mission card: the mission's row in
+  // play gains the Region (`inPlayRowOf`). "and can be attempted by your [SF] personnel" stays unmodelled: the table
+  // checks no attempt's affiliation match ("Order – Attempt a Mission", p. 11), the owner's decision on #2482. Its return
+  // to the owner's hand reads a card an opponent owns (#1758).
+  defineCard('Spatial Reconfiguration', [
+    modifier('This mission gains Region: Delphic Expanse', ALWAYS, rowAt('missionCard', 'itsMission', { regions: ['Delphic Expanse'] })),
+  ]),
   defineCard('Ibboko Kreetassan Chancellor', [
     whenPlayed(
       'When you play this personnel, you may download a Ritual event or a Kreetassan personnel.',
