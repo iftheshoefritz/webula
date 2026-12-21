@@ -28,6 +28,7 @@ import {
   discardableFromHand,
   downloadTakes,
   handCount,
+  unchosenTypeTakes,
   type PickedFromSourceOf,
   type PlaceStep,
   type PlaceTo,
@@ -187,6 +188,7 @@ export function runPlace(
   source: string | undefined,
   step: PlaceStep,
   pick?: PlacePick,
+  picks = 0,
 ): { table: TableState; record: EffectStepRecord } | null {
   const pair = `${step.of.kind}>${step.to.kind}`;
   if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission' && 'title' in step.to) {
@@ -244,7 +246,7 @@ export function runPlace(
     const ship = ships.find((sh) => prefer.some((id) => sh.crew?.some((c) => c.id === id))) ?? ships[0];
     const ids = ship
       ? sourceCardsOf(table, step.of.source)
-          .slice(0, selectedCardsOf(step.of.onePer, used, table).length)
+          .slice(0, step.of.onePer ? selectedCardsOf(step.of.onePer, used, table).length : picks)
           .map((c) => c.id)
       : [];
     const moved = ids.length ? moveCards(table, ids, { to: { zone: 'crew', shipId: ship!.id } }) : null;
@@ -317,6 +319,38 @@ export function runPlace(
     return {
       table: moved,
       record: { step: 'handOnThis', cards: (ids as string[]).map((id) => cardName(table, id)), on: cardName(table, source) },
+    };
+  }
+  if (pair === 'fromSource>headquarters' && step.of.kind === 'fromSource') {
+    // Rescue Captives (#2548): the first cards of the source, one for each card the discard before it took (`picks`),
+    // on the headquarters destination the player picks (`at`), the first by default. With no destination nothing moves.
+    const count = step.of.onePer ? selectedCardsOf(step.of.onePer, used, table).length : picks;
+    const cards = sourceCardsOf(table, step.of.source).slice(0, count);
+    const destinations = cards.length ? headquartersDestinationsOf(table, cards) : [];
+    const at = pick && 'ids' in pick ? pick.at : undefined;
+    const to =
+      at?.missionIndex !== undefined
+        ? destinations.find((d) => d.kind === 'headquarters' && d.missionIndex === at.missionIndex)
+        : at?.shipId !== undefined
+          ? destinations.find((d) => d.kind === 'aboard' && d.shipId === at.shipId)
+          : destinations[0];
+    if (!to)
+      return at?.missionIndex !== undefined || at?.shipId !== undefined ? null : { table, record: { step: 'atHeadquarters', cards: [] } };
+    const ids = cards.map((c) => c.id);
+    const moved = moveCards(table, ids, {
+      to:
+        to.kind === 'headquarters'
+          ? { zone: 'missionPile', missionIndex: to.missionIndex, pile: 'awayTeam' }
+          : { zone: 'crew', shipId: to.shipId },
+    });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: ids.map((id) => cardName(table, id)),
+        ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
+      },
     };
   }
   if (pair === 'fromHand>headquarters' && step.of.kind === 'fromHand' && step.to.kind === 'headquarters') {
@@ -421,6 +455,51 @@ export function runPlace(
     return { table: moved, record: { step: 'unchosenOnThis', cards: picked.map((id) => cardName(table, id)) } };
   }
   return null;
+}
+
+/**
+ * The cards of `revealed` a place of the cards revealed this way puts beneath the mission at `missionIndex` (#2548): with
+ * `couldBeFacedThere`, the dilemmas that could be faced there, of the mission's type or dual (`unchosenTypeTakes`); none
+ * at a headquarters mission. Only the cards still on the dilemma pile.
+ */
+export function revealedBeneathCandidates(table: TableState, revealed: CardInstance[], missionIndex: number | undefined): CardInstance[] {
+  const card = missionIndex === undefined ? undefined : table.missions[missionIndex]?.mission?.card;
+  const type = String(card?.missiontype ?? '').toLowerCase();
+  const dilemmaTypes = type === 'p' ? (['planet'] as const) : type === 's' ? (['space'] as const) : null;
+  if (!dilemmaTypes) return [];
+  return revealed.filter(
+    (c) =>
+      table.dilemmaPile.some((p) => p.id === c.id) &&
+      String(c.card?.type ?? '').toLowerCase() === 'dilemma' &&
+      unchosenTypeTakes({ dilemmaTypes: [...dilemmaTypes] }, c.card),
+  );
+}
+
+/**
+ * Field Studies (#2548): "Place face up beneath that mission any dilemmas that could be faced there." The cards revealed
+ * this way that could be faced at the mission the player picks among `missions` (`placeBeneathMissionsOf`), the first
+ * by default, move beneath it; the rest stay on the dilemma pile, in the order they were. With no mission, none moves.
+ * Null when the pick is no candidate. The reveal's record names the cards and the mission.
+ */
+export function placeRevealedBeneath(
+  table: TableState,
+  revealed: CardInstance[],
+  missions: number[],
+  missionIndex: unknown,
+): { table: TableState; cards: string[]; mission?: string } | null {
+  if (missionIndex !== undefined && (typeof missionIndex !== 'number' || !missions.includes(missionIndex))) return null;
+  const slot = missionIndex ?? missions[0];
+  const cards = revealedBeneathCandidates(table, revealed, slot);
+  if (slot === undefined) return { table, cards: [] };
+  const moved = cards.length
+    ? moveCards(
+        table,
+        cards.map((c) => c.id),
+        { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' }, face: 'up' },
+      )
+    : table;
+  if (!moved) return null;
+  return { table: moved, cards: cards.map((c) => cardName(table, c.id)), mission: missionName(table, slot) };
 }
 
 /**

@@ -1,7 +1,8 @@
 import { shownCardsOf } from './game/show';
 import { affiliationsCounted } from './game/draw';
 import { revealedThisWayOf } from './game/examine';
-import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
+import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
+import { sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import {
   pendingPlayEffectOf,
@@ -36,6 +37,7 @@ import {
   cardSourceText,
   beneathPickedMission,
   type NameCardOf,
+  type PlaceStep,
 } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
@@ -60,7 +62,7 @@ import {
 } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
-import { resolveModelOf } from '../../../lib/resolveModels';
+import { resolveModelOn } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { presentationOf } from './ResolvePrompt';
 import type { Dispatch, SetStateAction } from 'react';
@@ -139,6 +141,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'discard': {
         // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none.
         if (step.of.kind !== 'fromHand') return undefined;
+        // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
+        if (step.of.upToSource) {
+          const most = Math.min(sourceCardsOf(table, step.of.upToSource).length, discardableFromHand(step.of, table.hand).length);
+          return {
+            step: 'orderCost',
+            task: `Discard up to ${most} card${most === 1 ? '' : 's'} from hand to take as many of your personnel from ${cardSourceText(step.of.upToSource)}`,
+            action: 'Discard',
+            count: most,
+            upTo: true,
+            cards: discardableFromHand(step.of, table.hand),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
         const drawAfter = stepOf(stage.steps.slice(1), 'draw');
         if (drawAfter && step.of.count === 1)
@@ -581,6 +596,22 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
         if (step.of.kind !== 'dilemmaPileTop') return undefined;
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
+        // Field Studies (#2548): the place of the revealed dilemmas beneath a mission the player picks, the first by default.
+        const place = stage.steps.find((s): s is PlaceStep => s.kind === 'place' && s.of.kind === 'revealedThisWay');
+        if (place && beneathPickedMission(place.to)) {
+          const missions = placeBeneathMissionsOf(table, place.to).map((index) => ({
+            index,
+            mission: table.missions[index].mission!,
+            beneath: revealedBeneathCandidates(table, revealed, index),
+          }));
+          return {
+            step: 'revealDilemmas',
+            revealed,
+            removed,
+            beneath: { atText: place.to.atText, missions },
+            onContinue: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+          };
+        }
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
       }
       case 'changeDraw':
@@ -590,7 +621,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     }
   };
   const resolveStage = table.resolving ? resolveStageOf(game) : null;
-  const resolveModel = table.resolving ? resolveModelOf(cardDisplayName(table.resolving.card)) : undefined;
+  const resolveModel = table.resolving ? resolveModelOn(cardDisplayName(table.resolving.card), table.opponent) : undefined;
   const resolvingStep: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
   // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
   // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw

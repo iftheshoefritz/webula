@@ -837,7 +837,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [
           s.cards.length ? `revealed ${cardsText(s.cards)}` : 'revealed no dilemma',
           ...(s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
-          "shuffled the bot's dilemma pile",
+          // Field Studies (#2548): the dilemmas beneath its mission, and the rest left on top of the pile.
+          ...(s.beneath === undefined
+            ? ["shuffled the bot's dilemma pile"]
+            : [s.beneath.length ? `placed ${cardsText(s.beneath)} beneath ${s.mission}` : 'placed no dilemma beneath a mission']),
         ];
       case 'option':
         return [`chose to ${s.text}`];
@@ -901,6 +904,16 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(isNames(s.placedOnThis) && s.placedOnThis.length ? [`placed ${cardsText(s.placedOnThis)} on this card`] : []),
+    // Rescue Captives (#2548): "placed Invented Ensign at Earth".
+    ...(s.placedAtHeadquarters
+      ? [
+          s.placedAtHeadquarters.cards.length
+            ? `placed ${cardsText(s.placedAtHeadquarters.cards)} from the opponent's brig ${
+                s.placedAtHeadquarters.ship ? `aboard ${s.placedAtHeadquarters.ship}` : `at ${s.placedAtHeadquarters.mission}`
+              }`
+            : "placed no card from the opponent's brig",
+        ]
+      : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
   ];

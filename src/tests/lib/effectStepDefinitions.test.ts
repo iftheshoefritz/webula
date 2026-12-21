@@ -73,7 +73,7 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = { 'Homeward Bound': '#2507', 'Self-Replicating Roadblock': '#2114' };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and
 // `kosstAmojanAndDisruptivePresence.test.ts`, `tripToRomulusAndWakenSuperiorSleeper.test.ts` and
-// `quarksAdviceAndCallOfTheNagus.test.ts` and `worthThePriceAndCommonGround.test.ts` test them.
+// `quarksAdviceAndCallOfTheNagus.test.ts`, `worthThePriceAndCommonGround.test.ts` and `fieldStudiesAndRescueCaptives.test.ts` test them.
 const RESOLVES_ADDED_SINCE: Record<string, string> = {
   'Tacking Into the Wind': '#2530',
   Christening: '#2530',
@@ -86,6 +86,8 @@ const RESOLVES_ADDED_SINCE: Record<string, string> = {
   'Common Cause': '#2544',
   'Worth the Price': '#2547',
   'Common Ground': '#2547',
+  'Field Studies': '#2548',
+  'Rescue Captives': '#2548',
 };
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.

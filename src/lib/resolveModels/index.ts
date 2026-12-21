@@ -26,6 +26,11 @@ export interface ResolveModel {
    * thin prompt bar, with no panel (`presentationOf`, #1870); absent, every step shows in the resolving panel.
    */
   prompt?: 'inPlace';
+  /**
+   * In a bot game only (#2548, Field Studies' "an opponent's dilemma pile"), where the table's dilemma pile is the bot's,
+   * as an order's `needsOpponentDilemmaPile`. In a game by hand the event resolves by hand (`resolveModelOn`).
+   */
+  needsOpponentDilemmaPile?: true;
 }
 
 /** The stages of a resolve model, in order (#1863), with the options its `chooseOne` stages picked so far (#2530). */
@@ -38,3 +43,9 @@ const BY_TITLE = new Map(RESOLVE_MODELS.map((m) => [m.title.toLowerCase(), m]));
 
 /** The resolve model of the card named `name`, by its title, or undefined. */
 export const resolveModelOf = (name: string): ResolveModel | undefined => BY_TITLE.get(cardTitleOf(name).toLowerCase());
+
+/** The resolve model of the card named `name` on a table with that opponent (#2548): none outside a bot game when it needs one. */
+export const resolveModelOn = (name: string, opponent: string | undefined): ResolveModel | undefined => {
+  const model = resolveModelOf(name);
+  return model?.needsOpponentDilemmaPile && opponent !== 'bot' ? undefined : model;
+};

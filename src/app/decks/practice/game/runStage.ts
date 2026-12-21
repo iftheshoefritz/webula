@@ -40,11 +40,19 @@ import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, 
 import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { selectedCardsOf } from './select';
+import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
-import { handPlaceCandidates, pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import {
+  handPlaceCandidates,
+  pickedFromSourceCandidates,
+  placeDownloaded,
+  placeRecordName,
+  placeRevealedBeneath,
+  runPlace,
+  type PlacePick,
+} from './place';
 import { runRemoveDamage } from './removeDamage';
 import { removeFromGame, runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
@@ -127,6 +135,8 @@ export function runStage(
   let downloaded: CardInstance[] = [];
   // The cards the stage's reveal revealed, "the cards revealed this way" of a `removeFromGame` after it (#2308).
   let revealedThisWay: CardInstance[] = [];
+  // The cards the stage's discard from the hand took, for a place of as many after it (#2548, Rescue Captives).
+  let discarded = 0;
   const tail: EffectStepTail = {};
   const completedMissions = start.missions.filter((s) => s.completed === true).length;
   const anyCompleted = completedMissions > 0;
@@ -223,7 +233,20 @@ export function runStage(
       // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
       // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
-      if (step.of.kind === 'fromHand') {
+      if (step.of.kind === 'revealedThisWay') {
+        // Field Studies (#2548): the cards the stage's reveal revealed, beneath the mission the input names, the first
+        // candidate by default. The reveal's record names them.
+        if (lead || record?.step !== 'revealDilemmas' || !beneathPickedMission(step.to)) return null;
+        const ran = placeRevealedBeneath(table, revealedThisWay, placeBeneathMissionsOf(table, step.to), input.missionIndex);
+        if (!ran) return null;
+        table = ran.table;
+        record = { ...record, beneath: ran.cards, ...(ran.mission ? { mission: ran.mission } : {}) };
+        continue;
+      }
+      if (step.of.kind === 'fromSource' && step.to.kind === 'headquarters') {
+        // Rescue Captives (#2548): the headquarters destination the player picks, the first by default.
+        pick = { ids: [], candidates: [], at: { missionIndex: input.missionIndex, shipId: input.shipId } };
+      } else if (step.of.kind === 'fromHand') {
         if (!lead) return null;
         pick = {
           ids: input.ids,
@@ -251,10 +274,15 @@ export function runStage(
       }
       // The ability's own card: the trigger's, or the order's (#2516, Watch Dog's place on this event).
       const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = runPlace(table, triggerEntry, source, step, pick);
+      const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
+      // Rescue Captives' place after its discard (#2548): the log names the cards and the headquarters.
+      else if (ran.record.step === 'atHeadquarters' && 'cards' in ran.record) {
+        const { cards, mission, ship } = ran.record;
+        tail.placedAtHeadquarters = { cards, ...(mission ? { mission } : {}), ...(ship ? { ship } : {}) };
+      }
       // Cardassian Protectorate's place after its examine (#2439): the log names the card on the event.
       else if (ran.record.step === 'topOnThis' && 'cards' in ran.record)
         tail.placedOnThis = [...(tail.placedOnThis ?? []), ...ran.record.cards];
@@ -297,10 +325,13 @@ export function runStage(
       if (step.of.kind === 'fromHand') {
         // The verb discard on the hand's pick (#2353, `discardFromHand`): the cards the input names.
         if (!lead || !Array.isArray(input.ids)) return null;
-        const ran = runDiscardFromHand(table, step.of, input.ids, subject.stage.steps.length > 1);
+        // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
+        const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
+        const ran = runDiscardFromHand(table, step.of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;
         table = ran.table;
         record = ran.record;
+        discarded = 'cards' in ran.record ? ran.record.cards.length : 0;
         continue;
       }
       if (step.of.kind === 'randomFromHand') {
@@ -713,6 +744,7 @@ export function runStage(
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
+      ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),

@@ -29,7 +29,13 @@ jest.mock('../../../lib/playModels', () => {
 });
 jest.mock('../../../lib/resolveModels', () => {
   const actual = jest.requireActual('../../../lib/resolveModels');
-  return { ...actual, resolveModelOf: (name: string) => (name === 'Invented Insight' ? NEW_EVENT : actual.resolveModelOf(name)) };
+  // The table reads a model through `resolveModelOn` (#2548), which calls the module's own `resolveModelOf`: both are mocked.
+  return {
+    ...actual,
+    resolveModelOf: (name: string) => (name === 'Invented Insight' ? NEW_EVENT : actual.resolveModelOf(name)),
+    resolveModelOn: (name: string, opponent: string | undefined) =>
+      name === 'Invented Insight' ? NEW_EVENT : actual.resolveModelOn(name, opponent),
+  };
 });
 
 const { PLAY_MODELS } = jest.requireActual('../../../lib/playModels') as typeof import('../../../lib/playModels');
@@ -86,14 +92,20 @@ describe('the registries as lists of steps (#1863)', () => {
   });
 
   // Christening (#2530) reveals the hand, then downloads: two stages. Invocation of Kosst Amojan and Disruptive Presence
-  // (#2531) discard from hand as their cost, then choose or download: two stages, the choice's options after it.
-  it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan and Disruptive Presence 2, the other events 1', () => {
+  // (#2531) discard from hand as their cost, then choose or download: two stages, the choice's options after it. Field
+  // Studies (#2548) loses 5 points, then reveals and places: two stages.
+  it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([model.title, model.title.startsWith('Enabran Tain') ? 2 : 1]);
     for (const model of RESOLVE_MODELS) {
-      const two = ['These Are The Voyages', 'Miracle Working', 'Christening', 'Invocation of Kosst Amojan', 'Disruptive Presence'].includes(
-        model.title,
-      );
+      const two = [
+        'These Are The Voyages',
+        'Miracle Working',
+        'Christening',
+        'Invocation of Kosst Amojan',
+        'Disruptive Presence',
+        'Field Studies',
+      ].includes(model.title);
       expect([model.title, stageCount(model.steps)]).toEqual([model.title, two ? 2 : 1]);
     }
   });

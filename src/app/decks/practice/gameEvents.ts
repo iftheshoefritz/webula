@@ -674,7 +674,7 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
       }
       case 'revealDilemmas':
         // The top of the dilemma pile (#2308, Joachim), by name: the cards removed this way have left it, the rest are
-        // shuffled in.
+        // shuffled in. Field Studies' (#2548): the cards beneath its mission have left it, the rest stay on top.
         return [{ kind: 'cardsRevealed', from: 'dilemmaPileTop', cards: names(s.cards).map((name) => ({ name })) }];
       default:
         return [];
@@ -710,6 +710,25 @@ export function drewEventsOf(effect: PlayEffectRecord | null | undefined): GameE
 }
 
 /**
+ * A place on a headquarters mission (#2547, #2548): the cards in the away team of the mission, or aboard the ship, the
+ * record names. A place of no card gives none.
+ */
+function atHeadquartersEvents(table: TableState, s: { cards?: unknown; mission?: unknown; ship?: unknown }): GameEvent[] {
+  const cards = names(s.cards);
+  const slot = !cards.length
+    ? -1
+    : typeof s.ship === 'string'
+      ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship))
+      : table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission);
+  if (slot < 0) return [];
+  const group =
+    typeof s.ship === 'string'
+      ? table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? [])
+      : table.missions[slot].awayTeam;
+  return [{ kind: 'placed', cards: cards.map((n) => heldCard(group, n)), to: 'headquarters', missionIndex: slot }];
+}
+
+/**
  * The places of an effect's records (#2316): one `placed` for each record of the verb place (`game/place.ts`), read back
  * from the shape its selector and destination write, with each card found at the place it went to. A record of no
  * place (no card, no mission, or skipped) gives none.
@@ -718,6 +737,8 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s) return [];
+    // Rescue Captives (#2548): the place after the discard of the record's lead.
+    if (s.placedAtHeadquarters) return atHeadquartersEvents(table, s.placedAtHeadquarters);
     switch (s.step) {
       case 'beneath': {
         // Oo-mox: the trigger's card beneath the mission the record names.
@@ -751,21 +772,23 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].ships, s.ship!)], to: 'shipRow', missionIndex: slot }]
           : [];
       }
-      case 'atHeadquarters': {
-        // Common Ground (#2547): the cards of the hand in the away team of the headquarters mission, or aboard the ship,
-        // the record names. A place of no card gives none.
-        const cards = names(s.cards);
-        const slot = !cards.length
-          ? -1
-          : typeof s.ship === 'string'
-            ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship))
-            : table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission);
-        if (slot < 0) return [];
-        const group =
-          typeof s.ship === 'string'
-            ? table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? [])
-            : table.missions[slot].awayTeam;
-        return [{ kind: 'placed', cards: cards.map((n) => heldCard(group, n)), to: 'headquarters', missionIndex: slot }];
+      case 'atHeadquarters':
+        // Common Ground (#2547): the cards of the hand.
+        return atHeadquartersEvents(table, s);
+      case 'revealDilemmas': {
+        // Field Studies (#2548): the revealed dilemmas beneath the mission the record names. Joachim's names none.
+        const cards = names(s.beneath);
+        const slot = cards.length ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission) : -1;
+        return slot >= 0
+          ? [
+              {
+                kind: 'placed',
+                cards: cards.map((n) => heldCard(table.missions[slot].underMission, n)),
+                to: 'beneathMission',
+                missionIndex: slot,
+              },
+            ]
+          : [];
       }
       case 'topOnThis':
       case 'unchosenOnThis':
@@ -1039,7 +1062,8 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
     if (!s || 'skipped' in s) return [];
     const withHand = s.step === 'shuffle' && isIndex(s.hand);
     const drawDeck = withHand || (s.step === 'download' ? s.shuffled !== false : s.shuffled === true);
-    const dilemmaPile = s.dilemmaPileShuffled === true || s.step === 'revealDilemmas';
+    // Field Studies' reveal (#2548), with `beneath`, shuffles no pile.
+    const dilemmaPile = s.dilemmaPileShuffled === true || (s.step === 'revealDilemmas' && s.beneath === undefined);
     return [
       ...(drawDeck ? [{ kind: 'shuffled' as const, pile: 'drawDeck' as const, withHand }] : []),
       ...(dilemmaPile ? [{ kind: 'shuffled' as const, pile: 'dilemmaPile' as const, withHand: false }] : []),
