@@ -458,6 +458,9 @@ const NAMED_GAIN_SINCE = [
   // Vulcan Mindmeld and Helping Hand (#2563), core events while facing a dilemma.
   'Vulcan Mindmeld',
   'Helping Hand',
+  // Confessions in the Pale Moonlight and Interlink Module (#2564), core events while attempting a mission.
+  'Confessions in the Pale Moonlight',
+  'Interlink Module',
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];

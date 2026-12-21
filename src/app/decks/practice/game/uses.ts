@@ -605,14 +605,18 @@ export function attemptAbilityUseState(
   const step = modifyStepOf(offer.ability);
   const modified = step ? resolvedChanges(step, state.table, paid.table) : {};
   // An `involved` change (#2401) goes to each personnel the ability names, read before the use; any other to the target.
-  const involved = step?.target === 'involved' ? involvedOf(state.table, offer.ability).map((c) => c.id) : undefined;
+  // A gain to `involved` (#2564, Interlink Module's "each of your Borg") goes to each of them too.
+  const involved =
+    step?.target === 'involved' || gainStepsOf(offer.ability).some((g) => g.target === 'involved')
+      ? involvedOf(state.table, offer.ability).map((c) => c.id)
+      : undefined;
   // Each gain's value, read on the table the cost left (#2398): a copy of the cost's card reads the card it took.
   const costIds = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
-  const gained: { option: GainOption; until: GainUntil }[] = [];
+  const gained: { option: GainOption; until: GainUntil; involved?: true }[] = [];
   for (const [i, st] of gainSteps.entries()) {
     const option = gainOptionsOf(afterCost, st, offer.targetId, costIds, offer.id).find((o) => o.key === keys[i]);
     if (!option) return state;
-    gained.push({ option, until: gainUntilOf(offer.ability, st) });
+    gained.push({ option, until: gainUntilOf(offer.ability, st), ...(st.target === 'involved' ? { involved: true as const } : {}) });
   }
   // The change and each gain (#2331, #2398) on the set primitive, each until its end.
   let changed: TableState = afterCost;
@@ -639,7 +643,11 @@ export function attemptAbilityUseState(
     );
   };
   // The gains first, then the change, to each personnel it names for an `involved` one (#2401).
-  for (const { option, until } of gained) set(option.changes, { skills: option.skills, keywords: option.keywords }, until);
+  for (const { option, until, involved: each } of gained) {
+    const more = { skills: option.skills, keywords: option.keywords };
+    if (each && involved) for (const id of involved) set(option.changes, more, until, id);
+    else set(option.changes, more, until);
+  }
   // A change lasts its own `until` (#2399, Common Enemy's "until the end of this mission attempt"), else its window's.
   const modifiedUntil = step ? stepUntilOf(offer.ability, step) : 'attempt';
   // A change of the ship the chosen personnel is aboard (#2563, Helping Hand) goes to that ship.
@@ -648,7 +656,7 @@ export function attemptAbilityUseState(
       ? state.table.missions.flatMap((m) => m.ships).find((sh) => (sh.crew ?? []).some((c) => c.id === offer.targetId))
       : undefined;
   if (step?.target === 'chosenPersonnelShip' && !shipOfTarget) return state;
-  if (involved) for (const id of involved) set(modified, {}, modifiedUntil, id);
+  if (involved && step?.target === 'involved') for (const id of involved) set(modified, {}, modifiedUntil, id);
   else set(modified, {}, modifiedUntil, shipOfTarget?.id ?? offer.targetId);
   // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
   const lose = loseStepOf(offer.ability);

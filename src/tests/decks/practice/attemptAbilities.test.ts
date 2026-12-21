@@ -61,6 +61,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The core events of #2528 and #2524: Overrun, Rousing Reminiscence.
     // The interrupt and the core event of #2562: Cluttering Irrelevancies, Lingering Grief.
     // The core events of #2563: Helping Hand, Vulcan Mindmeld.
+    // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
@@ -69,6 +70,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Cluttering Irrelevancies',
       'Comfort Women',
       'Common Enemy',
+      'Confessions in the Pale Moonlight',
       'Covenant',
       'Driven',
       'Fitting In',
@@ -77,6 +79,7 @@ describe('the attempt ability registry (#1835)', () => {
       'I Need A Little Counseling',
       "Ikat'ika Honorable Warrior",
       'Infinite Combinations',
+      'Interlink Module',
       'Julian Bashir Displaced Doctor',
       'Lingering Grief',
       'Mardel Overseer',

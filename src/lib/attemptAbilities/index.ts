@@ -174,7 +174,11 @@ export type ReplaceOf = { kind: 'dilemmaRequirementSkill' };
  */
 export interface GainStep {
   kind: 'gain';
-  target: 'self' | 'chosenPersonnel';
+  /**
+   * The card itself, a chosen personnel, or (#2564) `involved`: each unstopped personnel of the attempting group that
+   * passes the ability's `who`, every one gaining the one value picked ("make each of your Borg gain a skill …").
+   */
+  target: 'self' | 'chosenPersonnel' | 'involved';
   /** The value gained (`GainOf`): a value of the shared "choose a value", or a copy of another personnel's (#2398). */
   of: GainOf;
   /**
@@ -204,6 +208,9 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
  *   Melora Pazlar Independent Personality).
  * - `namedSkill` (#2563): one skill the card names, with no pick, "gain Telepathy" (Vulcan Mindmeld).
+ * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
+ *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
+ *   with no completed mission that names a skill.
  * - `oneOf`: "choose one", the values of each of `of` in one pick (Driven: "he or she is attributes +5 …; or he or she
  *   gains a skill of your choice"; Melora Pazlar Independent Personality). Rule of Acquisition #33's "choose one" is
  *   between two verbs, so it is two rows (#2400).
@@ -211,6 +218,7 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
 export type GainValue =
   | { kind: 'everySkillItHas' }
   | { kind: 'namedSkill'; skill: string }
+  | { kind: 'skillRequiredByCompletedMission' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
   | { kind: 'oneOf'; of: GainOf[] };
 
@@ -384,7 +392,7 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   if (sourceOf(a) === 'hand')
     return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
   return sourceOf(a) === 'core'
-    ? targets.every((t) => t === 'chosenPersonnel' || t === 'chosenPersonnelShip')
+    ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved' || t === 'chosenPersonnelShip')
     : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 

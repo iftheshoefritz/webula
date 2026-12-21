@@ -412,6 +412,15 @@ function valueOptionsOf(
       : new Set<string>();
     return SKILLS.filter((s) => !of.exclude.includes(s) && !held.has(s)).map(skill);
   }
+  // "A skill required by your completed mission" (#2564): the skills the requirements of a completed mission name.
+  if (of.kind === 'skillRequiredByCompletedMission') {
+    const words = new Set(
+      tableViewOf(table)
+        .missions.filter((m) => m.completed)
+        .flatMap((m) => m.requirements.toLowerCase().split(/[^a-z]+/)),
+    );
+    return SKILLS.filter((k) => words.has(k.toLowerCase())).map(skill);
+  }
   if (of.kind === 'everySkillItHas') {
     const has = gainSkillOptionsOf(table, targetId);
     return has.length ? [{ key: 'every', text: `gains ${has.join(', ')}`, changes: {}, skills: has, keywords: [] }] : [];
@@ -587,6 +596,12 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         const dilemma = facedDilemmaOf(table);
         const already = (table.attempt!.timed ?? []).some((t) => t.targetId === dilemma?.id && t.selection === selection.to);
         if (dilemma && !already && selectionChangeRevealOf(table, selection)) offer(card, ability, dilemma);
+        continue;
+      }
+      // A change of each personnel the row names (#2564, `involved`): one offer, its target the event, while one of them
+      // attempts and a gain has a value to give.
+      if (ability.steps.some((st) => (st.kind === 'gain' || st.kind === 'modify') && st.target === 'involved')) {
+        if (involvedOf(table, ability).length && gainPickable(table, ability, card.id)) offer(card, ability, card);
         continue;
       }
       // A change of the ship the chosen personnel is aboard (#2563, Helping Hand): only a personnel of the attempting
