@@ -333,6 +333,9 @@ const ADDED_SINCE = [
   'Respect in Diversity',
   'Noble Intentions',
   'Ohhhh! Nothing Happened!',
+  // Running a Tight Ship (a core row) and Disinterested Visitant (an interrupt of the hand) on step 2.a (#2561).
+  'Running a Tight Ship',
+  'Disinterested Visitant',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 const ATTEMPT_STARTED_SINCE = ['Accession'];

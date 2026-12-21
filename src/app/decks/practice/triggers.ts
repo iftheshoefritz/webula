@@ -38,7 +38,14 @@ import { gameReducer } from './game/gameReducer';
 import { effectSubjectOf } from './game/pending';
 import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
-import { abilityUsable, attemptAbilityUsesOf, effectiveRecord, turnMissionFactsOf, turnPlaysOf } from './game/record/facts';
+import {
+  abilityUsable,
+  attemptAbilityUsesOf,
+  effectiveRecord,
+  turnMissionFactsOf,
+  gameCompletionsOf,
+  turnPlaysOf,
+} from './game/record/facts';
 import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -253,6 +260,8 @@ const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
 export const triggerViewOf = (table: TableState, log: RecordEntry[]): TableView => ({
   ...tableViewOf(table, [], turnPlaysOf(log, table.turn)),
   thisTurn: turnMissionFactsOf(log, table),
+  // The missions completed this game, in order (#2561), Disinterested Visitant's "the first mission you completed".
+  completions: gameCompletionsOf(log, table),
 });
 
 // The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
