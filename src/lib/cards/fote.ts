@@ -10,6 +10,8 @@ import { bottomFromHand, draw } from '../effectSteps';
 import { costAction } from './costAbilities';
 import { minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { printedHeadquartersRule } from './placeAbilities';
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 
 export const FotE: CardDefinition[] = [
@@ -29,7 +31,22 @@ export const FotE: CardDefinition[] = [
       rowAt('self', 'self', attributes(when(({ view }) => view.hand.length >= 4, 1))),
     ),
   ]),
-  defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
+  defineCard('New Life', [
+    mustCommand('event', 3, '[TNG]'),
+    // (#2560) "When a player attempts a mission with six or more personnel, he or she draws a card. Then, you draw a
+    // card." Step 1.b of the attempt (Glossary › attempting missions, p. 16: "your personnel begin a mission attempt"),
+    // `attemptStarted`, with six or more unstopped personnel attempting at that moment; one who joins later does not
+    // count (#2475). The bot never attempts a mission, so the attempt is the player's, who draws both cards.
+    triggered(
+      { when: 'attempt.begins' },
+      triggerRow(
+        'When a player attempts a mission with six or more personnel, he or she draws a card. Then, you draw a card.',
+        'core',
+        { kind: 'attemptStarted', where: (event) => event.personnel.length >= 6 },
+        [draw(1), draw(1)],
+      ),
+    ),
+  ]),
   defineCard('Romulus Patient Stronghold', [
     printedHeadquartersRule('You may play [Rom] cards and equipment at this mission.'),
     standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED),
