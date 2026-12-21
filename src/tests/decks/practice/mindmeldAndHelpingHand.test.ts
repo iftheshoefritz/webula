@@ -216,7 +216,9 @@ describe('Helping Hand (#2563)', () => {
     expect(used.table.discard.map((c) => c.id)).toEqual([relativity]);
     expect(used.table.turnTimed?.[0]).toMatchObject({ targetId: shipId, changes: { weapons: 4, shields: 4 } });
     expect(ship(used)).toMatchObject({ weapons: before.weapons + 4, shields: before.shields + 4 });
-    expect(logEntryText(used.log.at(-1)!)).toMatch(/^Helping Hand: discarded U\.S\.S\. Relativity/);
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /^Helping Hand: discarded U\.S\.S\. Relativity .*, made U\.S\.S\. Relativity .*Weapons \+4, Shields \+4 until the end of the turn$/,
+    );
     // It outlasts the dilemma.
     expect(ship(resolve(used))).toMatchObject({ weapons: before.weapons + 4, shields: before.shields + 4 });
   });

@@ -710,7 +710,8 @@ export function attemptAbilityUseState(
     id: offer.id,
     card: offer.name,
     ability: offer.ability.index,
-    target: offer.targetName,
+    // A change of the ship the chosen personnel is aboard (#2563) names that ship.
+    target: shipOfTarget ? cardName(state.table, shipOfTarget.id) : offer.targetName,
     changes: { ...changes },
     ...(involved ? { changed: involved.map((id) => cardName(state.table, id)) } : {}),
     ...(played ? { played: 'discarded' as const } : {}),
