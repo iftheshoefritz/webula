@@ -8,12 +8,12 @@
 // same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
 // (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
 // (Joachim Sensible Challenger). The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
-// entry's `removed` says the event left the game. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
+// entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
 import type { RemoveFromGameStep } from '../../../../lib/effectSteps';
 import { removableDilemmasOf } from '../orders';
-import { type CardInstance, tableReducer, type TableState } from '../tableReducer';
+import { type CardInstance, findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
 import { removedThisWay } from './examine';
 import { moveCards } from './move';
 import type { EffectStepRecord } from './record/entries';
@@ -40,6 +40,7 @@ export function removedCardsOf(
   step: RemoveFromGameStep,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
+  source?: string,
 ): CardInstance[] | null {
   switch (step.of.kind) {
     case 'pickedDilemma': {
@@ -51,6 +52,11 @@ export function removedCardsOf(
       return table.opponent === 'bot' ? [] : table.dilemmaPile.slice(0, step.of.count);
     case 'revealedThisWay':
       return removedThisWay(table, [...revealed], step);
+    case 'sourceCard': {
+      // The trigger's own card (#2457), wherever it now is; none once it left the table or was removed already.
+      const found = source === undefined ? null : findInstanceAnywhere(table, source);
+      return found && !found.instance.removedFromGame ? [found.instance] : [];
+    }
     case 'thisCard':
       // The resolving event: the end of its stage removes it (`finishResolving`), so the step itself moves none.
       return [];
@@ -76,8 +82,9 @@ export function runRemoveFromGame(
   step: RemoveFromGameStep,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
+  source?: string,
 ): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
-  const cards = removedCardsOf(table, step, ids, revealed);
+  const cards = removedCardsOf(table, step, ids, revealed, source);
   if (!cards) return null;
   const next = removeFromGame(
     table,
@@ -96,5 +103,7 @@ export function runRemoveFromGame(
       return { table: next, record: { step: 'remove', thisEvent: true }, removed };
     case 'pickedFromSource':
       return { table: next, record: { step: 'remove', fromDiscard: removed }, removed };
+    case 'sourceCard':
+      return { table: next, record: { step: 'remove', ownCard: removed }, removed };
   }
 }

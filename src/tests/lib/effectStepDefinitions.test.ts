@@ -105,6 +105,8 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Homeward Bound': '#2507',
   'Deal With the Count Man': '#2483',
+  // `removedOnCommandLost.test.tsx` tests it.
+  Pemberton: '#2457',
   'Self-Replicating Roadblock': '#2114',
 };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and

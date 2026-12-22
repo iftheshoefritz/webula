@@ -39,6 +39,7 @@ import {
   BOT_RETURN_CREW,
   PRACTICE_BOT_CONSUME_TSV,
   PRACTICE_BOT_NANOPROBES_TSV,
+  PRACTICE_BOT_DRONE_TSV,
   PLAYING_BY_THE_RULES_TITLE,
   PRACTICE_BOT_OVERRUN_TSV,
   OVERRUN_TITLE,
@@ -376,11 +377,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                       ? PRACTICE_BOT_CONSUME_TSV
                       : fixture === 'bot-space-seed-nanoprobes'
                         ? PRACTICE_BOT_NANOPROBES_TSV
-                        : fixture === 'bot-overrun'
-                          ? PRACTICE_BOT_OVERRUN_TSV
-                          : fixture === 'bot-rousing'
-                            ? PRACTICE_BOT_ROUSING_TSV
-                            : null;
+                        : fixture === 'bot-space-seed-drone'
+                          ? PRACTICE_BOT_DRONE_TSV
+                          : fixture === 'bot-overrun'
+                            ? PRACTICE_BOT_OVERRUN_TSV
+                            : fixture === 'bot-rousing'
+                              ? PRACTICE_BOT_ROUSING_TSV
+                              : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -706,6 +709,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621).
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
+    // `?fixture=bot-space-seed-drone` (#2457): Annexation Drone at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
     // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
     const botCostsFixtureExtras = () => {

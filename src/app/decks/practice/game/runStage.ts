@@ -385,7 +385,9 @@ export function runStage(
       if (step.of.kind !== 'revealedThisWay' && !lead) return null;
       // The resolving event's own removal (#2545) ends its model, whose end removes it.
       if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
-      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay);
+      // The trigger's own card (#2457, Annexation Drone), wherever it now is.
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
+      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay, source);
       if (!ran) return null;
       table = ran.table;
       if (ran.record) record = ran.record;
