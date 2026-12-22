@@ -36,6 +36,7 @@ import { INTO_ITS_AWAY_TEAM, INTO_THE_HAND, ON_TOP_OF_THE_DRAW_DECK } from './ga
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
+import { turnPlayOf } from './costFacts';
 
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : '');
 
@@ -1421,7 +1422,11 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ? [{ kind: 'stopped', cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
         : [];
     case 'orderUsed':
-      return [...stoppedByPlayer(table, costRecordStopped(entry.cost)), ...effectRecordEventsOf(table, entry.effect)];
+      return [
+        ...stoppedByPlayer(table, costRecordStopped(entry.cost)),
+        ...effectRecordEventsOf(table, entry.effect),
+        ...(entry.played ? interruptPlayedEvents(table, entry.id, entry.card) : []),
+      ];
     case 'playEffect':
     case 'orderEffect':
     case 'triggerEffect':
@@ -1462,10 +1467,24 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
         ...placedDilemmaKills(table, entry),
+        ...(entry.cost?.played && typeof entry.target?.source === 'string'
+          ? interruptPlayedEvents(table, entry.target.source, String(entry.card ?? ''))
+          : []),
       ];
     default:
       return [];
   }
+}
+
+// The play of an interrupt by its use (#2596, #2520): an order's or a response's, which the entry records as `played`.
+// "An interrupt is a card representing an important occurrence, which you destroy (place in your discard pile) after
+// you play it." (Types of Cards › Interrupt, p. 5) It is the play's own event, so the rows that hear a play hear it, in
+// the resolving zone, where the card is while its window stands. It goes after the entry's other events, so the records
+// of an older save keep their addresses. An attempt ability's interrupt gives none yet (#2675).
+function interruptPlayedEvents(table: TableState, id: string, name: string): GameEvent[] {
+  const card = findInstanceAnywhere(table, id)?.instance.card;
+  const traits = turnPlayOf(card);
+  return [{ kind: 'played', card: { id, name }, type: traits.type || 'interrupt', traits, place: 'resolving' }];
 }
 
 // The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
