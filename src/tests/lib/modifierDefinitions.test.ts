@@ -65,6 +65,8 @@ const LATER_ROWS = new Set([
   'Disinterested Visitant',
   // The play requirement of Means of Control, modelled with its attempt row (#2642): `captiveInterrupts.test.ts`.
   'Means of Control',
+  // The play requirement of Slithering Escape, modelled with its prevent (#2616): `aboutToKillInterrupts.test.ts`.
+  'Slithering Escape',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

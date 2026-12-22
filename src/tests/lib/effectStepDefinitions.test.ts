@@ -63,6 +63,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   "Fajo's Menagerie 0": '#2403',
   'Grav-Plating Trap 0': '#2403',
   'Lustful Distraction 0': '#2403',
+  // Superior Position's order (#2616): `aboutToKillInterrupts.test.ts` tests it.
+  'Superior Position 0': '#2616',
   // Biological Distinctiveness's order (#2448): `ownership.test.ts` tests it.
   'Biological Distinctiveness 0': '#2448',
   // Watch Dog's order (#2516): `watchDogOrder.test.ts` tests it.
