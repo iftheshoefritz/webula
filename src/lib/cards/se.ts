@@ -231,9 +231,14 @@ export const SE: CardDefinition[] = [
     // "When you play this personnel, you may draw a card." is not modelled here. Only a dilemma Resolve's kill is a kill.
     triggered(
       { when: 'killed' },
-      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [
-        discardFromHand(1),
-      ]),
+      // The discard picked in the hand arc, on the prompt (#2463).
+      triggerRow(
+        'When this personnel is killed, you must discard a card from hand.',
+        'self',
+        { kind: 'killed', self: true },
+        [discardFromHand(1)],
+        { prompt: 'inPlace' },
+      ),
     ),
   ]),
   defineCard('Lapideas System Geological Survey', [
@@ -664,6 +669,33 @@ export const SE: CardDefinition[] = [
           [{ types: ['personnel'], keywords: ['bajoran resistance'] }],
           [{ kind: 'score', points: 15 }],
         ),
+      ],
+    }),
+  ]),
+  // Brutal Struggle and Let Honor Guide You (#2676): the verb begin combat, as Just Like Old Times. "If you win, randomly
+  // kill an opponent's personnel involved": the opponent's personnel are not on the table (#2242), so on a win the log
+  // and the panel tell the player to kill one by hand. Every involved personnel is then stopped (Combat, p. 14).
+  defineCard('Brutal Struggle', [
+    // "Plays in your core."
+    ordered({
+      text: "Destroy this event to begin combat involving your Leadership personnel. If you win, randomly kill an opponent's personnel involved.",
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [
+        beginCombat('Leadership personnel', [{ types: ['personnel'], skills: ['leadership'] }], [], {
+          byHand: "randomly kill an opponent's personnel involved",
+        }),
+      ],
+    }),
+  ]),
+  defineCard('Let Honor Guide You', [
+    // "Plays in your core."
+    ordered({
+      text: "Destroy this event to begin combat involving your [Kli] Honor personnel. If you win, randomly kill an opponent's personnel involved.",
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [
+        beginCombat('[Kli] Honor personnel', [{ types: ['personnel'], affiliations: ['klingon'], keywords: ['honor'] }], [], {
+          byHand: "randomly kill an opponent's personnel involved",
+        }),
       ],
     }),
   ]),

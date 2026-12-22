@@ -44,6 +44,7 @@ import type { PileModifiers, RequirementChange, SelectionChange } from '../../..
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
+import { SKILLS } from '../../../lib/missionRequirements';
 import { REQUIREMENT_ATTRIBUTES, type RequirementAttribute } from '../../../lib/attemptAbilities';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
@@ -168,9 +169,10 @@ export function faceRequirementChangesOf(table: TableState, dilemmaId: string): 
       const attributes = r.attributes.map(index).filter((a) => a !== -1);
       return attributes.length && index(r.with) !== -1 ? [{ attributes, with: index(r.with) }] : [];
     }
-    const skill = r ? BOT_SKILLS.indexOf(r.skill.toLowerCase()) : -1;
-    const by = r ? BOT_SKILLS.indexOf(r.with.toLowerCase()) : -1;
-    return r && skill !== -1 && by !== -1 ? [{ skill, with: by, level: r.level }] : [];
+    if (!r || !('skill' in r)) return [];
+    const skill = BOT_SKILLS.indexOf(r.skill.toLowerCase());
+    const by = BOT_SKILLS.indexOf(r.with.toLowerCase());
+    return skill !== -1 && by !== -1 ? [{ skill, with: by, level: r.level }] : [];
   });
 }
 
@@ -961,6 +963,38 @@ export interface CoverChoice {
   oneSkillEach?: true;
 }
 
+// The skills subtracted from the requirements of the mission at `missionIndex` in the attempt in progress there (#2672),
+// as `BOT_SKILLS` indexes, one per use: the `subtract` of each timed change keyed to its mission card. None outside
+// that attempt, so a new attempt reads the requirements as the cards in play change them again.
+function requirementSubtractionsOf(table: TableState, missionIndex: number): number[] {
+  const missionId = table.missions[missionIndex]?.mission?.id;
+  if (table.attempt?.missionIndex !== missionIndex || missionId === undefined) return [];
+  return (table.attempt.timed ?? []).flatMap((t) => {
+    const r = t.targetId === missionId ? t.requirement : undefined;
+    const i = r && 'subtract' in r ? BOT_SKILLS.indexOf(r.subtract.toLowerCase()) : -1;
+    return i === -1 ? [] : [i];
+  });
+}
+
+// "Subtract a skill" (#2672): "When a skill is lost (subtracted), only one level of that skill is lost." (Rulebook v4,
+// Glossary › skills, p. 19). One level of each subtracted skill goes from every branch that names it, and a branch that
+// does not name it is left as it is: the rulebook says nothing of "or" requirements, so this reading is the table's.
+const withSubtractions = (branches: RequirementBranch[], skills: number[]): RequirementBranch[] =>
+  skills.length
+    ? branches.map((b) => ({ ...b, skills: b.skills.map((n, i) => Math.max(0, n - skills.filter((k) => k === i).length)) }))
+    : branches;
+
+/**
+ * The skills the requirements of the attempted mission name (#2672), as the cards in play and the subtractions of this
+ * attempt leave them (`coverChoiceOf`), each once, spelled as `SKILLS` spells them: what "subtract a skill from those
+ * requirements" may pick. None with no attempt, or no requirement the bot can read.
+ */
+export function requirementSubtractOptionsOf(table: TableState): string[] {
+  const missionIndex = table.attempt?.missionIndex;
+  const choice = missionIndex === undefined ? null : coverChoiceOf(table, missionIndex);
+  return BOT_SKILLS.flatMap((_, i) => (choice?.branches.some((b) => b.skills[i] > 0) ? [SKILLS[i]] : []));
+}
+
 /** The `CoverChoice` of the completion at `missionIndex`, or null with no requirement the bot can read or no one involved. */
 export function coverChoiceOf(table: TableState, missionIndex: number): CoverChoice | null {
   const involved = involvedPersonnel(table, missionIndex);
@@ -978,7 +1012,7 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
     ),
   };
   const { attempt, random, personnelIds } = pileAttemptOf(input);
-  const branches = attempt.requirements;
+  const branches = withSubtractions(attempt.requirements, requirementSubtractionsOf(table, missionIndex));
   if (random || !branches.length) return null;
   const profiles = attempt.personnel.map((p) => requirementProfileOf(p));
   const skills = BOT_SKILLS.map((_, i) => profiles.reduce((t, p) => t + p.skills[i], 0));

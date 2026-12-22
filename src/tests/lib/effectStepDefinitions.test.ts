@@ -92,6 +92,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Face Off 0': '#2557',
   // Exceed Engine Output (#2559): `exceedEngineOutput.test.ts`.
   'Exceed Engine Output 0': '#2559',
+  // Transwarp Conduit (#2612): `transwarpConduit.test.ts`.
+  'Transwarp Conduit 0': '#2612',
   // The Range orders of 17a (#2624): `rangeOrders.test.ts`.
   'Full Throttle 0': '#2624',
   'Quantum Slipstream Drive 0': '#2624',
@@ -99,6 +101,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Opportunity Seized 0': '#2624',
   // Just Like Old Times (#2649), the first order to begin combat: `combat.test.ts`.
   'Just Like Old Times 0': '#2649',
+  // Brutal Struggle and Let Honor Guide You (#2676), its by-hand note: `combat.test.ts`.
+  'Brutal Struggle 0': '#2676',
+  'Let Honor Guide You 0': '#2676',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',

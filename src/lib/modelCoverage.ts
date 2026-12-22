@@ -118,7 +118,9 @@ export function abilityOfClause(definition: CardDefinition | undefined, clause: 
 export function spanOf(clause: string): Span | undefined {
   if (/\bfacing an? (\S+ )?dilemma\b/i.test(clause)) return 'facingDilemma';
   if (/\battempting (an? |this |that )?missions?\b/i.test(clause)) return 'attemptingMission';
-  if (/\bchecking (the )?(mission )?requirements\b/i.test(clause)) return 'checkingRequirements';
+  // "checking if your personnel can meet a mission's requirements" (#2672, Outlining the Stakes) is the same span.
+  if (/\bchecking (the )?(mission )?requirements\b|\bchecking if .* can meet an? mission's requirements\b/i.test(clause))
+    return 'checkingRequirements';
   if (/\b(in|involved in) combat\b|\bengagement\b/i.test(clause)) return 'inCombat';
   return undefined;
 }

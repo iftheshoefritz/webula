@@ -232,11 +232,13 @@ describe('the use limits of the registries (#1834)', () => {
       const data = textOf(model.title);
       // An interrupt's clauses are all of the concern `interrupt`: its orders are read as a personnel's would be (#2402).
       const type = data.type === 'Interrupt' ? 'Personnel' : data.type;
-      const clause = clausesOf({ name: model.title, type, gametext: data.text }).filter((c) => c.concern === 'order')[model.index];
+      const orders = clausesOf({ name: model.title, type, gametext: data.text }).filter((c) => c.concern === 'order');
+      // Transwarp Conduit's text has no "Order" (#2612): the whole text is its one order.
+      const clause = orders[model.index] ?? (orders.length ? undefined : { text: data.text });
       // "You may only play one copy of this interrupt each turn." (#2402) limits every order of the card, from its play
       // requirement's clause: the limit of every copy the whole text states.
       const whole = clauseUseLimit(data.text);
-      expect([model.title, model.limit ?? null]).toEqual([model.title, clauseUseLimit(clause.text) ?? (whole?.allCopies ? whole : null)]);
+      expect([model.title, model.limit ?? null]).toEqual([model.title, clauseUseLimit(clause!.text) ?? (whole?.allCopies ? whole : null)]);
     }
   });
 

@@ -72,9 +72,10 @@ import {
 } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
-import { resolveModelOn } from '../../../lib/resolveModels';
+import { resolveModelOn, type ResolveModel } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { presentationOf } from './ResolvePrompt';
+import { requirementSubtractOptionsOf } from './attempt';
+import { presentationOf, type HandPromptStep, type PromptStep } from './ResolvePrompt';
 import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
 import type { GameState } from './game/state';
@@ -382,7 +383,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           result && 'result' in result
             ? result.result === 'tied'
               ? `The combat is tied, ${result.total} to ${result.opponent}: no winner. `
-              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. `
+              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. ` +
+                (result.byHand ? `By hand: ${result.byHand}. ` : '')
             : '';
         return {
           step: 'orderCost',
@@ -945,6 +947,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
       }
+      case 'lose': {
+        // "subtract a skill from those requirements" (#2672, Outlining the Stakes): a skill the attempted mission's
+        // requirements name now. The lose of a characteristic (#2483) runs with no input.
+        if (step.of !== 'requirementSkill') return undefined;
+        const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
+        const mission = slot?.mission ? cardDisplayName(slot.mission.card) : 'the mission';
+        return {
+          step: 'chooseSkill',
+          prompt: `Subtract a skill from the requirements of ${mission}`,
+          skills: requirementSubtractOptionsOf(table),
+          onChoose: (skill) => send({ skill }),
+        };
+      }
       case 'changeDraw':
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;
@@ -955,34 +970,90 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // The resolve's stage waits for the responses to the card's play (#2596).
   const resolveStage = resolvingCard && subject?.kind === 'resolving' ? subject.stage : null;
   const resolveModel = resolvingCard ? resolveModelOn(cardDisplayName(resolvingCard.card), table.opponent) : undefined;
-  const resolvingStep: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
+  const resolvingStage: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
+  // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
+  const playedStage: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
+  // The stage of the trigger in progress (#1904), each amending the trigger's entry.
+  const triggerStage: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
   // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
   // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw
-  // step, or the cards of the hand of the bottom step. They clear on every change of the resolving card or of the
-  // step (an undo of the draw goes back to the draw step), and the bottom step opens the hand arc once there.
+  // step, or the cards of the hand of a hand-arc step. They clear on every change of the subject or of the step (an
+  // undo of the draw goes back to the draw step), and a hand-arc step opens the hand arc once there.
   // With the carousel on, the draw step is `promptStep` too, and `promptInCarousel` (#2380) says it chooses in the
   // carousel's choice mode instead of the candidate row and the prompt bar; the picks are the same `resolveChoice`.
-  const presentation = presentationOf(resolveModel, resolvingStep, pileCarouselOn);
-  const promptStep =
-    presentation !== 'panel' && (resolvingStep?.step === 'draw' || resolvingStep?.step === 'bottom') ? resolvingStep : undefined;
-  const promptInCarousel = !!promptStep && presentation === 'carousel';
+  // #2463: the subject of the prompt is the resolving card, a pending "when you play" effect or a trigger in
+  // progress, each with the opt-in of its own row; an order keeps the panel.
+  const promptSubject: {
+    kind: 'resolving' | 'played' | 'trigger';
+    id: string;
+    stage: ResolveStep | undefined;
+    model: Pick<ResolveModel, 'prompt'> | undefined;
+  } | null =
+    resolvingCard && resolveStage
+      ? { kind: 'resolving', id: resolvingCard.id, stage: resolvingStage, model: resolveModel }
+      : pendingPlay && !pendingOrder
+        ? { kind: 'played', id: resolvingId ?? '', stage: playedStage, model: pendingPlay.model }
+        : pendingTrigger?.instance
+          ? { kind: 'trigger', id: `trigger-${pendingTrigger.entry}`, stage: triggerStage, model: pendingTrigger.row }
+          : null;
+  const subjectStageIndex =
+    promptSubject?.kind === 'resolving'
+      ? resolveStage?.index
+      : promptSubject?.kind === 'played'
+        ? pendingPlay?.stage.index
+        : promptSubject?.kind === 'trigger'
+          ? pendingTrigger?.stage.index
+          : undefined;
   const [resolveChoice, setResolveChoice] = useState<string[]>([]);
-  const resolveChoiceKey = `${resolvingId}:${resolveStage?.index ?? ''}`;
+  // The exchange's hand side, confirmed on the prompt (#2463): the panel then takes the table side.
+  const [exchangeHand, setExchangeHand] = useState<string | null>(null);
+  const resolveChoiceKey = `${promptSubject?.kind ?? ''}:${promptSubject?.id ?? resolvingId}:${subjectStageIndex ?? ''}`;
+  const presentation = presentationOf(promptSubject?.model, promptSubject?.stage, pileCarouselOn);
+  const stage = promptSubject?.stage;
+  // A hand-arc step with no card to pick where the panel has a note and the event's own end (a discard to draw with an
+  // empty hand, an exchange with no side) keeps the panel.
+  const promptable =
+    !!stage &&
+    (stage.step === 'draw' ||
+      stage.step === 'bottom' ||
+      stage.step === 'discardFromHand' ||
+      (stage.step === 'discardDraw' && stage.hand.length > 0) ||
+      (stage.step === 'exchange' && stage.hand.length > 0 && stage.groups.length > 0));
+  const exchangeHanded = stage?.step === 'exchange' && exchangeHand !== null && stage.hand.some((c) => c.id === exchangeHand);
+  const promptStep: PromptStep | undefined = presentation !== 'panel' && promptable && !exchangeHanded ? (stage as PromptStep) : undefined;
+  const promptKind = promptStep ? promptSubject?.kind : undefined;
+  const promptInCarousel = !!promptStep && presentation === 'carousel';
+  const handPromptStep: HandPromptStep | undefined = promptStep && promptStep.step !== 'draw' ? promptStep : undefined;
   const [prevResolveChoiceKey, setPrevResolveChoiceKey] = useState(resolveChoiceKey);
   if (resolveChoiceKey !== prevResolveChoiceKey) {
     setPrevResolveChoiceKey(resolveChoiceKey);
     setResolveChoice([]);
-    if (promptStep?.step === 'bottom') setOpenHand('hand');
+    setExchangeHand(null);
+    if (handPromptStep) setOpenHand('hand');
   }
-  // The picks of the bottom step still in the hand, in tap order.
-  const bottomPicks = promptStep?.step === 'bottom' ? resolveChoice.filter((id) => table.hand.some((c) => c.id === id)) : [];
-  const toggleBottomPick = (id: string) => {
-    if (promptStep?.step !== 'bottom') return;
-    const max = promptStep.count;
+  // The step with the exchange's hand side handed to the panel (#2463).
+  const withHandPick = (step: ResolveStep | undefined): ResolveStep | undefined =>
+    step?.step === 'exchange' && exchangeHanded && exchangeHand !== null ? { ...step, handPick: exchangeHand } : step;
+  const resolvingStep = promptSubject?.kind === 'resolving' ? withHandPick(resolvingStage) : resolvingStage;
+  const playedStep = promptSubject?.kind === 'played' ? withHandPick(playedStage) : playedStage;
+  const triggerStep = promptSubject?.kind === 'trigger' ? withHandPick(triggerStage) : triggerStage;
+  // The picks of a hand-arc step still offered, in tap order: as many as the step's count, or one that another tap
+  // moves (a discard to draw, the exchange's hand side). A card the step does not offer takes no pick.
+  const handOffered = (id: string) => !!handPromptStep && handPromptStep.hand.some((c) => c.id === id);
+  const handPicks = handPromptStep ? resolveChoice.filter(handOffered) : [];
+  const toggleHandPick = (id: string) => {
+    if (!handPromptStep || !handOffered(id)) return;
+    const max = handPromptStep.step === 'bottom' || handPromptStep.step === 'discardFromHand' ? handPromptStep.count : 1;
     setResolveChoice((ids) => {
-      const live = ids.filter((i) => table.hand.some((c) => c.id === i));
-      return live.includes(id) ? live.filter((i) => i !== id) : live.length < max ? [...live, id] : live;
+      const live = ids.filter(handOffered);
+      if (live.includes(id)) return live.filter((i) => i !== id);
+      if (max === 1) return [id];
+      return live.length < max ? [...live, id] : live;
     });
+  };
+  const confirmExchangeHand = (id: string) => {
+    setExchangeHand(id);
+    setOpenHand(null);
   };
   // Issue #1928: the discard segment asks for the cards over the hand limit in the hand arc, with the prompt of
   // #1870. It opens by itself each time the turn enters the segment with an excess, and opens the hand arc there;
@@ -1007,8 +1078,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       const live = ids.filter((i) => table.hand.some((c) => c.id === i));
       return live.includes(id) ? live.filter((i) => i !== id) : live.length < discardExcess ? [...live, id] : live;
     });
-  // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
-  const playedStep: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
   // The stage of the order in progress (#1866), each amending the order's entry, and the pick of an order's cost.
   // A stage that needs no input (#2640, Quick Trip's flip; Optimism's shuffle) has no panel of its own, and an order does
   // not run it at its use, so the panel confirms it: with no step, it showed only Skip and the order never resolved.
@@ -1026,8 +1095,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           }
         : undefined))
     : undefined;
-  // The stage of the trigger in progress (#1904), each amending the trigger's entry.
-  const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
 
   return {
     pendingPlay,
@@ -1037,11 +1104,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     setResolvingCollapsed,
     resolvingStep,
     promptStep,
+    promptKind,
     promptInCarousel,
     resolveChoice,
     setResolveChoice,
-    bottomPicks,
-    toggleBottomPick,
+    handPromptStep,
+    handOffered,
+    handPicks,
+    toggleHandPick,
+    confirmExchangeHand,
     discardExcess,
     setDiscardChoice,
     setDiscardPromptClosed,

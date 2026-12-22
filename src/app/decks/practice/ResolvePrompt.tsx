@@ -13,15 +13,23 @@
 // carousel is `PersonnelChoiceCarousel`, the one choice of personnel on the table that the resolving panel's steps
 // and Common Purpose use too (#2381).
 //
+// #2463: the steps whose cards are in the hand arc resolve on the prompt too, for a card that opts in, whether its row
+// is an event's resolve, a "when you play" effect or a trigger: the bottom, a discard from hand (Niala, Enabran Tain's
+// second stage, Six of Ten), a discard to draw (That's the Last Time), and the hand side of an exchange (Vidiian Organ
+// Bank, The Crossing), whose "Next" hands the pick to the panel's table side. A fixed draw (Miracle Working) is a bar
+// with only a confirm. A card of the hand that the step does not offer is dimmed and takes no tap. The end controls
+// copy the panel's for the subject: an event's Cancel, hidden on the bottom step (after the draw); a played card's or a
+// trigger's Skip on a "may" stage, and no Cancel. Escape collapses the prompt to the small card, never cancels.
+//
 // The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
-// dispatch the step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
-// reducers do not change.
+// dispatch the step's own callbacks, the actions the panel dispatches, so the models, the log and the reducers do not
+// change.
 
 import React, { useLayoutEffect, useState } from 'react';
 import { LAYER_RESOLVE_PROMPT } from '../../../lib/layers';
 import { printedCost } from '../../../lib/playCost';
 import type { ResolveModel } from '../../../lib/resolveModels';
-import { RESOLVING_MINI_WIDTH, type ResolveStep } from './ResolvingPanel';
+import { RESOLVING_MINI_WIDTH, affiliationIconText, type ResolveStep } from './ResolvingPanel';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
@@ -30,18 +38,39 @@ import type { PersonnelCandidate } from './personnelChoice';
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 
+/** The steps the prompt shows (#1870, #2463). */
+export type PromptStep = Extract<ResolveStep, { step: 'draw' | 'bottom' | 'discardDraw' | 'discardFromHand' | 'exchange' }>;
+
+/** The prompt's steps whose cards are picked in the hand arc (#2463). */
+export type HandPromptStep = Exclude<PromptStep, { step: 'draw' }>;
+
 /**
- * Whether the step of the resolving event shows in the modal panel, in the prompt (#1870), or in the choice mode of
- * the carousel (#2380): the draw step's choice of personnel, while "Choose cards in a carousel" is on.
+ * Whether the step of an effect shows in the modal panel, in the prompt (#1870), or in the choice mode of the carousel
+ * (#2380): the draw step's choice of personnel, while "Choose cards in a carousel" is on. `model` is the row of the
+ * effect's card, an event's resolve, a "when you play" effect or a trigger (#2463), each with its own opt-in.
  */
 export function presentationOf(
-  model: ResolveModel | undefined,
+  model: Pick<ResolveModel, 'prompt'> | undefined,
   step: ResolveStep | undefined,
   carouselOn = false,
 ): 'panel' | 'prompt' | 'carousel' {
   if (!model || !step || model.prompt !== 'inPlace') return 'panel';
-  if (step.step === 'draw' && step.fixed === undefined) return carouselOn ? 'carousel' : 'prompt';
-  return step.step === 'bottom' ? 'prompt' : 'panel';
+  if (step.step === 'draw') return step.fixed === undefined && carouselOn ? 'carousel' : 'prompt';
+  return step.step === 'bottom' || step.step === 'discardDraw' || step.step === 'discardFromHand' || step.step === 'exchange'
+    ? 'prompt'
+    : 'panel';
+}
+
+// The words of a hand pick's `aria-label` after its number, by the step (#2463).
+export function handPickLabelOf(step: HandPromptStep): string {
+  switch (step.step) {
+    case 'bottom':
+      return 'of the cards to put on the bottom';
+    case 'exchange':
+      return 'of the personnel to put on the table';
+    default:
+      return 'of the cards to discard';
+  }
 }
 
 // The task of the draw step, in the prompt bar and the carousel's top bar.
@@ -81,6 +110,8 @@ function PromptBar({
   confirm,
   onConfirm,
   onCancel,
+  onSkip,
+  noCount = false,
   chipShown,
   hidden,
 }: {
@@ -92,6 +123,10 @@ function PromptBar({
   confirm: string;
   onConfirm: () => void;
   onCancel?: () => void;
+  // A "may" stage of a played card or a trigger (#2463): it ends the effect, as the panel's Skip.
+  onSkip?: () => void;
+  // A step with no pick (#2463, a fixed draw): no count.
+  noCount?: boolean;
   chipShown: boolean;
   hidden: boolean;
 }) {
@@ -112,9 +147,11 @@ function PromptBar({
       <span data-testid={`${prefix}-task`} className="min-w-0 truncate text-xs text-text-primary">
         {task}
       </span>
-      <span data-testid={`${prefix}-count`} className="shrink-0 text-xs text-text-muted">
-        {done} of {count}
-      </span>
+      {!noCount && (
+        <span data-testid={`${prefix}-count`} className="shrink-0 text-xs text-text-muted">
+          {done} of {count}
+        </span>
+      )}
       <button
         type="button"
         data-testid={`${prefix}-done`}
@@ -124,6 +161,16 @@ function PromptBar({
       >
         {confirm}
       </button>
+      {onSkip && (
+        <button
+          type="button"
+          data-testid={`${prefix}-skip`}
+          className="btn-primary h-7 shrink-0 whitespace-nowrap bg-none bg-white/[0.05] px-2 text-xs"
+          onClick={onSkip}
+        >
+          Skip
+        </button>
+      )}
       {onCancel && (
         <button
           type="button"
@@ -146,8 +193,10 @@ export function ResolvePrompt({
   escapeActive,
   onCollapse,
   onCancel,
+  onSkip,
+  onExchangeHand,
 }: {
-  step: Extract<ResolveStep, { step: 'draw' | 'bottom' }>;
+  step: PromptStep;
   // The page's `resolveChoice`, already cut to the cards still in play: the one personnel of the draw step, or
   // the cards of the hand in tap order.
   picks: string[];
@@ -157,30 +206,103 @@ export function ResolvePrompt({
   hidden: boolean;
   escapeActive: boolean;
   onCollapse: () => void;
-  onCancel: () => void;
+  // An event's Cancel, absent where the panel hides it; a played card or a trigger has none (#2463).
+  onCancel?: () => void;
+  // The Skip of a played card's or a trigger's "may" stage (#2463).
+  onSkip?: () => void;
+  // The exchange's "Next" (#2463): the hand pick goes to the table side.
+  onExchangeHand?: (handId: string) => void;
 }) {
   // Escape collapses the prompt to the small card and never cancels; during a drag it does nothing.
   useEscapeLayer(() => {
     if (!hidden) onCollapse();
   }, escapeActive);
-  const draw = step.step === 'draw';
-  const chosen = draw ? step.groups.flatMap((g) => g.cards).find((c) => c.id === picks[0]) : undefined;
-  const count = draw ? 1 : step.count;
-  return (
-    <PromptBar
-      prefix="resolve-prompt"
-      dataStep={step.step}
-      task={draw ? DRAW_TASK : `Choose ${count} ${count === 1 ? 'card' : 'cards'} of your hand for the bottom`}
-      done={draw ? (chosen ? 1 : 0) : picks.length}
-      count={count}
-      confirm={draw ? (chosen ? `Draw ${printedCost(chosen.card.card)}` : 'Draw') : 'Place on bottom'}
-      onConfirm={() => (draw ? step.onDraw(chosen?.id) : step.onPlace(picks))}
-      // Cancel shows before the draw only, as the panel's: after it, Cancel would leave the free draws in the hand.
-      onCancel={draw ? onCancel : undefined}
-      chipShown={chipShown}
-      hidden={hidden}
-    />
-  );
+  // Cancel never shows on the bottom step, which comes after a draw, as the panel's.
+  const common = {
+    prefix: 'resolve-prompt',
+    dataStep: step.step,
+    onCancel: step.step === 'bottom' ? undefined : onCancel,
+    onSkip,
+    chipShown,
+    hidden,
+  };
+  const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
+  switch (step.step) {
+    case 'draw': {
+      if (step.fixed !== undefined) {
+        // Miracle Working's draw (#2463): no pick, a confirm.
+        return (
+          <PromptBar
+            {...common}
+            task={`Draw ${cards(step.fixed)}`}
+            done={0}
+            count={0}
+            noCount
+            confirm={`Draw ${step.fixed}`}
+            onConfirm={() => step.onDraw()}
+          />
+        );
+      }
+      const chosen = step.groups.flatMap((g) => g.cards).find((c) => c.id === picks[0]);
+      return (
+        <PromptBar
+          {...common}
+          task={DRAW_TASK}
+          done={chosen ? 1 : 0}
+          count={1}
+          confirm={chosen ? `Draw ${printedCost(chosen.card.card)}` : 'Draw'}
+          onConfirm={() => step.onDraw(chosen?.id)}
+        />
+      );
+    }
+    case 'bottom':
+      return (
+        <PromptBar
+          {...common}
+          task={`Choose ${cards(step.count)} of your hand for the bottom`}
+          done={picks.length}
+          count={step.count}
+          confirm="Place on bottom"
+          onConfirm={() => step.onPlace(picks)}
+        />
+      );
+    case 'discardDraw':
+      return (
+        <PromptBar
+          {...common}
+          task={`Discard 1 card of your hand to draw ${step.draw}`}
+          done={picks.length}
+          count={1}
+          confirm={`Discard, draw ${step.draw}`}
+          onConfirm={() => picks[0] && step.onDiscardDraw(picks[0])}
+        />
+      );
+    case 'discardFromHand':
+      return (
+        <PromptBar
+          {...common}
+          task={`Discard ${cards(step.count)} from your hand`}
+          done={picks.length}
+          count={step.count}
+          confirm={`Discard ${step.count}`}
+          onConfirm={() => step.onDiscard(picks)}
+        />
+      );
+    case 'exchange': {
+      const personnel = step.affiliation ? `${affiliationIconText(step.affiliation)} personnel` : 'personnel';
+      const verb = step.replace || step.toDiscard ? 'put on the table' : 'exchange';
+      return (
+        <PromptBar
+          {...common}
+          task={`Choose the ${personnel} of your hand to ${verb}`}
+          done={picks.length}
+          count={1}
+          confirm="Next"
+          onConfirm={() => picks[0] && onExchangeHand?.(picks[0])}
+        />
+      );
+    }
+  }
 }
 
 /**

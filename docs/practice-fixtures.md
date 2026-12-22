@@ -19,6 +19,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=voyager`: a Voyager table with no headquarters, Finding Our Way on Caretaker's Array, U.S.S. Voyager on its row and Starbase 718. Use it for a place at your headquarters mission aboard a [Voy] ship.
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
+- `?fixture=transwarp`: the piles table with Grid 986 in place of Bilana System, under the crewed ship, and Transwarp Conduit at the end of the hand. Use it for a ship moved by a card's effect.
 - `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
 - `?fixture=playable`: the piles table with a headquarters, damaged ships, Tosk aboard and play places in hand. Use it for those or a mandatory clause.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
@@ -33,7 +34,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=triggers`: the piles table with cards that trigger on a play or a completion. Use it for trigger offers.
 - `?fixture=replacements`: the piles table with Cardassian Protectorate and Emanations in the core. Use it for a replaced counter draw or a prevented take from the discard pile.
 - `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
-- `?fixture=combat`: the piles table with Just Like Old Times in the core and a Bajoran Resistance personnel aboard the ship at Bilana System. Use it for combat begun by a card, in the orders step.
+- `?fixture=combat`: the piles table with Just Like Old Times and Brutal Struggle (#2676) in the core and a Bajoran Resistance personnel aboard the ship at Bilana System. Use it for combat begun by a card, in the orders step.
 - `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
 - `?fixture=attempt-trial`: the attempt with The Trial Never Ended in the core. Use it for "about to be overcome".

@@ -728,13 +728,15 @@ export const PRACTICE_WATCH_DOG_TSV = `1\tWatch Dog
 export const PRACTICE_WATCH_DOG_CORE = ['Watch Dog'];
 export const PRACTICE_WATCH_DOG_ON_CORE = ['Lustful Distraction'];
 export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opportunistic Sergeant'];
-// The cards `?fixture=combat` (#2649) adds to the `?fixture=piles` table: Just Like Old Times at the end of the core, and
-// Lupaza Resistance Fighter, a Bajoran Resistance personnel, at the end of the crew of the ship at Bilana System, a
-// space mission that is no headquarters. In the orders segment the event's order begins combat with that crew: every
-// unstopped personnel aboard is involved, and a win scores 15 points.
+// The cards `?fixture=combat` (#2649) adds to the `?fixture=piles` table: Just Like Old Times and Brutal Struggle (#2676)
+// at the end of the core, and Lupaza Resistance Fighter, a Bajoran Resistance personnel, at the end of the crew of the
+// ship at Bilana System, a space mission that is no headquarters. In the orders segment each event's order begins
+// combat with that crew: every unstopped personnel aboard is involved. A win of Just Like Old Times scores 15 points;
+// one of Brutal Struggle, with the crew's Leadership personnel, tells the player to kill an opponent's one by hand.
 export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
+1\tBrutal Struggle
 1\tLupaza Resistance Fighter`;
-export const PRACTICE_COMBAT_CORE = ['Just Like Old Times'];
+export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
@@ -910,6 +912,12 @@ export const PRACTICE_MISSIONS_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -
 
 // The card of `PRACTICE_MISSIONS_TSV` that joins the end of the hand.
 export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
+
+// The deck of `?fixture=transwarp` (#2612): the piles deck with Grid 986 Destroy Transwarp Hub in slot 2 in place of
+// Bilana System, so the crewed ship stays on Grid 986's ship row, and Transwarp Conduit, which joins the end of the hand.
+export const PRACTICE_TRANSWARP_HAND = 'Transwarp Conduit';
+export const PRACTICE_TRANSWARP_TSV = `${PRACTICE_DECK_TSV.replace('1\tBilana System Evaluate Soliton Wave', '1\tGrid 986 Destroy Transwarp Hub')}
+1\t${PRACTICE_TRANSWARP_HAND}`;
 
 // `?fixture=playable` (#1856): the `?fixture=piles` deck with Earth Cradle of the Federation, a headquarters,
 // in slot 2 (`FIXTURE_SHIP_SLOT`), so the crewed U.S.S. Relativity stands on its ship row. Robert Tomlinson,

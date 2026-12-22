@@ -217,6 +217,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'stopUsers'; cards: string[] }
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
     | { step: 'lose'; cards: string[] }
+    // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
+    | { step: 'lose'; subtract: string; mission: string }
     // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -339,7 +341,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'combat'; missionIndex: number; mission: string; ship?: string; involved: string[]; cards: string[] }
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
-    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult }
+    // `byHand`, on a win only: the part of "If you win, …" the player does by hand (#2676).
+    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult; byHand?: string }
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
     | { step: 'combatEnd'; missionIndex: number; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
@@ -1120,7 +1123,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.total) &&
       typeof s.opponent === 'number' &&
       Number.isFinite(s.opponent) &&
-      (s.result === 'won' || s.result === 'lost' || s.result === 'tied')
+      (s.result === 'won' || s.result === 'lost' || s.result === 'tied') &&
+      (s.byHand === undefined || typeof s.byHand === 'string')
     );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
@@ -1140,7 +1144,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
-  if (s.step === 'lose') return isNames(s.cards);
+  if (s.step === 'lose')
+    return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
   if (s.step === 'handOnThis') return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
     return (

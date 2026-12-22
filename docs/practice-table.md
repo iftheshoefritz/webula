@@ -325,6 +325,13 @@ sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf
 holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
 trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
 
+Its requirement form (#2672, `runSubtractRequirement`) loses one level of a skill from the attempted mission's
+requirements, Outlining the Stakes's "subtract a skill from those requirements": the player picks a skill those
+requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to the mission card, with a `subtract`
+`requirement`, lasts to the end of the attempt. `coverChoiceOf` takes one level of it from every branch that names
+it, so the cover step and the default cover read what is left. Its offer stands at step 5.b,
+`checkingRequirementsEventOf`, while the stack of an attempt in `'face'` is empty.
+
 `place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
 (p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
@@ -505,7 +512,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place sourceCard` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
-| `effectStep combat` | Just Like Old Times | Brutal Struggle, Let Honor Guide You |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
@@ -521,7 +527,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
-| `place.of yourShip` | Exceed Engine Output | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
@@ -562,10 +567,11 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
-| `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
+
+Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity
@@ -681,9 +687,15 @@ The "when you play" rows, the events' resolve rows and the orders are all in the
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,
 `resolvedAs(clause, steps, options)` and `ordered(row)` of `cards/effectAbilities.ts` wrap one row; the builders of a
 templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
-`src/lib/playModels/rows.ts`, a leaf. A resolve row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112)
-shows the event's free draw (with no `fixed` count) and its cards to the bottom in the thin prompt bar of
-`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel. With "Choose
+`src/lib/playModels/rows.ts`, a leaf. A row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112; a field of
+a "when you play" row or a trigger row too, #2463) shows the effect's draws and the steps whose cards are in the hand
+arc in the thin prompt bar of `ResolvePrompt.tsx` instead of the resolving panel: the bottom, a discard from hand, a
+discard to draw, and the hand side of an exchange, whose "Next" hands the pick to the panel's table side. A fixed draw
+is a bar with only a confirm; a card of the hand the step does not offer is dimmed and takes no tap. An event's
+prompt has Cancel where its panel has it (not on the bottom step); a played card's or a trigger's has Skip on a
+"may" stage and no Cancel. A hand-arc step with nothing to pick that the panel explains (a discard to draw with an
+empty hand, an exchange with no side) keeps the panel. An order keeps the panel. With no `prompt` every step uses the
+panel. With "Choose
 cards in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
 (#2380): its top bar holds the task, the count, "Draw N" and Cancel, the label under the middle card its place and
 cost, and Close or Escape collapse it to the small card with the pick kept. The bottom step keeps the prompt bar and
@@ -966,7 +978,10 @@ hand (#2648), in stages, each with its own log entry and undo:
 2. The result. The player's total is the Strength of the involved personnel, with every change in
    effect. The opponent's total comes in only through the action's `opponentTotal`: the player types it
    today, and a modelled opponent (#2242) can supply it later. A higher total wins; a tie has no winner.
-3. The steps of "If you win, …", on a win only.
+3. The steps of "If you win, …", on a win only. A part with nothing on the table to act on, such as
+   Brutal Struggle's "randomly kill an opponent's personnel involved" (#2676), is the step's
+   `ifWinByHand`: on a win the result's log entry and the panel of the end tell the player to do it by
+   hand.
 4. The end. Every involved personnel is stopped, on a win, a loss and a tie.
 
 The span `inCombat` holds from the begin until the end. The begin, the result and the end are game

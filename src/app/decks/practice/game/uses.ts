@@ -152,7 +152,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'flipPile' ||
   stage.lead.kind === 'stop' ||
   // The named personnel marked (#2483, Deal With the Count Man).
-  stage.lead.kind === 'lose' ||
+  (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'dilemmaPileTop') ||
   // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).

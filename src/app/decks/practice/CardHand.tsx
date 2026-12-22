@@ -214,18 +214,32 @@ function ClosedFanCard({ instance, width }: { instance: CardInstance; width: num
 // place in the pick shows at the top left (the next card of the arc covers the top right), the ✓ hides, and the
 // card does not drag; a hold still previews it. Issue #2366: a picked card has the green ring of a selected card
 // too, as in a card list panel or the carousel; its number badge is drawn after the card, on top of the ring.
+// Issue #2463: a card the choice does not offer (`unoffered`) is dimmed and its tap does nothing; a hold previews it.
+// The props of a fan card in a choice of the hand (#1870, #2463).
+function choiceProps(choice: NonNullable<Parameters<typeof CardHand>[0]['choice']>, id: string) {
+  return {
+    pick: choice.ids.includes(id) ? choice.ids.indexOf(id) : null,
+    ...(choice.label ? { pickLabel: choice.label } : {}),
+    unoffered: !!choice.offers && !choice.offers(id),
+  };
+}
+
 function DraggableFanCard({
   instance,
   width,
   selected,
   onToggleSelect,
   pick,
+  pickLabel = 'of the cards to put on the bottom',
+  unoffered = false,
 }: {
   instance: CardInstance;
   width: number;
   selected: boolean;
   onToggleSelect: () => void;
   pick?: number | null;
+  pickLabel?: string;
+  unoffered?: boolean;
 }) {
   const choosing = pick !== undefined;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: instance.id, disabled: choosing });
@@ -245,11 +259,13 @@ function DraggableFanCard({
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-          opacity: isDragging ? 0.5 : 1,
+          opacity: isDragging || unoffered ? 0.5 : 1,
         }}
-        onClick={onToggleSelect}
-        aria-label={pick != null ? `${cardDisplayName(card)}, ${pick + 1} of the cards to put on the bottom` : cardDisplayName(card)}
+        onClick={unoffered ? undefined : onToggleSelect}
+        aria-label={pick != null ? `${cardDisplayName(card)}, ${pick + 1} ${pickLabel}` : cardDisplayName(card)}
         aria-pressed={choosing ? pick !== null : undefined}
+        aria-disabled={unoffered || undefined}
+        data-unoffered={unoffered || undefined}
       >
         <CardImage
           row={card}
@@ -381,8 +397,9 @@ export default function CardHand({
   closedFanSide?: ClosedFanSide;
   // Issue #1870: a choice of cards of this hand for a resolving event, in tap order. With it a tap on a
   // card calls `onToggle` and not `onToggleSelect`, each pick shows its number, the cards do not drag, and
-  // the "→ top"/"→ bottom" row and the box do not show.
-  choice?: { ids: string[]; onToggle: (id: string) => void };
+  // the "→ top"/"→ bottom" row and the box do not show. Issue #2463: `offers`, the cards the step may take, the
+  // others dimmed; `label`, the words after a pick's number in its `aria-label`.
+  choice?: { ids: string[]; onToggle: (id: string) => void; offers?: (id: string) => boolean; label?: string };
 }) {
   // The closed fan's cards are `CLOSED_FAN_CARD_SHARE` of the open arc's card (#1872), and the fan
   // spans at most `CLOSED_FAN_CORE_CARDS` cards of the core at the bottom-row scale (#1489).
@@ -659,7 +676,7 @@ export default function CardHand({
                         width={arc.cardWidth}
                         selected={selectedIds.includes(instance.id)}
                         onToggleSelect={() => (choice ? choice.onToggle(instance.id) : onToggleSelect(instance.id))}
-                        {...(choice ? { pick: choice.ids.includes(instance.id) ? choice.ids.indexOf(instance.id) : null } : {})}
+                        {...(choice ? choiceProps(choice, instance.id) : {})}
                       />
                     </div>
                   );
@@ -746,7 +763,7 @@ export default function CardHand({
                       width={openCardWidth}
                       selected={selectedIds.includes(instance.id)}
                       onToggleSelect={() => (choice ? choice.onToggle(instance.id) : onToggleSelect(instance.id))}
-                      {...(choice ? { pick: choice.ids.includes(instance.id) ? choice.ids.indexOf(instance.id) : null } : {})}
+                      {...(choice ? choiceProps(choice, instance.id) : {})}
                     />
                   )}
                 />

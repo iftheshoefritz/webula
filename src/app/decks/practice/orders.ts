@@ -533,19 +533,21 @@ const lower = (value: unknown): string =>
  * The ships a `yourShip` selector may take (#2559, Exceed Engine Output's "your ship with your Engineer aboard"): each
  * ship on a ship row that passes `test`, with a personnel of its crew that passes `crewTest`, and with `commanderAboard`
  * (#2624, Full Throttle's "your ship with its corresponding Commander aboard") its Commander in its crew, stopped or
- * not, in slot order.
+ * not, and with `atMissionTitled` (#2612, Transwarp Conduit) only at a mission of one of those card titles, in slot order.
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
   table.missions.flatMap((slot) =>
-    slot.ships.filter((ship) => {
-      const { test, crewTest } = of;
-      const crew = (ship.crew ?? []).filter((p) => typeOf(p) === 'personnel');
-      return (
-        (!test || downloadTakes({ test }, ship.card)) &&
-        (!crewTest || crew.some((p) => downloadTakes({ test: crewTest }, p.card))) &&
-        (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card))))
-      );
-    }),
+    of.atMissionTitled && !(slot.mission?.card && of.atMissionTitled.includes(rowCardTitleOf(slot.mission.card)))
+      ? []
+      : slot.ships.filter((ship) => {
+          const { test, crewTest } = of;
+          const crew = (ship.crew ?? []).filter((p) => typeOf(p) === 'personnel');
+          return (
+            (!test || downloadTakes({ test }, ship.card)) &&
+            (!crewTest || crew.some((p) => downloadTakes({ test: crewTest }, p.card))) &&
+            (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card))))
+          );
+        }),
   );
 
 /** Each ship on the player's ship rows that passes `test` (#2624, Hidden Resource's "each of your [Baj] ships"). */

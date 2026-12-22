@@ -31,6 +31,7 @@ import {
   aboutToOvercomeEventOf,
   aboutToReturnEventOf,
   aboutToRevealEventOf,
+  checkingRequirementsEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
   facingDilemmaEventOf,
@@ -595,6 +596,9 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   offers.push(...aboutToOvercomeTriggersOf(state));
   offers.push(...aboutToReturnTriggersOf(state));
   offers.push(...aboutToFailTriggersOf(state));
+  // Step 5.b (#2672), the stack empty: once no other offer of the entry it stands at is left.
+  const checking = checkingRequirementsTriggersOf(state);
+  if (checking.length && !offers.some((o) => o.target.entry === checking[0].target.entry)) offers.push(...checking);
   return offers;
 }
 
@@ -708,6 +712,32 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
   // "If you do, cards you own cannot use their abilities when that dilemma is about to be revealed" (#2194): after a
   // use on this dilemma in this attempt of a row with the `cannotUseAbilities` step, only the bot's own rows stand.
   return event.dilemma.id !== undefined && aboutToRevealBanned(log, event.dilemma.id) ? offers.filter((o) => !o.source) : offers;
+}
+
+/**
+ * The "When … checking … mission requirements" offers of step 5.b (#2672), `checkingRequirementsEventOf`, while the stack
+ * of an attempt in `'face'` is empty: "b. "(When/While) . . . checking . . . mission requirements" triggers process and
+ * may be used until the end of the mission attempt." (Rulebook v4, Glossary › attempting missions, p. 16). The step has
+ * no log entry of its own, so its offers stand at the last action entry, the one that emptied the stack, as an event
+ * after that entry's own, and the uses, skips and effect steps follow that entry. Each use made there begins a new
+ * round of the event (its index goes up by one): "If the mission requirements change at any point during part 5,
+ * return to the beginning of part 5" (5.d), so a second copy is offered again. A skip of a round declines it. Empty with
+ * no 5.b row, which reads nothing.
+ */
+export function checkingRequirementsTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('attempt.checkingRequirements', 'checkingRequirements').length) return [];
+  const { table } = state;
+  const event = checkingRequirementsEventOf(table);
+  if (!event) return [];
+  const log = effectiveRecord(state.log);
+  // A table dealt with no action entry (a fixture) stands at the end of the log, with the whole log after it.
+  const last = log.findLastIndex((e) => followsEntry(e) === null);
+  const at = last >= 0 ? last : log.length;
+  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
+  const after = last >= 0 ? log.slice(at + 1) : log;
+  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own).length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
 }
 
 // Whether an attempt ability of the attempt in progress examined the dilemma `dilemmaId` with the 3.b ban (#2194), its

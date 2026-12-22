@@ -930,11 +930,28 @@ export interface StopStep {
  * Deal With the Count Man), a `TimedChange` with `cannotUse`. `turn`: on the table's `turnTimed`, which the next turn
  * clears. It needs no input, so a take runs it at once.
  */
-export interface LoseStep {
+export type LoseStep = LoseCharacteristicStep | LoseRequirementSkillStep;
+
+/** The verb lose for a time on the cards of a selector (#2483). */
+export interface LoseCharacteristicStep {
   kind: 'lose';
   target: CardSelector;
   of: 'useOfAbilitiesAttributesSkills';
   until: 'turn';
+}
+
+/**
+ * The verb lose on a requirement (#2672): "subtract a skill from those requirements", one level of one skill the player
+ * picks among those the attempted mission's requirements name (`requirementSubtractOptionsOf`): "When a skill is lost
+ * (subtracted), only one level of that skill is lost." (Glossary › skills, p. 19). A `TimedChange` with a `subtract`
+ * `requirement`, keyed to the mission card, on the attempt, which ends with it. The shape of the attempt abilities'
+ * `replace` of a `dilemmaRequirementSkill` (#2400) on the mission's requirements. It waits for the player's pick.
+ */
+export interface LoseRequirementSkillStep {
+  kind: 'lose';
+  of: 'requirementSkill';
+  from: 'attemptedMission';
+  until: 'attempt';
 }
 
 /**
@@ -1145,7 +1162,9 @@ export interface ChooseOneStep {
  * - `result`: the opponent's total, typed or later supplied by a modelled opponent (#2242), through the one input
  *   `opponentTotal`. "The player with the higher total is the winner. If the totals are tied, there is no winner."
  *   (p. 14). The player's total is the Strength of the involved personnel, every change in effect;
- * - the stages of `ifWin`, only on a win;
+ * - the stages of `ifWin`, only on a win. A part of "If you win, …" with nothing on the table to act on, such as Brutal
+ *   Struggle's "randomly kill an opponent's personnel involved" (#2676), is `ifWinByHand`: on a win the result's record
+ *   keeps it, and the log and the panel tell the player to do it by hand;
  * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
  */
 export interface CombatStep {
@@ -1154,6 +1173,8 @@ export interface CombatStep {
   involving: { testText: string; test: DownloadTest[]; count: number };
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
+  ifWinByHand?: string;
   /** The stage the step leads, set by `stagesOf` only: none for the begin. */
   stage?: 'result' | 'end';
 }
@@ -1363,13 +1384,16 @@ export type PlaceOf =
  * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to. A `modify`
  * (#2624) picks it too: with `test` only a ship that passes it, Opportunity Seized's "your [Fer] ship"; with
  * `commanderAboard` only a ship whose crew holds its Commander, Full Throttle's "your ship with its corresponding
- * Commander aboard". With none of the three, any ship of the player's.
+ * Commander aboard". With `atMissionTitled` (#2612) only a ship on the ship row of a mission of one of those card titles,
+ * lower case, Transwarp Conduit's "your ship at {Grid 986} or {Unicomplex}": "When you name a card, you do so by card
+ * title only" (Glossary › naming cards, p. 18). With none of them, any ship of the player's.
  */
 export interface YourShipOf {
   kind: 'yourShip';
   crewTest?: DownloadTest[];
   test?: DownloadTest[];
   commanderAboard?: true;
+  atMissionTitled?: string[];
   text: string;
 }
 
@@ -1808,11 +1832,18 @@ export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() })
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
 export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
-export const namedCannotUseUntilTurnEnd = (): LoseStep => ({
+export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicStep => ({
   kind: 'lose',
   target: { kind: 'namedPersonnel' },
   of: 'useOfAbilitiesAttributesSkills',
   until: 'turn',
+});
+/** "subtract a skill from those requirements" (#2672): one level of a skill of the attempted mission's requirements. */
+export const subtractRequirementSkill = (): LoseRequirementSkillStep => ({
+  kind: 'lose',
+  of: 'requirementSkill',
+  from: 'attemptedMission',
+  until: 'attempt',
 });
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
@@ -1951,10 +1982,16 @@ export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[]):
   to: { kind: 'drawDeckBottom' },
 });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
-export const beginCombat = (testText: string, test: DownloadTest[], ifWin: CombatStep['ifWin'], count = 1): CombatStep => ({
+export const beginCombat = (
+  testText: string,
+  test: DownloadTest[],
+  ifWin: CombatStep['ifWin'],
+  opts: { count?: number; byHand?: string } = {},
+): CombatStep => ({
   kind: 'combat',
-  involving: { testText, test, count },
+  involving: { testText, test, count: opts.count ?? 1 },
   ifWin,
+  ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
@@ -2147,7 +2184,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'beginSegment' ||
   step.kind === 'flipPile' ||
   step.kind === 'stop' ||
-  step.kind === 'lose' ||
+  (step.kind === 'lose' && step.of !== 'requirementSkill') ||
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||

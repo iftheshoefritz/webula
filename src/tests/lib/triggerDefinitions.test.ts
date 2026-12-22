@@ -143,7 +143,8 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'table',
     { kind: 'turnStarted' },
     [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-    { may: true },
+    // The discard on the prompt (#2463).
+    { may: true, prompt: 'inPlace' },
   ),
   trigger(
     'Li Nalas Legend of Bajor',
@@ -151,6 +152,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'self',
     { kind: 'killed', self: true },
     [discardFromHand(1)],
+    { prompt: 'inPlace' },
   ),
   trigger(
     'Sonak Recommended Science Officer',
@@ -382,6 +384,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
 // Change of Heart (#2611), the interrupt of the hand that selects again (R2).
 const SELECT_AGAIN_SINCE = ['Change of Heart'];
+// Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
+const CHECKING_SINCE = ['Outlining the Stakes'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
 // joining the attempt (EM).
 const FACING_SINCE = ['Are You Brain Dead?!', 'Surprise Audit'];
@@ -641,6 +645,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
             ...SELECT_AGAIN_SINCE,
+            ...CHECKING_SINCE,
             ...FACING_SINCE,
             ...INTERRUPTS_13B_SINCE,
             ...INTERRUPTS_12A_SINCE,
