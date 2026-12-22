@@ -174,6 +174,8 @@ export class PlayState {
   private readonly selectionChanges: ReadonlyArray<SelectionChange> | null = null;
   /** The personnel the player's cards left out of the faced dilemma's random selections (#2611), or null with none. */
   private readonly excluded: ReadonlyArray<number> | null = null;
+  /** Set once the faced dilemma's selection made by exclusion and the bot's choice (#2690) is made: the change is spent. */
+  private exclusionMade = false;
   /**
    * Set from the reveal of the first dilemma of the play until the next dilemma's (#2435): its own play, and the hooks
    * of its overcome, which act for it. A first dilemma revealed over the cost is not faced and never sets it.
@@ -527,6 +529,17 @@ export class PlayState {
     // use depends on the order, which no row selection gives, so `pileResolveOf` gives no Resolve.
     if (!why && !order && this.selectionChanged('randomIsPlayerChoice')) return this.chooseFor(pool.slice(), count);
     const take = Math.min(count, pool.length);
+    // The next random selection made by exclusion, then the bot's choice of the rest (#2690, Lying in Wait). It still
+    // takes its place in the kept roll, unread, so the later selects keep their picks.
+    if (!why && !order && !this.exclusionMade && this.selectionChanged('excludeThenBotChooses')) {
+      this.exclusionMade = true;
+      if (this.picks && this.faced.length === 1) this.picks(take, pool.slice());
+      const out = this.excludeFor(pool.slice());
+      return this.botChoice(
+        pool.filter((k) => !out.includes(k)),
+        count,
+      );
+    }
     let picked: number[];
     if (this.picks && !why && this.faced.length === 1) {
       picked = this.picks(take, pool.slice(), botChoice).slice(0, take);
@@ -970,6 +983,20 @@ export class PlayState {
     const chosen = this.chooses && this.faced.length === 1 ? this.chosenBy(this.chooses, count, pool) : this.modelChooses(count, pool);
     if (this.effects) this.record({ op: 'playerChooses', count, pool, ks: chosen.slice() });
     return chosen;
+  }
+
+  /**
+   * The personnel the player excludes from `pool` (#2690): `chooses` while the first dilemma is faced, else the model's,
+   * the most valuable. It records as a `playerChooses` of one marked `exclude`.
+   */
+  private excludeFor(pool: number[]): number[] {
+    const out = this.chooses
+      ? this.chosenBy(this.chooses, 1, pool)
+      : pool.length
+        ? [pool.reduce((best, k) => (this.value(k) > this.value(best) ? k : best))]
+        : [];
+    if (this.effects) this.record({ op: 'playerChooses', count: 1, pool, ks: out.slice(), exclude: true });
+    return out;
   }
 
   /**

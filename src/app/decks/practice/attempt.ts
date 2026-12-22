@@ -34,6 +34,7 @@ import {
   pileFaceHooksOf,
   pileResolveOf,
   pileBotChoicesOf,
+  pileRandomSelectsOf,
   pileRevealPicksOf,
   playModifiersOf,
   reconcile,
@@ -241,6 +242,8 @@ export type BotResolve =
       // calls: the kept roll of a random selection, or the personnel a requirement allows. The leaned attempt's
       // choice carousel holds them. Absent when not pending.
       candidates?: string[];
+      // The bot's label after the player's exclusion (#2690), from the rest. Absent while pending.
+      label?: string;
       // The attempt's whole modifiers after the dilemma (#1597), when it changed them.
       modifiers?: PileModifiers;
       // The clause that names what the dilemma adds to them (#1598), for the log.
@@ -420,6 +423,7 @@ function botResolveWithActionsOf(
     notes,
     ...(resolve.steps ? { steps: resolve.steps } : {}),
     ...(resolve.pending ? { pending: true, candidates: resolve.pending.candidates } : {}),
+    ...(resolve.label ? { label: resolve.label } : {}),
     ...(resolve.modifiers ? { modifiers: resolve.modifiers } : {}),
     ...(resolve.modifiersClause ? { modifiersClause: resolve.modifiersClause } : {}),
     ...(() => {
@@ -758,6 +762,26 @@ export function pendingBotChoicesOf(table: TableState): { count: number; pool: s
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
     ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
+  });
+}
+
+/**
+ * Whether the revealed dilemma has a random selection of personnel still to make (#2690, `pileRandomSelectsOf`), before
+ * its first action: false once its Resolve applied one, for a resolved dilemma, or when the reveal snapshot is not for
+ * it. Lying in Wait's "When a personnel is about to be randomly selected by a dilemma" reads it. Derived, never stored.
+ */
+export function pendingRandomSelectionOf(table: TableState): boolean {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || snapshot.applied?.length || !resolvableSnapshot(table, snapshot.dilemmaId)) return false;
+  const play = revealedPlayOf(table, snapshot);
+  if (!play || play.top.id !== snapshot.dilemmaId) return false;
+  return pileRandomSelectsOf(play.top.card, play.attempt, {
+    personnelIds: play.personnelIds,
+    snapshotIds: snapshot.personnel.map((p) => p.id),
+    where: (id) => resolveWhereOf(table, id),
+    revealed: play.revealed,
+    rest: play.rest,
+    ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
   });
 }
 

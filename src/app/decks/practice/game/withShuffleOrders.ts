@@ -231,7 +231,12 @@ export function withShuffleOrders(
     const random = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).includes('botChoiceIsRandom');
     // A personnel excluded from its random selections (#2611, Shrouded in Light) rolls only the picks that named him.
     const excluded = (t: TableState) => faceExcludedOf(t, before.dilemmaId).length;
-    const keep = (random(next) && !random(table)) || excluded(next) > excluded(table) ? (before.picks ?? []) : undefined;
+    // The next selection made by exclusion (#2690, Lying in Wait) takes no pick, and every other select keeps its own.
+    const exclusion = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).includes('excludeThenBotChooses');
+    const keep =
+      (random(next) && !random(table)) || excluded(next) > excluded(table) || (exclusion(next) && !exclusion(table))
+        ? (before.picks ?? [])
+        : undefined;
     const picks = revealPicksOf(next, Math.random, keep);
     return { ...action, revealPicks: picks ?? [] };
   }

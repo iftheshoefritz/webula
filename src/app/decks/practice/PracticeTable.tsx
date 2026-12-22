@@ -683,6 +683,14 @@ function PracticeDrawContent() {
   const aboutToFaceWaiting = useMemo(() => !!botLabelCardId && aboutToFaceTriggersOf(game).length > 0, [botLabelCardId, game]);
   const botResolvePending = !!(botResolve?.resolvable && botResolve.pending) || aboutToFaceWaiting;
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
+  // Lying in Wait's exclusion (#2690): the label of the reveal guessed the player's exclusion, so the Resolve's label,
+  // the bot's choice from the rest of the player's own exclusion, takes its place, and none shows until it is made.
+  const shownBotLabel =
+    botLabelText !== null && botLabelSelections.split(',').includes('excludeThenBotChooses') && botResolve?.resolvable && !botResolved
+      ? botResolve.pending
+        ? null
+        : (botResolve.label ?? botLabelText)
+      : botLabelText;
   // Issue #1629: while the revealed top card is unresolved, the row marks the personnel of the roll its
   // reveal kept, and those who met its check. Gone once it is resolved or the next card is on top.
   const botRowMarks = useMemo((): BotRowMarks | null => {
@@ -1244,7 +1252,7 @@ function PracticeDrawContent() {
         width={face.stackWidth}
         height={face.stackHeight}
         cardWidth={face.stackCardWidth}
-        botLabel={prevented || (botResolve?.resolvable && botResolve.returned) ? null : botLabelText}
+        botLabel={prevented || (botResolve?.resolvable && botResolve.returned) ? null : shownBotLabel}
         onDismissBotLabel={() => {
           if (botLabel) setDismissedBotLabels((ids) => new Set(ids).add(botLabel.id));
         }}
