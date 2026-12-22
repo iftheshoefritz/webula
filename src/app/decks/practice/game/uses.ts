@@ -183,6 +183,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'stop' ||
   // The change of the personnel the use named (#2636, Delegated Assignment).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
+  // The personnel the use named marked (#2685, Leap of Faith).
+  stage.lead.kind === 'forbid' ||
   // The named personnel marked (#2483, Deal With the Count Man).
   (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).

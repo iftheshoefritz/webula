@@ -121,6 +121,7 @@ export type EffectRecordStepName =
   | 'exchangeBeneath'
   | 'stopUsers'
   | 'lose'
+  | 'forbid'
   | 'fromBotBrig'
   | 'atHeadquarters'
   | 'combat'
@@ -226,6 +227,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'stopUsers'; cards: string[] }
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
     | { step: 'lose'; cards: string[] }
+    // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
+    | { step: 'forbid'; cards: string[] }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
     | { step: 'lose'; subtract: string; mission: string }
     // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
@@ -1115,6 +1118,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'exchangeBeneath',
   'stopUsers',
   'lose',
+  'forbid',
   'fromBotBrig',
   'atHeadquarters',
   'combat',
@@ -1195,6 +1199,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
+  if (s.step === 'forbid') return isNames(s.cards);
   if (s.step === 'kill') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
