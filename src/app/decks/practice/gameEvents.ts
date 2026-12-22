@@ -1469,6 +1469,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       // A resolve's stage after its first (#2354): Miracle Working's place of the hand on the bottom of the draw deck.
       return effectRecordEventsOf(table, { steps: [entry.step] });
     case 'attemptAbilityUsed':
+    case 'attemptAbilityEffect':
       return [
         // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.
         ...(entry.examinedTop === true && typeof entry.dilemmaId === 'string'
@@ -1482,6 +1483,8 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
               skill,
             }))
           : []),
+        // The play of an interrupt from the hand by its use (#2675), as an order's or a response's (#2596).
+        ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),
       ];
     case 'triggerUsed':
       return [
@@ -1514,7 +1517,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
 // "An interrupt is a card representing an important occurrence, which you destroy (place in your discard pile) after
 // you play it." (Types of Cards › Interrupt, p. 5) It is the play's own event, so the rows that hear a play hear it, in
 // the resolving zone, where the card is while its window stands. It goes after the entry's other events, so the records
-// of an older save keep their addresses. An attempt ability's interrupt gives none yet (#2675).
+// of an older save keep their addresses. An attempt ability's interrupt gives it too (#2675).
 function interruptPlayedEvents(table: TableState, id: string, name: string): GameEvent[] {
   const card = findInstanceAnywhere(table, id)?.instance.card;
   const traits = turnPlayOf(card);

@@ -5,6 +5,8 @@ import { ResolvingDriver, ResolvingUse, TableAction, TableState, findInstanceAny
 import { moveCharge } from '../../../../lib/playCost';
 import {
   resolvingTopRecord,
+  withEffectHeld,
+  withEffectRestored,
   withOrderInProgress,
   withResolvingInProgress,
   withResolvingUse,
@@ -12,7 +14,7 @@ import {
 } from './effectInProgress';
 import { playAnswered, revealedPreventionOf, sameTriggerTarget } from '../triggers';
 import { playWindowOpen } from './pending';
-import { withNoInputStages } from './uses';
+import { withAttemptAbilityResolved, withNoInputStages } from './uses';
 import { type ChargeTarget, type DilemmaResolvedFields, type RecordEntry, type NestedTriggerUse, moveCosts } from './record/entries';
 import { cardName, recordEntryFor } from './record/entryFor';
 import { effectiveRecord } from './record/facts';
@@ -34,10 +36,10 @@ export function resolvingRecalled(state: { table: TableState }): boolean {
 // the zone holds a card: "An interrupt is a card representing an important occurrence, which you destroy (place in
 // your discard pile) after you play it." (Types of Cards › Interrupt, p. 5) The plain `move` into a zone that holds a
 // card stays refused (only a response puts a card on top), so the cards beneath step aside for the move and come back
-// under it. Its record names its `use` (#2596), whose entry opens its response window, and `driver`, the order or trigger
-// whose stages resolve it once that window closes. One with no driver leaves when the window closes
-// (`withResolvingSettled`), in the same action when nothing answers its play. With no use (an attempt ability's, #2675),
-// the caller takes it out again. The same table when the card cannot move.
+// under it. Its record names its `use` (#2596), whose entry opens its response window, and `driver`, the order, trigger
+// or attempt ability (#2675) that resolves it once that window closes. One with no driver leaves when the window closes
+// (`withResolvingSettled`), in the same action when nothing answers its play. With no use, the caller takes it out
+// again. The same table when the card cannot move.
 export function playIntoResolving(table: TableState, id: string, use?: ResolvingUse, driver?: ResolvingDriver): TableState {
   const instance = findInstanceAnywhere(table, id)?.instance;
   if (!instance) return table;
@@ -46,14 +48,18 @@ export function playIntoResolving(table: TableState, id: string, use?: Resolving
   const moved = tableReducer(cleared, { type: 'move', id, to: 'resolving', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
   if (moved === cleared) return table;
   const entered = { ...moved, resolving: [...table.resolving, ...moved.resolving] };
-  return use ? withResolvingUse(entered, id, use, driver) : entered;
+  // The order or trigger in progress of the card it goes on top of waits on that card's record (#2675).
+  const beneath = resolvingTop(table);
+  const held = beneath ? withEffectHeld(entered, beneath.id) : entered;
+  return use ? withResolvingUse(held, id, use, driver) : held;
 }
 
 // A prevent of the play of the resolving card `id` (#2596): "'Prevent' response actions are taken after costs are paid,
 // but before any other response action can be taken. … any costs of the prevented action remain paid" (Glossary ›
 // actions › Response actions, p. 15). Its text never resolves: the order or trigger that played it ends with no stage,
-// and the card goes to its owner's discard pile. No charge changes. No prevent names another place yet; one that does
-// passes it here. The same table when the card is not in the zone.
+// an attempt ability's change is dropped with its record (#2675), and the card goes to its owner's discard pile. No
+// charge changes. No prevent names another place yet; one that does passes it here. The same table when the card is
+// not in the zone.
 export function withPlayPrevented(table: TableState, id: string): TableState {
   const own = table.effect?.resolving?.find((r) => r.id === id);
   if (!own) return table;
@@ -71,7 +77,8 @@ const RESTORES: GameAction['type'][] = ['undo', 'redo', 'restore', 'reset', 'res
 /**
  * The resolving cards after an action (#2596): while the top card was played by a use, its window of responses is
  * closed (`playWindowOpen`) and nothing drives it, it has nothing left to run, so it leaves, to the discard pile or out
- * of the game; the card beneath may then be in the same state, so it repeats. A trigger that drives the top card runs
+ * of the game; the card beneath may then be in the same state, so it repeats. An attempt ability's interrupt (#2675)
+ * leaves with its change (`withAttemptAbilityResolved`). A trigger that drives the top card runs
  * its stages that need no input once its window has closed (`withNoInputStages`), as its use does when nothing answers
  * its play. With no response, this happens in the action of the use, so the play goes through at once, as before.
  */
@@ -81,6 +88,13 @@ export function withResolvingSettled(before: GameState, action: GameAction, afte
   for (;;) {
     const own = resolvingTopRecord(state.table);
     if (!own?.use || playWindowOpen(state)) return state;
+    // An attempt ability's interrupt (#2675): its change applies, and it leaves, in an entry of its own.
+    if (own.driver?.kind === 'attemptAbility') {
+      const resolved = withAttemptAbilityResolved(state, own);
+      if (resolved === state) return state;
+      state = resolved;
+      continue;
+    }
     if (own.driver) return own.driver.kind === 'trigger' ? withNoInputStages(state) : state;
     const table = finishResolving(state.table, own.id, !!own.use.removed);
     if (table === state.table) return state;
@@ -97,9 +111,12 @@ export function finishResolving(table: TableState, id: string, removed: boolean)
   const discarded = tableReducer(table, { type: 'move', id, to: 'discard' });
   if (discarded === table) return table;
   const left = removed ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
-  return withResolvingInProgress(
-    left,
-    (left.effect?.resolving ?? []).filter((r) => r.id !== id),
+  // The card beneath, the top again, takes back the effect in progress it held (#2675).
+  return withEffectRestored(
+    withResolvingInProgress(
+      left,
+      (left.effect?.resolving ?? []).filter((r) => r.id !== id),
+    ),
   );
 }
 

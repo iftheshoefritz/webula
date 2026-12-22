@@ -274,14 +274,24 @@ export interface EffectInProgress {
 // out when it ends. A save from before #2595 holds no driver. An interrupt a use played names that `use` too (#2596): the
 // entry of the use, whose `played` event opens the card's response window, and whether it leaves removed from the game.
 // One with no driver leaves when its window closes. The window of an event is that of its `play`'s entry. A save from
-// before #2596 holds no use, and its interrupt has no window.
+// before #2596 holds no use, and its interrupt has no window. While a response's card is on top of it, the order or
+// trigger in progress that drives it waits in `held` (#2675), so each card keeps its own effect in progress; it goes
+// back to `EffectInProgress` when the card is the top again.
 export interface ResolvingInProgress {
   id: string;
   play?: Required<ChargeTarget>;
   fromDiscard?: true;
   driver?: ResolvingDriver;
   use?: ResolvingUse;
+  held?: ResolvingHeld;
   steps: EffectStepRecord[];
+}
+
+// The effect in progress of a card beneath the top of the resolving zone (#2675): the order or trigger that drives it,
+// held there while a response resolves on top of it. `EffectInProgress` holds the top card's alone.
+export interface ResolvingHeld {
+  order?: OrderInProgress;
+  trigger?: TriggerInProgress;
 }
 
 // The use that played an interrupt into the resolving zone (#2596): the index of its `orderUsed` or `triggerUsed` entry,
@@ -292,8 +302,27 @@ export interface ResolvingUse {
 }
 
 // The effect in progress that resolves an interrupt's text (#2595): an order, by its `orderUsed` entry, or a trigger,
-// by its offer's address.
-export type ResolvingDriver = { kind: 'order'; entry: number } | { kind: 'trigger'; target: TriggerTarget };
+// by its offer's address; or an attempt ability played from the hand (#2675), with the player's choices of its use,
+// whose change applies when the window of its play closes (`withAttemptAbilityResolved`).
+export type ResolvingDriver =
+  | { kind: 'order'; entry: number }
+  | { kind: 'trigger'; target: TriggerTarget }
+  | { kind: 'attemptAbility'; choices: AttemptAbilityChoices };
+
+// The choices of an attempt ability's use (#2675) that its change reads: the ability's index, its target, the key of
+// each gain, the cards its cost took, the printed cost its cost discarded, the replacement, the requirement's skill and
+// the kept roll of a selection change. A save keeps them on the card's record while the window of its play stands.
+export interface AttemptAbilityChoices {
+  index: number;
+  targetId: string;
+  targetName: string;
+  gains: string[];
+  costIds: string[];
+  discardedCost: number;
+  replacementId?: string;
+  requirementSkill?: string;
+  revealPicks?: string[][];
+}
 
 export interface PlayInProgress {
   target: Required<ChargeTarget>;
