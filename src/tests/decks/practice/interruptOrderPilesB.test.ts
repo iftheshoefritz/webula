@@ -156,3 +156,55 @@ describe('My Patience Has Limits (#2620): "To play this interrupt, you must comm
     expect(ids(restored.table.dilemmaPile)).toEqual(ids(done.table.dilemmaPile));
   });
 });
+
+describe('Rule of Acquisition #239 (#2620): "Order - Discard a card from hand and place a card from beneath your {Ferenginar} on top of your deck to download a card and place it beneath your Ferenginar."', () => {
+  const ferenginar = card('fer', {
+    type: 'mission',
+    name: 'ferenginar test hub',
+    originalName: 'Ferenginar Test Hub',
+    title: 'Ferenginar',
+    missiontype: 'P',
+  });
+  const start = (opts: { under?: CardInstance[]; ferenginar?: boolean } = {}) => {
+    const t = table(
+      {
+        hand: [interrupt('roa', 'Rule of Acquisition #239'), event('h1', 'Invented Hand Card')],
+        drawDeck: [event('t1', 'Invented Top'), person('d1', 'Invented Download')],
+      },
+      [],
+      opts.under ?? [event('u1', 'Invented Beneath'), event('u2', 'Invented Beneath Two')],
+    );
+    return initialGameState(
+      opts.ferenginar === false ? t : { ...t, missions: t.missions.map((m, i) => (i === 0 ? { ...m, mission: ferenginar } : m)) },
+    );
+  };
+
+  it('models the order, with the condition "if you command {Ferenginar}"', () => {
+    expect(cardDefinitionOf('Rule of Acquisition #239')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['order']);
+    expect(offered(start())).toEqual([['roa', 0]]);
+  });
+
+  it('is not offered with nothing beneath Ferenginar, or with no Ferenginar', () => {
+    expect(offered(start({ under: [] }))).toEqual([]);
+    expect(offered(start({ ferenginar: false }))).toEqual([]);
+  });
+
+  it('discards a card, places a card from beneath Ferenginar on top of the deck, and downloads a card beneath Ferenginar', () => {
+    const s = start();
+    // Never the interrupt itself, and never a card that is not beneath Ferenginar.
+    expect(run(s, { type: 'useOrder', id: 'roa', order: 0, picks: [['roa'], ['u1']] })).toBe(s);
+    expect(run(s, { type: 'useOrder', id: 'roa', order: 0, picks: [['h1'], ['t1']] })).toBe(s);
+    const used = dispatch(s, { type: 'useOrder', id: 'roa', order: 0, picks: [['h1'], ['u2']] });
+    expect(ids(used.table.discard)).toEqual(['h1']);
+    expect(ids(used.table.drawDeck)).toEqual(['u2', 't1', 'd1']);
+    expect(ids(used.table.missions[0].underMission)).toEqual(['u1']);
+    expect(lastText(used)).toContain('discarded Invented Hand Card');
+    expect(lastText(used)).toContain('placed Invented Beneath Two on top of the draw deck');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('download');
+    const done = dispatch(used, { type: 'effectStep', ids: ['d1'] });
+    expect(ids(done.table.missions[0].underMission)).toEqual(['u1', 'd1']);
+    expect(sorted(ids(done.table.drawDeck))).toEqual(['t1', 'u2']);
+    expect(ids(done.table.discard)).toEqual(['h1', 'roa']);
+    expect(pendingOrderOf(done)).toBeNull();
+  });
+});

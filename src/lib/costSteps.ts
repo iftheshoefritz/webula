@@ -46,7 +46,8 @@
 //   from hand"). It changes no table, and the record names it. Of `hand` (#2555, Signs of Sentience's "Reveal your
 //   hand"): no table changes either, and the record counts the cards of the hand that pass its test (`revealedCount`).
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
-//   `fromDiscardPile` or `commandedNotOwned` (#2449), to `drawDeckBottom` or `onThis` (the ability's own card). Cards from the hand go to the bottom
+//   `fromDiscardPile` or `commandedNotOwned` (#2449), or `pickedFromSource` beneath a mission of a title (#2620), to
+//   `drawDeckBottom`, `drawDeckTop` (#2620) or `onThis` (the ability's own card). Cards from the hand go to the bottom
 //   one after another in the order picked, the last picked at the very bottom (#2022). A card placed on this card
 //   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
 //   failing attempt at random, rolled as `randomFromHand` is.
@@ -67,7 +68,7 @@
 //
 // It imports no React and no reducer.
 
-import type { DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effectSteps';
+import type { CardSource, DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effectSteps';
 
 export type { HandPick };
 
@@ -139,10 +140,13 @@ export type CostPlaceOf =
   // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9). A stopped card counts:
   // "When your card is stopped, you do not "lose command" of that card" (Glossary › stopped, p. 19, #2448).
   | { kind: 'commandedNotOwned'; test: DownloadTest[]; text: string }
+  // One of the player's own cards beneath the player's mission of a card title (#2620, `beneathMissionCards`), the
+  // player's pick: Rule of Acquisition #239's "place a card from beneath your {Ferenginar} on top of your deck".
+  | { kind: 'pickedFromSource'; source: Extract<CardSource, { kind: 'beneathMission' }>; text: string }
   | { kind: 'randomInvolved' };
 
-/** Where a cost places: the bottom of the draw deck, or on the ability's own card. */
-export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }>;
+/** Where a cost places: the bottom of the draw deck, its top (#2620), or on the ability's own card. */
+export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' }>;
 
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
@@ -288,6 +292,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     return { task: `Kill ${step.of.text}`, action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
+    if (step.to.kind === 'drawDeckTop') return { task: `Place ${step.of.text} on top of your draw deck`, action: 'Place on top' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }

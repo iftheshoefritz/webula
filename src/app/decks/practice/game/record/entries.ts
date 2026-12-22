@@ -901,6 +901,9 @@ export interface OrderCostRecord {
   discarded?: string[];
   stopped?: string[];
   placed?: string[];
+  // The card a cost placed on top of the draw deck (#2620, Rule of Acquisition #239's "place a card from beneath your
+  // {Ferenginar} on top of your deck").
+  placedOnTop?: string[];
   // The cards of the discard pile (#1837, Renewal Scroll) or the hand (#1957) placed on the ability's own card.
   placedOnThis?: string[];
   // The ability's own card, destroyed (#2013, Borg Nanoprobes).

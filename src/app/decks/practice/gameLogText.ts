@@ -1139,6 +1139,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}${option}`] : []),
     ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
+    ...(isNames(cost.placedOnTop) && cost.placedOnTop.length ? [`placed ${cardsText(cost.placedOnTop)} on top of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
     ...(isNames(cost.killed) && cost.killed.length ? [`killed ${cardsText(cost.killed)}`] : []),
