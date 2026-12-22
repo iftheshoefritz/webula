@@ -830,8 +830,23 @@ export function runStage(
       // personnel the player commands now, stopped ones too.
       // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
       // Resource: each ship of the test the player commands now.
-      if (subject.kind !== 'order') return null;
+      // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
       const of = step.of;
+      if (subject.kind === 'trigger' && of.kind === 'eventSubject') {
+        const named = selectedCardsOf(of, state.log[subject.pending.entry], table);
+        const targets = personnelCandidateGroups(table)
+          .flatMap((g) => g.cards.map((c) => c.card))
+          .filter((c) => named.includes(c.id));
+        for (const target of targets)
+          table = setUntil(
+            table,
+            { title: subject.pending.name, sourceId: subject.pending.target.source, targetId: target.id, changes: { ...step.changes } },
+            true,
+          );
+        record = { step: 'modify', cards: targets.map((c) => cardName(table, c.id)), changes: { ...step.changes } };
+        continue;
+      }
+      if (subject.kind !== 'order' || of.kind === 'eventSubject') return null;
       let targets: CardInstance[];
       if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
       else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);

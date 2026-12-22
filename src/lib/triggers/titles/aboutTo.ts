@@ -11,7 +11,15 @@ import { personnel, type TableView, type ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import { cannotBeStoppedOf } from '../../dilemmaBot/gains';
 import type { AbilityInput } from '../../cards/model';
-import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource } from '../model';
+import {
+  triggerRow,
+  type AboutToOp,
+  type GameEventOf,
+  type TriggerContext,
+  type TriggerExtra,
+  type TriggerSource,
+  type TriggerStep,
+} from '../model';
 
 /** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
 export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
@@ -89,7 +97,10 @@ export function takesAllFacing(event: GameEventOf<'aboutTo'>, view: TableView): 
 
 /**
  * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
- * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
+ * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own
+ * unless `extra.steps` gives them (#2636): the steps the use runs after it records the prevent, such as a change of the
+ * personnel it is for (the selector `eventSubject`), Delegated Assignment's "… to make that [DS9] personnel present
+ * attributes +2 until the end of the turn instead".
  * `cost` is the use cost's steps (#2341): a discard from hand of a card that passes a test, an interrupt's random
  * discard or the top of the draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsOne`, `preventsUpTo`, or `preventsEach` for every one
  * its filter accepts), the replacement (`instead`)
@@ -101,9 +112,9 @@ export const preventAboutTo = (
   ops: readonly AboutToOp[],
   where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
   cost: Cost,
-  extra: TriggerExtra & { self?: true } = {},
+  extra: TriggerExtra & { self?: true; steps?: TriggerStep[] } = {},
 ): AbilityInput => {
-  const { self, ...rest } = extra;
+  const { self, steps = [], ...rest } = extra;
   return triggered(
     { when: 'dilemma.action' },
     triggerRow(
@@ -115,7 +126,7 @@ export const preventAboutTo = (
         ...(self ? { self } : {}),
         where: (event, context) => ops.includes(event.op) && where(event, context),
       },
-      [],
+      steps,
       { may: true, useCost: cost, ...rest },
     ),
     'prevent',

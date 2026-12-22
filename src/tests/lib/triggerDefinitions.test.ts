@@ -382,6 +382,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
 // dilemma's return (50, CA).
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
+// The interrupt of batch 13b-1 of #2361 (#2636): an "about to be stopped" prevent with a change of its personnel (SW).
+const INTERRUPTS_13B1_SINCE = ['Delegated Assignment'];
 // Change of Heart (#2611), the interrupt of the hand that selects again (R2).
 const SELECT_AGAIN_SINCE = ['Change of Heart'];
 // Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
@@ -646,6 +648,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
+            ...INTERRUPTS_13B1_SINCE,
             ...SELECT_AGAIN_SINCE,
             ...CHECKING_SINCE,
             ...FACING_SINCE,
@@ -832,8 +835,8 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616): 60S, ATtS, En, FT, IMD,
-    // In, PP, RTS, SB, SE, Alg.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636): 60S, ATtS, En, FT,
+    // IMD, In, PP, RTS, SB, SE, SW, Alg.
     [
       'aboutTo',
       [
@@ -852,6 +855,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "Bridge Officer's Test",
         'The Die Is Cast',
         'Escape',
+        'Delegated Assignment',
         'The Central Command',
         'Genetronic Treatment',
       ],

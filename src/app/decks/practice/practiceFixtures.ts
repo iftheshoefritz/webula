@@ -37,6 +37,8 @@ import {
   PRACTICE_BOT_COSTS_TSV,
   PRACTICE_BOT_DAMAR_TSV,
   PRACTICE_BOT_RETURN_TSV,
+  PRACTICE_BOT_DELEGATED_TSV,
+  BOT_DELEGATED_CREW,
   BOT_RETURN_CREW,
   PRACTICE_BOT_CONSUME_TSV,
   PRACTICE_BOT_NANOPROBES_TSV,
@@ -404,7 +406,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                 ? PRACTICE_BOT_AMBASSADORS_TSV
                                 : fixture === 'bot-change-of-heart'
                                   ? PRACTICE_BOT_CHANGE_OF_HEART_TSV
-                                  : null;
+                                  : fixture === 'bot-resolve-choice'
+                                    ? PRACTICE_BOT_DELEGATED_TSV
+                                    : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -753,6 +757,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
     // `?fixture=bot-change-of-heart` (#2611): Change of Heart at the end of the hand, three [Rom] personnel at the end of the crew.
     // `?fixture=bot-ambassadors` (#2609): Team of Ambassadors at the end of the hand, five Diplomacy personnel at the end of the crew.
+    // `?fixture=bot-resolve-choice` (#2636): Delegated Assignment at the end of the hand, a unique [DS9] personnel at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -779,6 +784,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName)) ||
         (fixture === 'bot-change-of-heart' && BOT_CHANGE_OF_HEART_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-resolve-choice' && BOT_DELEGATED_CREW.includes(r.originalName)) ||
         (fixture === 'bot-ambassadors' && BOT_AMBASSADORS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
