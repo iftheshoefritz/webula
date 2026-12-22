@@ -484,25 +484,23 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
-| `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
+| `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `place.of yourShip` | Exceed Engine Output | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
-| `remove.of pickedFromSource` | Bajoran Gratitude Festival | Julian Bashir "Unnatural Freak", Winn Adami Uneasy Shepherd |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
-| `draw.count perPick` | Bajoran Gratitude Festival | Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |

@@ -293,7 +293,11 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
-      if (step.kind === 'removeFromGame') add('remove.of', step.of.kind, user);
+      if (step.kind === 'removeFromGame') {
+        add('remove.of', step.of.kind, user);
+        // The source of a removal's pick (#2657), as a place's or a take's.
+        if (step.of.kind === 'pickedFromSource') add('card.source', step.of.source.kind, user);
+      }
       if (step.kind === 'chooseValue') add('chooseValue.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'score' && step.perPersonnelOf) add('card.selector', step.perPersonnelOf.kind, user);
@@ -480,7 +484,6 @@ const ALLOWED = new Map<string, string>([
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
-  ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
   ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
   ['place.of revealedThisWay', 'the cards a reveal revealed that could be faced at the mission (#2548)'], // Field Studies; Lauren Seductress, Malcolm Reed Weapons Expert
@@ -489,6 +492,9 @@ const ALLOWED = new Map<string, string>([
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
+  // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
+  // the issue chose a source of the existing place over a new selector.
+  ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   // Exceed Engine Output (#2559): no other card of the data picks "your ship with your X aboard" for a place; the owner
   // chose to model it with this entry (#2473).
@@ -502,7 +508,6 @@ const ALLOWED = new Map<string, string>([
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
-  ['remove.of pickedFromSource', "up to N cards of a source, the player's pick (#2543)"], // Bajoran Gratitude Festival; Julian Bashir "Unnatural Freak", Winn Adami Uneasy Shepherd
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
@@ -516,7 +521,6 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
-  ['draw.count perPick', 'a count equal to the cards the step before picked (#2543)'], // Bajoran Gratitude Festival; Boheeka Clandestine Connection, Gideon Seyetik Great Terraformer
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster

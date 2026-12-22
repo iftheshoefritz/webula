@@ -71,7 +71,7 @@ describe('the verb shuffle (#2356)', () => {
     expect(shuffleHandIntoDeck()).toEqual({ kind: 'shuffle', withHand: true });
     expect(shuffleDilemmaPile()).toEqual({ kind: 'shuffle', pile: 'dilemmaPile' });
     expect(isAutomaticStep(shuffleHandIntoDeck())).toBe(true);
-    expect(isAutomaticStep(mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle.'))).toBe(false);
+    expect(isAutomaticStep(mayShuffleHandIntoDeckUnless('interrupt'))).toBe(false);
     expect(recordStepName(shuffle())).toBe('shuffle');
     expect(STEP_OF_EVENT.shuffled).toBe('cards.shuffled');
     expect(TIMING_EVENTS).toContain('cards.shuffled');
@@ -127,7 +127,7 @@ describe('the verb shuffle (#2356)', () => {
 
   it('refuses a "may" shuffle while the hand holds a card of the type, and leaves the table unchanged', () => {
     const t = table();
-    const step = mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.');
+    const step = mayShuffleHandIntoDeckUnless('interrupt');
     const held = table([card('h1', 'event'), card('i1', 'interrupt')]);
     expect(runShuffle(held, step, undefined)).toBeNull();
     expect(runStage(initialGameState(held), order([step, draw(7)]), {})).toBeNull();
