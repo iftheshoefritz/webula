@@ -34,6 +34,7 @@ import {
   offerInWindow,
   offerSkippable,
   preventableSubjectsOf,
+  insteadKillCandidatesOf,
   preventerOf,
   preventsRevealedDilemma,
   triggerCostGroupOf,
@@ -63,6 +64,7 @@ import {
   gainUntilOf,
   killsAtEndOfTurn,
   loseStepOf,
+  placeStepOf,
   replaceStepOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
@@ -86,6 +88,7 @@ import { finishResolving, playIntoResolving, withDilemmaPart, withHeldPlayPreven
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
+import { killMoves } from './toDiscardPile';
 import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
@@ -243,8 +246,9 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
     if (step.kind === 'kill')
-      // A personnel other than the card itself, by name: the roll's (#2185), or the pick aboard a ship (#2618).
-      return step.of.kind === 'randomAboutToFace' || step.of.kind === 'yourPersonnelAboard'
+      // A personnel other than the card itself, by name: the roll's (#2185), the pick aboard a ship (#2618), or the pick
+      // of one of the player's personnel (#2617).
+      return step.of.kind === 'randomAboutToFace' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'
         ? { ...record, killedPersonnel: names }
         : { ...record, killed: true };
     if (step.kind === 'remove') return { ...record, removed: true };
@@ -268,6 +272,7 @@ export function triggerUseState(
     subjects?: string[];
     option?: number;
     order?: string[];
+    insteadId?: string;
   },
 ): GameState {
   const offer = offerInWindow(state, action.target);
@@ -381,7 +386,15 @@ export function triggerUseState(
   // for each personnel its filter accepts (#2499); any other prevents it whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
   let prevented:
-    { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string; asCost?: true } | undefined;
+    | {
+        op: ResolveOp;
+        cards: string[];
+        instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+        placedOn?: string;
+        killedInstead?: string[];
+        asCost?: true;
+      }
+    | undefined;
   if (preventing && offer.row.instead === 'overcome' && table.attempt?.revealSnapshot) {
     // "… to prevent and overcome that dilemma" (#2397, Bridge Officer's Test): the whole dilemma is prevented from its
     // pending action on, as a prevent of the revealed dilemma records it (`preventedBy`), so the Resolve overcomes it with
@@ -398,7 +411,10 @@ export function triggerUseState(
           ? [offer.source.id]
           : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
-    const instead = offer.row.instead === 'stop' || offer.row.instead === 'placeOnThis' ? { instead: offer.row.instead } : {};
+    const instead =
+      offer.row.instead === 'stop' || offer.row.instead === 'placeOnThis' || offer.row.instead === 'killRandomPresent'
+        ? { instead: offer.row.instead }
+        : {};
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
     const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};
@@ -428,11 +444,28 @@ export function triggerUseState(
       table = moved;
       placedOn = cardName(start, offer.source!.id);
     }
-    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead, ...(placedOn ? { placedOn } : {}) };
+    // Twist of Fate's "randomly select another of your personnel present to be killed instead" (#2617): the same path,
+    // with the verb kill on the personnel the page rolled (`insteadId`) among the others present with the one
+    // prevented for, the card's kill (`byDilemma: false`, `killedInstead`). The use is refused without a fair roll.
+    let killedInstead: string[] | undefined;
+    if (offer.row.instead === 'killRandomPresent') {
+      const victim = action.insteadId;
+      if (ids.length !== 1 || victim === undefined || !insteadKillCandidatesOf(start, ids[0]).includes(victim)) return state;
+      table = killMoves([victim]).reduce(tableReducer, table);
+      killedInstead = [cardName(start, victim)];
+    }
+    prevented = {
+      op: preventing.op,
+      cards: ids.map((id) => cardName(start, id)),
+      ...instead,
+      ...(placedOn ? { placedOn } : {}),
+      ...(killedInstead ? { killedInstead } : {}),
+    };
     // Borg Nanoprobes' "stop that personnel" (#2458) is a cost: the log reads it among the costs, "stopped Data", and the
     // prevent with no "instead" (`asCost`); `prevented.instead` still gives the player's `stopped` event.
     if (offer.row.instead === 'stop' && offer.row.insteadIsCost) {
-      cost = { ...cost, stoppedPersonnel: prevented.cards };
+      // After a stop the cost paid first (#2617, Empathic Touch's "stop both personnel"), both.
+      cost = { ...cost, stoppedPersonnel: [...(cost?.stoppedPersonnel ?? []), ...prevented.cards] };
       prevented = { ...prevented, asCost: true };
     }
   }
@@ -985,8 +1018,16 @@ function attemptAbilityChange(
   ]);
   const replacement = choices.replacementId !== undefined ? base.discard.find((c) => c.id === choices.replacementId) : undefined;
   if (choices.replacementId !== undefined && !replacement) return null;
-  const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
-  if (!table) return null;
+  const afterReplace = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
+  if (!afterReplace) return null;
+  // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
+  // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
+  // that has left the hand since stays where it is.
+  const place = placeStepOf(offer.ability);
+  const placed = place ? choices.costIds.filter((id) => afterReplace.hand.some((c) => c.id === id)) : [];
+  const table = [...placed]
+    .reverse()
+    .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), afterReplace);
   return {
     table,
     fields: {
@@ -1011,6 +1052,7 @@ function attemptAbilityChange(
           ? { dilemmaId: examined.id, examinedTop: true as const }
           : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
+      ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
     },
   };
 }

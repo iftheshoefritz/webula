@@ -76,13 +76,14 @@ export interface PileResolveInput {
  * action the prevent did to those personnel in its place (#2083), Escape's "Those personnel are stopped instead.": the
  * use applies it at once, as the card's effect and not the dilemma's, so the re-play leaves them untouched as for any
  * prevent. `placeOnThis` (#2505), Medical Teams' "place him or her on this event instead": the use places them on the
- * prevent's own card. A save from before #2083 has none.
+ * prevent's own card. `killRandomPresent` (#2617), Twist of Fate's: the use kills another personnel present in their
+ * place. A save from before #2083 has none.
  */
 export interface PreventedAction {
   index: number;
   op: PileResolveOp;
   ids: string[];
-  instead?: 'stop' | 'placeOnThis';
+  instead?: 'stop' | 'placeOnThis' | 'killRandomPresent';
 }
 
 /**
@@ -706,7 +707,7 @@ export function isPreventedAction(value: unknown): value is PreventedAction {
     a.index >= 0 &&
     (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) &&
     isIds(a.ids) &&
-    (a.instead === undefined || a.instead === 'stop' || a.instead === 'placeOnThis')
+    (a.instead === undefined || a.instead === 'stop' || a.instead === 'placeOnThis' || a.instead === 'killRandomPresent')
   );
 }
 

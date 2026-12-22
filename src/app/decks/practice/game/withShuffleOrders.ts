@@ -21,6 +21,8 @@ import { stepOf } from '../../../../lib/effectSteps';
 import {
   dilemmaPreventionOf,
   faceKillCandidatesOf,
+  insteadKillCandidatesOf,
+  preventableSubjectsOf,
   offerInWindow,
   revealedPreventionOf,
   triggerRandomCandidatesOf,
@@ -270,7 +272,10 @@ export function withShuffleOrders(
     const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
     const random = offer?.row.useCost?.find(stepIsRandom);
     const candidates = offer && random ? triggerRandomCandidatesOf(table, random, offer.source?.id, offer.event) : [];
-    const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
+    const costRolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
+    // Twist of Fate's "randomly select another of your personnel present to be killed instead" (#2617) carries the
+    // personnel rolled here among those present with the one the prevent is for, named or the only one it may be.
+    const rolled = offer?.row.instead === 'killRandomPresent' && !action.insteadId ? withInsteadKill(table, costRolled, offer) : costRolled;
     // A bot dilemma's end-of-turn clause (#2191) carries the roll of its random selections, as Nanite Attack's kill.
     if (offer?.row.source === 'placedBotDilemma' && offer.source && !action.picks) {
       const picks = placedTurnEndPicksOf(table, offer.source.id, Math.random);
@@ -440,6 +445,18 @@ function attemptCostRolled(table: TableState, action: Extract<GameAction, { type
   }
   const { ids: _ids, ...rest } = action;
   return { ...rest, picks };
+}
+
+// The roll of a `killRandomPresent` prevent (#2617): one of the personnel present with its subject, at random.
+function withInsteadKill(
+  table: TableState,
+  action: Extract<GameAction, { type: 'useTrigger' }>,
+  offer: TriggerOffer,
+): Extract<GameAction, { type: 'useTrigger' }> {
+  const subjects = preventableSubjectsOf(offer, table);
+  const subject = action.subject ?? action.subjects?.[0] ?? (subjects.length === 1 ? subjects[0] : undefined);
+  const candidates = insteadKillCandidatesOf(table, subject);
+  return candidates.length ? { ...action, insteadId: candidates[Math.floor(Math.random() * candidates.length)] } : action;
 }
 
 // The rolls of a 3.g response (#2185), made here so the reducer rolls nothing: the personnel a random kill takes

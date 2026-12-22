@@ -4,6 +4,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
 import { costPlayOf } from '../../../../lib/playCost';
+import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import {
   costOptionsOf,
   costPickCount,
@@ -308,6 +309,8 @@ export interface CostStepPaid {
   /** The count of the cards of the revealed hand that pass the reveal's test (#2555), and the name of one. */
   revealedCount?: number;
   revealedOf?: string;
+  /** The card titles of the cards of the hand a `fromHand` reveal revealed (#2665), "a copy of that event". */
+  revealedTitles?: string[];
   /** The count of cards on the ability's own card before its destroy (#2554); absent with none. */
   onThis?: number;
   /** The printed cost of the personnel a stop with `recordCost` stopped (#2558). */
@@ -388,7 +391,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   // The player's own personnel (#2618), whose kill is a `killed` event, as a trigger's cost records it.
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return { killedPersonnel: names };
+  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
+    return { killedPersonnel: names };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop')
     return {
@@ -398,6 +402,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
     };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
+  // The cards of the hand a reveal picked (#2665), by name, and by card title for a copy of one.
+  if (step.kind === 'reveal' && step.of.kind === 'fromHand') return { revealed: names, revealedTitles: paid.revealedTitles ?? [] };
   if (step.kind === 'reveal')
     return paid.revealedCount !== undefined
       ? { revealedCount: paid.revealedCount, ...(paid.revealedOf ? { revealedOf: paid.revealedOf } : {}) }
@@ -507,6 +513,11 @@ function costStepPaid(
     // Face Off (#2557): "Kill your captive": the personnel of the brig to the discard pile, the verb kill's moves.
     if (step.kind === 'kill') return changed(killMoves(ids).reduce(tableReducer, start), { names });
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
+    // Discreet Inquiry (#2665): the picked cards stay in the hand; only the record changes (Glossary › reveal, p. 19).
+    if (step.kind === 'reveal') {
+      const revealedTitles = ids.map((id) => rowCardTitleOf(findInstanceAnywhere(start, id)?.instance.card ?? {}));
+      return { table: start, paid: { step, names, revealedTitles } };
+    }
     // Covenant (#2398): the picked cards of the discard pile set apart there, removed from the game.
     if (step.kind === 'remove') return changed(tableReducer(start, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names });
     // Grav-Plating Trap (#2403): the picked card the player commands, destroyed: from in play to the discard pile.

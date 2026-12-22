@@ -521,7 +521,9 @@ play while it faces a dilemma as Borg Queen Guardian of the Hive does. Alternate
 one outside an attempt and places the replaced one in the discard pile, as The Crossing does: the verb exchange with
 `originalTo: 'discard'`, which an order's steps can name and an attempt ability's cannot. Since #2400 Ascertain and
 Rule of Acquisition #33 use the same verb on the faced dilemma's requirements (`replace.of dilemmaRequirementSkill`), so
-the kind has three users and left the list.
+the kind has three users and left the list. Since #2665 Discreet Inquiry's "Place the revealed personnel on top of
+your deck" is an attempt ability's place of `revealedThisWay`, the cards its cost's reveal picked from the hand, so
+that selector has two users and left the list too; an attempt ability's place counts with the effect steps' place.
 
 The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
 A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
@@ -542,7 +544,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
-| `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
 | `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
 | `card.source brig` | Ambitious Intellect | Nog Drill Instructor |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
@@ -587,8 +588,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
-| `triggerRowField preventsEach` | Accumulated Knowledge (#2499) | Kathryn Janeway Mindful Keeper |
-| `triggerRowField insteadIsCost` | Borg Nanoprobes (#2458) | Odo Wayward Link |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |

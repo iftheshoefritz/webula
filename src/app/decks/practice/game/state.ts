@@ -63,6 +63,7 @@ export type GameAction =
   // `subject` (#2082): the personnel a `preventsOne` prevent is for, which may be left out when only one can be.
   // `subjects` (#2083): the personnel a `preventsUpTo` prevent is for, left out when they are no more than its count.
   // `ids` of a random cost step: the card the page rolled (`withShuffleOrders`).
+  // `insteadId` (#2617): the personnel a `killRandomPresent` prevent kills in the action's place, rolled by the page.
   // `option` is the option of a cost's discard with options (#2152); `order` the order of a dilemma-pile shuffle
   // the use runs at once (#2152, Temporal Delineation), which `withShuffleOrders` chooses.
   | {
@@ -74,6 +75,7 @@ export type GameAction =
       subjects?: string[];
       option?: number;
       order?: string[];
+      insteadId?: string;
     }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }

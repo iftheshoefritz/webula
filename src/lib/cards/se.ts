@@ -29,7 +29,7 @@ import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain }
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { preventAboutTo } from '../triggers/titles/aboutTo';
+import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { atThisMission } from '../costModels/titles/ownCostPlace';
@@ -772,5 +772,61 @@ export const SE: CardDefinition[] = [
       condition: { kind: 'table', ...mustCommandPersonnel(3, '[Baj]') },
       steps: [fromDiscardToDeckTop()],
     }),
+  ]),
+  defineCard('Empathic Touch', [
+    // An interrupt (#2617, part 12b of #2361), offered from the hand on a dilemma's pending kill of an unstopped personnel
+    // with another unstopped Telepathy personnel in his away team or crew (`presentWithPersonnel`). The only "about to be killed" the table
+    // emits is a dilemma's pending kill (`aboutToEventOf`): on the solo table nothing else kills the player's personnel
+    // through a pending action, so the row listens to that one only.
+    // "stop both personnel to prevent that" is the cost: the Telepathy personnel present with the one the player names
+    // (`presentWithSubject`), then that personnel (`instead: 'stop'` with `insteadIsCost`, as Borg Nanoprobes').
+    // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma. … All
+    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When your personnel is about to be killed, if your Telepathy personnel is present, stop both personnel to prevent that.',
+      'hand',
+      ['kill'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && presentWithPersonnel(view, p.id, (m) => hasSkill(m, 'telepathy'));
+        }),
+      [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], skills: ['telepathy'] }],
+            text: 'your Telepathy personnel present',
+            presentWithSubject: true,
+          },
+        },
+      ],
+      { preventsOne: true, instead: 'stop', insteadIsCost: true },
+    ),
+  ]),
+  defineCard('Twist of Fate', [
+    // An interrupt (#2617, part 12b of #2361), offered from the hand on a dilemma's pending kill of an unstopped [Rom]
+    // personnel with another unstopped personnel in his away team or crew. The only "about to be killed" the table
+    // emits is a dilemma's pending kill (`aboutToEventOf`): on the solo table nothing else kills the player's personnel
+    // through a pending action, so the row listens to that one only.
+    // It has no cost. The use prevents that one personnel's kill (`preventsOne`) and kills another personnel present with
+    // him at random in its place (`instead: 'killRandomPresent'`), the card's kill and not the dilemma's, rolled on the
+    // page (`withShuffleOrders`). "Only the word "prevent" will prevent a
+    // dilemma effect from occurring in the first place" (Glossary › instead, p. 17).
+    // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma. … All
+    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When your [Rom] personnel is about to be killed, randomly select another of your personnel present to be killed instead.',
+      'hand',
+      ['kill'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasAffiliation(p, 'romulan') && presentWithPersonnel(view, p.id, () => true);
+        }),
+      [],
+      { preventsOne: true, instead: 'killRandomPresent' },
+    ),
   ]),
 ];

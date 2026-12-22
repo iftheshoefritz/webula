@@ -56,6 +56,7 @@ import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { chooseOnePayable, costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
+import { commanderInPlayOf } from './playRules';
 import { attemptingCards, findInstanceAnywhere, resolvingTop, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { resolvingPlayEntryOf, resolvingTopRecord } from './game/effectInProgress';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -353,6 +354,20 @@ export function faceKillCandidatesOf(table: TableState): string[] {
   );
 }
 
+/**
+ * The personnel Twist of Fate's "randomly select another of your personnel present to be killed instead" may roll
+ * (#2617, `instead: 'killRandomPresent'`): the player's unstopped personnel in the away team or crew of `subjectId`,
+ * never him. "a stopped personnel is not present" (`docs/ubiquitous-language.md` › "present with").
+ */
+export function insteadKillCandidatesOf(table: TableState, subjectId: string | undefined): string[] {
+  const group = table.missions
+    .flatMap((m) => [m.awayTeam, ...m.ships.map((sh) => sh.crew ?? [])])
+    .find((cards) => cards.some((c) => c.id === subjectId));
+  return (group ?? []).flatMap((c) =>
+    c.id !== subjectId && c.card?.type === 'personnel' && !c.stopped && commanderInPlayOf(c) === 'player' ? [c.id] : [],
+  );
+}
+
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
 export const randomDiscardsOf = (table: TableState, sourceId: string | undefined): string[] =>
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
@@ -379,10 +394,15 @@ export function randomInvolvedOf(table: TableState, event: GameEvent): string[] 
 /**
  * The group a trigger's cost reads as present (#2153): the crew of the moved ship of a `shipMoved` event, Donatu
  * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard"; the personnel facing the dilemma of an
- * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel". None
- * for any other event.
+ * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel"; the
+ * away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent): CardInstance[] | undefined {
+  // A dilemma's pending action (#2617, Brutal Experiments' "an equipment present"): the away team or crew facing it.
+  if (event.kind === 'aboutTo') {
+    const attempt = table.attempt;
+    return attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? undefined) : undefined;
+  }
   if (event.kind === 'aboutToReturn')
     return event.personnel.flatMap((c) => {
       const found = c.id ? findInstanceAnywhere(table, c.id)?.instance : undefined;

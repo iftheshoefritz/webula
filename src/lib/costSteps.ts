@@ -124,7 +124,7 @@ export type CostStopOf =
 
 /** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`). */
 export const costAnchoredOnSubject = (cost: Cost): boolean =>
-  cost.some((st) => st.kind === 'stop' && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
+  cost.some((st) => (st.kind === 'stop' || st.kind === 'kill') && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
@@ -147,7 +147,10 @@ export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
 
-/** Whom a cost kills: the ability's own card, or one of the personnel facing the dilemma at random. */
+/**
+ * Whom a cost kills: the ability's own card, one of the personnel facing the dilemma at random, or one of the player's
+ * personnel that passes a test.
+ */
 export type CostKillOf =
   | { kind: 'thisCard' }
   | { kind: 'randomAboutToFace' }
@@ -162,7 +165,16 @@ export type CostKillOf =
    * `test` in the crew of a ship of the card title `shipTitled` the player commands, the player's pick; a stopped one
    * too, since the kill names no unstopped one.
    */
-  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string };
+  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string }
+  /**
+   * One of the player's personnel that passes `test` (#2617), the player's pick: with `presentWithSubject`, only one in
+   * the same away team or crew as the personnel the use is for, unstopped and never that personnel itself, as the stop's
+   * `presentWithSubject` reads it, The Order of Things' "kill your unique Jem'Hadar present with him or her"; with
+   * `onPlanet`, only one in an away team at a planet mission, not aboard a ship, Immoral Choice's "kill one of your [NA]
+   * Honor personnel on a planet". "If a card is on a planet, it is present with any other personnel and equipment on the
+   * same planet." (Other Important Rules › Present, p. 13) With neither, any of the player's personnel in play.
+   */
+  | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; presentWithSubject?: true; onPlanet?: true };
 
 /**
  * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the
@@ -176,13 +188,26 @@ export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; tes
  * non-Hand Weapon equipment to destroy an event."; Four of Twelve Standardization Drone's "Destroy one of your equipment
  * present" needs it too.
  */
-export type CostDestroyOf = { kind: 'commanded'; test: DownloadTest[]; text: string };
+export type CostDestroyOf = {
+  kind: 'commanded';
+  test: DownloadTest[];
+  text: string;
+  /**
+   * Only a card of the source's group (`triggerCostGroupOf`), for a trigger of a dilemma's pending action the away team
+   * or crew facing it (#2617, Brutal Experiments' "destroy a non-Hand Weapon equipment present").
+   */
+  present?: true;
+};
 
 /**
  * What a cost reveals: the ability's own card, from the hand; or the whole hand (#2555, Signs of Sentience's "Reveal your
- * hand"), whose cards that pass `counting` the record counts; `countText` names one of them for the log, "Android".
+ * hand"), whose cards that pass `counting` the record counts; `countText` names one of them for the log, "Android"; or
+ * (#2665) cards of the hand the player picks (`HandPick`), Discreet Inquiry's "reveal a personnel from hand", Broca
+ * Grovelling Lackey's "reveal an event from hand". A revealed card stays in the hand: "To reveal a card, show it to all
+ * players. … Unless otherwise specified, after you reveal a card, it returns to the location it was revealed from."
+ * (Glossary › reveal, p. 19). The record names it, and the payment exposes its id as the cost's card.
  */
-export type CostRevealOf = { kind: 'thisCard' } | { kind: 'hand'; counting: DownloadTest[]; countText: string };
+export type CostRevealOf = { kind: 'thisCard' } | HandPick | { kind: 'hand'; counting: DownloadTest[]; countText: string };
 
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
@@ -207,13 +232,14 @@ export const stepIsRandom = (step: CostStep): boolean =>
 
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
+  (step.kind === 'reveal' && step.of.kind === 'fromHand') ||
   ((step.kind === 'discard' || step.kind === 'place') &&
     step.of.kind !== 'thisCard' &&
     step.of.kind !== 'drawDeckTop' &&
     !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
-  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard')) ||
+  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -229,7 +255,7 @@ export const costOptionsOf = (step: CostStep): DiscardOption[] =>
 /** How many cards the step's pick takes; for a step with options, the option `option`'s count, 0 with none chosen. */
 export function costPickCount(step: CostStep, option?: number): number {
   if (!stepNeedsPick(step)) return 0;
-  if ((step.kind === 'discard' || step.kind === 'place') && step.of.kind === 'fromHand') return step.of.count;
+  if ((step.kind === 'discard' || step.kind === 'place' || step.kind === 'reveal') && step.of.kind === 'fromHand') return step.of.count;
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
@@ -251,10 +277,15 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
     return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
   }
+  if (step.kind === 'reveal' && step.of.kind === 'fromHand') {
+    const { count, text } = step.of;
+    return { task: `Reveal ${count === 1 ? text : `${count} × ${text}`} from your hand`, action: 'Reveal' };
+  }
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return { task: `Kill ${step.of.text}`, action: 'Kill' };
+  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
+    return { task: `Kill ${step.of.text}`, action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
