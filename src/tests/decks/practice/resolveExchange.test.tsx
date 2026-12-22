@@ -170,7 +170,7 @@ describe('the panel step (#1765)', () => {
 
   it('enables Exchange only with one of each picked', () => {
     const onExchange = jest.fn();
-    panel({ step: 'exchange', ...exchangeCandidatesOf(table(), 'vidiian'), onExchange });
+    panel({ step: 'exchange', ...exchangeCandidatesOf(table(), 'vidiian'), onExchange, affiliation: 'vidiian' });
     const button = screen.getByTestId('resolve-exchange');
     expect(button).toBeDisabled();
     fireEvent.click(screen.getByTestId('resolve-hand-card'));
@@ -184,14 +184,26 @@ describe('the panel step (#1765)', () => {
   });
 
   it('says which side is empty and shows no button', () => {
-    panel({ step: 'exchange', hand: [], groups: exchangeCandidatesOf(table(), 'vidiian').groups, onExchange: jest.fn() });
+    panel({
+      step: 'exchange',
+      hand: [],
+      groups: exchangeCandidatesOf(table(), 'vidiian').groups,
+      onExchange: jest.fn(),
+      affiliation: 'vidiian',
+    });
     expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No [Vid] personnel in your hand');
     expect(screen.queryByTestId('resolve-exchange')).toBeNull();
     expect(screen.getByTestId('resolving-discard')).toBeInTheDocument();
   });
 
   it('says so when no unstopped [Vid] personnel is commanded', () => {
-    panel({ step: 'exchange', hand: exchangeCandidatesOf(table(), 'vidiian').hand, groups: [], onExchange: jest.fn() });
+    panel({
+      step: 'exchange',
+      hand: exchangeCandidatesOf(table(), 'vidiian').hand,
+      groups: [],
+      onExchange: jest.fn(),
+      affiliation: 'vidiian',
+    });
     expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No unstopped [Vid] personnel you command');
   });
 });
