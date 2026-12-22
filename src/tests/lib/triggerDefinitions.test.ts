@@ -694,6 +694,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The interrupts of #2641: `attemptingGainInterrupts.test.ts`.
             'Explicit Orders',
             'The Rite of Emergence',
+            // The interrupt of #2665: `discreetInquiry.test.ts`.
+            'Discreet Inquiry',
           ].includes(a.title),
       ),
       {
