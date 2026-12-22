@@ -277,6 +277,12 @@ export const PRACTICE_BOT_DELEGATED_TSV = ['Delegated Assignment', ...BOT_DELEGA
 export const BOT_LEAP_OF_FAITH_CREW = ['Winn Adami Religious Opportunist'];
 export const PRACTICE_BOT_LEAP_OF_FAITH_TSV = ['Leap of Faith', ...BOT_LEAP_OF_FAITH_CREW].map((title) => `1\t${title}`).join('\n');
 
+// The cards `?fixture=bot-rite` (#2641) adds to the `?fixture=bot` table: The Rite of Emergence at the end of the hand,
+// and Jadzia Dax Problem Solver, a Host, at the end of the crew at Bilana System (`BOT_RITE_CREW`). Her chip on the
+// attempt strip offers the interrupt, whose cost discards two random cards of the hand.
+export const BOT_RITE_CREW = ['Jadzia Dax Problem Solver'];
+export const PRACTICE_BOT_RITE_TSV = ['The Rite of Emergence', ...BOT_RITE_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
 // discards. Then (#2621) Essential Regrets after Altman in the hand, and Tasha Yar Tactical Officer, Integrity 7, at the

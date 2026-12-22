@@ -314,6 +314,15 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
       return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
+    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand") need a card each,
+    // never the interrupt itself. Any other random step is not rolled for an attempt ability.
+    if (opts.handPicks && stepIsRandom(step))
+      return (
+        step.kind === 'discard' &&
+        step.of.kind === 'randomFromHand' &&
+        table.hand.filter((c) => c.id !== sourceId).length >=
+          cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
+      );
     return true;
   });
 

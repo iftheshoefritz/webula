@@ -691,6 +691,9 @@ describe('the registries hold the same rows after their move into the card defin
             ...NAMED_LOSE_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',
+            // The interrupts of #2641: `attemptingGainInterrupts.test.ts`.
+            'Explicit Orders',
+            'The Rite of Emergence',
           ].includes(a.title),
       ),
       {

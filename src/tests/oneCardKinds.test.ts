@@ -574,7 +574,6 @@ const ALLOWED = new Map<string, string>([
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its values and the personnel a copy
   // reads (#2398), each with one user today and a card of the data whose text needs it too.
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
-  ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
   ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
   ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality

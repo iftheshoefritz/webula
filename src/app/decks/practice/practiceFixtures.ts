@@ -50,6 +50,8 @@ import {
   BOT_OVERRUN_CREW,
   PRACTICE_BOT_AMBASSADORS_TSV,
   BOT_AMBASSADORS_CREW,
+  PRACTICE_BOT_RITE_TSV,
+  BOT_RITE_CREW,
   PRACTICE_BOT_ROUSING_TSV,
   PRACTICE_BOT_CHANGE_OF_HEART_TSV,
   PRACTICE_BOT_LEAP_OF_FAITH_TSV,
@@ -412,7 +414,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                     ? PRACTICE_BOT_DELEGATED_TSV
                                     : fixture === 'bot-resolve-pattern'
                                       ? PRACTICE_BOT_LEAP_OF_FAITH_TSV
-                                      : null;
+                                      : fixture === 'bot-rite'
+                                        ? PRACTICE_BOT_RITE_TSV
+                                        : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -763,6 +767,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-ambassadors` (#2609): Team of Ambassadors at the end of the hand, five Diplomacy personnel at the end of the crew.
     // `?fixture=bot-resolve-choice` (#2636): Delegated Assignment at the end of the hand, a unique [DS9] personnel at the end of the crew.
     // `?fixture=bot-resolve-pattern` (#2685): Leap of Faith at the end of the hand, a Vedek of cost 3 at the end of the crew.
+    // `?fixture=bot-rite` (#2641): The Rite of Emergence at the end of the hand, a Host at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -791,7 +796,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-change-of-heart' && BOT_CHANGE_OF_HEART_CREW.includes(r.originalName)) ||
         (fixture === 'bot-resolve-choice' && BOT_DELEGATED_CREW.includes(r.originalName)) ||
         (fixture === 'bot-resolve-pattern' && BOT_LEAP_OF_FAITH_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-ambassadors' && BOT_AMBASSADORS_CREW.includes(r.originalName));
+        (fixture === 'bot-ambassadors' && BOT_AMBASSADORS_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-rite' && BOT_RITE_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],

@@ -187,9 +187,12 @@ export function gainSkillOptionsOf(
   return skillsIn(sources.map(({ card: c }) => skillTextOf(table, c)).join(' '));
 }
 
-/** The keys of the values the first gain step of an offer's ability may give its target (a skill's key is its name); none for no gain. */
-export const gainOptionsOfOffer = (table: TableState, o: AttemptAbilityOffer): string[] => {
-  const step = valuePickStepsOf(o.ability)[0];
+/**
+ * The keys of the values the gain step `at` (the first by default) of an offer's ability may give its target (a skill's
+ * key is its name); none for no gain.
+ */
+export const gainOptionsOfOffer = (table: TableState, o: AttemptAbilityOffer, at = 0): string[] => {
+  const step = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st))[at];
   return step ? gainOptionsOf(table, step, o.targetId).map((g) => g.key) : [];
 };
 

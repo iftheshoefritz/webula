@@ -582,7 +582,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `effectStep forbid` | Leap of Faith (#2685) | Janice Rand Captain's Yeoman |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
