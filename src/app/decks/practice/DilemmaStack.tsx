@@ -24,6 +24,7 @@ import {
 } from './dilemmaStackInsert';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
+import IconText from '../../../components/IconText';
 
 // The dilemma stack's own top card, revealed one at a time (#751): once its own `flip` (the
 // existing per-card action, unchanged) turns it face up, it shows its own art in place of the
@@ -273,7 +274,7 @@ export function DilemmaStackPile({
             zIndex: count + 2,
           }}
         >
-          {botLabel}
+          <IconText text={botLabel} />
         </button>
       )}
       {/* #1589: the Resolve's preview and its button, over the text box of the top card, below the bot
@@ -374,7 +375,7 @@ export function DilemmaStackPile({
                         className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
                         style={NO_CALLOUT_STYLE}
                       >
-                        {pick.text}
+                        <IconText text={pick.text} />
                       </button>
                     ))}
                   </AbilityPicks>
@@ -430,7 +431,7 @@ export function DilemmaStackPile({
                     className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
                     style={NO_CALLOUT_STYLE}
                   >
-                    {choice.text}
+                    <IconText text={choice.text} />
                   </button>
                 ))}
             </>

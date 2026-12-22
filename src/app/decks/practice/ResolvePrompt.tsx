@@ -37,6 +37,7 @@ import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './Table
 import type { PersonnelCandidate } from './personnelChoice';
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
+import IconText from '../../../components/IconText';
 
 /** The steps the prompt shows (#1870, #2463). */
 export type PromptStep = Extract<ResolveStep, { step: 'draw' | 'bottom' | 'discardDraw' | 'discardFromHand' | 'exchange' }>;
@@ -145,7 +146,7 @@ function PromptBar({
       }}
     >
       <span data-testid={`${prefix}-task`} className="min-w-0 truncate text-xs text-text-primary">
-        {task}
+        <IconText text={task} />
       </span>
       {!noCount && (
         <span data-testid={`${prefix}-count`} className="shrink-0 text-xs text-text-muted">

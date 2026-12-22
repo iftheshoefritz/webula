@@ -93,8 +93,10 @@ describe('the verbs destroy, discard and kill (#2329)', () => {
     expect(ids(runDiscard(table(), { kind: 'discard', of: { kind: 'drawDeckTop', count: 2 } }, []).table.drawDeck)).toEqual(['d2', 'd3']);
   });
 
-  it('runs no pick of the player in the interpreter: a random kill with no one about to face kills no one', () => {
-    expect(runKill(table(), kill(1, 'personnel', [{}]).of, [])).toBeNull();
+  it('runs a pick of the player only from the personnel they command, and a random kill with no one about to face kills no one', () => {
+    // An order's pick (#2696): none in play, so a pick of none kills no one, and a pick of a card not in play is refused.
+    expect(runKill(table(), kill(1, 'personnel', [{}]).of, [])?.record).toEqual({ step: 'kill', cards: [] });
+    expect(runKill(table(), kill(1, 'personnel', [{}]).of, ['d0'])).toBeNull();
     const ran = runKill(table(), killRandom().of, []);
     expect(ran?.record).toEqual({ step: 'killRandom', cards: [] });
     expect(gameEventsOf(used(ran!.record), ran!.table).some((e) => e.kind === 'killed')).toBe(false);

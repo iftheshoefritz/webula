@@ -1,7 +1,7 @@
 // Issue #2660: the resolve panel shows the step's short prompt beside the card, never the card's game text, as the
 // attempt panel does for a dilemma. A subject with no step shows one line of the panel's own. Alternate Identity is the
 // real card; the personnel are invented.
-import { render, renderHook, screen } from '@testing-library/react';
+import { render, renderHook, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState } from '../../../app/decks/practice/game/state';
@@ -74,7 +74,9 @@ describe('the resolve panel shows the prompt, not the game text (#2660)', () => 
     );
     renderPanel(result.current.orderStep, { ...played, condition: 'Condition met: x' });
     const panel = screen.getByTestId('resolving-panel');
-    expect(screen.getAllByText(/^Replace a \[Rom\] personnel you command/)).toHaveLength(1);
+    // #2661: the [Rom] token shows as the Romulan icon.
+    expect(screen.getAllByText(/^Replace a personnel you command/)).toHaveLength(1);
+    expect(within(panel).getAllByRole('img', { name: 'Rom' })).toHaveLength(1);
     expect(panel).not.toHaveTextContent('Place the personnel you replaced in your discard pile.');
     expect(panel).not.toHaveTextContent('Order -');
     expect(screen.queryByTestId('resolve-play-text')).toBeNull();
