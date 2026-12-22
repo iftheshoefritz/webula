@@ -15,6 +15,8 @@ export const FBtS: CardDefinition[] = [
     whenPlayed('When you play this ship, discard two cards from hand.', {
       steps: [discardFromHand(2)],
       text: 'Discard two cards from hand.',
+      // The discards picked in the hand arc, on the prompt (#2463).
+      prompt: 'inPlace',
     }),
   ]),
   defineCard('The Enemy of My Enemy', [

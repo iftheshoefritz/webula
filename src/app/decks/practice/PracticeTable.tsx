@@ -136,7 +136,7 @@ import { botResolveStepOf } from './resolvePress';
 import { LandedZoneProvider } from './LandedZoneContext';
 import { TABLE_3D_CLASS } from './table3d';
 import { ResolvingMini, ResolvingPanel } from './ResolvingPanel';
-import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt } from './ResolvePrompt';
+import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt, handPickLabelOf } from './ResolvePrompt';
 import { createCenterOnPointerModifier } from './centerOnPointer';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
 import { useServiceWorker } from './useServiceWorker';
@@ -546,11 +546,15 @@ function PracticeDrawContent() {
     setResolvingCollapsed,
     resolvingStep,
     promptStep,
+    promptKind,
     promptInCarousel,
     resolveChoice,
     setResolveChoice,
-    bottomPicks,
-    toggleBottomPick,
+    handPromptStep,
+    handOffered,
+    handPicks,
+    toggleHandPick,
+    confirmExchangeHand,
     discardExcess,
     setDiscardChoice,
     setDiscardPromptClosed,
@@ -1998,8 +2002,13 @@ function PracticeDrawContent() {
                                   // middle of the screen (#1496).
                                   closedFanSide={dilemmaHandShows ? 'left' : 'center'}
                                   choice={
-                                    promptStep?.step === 'bottom'
-                                      ? { ids: bottomPicks, onToggle: toggleBottomPick }
+                                    handPromptStep
+                                      ? {
+                                          ids: handPicks,
+                                          onToggle: toggleHandPick,
+                                          offers: handOffered,
+                                          label: handPickLabelOf(handPromptStep),
+                                        }
                                       : discardPromptShows
                                         ? { ids: discardPicks, onToggle: toggleDiscardPick }
                                         : undefined
@@ -2341,7 +2350,7 @@ function PracticeDrawContent() {
                 card, inside the DndContext and the hold provider, so its card drags and previews.
                 Resolved → Discard is a plain move; Resolved → Remove from game (#1730) is that move and the
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
-                              {resolvingCard && !resolvingCollapsed && !promptStep && (
+                              {resolvingCard && !resolvingCollapsed && !promptKind && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
                                   instance={resolvingCard}
@@ -2369,17 +2378,17 @@ function PracticeDrawContent() {
                                   step={resolvingStep}
                                 />
                               )}
-                              {resolvingCard && (resolvingCollapsed || promptStep) && (
+                              {resolvingCard && (resolvingCollapsed || !!promptKind) && (
                                 <ResolvingMini
                                   instance={resolvingCard}
                                   count={table.resolving.length}
-                                  raised={!!promptStep}
+                                  raised={promptKind === 'resolving'}
                                   onOpen={() => setResolvingCollapsed(false)}
                                 />
                               )}
                               {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
                 mode, over the small card; Close and Escape collapse it, and a tap on the small card reopens it. */}
-                              {resolvingCard && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
+                              {promptKind === 'resolving' && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
                                 <ResolveChoiceCarousel
                                   step={promptStep}
                                   picks={resolveChoice}
@@ -2390,20 +2399,32 @@ function PracticeDrawContent() {
                                   onCancel={() => dispatch({ type: 'cancelResolving' })}
                                 />
                               )}
-                              {/* The prompt of #1870, in place of the panel for These Are The Voyages: Escape collapses it to the
-                small card, which a tap opens again with the picks kept. */}
-                              {resolvingCard && promptStep && !promptInCarousel && !resolvingCollapsed && (
+                              {/* The prompt of #1870, in place of the panel for a card that opts in (#2463): Escape collapses it to the
+                small card, which a tap opens again with the picks kept. An event's Cancel shows where its panel's does;
+                a played card or a trigger has Skip on a "may" stage. */}
+                              {promptStep && !promptInCarousel && !resolvingCollapsed && (
                                 <>
                                   <ResolvePrompt
                                     step={promptStep}
-                                    picks={promptStep.step === 'bottom' ? bottomPicks : resolveChoice}
+                                    picks={handPromptStep ? handPicks : resolveChoice}
                                     chipShown={chargeChipShown}
                                     hidden={draggingInstance !== null}
                                     escapeActive={!menuShown}
                                     onCollapse={() => setResolvingCollapsed(true)}
-                                    onCancel={() => dispatch({ type: 'cancelResolving' })}
+                                    onCancel={
+                                      promptKind === 'resolving' && promptStep.step !== 'bottom'
+                                        ? () => dispatch({ type: 'cancelResolving' })
+                                        : undefined
+                                    }
+                                    onSkip={
+                                      (promptKind === 'played' && pendingPlay?.stage.may) ||
+                                      (promptKind === 'trigger' && pendingTrigger?.stage.may)
+                                        ? () => dispatch({ type: 'effectSkip' })
+                                        : undefined
+                                    }
+                                    onExchangeHand={confirmExchangeHand}
                                   />
-                                  {promptStep.step === 'draw' && (
+                                  {promptStep.step === 'draw' && promptStep.fixed === undefined && (
                                     <ResolveCandidates
                                       step={promptStep}
                                       picked={resolveChoice[0] ?? null}
@@ -2440,7 +2461,7 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
-                              {pendingPlay && !resolvingCollapsed && (
+                              {pendingPlay && !resolvingCollapsed && promptKind !== 'played' && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
                                   instance={pendingPlay.instance}
@@ -2458,8 +2479,13 @@ function PracticeDrawContent() {
                                   }}
                                 />
                               )}
-                              {pendingPlay && resolvingCollapsed && (
-                                <ResolvingMini instance={pendingPlay.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                              {pendingPlay && (resolvingCollapsed || promptKind === 'played') && (
+                                <ResolvingMini
+                                  instance={pendingPlay.instance}
+                                  played
+                                  raised={promptKind === 'played'}
+                                  onOpen={() => setResolvingCollapsed(false)}
+                                />
                               )}
                               {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
                               {choosingOrder && orderCostStep && (
@@ -2559,7 +2585,7 @@ function PracticeDrawContent() {
                                 <ResolvingMini instance={pendingOrder.instance} played onOpen={() => setResolvingCollapsed(false)} />
                               )}
                               {/* A trigger taken (#1904): its source card and the step, with Skip or Done. */}
-                              {pendingTrigger?.instance && !resolvingCollapsed && (
+                              {pendingTrigger?.instance && !resolvingCollapsed && promptKind !== 'trigger' && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
                                   instance={pendingTrigger.instance}
@@ -2577,8 +2603,13 @@ function PracticeDrawContent() {
                                   }}
                                 />
                               )}
-                              {pendingTrigger?.instance && resolvingCollapsed && (
-                                <ResolvingMini instance={pendingTrigger.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                              {pendingTrigger?.instance && (resolvingCollapsed || promptKind === 'trigger') && (
+                                <ResolvingMini
+                                  instance={pendingTrigger.instance}
+                                  played
+                                  raised={promptKind === 'trigger'}
+                                  onOpen={() => setResolvingCollapsed(false)}
+                                />
                               )}
                               {/* The trigger offers of the last action (#1904), below the charge chip. */}
                               <TriggerOffers
