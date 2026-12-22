@@ -560,7 +560,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |

@@ -358,6 +358,14 @@ export const randomDiscardsOf = (table: TableState, sourceId: string | undefined
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
 
 /**
+ * The cards a random step of an attempt ability's cost may roll (#2641, The Rite of Emergence's "discard two random cards
+ * from hand"), by id: for a discard of a card of the hand, every card but the interrupt `sourceId` itself. None for any
+ * other step, so an attempt ability with one is never paid.
+ */
+export const attemptRandomCandidatesOf = (table: TableState, step: CostStep, sourceId: string): string[] =>
+  step.kind === 'discard' && step.of.kind === 'randomFromHand' ? randomDiscardsOf(table, sourceId) : [];
+
+/**
  * The personnel a cost step `place` of `randomInvolved` may roll (#2196, Archer IV): the involved of an `aboutToFail` event
  * still in the attempting row. None for any other event.
  */

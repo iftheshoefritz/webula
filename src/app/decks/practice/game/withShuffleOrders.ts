@@ -24,9 +24,12 @@ import {
   offerInWindow,
   revealedPreventionOf,
   triggerRandomCandidatesOf,
+  attemptRandomCandidatesOf,
   type TriggerOffer,
 } from '../triggers';
-import { stepIsRandom } from '../../../../lib/costSteps';
+import { stepIsRandom, stepNeedsPick } from '../../../../lib/costSteps';
+import { attemptAbilitiesOfTitle } from '../../../../lib/attemptAbilities';
+import { cardDisplayName } from '../../../../lib/cardCount';
 import { downloadCopyOf } from '../personnelChoice';
 import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
@@ -221,6 +224,8 @@ export function withShuffleOrders(
   // new mode: the play's order of random selects shifts with it. The selects that stay random keep their roll's place
   // in the new play, and any other is rolled here, so the reducer rolls nothing and an undo restores the old picks.
   if (action.type === 'useAttemptAbility') {
+    const rolled = attemptCostRolled(table, action);
+    if (rolled !== action) return withShuffleOrders(table, rolled, log, cardText, checkRules);
     if (action.revealPicks) return action;
     const before = table.attempt?.revealSnapshot;
     const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
@@ -399,6 +404,34 @@ export function withShuffleOrders(
     checkRules,
   );
   return chosen.length === 1 ? chosen[0] : { type: 'batch', actions: chosen };
+}
+
+// The rolls of the random steps of an attempt ability's cost (#2641, The Rite of Emergence's "discard two random cards
+// from hand"): each step rolls one card on the hand the steps before it leave, so the second never takes the first's,
+// and the action carries the picks of every step in order, the player's and the rolled, so an undo, a redo and a reload
+// discard the same. An action that holds them already, or whose cost rolls nothing, is unchanged.
+function attemptCostRolled(table: TableState, action: Extract<GameAction, { type: 'useAttemptAbility' }>): GameAction {
+  const source = findInstanceAnywhere(table, action.id)?.instance;
+  const ability = source?.card ? attemptAbilitiesOfTitle(cardDisplayName(source.card)).find((a) => a.index === action.index) : undefined;
+  const cost = ability?.cost ?? [];
+  if (!cost.some(stepIsRandom)) return action;
+  const given = Array.isArray(action.picks) ? action.picks : action.ids !== undefined ? [action.ids] : [];
+  if (given.length !== cost.filter(stepNeedsPick).length) return action;
+  const taken = new Set(given.flat());
+  const picks: string[][] = [];
+  let next = 0;
+  for (const step of cost) {
+    if (stepNeedsPick(step)) picks.push(given[next++]);
+    else if (stepIsRandom(step)) {
+      const candidates = attemptRandomCandidatesOf(table, step, action.id).filter((id) => !taken.has(id));
+      if (!candidates.length) return action;
+      const id = candidates[Math.floor(Math.random() * candidates.length)];
+      taken.add(id);
+      picks.push([id]);
+    }
+  }
+  const { ids: _ids, ...rest } = action;
+  return { ...rest, picks };
 }
 
 // The rolls of a 3.g response (#2185), made here so the reducer rolls nothing: the personnel a random kill takes
