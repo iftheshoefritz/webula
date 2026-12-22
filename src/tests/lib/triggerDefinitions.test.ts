@@ -360,6 +360,9 @@ const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
 const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
 const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
+// The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
+// dilemma's return (50, CA).
+const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
@@ -599,6 +602,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...TURN_END_SINCE,
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
+            ...INTERRUPTS_13A_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -770,17 +774,20 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458): ATtS, En, FT, IMD, In, RTS, SB, SE.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621): ATtS, En, FT, IMD, In, PP, RTS,
+    // SB, SE.
     [
       'aboutTo',
       [
         'Relam',
         'Accumulated Knowledge',
         'Relentless',
+        'Precautionary Measures',
         'Unyielding',
         'Medical Teams',
         'Revised Chakotay Imposturous First Officer',
         'Borg Nanoprobes',
+        'Vorta Discipline',
         "Bridge Officer's Test",
         'The Die Is Cast',
         'Escape',

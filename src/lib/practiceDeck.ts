@@ -249,10 +249,14 @@ export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
-// discards.
+// discards. Then (#2621) Essential Regrets after Altman in the hand, and Tasha Yar Tactical Officer, Integrity 7, at the
+// end of the crew (`BOT_RETURN_CREW`), the personnel its use stops.
 export const PLAYING_BY_THE_RULES_TITLE = 'Playing by the Rules';
+export const BOT_RETURN_CREW = ['Tasha Yar Tactical Officer'];
 export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
-1\tAltman`;
+1\tAltman
+1\tEssential Regrets
+1\tTasha Yar Tactical Officer`;
 
 // The card `?fixture=bot-consume` (#2485) adds to the end of the hand of the `?fixture=bot` table: Debate Over Dinner,
 // which the fixture's attempt places on Moab IV (`BOT_REVEAL_FIXTURES`), so the Consume of the revealed Frozen in Place

@@ -16,7 +16,7 @@ import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import type { TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToReturnTriggersOf, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
-import { PLAYING_BY_THE_RULES_TITLE, PRACTICE_BOT_RETURN_TSV } from '../../../lib/practiceDeck';
+import { BOT_RETURN_CREW, PLAYING_BY_THE_RULES_TITLE, PRACTICE_BOT_RETURN_TSV } from '../../../lib/practiceDeck';
 import { STEP_OF_EVENT, eventMissionIndex, eventSubjects, type GameEvent } from '../../../lib/triggers';
 import { cardData, dealRevealFixtureWithDeck, type BotFixtureExtras } from '../../fixtures/botFixtureTables';
 
@@ -47,7 +47,7 @@ const lastEvents = (game: GameState): GameEvent[] => gameEventsOf(game.log[game.
 
 describe('the aboutToReturn event (#2491)', () => {
   it('is at step dilemma.aboutToReturn, about the dilemma at its mission', () => {
-    const event: GameEvent = { kind: 'aboutToReturn', dilemma: { id: 'pit', name: 'pit' }, missionIndex: 1, action: 0 };
+    const event: GameEvent = { kind: 'aboutToReturn', dilemma: { id: 'pit', name: 'pit' }, missionIndex: 1, action: 0, personnel: [] };
     expect(STEP_OF_EVENT.aboutToReturn).toBe('dilemma.aboutToReturn');
     expect(eventSubjects(event)).toEqual([{ id: 'pit', name: 'pit' }]);
     expect(eventMissionIndex(event)).toBe(1);
@@ -62,6 +62,7 @@ describe('the aboutToReturn event (#2491)', () => {
       dilemma: { id: top.id, name: RETURNING.title },
       missionIndex: table.attempt!.missionIndex,
       action: 0,
+      personnel: expect.any(Array),
       step: 'dilemma.aboutToReturn',
     });
   });
@@ -167,7 +168,7 @@ describe('?fixture=bot-resolve-return (#2492)', () => {
   const rows = titles.map((t) => cardData.find((r) => r.originalName === t));
   const fixture = () =>
     deal(
-      { core: rows.filter((r) => r.originalName === PLAYING_BY_THE_RULES_TITLE), hand: rows.filter((r) => r.type === 'personnel') },
+      { core: rows.filter((r) => r.originalName === PLAYING_BY_THE_RULES_TITLE), hand: rows.filter((r) => r.originalName === 'Altman') },
       'bot-resolve-return',
     );
 
@@ -177,7 +178,10 @@ describe('?fixture=bot-resolve-return (#2492)', () => {
     expect(rows.every(Boolean)).toBe(true);
     const extras = practiceFixtureOf('bot-resolve-return')!.extras(cardData)!;
     expect(extras.core.map((r: any) => r.originalName)).toEqual([RULES]);
-    expect(extras.lateHand.map((r: any) => r.originalName)).toEqual(['Altman']);
+    expect(extras.lateHand.map((r: any) => r.originalName)).toEqual(['Altman', 'Essential Regrets']);
+    // #2621: Tasha Yar, Integrity 7, the personnel Essential Regrets stops.
+    expect(extras.crew.map((r: any) => r.originalName)).toEqual(BOT_RETURN_CREW);
+    expect(Number(cardData.find((r) => r.originalName === BOT_RETURN_CREW[0])?.integrity)).toBe(7);
     expect(rows.find((r) => r.type === 'personnel')?.affiliation).not.toMatch(/borg/);
   });
 

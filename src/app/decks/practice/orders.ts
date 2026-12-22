@@ -36,6 +36,10 @@ import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
+import { tableViewOf } from './tableView';
+import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
+import { attributeOf } from '../../../lib/modifiers';
+import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
@@ -153,6 +157,14 @@ function sharesSpecies(table: TableState, c: CardInstance, targetId: string): bo
   return speciesOf(c).some((sp) => target.includes(sp));
 }
 
+// Whether the personnel `p` has a current attribute above the value (#2621, Essential Regrets' "Integrity>6"): the
+// attribute as the table modifies it, the attempt's gains counted (`attributeOf`), never the printed one.
+const attributeAboveOf = (
+  view: TableView | null,
+  p: ViewTableCard | undefined,
+  above: { quantity: 'integrity' | 'cunning' | 'strength'; value: number },
+): boolean => !!view && !!p && attributeOf(view, p, above.quantity) > above.value;
+
 /**
  * The cards the cost step `step` of the ability of the card `sourceId` may take, for an order or an attempt ability
  * (#1957, #2296): each selector's own. `group` is the source's away team or crew, for a card present. None for a step
@@ -177,13 +189,24 @@ export function costCandidates(
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {
     // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
-    const { test, present, aboardShip } = step.of;
+    const { test, present, aboardShip, presentWithSubject, attributeAbove } = step.of;
     const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
-    return personnelCandidateGroups(table)
+    const groups = personnelCandidateGroups(table);
+    // "stop one of your [E] personnel present to prevent that" (#2621): the group of the personnel the use is for, him
+    // excluded; none with no such personnel.
+    const withSubject = presentWithSubject ? groups.find((g) => g.cards.some((c) => c.card.id === targetId)) : undefined;
+    if (presentWithSubject && !withSubject) return [];
+    const view = presentWithSubject || attributeAbove ? tableViewOf(table) : null;
+    const viewed = (id: string) => (view ? personnel(view, { unstopped: true }).find((p) => p.id === id) : undefined);
+    return (withSubject ? [withSubject] : groups)
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter(
         (c) =>
-          (!members || members.has(c.id)) && (!aboardShip || shipAboardOf(table, c.id) !== undefined) && downloadTakes({ test }, c.card),
+          (!members || members.has(c.id)) &&
+          (!aboardShip || shipAboardOf(table, c.id) !== undefined) &&
+          downloadTakes({ test }, c.card) &&
+          (!withSubject || (c.id !== targetId && !!view && stoppableFacingDilemma(view, c.id))) &&
+          (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)),
       );
   }
   // Face Off (#2557): "your captive", a personnel in the player's brig.
@@ -252,7 +275,8 @@ export const costPayable = (
       if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
       if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
       if (costOptionsOf(step).length) return payableCostOptions(table, step, sourceId ?? '', counts.group).length > 0;
-      if (stepNeedsPick(step)) return costCandidates(table, step, sourceId ?? '', counts.group).length >= costPickCount(step);
+      if (stepNeedsPick(step))
+        return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
@@ -495,12 +519,13 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
 
 /**
  * The mission slots a place beneath a picked mission (#2491, `PlaceTo` `beneathPickedMission`) may put its cards
- * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, and with
- * `missionType` (#2548) only a mission of that type.
+ * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, with
+ * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission.
  */
 export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
   table.missions.flatMap((slot, i) =>
     slot.mission &&
+    (!to.attempted || table.attempt?.missionIndex === i) &&
     !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
     (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType }))
       ? [i]
