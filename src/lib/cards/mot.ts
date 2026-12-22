@@ -2,7 +2,15 @@
 
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
-import { download, fromDiscardToDeckBottom, score, shuffle } from '../effectSteps';
+import {
+  chooseOne,
+  download,
+  drawPerDifferentCommanded,
+  fromDiscardToDeckBottom,
+  removeThisFromGame,
+  score,
+  shuffle,
+} from '../effectSteps';
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
@@ -11,7 +19,7 @@ import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, WHILE } from './modifierAbilities';
 import { discardACard, playDownload } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands } from '../tableView';
 import { costAction, costRule } from './costAbilities';
@@ -60,6 +68,29 @@ export const MoT: CardDefinition[] = [
         ),
       ),
     ),
+  ]),
+  defineCard('Historical Monitor', [
+    // (#2697) The draw counts each title once among the Temporal events the player commands, in the core and placed on
+    // a mission, never the stopped ones, at most four: "Draw a card for each different Temporal event you command (limit
+    // 4)." An interrupt is not an event, so this one never counts itself. The opponent's deck is not on the table (#1758,
+    // #2242), so there is no reveal: the player answers for the opponent's top card, and the interrupt, played into the
+    // resolving zone, goes where the answer sends it. "If it is not a personnel, shuffle this interrupt into your deck":
+    // into the draw deck, then shuffled. "Otherwise, remove this interrupt from the game": out of the game at once. The
+    // destination turns on the answer, so the row has no static `removeFromGame`.
+    ordered({
+      text: "Draw a card for each different Temporal event you command (limit 4). Then, reveal the top card of an opponent's deck. If it is not a personnel, shuffle this interrupt into your deck. Otherwise, remove this interrupt from the game.",
+      cost: [],
+      steps: [
+        drawPerDifferentCommanded([{ types: ['event'], keywords: ['temporal'] }], 4),
+        chooseOne(
+          {
+            text: 'answer for the opponent: the top card of their deck is not a personnel',
+            steps: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeck' } }, shuffle()],
+          },
+          { text: 'answer for the opponent: the top card of their deck is a personnel', steps: [removeThisFromGame()] },
+        ),
+      ],
+    }),
   ]),
   defineCard('Devidia II Access Temporal Conduit', [
     keywordEvent('Devidia II', 'When you play a Temporal event, if you have completed this mission, that event is cost -1.'),

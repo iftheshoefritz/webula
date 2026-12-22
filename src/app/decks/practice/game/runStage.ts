@@ -65,7 +65,7 @@ import { runRemoveDamage } from './removeDamage';
 import { runCombat } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
-import { removeFromGame, runRemoveFromGame } from './removeFromGame';
+import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
 import {
@@ -420,6 +420,16 @@ export function runStage(
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
       if (step.of.kind !== 'revealedThisWay' && !lead) return null;
+      // The interrupt an order played (#2697, Historical Monitor): out of the game at once, as its record names it.
+      if (step.of.kind === 'thisCard' && subject.kind === 'order') {
+        if (!lead) return null;
+        const ran = removeOrderCard(table, subject.pending.id);
+        if (!ran) return null;
+        table = ran.table;
+        record = { step: 'remove', ownCard: ran.removed };
+        removedCount = ran.removed.length;
+        continue;
+      }
       // The resolving event's own removal (#2545) ends its model, whose end removes it.
       if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
       // The trigger's own card (#2457, Annexation Drone), wherever it now is.

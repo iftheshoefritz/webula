@@ -10,7 +10,8 @@
 // lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
 // stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
 
-import { type CardSelector, drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { type CardSelector, type DrawCount, drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
 import { affiliationOf } from '../keptAffiliation';
@@ -85,6 +86,25 @@ export const affiliationsCounted = (of: CardSelector, triggerEntry: RecordEntry 
   );
 
 /**
+ * The count of a `perUser` draw: the cards `ids` that pass its test, read on `start` where they were then. With
+ * `distinctTitles` (#2697, Historical Monitor's "each different Temporal event"), one per card title, and never more
+ * than `limit`.
+ */
+export function perUserCount(
+  count: Extract<DrawCount, { kind: 'perUser' }>,
+  start: TableState,
+  table: TableState,
+  ids: readonly string[],
+): number {
+  const cards = ids.flatMap((id) => {
+    const card = (findInstanceAnywhere(start, id) ?? findInstanceAnywhere(table, id))?.instance.card;
+    return card && downloadTakes(count, card) ? [card] : [];
+  });
+  const n = count.distinctTitles ? new Set(cards.map((c) => rowCardTitleOf(c))).size : cards.length;
+  return count.limit === undefined ? n : Math.min(n, count.limit);
+}
+
+/**
  * The verb draw: the count of the step's `DrawCount` with the player's input, then the draw. Null when the input does
  * not fit the count (no number for an up-to count, a personnel the player does not command) or a move does not happen.
  * `wanted` is the count asked for, `picked` the personnel a cost count picked, for the steps after it.
@@ -143,9 +163,7 @@ export function runDraw(
             : count.kind === 'perUser'
               ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
                 // player commands in play as the draw runs.
-                selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
-                  downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
-                ).length
+                perUserCount(count, context.start, table, selectedCardsOf(count.of, context.triggerEntry, table))
               : (drawWanted(count, {
                   anyCompleted: context.anyCompleted,
                   picked: picked?.card,
