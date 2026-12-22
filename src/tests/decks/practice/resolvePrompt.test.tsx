@@ -7,6 +7,7 @@ import {
   ResolveChoiceCarousel,
   ResolvePrompt,
   presentationOf,
+  type CarouselPromptStep,
 } from '../../../app/decks/practice/ResolvePrompt';
 import type { ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
@@ -56,6 +57,28 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(voyages, drawStep(), false)).toBe('prompt');
     expect(presentationOf(voyages, bottom, true)).toBe('prompt');
     expect(presentationOf(voyages, bottom, false)).toBe('prompt');
+  });
+  it("is the carousel for the download and the exchange's table side with the carousel on, the panel with it off (#2464)", () => {
+    const inPlace = { prompt: 'inPlace' } as const;
+    const download: ResolveStep = { step: 'download', groups: [], available: () => true, onDownload: () => {} };
+    const exchange: ResolveStep = { step: 'exchange', hand: [], groups: [], onExchange: () => {} };
+    expect(presentationOf(resolveModelOf('Second Edition'), download, true)).toBe('carousel');
+    expect(presentationOf(inPlace, download, false)).toBe('panel');
+    // The hand side is on the prompt in both settings; the table side, once the hand pick is made, is not.
+    expect(presentationOf(inPlace, exchange, true)).toBe('prompt');
+    expect(presentationOf(inPlace, exchange, false)).toBe('prompt');
+    expect(presentationOf(inPlace, { ...exchange, handPick: 'h' }, true)).toBe('carousel');
+    expect(presentationOf(inPlace, { ...exchange, handPick: 'h' }, false)).toBe('panel');
+    // The other steps of the panel keep it either way.
+    const others: ResolveStep[] = [
+      { step: 'examineTake', cards: [], take: 1, onTake: () => {} } as unknown as ResolveStep,
+      { step: 'downloadCards', cards: [], onDownload: () => {} } as unknown as ResolveStep,
+      { step: 'placeShip', cards: [], onPlace: () => {} } as unknown as ResolveStep,
+    ];
+    for (const step of others) {
+      expect(presentationOf(inPlace, step, true)).toBe('panel');
+      expect(presentationOf(inPlace, step, false)).toBe('panel');
+    }
   });
   it("reads the row's `prompt` field, not the title (#2112)", () => {
     const steps = resolveModelOf('These Are The Voyages')!.steps;
@@ -245,7 +268,7 @@ describe('the draw step in the carousel (#2380)', () => {
     onCollapse = () => {},
     onCancel = () => {},
   }: {
-    step: Extract<ResolveStep, { step: 'draw' }>;
+    step: CarouselPromptStep;
     onCollapse?: () => void;
     onCancel?: () => void;
   }) {
@@ -307,5 +330,81 @@ describe('the draw step in the carousel (#2380)', () => {
     expect(screen.queryByTestId('pile-carousel-confirm')).toBeNull();
     fireEvent.click(screen.getByTestId('pile-carousel-none'));
     expect(onDraw).toHaveBeenCalledWith(undefined);
+  });
+
+  // #2464: the download and the exchange's table side in the same carousel, with the panel's task, label and dimming.
+  const group = (cards: [string, string][]) => [
+    {
+      key: 'awayTeam-0',
+      label: 'Away team at Earth',
+      place: 'Earth',
+      cards: cards.map(([id, name]) => ({ id, name, affiliation: 'federation', card: personnel(id, name, '2') })),
+    },
+  ];
+
+  it('downloads: a personnel with no copy is dimmed and takes no pick, Download calls onDownload (#2464)', () => {
+    const onDownload = jest.fn();
+    render(
+      <Harness
+        step={{
+          step: 'download',
+          groups: group([
+            ['p0', 'Ensign Zero'],
+            ['p1', 'Ensign One'],
+          ]),
+          available: (id) => id === 'p1',
+          onDownload,
+        }}
+      />,
+    );
+    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Choose one of your personnel: download a copy from the draw deck');
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · no copy in the draw deck');
+    expect(middle()).toHaveAttribute('data-available', 'false');
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('0 of 1');
+    fireEvent.click(screen.getByRole('button', { name: /Show Ensign One/ }));
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · copy in deck');
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Download');
+    fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+    expect(onDownload).toHaveBeenCalledWith('p1');
+  });
+
+  it('replaces at the table side of The Crossing: a personnel that does not match the hand pick is dimmed (#2464)', () => {
+    const onExchange = jest.fn();
+    render(
+      <Harness
+        step={{
+          step: 'exchange',
+          hand: [],
+          handPick: 'h',
+          groups: group([
+            ['p0', 'Ensign Zero'],
+            ['p1', 'Ensign One'],
+          ]),
+          replace: { matches: (_hand: string, id: string) => id === 'p1' },
+          onExchange,
+        }}
+      />,
+    );
+    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Choose the personnel to replace');
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · to the discard pile');
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('0 of 1');
+    fireEvent.click(screen.getByRole('button', { name: /Show Ensign One/ }));
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Replace');
+    fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+    expect(onExchange).toHaveBeenCalledWith('h', 'p1');
+  });
+
+  it('exchanges at the table side of Vidiian Organ Bank, labelled to the hand (#2464)', () => {
+    const onExchange = jest.fn();
+    render(<Harness step={{ step: 'exchange', hand: [], handPick: 'h', groups: group([['p0', 'Ensign Zero']]), onExchange }} />);
+    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Choose the personnel to exchange');
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · to the hand');
+    fireEvent.click(middle());
+    fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+    expect(onExchange).toHaveBeenCalledWith('h', 'p0');
   });
 });
