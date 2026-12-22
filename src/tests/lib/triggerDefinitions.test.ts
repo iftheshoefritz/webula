@@ -143,7 +143,8 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'table',
     { kind: 'turnStarted' },
     [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-    { may: true },
+    // The discard on the prompt (#2463).
+    { may: true, prompt: 'inPlace' },
   ),
   trigger(
     'Li Nalas Legend of Bajor',
@@ -151,6 +152,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'self',
     { kind: 'killed', self: true },
     [discardFromHand(1)],
+    { prompt: 'inPlace' },
   ),
   trigger(
     'Sonak Recommended Science Officer',

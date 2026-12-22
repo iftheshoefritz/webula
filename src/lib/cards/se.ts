@@ -231,9 +231,14 @@ export const SE: CardDefinition[] = [
     // "When you play this personnel, you may draw a card." is not modelled here. Only a dilemma Resolve's kill is a kill.
     triggered(
       { when: 'killed' },
-      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [
-        discardFromHand(1),
-      ]),
+      // The discard picked in the hand arc, on the prompt (#2463).
+      triggerRow(
+        'When this personnel is killed, you must discard a card from hand.',
+        'self',
+        { kind: 'killed', self: true },
+        [discardFromHand(1)],
+        { prompt: 'inPlace' },
+      ),
     ),
   ]),
   defineCard('Lapideas System Geological Survey', [
