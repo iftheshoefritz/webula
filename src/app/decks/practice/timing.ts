@@ -24,7 +24,9 @@
 //   (3.h) until it leaves the top of the stack, "until the end of step 4.a";
 // - `checkingRequirements`: the stack of an attempt in `'face'` is empty, "it is time to complete the mission" (5),
 //   and "(When/While) … checking … mission requirements" text may be used until the end of the attempt (5.b).
-// `inCombat` never holds: the table has no combat.
+// - `inCombat`: a combat a card's text began (#2649, Other Important Rules › Combat, pp. 13–14) is in progress, from its
+//   begin until its end stops the personnel involved, read from the records of the effect in progress
+//   (`combatInProgressOf`), with those personnel.
 //
 // It imports no React.
 
@@ -33,6 +35,7 @@ import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
 import { aboutToDrawEventOf, drawnDilemmasEventOf, gameEventsOf } from './gameEvents';
 import type { RecordEntry } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
+import { combatInProgressOf } from './game/combat';
 import { lastActionEntry } from './triggers';
 import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } from './tableReducer';
 
@@ -40,7 +43,8 @@ import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } fr
 export type SpanHold =
   | { span: 'attemptingMission'; missionIndex: number; shipId?: string; personnel: string[] }
   | { span: 'facingDilemma'; missionIndex: number; dilemmaId: string }
-  | { span: 'checkingRequirements'; missionIndex: number };
+  | { span: 'checkingRequirements'; missionIndex: number }
+  | { span: 'inCombat'; missionIndex: number; shipId?: string; personnel: string[] };
 
 export interface Timing {
   turn: number;
@@ -50,10 +54,27 @@ export interface Timing {
   spans: SpanHold[];
 }
 
-/** The spans that hold on `table`: they read the attempt in progress alone. */
+/** The combats in progress on `table` (#2649), one for each effect in progress whose records hold a begin and no end. */
+function combatSpansOf(table: TableState): SpanHold[] {
+  const effect = table.effect;
+  const records = [
+    effect?.order?.steps,
+    effect?.trigger?.steps,
+    ...(effect?.plays ?? []).map((p) => p.steps),
+    ...(effect?.resolving ?? []).map((r) => r.steps),
+  ];
+  return records.flatMap((steps): SpanHold[] => {
+    const begin = steps ? combatInProgressOf(steps) : null;
+    if (!begin) return [];
+    const ship = table.missions[begin.missionIndex]?.ships.find((s) => (s.crew ?? []).some((c) => begin.involved.includes(c.id)));
+    return [{ span: 'inCombat', missionIndex: begin.missionIndex, ...(ship ? { shipId: ship.id } : {}), personnel: begin.involved }];
+  });
+}
+
+/** The spans that hold on `table`: they read the attempt in progress, and the combats of the effects in progress. */
 export function spansOf(table: TableState): SpanHold[] {
   const { attempt } = table;
-  if (!attempt) return [];
+  if (!attempt) return combatSpansOf(table);
   const { missionIndex, shipId } = attempt;
   const row = attemptingCards(table, missionIndex, shipId) ?? [];
   const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => c.id);
@@ -61,7 +82,7 @@ export function spansOf(table: TableState): SpanHold[] {
   const faced = facedDilemmaOf(table);
   if (faced) spans.push({ span: 'facingDilemma', missionIndex, dilemmaId: faced.id });
   if (attempt.phase === 'face' && table.dilemmaStack.length === 0) spans.push({ span: 'checkingRequirements', missionIndex });
-  return spans;
+  return [...spans, ...combatSpansOf(table)];
 }
 
 /** Whether `span` holds; with no span, a "While" whose condition alone gates it, always. */

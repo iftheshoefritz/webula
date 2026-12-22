@@ -101,6 +101,9 @@ import {
   PRACTICE_BORG_OWNERS_CREW,
   PRACTICE_BORG_OWNERS_HAND,
   PRACTICE_BORG_OWNERS_TSV,
+  PRACTICE_COMBAT_TSV,
+  PRACTICE_COMBAT_CORE,
+  PRACTICE_COMBAT_CREW,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -324,6 +327,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=borg-owners` (#2461) deals the piles table with three [Bor] personnel at the end of the crew, and One With
   // the Borg, Acclimation Drone and The Perfect Tool at the end of the hand (`PRACTICE_BORG_OWNERS_TSV`).
   const isBorgOwnersFixture = fixture === 'borg-owners';
+  // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times at the end of the core and Lupaza Resistance
+  // Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the orders segment the event's order
+  // begins combat with that crew, the one group with a Bajoran Resistance personnel; Enter takes the opponent's total.
+  const isCombatFixture = fixture === 'combat';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -417,6 +424,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isPermissionsFixture ||
     isWatchDogFixture ||
     isBorgOwnersFixture ||
+    isCombatFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -441,6 +449,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isPermissionsFixture ||
     isWatchDogFixture ||
     isBorgOwnersFixture ||
+    isCombatFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -547,6 +556,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_BORG_OWNERS_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_BORG_OWNERS_CREW), core: [] as any[], lateHand: named(PRACTICE_BORG_OWNERS_HAND) };
+    };
+    // The cards `?fixture=combat` adds (#2649): Just Like Old Times to the core, a Bajoran Resistance personnel to the crew.
+    const combatFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return { hand: [] as any[], crew: named(PRACTICE_COMBAT_CREW), core: named(PRACTICE_COMBAT_CORE), lateHand: [] as any[] };
     };
     // The cards `?fixture=watch-dog` adds (#2518): Watch Dog to the core with Lustful Distraction on it, two [AU][SF]
     // personnel to the crew, and no hand.
@@ -788,6 +803,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isPermissionsFixture) return { ...deck, ...deckFromTsv(PRACTICE_PERMISSIONS_TSV, data) };
       if (isWatchDogFixture) return { ...deck, ...deckFromTsv(PRACTICE_WATCH_DOG_TSV, data) };
       if (isBorgOwnersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BORG_OWNERS_TSV, data) };
+      if (isCombatFixture) return { ...deck, ...deckFromTsv(PRACTICE_COMBAT_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -873,11 +889,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                             ? watchDogFixtureExtras()
                                             : isBorgOwnersFixture
                                               ? borgOwnersFixtureExtras()
-                                              : isAttemptTrialFixture
-                                                ? attemptTrialFixtureExtras()
-                                                : isAboutToFailFixture
-                                                  ? aboutToFailFixtureExtras()
-                                                  : null
+                                              : isCombatFixture
+                                                ? combatFixtureExtras()
+                                                : isAttemptTrialFixture
+                                                  ? attemptTrialFixtureExtras()
+                                                  : isAboutToFailFixture
+                                                    ? aboutToFailFixtureExtras()
+                                                    : null
         : null;
     return { fixtureDeck, extras };
   };

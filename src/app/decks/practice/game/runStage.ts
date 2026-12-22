@@ -36,6 +36,7 @@ import {
   placeNeedsNoPick,
   beneathPickedMission,
   eventsInPlayTest,
+  type CombatStep,
   fromHandWithCount,
   readsDownloadedCost,
 } from '../../../../lib/effectSteps';
@@ -61,6 +62,8 @@ import {
   type PlacePick,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
+import { runCombat } from './combat';
+import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
 import { removeFromGame, runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
@@ -90,6 +93,10 @@ type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: Effect
 
 // The name a record of a `chooseValue` keeps (#2330): the names of the steps it replaced, so a save from before loads.
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
+
+// The name of a combat stage's record (#2649), by the stage its step leads.
+const combatRecordName = (step: CombatStep): EffectRecordStepName =>
+  step.stage === 'result' ? 'combatResult' : step.stage === 'end' ? 'combatEnd' : 'combat';
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
@@ -127,7 +134,16 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
                                   ? stopRecordName(step.of)
                                   : step.kind === 'lose'
                                     ? 'lose'
-                                    : step.kind;
+                                    : step.kind === 'combat'
+                                      ? combatRecordName(step)
+                                      : step.kind;
+
+// The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
+function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
+  if (subject.kind === 'order' || subject.kind === 'trigger' || subject.kind === 'play') return subject.pending.steps;
+  if (subject.kind === 'resolving') return resolvingTopRecord(table)?.steps ?? [];
+  return [];
+}
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
@@ -860,6 +876,16 @@ export function runStage(
       if (slot < 0) return null;
       table = tableReducer(table, { type: 'flipMission', id: subject.pending.target.source });
       record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
+      continue;
+    }
+    if (step.kind === 'combat') {
+      // The verb begin combat (#2649, `game/combat.ts`): each of its stages leads its own, and reads the begin from the
+      // effect's records so far.
+      if (!lead) return null;
+      const ran = runCombat(table, step, input, recordsSoFar(start, subject));
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'beginSegment') {

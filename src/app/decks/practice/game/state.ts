@@ -171,6 +171,11 @@ export interface EffectStepInput {
   name?: string;
   /** The place of the option a `chooseOne` step picks (#2018). */
   option?: number;
+  /**
+   * The opponent's total of a combat's result (#2649): the one place it comes in, typed by the player today, supplied
+   * by a modelled opponent (#2242) later. Nothing else reads it as typed.
+   */
+  opponentTotal?: number;
   /** The page's roll, from 0 to 1, of a `randomFromHand` discard of the stage (#2531, `withShuffleOrders`). */
   roll?: number;
 }

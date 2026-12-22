@@ -153,6 +153,9 @@ export type ResolveStep =
   | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; onChoose: (affiliation?: string) => void }
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
+  // The result of combat (#2649): the mission, the `involved` personnel and the player's `total`, their Strength now;
+  // `onResult` takes the opponent's total.
+  | { step: 'combatResult'; mission: string; involved: CardInstance[]; total: number; onResult: (opponentTotal: number) => void }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
   // `placeOf` (#2383): the line under a card in the carousel, the ship it is on.
@@ -1497,6 +1500,47 @@ function ChooseOneStep({ step }: { step: Extract<ResolveStep, { step: 'chooseOne
 const NAME_SEARCH_FROM = 8;
 const NAMES_SHOWN = 50;
 
+// The result of combat (#2649): the player's total with the involved personnel, a field for the opponent's total, and
+// Enter, which the panel sends as the one input of the opponent's total. A higher total wins; a tie has no winner.
+function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combatResult' }> }) {
+  const [typed, setTyped] = useState('');
+  const opponent = /^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null;
+  return (
+    <div data-testid="resolve-step-combat-result" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Strength of your personnel
+        involved. Enter your opponent&apos;s total.
+      </p>
+      <div data-testid="combat-involved" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.involved.map((c) => (
+          <HandOption key={c.id} instance={c} order={null} badge={false} pickedLabel="involved" onToggle={() => {}} />
+        ))}
+      </div>
+      <label className="flex items-center gap-2 text-sm text-text-primary">
+        Opponent&apos;s total
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          data-testid="combat-opponent-total"
+          className="input w-20"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        data-testid="combat-enter"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={opponent === null}
+        onClick={() => opponent !== null && step.onResult(opponent)}
+      >
+        Enter
+      </button>
+    </div>
+  );
+}
+
 function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' }> }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.titles.includes(picked) ? picked : null;
@@ -2572,6 +2616,8 @@ export function ResolvingPanel({
               <ChooseAffiliationStep key={`choose-affiliation-${instance.id}`} step={step} />
             ) : step.step === 'chooseOne' ? (
               <ChooseOneStep step={step} />
+            ) : step.step === 'combatResult' ? (
+              <CombatResultStep key={`combat-result-${instance.id}`} step={step} />
             ) : step.step === 'removeDamage' ? (
               <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'nameCard' ? (

@@ -2,6 +2,7 @@
 
 import { isCommanderOf } from '../commander';
 import {
+  beginCombat,
   chooseOne,
   discardFromHand,
   download,
@@ -85,7 +86,7 @@ export const SE: CardDefinition[] = [
     ),
   ]),
   defineCard('Shakaar Edon Resistance Leader', [
-    // Combat never happens on the table.
+    // The "+2 while in combat" is not modelled yet: the row does not read the `inCombat` span (#2649).
     modifier(
       'Each of your other [Baj] personnel present is Strength +1 (or +2 while in combat).',
       ALWAYS,
@@ -647,6 +648,22 @@ export const SE: CardDefinition[] = [
           },
           until: 'dilemma',
         },
+      ],
+    }),
+  ]),
+  defineCard('Just Like Old Times', [
+    // "Plays in your core." The verb begin combat (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14): the cost
+    // destroys this event; the player picks a group with a Bajoran Resistance personnel at a non-headquarters mission,
+    // enters the opponent's total, and on a win scores 15 points, no "may". Every involved personnel is then stopped.
+    ordered({
+      text: 'Destroy this event to begin combat involving your Bajoran Resistance personnel. If you win, score 15 points.',
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [
+        beginCombat(
+          'Bajoran Resistance personnel',
+          [{ types: ['personnel'], keywords: ['bajoran resistance'] }],
+          [{ kind: 'score', points: 15 }],
+        ),
       ],
     }),
   ]),

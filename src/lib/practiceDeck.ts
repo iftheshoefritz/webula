@@ -721,6 +721,14 @@ export const PRACTICE_WATCH_DOG_TSV = `1\tWatch Dog
 export const PRACTICE_WATCH_DOG_CORE = ['Watch Dog'];
 export const PRACTICE_WATCH_DOG_ON_CORE = ['Lustful Distraction'];
 export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opportunistic Sergeant'];
+// The cards `?fixture=combat` (#2649) adds to the `?fixture=piles` table: Just Like Old Times at the end of the core, and
+// Lupaza Resistance Fighter, a Bajoran Resistance personnel, at the end of the crew of the ship at Bilana System, a
+// space mission that is no headquarters. In the orders segment the event's order begins combat with that crew: every
+// unstopped personnel aboard is involved, and a win scores 15 points.
+export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
+1\tLupaza Resistance Fighter`;
+export const PRACTICE_COMBAT_CORE = ['Just Like Old Times'];
+export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

@@ -97,6 +97,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Quantum Slipstream Drive 0': '#2624',
   'Hidden Resource 0': '#2624',
   'Opportunity Seized 0': '#2624',
+  // Just Like Old Times (#2649), the first order to begin combat: `combat.test.ts`.
+  'Just Like Old Times 0': '#2649',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',
