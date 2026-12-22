@@ -810,6 +810,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt`
               : 'placed no card from the discard pile',
           ];
+        // Second Breakfast (#2657): drawn dilemmas back to the bottom of the dilemma pile.
+        if (s.to === 'dilemmaPileBottom')
+          return [
+            s.cards.length ? `returned ${cardsText(s.cards)} to the bottom of the dilemma pile` : 'returned no dilemma to the dilemma pile',
+          ];
         // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
         // Symbol of Devotion (#2619): a personnel from play on the bottom of the draw deck.
         if (s.fromPlay && s.to === 'deckBottom')
@@ -859,6 +864,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
         if ('thisEvent' in s) return [];
         // Bajoran Gratitude Festival (#2543): "removed Tricorder and Phaser of the discard pile from the game".
+        // Frantic Probe (#2657): "removed Invented Wall of the dilemmas drawn from the game".
+        if ('fromDiscard' in s && s.drawn)
+          return [
+            s.fromDiscard.length
+              ? `removed ${cardsText(s.fromDiscard)} of the dilemmas drawn from the game`
+              : 'removed no dilemma drawn from the game',
+          ];
         if ('fromDiscard' in s)
           return [
             s.fromDiscard.length
@@ -963,6 +975,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       : []),
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
+    ...(isIndex(s.drewDilemmas) ? [`drew ${s.drewDilemmas === 1 ? '1 dilemma' : `${s.drewDilemmas} dilemmas`}`] : []),
     ...(isNames(s.placedOnThis) && s.placedOnThis.length ? [`placed ${cardsText(s.placedOnThis)} on this card`] : []),
     // Rescue Captives (#2548): "placed Invented Ensign at Earth".
     ...(s.placedAtHeadquarters

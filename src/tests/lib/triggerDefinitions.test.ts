@@ -351,6 +351,9 @@ const ADDED_SINCE = [
   // Running a Tight Ship (a core row) and Disinterested Visitant (an interrupt of the hand) on step 2.a (#2561).
   'Running a Tight Ship',
   'Disinterested Visitant',
+  // The interrupts of the hand on a solo game's step 2.c (#2657).
+  'Frantic Probe',
+  'Second Breakfast',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -774,7 +777,8 @@ describe('the order of the trigger chips (#1999)', () => {
         REPLACE_PICK_TITLE,
       ],
     ],
-    ['dilemmasDrawn', ['Unexpected Difficulties']],
+    // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.
+    ['dilemmasDrawn', ['Frantic Probe', 'Unexpected Difficulties', 'Second Breakfast']],
     // The rule of the table last (#2188): the removal of damage at a headquarters.
     [
       'turnEnding',
