@@ -780,6 +780,8 @@ export interface AttemptAbilityFields {
   // The play alone of an interrupt whose play a response answered (#2675): its change waits for the window of its
   // play, and an `attemptAbilityEffect` entry records it.
   awaiting?: true;
+  // The cards a place step put on top of the draw deck after the change (#2665, Discreet Inquiry), by name.
+  placedOnTop?: string[];
 }
 
 // The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
@@ -900,6 +902,10 @@ export interface OrderCostRecord {
   // The count of the cards of the revealed hand that pass the reveal's test (#2555, Signs of Sentience's Androids).
   revealedCount?: number;
   revealedOf?: string;
+  // The cards of the hand a reveal picked (#2665, Discreet Inquiry's "reveal a personnel from hand"), by name, and by
+  // card title for a download of a copy of one (Broca Grovelling Lackey's "a copy of that event").
+  revealed?: string[];
+  revealedTitles?: string[];
   // The printed cost of the personnel the stop stopped (#2558, Moment of Triumph's "a cost less than that personnel's").
   stoppedCost?: number;
   // The count of cards on the ability's own card when its destroy moved them (#2554, Straight and Steady); absent is 0.

@@ -128,6 +128,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Historical Monitor 0': '#2697',
   // A Royal Welcome (#2698): `royalWelcome.test.ts` tests it.
   'A Royal Welcome 0': '#2698',
+  // Broca Grovelling Lackey (#2665): `brocaGrovellingLackey.test.ts` tests it.
+  'Broca Grovelling Lackey 0': '#2665',
   // Cultist Attack and Rebuilding the Fleet (#2639): `interruptOrderDiscardPile.test.ts` tests them.
   'Cultist Attack 0': '#2639',
   'Rebuilding the Fleet 0': '#2639',

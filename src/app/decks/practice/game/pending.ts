@@ -27,6 +27,7 @@ import {
   withCorrespondence,
   withUsedSkills,
   withCardsOnThisCost,
+  withRevealedTitles,
   withNamedSkill,
   type DownloadOf,
   type DownloadedCard,
@@ -312,6 +313,16 @@ function costRecordOnThis(record: unknown): number {
   return of(record) || (Array.isArray(parts) ? (parts.map(of).find((n) => n > 0) ?? 0) : 0);
 }
 
+// The card titles of the cards of the hand a cost step `reveal` picked (#2665), in a one-step record or any part of a list.
+function costRecordRevealedTitles(record: unknown): string[] {
+  const of = (r: unknown): string[] => {
+    const titles = r && typeof r === 'object' ? (r as OrderCostRecord).revealedTitles : undefined;
+    return Array.isArray(titles) ? titles.filter((t): t is string => typeof t === 'string') : [];
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return [...of(record), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
+}
+
 export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'orderUsed' }> =>
   entry.kind === 'orderUsed' &&
   typeof entry.id === 'string' &&
@@ -448,6 +459,11 @@ export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>
     // Straight and Steady (#2554): the count its order's cost recorded.
     const used = pending ? state.log[pending.entry] : undefined;
     return withCardsOnThisCost(of, used?.kind === 'orderUsed' ? costRecordOnThis(used.cost) : 0);
+  }
+  if (of.copyOfRevealed) {
+    // Broca Grovelling Lackey (#2665): the card titles its order's cost revealed.
+    const used = pending ? state.log[pending.entry] : undefined;
+    return withRevealedTitles(of, used?.kind === 'orderUsed' ? costRecordRevealedTitles(used.cost) : []);
   }
   if (of.corresponds)
     return withCorrespondence(
