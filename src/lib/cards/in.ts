@@ -4,6 +4,7 @@ import { rowAt } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { commands, missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
+import { usedInAttempt } from './actionAbilities';
 import { modifier, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -53,5 +54,20 @@ export const In: CardDefinition[] = [
       'When you play this equipment, if you command a Borg personnel, it is cost -2.',
       withRows({ title: 'Borg Nanoprobes', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'borg' }), 'a Borg'), 2)),
     ),
+  ]),
+  defineCard("I'm a Doctor, Not a Bricklayer", [
+    // Only the first clause (#2598), an interrupt of the hand, a "While" one with no limit: two levels of Geology
+    // (Play and Draw Cards › Skills, p. 9: "If a personnel gains a skill he or she already has, it increases his or her
+    // level of that skill"), until the end of that dilemma. Its Order's "Unless you choose to stop your Medical personnel
+    // and Officer personnel, remove this interrupt from the game" is a choice between a stop and a removal of the played
+    // interrupt from the discard pile, which the engine does not have: it stays unmodelled.
+    usedInAttempt({
+      text: 'While your [TOS] Medical personnel is facing a dilemma, he or she gains 2 Geology until the end of that dilemma.',
+      label: 'Gain 2 Geology',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ icons: ['[tos]'], skills: ['medical'] }],
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'namedSkill', skill: 'Geology', level: 2 }, until: 'dilemma' }],
+    }),
   ]),
 ];

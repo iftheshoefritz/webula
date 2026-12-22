@@ -209,8 +209,10 @@ function gainSourceCards(
   costIds: readonly string[],
   sourceId?: string,
 ): { card: CardInstance; inPlay: boolean }[] {
+  // "One of your stopped [Fed] personnel" (#2598, `stopped`): a stopped one only, else an unstopped one only.
+  const stopped = of.kind === 'atMission' && of.stopped === true;
   const passes = (c: CardInstance) =>
-    c.id !== targetId && isPersonnelCard(c) && !c.stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
+    c.id !== targetId && isPersonnelCard(c) && !!c.stopped === stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
   if (of.kind === 'discardPile')
     return discardPileCards(table)
       .filter(passes)
@@ -230,8 +232,23 @@ function gainSourceCards(
         ? slot
           ? [...slot.awayTeam, ...slot.ships.flatMap((sh) => sh.crew ?? [])]
           : []
-        : personnelCandidateGroups(table).flatMap((g) => g.cards.map((c) => c.card));
+        : of.kind === 'commanded' && of.on === 'headquartersInOtherQuadrant'
+          ? [...headquartersInOtherQuadrant(table)].flatMap((i) => {
+              const m = table.missions[i];
+              return m ? [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])] : [];
+            })
+          : personnelCandidateGroups(table).flatMap((g) => g.cards.map((c) => c.card));
   return cards.filter(passes).map((card) => ({ card, inPlay: true }));
+}
+
+/**
+ * The slots of the player's headquarters missions whose quadrant is not the attempted mission's (#2598): "on a [HQ]
+ * mission in a different quadrant".
+ */
+function headquartersInOtherQuadrant(table: TableState): Set<number> {
+  const all = tableViewOf(table).missions;
+  const here = all.find((m) => m.index === table.attempt?.missionIndex)?.quadrant;
+  return new Set(all.filter((m) => m.type === 'h' && m.quadrant !== here).map((m) => m.index));
 }
 
 /**
@@ -396,8 +413,12 @@ function valueOptionsOf(
   sourceId?: string,
 ): GainOption[] {
   const skill = (s: string): GainOption => ({ key: s, text: `gains ${s}`, changes: {}, skills: [s], keywords: [] });
-  // "Gain Telepathy" (#2563): the one skill the card names, with no pick.
-  if (of.kind === 'namedSkill') return [skill(of.skill)];
+  // "Gain Telepathy" (#2563): the one skill the card names, with no pick; "gains 2 Geology" (#2598) two levels of it.
+  if (of.kind === 'namedSkill') {
+    const level = of.level ?? 1;
+    if (level === 1) return [skill(of.skill)];
+    return [{ key: of.skill, text: `gains ${level} ${of.skill}`, changes: {}, skills: Array<string>(level).fill(of.skill), keywords: [] }];
+  }
   if (of.kind === 'skillItHas' || of.kind === 'skillOfPersonnel') return gainSkillOptionsOf(table, targetId, of).map(skill);
   if (of.kind === 'skill') {
     // "Name a skill that none of your personnel facing that dilemma has" (#2399): the unstopped attempting personnel.
@@ -556,6 +577,10 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   // the card test, read on the printed card: a cost modifier changes the cost of a play, not a card in play.
   const presentWithHolds = (source: CardInstance, a: AttemptAbility) =>
     !a.presentWith || personnel.filter((c) => c.id !== source.id && downloadTakes(a.presentWith!, c.card)).length >= a.presentWith.count;
+  // "Your personnel present with three [Voy] Treachery personnel" (#2598): each entry counted among the others than the
+  // chosen target, read as `presentWith` reads them.
+  const targetPresentWithHolds = (target: CardInstance, a: AttemptAbility) =>
+    (a.targetPresentWith ?? []).every((p) => personnel.filter((c) => c.id !== target.id && downloadTakes(p, c.card)).length >= p.count);
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
@@ -586,7 +611,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     }
   }
   // "Your [Kli] personnel" (#2398): the target of a row of the core or the hand passes the row's card test, if any.
-  const may = (a: AttemptAbility, target: CardInstance) => !a.who || downloadTakes({ test: a.who }, target.card);
+  const may = (a: AttemptAbility, target: CardInstance) =>
+    (!a.who || downloadTakes({ test: a.who }, target.card)) && targetPresentWithHolds(target, a);
   for (const card of table.core) {
     if (!card.card) continue;
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
