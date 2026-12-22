@@ -678,8 +678,8 @@ export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // stay those of the piles deal.
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
-// Defend It and Hope and Old Feelings (#2402), interrupts with an order, end the hand: in the orders segment the open hand
-// shows an Order badge on each. Aaron Conor's Leadership pays Defend It and Hope; Old Feelings' options are Limited
+// Defend It and Hope and Old Feelings (#2402), interrupts with an order, end the hand: in the orders segment a drag of
+// either onto the Play target uses its order (#2659). Aaron Conor's Leadership pays Defend It and Hope; Old Feelings' options are Limited
 // Welcome in the core and Kira Nerys in the discard pile.
 // Fajo's Menagerie and Grav-Plating Trap (#2403) follow: Fajo's downloads an equipment of the draw deck and draws for
 // each non-Hand Weapon equipment, Borg Nanoprobes in the crew among them; Grav-Plating Trap destroys Borg Nanoprobes to

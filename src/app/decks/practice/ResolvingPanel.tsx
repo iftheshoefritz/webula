@@ -2580,7 +2580,7 @@ export function ResolvingPanel({
   onDiscard?: () => void;
   // Shown only for an event that removes itself from the game (`removesItselfFromGame`).
   onRemoveFromGame?: () => void;
-  // Absent for a played card (#1800), which has no Cancel: Skip and undo cover it.
+  // Absent for a played card (#1800), which has no Cancel: Skip and undo cover it. An order's before its first step (#2659).
   onCancel?: () => void;
   onViewTable: () => void;
   // The step of the event's resolve model (#1739), or none for an event the player resolves by hand.

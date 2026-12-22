@@ -272,7 +272,7 @@ function PracticeDrawContent() {
   const [game, dispatchGame] = useReducer(gameReducer, initialTableState, initialGameState);
   const table = game.table;
   // The top card of the resolving zone (#2594), whose effect runs; the panel and the chip show it. An interrupt its order
-  // or trigger drives (#2595) shows in that order's or trigger's panel instead, with no Resolved and no Cancel. While the
+  // or trigger drives (#2595) shows in that order's or trigger's panel instead, which is built the same (#2659). While the
   // responses to the card's play stand (#2596), the trigger offers show in its place: its text has not resolved yet.
   const resolvingCard = resolvingDriverOf(table) || playWindowOpen(game) ? null : resolvingTop(table);
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
