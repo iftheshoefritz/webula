@@ -810,7 +810,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ? [`replaced ${s.fromTable} with ${s.fromHand}`, `${s.fromTable} went to the discard pile`]
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
-        return [`chose ${s.skill}`];
+        // A Royal Welcome (#2698): "named Medical for the opponent".
+        return [s.forOpponent === true ? `named ${s.skill} for the opponent` : `chose ${s.skill}`];
       case 'affiliation':
         // "Mitena Haro Planted Observer became Bajoran", or, with none to pick, her printed affiliation again.
         return [s.affiliation ? `${s.card} became ${affiliationLabel(s.affiliation)}` : `${s.card} became no other affiliation`];
@@ -1023,6 +1024,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               }`
             : "placed no card from the opponent's brig",
         ]
+      : []),
+    // A Royal Welcome (#2698): "made Invented Doctor attributes +1".
+    ...(s.modifiedDownloaded && s.modifiedDownloaded.cards.length
+      ? [`made ${cardsText(s.modifiedDownloaded.cards)} ${changesText(s.modifiedDownloaded.changes)}`]
       : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),

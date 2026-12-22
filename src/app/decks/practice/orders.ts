@@ -431,12 +431,15 @@ export function chooseSkillCardOf(table: TableState, sourceId: string): CardInst
 
 /**
  * The skills a `chooseValue` of a skill offers (#1837): each skill of the card placed last on `sourceId`, as `SKILLS`
- * writes it and in its order, less the step's exclusions. None when nothing is placed on it.
+ * writes it and in its order, less the step's exclusions. None when nothing is placed on it. With `anySkill` (#2698),
+ * every skill of `SKILLS` less the exclusions.
  */
 export function chooseSkillOptions(table: TableState, sourceId: string, of: Extract<ChooseValueOf, { kind: 'skill' }>): string[] {
+  const exclude = new Set(of.exclude.map((s) => s.toLowerCase()));
+  // A Royal Welcome (#2698): any skill less the exclusions.
+  if (of.anySkill) return SKILLS.filter((s) => !exclude.has(s.toLowerCase()));
   const card = chooseSkillCardOf(table, sourceId);
   const skills = String(card?.card?.skills ?? '').toLowerCase();
-  const exclude = new Set(of.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
 }
 

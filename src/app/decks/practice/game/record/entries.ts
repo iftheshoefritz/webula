@@ -147,6 +147,8 @@ export interface EffectStepTail {
    * and the mission's name, or the ship's they boarded.
    */
   placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
+  /** The cards a `modify` of the downloaded card after the stage's download changed (#2698, A Royal Welcome), and the change. */
+  modifiedDownloaded?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>> };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -224,8 +226,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
-    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
-    | { step: 'choose'; skill: string }
+    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card; `forOpponent` (#2698, A Royal
+    // Welcome) says the player named it for the opponent on the solo table.
+    | { step: 'choose'; skill: string; forOpponent?: true }
     // A kept change of affiliation (#2025, Mitena Haro): the order's card and the affiliation it became, lowercased;
     // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
     | { step: 'affiliation'; card: string; affiliation?: string }
@@ -1123,6 +1126,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (p.ship !== undefined && typeof p.ship !== 'string')
     )
       return false;
+  }
+  if (s.modifiedDownloaded !== undefined) {
+    const m = s.modifiedDownloaded as Record<string, unknown> | null;
+    if (!m || !isNames(m.cards) || !m.changes || typeof m.changes !== 'object') return false;
   }
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
