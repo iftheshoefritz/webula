@@ -2561,6 +2561,7 @@ export function ResolvingPanel({
   onCore,
   onDiscard,
   onRemoveFromGame,
+  onDeckBottom,
   onCancel,
   onViewTable,
   step,
@@ -2582,6 +2583,8 @@ export function ResolvingPanel({
   onDiscard?: () => void;
   // Shown only for an event that removes itself from the game (`removesItselfFromGame`).
   onRemoveFromGame?: () => void;
+  // Shown only for an interrupt whose order places it on the bottom of the draw deck (#2689, Warrior's Resolve).
+  onDeckBottom?: () => void;
   // Absent for a played card (#1800), which has no Cancel: Skip and undo cover it. An order's before its first step (#2659).
   onCancel?: () => void;
   onViewTable: () => void;
@@ -2769,6 +2772,16 @@ export function ResolvingPanel({
           {onCore && (
             <button type="button" data-testid="resolving-core" className={button} onClick={onCore}>
               Resolved → Core
+            </button>
+          )}
+          {onDeckBottom && (
+            <button
+              type="button"
+              data-testid="resolving-deck-bottom"
+              className="btn-primary w-full text-sm leading-tight"
+              onClick={onDeckBottom}
+            >
+              Resolved → Bottom of deck
             </button>
           )}
           {onDiscard && (

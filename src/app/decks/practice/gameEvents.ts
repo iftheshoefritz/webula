@@ -1013,7 +1013,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       // The resolving event's own removal (#2545) names no card: its entry's end is the event's.
       if ('thisEvent' in s) return [];
       // Bajoran Gratitude Festival's pick of the discard pile (#2543).
-      if ('fromDiscard' in s) return event('pickedFromSource', names(s.fromDiscard));
+      // Warrior's Resolve's card of the discard pile at random (#2689).
+      if ('fromDiscard' in s) return event(s.atRandom ? 'randomFromSource' : 'pickedFromSource', names(s.fromDiscard));
       // Ambitious Intellect's dilemma of the `aboutToReturn` event (#2637).
       if ('eventDilemma' in s) return event('eventDilemma', names([s.removed]));
       // A trigger's own card (#2457, Annexation Drone).

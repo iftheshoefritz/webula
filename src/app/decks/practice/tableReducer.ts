@@ -295,10 +295,11 @@ export interface ResolvingHeld {
 }
 
 // The use that played an interrupt into the resolving zone (#2596): the index of its `orderUsed` or `triggerUsed` entry,
-// and whether the card is removed from the game when it leaves.
+// and whether the card is removed from the game when it leaves, or placed on the bottom of the draw deck (#2689).
 export interface ResolvingUse {
   entry: number;
   removed?: true;
+  toDeckBottom?: true;
 }
 
 // The effect in progress that resolves an interrupt's text (#2595): an order, by its `orderUsed` entry, or a trigger,

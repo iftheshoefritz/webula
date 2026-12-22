@@ -2653,7 +2653,9 @@ function PracticeDrawContent() {
                                         condition: orderCondition,
                                         ...(pendingOrder.model.removeFromGame
                                           ? { onRemoveFromGame: () => dispatch({ type: 'effectSkip' }) }
-                                          : { onDiscard: () => dispatch({ type: 'effectSkip' }) }),
+                                          : pendingOrder.model.toDeckBottom
+                                            ? { onDeckBottom: () => dispatch({ type: 'effectSkip' }) }
+                                            : { onDiscard: () => dispatch({ type: 'effectSkip' }) }),
                                       }
                                     : {
                                         played: {

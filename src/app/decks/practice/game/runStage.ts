@@ -39,6 +39,7 @@ import {
   type CombatStep,
   fromHandWithCount,
   readsDownloadedCost,
+  modifyChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -435,9 +436,11 @@ export function runStage(
       if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
       // The trigger's own card (#2457, Annexation Drone), wherever it now is.
       const source = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
-      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay, triggerEntry, source);
+      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay, triggerEntry, source, input.roll);
       if (!ran) return null;
       table = ran.table;
+      // The card removed at random (#2689, Warrior's Resolve), for a modify of its cost after it.
+      if (step.of.kind === 'randomFromSource') picked = ran.picked;
       if (ran.record) record = ran.record;
       else if (record?.step === 'revealDilemmas') record = { ...record, removed: ran.removed };
       removedCount = ran.removed.length;
@@ -474,18 +477,43 @@ export function runStage(
       else tail.discardedTop = ran.discardedTop;
       continue;
     }
-    if (step.kind === 'modify' && step.of.kind === 'downloaded' && !lead) {
-      // A Royal Welcome (#2698): "That personnel is attributes +1 until the end of this turn", the card the download of
-      // this stage placed, where it is now, kept until `nextTurn` (`turnTimed`).
-      if (subject.kind !== 'order') return null;
-      const targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
-      for (const target of targets)
+    if (step.kind === 'modify') {
+      // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
+      // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
+      // personnel the player commands now, stopped ones too.
+      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
+      // Resource: each ship of the test the player commands now.
+      // Warrior's Resolve (#2689): with `byPickedCost`, the cost of the card the removal before it took, after it.
+      // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
+      // lead it has none.
+      const of = step.of;
+      const follows = step.byPickedCost !== undefined || of.kind === 'downloaded';
+      if (subject.kind !== 'order' || (lead ? step.byPickedCost !== undefined : !follows)) return null;
+      let targets: CardInstance[];
+      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
+      else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
+      else if (of.kind === 'downloaded') targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
+      else if (of.kind === 'yourShip') {
+        const ships = yourShipCandidates(table, of);
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
+        targets = ships.filter((c) => c.id === ids[0]);
+      } else
+        targets = personnelCandidateGroups(table)
+          .flatMap((g) => g.cards.map((c) => c.card))
+          .filter((c) => downloadTakes({ test: of.test }, c.card));
+      // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
+      const changes = modifyChangesOf(step, picked?.card);
+      const changed = Object.keys(changes).length ? targets : [];
+      for (const target of changed)
         table = setUntil(
           table,
-          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...step.changes } },
+          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...changes } },
           true,
         );
-      tail.modifiedDownloaded = { cards: targets.map((c) => cardName(table, c.id)), changes: { ...step.changes } };
+      const modified = { cards: changed.map((c) => cardName(table, c.id)), changes };
+      if (lead) record = { step: 'modify', ...modified };
+      else tail.modified = modified;
       continue;
     }
     if (!lead) return null;
@@ -824,37 +852,6 @@ export function runStage(
       record = ran.record;
       continue;
     }
-    if (step.kind === 'modify') {
-      // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
-      // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
-      // personnel the player commands now, stopped ones too.
-      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
-      // Resource: each ship of the test the player commands now.
-      if (subject.kind !== 'order') return null;
-      const of = step.of;
-      let targets: CardInstance[];
-      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
-      else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
-      // A modify of the downloaded card follows its download (#2698): as a lead it has none.
-      else if (of.kind === 'downloaded') targets = [];
-      else if (of.kind === 'yourShip') {
-        const ships = yourShipCandidates(table, of);
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
-        targets = ships.filter((c) => c.id === ids[0]);
-      } else
-        targets = personnelCandidateGroups(table)
-          .flatMap((g) => g.cards.map((c) => c.card))
-          .filter((c) => downloadTakes({ test: of.test }, c.card));
-      for (const target of targets)
-        table = setUntil(
-          table,
-          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...step.changes } },
-          true,
-        );
-      record = { step: 'modify', cards: targets.map((c) => cardName(table, c.id)), changes: { ...step.changes } };
-      continue;
-    }
     if (step.kind === 'return') {
       // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
       // "Return a Rule to its owner's hand.", the order's own card a candidate.
@@ -1007,7 +1004,7 @@ export function runStage(
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
-      ...(tail.modifiedDownloaded ? { modifiedDownloaded: tail.modifiedDownloaded } : {}),
+      ...(tail.modified ? { modified: tail.modified } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),

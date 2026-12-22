@@ -147,8 +147,11 @@ export interface EffectStepTail {
    * and the mission's name, or the ship's they boarded.
    */
   placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
-  /** The cards a `modify` of the downloaded card after the stage's download changed (#2698, A Royal Welcome), and the change. */
-  modifiedDownloaded?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>> };
+  /**
+   * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
+   * when the pick gave no amount.
+   */
+  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>> };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -297,8 +300,9 @@ export type EffectStepRecord = EffectStepTail &
     // names the event's end, so the record names no card.
     | { step: 'remove'; thisEvent: true }
     // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name. With
-    // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead.
-    | { step: 'remove'; fromDiscard: string[]; drawn?: true }
+    // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead. With `atRandom` (#2689, Warrior's
+    // Resolve), the card the page rolled, none of an empty discard pile.
+    | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true }
     // The trigger's own card removed from the game (#2457, Annexation Drone), by name; none when it was gone already.
     | { step: 'remove'; ownCard: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
@@ -625,7 +629,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
     // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
     // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
     // so the cost and every step are one entry and one undo.
-    // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game.
+    // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game, or to
+    // the bottom of the draw deck (#2689, Warrior's Resolve).
     // `playedFrom`: the name of the card it was played from on (#2517), absent for a play from the hand.
     | {
         kind: 'orderUsed';
@@ -633,7 +638,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         card: string;
         order: number;
         cost?: OrderCostRecord;
-        played?: 'discarded' | 'removed';
+        played?: 'discarded' | 'removed' | 'deckBottom';
         playedFrom?: string;
         effect: PlayEffectRecord;
       }
@@ -1106,6 +1111,16 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
+// The changes of a `modify` record: finite numbers by quantity.
+const isChanges = (value: unknown): boolean =>
+  !!value && typeof value === 'object' && Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n));
+
+// A `modified` tail (#2689): the names of the cards and their changes.
+const isModified = (value: unknown): boolean => {
+  const m = value as Record<string, unknown> | null;
+  return !!m && typeof m === 'object' && isNames(m.cards) && isChanges(m.changes);
+};
+
 export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   const s = step as Record<string, unknown> | null | undefined;
   if (!s || typeof s.step !== 'string' || !EFFECT_RECORD_STEP_NAMES.has(s.step)) return false;
@@ -1114,6 +1129,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.drewDilemmas !== undefined && !isIndex(s.drewDilemmas)) return false;
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
   if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
+  if (s.modified !== undefined && !isModified(s.modified)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
   if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
@@ -1126,10 +1142,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (p.ship !== undefined && typeof p.ship !== 'string')
     )
       return false;
-  }
-  if (s.modifiedDownloaded !== undefined) {
-    const m = s.modifiedDownloaded as Record<string, unknown> | null;
-    if (!m || !isNames(m.cards) || !m.changes || typeof m.changes !== 'object') return false;
   }
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
@@ -1208,16 +1220,11 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
-  if (s.step === 'modify')
-    return (
-      isNames(s.cards) &&
-      !!s.changes &&
-      typeof s.changes === 'object' &&
-      Object.values(s.changes).every((n) => typeof n === 'number' && Number.isFinite(n))
-    );
+  if (s.step === 'modify') return isNames(s.cards) && isChanges(s.changes);
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
-    if ('fromDiscard' in s) return isNames(s.fromDiscard) && (s.drawn === undefined || s.drawn === true);
+    if ('fromDiscard' in s)
+      return isNames(s.fromDiscard) && (s.drawn === undefined || s.drawn === true) && (s.atRandom === undefined || s.atRandom === true);
     if ('ownCard' in s) return isNames(s.ownCard);
     return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   }
