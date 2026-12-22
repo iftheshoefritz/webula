@@ -35,7 +35,7 @@ export interface PracticeSaveArgs {
   game: GameState;
   table: TableState;
   dispatch: (action: GameAction) => void;
-  setDeckEmpty: Dispatch<SetStateAction<boolean>>;
+  setDeckEmpty: Dispatch<SetStateAction<boolean | null>>;
   deckLoad: DeckLoad;
 }
 
