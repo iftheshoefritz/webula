@@ -8,7 +8,7 @@
 // dispatches `useTrigger` with `ids` and `subject` (or `subjects`) after the last. A random step (#2083, #2196) is no
 // pick: `withShuffleOrders` rolls it. Page state, not saved.
 
-import { costNeedsPick, costOptionsOf, pickStepsOf } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, costNeedsPick, costOptionsOf, costPickCount, pickStepsOf } from '../../../lib/costSteps';
 import type { GameAction } from './game/state';
 import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
@@ -22,6 +22,8 @@ export interface TriggerUsePick {
   ids?: string[];
   /** The option of a cost's discard with options, once chosen. */
   option?: number;
+  /** The personnel to prevent for, once chosen, when the cost is read from him (#2621, `costAnchoredOnSubject`). */
+  subject?: string;
 }
 
 // The personnel a prevent for some of them asks the player to choose among: none when they are no more than its count.
@@ -49,6 +51,22 @@ export function triggerUseStepOf(
 ): Extract<ResolveStep, { step: 'orderCost' }> | undefined {
   const step = pickStepsOf(offer.row.useCost ?? [])[0];
   const subjects = subjectsToPick(offer, table);
+  // A cost read from the personnel the use is for (#2621, Precautionary Measures' "stop one of your [E] personnel
+  // present"): that personnel is named first, and the cost's candidates follow from him. With one, he is the one.
+  const anchored = costAnchoredOnSubject(offer.row.useCost ?? []);
+  if (anchored && subjects.length && pick.subject === undefined)
+    return {
+      step: 'orderCost',
+      task: 'Choose the personnel to prevent that for',
+      action: 'Prevent',
+      count: 1,
+      cards: subjects.flatMap((id): CardInstance[] => {
+        const found = findInstanceAnywhere(table, id);
+        return found ? [found.instance] : [];
+      }),
+      onPay: ([subject]) => onPick({ ...pick, subject }),
+    };
+  const anchor = anchored ? (pick.subject ?? preventableSubjectsOf(offer, table)[0]) : undefined;
   const finish = (ids: string[] | undefined, subject?: string) =>
     onUse({
       type: 'useTrigger',
@@ -116,15 +134,16 @@ export function triggerUseStepOf(
       onPay: (ids) => finish(ids),
     };
   }
-  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, the group of `triggerCostGroupOf`.
+  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, the group of `triggerCostGroupOf`; or
+  // present with the personnel the use is for (#2621).
   if (step?.kind === 'stop' && step.of.kind === 'yourPersonnel' && pick.ids === undefined) {
     return {
       step: 'orderCost',
       task: `Stop ${step.of.text} to use ${offer.name}`,
       action: 'Stop',
-      count: 1,
-      cards: triggerCostCandidates(offer, table, step),
-      onPay: (ids) => finish(ids),
+      count: costPickCount(step),
+      cards: triggerCostCandidates(offer, table, step, undefined, anchor),
+      onPay: (ids) => finish(ids, pick.subject),
     };
   }
   if (!subjects.length) return undefined;

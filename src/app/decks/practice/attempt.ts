@@ -1238,7 +1238,8 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew, with Playing by the Rules at the end of the core and Altman, a [Fed] personnel, at the end of the hand (#2492,
   // `PRACTICE_BOT_RETURN_TSV`). Resolve stops at the return with Playing by the Rules' offer, "about to be returned";
   // its use discards Altman and places the dilemma beneath the non-headquarters mission the player picks, so the
-  // pile's bottom does not gain it. A skip, or a press of Resolve, returns it.
+  // pile's bottom does not gain it. A skip, or a press of Resolve, returns it. Essential Regrets in the hand and Tasha Yar,
+  // Integrity 7, in the crew (#2621): its use stops her and places the dilemma beneath Bilana System, with no pick.
   'bot-resolve-return': { title: 'Ostensible Malfunction', collectorsInfo: '65V003' },
   // Frozen in Place, "Consume: 2.", a planet dilemma, at Moab IV's away team, with Debate Over Dinner from the end of the
   // hand placed on Moab IV (#2485, `PRACTICE_BOT_CONSUME_TSV`). Its Consume places one less: the preview reads "Consume 1

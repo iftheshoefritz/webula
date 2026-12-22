@@ -1,6 +1,7 @@
 // The card definitions of PP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt, toPlay, when } from '../modifiers/builders';
+import { attributes, hasTrait, rowAt, toPlay, when } from '../modifiers/builders';
+import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasAffiliation } from '../modifiers/words';
 import { commands, commandsKeywordCard, missionAt, noCardsInHand, type TableReader } from '../tableView';
 import { triggerRow } from '../triggers/model';
@@ -211,5 +212,36 @@ export const PP: CardDefinition[] = [
       who: [{ affiliations: ['romulan'], skills: ['leadership'] }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [], noneFacingHas: true }, until: 'dilemma' }],
     }),
+  ]),
+  defineCard('Vorta Discipline', [
+    // An interrupt (#2621, batch 13a of #2361), offered from the hand on a dilemma's pending stop of an unstopped Founder
+    // or Vorta (the species or the keyword, `hasTrait`). It prevents that one personnel's stop (`preventsOne`); the cost
+    // stops one of the player's unstopped Jem'Hadar in the same away team or crew as him or her (`presentWithSubject`),
+    // as Precautionary Measures' does. The text has no "by a dilemma", but the table raises a pending "about to be
+    // stopped" only for a dilemma's action (`preventAboutTo`), so a stop from any other source is not answered.
+    // Not modelled yet (#2646): the Order, "Kill your Jem'Hadar present with a Treachery Vorta to destroy an event that
+    // has a cost equal to or less than that Jem'Hadar's cost."
+    preventAboutTo(
+      "When your Founder or Vorta is about to be stopped, stop your Jem'Hadar present with him or her to prevent that.",
+      'hand',
+      ['stop'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && (hasTrait(p, 'founder') || hasTrait(p, 'vorta'));
+        }),
+      [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], species: ["jem'hadar"] }],
+            text: "your Jem'Hadar present with him or her",
+            presentWithSubject: true,
+          },
+        },
+      ],
+      { preventsOne: true },
+    ),
   ]),
 ];

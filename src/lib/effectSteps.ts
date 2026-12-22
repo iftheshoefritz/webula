@@ -1377,6 +1377,11 @@ export interface BeneathPickedMissionTo {
   notHeadquarters?: true;
   /** Only a mission of this type (#2548, Field Studies' "your space mission"); absent: any. */
   missionType?: 'planet' | 'space';
+  /**
+   * Only the attempted mission (#2621, Analyze's and Essential Regrets' "overcome that dilemma"), with no pick: "4.
+   * Overcoming Dilemmas" puts an overcome dilemma beneath the attempted mission (Glossary › attempting missions, p. 16).
+   */
+  attempted?: true;
 }
 
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */
@@ -1569,6 +1574,16 @@ export const facedDilemmaBeneathMission = (): PlaceStep => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'beneathMission', atText: 'your non-headquarters mission', notHeadquarters: true },
+});
+/**
+ * "overcome that dilemma" (#2621, Analyze, Essential Regrets): the verb place, the faced dilemma beneath the attempted
+ * mission, with no pick. "A dilemma being placed beneath a mission for any reason is being overcome" (Glossary ›
+ * dilemmas, p. 17). As Playing by the Rules' place, it gives a `placed` event and no `dilemmaOvercome`.
+ */
+export const facedDilemmaOvercome = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'overcomeDilemma' },
+  to: { kind: 'beneathMission', atText: 'the attempted mission', attempted: true },
 });
 /**
  * "Place face up beneath that mission any dilemmas that could be faced there." (#2548, Field Studies): the verb place,
@@ -1934,9 +1949,9 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
  */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
-    // Playing by the Rules (#2491): the mission it goes beneath is a pick.
+    // Playing by the Rules (#2491): the mission it goes beneath is a pick; the attempted mission (#2621) is none.
     case 'overcomeDilemma':
-      return !beneathPickedMission(step.to);
+      return !beneathPickedMission(step.to) || !!step.to.attempted;
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':

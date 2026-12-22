@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, nameCard } from '../effectSteps';
+import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, facedDilemmaOvercome, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -23,7 +23,7 @@ import { headquartersSlots } from '../playPlaces/headquarters';
 import { hasIcon, titleMatches } from '../playPlaces/words';
 import { printedHeadquartersRule } from './placeAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
-import { preventRevealed } from '../triggers/titles/aboutTo';
+import { preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { copyOvercomeAtYourMission, facingPasses } from '../triggers/titles/reveal';
 
 // "When you are about to play a [Bor] personnel at your Unicomplex, …" (Regeneration Alcoves): its place and its cost.
@@ -34,6 +34,31 @@ const ALCOVES =
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
 
 export const CA: CardDefinition[] = [
+  defineCard('Analyze', [
+    // An interrupt (#2621, batch 13a of #2361), offered from the hand while the faced dilemma's Resolve is about to
+    // return it to the dilemma pile (`aboutToReturn`) and an unstopped [Bor] personnel (of the Borg affiliation, as Adapt
+    // reads the icon) faces it. The event holds only in a bot game, where the dilemma is the bot's, so it is "an
+    // opponent's dilemma" (#2242). No cost. "overcome that dilemma instead": the place beneath the attempted mission, with
+    // no pick, replaces the return (`game/place.ts`). "A dilemma being placed beneath a mission for any reason is being
+    // overcome" (Glossary › dilemmas, p. 17).
+    triggered(
+      { when: 'dilemma.aboutToReturn' },
+      triggerRow(
+        "When an opponent's dilemma that your [Bor] personnel is facing is about to be returned to its owner's dilemma pile, overcome that dilemma instead.",
+        'hand',
+        {
+          kind: 'aboutToReturn',
+          where: (event, { view }) =>
+            event.personnel.some((c) => {
+              const p = unstoppedPersonnel(view, c.id);
+              return !!p && hasAffiliation(p, 'borg');
+            }),
+        },
+        [facedDilemmaOvercome()],
+        { may: true },
+      ),
+    ),
+  ]),
   defineCard('Adapt', [
     // An interrupt (#2397, batch 1 of #2361): a prevent of the whole revealed dilemma (`preventRevealed`), offered from
     // the hand while an unstopped [Bor] personnel (of the Borg affiliation, as `mustCommand` reads the icon) faces it and a card with its card title is beneath one of the player's

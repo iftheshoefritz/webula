@@ -36,6 +36,7 @@ import {
   PRACTICE_BOT_COSTS_TSV,
   PRACTICE_BOT_DAMAR_TSV,
   PRACTICE_BOT_RETURN_TSV,
+  BOT_RETURN_CREW,
   PRACTICE_BOT_CONSUME_TSV,
   PRACTICE_BOT_NANOPROBES_TSV,
   PLAYING_BY_THE_RULES_TITLE,
@@ -699,7 +700,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Cunningham in the crew, Accumulated Knowledge and Unyielding in the core, Requisitions Drone in the hand (#2499), then
     // Watch Dog at the end of the core (#2517).
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
-    // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
+    // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand;
+    // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621).
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
@@ -724,6 +726,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
             ...BOT_STOP_PREVENTS_CREW,
           ].includes(r.originalName)) ||
         (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-resolve-return' && BOT_RETURN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName)) ||
         (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName));

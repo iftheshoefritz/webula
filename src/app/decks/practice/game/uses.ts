@@ -2,6 +2,7 @@
 // attempt ability. Each is one entry of the record that one undo takes back.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
+import { costAnchoredOnSubject } from '../../../../lib/costSteps';
 import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
 import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf } from '../tableView';
@@ -253,7 +254,12 @@ export function triggerUseState(
       offer.source ? cardName(start, sourceId) : '',
       (t) => triggerCostGroupOf(t, offer.event),
       { ...(action.ids !== undefined ? { ids: action.ids } : {}), ...(action.option !== undefined ? { option: action.option } : {}) },
-      { randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event), loseAtZero: true },
+      {
+        randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event),
+        loseAtZero: true,
+        // A cost read from the personnel the prevent is for (#2621, `costAnchoredOnSubject`).
+        ...(costAnchoredOnSubject(useCost) && subjects?.length === 1 ? { targetId: subjects[0] } : {}),
+      },
     );
     if (!paid) return state;
     table = paid.table;
