@@ -18,6 +18,8 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { orderModelsOf } from '../../../lib/orderModels';
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -137,5 +139,30 @@ describe('Quick Trip (#2640): "Order - Shuffle any player\'s deck."', () => {
     const done = gameReducer(used, { type: 'effectStep', order: ['c4', 'c2', 'c3', 'c1'] });
     expect(ids(done.table.drawDeck)).toEqual(['c4', 'c2', 'c3', 'c1']);
     expect(ids(done.table.discard)).toEqual(['qt']);
+  });
+});
+
+describe('Quick Trip (#2640): the resolving panel', () => {
+  it('confirms an order with no input, and its Continue runs the flip', () => {
+    const pile = ['d1', 'd2', 'd3'].map((id) => ({ ...card(id, 'dilemma'), face: 'down' as const }));
+    const used = dispatch(initialGameState(table({ hand: [QUICK_TRIP], dilemmaPile: pile })), { type: 'useOrder', id: 'qt', order: 1 });
+    const sent = jest.fn();
+    const { result } = renderHook(() =>
+      useEffectStages({
+        table: used.table,
+        game: used,
+        data: [],
+        dispatch: sent,
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    );
+    const step = result.current.orderStep;
+    expect(step).toMatchObject({ step: 'orderCost', task: 'Flip a dilemma pile.', action: 'Continue', noPick: true });
+    if (step?.step !== 'orderCost') throw new Error('no confirm');
+    step.onPay([]);
+    const done = dispatch(used, sent.mock.calls[0][0]);
+    expect(ids(done.table.dilemmaPile)).toEqual(['d3', 'd2', 'd1']);
+    expect(pendingOrderOf(done)).toBeNull();
   });
 });
