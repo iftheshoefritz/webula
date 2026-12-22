@@ -59,7 +59,7 @@ export interface DeckLoadArgs {
   cardTextOn: boolean;
   dispatch: (action: GameAction) => void;
   dispatchGame: ActionDispatch<[action: GameAction]>;
-  setDeckEmpty: Dispatch<SetStateAction<boolean>>;
+  setDeckEmpty: Dispatch<SetStateAction<boolean | null>>;
   setGameMenuOpen: Dispatch<SetStateAction<boolean>>;
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
 }
@@ -340,11 +340,16 @@ export function useDeckLoad({
 
     try {
       const raw = localStorage.getItem('currentDeck');
-      if (!raw) return;
+      // No deck to deal (#949): the table records it, so the splash offers Load deck alone.
+      if (!raw) {
+        setDeckEmpty(true);
+        return;
+      }
       const deck: DeckList = JSON.parse(raw);
       dealDeck(deck);
     } catch {
-      // silently ignore parse errors
+      // a deck that does not parse is no deck
+      setDeckEmpty(true);
     }
   };
 
