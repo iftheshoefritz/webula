@@ -393,7 +393,13 @@ export function usePracticeDrag({
   // `handleDragCancel` below); `nextTable` is `table` after the drop's move applies (or `table`
   // itself, unchanged, for a drag that dispatched no move at all, including a cancelled drag and a
   // release within the cancel radius of the press point, #774).
-  const closePanelsAfterDrag = (dragOrigin: { instance: CardInstance; zone: TableZone } | null, nextTable: TableState) => {
+  // One exception (#1918): a drop that plays a card into the resolving zone, such as a Recall event of the discard pile,
+  // closes the pile it came from too. `startedResolve` is that fact, so the resolving panel or prompt is on top.
+  const closePanelsAfterDrag = (
+    dragOrigin: { instance: CardInstance; zone: TableZone } | null,
+    nextTable: TableState,
+    startedResolve = false,
+  ) => {
     const zone = dragOrigin?.zone;
     // Tracks whether this call closes any panel, so the selection (#677), scoped to whichever
     // panel is open, clears along with it — the same "clear it when the panel closes" rule a
@@ -416,7 +422,7 @@ export function usePracticeDrag({
     if (openFlatLocation) {
       const isDragOrigin = zone === openFlatLocation;
       const stillHasCards = nextTable[openFlatLocation].length > 0;
-      if (!isDragOrigin || !stillHasCards) {
+      if (!isDragOrigin || !stillHasCards || startedResolve) {
         setOpenFlatLocation(null);
         closedAPanel = true;
       }
@@ -616,7 +622,11 @@ export function usePracticeDrag({
       setOpenReveal((reveal) => reveal && { ...reveal, ids: reveal.ids.filter((cardId) => !movedIds.has(cardId)) });
     }
 
-    closePanelsAfterDrag(dragOrigin, nextTable);
+    closePanelsAfterDrag(
+      dragOrigin,
+      nextTable,
+      actions.some((action) => action.to === 'resolving'),
+    );
   };
 
   // Plays the landed cue (#778) on every distinct zone the drop moved a card into. A drop that
