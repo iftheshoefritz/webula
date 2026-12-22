@@ -48,9 +48,11 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
 // its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`. Those of Worth the Price and Common Ground came with their
 // resolves (#2547): `worthThePriceAndCommonGround.test.ts`. One With the Borg's came with its order (#2461):
-// `commandedNotOwnedCards.test.ts`.
+// `commandedNotOwnedCards.test.ts`. Knowledge and Experience's came with its interrupt (#2462):
+// `commandNotOwnPersonnel.test.ts`.
 const LATER_ROWS = new Set([
   'One With the Borg',
+  'Knowledge and Experience',
   'Oo-mox',
   'Accession',
   'Homeward Bound',
