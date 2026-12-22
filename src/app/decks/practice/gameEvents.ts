@@ -569,6 +569,7 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
     dilemma: { id: top.id, name: nameOf(top) },
     missionIndex: attempt.missionIndex,
     action: pending.index,
+    dilemmaCost: Number(top.card?.cost) || 0,
     step: STEP_OF_EVENT.aboutTo,
   };
 }
@@ -1353,9 +1354,10 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
         owner: 'bot',
       });
   }
-  // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
+  // A prevent used between the dilemma's actions nests here, with the stop (#2083) or the kill (#2617) it did instead.
   for (const use of Array.isArray(entry.uses) ? entry.uses : [])
-    events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
+    if ('prevented' in use)
+      events.push(...stoppedByPlayer(table, insteadStopped(use.prevented)), ...costKills(table, insteadKilled(use.prevented)));
   return events;
 }
 
@@ -1483,6 +1485,10 @@ function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'at
 const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
   prevented?.instead === 'stop' ? names(prevented.cards) : [];
 
+// The personnel a prevent killed in the prevented action's place (#2617, Twist of Fate): the card's kill, not the dilemma's.
+const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
+  prevented?.instead === 'killRandomPresent' ? names(prevented.killedInstead) : [];
+
 const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
 
@@ -1607,6 +1613,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
+        ...costKills(table, insteadKilled(entry.prevented)),
         // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
         ...effectRecordEventsOf(table, entry.effect),
         ...exchangedOvercomeEvents(table, entry),

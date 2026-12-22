@@ -45,7 +45,7 @@ import { findInstanceAnywhere, type CardInstance, type TableState } from './tabl
 import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
-import { ownerOf } from './playRules';
+import { commanderInPlayOf, ownerOf } from './playRules';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
 export interface OrderCard {
@@ -227,10 +227,25 @@ export function costCandidates(
       .flatMap((ship) => ship.crew ?? [])
       .filter((c) => typeOf(c) === 'personnel' && downloadTakes({ test }, c.card));
   }
-  // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment".
+  // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
+  // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.
+  if (step.kind === 'kill' && step.of.kind === 'yourPersonnel') {
+    const { test, presentWithSubject, onPlanet } = step.of;
+    const withSubject = presentWithSubject
+      ? personnelCandidateGroups(table).find((g) => g.cards.some((c) => c.card.id === targetId))
+      : undefined;
+    if (presentWithSubject && !withSubject) return [];
+    const mine = (c: CardInstance) => typeOf(c) === 'personnel' && commanderInPlayOf(c) === 'player' && downloadTakes({ test }, c.card);
+    if (withSubject) return withSubject.cards.map((c) => c.card).filter((c) => c.id !== targetId && mine(c));
+    if (onPlanet) return table.missions.filter(isPlanetSlot).flatMap((slot) => slot.awayTeam.filter(mine));
+    return commandedCardsOf(table, { stopped: true }).filter(mine);
+  }
+  // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
+  // with `present` (#2617, Brutal Experiments), only one of the source's group.
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
-    const { test } = step.of;
-    return commandedCardsOf(table).filter((c) => downloadTakes({ test }, c.card));
+    const { test, present } = step.of;
+    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+    return commandedCardsOf(table).filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
   }
   // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {
@@ -302,8 +317,8 @@ export const costPayable = (
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
     // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
-    if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard'))
-      return costCandidates(table, step, sourceId ?? '').length > 0;
+    if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
+      return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length > 0;
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')

@@ -2,7 +2,7 @@
 
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
-import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
+import { crewPersonnel, hasIcon, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, WHILE } from './modifierAbilities';
 import {
@@ -21,7 +21,7 @@ import {
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { cardTitleOf } from '../cardTitle';
@@ -556,6 +556,37 @@ export const IMD: CardDefinition[] = [
         ),
         shuffle(),
       ],
+    ),
+  ]),
+  defineCard('Brutal Experiments', [
+    // An interrupt (#2617, part 12b of #2361), offered from the hand on a dilemma's pending kill of unstopped [AU]
+    // personnel facing it. The cost destroys a non-Hand Weapon equipment present with them, one of the away team or crew
+    // facing the dilemma (`present`, `triggerCostGroupOf`). The use prevents the kill for every [AU] personnel of the
+    // action (`preventsEach`) and stops them in its place (`instead: 'stop'`), the card's effect. "Only the word "prevent" will prevent a
+    // dilemma effect from occurring in the first place" (Glossary › instead, p. 17).
+    // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma. … All
+    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When any number of your [AU] personnel facing a dilemma are about to be killed, destroy a non-Hand Weapon equipment present to prevent that. Those personnel are stopped instead.',
+      'hand',
+      ['kill'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasWholeIcon(p, '[au]');
+        }),
+      [
+        {
+          kind: 'destroy',
+          of: {
+            kind: 'commanded',
+            test: [{ types: ['equipment'], notKeywords: ['hand weapon'] }],
+            text: 'a non-Hand Weapon equipment present',
+            present: true,
+          },
+        },
+      ],
+      { preventsEach: true, instead: 'stop' },
     ),
   ]),
 ];

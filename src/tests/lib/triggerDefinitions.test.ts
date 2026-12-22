@@ -400,6 +400,15 @@ const FACING_SINCE = ['Are You Brain Dead?!', 'Left with No Choice', 'Surprise A
 const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
 const INTERRUPTS_12A_SINCE = ['Emergency Treatment', 'Genetronic Treatment', 'Superior Position', 'Slithering Escape'];
+// The interrupts of batch 12b of #2361 (#2617): six "about to be killed" prevents with costs (HaD, IMD, NE, SE, WYLB).
+const INTERRUPTS_12B_SINCE = [
+  'Brutal Experiments',
+  'Dear Friends',
+  'Empathic Touch',
+  'Immoral Choice',
+  'The Order of Things',
+  'Twist of Fate',
+];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
@@ -660,6 +669,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...FACING_SINCE,
             ...INTERRUPTS_13B_SINCE,
             ...INTERRUPTS_12A_SINCE,
+            ...INTERRUPTS_12B_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -863,14 +873,20 @@ describe('the order of the trigger chips (#1999)', () => {
         'Emergency Treatment',
         'Unyielding',
         'Medical Teams',
+        'Immoral Choice',
         'Revised Chakotay Imposturous First Officer',
+        'Brutal Experiments',
         'Borg Nanoprobes',
+        'The Order of Things',
         'Vorta Discipline',
         'Superior Position',
         "Bridge Officer's Test",
         'The Die Is Cast',
         'Escape',
+        'Empathic Touch',
+        'Twist of Fate',
         'Delegated Assignment',
+        'Dear Friends',
         'The Central Command',
         'Genetronic Treatment',
       ],

@@ -693,7 +693,15 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         effect: PlayEffectRecord;
         dilemmaId?: string;
         // `asCost` (#2458): the stop of `instead: 'stop'` was the use's cost, logged among the costs.
-        prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string; asCost?: true };
+        prevented?: {
+          op: ResolveOp;
+          cards: string[];
+          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+          placedOn?: string;
+          // The personnel a `killRandomPresent` prevent killed in the action's place (#2617), by name.
+          killedInstead?: string[];
+          asCost?: true;
+        };
         eventDilemma?: string;
         eventUnchosen?: string[];
         eventUsers?: string[];
