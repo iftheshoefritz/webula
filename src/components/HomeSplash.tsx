@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { FaSearch, FaLayerGroup, FaPlayCircle } from 'react-icons/fa';
+import UpdatePrompt from './UpdatePrompt';
+import type { ServiceWorkerUpdate } from '../app/decks/practice/useServiceWorker';
 import { readStartPage, startPageHref, writeStartPage, type StartPage } from '../lib/startPage';
 
 const subscribeNothing = () => () => {};
@@ -23,10 +25,12 @@ export default function HomeSplash({
   initialQuery,
   initialHome,
   initialSearch = false,
+  update,
 }: {
   initialQuery: string;
   initialHome: boolean;
   initialSearch?: boolean;
+  update?: ServiceWorkerUpdate;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -50,9 +54,14 @@ export default function HomeSplash({
 
   const rememberChecked = remember ?? remembered !== null;
 
-  const choose = (page: StartPage) => {
+  const choose = (page: StartPage, event: React.MouseEvent) => {
     writeStartPage(rememberChecked ? page : null);
-    if (page === 'search') setDismissed(true);
+    if (page !== 'search' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // The search is already on this page. A router navigation would ask the server for it, and Next
+    // loads the whole page again when that request fails or a newer deployment answers it.
+    event.preventDefault();
+    window.history.replaceState(null, '', startPageHref(page));
+    setDismissed(true);
   };
 
   const choices: { page: StartPage; label: string; detail: string; icon: React.ReactNode }[] = [
@@ -77,7 +86,7 @@ export default function HomeSplash({
           <Link
             key={page}
             href={startPageHref(page)}
-            onClick={() => choose(page)}
+            onClick={(event) => choose(page, event)}
             data-testid={`home-choice-${page}`}
             className="flex items-center gap-3 rounded-md border border-white/10 bg-bg-secondary px-4 py-2.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary landscape:flex-col landscape:gap-1 landscape:py-4 landscape:text-center"
           >
@@ -96,6 +105,8 @@ export default function HomeSplash({
           </Link>
         ))}
       </div>
+      {/* No dismiss: a choice leaves it behind, and the search still offers it. */}
+      {update?.updateReady && <UpdatePrompt update={update} className="mt-3 w-full max-w-[18rem] landscape:max-w-[40rem]" />}
       <label className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
         <input
           type="checkbox"

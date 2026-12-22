@@ -6,6 +6,9 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParamsValue,
 }));
 
+const mockUpdate = { updateReady: false, reloading: false, reload: jest.fn(), dismiss: jest.fn() };
+jest.mock('../../app/decks/practice/useServiceWorker', () => ({ useServiceWorker: () => mockUpdate }));
+
 // Mock useFilterData hook
 jest.mock('../../hooks/useFilterData', () => ({
   __esModule: true,
@@ -39,7 +42,7 @@ jest.mock('../../components/SearchPills', () => {
   };
 });
 
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import CardSearchClient from '../../components/CardSearchClient';
 import useFilterData from '../../hooks/useFilterData';
 import useScrollVisibility from '../../hooks/useScrollVisibility';
@@ -240,6 +243,10 @@ describe('CardSearchClient', () => {
   });
 
   describe('URL synchronisation', () => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
     it('updates the URL when the search query changes', () => {
       (useFilterData as jest.Mock).mockReturnValue([]);
 
@@ -253,8 +260,9 @@ describe('CardSearchClient', () => {
         jest.advanceTimersByTime(500);
       });
 
-      // router.replace should have been called with the encoded query
-      expect(mockReplace).toHaveBeenCalledWith('?q=affiliation%3Afederation', { scroll: false });
+      expect(window.location.search).toBe('?q=affiliation%3Afederation');
+      // A router navigation can reload the page, which closes the search.
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('removes the q param from the URL when the search query is cleared to an empty string', () => {
@@ -262,14 +270,15 @@ describe('CardSearchClient', () => {
       // Use a free-text query so it appears in the input (field-filter queries
       // appear as chips in SearchPills and don't populate the text input).
       mockSearchParamsValue = new URLSearchParams('q=picard');
+      window.history.replaceState(null, '', '/?q=picard');
 
       render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
 
       // The input is pre-populated with the free-text portion so the clear button is visible
       fireEvent.click(screen.getByRole('button', { name: /clear search/i }));
 
-      const lastCall = mockReplace.mock.calls[mockReplace.mock.calls.length - 1];
-      expect(lastCall[0]).toBe('?');
+      expect(window.location.search).toBe('');
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('initialises search state from the ?q= URL parameter on load', () => {
@@ -288,7 +297,7 @@ describe('CardSearchClient', () => {
       render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
 
       // Do not advance timers: the SearchBar debounce must not have fired yet.
-      // router.replace should not be called before the debounce settles with an empty query.
+      expect(window.location.search).toBe('');
       expect(mockReplace).not.toHaveBeenCalled();
     });
   });
@@ -347,6 +356,44 @@ describe('CardSearchClient', () => {
       expect(mobile).toHaveAttribute('href', '/?home=1');
       expect(mobile).toHaveTextContent('Decks · Practice');
       expect(screen.queryByText(/change start page/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the offer to reload for a new version', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      (useFilterData as jest.Mock).mockReturnValue([]);
+      mockUpdate.updateReady = true;
+    });
+    afterEach(() => {
+      mockUpdate.updateReady = false;
+    });
+
+    it('offers nothing when there is no new version', () => {
+      mockUpdate.updateReady = false;
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      expect(screen.queryByTestId('update-prompt')).not.toBeInTheDocument();
+    });
+
+    it('offers a reload and a dismiss on the search', () => {
+      mockSearchParamsValue = new URLSearchParams('search=1');
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      const prompt = within(screen.getByTestId('update-prompt'));
+      fireEvent.click(prompt.getByRole('button', { name: 'Reload' }));
+      expect(mockUpdate.reload).toHaveBeenCalledTimes(1);
+      fireEvent.click(prompt.getByRole('button', { name: /dismiss/i }));
+      expect(mockUpdate.dismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a reload with no dismiss on the splash, and still offers it on the search after', () => {
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      const prompt = within(within(screen.getByTestId('home-splash')).getByTestId('update-prompt'));
+      expect(prompt.queryByRole('button', { name: /dismiss/i })).not.toBeInTheDocument();
+      fireEvent.click(prompt.getByRole('button', { name: 'Reload' }));
+      expect(mockUpdate.reload).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByTestId('home-choice-search'));
+      expect(screen.queryByTestId('home-splash')).not.toBeInTheDocument();
+      expect(screen.getByTestId('update-prompt')).toBeInTheDocument();
     });
   });
 

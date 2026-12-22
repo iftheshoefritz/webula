@@ -16,7 +16,7 @@ describe('HomeSplash', () => {
   it('shows three choices on a bare / with nothing remembered', () => {
     render(<HomeSplash initialQuery="" initialHome={false} />);
     expect(screen.getByTestId('home-splash')).toBeInTheDocument();
-    expect(screen.getByTestId('home-choice-search')).toHaveAttribute('href', '/');
+    expect(screen.getByTestId('home-choice-search')).toHaveAttribute('href', '/?search=1');
     expect(screen.getByTestId('home-choice-decks')).toHaveAttribute('href', '/decks');
     expect(screen.getByTestId('home-choice-practice')).toHaveAttribute('href', '/decks/practice?openPicker=true');
     expect(screen.getByTestId('home-remember')).not.toBeChecked();
@@ -104,5 +104,14 @@ describe('HomeSplash', () => {
     render(<HomeSplash initialQuery="" initialHome={false} />);
     fireEvent.click(screen.getByTestId('home-choice-search'));
     expect(screen.queryByTestId('home-splash')).not.toBeInTheDocument();
+  });
+
+  it('puts the search choice in the URL with no navigation, so a reload shows no splash', () => {
+    window.history.replaceState(null, '', '/');
+    render(<HomeSplash initialQuery="" initialHome={false} />);
+    // fireEvent returns false when the handler prevented the default, the link's navigation.
+    expect(fireEvent.click(screen.getByTestId('home-choice-search'))).toBe(false);
+    expect(window.location.pathname + window.location.search).toBe('/?search=1');
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

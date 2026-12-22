@@ -9,6 +9,7 @@ import { OfflineMenuView, offlineItemLabel, settingsItemLabel } from './OfflineM
 import { turnCounters } from './game/record/facts';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
 import { useFullscreen } from './useFullscreen';
+import UpdatePrompt from '../../../components/UpdatePrompt';
 import type { ServiceWorkerUpdate } from './useServiceWorker';
 import { FullscreenIcon, GameLogIcon, MenuIcon, RedoIcon, UndoIcon } from './practiceIcons';
 import { CONTROLS_COLUMN_WIDTH } from './TurnScoreColumn';
@@ -303,42 +304,7 @@ export function GameMenu({
                   {deckName} vs the bot ({botPileName})
                 </p>
               )}
-              {update.updateReady && (
-                <div
-                  role="status"
-                  data-testid="update-prompt"
-                  className="flex items-center gap-2 rounded-md border border-accent/50 bg-bg-secondary px-3 py-2 text-sm text-text-primary landscape:col-span-2"
-                >
-                  <span className="flex-1">A new version of Webula is available</span>
-                  <button
-                    type="button"
-                    onClick={update.reload}
-                    disabled={update.reloading}
-                    className="btn-primary inline-flex items-center gap-1.5 disabled:cursor-wait disabled:opacity-70"
-                  >
-                    {update.reloading ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          data-testid="update-reload-spinner"
-                          className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"
-                        />
-                        Reloading…
-                      </>
-                    ) : (
-                      'Reload'
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={update.dismiss}
-                    disabled={update.reloading}
-                    className="rounded-md px-2 py-1.5 text-sm text-text-secondary hover:text-text-primary disabled:cursor-wait disabled:opacity-50"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              )}
+              {update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="landscape:col-span-2" />}
               {/* A playtester's device, signed out (#1660). */}
               <PlaytestSignInHint className="justify-center rounded-md border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-sm text-amber-100 landscape:col-span-2" />
               <button type="button" onClick={onClose} className={`${SPLASH_ITEM_CLASS} landscape:col-span-2`}>

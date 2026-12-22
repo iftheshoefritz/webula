@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import SearchBar, { extractTextPortion } from './SearchBar';
 import SearchPills, { parseFilters } from './SearchPills';
 import SearchResults from './SearchResults';
@@ -17,7 +17,8 @@ import HomeSplash from './HomeSplash';
 import { HOME_SPLASH_HREF } from '../lib/startPage';
 import { useWithPlaytestCards } from '../hooks/usePlaytestCards';
 import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
-import { useRegisterServiceWorker } from '../hooks/useRegisterServiceWorker';
+import { useServiceWorker } from '../app/decks/practice/useServiceWorker';
+import UpdatePrompt from './UpdatePrompt';
 
 interface CardSearchClientProps {
   // The page passes none, and the client fetches the card data (#2253); a test may hand it over.
@@ -27,15 +28,14 @@ interface CardSearchClientProps {
 }
 
 export default function CardSearchClient({ data: givenData, columns: givenColumns, isPreview = false }: CardSearchClientProps) {
-  // The worker that serves this page offline (#2254).
-  useRegisterServiceWorker();
+  // The worker that serves this page offline (#2254), and the offer to reload when a new build is there.
+  const update = useServiceWorker();
   const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
   const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
   const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;
   const notice = cardDataNotice(cardData);
   // A playtester's playtest cards join after the public cards (#1614).
   const data = useWithPlaytestCards(publicData);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQueryState] = useState(() => searchParams.get('q') ?? '');
   // The URL the page loaded with decides the splash once (#1406), so a cleared search box never brings it back.
@@ -54,19 +54,20 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
     searchParamsRef.current = searchParams;
   });
 
-  const setSearchQuery = useCallback(
-    (query: string) => {
-      setSearchQueryState(query);
-      const params = new URLSearchParams(searchParamsRef.current.toString());
-      if (query) {
-        params.set('q', query);
-      } else {
-        params.delete('q');
-      }
-      router.replace(`?${params.toString()}`, { scroll: false });
-    },
-    [router],
-  );
+  const setSearchQuery = useCallback((query: string) => {
+    setSearchQueryState(query);
+    const params = new URLSearchParams(searchParamsRef.current.toString());
+    if (query) {
+      params.set('q', query);
+    } else {
+      params.delete('q');
+    }
+    // Not `router.replace`: the results are filtered here, so the server has nothing to add, and Next
+    // loads the whole page again when its request fails or a newer deployment answers it. That closed
+    // the search and brought the splash back. Next keeps `useSearchParams` in step with this call.
+    const search = params.toString();
+    window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
+  }, []);
   const filteredData = useFilterData(false, data, columns, searchQuery);
   const cardCountLabel = useMemo(() => formatCardCountLabel(getCardCounts(filteredData)), [filteredData]);
   const isVisible = useScrollVisibility({ suspended: isPopoverOpen || isSearchFocused });
@@ -138,6 +139,9 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
     return parts.join(' · ');
   }, [searchQuery]);
 
+  // On the splash too, while it is open. Rendered in one of the three search headers at a time.
+  const updatePrompt = update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="mt-2" />;
+
   const paddingTop = isMobile ? (isMobileSearchOpen ? mobileOverlayHeight : compactBarHeight) : overlayHeight;
 
   return (
@@ -164,6 +168,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
               </a>
             </div>
             <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
+            {!isMobile && updatePrompt}
           </div>
         </div>
       </div>
@@ -183,6 +188,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
           <span className="text-text-muted text-xs whitespace-nowrap">{cardCountLabel}</span>
           <span className="text-text-muted text-xs">▾</span>
         </button>
+        {isMobile && !isMobileSearchOpen && updatePrompt}
       </div>
 
       {/* Mobile search overlay - positioned at top, results visible underneath */}
@@ -207,6 +213,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
           <div className="px-4 py-4">
             <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} variant="styled" autoFocus countLabel={cardCountLabel} />
             <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
+            {isMobile && updatePrompt}
           </div>
         </div>
       )}
@@ -220,7 +227,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
         <SearchResults filteredData={filteredData} variant="styled" useWindowScroll={true} viewMode={viewMode} withHover={finePointer} />
       </div>
 
-      <HomeSplash initialQuery={initialQuery} initialHome={initialHome} initialSearch={initialSearch} />
+      <HomeSplash initialQuery={initialQuery} initialHome={initialHome} initialSearch={initialSearch} update={update} />
     </div>
   );
 }
