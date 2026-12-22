@@ -1,6 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { affiliationsCounted } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { sourceCardsOf } from './game/select';
@@ -25,6 +26,7 @@ import {
   stepOf,
   discardableFromHand,
   handCount,
+  fromHandWithCount,
   examinesDrawDeck,
   eventsInPlayTest,
   examineTakeMax,
@@ -197,7 +199,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
         const hand = discardableFromHand(step.of, table.hand);
-        return { step: 'discardFromHand', count: handCount(step.of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
+        const of = fromHandWithCount(step.of, pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0);
+        return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
       case 'examine': {
         // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
