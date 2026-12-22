@@ -66,7 +66,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Assistance, Mission Briefing, Protection of the Tal Shiar, Rise to the Occasion, Secret Agenda, Shady Resources, The
     // Founder is Wise, Ties of Blood and Water. The interrupts of #2599: Advanced Tactical Training, Dark Secrets, He Speaks
     // in Shale, Perilous Proposal, Relentless Attacks, The Big Picture.
-    // The interrupts of #2642: Means of Control, We Are Klingon, We Require Your Expertise.
+    // The interrupts of #2642: Means of Control, We Are Klingon, We Require Your Expertise. Of #2690: Lying in Wait.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -95,6 +95,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Julian Bashir Displaced Doctor',
       'Lingering Grief',
       'Long-Distance Assistance',
+      'Lying in Wait',
       'Mardel Overseer',
       'Means of Control',
       'Mission Briefing',
