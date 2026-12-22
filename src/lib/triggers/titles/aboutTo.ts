@@ -30,6 +30,22 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
 }
 
 /**
+ * Whether the personnel `id` is present with another personnel of the table that passes `test` (#2616): both
+ * unstopped, in one away team or one crew at one mission, as `presentWithSource` reads it, but between two personnel
+ * of the table, not against the source, which a hand interrupt is not among. Emergency Treatment's "if your Medical
+ * personnel is present", Genetronic Treatment's "if he or she is present with a Medical personnel".
+ */
+export function presentWithPersonnel(view: TableView, id: string | undefined, test: (p: ViewTableCard) => boolean): boolean {
+  const self = unstoppedPersonnel(view, id);
+  return (
+    !!self &&
+    personnel(view, { unstopped: true }).some(
+      (p) => p.id !== self.id && p.missionIndex === self.missionIndex && p.shipId === self.shipId && test(p),
+    )
+  );
+}
+
+/**
  * Whether the personnel `id` is present with the source card when that card is an equipment (#2458, Borg Nanoprobes),
  * which `presentWithSource` does not find, since it reads the source as a personnel. "If a card is on a planet, it is
  * present with any other personnel and equipment on the same planet. If a card is aboard a ship, it is present with any

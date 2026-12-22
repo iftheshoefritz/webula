@@ -55,11 +55,12 @@ export function removedCardsOf(
       // The resolving event: the end of its stage removes it (`finishResolving`), so the step itself moves none.
       return [];
     case 'pickedFromSource': {
-      // Bajoran Gratitude Festival (#2543): 0 to `upTo` distinct cards of the source, each one of its cards.
+      // Bajoran Gratitude Festival (#2543): 0 to `upTo` distinct cards of the source, each one of its cards; Frantic Probe
+      // (#2657) at least `atLeast`.
       if (!Array.isArray(ids)) return null;
       const from = sourceCardsOf(table, step.of.source);
       const picked = [...new Set(ids)];
-      if (picked.length !== ids.length || picked.length > step.of.upTo) return null;
+      if (picked.length !== ids.length || picked.length > step.of.upTo || picked.length < (step.of.atLeast ?? 0)) return null;
       const cards = picked.map((id) => from.find((c) => c.id === id));
       return cards.every((c): c is CardInstance => c !== undefined) ? cards : null;
     }
@@ -95,6 +96,11 @@ export function runRemoveFromGame(
     case 'thisCard':
       return { table: next, record: { step: 'remove', thisEvent: true }, removed };
     case 'pickedFromSource':
-      return { table: next, record: { step: 'remove', fromDiscard: removed }, removed };
+      // Frantic Probe (#2657): the drawn dilemmas, named apart from the discard pile's cards.
+      return {
+        table: next,
+        record: { step: 'remove', fromDiscard: removed, ...(step.of.source.kind === 'drawnDilemmas' ? { drawn: true as const } : {}) },
+        removed,
+      };
   }
 }
