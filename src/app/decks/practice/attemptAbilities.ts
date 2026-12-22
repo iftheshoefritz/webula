@@ -21,7 +21,8 @@
 // (`replaceOptionsOf`), the reducer's check of the player's pick.
 //
 // An `examine` row (#2194, #2307), of the top dilemma, is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`): before it
-// the top card is not yet the one about to be revealed, and after the flip it is face up. A row with `presentWith`
+// the top card is not yet the one about to be revealed, and after the flip it is face up. One of the bottom dilemma
+// (#2618) is offered while a dilemma is faced, and the bottom card is a face-down one below it. A row with `presentWith`
 // needs that many other unstopped personnel of the group whose printed cards pass its card test (#2312).
 
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -30,6 +31,7 @@ import {
   attemptAbilitiesOfTitle,
   changesText,
   examineStepOf,
+  examinesBottomDilemma,
   examinesTopDilemma,
   gainStepsOf,
   replaceStepOf,
@@ -67,6 +69,7 @@ import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
+import { examinableBottomDilemmaOf } from './game/examine';
 import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf } from './attempt';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
@@ -659,8 +662,11 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     // An interrupt's play requirement (#2611), read at the attempted mission.
     (!a.condition || a.condition.holds((view ??= tableViewOf(table)), { missionIndex, id: source.id })) &&
     presentWithHolds(source, a) &&
-    // An examine is offered on the top dilemma alone, at 3.b (#2194, #2307).
-    (!examineStepOf(a) || (examinesTopDilemma(a) && !!aboutToRevealEventOf(table))) &&
+    // An examine is offered on the top dilemma at 3.b (#2194, #2307), or on the bottom one while a dilemma is faced and
+    // the stack holds a face-down card below it (#2618).
+    (!examineStepOf(a) ||
+      (examinesTopDilemma(a) && !!aboutToRevealEventOf(table)) ||
+      (examinesBottomDilemma(a) && !!examinableBottomDilemmaOf(table))) &&
     (!a.cost || costPayable(table, a.cost, source.id, { handPicks: true })) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const offers: AttemptAbilityOffer[] = [];
@@ -754,7 +760,10 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       }
       if (!targetsChosenPersonnel(ability)) {
         // A change of the faced dilemma's requirements (#2400) needs a skill there to replace, or an attribute (#2609).
-        if (involvedOf(table, ability).length && requirementPickable(table, ability)) offer(card, ability, card);
+        // "Your personnel present with three [Voy] Treachery personnel" (#2618, Triquadric Algorithms): one of the
+        // personnel it names with the others its `targetPresentWith` counts.
+        if (involvedOf(table, ability).some((t) => targetPresentWithHolds(t, ability)) && requirementPickable(table, ability))
+          offer(card, ability, card);
         continue;
       }
       // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398); a cost relative

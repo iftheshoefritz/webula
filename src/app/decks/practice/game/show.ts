@@ -32,7 +32,7 @@ export function shownCardsOf(table: TableState, of: ExamineOf, context: { count?
     case 'drawDeckTop':
       return table.drawDeck.slice(0, Math.max(0, context.count ?? 0));
     case 'dilemmaStack':
-      return of.top ? table.dilemmaStack.slice(0, 1) : table.dilemmaStack;
+      return of.top ? table.dilemmaStack.slice(0, 1) : of.bottom ? table.dilemmaStack.slice(-1) : table.dilemmaStack;
     case 'unchosenDilemmas': {
       const used = context.used;
       const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventUnchosen) ? used.eventUnchosen : [];

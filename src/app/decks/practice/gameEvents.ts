@@ -1329,6 +1329,11 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
   return events;
 }
 
+// The kill of a cost of the player's own personnel, of a trigger (#2397, Bridge Officer's Test) or an order (#2618, Left
+// with No Choice): the verb kill's event, by the player, not by the dilemma.
+const costKills = (table: TableState, killed: unknown): GameEvent[] =>
+  names(killed).length ? [{ kind: 'killed', cards: namedCards(table, names(killed), (f) => f.place === 'discard'), byDilemma: false }] : [];
+
 // The run of dilemmas `named` beneath the mission of slot `missionIndex`, the last such run, as a move appends them, each
 // with its instance id; by name alone where the table no longer holds the run.
 function underMissionRun(table: TableState, missionIndex: number, named: string[]): GameEventCard[] {
@@ -1532,6 +1537,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         : [];
     case 'orderUsed':
       return [
+        ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, costRecordStopped(entry.cost)),
         ...effectRecordEventsOf(table, entry.effect),
         ...(entry.played ? interruptPlayedEvents(table, entry.id, entry.card) : []),
@@ -1550,6 +1556,10 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...(entry.examinedTop === true && typeof entry.dilemmaId === 'string'
           ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.dilemmaId] }]
           : []),
+        // Of the bottom dilemma (#2618).
+        ...(entry.examinedBottom === true && typeof entry.examinedId === 'string'
+          ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.examinedId] }]
+          : []),
         // The verb gain (#2331): the target and each skill it gained, once (#2398).
         ...(typeof entry.target === 'string'
           ? [...new Set(typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills))].map((skill) => ({
@@ -1563,16 +1573,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       ];
     case 'triggerUsed':
       return [
-        // The kill of a cost (#2397, Bridge Officer's Test): the verb kill's event, by the player, not by the dilemma.
-        ...(names(entry.cost?.killedPersonnel).length
-          ? [
-              {
-                kind: 'killed' as const,
-                cards: namedCards(table, names(entry.cost?.killedPersonnel), (f) => f.place === 'discard'),
-                byDilemma: false,
-              },
-            ]
-          : []),
+        ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
         // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
         ...effectRecordEventsOf(table, entry.effect),

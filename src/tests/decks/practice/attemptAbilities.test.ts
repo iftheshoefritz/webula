@@ -67,6 +67,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Founder is Wise, Ties of Blood and Water. The interrupts of #2599: Advanced Tactical Training, Dark Secrets, He Speaks
     // in Shale, Perilous Proposal, Relentless Attacks, The Big Picture.
     // The interrupts of #2642: Means of Control, We Are Klingon, We Require Your Expertise. Of #2690: Lying in Wait.
+    // Of #2618: Triquadric Algorithms.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -125,6 +126,7 @@ describe('the attempt ability registry (#1835)', () => {
       'The Founder is Wise',
       'The Promise',
       'Ties of Blood and Water',
+      'Triquadric Algorithms',
       'Untapped Influence',
       'Vulcan Mindmeld',
       'We Are Klingon',

@@ -513,7 +513,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
-| `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
@@ -530,6 +529,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
+| `kill.of yourPersonnelAboard` | Left with No Choice | The Killers Are Here |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |

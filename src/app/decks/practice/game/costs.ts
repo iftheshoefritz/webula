@@ -381,6 +381,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
+  // The player's own personnel (#2618), whose kill is a `killed` event, as a trigger's cost records it.
+  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return { killedPersonnel: names };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop')
     return {

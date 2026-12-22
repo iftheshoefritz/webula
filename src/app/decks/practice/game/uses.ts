@@ -57,6 +57,7 @@ import {
 } from '../attemptAbilities';
 import {
   examineStepOf,
+  examinesBottomDilemma,
   gainStepsOf,
   gainUntilOf,
   killsAtEndOfTurn,
@@ -205,7 +206,10 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
     if (step.kind === 'kill')
-      return step.of.kind === 'randomAboutToFace' ? { ...record, killedPersonnel: names } : { ...record, killed: true };
+      // A personnel other than the card itself, by name: the roll's (#2185), or the pick aboard a ship (#2618).
+      return step.of.kind === 'randomAboutToFace' || step.of.kind === 'yourPersonnelAboard'
+        ? { ...record, killedPersonnel: names }
+        : { ...record, killed: true };
     if (step.kind === 'remove') return { ...record, removed: true };
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
@@ -925,7 +929,12 @@ function attemptAbilityChange(
       ...(from.length ? { from } : {}),
       ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
       ...(faced ? { dilemmaId: faced.id, dilemma: faced.card ? cardDisplayName(faced.card) : faced.id } : {}),
-      ...(examined ? { dilemmaId: examined.id, examinedTop: true as const } : {}),
+      // The examined card by its id alone (#2194); the bottom one (#2618) beside the faced dilemma's id.
+      ...(examined && examinesBottomDilemma(offer.ability)
+        ? { examinedId: examined.id, examinedBottom: true as const }
+        : examined
+          ? { dilemmaId: examined.id, examinedTop: true as const }
+          : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
     },
   };

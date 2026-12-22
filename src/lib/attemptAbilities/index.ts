@@ -59,11 +59,13 @@
 //   once.
 // - `examine` (#2194, #2307): the verb examine of the effect steps, with their selector (`ExamineOf`). Julian Bashir
 //   Displaced Doctor's "you may examine the top card of the dilemma stack. If you do, cards you own cannot use their
-//   abilities when that dilemma is about to be revealed" is the `dilemmaStack` selector with `top`, the one selector an
-//   attempt ability offers today. Offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top
-//   card is face down and unrevealed. The use changes nothing on the table: its log entry records the card's id
-//   (`dilemmaId`, with `examinedTop`), never its name, and the page shows the card to the player alone (Glossary ›
-//   examine, p. 17: "that card is shown only to that player").
+//   abilities when that dilemma is about to be revealed" is the `dilemmaStack` selector with `top`. Offered only at
+//   step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top card is face down and unrevealed. The use changes
+//   nothing on the table: its log entry records the card's id (`dilemmaId`, with `examinedTop`), never its name, and
+//   the page shows the card to the player alone (Glossary › examine, p. 17: "that card is shown only to that player").
+//   Triquadric Algorithms' "examine the bottom dilemma in your opponent's dilemma stack" (#2618) is the selector with
+//   `bottom`: offered while a dilemma is faced and the bottom card of the stack is a face-down one other than it; its
+//   entry records the card's id as `examinedId`, with `examinedBottom`, so `dilemmaId` stays the faced dilemma's.
 // - `cannotUseAbilities` (#2312): "cards you own cannot use their abilities" for a scope, a step of its own the
 //   definition composes after the examine. Its scope `examinedAboutToBeRevealed`: when the dilemma the use examined is
 //   about to be revealed, the 3.b offers of the cards the player owns are not offered for that dilemma
@@ -463,10 +465,11 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
   // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. A change of the faced
-  // dilemma's next random selection (#2690) goes to that dilemma.
+  // dilemma's next random selection (#2690) goes to that dilemma. An examine of the bottom dilemma (#2618) goes to no
+  // personnel either.
   if (sourceOf(a) === 'hand')
     return (
-      (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a)) &&
+      (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a) || examinesBottomDilemma(a)) &&
       targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
     );
   return sourceOf(a) === 'core'
@@ -559,6 +562,12 @@ export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined
 export const examinesTopDilemma = (a: AttemptAbility): boolean => {
   const of = examineStepOf(a)?.of;
   return of?.kind === 'dilemmaStack' && of.top === true;
+};
+
+/** Whether an ability examines the bottom card of the dilemma stack (#2618, Triquadric Algorithms), while a dilemma is faced. */
+export const examinesBottomDilemma = (a: AttemptAbility): boolean => {
+  const of = examineStepOf(a)?.of;
+  return of?.kind === 'dilemmaStack' && of.bottom === true;
 };
 
 /** Whether an ability bans the abilities of the player's cards while its examined dilemma is about to be revealed (#2312). */

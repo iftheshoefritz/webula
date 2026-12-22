@@ -58,6 +58,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Homeward Bound 0': '#2402',
   'Old Feelings 0': '#2402',
   'Flaw in the Plan 0': '#2696',
+  'Left with No Choice 0': '#2618',
   'Signs of Sentience 0': '#2402',
   'Stunning Reversal 0': '#2402',
   // The interrupts' orders that download, draw or destroy (#2403): `interruptOrderVerbs.test.ts` tests them.
