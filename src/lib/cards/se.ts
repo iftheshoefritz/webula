@@ -493,4 +493,126 @@ export const SE: CardDefinition[] = [
       ],
     ),
   ]),
+  defineCard('Shady Resources', [
+    // An interrupt of the hand (#2598); the FOW reprint shares it by its title. The cost discards any other card of the
+    // hand. "One of your other Treachery personnel at this mission": an unstopped one of any away team or crew there
+    // (`atMission`), never the target, its skills as the table reads them, until the end of that dilemma.
+    usedInAttempt({
+      text: 'When your personnel is facing a dilemma, discard a card from hand to make him or her gain all skills on one of your other Treachery personnel at this mission. This effect lasts until the end of that dilemma.',
+      label: 'Gain skills',
+      window: 'facingDilemma',
+      source: 'hand',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: { kind: 'atMission', test: [{ skills: ['treachery'] }], text: 'one of your other Treachery personnel at this mission' },
+                take: { all: ['skills'] },
+              },
+            ],
+          },
+          until: 'dilemma',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Mission Briefing', [
+    // An interrupt of the hand (#2598); the FOW reprint shares it by its title. The source is a stopped [Fed] personnel
+    // at the attempted mission (`atMission` with `stopped`), never an unstopped one. The card names it, though "You
+    // cannot use the game text, attributes, icons, or any other characteristic of any of your personnel or ships that
+    // are stopped" (Glossary › stopped, p. 19): the card's own words decide which personnel it reads.
+    usedInAttempt({
+      text: 'When your [Fed] personnel is facing a dilemma, discard a card from hand to make him or her gain all skills on one of your stopped [Fed] personnel at the same mission. This effect lasts until the end of that dilemma.',
+      label: 'Gain skills',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ affiliations: ['federation'] }],
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: {
+                  kind: 'atMission',
+                  test: [{ affiliations: ['federation'] }],
+                  text: 'one of your stopped [Fed] personnel at the same mission',
+                  stopped: true,
+                },
+                take: { all: ['skills'] },
+              },
+            ],
+          },
+          until: 'dilemma',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Protection of the Tal Shiar', [
+    // An interrupt of the hand (#2598), with no cost. Attributes +1 and the copy go to the same personnel, until the end
+    // of that dilemma; offered only while a [Rom] Intelligence personnel at the mission gives a value (`gainPickable`).
+    usedInAttempt({
+      text: 'When your non-Intelligence [Rom] personnel is facing a dilemma, he or she is attributes +1 and gains all skills on one of your [Rom] Intelligence personnel at this mission. This effect lasts until the end of that dilemma.',
+      label: 'Attributes +1 and skills',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ affiliations: ['romulan'], notSkills: ['intelligence'] }],
+      steps: [
+        { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1) },
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: {
+                  kind: 'atMission',
+                  test: [{ affiliations: ['romulan'], skills: ['intelligence'] }],
+                  text: 'one of your [Rom] Intelligence personnel at this mission',
+                },
+                take: { all: ['skills'] },
+              },
+            ],
+          },
+          until: 'dilemma',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Ties of Blood and Water', [
+    // An interrupt of the hand (#2598), The Promise's shape: the skills of a [Baj] personnel in the discard pile, read on
+    // its printed card, until the end of that dilemma.
+    usedInAttempt({
+      text: 'When your [Baj] personnel is facing a dilemma, he or she gains all skills on a [Baj] personnel in your discard pile. This effect lasts until the end of that dilemma.',
+      label: 'Gain skills',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ affiliations: ['bajoran'] }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: { kind: 'discardPile', test: [{ types: ['personnel'], affiliations: ['bajoran'] }], text: 'a [Baj] personnel' },
+                take: { all: ['skills'] },
+              },
+            ],
+          },
+          until: 'dilemma',
+        },
+      ],
+    }),
+  ]),
 ];

@@ -75,8 +75,8 @@ export const dealBotFixture = (extras: BotFixtureExtras = {}): TableState => dea
 // of a dilemma whose selection comes before the player's choice (#1594). The attempt is at the fixture's
 // `awayTeamSlot` when it has one, and its mission takes that slot's place.
 export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, roll = false, extras: BotFixtureExtras = {}) {
-  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot, beneath } =
-    typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
+  const revealFixture = typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
+  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot, beneath } = revealFixture;
   const botDeck = botDeckOf();
   const rowOf = (info: string, count = 1) => {
     const row = data.find((r) => r.collectorsinfo === collectorsKey(info));
@@ -103,7 +103,7 @@ export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, ro
       )
     : withDilemmas;
   let table = dealBotDeck(deck, extras);
-  const attempt = fixtureBotLabelAttempt(table, title, spend, awayTeamSlot);
+  const attempt = fixtureBotLabelAttempt(table, title, spend, awayTeamSlot, revealFixture);
   if (!attempt) throw new Error('no fixture attempt');
   for (const stop of attempt.stops) table = tableReducer(table, stop);
   table = tableReducer(table, attempt.start);

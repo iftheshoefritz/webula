@@ -107,3 +107,40 @@ describe('commandLost from the ops of a dilemma entry (#2452)', () => {
     ]);
   });
 });
+
+// #2626: two copies of one personnel in one op name two cards, in the table's order, with no chance in it.
+describe('two copies of one personnel in a dilemma op (#2626)', () => {
+  const { table } = dealRevealFixtureWithDeck('bot-space-seed', true);
+  const team = table.missions[0].awayTeam;
+  // The fixture stops three Marris at Moab IV.
+  const name = 'Marris';
+  const copies = team.filter((c) => c.card.originalName === name);
+  const two = copies.slice(0, 2);
+  const rest = team.filter((c) => !two.includes(c));
+  const at = (place: 'awayTeam' | 'discard' | 'botBrig' | 'botCommanded') => {
+    const missions = table.missions.map((s, i) => (i === 0 ? { ...s, awayTeam: place === 'awayTeam' ? two : rest } : s));
+    return place === 'awayTeam' ? { ...table, missions } : { ...table, missions, [place]: two };
+  };
+  const entryOf = (op: string, cards: string[]) =>
+    ({ kind: 'dilemmaResolved', dilemma: 'Invented Dilemma', dilemmaId: 'd1', ops: [{ op, cards }] }) as unknown as RecordEntry;
+
+  it('the fixture holds three copies of one personnel', () => {
+    expect(copies).toHaveLength(3);
+  });
+
+  it.each([
+    ['takeCommand', 'commandLost', 'botCommanded'],
+    ['stop', 'stopped', 'awayTeam'],
+    ['kill', 'killed', 'discard'],
+    ['brig', 'brigged', 'botBrig'],
+  ] as const)('a %s of both gives a %s event that holds both ids', (op, kind, place) => {
+    const events = gameEventsOf(entryOf(op, [name, name]), at(place)).filter((e) => e.kind === kind);
+    expect(events).toHaveLength(1);
+    expect(eventSubjects(events[0]).map((c) => c.id)).toEqual(two.map((c) => c.id));
+  });
+
+  it('one name of two copies still gives the last copy', () => {
+    const [lost] = gameEventsOf(entryOf('takeCommand', [name]), at('botCommanded')).filter((e) => e.kind === 'commandLost');
+    expect(eventSubjects(lost).map((c) => c.id)).toEqual([two[1].id]);
+  });
+});

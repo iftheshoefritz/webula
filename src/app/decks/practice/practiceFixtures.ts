@@ -37,6 +37,7 @@ import {
   PRACTICE_BOT_DAMAR_TSV,
   PRACTICE_BOT_RETURN_TSV,
   PRACTICE_BOT_CONSUME_TSV,
+  PRACTICE_BOT_NANOPROBES_TSV,
   PLAYING_BY_THE_RULES_TITLE,
   PRACTICE_BOT_OVERRUN_TSV,
   OVERRUN_TITLE,
@@ -365,11 +366,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                     ? PRACTICE_BOT_RETURN_TSV
                     : fixture === 'bot-consume'
                       ? PRACTICE_BOT_CONSUME_TSV
-                      : fixture === 'bot-overrun'
-                        ? PRACTICE_BOT_OVERRUN_TSV
-                        : fixture === 'bot-rousing'
-                          ? PRACTICE_BOT_ROUSING_TSV
-                          : null;
+                      : fixture === 'bot-space-seed-nanoprobes'
+                        ? PRACTICE_BOT_NANOPROBES_TSV
+                        : fixture === 'bot-overrun'
+                          ? PRACTICE_BOT_OVERRUN_TSV
+                          : fixture === 'bot-rousing'
+                            ? PRACTICE_BOT_ROUSING_TSV
+                            : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -675,7 +678,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
     // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
     // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
-    // Counseling (#2401) and Fitting In (#2398) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
+    // Counseling (#2401), Fitting In (#2398), Common Enemy (#2399) and Shady Resources (#2598) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
     // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`).
     // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
     // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397, then
@@ -684,6 +687,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand.
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
+    // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
     // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
     const botCostsFixtureExtras = () => {

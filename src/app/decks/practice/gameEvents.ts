@@ -113,6 +113,21 @@ function namedCard(table: TableState, name: string, pick: (f: Located) => boolea
   return last ? { id: last.instance.id, name } : { name };
 }
 
+// The cards of a list of names (#2626): a name repeated m times takes the last m cards of that name, the k-th repeat the
+// k-th of them in the table's order, so two copies in one op name two cards. A single name takes the last, as namedCard.
+function namedCards(table: TableState, cardNames: string[], pick: (f: Located) => boolean): GameEventCard[] {
+  const counts = new Map<string, number>();
+  for (const n of cardNames) counts.set(n, (counts.get(n) ?? 0) + 1);
+  const taken = new Map<string, number>();
+  return cardNames.map((name) => {
+    const k = taken.get(name) ?? 0;
+    taken.set(name, k + 1);
+    const found = locatedCards(table).filter((f) => nameOf(f.instance) === name && pick(f));
+    const card = found.slice(-(counts.get(name) ?? 1))[k];
+    return card ? { id: card.instance.id, name } : { name };
+  });
+}
+
 const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === 'crew' || f.place === 'shipRow';
 
 const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
@@ -700,7 +715,7 @@ export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | nu
     if (!s || 'skipped' in s) return [];
     if (s.step === 'stopUsers') return stoppedByPlayer(table, names(s.cards));
     const cards = s.step === 'unstop' ? names(s.cards) : [];
-    return cards.length ? [{ kind: 'unstopped', cards: cards.map((n) => namedCard(table, n, onTable)) }] : [];
+    return cards.length ? [{ kind: 'unstopped', cards: namedCards(table, cards, onTable) }] : [];
   });
 }
 
@@ -876,9 +891,7 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     // Disruptive Presence's random discard after the stage's lead (#2531).
     const atRandom = names(s.discardedAtRandom);
     return [
-      ...(s.step === 'destroy' && cards.length
-        ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }]
-        : []),
+      ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: namedCards(table, cards, inDiscard) }] : []),
       ...(typeof s.discardedTop === 'number' && s.discardedTop > 0
         ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }]
         : []),
@@ -887,7 +900,7 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
             {
               kind: 'discarded' as const,
               from: 'hand' as const,
-              cards: cards.map((n) => namedCard(table, n, inDiscard)),
+              cards: namedCards(table, cards, inDiscard),
               count: cards.length,
             },
           ]
@@ -897,13 +910,13 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
             {
               kind: 'discarded' as const,
               from: 'hand' as const,
-              cards: atRandom.map((n) => namedCard(table, n, inDiscard)),
+              cards: namedCards(table, atRandom, inDiscard),
               count: atRandom.length,
             },
           ]
         : []),
       ...(s.step === 'killRandom' && cards.length
-        ? [{ kind: 'killed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), byDilemma: false }]
+        ? [{ kind: 'killed' as const, cards: namedCards(table, cards, inDiscard), byDilemma: false }]
         : []),
     ];
   });
@@ -1174,19 +1187,18 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
-    if (op.op === 'stop')
-      events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
+    if (op.op === 'stop') events.push({ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: true, ...dilemma });
     if (op.op === 'kill')
       events.push({
         kind: 'killed',
-        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')),
+        cards: namedCards(table, cards, (f) => f.place === 'discard'),
         byDilemma: true,
         ...dilemma,
       });
     if (op.op === 'brig')
       events.push({
         kind: 'brigged',
-        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')),
+        cards: namedCards(table, cards, (f) => f.place === 'brig'),
         byDilemma: true,
         ...dilemma,
       });
@@ -1195,7 +1207,7 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
     if (op.op === 'takeCommand')
       events.push({
         kind: 'commandLost',
-        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'commanded')),
+        cards: namedCards(table, cards, (f) => f.place === 'commanded'),
         byDilemma: true,
         ...dilemma,
         owner: 'bot',
@@ -1327,7 +1339,7 @@ const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | unde
   prevented?.instead === 'stop' ? names(prevented.cards) : [];
 
 const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
-  cards.length ? [{ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: false }] : [];
+  cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
 
 // The events of the entry itself, before those of a change of segment.
 function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
@@ -1379,7 +1391,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.
       const killed = entry.completed === true ? names(entry.effect?.killed) : [];
       const kills: GameEvent[] = killed.length
-        ? [{ kind: 'killed', cards: killed.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: false }]
+        ? [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: false }]
         : [];
       return [...(event ? [event] : []), ...kills];
     }
@@ -1389,7 +1401,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       const hooks: GameEvent[] = (Array.isArray(entry.hooks) ? entry.hooks : []).flatMap((h) => {
         const cards = names(h?.cards);
         return cards.length && typeof h.by === 'string'
-          ? [{ kind: 'stopped' as const, cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, dilemma: { name: h.by } }]
+          ? [{ kind: 'stopped' as const, cards: namedCards(table, cards, onTable), byDilemma: true, dilemma: { name: h.by } }]
           : [];
       });
       return [...(event ? [event] : []), ...hooks];
@@ -1437,7 +1449,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
           ? [
               {
                 kind: 'killed' as const,
-                cards: names(entry.cost?.killedPersonnel).map((n) => namedCard(table, n, (f) => f.place === 'discard')),
+                cards: namedCards(table, names(entry.cost?.killedPersonnel), (f) => f.place === 'discard'),
                 byDilemma: false,
               },
             ]
@@ -1459,7 +1471,7 @@ function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kin
   const killed = names(entry.placedDilemma?.killed);
   if (!killed.length) return [];
   const dilemma = typeof entry.target?.source === 'string' ? { dilemma: { id: entry.target.source, name: String(entry.card ?? '') } } : {};
-  return [{ kind: 'killed', cards: killed.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma }];
+  return [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: true, ...dilemma }];
 }
 
 /**

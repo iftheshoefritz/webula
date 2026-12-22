@@ -363,6 +363,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
+// Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
+const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
@@ -461,7 +463,25 @@ const ABOUT_TO_REVEAL_SINCE = [
 ];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
 // The interrupts of the hand that copy another personnel while facing a dilemma (#2398).
-const COPY_SINCE = ['The Promise', 'Covenant', 'The Enemy of My Enemy', 'Fitting In', 'Honatta', 'Neural Transceiver'];
+const COPY_SINCE = [
+  'The Promise',
+  'Covenant',
+  'The Enemy of My Enemy',
+  'Fitting In',
+  'Honatta',
+  'Neural Transceiver', // The interrupts of #2598, the skills of another personnel or card while facing a dilemma.
+  'Interspatial Fissures',
+  'Shady Resources',
+  'Rise to the Occasion',
+  'Mission Briefing',
+  'Protection of the Tal Shiar',
+  'The Founder is Wise',
+  'Ties of Blood and Water',
+  'Long-Distance Assistance',
+  'Dominion Hierarchy',
+  "I'm a Doctor, Not a Bricklayer",
+  'Secret Agenda',
+];
 // The interrupts of #2399, a named skill, a counted change or a loss while facing a dilemma.
 const NAMED_GAIN_SINCE = [
   'Natural Instincts',
@@ -580,6 +600,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
             ...CORE_PREVENTS_SINCE,
+            ...TABLE_PREVENTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -749,7 +770,7 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505): ATtS, En, FT, IMD, RTS, SB, SE.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458): ATtS, En, FT, IMD, In, RTS, SB, SE.
     [
       'aboutTo',
       [
@@ -759,6 +780,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Unyielding',
         'Medical Teams',
         'Revised Chakotay Imposturous First Officer',
+        'Borg Nanoprobes',
         "Bridge Officer's Test",
         'The Die Is Cast',
         'Escape',

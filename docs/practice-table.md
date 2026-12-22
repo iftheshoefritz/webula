@@ -501,16 +501,14 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep selectAgain` | Let's Try That Again, Shall We? | Change of Heart, Alien Gambling Device |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `gain.from commanded` | Neural Transceiver | Long-Distance Assistance |
 | `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
-| `gain.from atMission` | Comfort Women | Protection of the Tal Shiar, Shady Resources |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
-| `gain.of namedSkill` | Vulcan Mindmeld | Diplomatic Offer |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `triggerRowField preventsEach` | Accumulated Knowledge (#2499) | Kathryn Janeway Mindful Keeper |
+| `triggerRowField insteadIsCost` | Borg Nanoprobes (#2458) | Odo Wayward Link |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |

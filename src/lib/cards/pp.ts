@@ -4,7 +4,7 @@ import { attributes, rowAt, toPlay, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
 import { commands, commandsKeywordCard, missionAt, noCardsInHand, type TableReader } from '../tableView';
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 
@@ -198,5 +198,18 @@ export const PP: CardDefinition[] = [
         { may: true },
       ),
     ),
+  ]),
+  defineCard('Secret Agenda', [
+    // Only the first clause (#2598), Natural Instincts' shape: "name a skill" is the shared "choose a value" of a skill,
+    // less those any unstopped personnel facing the dilemma has on the table now (`noneFacingHas`). Its Order examines
+    // an opponent's hand (#2443): not modelled.
+    usedInAttempt({
+      text: 'When your [Rom] Leadership personnel is facing a dilemma, name a skill that none of your personnel facing that dilemma has. That [Rom] Leadership personnel gains that skill until the end of that dilemma.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ affiliations: ['romulan'], skills: ['leadership'] }],
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [], noneFacingHas: true }, until: 'dilemma' }],
+    }),
   ]),
 ];

@@ -55,11 +55,12 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew. Use it for a random selection made the player's choice.
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
-- `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
+- `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand, Shady Resources (#2598) the last. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew and Watch Dog at the end of the core.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 - `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission.
 - `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".
 - `?fixture=bot-compulsion`: a bot attempt with Programmed Compulsion, for the turn's end.
 - `?fixture=bot-space-seed`: Space Seed revealed at Moab IV. Use it for a take of command.
+- `?fixture=bot-space-seed-nanoprobes`: `bot-space-seed` with Borg Nanoprobes in Moab IV's away team. Use it for a prevented take of command.
 - `?fixture=bot-bio-neural`: Bio-neural Computer Core revealed at Bilana System. Use it for a take of two personnel.

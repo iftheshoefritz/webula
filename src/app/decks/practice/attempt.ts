@@ -1120,6 +1120,8 @@ export interface BotRevealFixture {
   stopped?: string[];
   /** A card of the player's hand, by title, it places on the attempted mission before the stack (#2485). */
   onMission?: string;
+  /** A card of the player's hand, by title, that joins the attempted away team before the attempt starts (#2458). */
+  joinsAwayTeam?: string;
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -1217,6 +1219,17 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // take of the kept roll of 2, and Resolve takes command of them into the bot's commanded zone, which logs "taken
   // command of by the bot" and gives one `commandLost`.
   'bot-space-seed': { title: 'Space Seed', collectorsInfo: '41V003', awayTeamSlot: 0, stopped: ['Marris'] },
+  // Space Seed as `bot-space-seed`, with Borg Nanoprobes from the end of the hand in Moab IV's away team (#2458,
+  // `PRACTICE_BOT_NANOPROBES_TSV`). Every personnel the take selects is present with it, so Resolve stops at its offer,
+  // "When you are about to lose command of a personnel present …", for either of the two. Its use destroys it and stops
+  // the one it names, who stays in the away team; the bot takes command of the other. A skip lets the take of both go on.
+  'bot-space-seed-nanoprobes': {
+    title: 'Space Seed',
+    collectorsInfo: '41V003',
+    awayTeamSlot: 0,
+    stopped: ['Marris'],
+    joinsAwayTeam: 'Borg Nanoprobes',
+  },
   // Ostensible Malfunction, a no-effect space dilemma that returns to the bottom of the dilemma pile, at Bilana System's
   // crew, with Playing by the Rules at the end of the core and Altman, a [Fed] personnel, at the end of the hand (#2492,
   // `PRACTICE_BOT_RETURN_TSV`). Resolve stops at the return with Playing by the Rules' offer, "about to be returned";
@@ -1251,17 +1264,33 @@ export function fixtureBotLabelAttempt(
   title: string = FIXTURE_BOT_LABEL_DILEMMA,
   spend?: number,
   awayTeamSlot?: number,
+  // The fixture itself, where two share the title (#2458); by default the first of that title.
+  revealFixture?: BotRevealFixture,
 ): {
-  stops: Extract<TableAction, { type: 'setStopped' }>[];
+  stops: Extract<TableAction, { type: 'setStopped' } | { type: 'move' }>[];
   start: Extract<TableAction, { type: 'startAttempt' }>;
   stack: Extract<TableAction, { type: 'move' }>[];
   revealId: string;
 } | null {
-  const fixture = Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
+  const fixture = revealFixture ?? Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
   const group =
     awayTeamSlot !== undefined ? (table.missions[awayTeamSlot]?.awayTeam ?? []) : (table.missions[FIXTURE_SHIP_SLOT]?.ships[0]?.crew ?? []);
   const stoppedIds = group.filter((c) => fixture?.stopped?.some((t) => c.card?.originalName?.includes(t))).map((c) => c.id);
-  const stops = stoppedIds.length ? [{ type: 'setStopped' as const, ids: stoppedIds, stopped: true }] : [];
+  // The fixture's card of the hand that joins the attempted away team (#2458), if it has one, before the stops.
+  const joinsTitle = awayTeamSlot !== undefined ? fixture?.joinsAwayTeam : undefined;
+  const joins = joinsTitle ? table.hand.find((c) => c.card?.originalName?.includes(joinsTitle)) : undefined;
+  const stops = [
+    ...(joins
+      ? [
+          {
+            type: 'move' as const,
+            id: joins.id,
+            to: { zone: 'missionPile' as const, missionIndex: awayTeamSlot!, pile: 'awayTeam' as const },
+          },
+        ]
+      : []),
+    ...(stoppedIds.length ? [{ type: 'setStopped' as const, ids: stoppedIds, stopped: true }] : []),
+  ];
   const start = fixtureAttempt(stops.reduce(tableReducer, table), awayTeamSlot);
   const labelled = table.dilemmaPile.find((c) => c.card?.originalName?.includes(title));
   if (!start || !labelled) return null;

@@ -62,6 +62,9 @@ describe('the attempt ability registry (#1835)', () => {
     // The interrupt and the core event of #2562: Cluttering Irrelevancies, Lingering Grief.
     // The core events of #2563: Helping Hand, Vulcan Mindmeld.
     // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module. Of #2565: Power Shift.
+    // The interrupts of #2598: Dominion Hierarchy, I'm a Doctor, Not a Bricklayer, Interspatial Fissures, Long-Distance
+    // Assistance, Mission Briefing, Protection of the Tal Shiar, Rise to the Occasion, Secret Agenda, Shady Resources, The
+    // Founder is Wise, Ties of Blood and Water.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
@@ -72,31 +75,42 @@ describe('the attempt ability registry (#1835)', () => {
       'Common Enemy',
       'Confessions in the Pale Moonlight',
       'Covenant',
+      'Dominion Hierarchy',
       'Driven',
       'Fitting In',
       'Helping Hand',
       'Honatta',
       'I Need A Little Counseling',
+      "I'm a Doctor, Not a Bricklayer",
       "Ikat'ika Honorable Warrior",
       'Infinite Combinations',
       'Interlink Module',
+      'Interspatial Fissures',
       'Julian Bashir Displaced Doctor',
       'Lingering Grief',
+      'Long-Distance Assistance',
       'Mardel Overseer',
+      'Mission Briefing',
       'Natural Instincts',
       'Neural Transceiver',
       'Overrun',
       'Power Shift',
+      'Protection of the Tal Shiar',
       'Relative Dimensions',
+      'Rise to the Occasion',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
+      'Secret Agenda',
       'Security Drills',
+      'Shady Resources',
       'Standard Punishment',
       'Storil Courageous Captain',
       'Strength for Our Struggle',
       'Stricken Dumb',
       'The Enemy of My Enemy',
+      'The Founder is Wise',
       'The Promise',
+      'Ties of Blood and Water',
       'Vulcan Mindmeld',
       'Worf Honorable Explorer',
     ]);

@@ -259,6 +259,11 @@ export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
 // places one less.
 export const PRACTICE_BOT_CONSUME_TSV = `1\tDebate Over Dinner`;
 
+// The card `?fixture=bot-space-seed-nanoprobes` (#2458) adds to the end of the hand of the `?fixture=bot` table: Borg
+// Nanoprobes, which the fixture's attempt puts in Moab IV's away team (`BOT_REVEAL_FIXTURES`), so it is present with
+// every personnel the revealed Space Seed takes command of.
+export const PRACTICE_BOT_NANOPROBES_TSV = `1\tBorg Nanoprobes`;
+
 // The cards `?fixture=bot-overrun` (#2529) adds to the `?fixture=bot` table: Overrun at the end of the core, and ten
 // [Bor] Drones with no game text at the end of the crew at Bilana System, so ten [Bor] personnel face the revealed
 // Becalmed and Overrun is offered on it.
@@ -292,8 +297,10 @@ export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
 // The interrupts the page's `?fixture=bot-drills` adds at the end of the hand: I Need A Little Counseling (#2401), used
 // while the crew attempts the mission, to give one of them a skill of a [TNG] personnel present; then Fitting In (#2398),
 // played on the revealed dilemma: every personnel of the crew is [Fut], so it offers their attributes; then Common Enemy
-// (#2399), played on the revealed dilemma to make one of the crew attributes +1 for each affiliation present.
-export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tFitting In\n1\tCommon Enemy';
+// (#2399), played on the revealed dilemma to make one of the crew attributes +1 for each affiliation present; then Shady
+// Resources (#2598), played on the revealed dilemma for a card of the hand: the crew holds three other Treachery
+// personnel to copy.
+export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tFitting In\n1\tCommon Enemy\n1\tShady Resources';
 // The cards of #2400 the page's `?fixture=bot-drills` adds: Defragmentation Drone and Ishka Moogie at the end of the crew,
 // neither with Engineer or Programming, so Bynars' Password's preview stays "Stops Data Lucasian Chair *VP"; then
 // Ascertain and Rule of Acquisition #33 at the end of the hand. Security Drills on Ishka's Acquisition makes it 3, and Rule
