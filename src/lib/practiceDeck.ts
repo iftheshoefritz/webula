@@ -270,6 +270,13 @@ export const PRACTICE_BOT_CHANGE_OF_HEART_TSV = [CHANGE_OF_HEART_TITLE, ...BOT_C
 export const BOT_DELEGATED_CREW = ["Weyoun Hologram Inquisitor's Tool"];
 export const PRACTICE_BOT_DELEGATED_TSV = ['Delegated Assignment', ...BOT_DELEGATED_CREW].map((title) => `1\t${title}`).join('\n');
 
+// The cards `?fixture=bot-resolve-pattern` (#2685) adds to the `?fixture=bot` table: Leap of Faith at the end of the
+// hand, and Winn Adami Religious Opportunist, a Vedek of cost 3, above A Pattern of Lies' 2, at the end of the crew at
+// Bilana System (`BOT_LEAP_OF_FAITH_CREW`). When the revealed dilemma's roll takes that Vedek, the interrupt is offered, and
+// after its use that Vedek cannot be the one chosen to be stopped.
+export const BOT_LEAP_OF_FAITH_CREW = ['Winn Adami Religious Opportunist'];
+export const PRACTICE_BOT_LEAP_OF_FAITH_TSV = ['Leap of Faith', ...BOT_LEAP_OF_FAITH_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
 // discards. Then (#2621) Essential Regrets after Altman in the hand, and Tasha Yar Tactical Officer, Integrity 7, at the

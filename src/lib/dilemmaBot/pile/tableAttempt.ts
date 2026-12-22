@@ -37,9 +37,16 @@ type Row = PileCardRow | null | undefined;
 export interface PileTableInput {
   /**
    * The attempting cards: the away team, or the crew of the attempting ship. `notOwned`: a card the player commands
-   * but does not own (#2462); absent, the player's own.
+   * but does not own (#2462); absent, the player's own. `cannotBeStopped`: a card that cannot be stopped by dilemmas for
+   * a time (#2685, `TimedChange.cannotBeStoppedByDilemmas`); absent, only its own text decides.
    */
-  cards: ReadonlyArray<{ card: PilePersonnelRow | null | undefined; stopped?: boolean; id?: string; notOwned?: boolean }>;
+  cards: ReadonlyArray<{
+    card: PilePersonnelRow | null | undefined;
+    stopped?: boolean;
+    id?: string;
+    notOwned?: boolean;
+    cannotBeStopped?: true;
+  }>;
   /** The attempted mission's row. */
   mission: Row;
   /** The attempting ship's row, at a space mission. */
@@ -143,7 +150,8 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   // The first core event, in core order, of the highest Decay (Compromised Experiment's label, #1575).
   const eventDecayTitle = titleOf(events.find((row) => decayOf(row) === eventDecayMax)) ?? undefined;
   const attempting = input.cards.filter(
-    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean } => c.card?.type === 'personnel' && !c.stopped,
+    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean; cannotBeStopped?: true } =>
+      c.card?.type === 'personnel' && !c.stopped,
   );
   // An unstopped attempting personnel that grants each attempting personnel the player commands but does not own its
   // immunity to a stop (#2462, `grantsStopImmunityOf`). A stopped one grants nothing (#1942): `attempting` holds none.
@@ -156,7 +164,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
     ...partnerGroupOf(
       attempting.map((c) => {
         const p = pilePersonnelOf(c.card, attempted, input.facts);
-        return notOwnedCannotBeStopped && c.notOwned ? { ...p, cannotBeStopped: true as const } : p;
+        return (notOwnedCannotBeStopped && c.notOwned) || c.cannotBeStopped ? { ...p, cannotBeStopped: true as const } : p;
       }),
     ),
     requirements: requirements ?? [],

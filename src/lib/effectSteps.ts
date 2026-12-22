@@ -997,6 +997,23 @@ export interface LoseRequirementSkillStep {
 }
 
 /**
+ * The verb stop, forbidden for a time (#2685): each personnel of `of` cannot be stopped `by` dilemmas until the end of the
+ * turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on the table's `turnTimed`, which the next turn clears. Leap of
+ * Faith's "he or she cannot be stopped by dilemmas until the end of this turn"; Janice Rand Captain's Yeoman's "That
+ * personnel cannot be stopped or killed by dilemmas until the end of this turn" would add the verb kill. The shape of the
+ * modifier rows' `stop: 'forbid'` (Lore The One), for a time. "When a card is selected to perform an action and that card
+ * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
+ * at once.
+ */
+export interface ForbidStep {
+  kind: 'forbid';
+  verb: 'stop';
+  of: CardSelector;
+  by: 'dilemmas';
+  until: 'turn';
+}
+
+/**
  * Which cards a destroy takes (#2329, `DestroyStep`):
  * - `thisCard`: the trigger's source card, an event of the core, with the cards placed on it ("At the end of your turn,
  *   destroy this event.", #2190, Sickbay);
@@ -1712,6 +1729,7 @@ export type EffectStep =
   | FlipPileStep
   | StopStep
   | LoseStep
+  | ForbidStep
   | RemoveFromGameStep
   | DrawStep
   | RevealStep
