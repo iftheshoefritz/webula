@@ -14,6 +14,21 @@ import type { GameEventOf, TriggerContext } from '../model';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
 
+/**
+ * "When your <personnel> is randomly selected by a dilemma, if the cost of that dilemma is less than the cost of that
+ * personnel" (#2685, Leap of Faith): a personnel of the kept random selections (`picks`, by instance id) passes `test`
+ * with the revealed dilemma's printed cost (`revealed`, a bot attempt's only, so a game by hand never qualifies). A
+ * selection the player chooses is no pick, so it never qualifies. The cost of the personnel is its printed cost.
+ */
+export const randomlySelected =
+  (test: (p: ViewTableCard, dilemmaCost: number) => boolean) =>
+  (event: GameEventOf<'dilemmaRevealed'>, { view }: TriggerContext): boolean => {
+    const cost = event.revealed?.find((d) => d.id === event.dilemma.id)?.cost;
+    if (cost === undefined) return false;
+    const picked = new Set(event.picks.flat());
+    return personnel(view, { unstopped: false }).some((p) => picked.has(p.id) && test(p, cost));
+  };
+
 const iconsOf = (icons: readonly string[]): string => icons.join('').toLowerCase();
 const hasStaffingIcon = (icons: readonly string[]): boolean => /\[(cmd|stf)\]/.test(iconsOf(icons));
 

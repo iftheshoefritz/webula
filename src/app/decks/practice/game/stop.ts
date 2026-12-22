@@ -18,6 +18,7 @@
 import {
   unstopPickFits,
   type CardSelector,
+  type ForbidStep,
   type LoseCharacteristicStep,
   type StopStep,
   type UnstopStep,
@@ -93,6 +94,27 @@ export function runLose(
   for (const id of ids)
     next = setUntil(next, { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotUse: true }, true);
   return { table: next, record: { step: 'lose', cards: ids.map((id) => cardName(table, id)) } };
+}
+
+/**
+ * The verb stop, forbidden for a time (#2685, `ForbidStep`): each personnel of the selector still on the table cannot be
+ * stopped by dilemmas until the end of the turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`
+ * (`setUntil`), which the next turn clears. The dilemma bot's Resolve reads it when it plays the dilemma, so a stop of
+ * him by the dilemma already revealed is ignored too. None selected marks no one.
+ */
+export function runForbid(
+  table: TableState,
+  used: RecordEntry | undefined,
+  step: ForbidStep,
+  source: { id: string; title: string },
+): { table: TableState; record: EffectStepRecord } {
+  const ids = selectedCardsOf(step.of, used, table, source.id).filter(
+    (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
+  );
+  let next = table;
+  for (const id of ids)
+    next = setUntil(next, { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotBeStoppedByDilemmas: true }, true);
+  return { table: next, record: { step: 'forbid', cards: ids.map((id) => cardName(table, id)) } };
 }
 
 /**

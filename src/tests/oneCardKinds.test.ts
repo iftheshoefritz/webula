@@ -290,6 +290,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
       if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
+      if (step.kind === 'forbid') add('card.selector', step.of.kind, user);
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
@@ -484,9 +485,6 @@ const ALLOWED = new Map<string, string>([
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
-  // Are You Brain Dead?! (#2600): the personnel of the trigger's event the use names, a selector of the verb stop; Shri-tal's
-  // draw reads it inside its count, which this test does not count as a use.
-  ['card.selector eventSubject', 'the personnel of the event the use names, "that personnel" (#2600)'], // Are You Brain Dead?!; Shri-tal, in its draw count
   ['draw.count selectedCost', 'the cost of the card a selector names (#2637)'], // Shri-tal; Ru'afo Once Called Ro'tin
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
@@ -568,11 +566,14 @@ const ALLOWED = new Map<string, string>([
   // picks as a selector: "replace" puts another card into one pick, which takes over what was about to happen to it
   // (Glossary › replace, p. 19). It has one user today and a card of the data whose text needs it too. Its sibling
   // "select again" has two users since Change of Heart (#2611).
+  // The verb stop forbidden for a time (#2685, 7. Execute Orders, p. 11): "he or she cannot be stopped by dilemmas until the
+  // end of this turn". Janice Rand Captain's Yeoman's "That personnel cannot be stopped or killed by dilemmas until the end
+  // of this turn" needs it too, with the verb kill.
+  ['effectStep forbid', 'a personnel that cannot be stopped by dilemmas until the end of the turn'], // Leap of Faith; Janice Rand Captain's Yeoman
   ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its values and the personnel a copy
   // reads (#2398), each with one user today and a card of the data whose text needs it too.
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
-  ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
   ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
   ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality

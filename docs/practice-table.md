@@ -343,6 +343,15 @@ sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf
 holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
 trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
 
+`forbid` (#2685, `runForbid` of `game/stop.ts`) is a verb forbidden for a time on a selector: each personnel of
+`of` gets a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`, so the next turn clears it. Leap of
+Faith's "he or she cannot be stopped by dilemmas until the end of this turn", with the selector `eventSubject`: the
+personnel of the dilemma's random selections (`picks`) its use named (`preventableSubjectsOf`). The dilemma bot reads
+it into `PilePersonnel.cannotBeStopped` (`pileTableInputOf`), as it reads Lore The One's own permission, so the
+Resolve of the dilemma already revealed and every later dilemma of the turn ignore a stop of him and do not choose
+him to be stopped (7. Execute Orders, p. 11); `stoppableFacingDilemma` reads it too. A stop by the failed attempt is
+not by a dilemma.
+
 Its requirement form (#2672, `runSubtractRequirement`) loses one level of a skill from the attempted mission's
 requirements, Outlining the Stakes's "subtract a skill from those requirements": the player picks a skill those
 requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to the mission card, with a `subtract`
@@ -534,7 +543,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
-| `card.selector eventSubject` | Are You Brain Dead?! | Shri-tal, in its draw count |
 | `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
 | `card.source brig` | Ambitious Intellect | Nog Drill Instructor |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
@@ -572,8 +580,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
+| `effectStep forbid` | Leap of Faith (#2685) | Janice Rand Captain's Yeoman |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
@@ -591,6 +599,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
 
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
+Leap of Faith (#2685) gave `card.selector eventSubject` its second user, the selector of its `forbid`, and took it
+off the list.
 Flaw in the Plan (#2696) gave `kill.of picked` its second user, and Holding Cell `card.selector namedPersonnel`; both
 left the list.
 

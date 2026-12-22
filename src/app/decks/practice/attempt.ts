@@ -66,6 +66,7 @@ import {
   consumeChangeAt,
   skillsGainedOf,
   tableFactsOf,
+  timedCannotBeStoppedOf,
   timedLostSkillsOf,
   timedSkillLossOf,
   timedSkillsOf,
@@ -119,6 +120,8 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
                 stopped: p.stopped,
                 id: p.id,
                 ...(found && ownerOf(found) !== 'player' ? { notOwned: true as const } : {}),
+                // A mark made after the snapshot (#2685, Leap of Faith's use on this dilemma's roll) holds as the table holds it.
+                ...(live.cards.some((c) => c.id === p.id && c.cannotBeStopped) ? { cannotBeStopped: true as const } : {}),
               };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
@@ -915,6 +918,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       card: personnelRowOnTable(table, instanceOf(c.id), c.row, cardText),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
+      // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn".
+      ...(timedCannotBeStoppedOf(view, c.id) ? { cannotBeStopped: true as const } : {}),
     })),
     mission: missionRowOnTable(
       view,
@@ -1227,6 +1232,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Covert Extraction: the preview reads "Choose 1 personnel to be stopped", and Resolve is disabled until one
   // personnel with Intelligence or Transporters is selected in the row (#1593).
   'bot-resolve-choice': { title: 'Covert Extraction', collectorsInfo: '38V002' },
+  // Conflict of Interests, as `bot-resolve-noeffect`, with The Rite of Emergence at the end of the hand and Jadzia Dax
+  // Problem Solver, a Host, at the end of Bilana System's crew (#2641, `PRACTICE_BOT_RITE_TSV`): the attempt strip offers
+  // the interrupt for her.
+  'bot-rite': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

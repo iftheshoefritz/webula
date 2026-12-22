@@ -39,6 +39,7 @@ import {
   triggerCostGroupOf,
   triggerRandomCandidatesOf,
   triggerWindowOf,
+  attemptRandomCandidatesOf,
 } from '../triggers';
 import {
   attemptAbilitiesOf,
@@ -185,6 +186,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'stop' ||
   // The change of the personnel the use named (#2636, Delegated Assignment).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
+  // The personnel the use named marked (#2685, Leap of Faith).
+  stage.lead.kind === 'forbid' ||
   // The named personnel marked (#2483, Deal With the Count Man).
   (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
@@ -684,7 +687,11 @@ export function attemptAbilityUseState(
   if (requirementAttributes && (!facedNow || !requirementPickable(state.table, offer.ability))) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? [];
-  const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action, { targetId: offer.targetId });
+  // A random step (#2641) takes the card the page rolled (`withShuffleOrders`).
+  const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action, {
+    targetId: offer.targetId,
+    randomOf: (t, step) => attemptRandomCandidatesOf(t, step, offer.id),
+  });
   if (!paid || !paid.table.attempt) return state;
   // An interrupt's use plays it from the hand (#2398), as a trigger's does (#2083): "An interrupt is a card representing
   // an important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›

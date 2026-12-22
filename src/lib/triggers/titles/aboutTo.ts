@@ -77,7 +77,13 @@ export function presentWithEquipment(view: TableView, source: TriggerContext['so
  */
 export function stoppableFacingDilemma(view: TableView, id: string | undefined): boolean {
   const p = unstoppedPersonnel(view, id);
-  return !!p && !cannotBeStoppedOf({ name: p.title, originalName: p.row?.originalName });
+  // Or one that cannot be stopped by dilemmas for a time (#2685, Leap of Faith, `timedCannotBeStoppedOf`; read here,
+  // since `modifiers/index.ts` loads the card definitions).
+  return (
+    !!p &&
+    !cannotBeStoppedOf({ name: p.title, originalName: p.row?.originalName }) &&
+    !(view.timed ?? []).some((t) => t.targetId === p.id && t.cannotBeStoppedByDilemmas === true)
+  );
 }
 
 /**
