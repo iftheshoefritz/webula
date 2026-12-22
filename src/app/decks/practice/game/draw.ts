@@ -15,7 +15,7 @@ import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
 import { affiliationOf } from '../keptAffiliation';
 import { personnelCandidateGroups } from '../personnelChoice';
-import { type CardInstance, findInstanceAnywhere, type TableState } from '../tableReducer';
+import { type CardInstance, drawReshuffles, findInstanceAnywhere, type TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { moveCards } from './move';
 import type { RecordEntry } from './record/entries';
@@ -41,6 +41,37 @@ export function drawCards(table: TableState, wanted: number): { table: TableStat
   const ids = table.drawDeck.slice(0, Math.max(0, wanted)).map((c) => c.id);
   const next = moveCards(table, ids, { to: 'hand' });
   return next ? { table: next, count: ids.length } : null;
+}
+
+/**
+ * Draws up to `wanted` dilemmas from the dilemma pile into the dilemma hand (#2657), each a counted draw of the attempt's
+ * choice, as a tap on the pile in the choice is (`drawCard` with `counted`): as many as the pile holds. A draw that
+ * reaches a face-up dilemma shuffles the whole pile first, in the order `order` gives (`drawReshuffles`). Null when a
+ * draw does not happen.
+ */
+export function drawDilemmas(
+  table: TableState,
+  wanted: number,
+  order: readonly string[] | undefined,
+): { table: TableState; count: number; reshuffled: boolean } | null {
+  let next = table;
+  let count = 0;
+  let reshuffled = false;
+  while (count < wanted && next.dilemmaPile.length) {
+    const action = {
+      type: 'drawCard',
+      from: 'dilemmaPile',
+      to: 'dilemmaHand',
+      counted: true,
+      order: order ? [...order] : undefined,
+    } as const;
+    if (drawReshuffles(next, action)) reshuffled = true;
+    const drawn = tableReducer(next, action);
+    if (drawn === next) return null;
+    next = drawn;
+    count += 1;
+  }
+  return { table: next, count, reshuffled };
 }
 
 /** The different affiliations among the personnel of `of` on `table` (#2544): the count of a `perAffiliation` draw, which
@@ -70,6 +101,7 @@ export function runDraw(
   picked?: CardInstance;
   personnel?: { personnel: string; personnelCost: number };
   noneChosen?: true;
+  reshuffled?: boolean;
 } | null {
   const count = step.count;
   let wanted: number;
@@ -115,7 +147,7 @@ export function runDraw(
                 reader,
               }) ?? 0);
   }
-  const drawn = drawCards(table, wanted);
+  const drawn = step.from === 'dilemmaPile' ? drawDilemmas(table, wanted, input.order) : drawCards(table, wanted);
   if (!drawn) return null;
   return { ...drawn, wanted, ...(picked ? { picked } : {}), ...(personnel ? { personnel } : {}) };
 }

@@ -98,7 +98,8 @@ describe('the game events of a log entry (#1903)', () => {
   it('reads a draw, a dilemma draw and the opening hand, which starts the first turn', () => {
     const t = table();
     expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t)).toEqual([{ kind: 'drew', count: 1 }]);
-    expect(untimed(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }), t)).toEqual([{ kind: 'dilemmasDrawn', count: 1 }]);
+    // A solo dilemma draw gives no event of its own: 2.c holds once the whole draw is done (#2657, `drawnDilemmasEventOf`).
+    expect(untimed(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }), t)).toEqual([]);
     expect(untimed(entry({ kind: 'openingHand', count: 7 }), t)).toEqual([
       { kind: 'turnStarted', turn: 1, first: true },
       { kind: 'segmentStarted', segment: 'playAndDraw' },

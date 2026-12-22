@@ -237,7 +237,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           takes: (c: CardInstance) => examineTakes(step, c.card),
           ...(step.testText ? { testText: step.testText } : {}),
           ...(step.rest === 'topOrdered' ? { toTop: true as const } : {}),
-          onApply: (take: string[], rest: string[]) => send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest }),
+          ...(step.reveal ? { reveal: true as const } : {}),
+          ...(step.restEach ? { restEach: step.restEach } : {}),
+          onApply: (take: string[], rest: string[]) => {
+            // Cryptic Revelation (#2619): the rest in the panel's order fill the places of `restEach`, one each.
+            const each = step.restEach;
+            if (each)
+              return send({
+                take,
+                bottom: rest.filter((_, i) => each[i] === 'bottom'),
+                removed: rest.filter((_, i) => each[i] === 'removed'),
+              });
+            send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest });
+          },
         };
       }
       case 'download': {
@@ -475,8 +487,30 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
+          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
+          if (to.kind === 'dilemmaPileBottom')
+            return {
+              step: 'orderCost',
+              task: `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`,
+              action: 'Return',
+              count: from.upTo,
+              upTo: true,
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.
           const end = to.kind === 'drawDeckBottom' ? 'on the bottom of' : 'on top of';
+          // Symbol of Devotion (#2619): a personnel the player commands, from play, exactly one while one is there.
+          if (from.source.kind === 'commandedPersonnel')
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'a personnel'} you command ${end} your deck`,
+              action: 'Place',
+              count: from.exactly ? Math.min(from.upTo, cards.length) : from.upTo,
+              ...(from.exactly && cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           return {
             step: 'orderCost',
             task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it ${end} your deck`,
@@ -608,7 +642,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
-        // Preeminent Precision, Face Off (#2557): a confirm in the card's words.
+        // Preeminent Precision, Face Off (#2557): a confirm in the card's words, which the definition keeps to one short
+        // clause (#2660), so it serves as the prompt.
         return {
           step: 'orderCost',
           task: step.text.charAt(0).toUpperCase() + step.text.slice(1),
@@ -655,12 +690,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'pickedFromSource') {
           const cards = sourceCardsOf(table, step.of.source);
           const most = Math.min(step.of.upTo, cards.length);
+          // Frantic Probe (#2657): "one or more of those dilemmas", at least `atLeast` of the drawn dilemmas.
+          const least = step.of.atLeast ?? 0;
           return {
             step: 'orderCost',
-            task: `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
+            task:
+              step.of.source.kind === 'drawnDilemmas'
+                ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
+                : `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
             action: 'Remove',
             count: most,
             upTo: true,
+            ...(least ? { accepts: (ids: string[]) => ids.length >= least } : {}),
             cards,
             onPay: (ids) => send({ ids }),
           };
@@ -787,8 +828,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
         if (!step.may) return undefined;
         return {
+          // The prompt from the step (#2660), not the card's clause; `blocked` says when its condition fails.
           step: 'attemptChange',
-          text: step.text ?? `Spend ${step.n} extra`,
+          text: `Spend ${step.n} more on dilemmas`,
           action: `Spend +${step.n}`,
           ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
           onApply: () => send({}),
@@ -798,9 +840,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // interrupt. The panel of a "may" change serves it.
         if (!step.may) return undefined;
         const holds = step.unlessHandHolds;
+        // The prompt from the steps (#2660): the shuffle, and the fixed draw that follows it in the stage.
+        const then = stage.steps[stage.steps.indexOf(step) + 1];
+        const draws = then?.kind === 'draw' && then.count.kind === 'fixed' ? then.count.count : 0;
         return {
           step: 'attemptChange',
-          text: step.text ?? 'Shuffle your hand into your deck',
+          text: `Shuffle your hand into your deck${draws ? `, then draw ${draws}` : ''}`,
           action: 'Shuffle',
           ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds)
             ? { blocked: `You revealed an ${holds}.` }
