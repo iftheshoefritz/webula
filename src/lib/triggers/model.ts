@@ -238,8 +238,12 @@ type GameEventBody =
       // branch among `parseRequirementBranches(requirements)` when there is more than one. Absent: an entry from before.
       usedSkills?: SkillUse[];
       branch?: number;
+      // (#2643) A completion during an attempt there: how many unstopped personnel the attempt began with (1.b of
+      // Glossary › attempting missions, p. 16). Absent: no attempt, or an entry from before.
+      began?: number;
     }
-  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
+  // `began` (#2643): as the completion's.
+  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[]; began?: number }
   | { kind: 'checkingRequirements'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; skills: string[] }
   | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }
@@ -279,7 +283,9 @@ type GameEventBody =
     }
   | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
   | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number; personnel: GameEventCard[] }
-  | PersonnelRemovedEvent<'stopped'>
+  // `attempt` (#2643): the attempt in progress at the stop, its slot and its ship, so a row hears a stop "while
+  // attempting a mission". Absent outside an attempt, and on the stop of a fail (5.c), which comes after it ended.
+  | (PersonnelRemovedEvent<'stopped'> & { attempt?: { missionIndex: number; shipId?: string } })
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
   | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })

@@ -440,6 +440,10 @@ export interface Attempt {
   // (`aboutToFailEventOf`), and the next Attempt done applies the fail (`endAttempt`). `notStopped` holds the personnel a
   // prevent of the stop took out: "he is not stopped". Absent: not failing, as in a save from before #2196.
   failing?: { notStopped?: string[] };
+  // How many unstopped personnel attempted as the attempt began (#2643), 1.b of Glossary › attempting missions, p. 16: the
+  // attempt's end events carry it, for "a mission attempt that began with six or more personnel". One who joins later
+  // does not count. Absent: a save from before, whose end gives no count.
+  began?: number;
 }
 
 // What a start of an attempt carries besides the attempt's fields (#1759).
@@ -1862,6 +1866,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           phase: 'choose',
           drawn: 0,
           ...(action.cardText ? { cardText: true as const } : {}),
+          began: (attemptingCards(state, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length,
         },
       };
     }
