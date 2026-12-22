@@ -294,6 +294,20 @@ export const ROUSING_REMINISCENCE_TITLE = 'Rousing Reminiscence';
 export const BOT_ROUSING_CREW = ['Damar Cardassian Liberator', 'Noram', 'Talvin'];
 export const PRACTICE_BOT_ROUSING_TSV = [ROUSING_REMINISCENCE_TITLE, ...BOT_ROUSING_CREW].map((title) => `1\t${title}`).join('\n');
 
+// The cards `?fixture=bot-ambassadors` (#2609) adds to the `?fixture=bot` table: Team of Ambassadors at the end of the
+// hand, and five Diplomacy personnel at the end of the crew at Bilana System, Integrity 43 and Cunning 31 together, the
+// only ones unstopped there (`BOT_AMBASSADORS_STOPPED`), so the revealed Financial Pitfall, "Unless you have 3
+// Acquisition or Cunning>35, …", stops them all until Team of Ambassadors meets its Cunning requirement with Integrity.
+export const TEAM_OF_AMBASSADORS_TITLE = 'Team of Ambassadors';
+export const BOT_AMBASSADORS_CREW = [
+  'Opaka Healer',
+  "Bareil Antos Opaka's Protector",
+  'Maques Cairn Delegate',
+  'Benjamin Sisko The Emissary of the Prophets',
+  'Aaron Conor Born Leader',
+];
+export const PRACTICE_BOT_AMBASSADORS_TSV = [TEAM_OF_AMBASSADORS_TITLE, ...BOT_AMBASSADORS_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';

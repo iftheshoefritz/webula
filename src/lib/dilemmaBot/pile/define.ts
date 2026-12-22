@@ -107,7 +107,7 @@ export const NAMEABLE = BOT_SKILLS.map((_, i) => i).filter((i) => !UNNAMEABLE.in
 export const discardCap = (a: PileAttempt) => (a.table.completedMissions >= 1 ? 6 : 3);
 export function discardToRaise(attr: Attr): Play {
   return (s) => {
-    const total = s.totalAttr(attr);
+    const total = s.requirementTotal(attr);
     const cap = discardCap(s.attempt);
     let discards = 0;
     while (discards < cap && total > 30 + 5 * discards) discards++;

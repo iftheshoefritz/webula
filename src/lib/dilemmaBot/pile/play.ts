@@ -292,7 +292,7 @@ export class PlayState {
     if (this.skillRead && !this.summing) this.skillRead();
     // A skill of the faced dilemma's changed requirements read one personnel at a time, before any check of branches
     // (#2400): the model reads its requirements this way, and the change does not reach it.
-    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => c.skill === i))
+    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => 'skill' in c && c.skill === i))
       this.requirementsUnread?.();
     if (this.blockedSkills.has(i)) return 0;
     const p = this.group[k];
@@ -304,6 +304,15 @@ export class PlayState {
   }
 
   attr(k: number, a: Attr): number {
+    // An attribute of the faced dilemma's changed requirements read one personnel at a time, or as a total outside a check
+    // of branches, before any such check (#2609): Armus Roulette's "one of them has Cunning>7" does not meet the change.
+    if (
+      this.facingFirst &&
+      !this.summing &&
+      !this.branchChecked &&
+      this.faceChanges!.some((c) => 'attributes' in c && c.attributes.includes(a))
+    )
+      this.requirementsUnread?.();
     const p = this.group[k];
     return (this.abilitiesOff ? p.printed.attrs[a] : p.attrs[a] + this.attrBonus) - (this.attrLoss ? this.attrLoss[k] : 0);
   }
@@ -408,12 +417,27 @@ export class PlayState {
     const printed = this.group[k].printed.skills;
     this.summing = true;
     for (let i = 0; i < skills.length; i++) skills[i] += printedSkills ? Math.min(printed[i], this.skill(k, i)) : this.skill(k, i);
-    this.summing = false;
     for (let a = 0; a < 3; a++) attrs[a] += this.attr(k, a as Attr);
+    this.summing = false;
   }
 
   totalAttr(a: Attr): number {
     return this.unstopped().reduce((s, k) => s + this.attr(k, a), 0);
+  }
+
+  /**
+   * The total that meets an attribute requirement of the dilemma on `a`: its own, or for the faced dilemma the total of
+   * the attribute the player's changes meet it with (#2609). A model that compares a total with its own numbers
+   * (Excalbian Drama's raised Integrity>30, Outmatched's Cunning>15) reads it in place of `totalAttr`; it counts as a
+   * check of its requirements.
+   */
+  requirementTotal(a: Attr): number {
+    let by = a;
+    if (this.facingFirst) {
+      this.branchChecked = true;
+      for (const c of this.faceChanges!) if ('attributes' in c && c.attributes.includes(by)) by = c.with as Attr;
+    }
+    return this.totalAttr(by);
   }
 
   /**
@@ -1039,20 +1063,34 @@ export class PlayState {
 }
 
 /**
- * The branches of a dilemma's requirements with the changes of #2400, in order: in each branch that requires `skill`,
- * every level of it is replaced with `level` of `with` ("replace all levels of any one skill in that dilemma's
- * requirements with 2 Programming"); a branch that does not require it stays as it is.
+ * The branches of a dilemma's requirements with the changes of #2400 and #2609, in order: in each branch that requires
+ * `skill`, every level of it is replaced with `level` of `with` ("replace all levels of any one skill in that dilemma's
+ * requirements with 2 Programming"); in each branch with a total on one of `attributes`, that total must be exceeded by
+ * the total of `with` instead, and where two land on one attribute, or it has one of its own, the highest ("meet Cunning
+ * and Strength requirements of that dilemma using Integrity instead"). A branch that requires neither stays as it is.
  */
 export function changedRequirements(branches: RequirementBranch[], changes: ReadonlyArray<RequirementChange>): RequirementBranch[] {
   return branches.map((b) => {
     let skills = b.skills;
+    let attrs = b.attrs;
     for (const c of changes) {
+      if ('attributes' in c) {
+        if (!c.attributes.some((a) => attrs[a] >= 0)) continue;
+        attrs = [...attrs] as [number, number, number];
+        let total = attrs[c.with];
+        for (const a of c.attributes) {
+          total = Math.max(total, attrs[a]);
+          attrs[a] = -1;
+        }
+        attrs[c.with] = total;
+        continue;
+      }
       if (!skills[c.skill]) continue;
       skills = skills.slice();
       skills[c.skill] = 0;
       skills[c.with] += c.level;
     }
-    return skills === b.skills ? b : { ...b, skills };
+    return skills === b.skills && attrs === b.attrs ? b : { ...b, skills, attrs };
   });
 }
 

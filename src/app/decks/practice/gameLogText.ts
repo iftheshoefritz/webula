@@ -1153,10 +1153,18 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : '';
   // "replaced Engineer in the requirements of Bynars' Password with 2 Programming" (#2400).
   const r = entry.requirement;
+  // "met the Cunning and Strength requirements of Financial Pitfall with Integrity" (#2609).
   const requirement =
-    r && typeof r === 'object' && typeof r.skill === 'string' && typeof r.with === 'string' && typeof r.level === 'number'
-      ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
-      : '';
+    r && typeof r === 'object' && 'attributes' in r && isNames(r.attributes) && typeof r.with === 'string'
+      ? `met the ${cardsText(r.attributes)} requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.with}`
+      : r &&
+          typeof r === 'object' &&
+          'skill' in r &&
+          typeof r.skill === 'string' &&
+          typeof r.with === 'string' &&
+          typeof r.level === 'number'
+        ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
+        : '';
   // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
   const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
   const selection =

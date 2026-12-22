@@ -47,6 +47,7 @@ import {
   involvedOf,
   modifyStepOf,
   replaceOptionsOf,
+  requirementPickable,
   requirementSkillOptionsOf,
   selectionChangeRevealOf,
   targetsChosenPersonnel,
@@ -59,7 +60,8 @@ import {
   killsAtEndOfTurn,
   loseStepOf,
   replaceStepOf,
-  requirementReplaceOf,
+  requirementAttributesReplaceOf,
+  requirementSkillReplaceOf,
   selectionChangeStepOf,
   sourceOf,
   stepUntilOf,
@@ -612,10 +614,13 @@ export function attemptAbilityUseState(
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
   if (replace && !replacement) return state;
   // A change of the faced dilemma's requirements (#2400) needs the player's pick of a skill they name.
-  const requirement = requirementReplaceOf(offer.ability);
+  const requirement = requirementSkillReplaceOf(offer.ability);
   const facedNow = facedDilemmaOf(state.table);
   if (!!requirement !== (action.requirementSkill !== undefined)) return state;
   if (requirement && (!facedNow || !requirementSkillOptionsOf(state.table).includes(action.requirementSkill!))) return state;
+  // Its attribute form (#2609) takes no pick: the faced dilemma's requirements must total an attribute it replaces.
+  const requirementAttributes = requirementAttributesReplaceOf(offer.ability);
+  if (requirementAttributes && (!facedNow || !requirementPickable(state.table, offer.ability))) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? [];
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action, { targetId: offer.targetId });
@@ -692,7 +697,11 @@ export function attemptAbilityUseState(
   if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
   // The verb replace on the faced dilemma's requirements (#2400): a change keyed to that dilemma, until its end.
   const replaced =
-    requirement && facedNow ? { skill: action.requirementSkill!, with: requirement.with.skill, level: requirement.with.level } : undefined;
+    requirement && facedNow
+      ? { skill: action.requirementSkill!, with: requirement.with.skill, level: requirement.with.level }
+      : requirementAttributes && facedNow
+        ? { attributes: [...requirementAttributes.of.attributes], with: requirementAttributes.with.attribute }
+        : undefined;
   if (replaced && facedNow) {
     changed = setUntil(changed, {
       title: offer.ability.title,
