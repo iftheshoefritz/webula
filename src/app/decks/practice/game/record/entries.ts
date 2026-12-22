@@ -444,7 +444,16 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
     // shuffle after them, and the flip of the mission. Absent for a plain completion.
     // `usedSkills` and `branch` (#2262): the cover of a completion, the personnel by instance id, which the
     // `missionCompleted` event carries. Absent when no one used a skill, and in an entry from before.
-    | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionRecord; usedSkills?: SkillUse[]; branch?: number }
+    // `began` (#2643): a completion during an attempt at that mission, the attempt's `Attempt.began`.
+    | {
+        kind: 'missionCompleted';
+        mission: string;
+        completed: boolean;
+        effect?: CompletionRecord;
+        usedSkills?: SkillUse[];
+        branch?: number;
+        began?: number;
+      }
     | { kind: 'nextTurn' }
     // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
     // `grants`: the grants of the cost models to the first turn's limit (#1755, Ledos), decided at the tap
@@ -492,6 +501,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         stopped?: string[];
         // A dilemma placed on the mission began the discard segment on the fail (#2198).
         discardSegment?: true;
+        // The fail's `Attempt.began` (#2643). Absent in an entry from before.
+        began?: number;
       }
     // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
     // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids

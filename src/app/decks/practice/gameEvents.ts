@@ -278,6 +278,7 @@ function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: '
     involved: involvedPersonnel(table, missionIndex).map((c) => c.id),
     ...(usedSkills.length ? { usedSkills } : {}),
     ...(usedSkills.length && typeof entry.branch === 'number' ? { branch: entry.branch } : {}),
+    ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
   };
 }
 
@@ -1304,7 +1305,18 @@ function resolvedEvents(table: TableState, entry: Extract<RecordEntry, { kind: '
  * Debt's stop by Command Decisions lands there once a Pass came between the choice and the stop.
  */
 export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEvent[] {
-  return entry.kind === 'dilemmaContinued' ? partEvents(table, entry).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] })) : [];
+  return entry.kind === 'dilemmaContinued'
+    ? withAttemptOfStops(table, partEvents(table, entry)).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }))
+    : [];
+}
+
+// A stop while an attempt is in progress names it (#2643): the table after the entry still holds the attempt, which the
+// end of the attempt has cleared before its fail's stop.
+function withAttemptOfStops(table: TableState, events: GameEvent[]): GameEvent[] {
+  const { attempt } = table;
+  if (!attempt) return events;
+  const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
+  return events.map((e) => (e.kind === 'stopped' ? { ...e, attempt: at } : e));
 }
 
 // The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
@@ -1462,7 +1474,7 @@ function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'at
     return at < 0 ? namedCard(table, name, onTable) : left.splice(at, 1)[0];
   });
   return [
-    { kind: 'attemptFailed', missionIndex, involved },
+    { kind: 'attemptFailed', missionIndex, involved, ...(typeof entry.began === 'number' ? { began: entry.began } : {}) },
     ...(stopped.length ? [{ kind: 'stopped' as const, cards: stopped, byDilemma: false }] : []),
   ];
 }
@@ -1655,7 +1667,7 @@ function untimedEventsOf(entry: RecordEntry, table: TableState, previous?: Recor
   if (entry.kind === 'openingHand') {
     events.push({ kind: 'turnStarted', turn: entry.turn, first: true }, { kind: 'segmentStarted', segment: 'playAndDraw' });
   }
-  events.push(...entryEvents(entry, table));
+  events.push(...withAttemptOfStops(table, entryEvents(entry, table)));
   const after = entrySegment(entry);
   if (after !== before) events.push({ kind: 'segmentEnded', segment: before }, { kind: 'segmentStarted', segment: after });
   // The discard segment is the end of the turn (#1946): its "at the end of this turn" actions come before `nextTurn`.

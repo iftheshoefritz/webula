@@ -776,9 +776,11 @@ export interface UnstopStep {
   present?: true;
   /**
    * A trigger's unstop at the mission of its event (#2197, Fel Hands-on's "at that mission"): the stopped personnel of
-   * the away team and of the crews there, as the use recorded them (`unstopScope`).
+   * the away team and of the crews there, as the use recorded them (`unstopScope`). `'eventSubjectsPresent'` (#2643, The
+   * First of Many's "one of your other stopped Borg present"): the personnel of the away team or the crew of each card
+   * the event names, less those cards.
    */
-  at?: 'eventMission';
+  at?: 'eventMission' | 'eventSubjectsPresent';
   /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
   each?: true;
   /**
