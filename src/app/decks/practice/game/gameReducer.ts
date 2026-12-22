@@ -24,7 +24,7 @@ import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, endOfTurnOffered, off
 import { recordEntryFor } from './record/entryFor';
 import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
-import { withEffectEnds, withPlaysRecorded } from './effectInProgress';
+import { withEffectEnds, withPlaysRecorded, withResolvingRecorded } from './effectInProgress';
 import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
 import {
   cardUseState,
@@ -51,9 +51,10 @@ import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseStat
 // Undo keeps the undone entry and the table it leaves, and `redo` puts both back (#1403). Any other
 // action that changes the table empties the redo history, logged or not, and so do a deal and a
 // reset.
-// The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`).
+// The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`), and so do
+// the records of the resolving cards (#2594, `withResolvingRecorded`).
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withPlaysRecorded(state, action, heldDrawAnswered(state, action));
+  return withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldDrawAnswered(state, action)));
 }
 
 // The actions that leave a held counter draw held (#2439): the answers of its offers, a draw from the draw deck

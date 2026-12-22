@@ -1,4 +1,4 @@
-// The resolving event (#1728): the modal panel that shows the event of `TableState.resolving` while its
+// The resolving event (#1728): the modal panel that shows the top card of `TableState.resolving` while its
 // text resolves, and the small card it collapses to under View table or Escape.
 //
 // The panel shows the event as a whole card, with Resolved → Discard, Cancel and View table, and first of
@@ -8,7 +8,10 @@
 // drop target. It follows the card list panel's `hidden` convention: during a drag it stays mounted, with
 // no visibility and no pointer events, so every target on the table can be reached.
 //
-// Its subject is the card whose play text is resolving: the event of `TableState.resolving`, or else the
+// The zone is a list (#2594): the panel and the small card show its top card, the latest in, and with more than one
+// card in the zone the top card carries the zone's count (`count`), a `CountBadge`; there is no fanned stack.
+//
+// Its subject is the card whose play text is resolving: the top card of `TableState.resolving`, or else the
 // personnel or ship whose "when you play" effect is pending (#1800, `pendingPlayEffectOf`). A played card
 // stands on the table, so its card here previews on a hold and does not drag, and the panel shows the effect's
 // text, its condition, and Done and Skip in place of Resolved → Discard, Remove from game and Cancel.
@@ -53,6 +56,7 @@ import { DownloadOption } from './DownloadChoicePanel';
 import PileCarousel, { type CarouselChoice } from './PileCarousel';
 
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
+import CountBadge from './CountBadge';
 
 // The choice mode of the carousel for a step of the panel (#2382), portalled to the body: the panel's own layer is a
 // stacking context below the carousel's, and the panel hides while it shows.
@@ -303,11 +307,14 @@ function ResolvingCard({
   onTap,
   imageStyle,
   testId,
+  count = 1,
 }: {
   instance: CardInstance;
   onTap?: () => void;
   imageStyle: React.CSSProperties;
   testId: string;
+  // The cards of the resolving zone (#2594); the badge shows only with more than one.
+  count?: number;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: panelDraggableId(instance.id) });
   const holdListeners = useCardHold(instance.id, listeners);
@@ -343,6 +350,7 @@ function ResolvingCard({
           style={{ ...NO_CALLOUT_STYLE, ...imageStyle }}
         />
       </button>
+      {count > 1 && <CountBadge count={count} />}
       <LandedRing nonce={landedNonce} />
     </div>
   );
@@ -2399,8 +2407,11 @@ export function ResolvingPanel({
   step,
   played,
   carouselOn = false,
+  count = 1,
 }: {
   instance: CardInstance;
+  // The cards of the resolving zone (#2594), shown on the top card when more than one.
+  count?: number;
   // During a drag: mounted, with no visibility and no pointer events.
   hidden: boolean;
   // Whether Escape reaches the panel: not while the game menu splash covers it.
@@ -2474,6 +2485,7 @@ export function ResolvingPanel({
         ) : (
           <ResolvingCard
             instance={instance}
+            count={count}
             testId="resolving-card"
             imageStyle={{
               height: step ? STEP_CARD_HEIGHT : PANEL_CARD_HEIGHT,
@@ -2621,8 +2633,11 @@ export function ResolvingMini({
   onOpen,
   played = false,
   raised = false,
+  count = 1,
 }: {
   instance: CardInstance;
+  // The cards of the resolving zone (#2594), shown on the top card when more than one.
+  count?: number;
   onOpen: () => void;
   played?: boolean;
   raised?: boolean;
@@ -2643,6 +2658,7 @@ export function ResolvingMini({
       ) : (
         <ResolvingCard
           instance={instance}
+          count={count}
           testId="resolving-mini"
           onTap={onOpen}
           imageStyle={{ width: RESOLVING_MINI_WIDTH, height: MINI_HEIGHT }}

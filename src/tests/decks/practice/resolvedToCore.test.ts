@@ -80,7 +80,7 @@ describe('Resolved → Core (#1796)', () => {
 
   it('charges the play into the resolving zone at its printed cost', () => {
     const before = played();
-    expect(before.table.resolving?.id).toBe('card-1');
+    expect(before.table.resolving[0]?.id).toBe('card-1');
     expect(turnCounters(before.log, 1).spent).toBe(1);
     expect(logEntryText(before.log[before.log.length - 1])).toBe('Played Peak Performance (cost 1)');
   });
@@ -88,7 +88,7 @@ describe('Resolved → Core (#1796)', () => {
   it('moves the event to the core, uncharged, in one entry that one undo takes back', () => {
     const before = played();
     const resolved = run(before, { type: 'move', id: 'card-1', to: 'core' });
-    expect(resolved.table.resolving).toBeNull();
+    expect(resolved.table.resolving).toEqual([]);
     expect(resolved.table.core.map((c) => c.id)).toEqual(['card-1']);
     expect(resolved.log).toHaveLength(before.log.length + 1);
     expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe('Resolved Peak Performance, and it went to the core');

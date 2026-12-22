@@ -132,13 +132,13 @@ describe('?fixture=resolving with the carousel on (#2380)', () => {
     const picked = middleCard().getAttribute('data-choice-id');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
-    expect(saved().table.resolving).not.toBeNull();
+    expect(saved().table.resolving).not.toEqual([]);
     fireEvent.click(screen.getByTestId('resolving-mini').querySelector('button')!);
     expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('1 of 1');
     expect(carousel().querySelector(`[data-choice-id="${picked}"]`)).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(screen.getByTestId('pile-carousel-top')).getByRole('button', { name: /close/i }));
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
-    expect(saved().table.resolving).not.toBeNull();
+    expect(saved().table.resolving).not.toEqual([]);
   });
 
   it('leaves Escape to the game menu while it is open, even when the setting turns on under it', () => {
@@ -157,9 +157,9 @@ describe('?fixture=resolving with the carousel on (#2380)', () => {
   });
 
   it('cancels the event with Cancel', () => {
-    const id = saved().table.resolving.id;
+    const id = saved().table.resolving[0].id;
     fireEvent.click(screen.getByTestId('pile-carousel-cancel'));
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(handIds()).toContain(id);
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
   });

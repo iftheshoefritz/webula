@@ -45,7 +45,7 @@ import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
-import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
+import { CardInstance, findInstanceAnywhere, HAND_LIMIT, resolvingTop } from './tableReducer';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -95,14 +95,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
   // The subject is the card whose play text is resolving: the event, or else the personnel or ship whose
   // "when you play" effect is pending (#1800), derived from the log.
-  const pendingPlay = table.resolving ? null : pendingPlayEffectOf(game);
+  const pendingPlay = table.resolving.length ? null : pendingPlayEffectOf(game);
   // The order in progress (#1866), the panel's third subject, derived from the log.
-  const pendingOrder = table.resolving ? null : pendingOrderOf(game);
+  const pendingOrder = table.resolving.length ? null : pendingOrderOf(game);
   // A trigger taken whose stages need input (#1904), the panel's fourth subject, derived from the log; and the
   // offers of the last action, which wait while any subject is in progress.
-  const pendingTrigger = table.resolving ? null : pendingTriggerOf(game);
+  const pendingTrigger = table.resolving.length ? null : pendingTriggerOf(game);
   const resolvingId =
-    table.resolving?.id ??
+    resolvingTop(table)?.id ??
     (pendingPlay
       ? `played-${pendingPlay.target.entry}-${pendingPlay.target.move}-${pendingPlay.target.card}`
       : pendingOrder
@@ -813,8 +813,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
     }
   };
-  const resolveStage = table.resolving ? resolveStageOf(game) : null;
-  const resolveModel = table.resolving ? resolveModelOn(cardDisplayName(table.resolving.card), table.opponent) : undefined;
+  const resolvingCard = resolvingTop(table);
+  const resolveStage = resolvingCard ? resolveStageOf(game) : null;
+  const resolveModel = resolvingCard ? resolveModelOn(cardDisplayName(resolvingCard.card), table.opponent) : undefined;
   const resolvingStep: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
   // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
   // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw

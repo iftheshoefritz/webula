@@ -73,7 +73,7 @@ describe('At What Cost? (#2543)', () => {
     const start = resolving(table({ hand: [AT_WHAT_COST] }));
     expect(resolveStageOf(start)?.lead.kind).toBe('destroy');
     const done = step(start, { type: 'effectStep' });
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     expect(removed(done.table)).toEqual([]);
     expect(done.table.score).toBe(10);
@@ -92,7 +92,7 @@ describe('Bajoran Gratitude Festival (#2543)', () => {
     expect(removed(done.table)).toEqual(['d2', 'd4', 'd5']);
     expect(ids(done.table.hand)).toEqual(['k1', 'k2', 'k3']);
     expect(ids(done.table.drawDeck)).toEqual(['k4', 'k5']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toContain('ev');
     expect(removed(done.table)).not.toContain('ev');
     expect(texts(done)).toContain(
@@ -109,7 +109,7 @@ describe('Bajoran Gratitude Festival (#2543)', () => {
     expect(removed(none.table)).toEqual([]);
     expect(ids(none.table.hand)).toEqual([]);
     expect(ids(none.table.drawDeck)).toEqual(ids(deck()));
-    expect(none.table.resolving).toBeNull();
+    expect(none.table.resolving).toEqual([]);
     expect(texts(none)).toContain(
       'Removed no card of the discard pile from the game, and Bajoran Gratitude Festival went to the discard pile',
     );

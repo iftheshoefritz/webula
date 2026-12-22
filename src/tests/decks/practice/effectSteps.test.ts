@@ -66,7 +66,7 @@ function table(resolving: CardInstance | null, hand: CardInstance[] = [TRICORDER
       awayTeam: i === 0 ? [person('data', 'Data', 4)] : [],
       underMission: [],
     })),
-    resolving,
+    resolving: resolving ? [resolving] : [],
   };
 }
 
@@ -75,8 +75,8 @@ const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[
 
 // The game with the event already played into the resolving zone, as the page dispatches it.
 function resolvingGame(t: TableState): GameState {
-  const { resolving } = t;
-  const before = { ...t, resolving: null, hand: [...t.hand, resolving!] };
+  const [resolving] = t.resolving;
+  const before = { ...t, resolving: [], hand: [...t.hand, resolving!] };
   return dispatch(initialGameState(before), { type: 'move', id: resolving!.id, to: 'resolving' });
 }
 
@@ -123,14 +123,16 @@ describe('a save from before #1863 (#1863)', () => {
 
   it('reads a resolveDrew mid-way through These Are The Voyages as its first stage, and the next stage applies', () => {
     const start = resolvingGame(table(TATV));
-    const old = at(start, [
-      { kind: 'resolveDrew', event: 'These Are The Voyages', count: 4, personnel: 'Data', personnelCost: 4, ...stamp },
-    ]);
+    // The save of version 5 takes the stage from its record once (#2594, `withSavedEffects`).
+    const old = withSavedEffects(
+      at(start, [{ kind: 'resolveDrew', event: 'These Are The Voyages', count: 4, personnel: 'Data', personnelCost: 4, ...stamp }]),
+      5,
+    );
     expect(lastText(old)).toBe('Drew 4 cards (These Are The Voyages, Data cost 4)');
     expect(resolveStageOf(old)?.lead.kind).toBe('place');
     const placed = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
     // The hand holds 2 cards: both go to the bottom.
-    expect(placed.table.resolving).toBeNull();
+    expect(placed.table.resolving).toEqual([]);
     expect(lastText(placed)).toBe('Put 2 cards on the bottom of the draw deck, and These Are The Voyages went to the discard pile');
   });
 
@@ -204,7 +206,7 @@ describe('a new order of existing steps is a data row (#1863)', () => {
     expect(lastText(drew)).toBe('Drew 2 cards (Invented Insight)');
     expect(resolveStageOf(drew)?.lead).toEqual(bottomFromHand(1));
     const placed = dispatch(drew, { type: 'effectStep', ids: ['d1'] });
-    expect(placed.table.resolving).toBeNull();
+    expect(placed.table.resolving).toEqual([]);
     expect(placed.table.drawDeck.map((c) => c.id).slice(-1)).toEqual(['d1']);
     expect(placed.table.discard.map((c) => c.id)).toEqual(['ins']);
     expect(lastText(placed)).toBe('Put 1 card on the bottom of the draw deck, and Invented Insight went to the discard pile');
