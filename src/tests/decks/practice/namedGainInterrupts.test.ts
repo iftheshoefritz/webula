@@ -241,6 +241,9 @@ describe('Relative Dimensions (#2399)', () => {
     expect(shields).toBeGreaterThan(0);
     expect(attribute(used, callaghan, 'cunning')).toBe(before + shields);
     expect(used.table.discard.map((c) => c.id)).toEqual(expect.arrayContaining([relative, other]));
+    // It passes through the resolving zone in the action of its use (#2595), and leaves nothing there.
+    expect(used.table.resolving).toEqual([]);
+    expect(used.table.effect?.resolving).toBeUndefined();
     expect(attribute(resolve(used), callaghan, 'cunning')).toBe(before + shields);
   });
 });

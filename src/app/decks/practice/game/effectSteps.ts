@@ -40,9 +40,9 @@ import {
   pendingTriggerOf,
   triggerStagesOf,
 } from './pending';
-import { finishResolving, resolvingRecalled } from './resolve';
+import { finishDriven, finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
-import { withOrderInProgress, withPlaySteps, withResolvingSteps, withTriggerInProgress } from './effectInProgress';
+import { resolvingDriverOf, withOrderInProgress, withPlaySteps, withResolvingSteps, withTriggerInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, or one whose text removes it, #2530,
@@ -225,9 +225,11 @@ function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps
 // open again on a reload. The table does not change. A first stage that is no "may" (#1808, a discard from hand)
 // is not skipped while the hand holds a card; with an empty hand, Done records that it discarded no card.
 export function effectSkipState(state: GameState): GameState {
-  if (state.table.resolving.length) return state;
+  // A resolving event has no Skip; an interrupt its order or trigger drives (#2595) skips that effect's stages.
+  const driver = resolvingDriverOf(state.table);
+  if (state.table.resolving.length && !driver) return state;
   // An order (#1866): every stage left is recorded as skipped. The player chose to use it, so no stage holds it.
-  const order = pendingOrderOf(state);
+  const order = !driver || driver.kind === 'order' ? pendingOrderOf(state) : null;
   if (order) {
     const left = orderStagesOf(order.model, orderChoicesOf(order.steps)).slice(order.steps.length);
     return withOrderSteps(
@@ -239,7 +241,7 @@ export function effectSkipState(state: GameState): GameState {
   }
   // A taken trigger (#1904): as a "when you play" effect, a first stage that is no "may" (Li Nalas's discard) is not
   // skipped while the hand holds a card; with an empty hand Done records that it discarded no card.
-  const trigger = pendingTriggerOf(state);
+  const trigger = !driver || driver.kind === 'trigger' ? pendingTriggerOf(state) : null;
   if (trigger) {
     const handEmpty = state.table.hand.length === 0;
     if (trigger.steps.length === 0 && !trigger.stage.may && !handEmpty) return state;
@@ -251,6 +253,7 @@ export function effectSkipState(state: GameState): GameState {
     );
     return withTriggerSteps(state, trigger, steps, state.table);
   }
+  if (driver) return state;
   const pending = pendingPlayEffectOf(state);
   if (!pending) return state;
   const handEmpty = state.table.hand.length === 0;
@@ -267,12 +270,16 @@ export function effectSkipState(state: GameState): GameState {
 // Adds `steps` to the record of the order in progress (#1866), with the table they left. While its entry is the
 // last of the log, the steps amend it and the undo snapshot stays the table from before the use, so one undo takes
 // back the cost and every step. Otherwise they go into one `orderEffect` entry, which later steps amend.
-// The order in progress on the table advances by the same steps (#2220), and ends after its last stage.
+// The order in progress on the table advances by the same steps (#2220), and ends after its last stage, when the
+// interrupt it played leaves the resolving zone (#2595): to the discard pile, or removed from the game.
 function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectStepRecord[], stepped: TableState): GameState {
   const recorded = [...pending.steps, ...steps];
   const more = !!orderStagesOf(pending.model, orderChoicesOf(recorded))[recorded.length];
   const current = stepped.effect?.order;
-  const table = withOrderInProgress(stepped, more && current ? { ...current, steps: recorded } : undefined);
+  const progressed = withOrderInProgress(stepped, more && current ? { ...current, steps: recorded } : undefined);
+  const table = more
+    ? progressed
+    : finishDriven(progressed, (d) => d.kind === 'order' && d.entry === pending.entry, !!pending.model.removeFromGame);
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isOrderUsed(entry)) {
@@ -297,14 +304,18 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
 // Adds `steps` to the record of the trigger in progress (#1904), with the table they left. While its entry is the last
 // of the log, the steps amend it and the undo snapshot stays the table from before the take, so one undo takes back
 // the cost and every step. Otherwise they go into one `triggerEffect` entry, which later steps amend.
-// The trigger in progress on the table advances by the same steps (#2220), and ends after its last stage.
+// The trigger in progress on the table advances by the same steps (#2220), and ends after its last stage, when the
+// interrupt it played leaves the resolving zone (#2595): to the discard pile, or removed from the game.
 export function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: EffectStepRecord[], stepped: TableState): GameState {
   const recorded = [...pending.steps, ...steps];
   const more = !!triggerStagesOf(pending.row, recorded)[recorded.length];
-  const table = withTriggerInProgress(
+  const progressed = withTriggerInProgress(
     stepped,
     more ? { entry: pending.entry, target: { ...pending.target }, card: pending.name, steps: recorded } : undefined,
   );
+  const table = more
+    ? progressed
+    : finishDriven(progressed, (d) => d.kind === 'trigger' && sameTriggerTarget(d.target, pending.target), !!pending.row.removeFromGame);
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isTriggerUsed(entry)) {

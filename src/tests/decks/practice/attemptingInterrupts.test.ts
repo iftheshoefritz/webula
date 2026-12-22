@@ -314,14 +314,17 @@ describe('Accession (#2401)', () => {
   it('places a [Baj] personnel the player does not command from the discard pile in the attempt, and removes itself from the game', () => {
     const started = startedWith();
     const used = send(started, { type: 'useTrigger', target: offer(started)!.target });
-    const accession = used.table.discard.find((c) => c.id === 'acc');
-    expect(accession?.removedFromGame).toBe(true);
+    // In the resolving zone while its stage runs (#2595).
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['acc']);
     // A second copy of a commanded unique title, and a non-[Baj] personnel, are not offered.
     expect(send(used, { type: 'effectStep', ids: ['kira2'] } as GameAction)).toBe(used);
     expect(send(used, { type: 'effectStep', ids: ['fed'] } as GameAction)).toBe(used);
     const placed = send(used, { type: 'effectStep', ids: ['kira'] } as GameAction);
     expect(placed.table.missions[0].awayTeam.map((c) => c.id)).toContain('kira');
     expect(placed.table.discard.map((c) => c.id)).not.toContain('kira');
+    // Then removed from the game.
+    expect(placed.table.resolving).toEqual([]);
+    expect(placed.table.discard.find((c) => c.id === 'acc')?.removedFromGame).toBe(true);
     expect(gameEventsOf(placed.log.at(-1)!, placed.table)).toContainEqual(
       expect.objectContaining({ kind: 'placed', cards: [{ id: 'kira', name: 'Kira Nerys' }], to: 'joinsAttempt' }),
     );

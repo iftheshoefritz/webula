@@ -108,7 +108,8 @@ describe(`Lustful Distraction on Watch Dog: "${CLAUSE}"`, () => {
     const used = run(s, { type: 'useOrder', id: 'ld', order: 0, picks: [['t1'], ['t2']] });
     expect(used.table.missions[0].awayTeam.map((c) => !!c.stopped)).toEqual([true, true]);
     expect(ids(used.table.core[0].placedOn)).toEqual([]);
-    expect(ids(used.table.discard)).toEqual(['ld']);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual(['ld']);
     expect(used.table.hand).toEqual([]);
     const done = run(used, { type: 'effectStep', ids: ['ce'], order: ['ce', 'd1'] });
     expect(ids(done.table.core)).toEqual(['dog']);
@@ -162,6 +163,7 @@ describe('`?fixture=watch-dog`', () => {
     const ld = dealt.core.at(-1)!.placedOn![0].id;
     const used = run(s, { type: 'useOrder', id: ld, order: 0, picks: [[crew[0].id], [crew[1].id]] });
     expect(used.table.missions[2].ships[0].crew!.slice(-2).map((c) => !!c.stopped)).toEqual([true, true]);
-    expect(ids(used.table.discard)).toEqual([ld]);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual([ld]);
   });
 });

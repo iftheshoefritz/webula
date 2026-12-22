@@ -175,6 +175,10 @@ function reduce(state: GameState, action: GameAction): GameState {
   const actions = action.type === 'batch' ? action.actions : [action];
   // The ends of an effect in progress that a table action makes (#2220), such as the end of the orders segment.
   const table = withEffectEnds(state.table, actions.reduce(tableReducer, state.table));
+  // An interrupt its order or trigger drives (#2595) leaves the resolving zone only when that effect ends, so a stray
+  // Resolved, drag or move of it does nothing: Undo takes back its use.
+  const driven = state.table.effect?.resolving?.filter((r) => r.driver) ?? [];
+  if (driven.some((r) => state.table.resolving.some((c) => c.id === r.id) && !table.resolving.some((c) => c.id === r.id))) return state;
   const entry = withPreventUse(state, action, recordEntryFor(state.table, action, table));
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };
