@@ -50,9 +50,14 @@ export default function HomeSplash({
 
   const rememberChecked = remember ?? remembered !== null;
 
-  const choose = (page: StartPage) => {
+  const choose = (page: StartPage, event: React.MouseEvent) => {
     writeStartPage(rememberChecked ? page : null);
-    if (page === 'search') setDismissed(true);
+    if (page !== 'search' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // The search is already on this page. A router navigation would ask the server for it, and Next
+    // loads the whole page again when that request fails or a newer deployment answers it.
+    event.preventDefault();
+    window.history.replaceState(null, '', startPageHref(page));
+    setDismissed(true);
   };
 
   const choices: { page: StartPage; label: string; detail: string; icon: React.ReactNode }[] = [
@@ -77,7 +82,7 @@ export default function HomeSplash({
           <Link
             key={page}
             href={startPageHref(page)}
-            onClick={() => choose(page)}
+            onClick={(event) => choose(page, event)}
             data-testid={`home-choice-${page}`}
             className="flex items-center gap-3 rounded-md border border-white/10 bg-bg-secondary px-4 py-2.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary landscape:flex-col landscape:gap-1 landscape:py-4 landscape:text-center"
           >

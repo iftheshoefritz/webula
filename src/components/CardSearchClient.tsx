@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import SearchBar, { extractTextPortion } from './SearchBar';
 import SearchPills, { parseFilters } from './SearchPills';
 import SearchResults from './SearchResults';
@@ -35,7 +35,6 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
   const notice = cardDataNotice(cardData);
   // A playtester's playtest cards join after the public cards (#1614).
   const data = useWithPlaytestCards(publicData);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQueryState] = useState(() => searchParams.get('q') ?? '');
   // The URL the page loaded with decides the splash once (#1406), so a cleared search box never brings it back.
@@ -54,19 +53,20 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
     searchParamsRef.current = searchParams;
   });
 
-  const setSearchQuery = useCallback(
-    (query: string) => {
-      setSearchQueryState(query);
-      const params = new URLSearchParams(searchParamsRef.current.toString());
-      if (query) {
-        params.set('q', query);
-      } else {
-        params.delete('q');
-      }
-      router.replace(`?${params.toString()}`, { scroll: false });
-    },
-    [router],
-  );
+  const setSearchQuery = useCallback((query: string) => {
+    setSearchQueryState(query);
+    const params = new URLSearchParams(searchParamsRef.current.toString());
+    if (query) {
+      params.set('q', query);
+    } else {
+      params.delete('q');
+    }
+    // Not `router.replace`: the results are filtered here, so the server has nothing to add, and Next
+    // loads the whole page again when its request fails or a newer deployment answers it. That closed
+    // the search and brought the splash back. Next keeps `useSearchParams` in step with this call.
+    const search = params.toString();
+    window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
+  }, []);
   const filteredData = useFilterData(false, data, columns, searchQuery);
   const cardCountLabel = useMemo(() => formatCardCountLabel(getCardCounts(filteredData)), [filteredData]);
   const isVisible = useScrollVisibility({ suspended: isPopoverOpen || isSearchFocused });

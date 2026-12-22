@@ -39,7 +39,7 @@ describe('startPage', () => {
   });
 
   it('maps search and decks to their pages', () => {
-    expect(startPageHref('search')).toBe('/');
+    expect(startPageHref('search')).toBe('/?search=1');
     expect(startPageHref('decks')).toBe('/decks');
   });
 });

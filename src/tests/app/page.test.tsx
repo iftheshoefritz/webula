@@ -240,6 +240,10 @@ describe('CardSearchClient', () => {
   });
 
   describe('URL synchronisation', () => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
     it('updates the URL when the search query changes', () => {
       (useFilterData as jest.Mock).mockReturnValue([]);
 
@@ -253,8 +257,9 @@ describe('CardSearchClient', () => {
         jest.advanceTimersByTime(500);
       });
 
-      // router.replace should have been called with the encoded query
-      expect(mockReplace).toHaveBeenCalledWith('?q=affiliation%3Afederation', { scroll: false });
+      expect(window.location.search).toBe('?q=affiliation%3Afederation');
+      // A router navigation can reload the page, which closes the search.
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('removes the q param from the URL when the search query is cleared to an empty string', () => {
@@ -262,14 +267,15 @@ describe('CardSearchClient', () => {
       // Use a free-text query so it appears in the input (field-filter queries
       // appear as chips in SearchPills and don't populate the text input).
       mockSearchParamsValue = new URLSearchParams('q=picard');
+      window.history.replaceState(null, '', '/?q=picard');
 
       render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
 
       // The input is pre-populated with the free-text portion so the clear button is visible
       fireEvent.click(screen.getByRole('button', { name: /clear search/i }));
 
-      const lastCall = mockReplace.mock.calls[mockReplace.mock.calls.length - 1];
-      expect(lastCall[0]).toBe('?');
+      expect(window.location.search).toBe('');
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('initialises search state from the ?q= URL parameter on load', () => {
@@ -288,7 +294,7 @@ describe('CardSearchClient', () => {
       render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
 
       // Do not advance timers: the SearchBar debounce must not have fired yet.
-      // router.replace should not be called before the debounce settles with an empty query.
+      expect(window.location.search).toBe('');
       expect(mockReplace).not.toHaveBeenCalled();
     });
   });
