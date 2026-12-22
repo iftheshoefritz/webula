@@ -47,11 +47,14 @@ describe('the counted change (#1833)', () => {
 // The "(limit …)" phrases of a game text that cap a number, signed: "(limit +4)", "(limit -3/+3)", and "(limit 5)"
 // beside a cost reduction as −5. A use limit ("per turn") and a play rule ("one per ship") are no cap on a number,
 // and the pattern does not match them. An "Order - …" sentence is an order's effect, which the order registry models
-// (#1866), and a modifier row never holds its cap (I.S.S. Avenger's "attributes +1 (limit +2)", #1916).
+// (#1866), and a modifier row never holds its cap (I.S.S. Avenger's "attributes +1 (limit +2)", #1916). The sentences
+// after an "Order - …" one are the same order's (#2639, Rebuilding the Fleet's "Then each player … (limit 6).").
 function printedLimits(text: string): number[] {
   const limits: number[] = [];
+  let inOrder = false;
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-    if (/^order\s*-/i.test(sentence)) continue;
+    if (/^order\s*-/i.test(sentence)) inOrder = true;
+    if (inOrder) continue;
     for (const m of sentence.matchAll(/\(limit ([+-]?\d+)(?:\/([+-]?\d+))?\)/gi)) {
       for (const part of [m[1], m[2]]) {
         if (part === undefined) continue;

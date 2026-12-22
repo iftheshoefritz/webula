@@ -215,7 +215,14 @@ export function runStage(
       // A draw after a pick (#1746) names no draw when the pick failed its test.
       // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
       // A draw of as many as the removal took (#2543) names none when it took none.
-      else if ((step.count.kind !== 'ifPicked' && step.count.kind !== 'pickedCost' && step.count.kind !== 'perPick') || drawn.wanted > 0)
+      // A draw of the cards a source held (#2639) names none when it counted none.
+      else if (
+        (step.count.kind !== 'ifPicked' &&
+          step.count.kind !== 'pickedCost' &&
+          step.count.kind !== 'perPick' &&
+          step.count.kind !== 'perSourceCard') ||
+        drawn.wanted > 0
+      )
         tail.drew = drawn.count;
       continue;
     }
@@ -421,7 +428,8 @@ export function runStage(
       // The verb remove from the game (#2297, `game/removeFromGame.ts`): a pick (#2013, Borg Nanoprobes) and the top of
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
-      if (step.of.kind !== 'revealedThisWay' && !lead) return null;
+      // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another step too.
+      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !lead) return null;
       // The interrupt an order played (#2697, Historical Monitor): out of the game at once, as its record names it.
       if (step.of.kind === 'thisCard' && subject.kind === 'order') {
         if (!lead) return null;

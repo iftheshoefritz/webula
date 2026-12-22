@@ -494,7 +494,6 @@ const ALLOWED = new Map<string, string>([
   ['place.of revealedThisWay', 'the cards a reveal revealed that could be faced at the mission (#2548)'], // Field Studies; Lauren Seductress, Malcolm Reed Weapons Expert
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
-  ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
@@ -522,6 +521,7 @@ const ALLOWED = new Map<string, string>([
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
+  ['remove.of eachFromSource', 'each card of a source that passes a test, with no pick (#2639)'], // Cultist Attack; Gorvil, Political Putsch, B'tanay
   ['remove.of randomFromSource', 'one card of a source at random, rolled by the page, with no pick (#2689)'], // Warrior's Resolve; none in the data yet
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
@@ -535,6 +535,7 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
+  ['draw.count perSourceCard', 'a count of the cards of a source that pass a test, as the stage started (#2639)'], // Rebuilding the Fleet: no second card in the data yet
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster

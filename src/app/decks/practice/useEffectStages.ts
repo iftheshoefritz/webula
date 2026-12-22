@@ -792,6 +792,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: () => send({}),
           };
         }
+        // Cultist Attack (#2639): a confirm, then each card of the test leaves the game, with no pick.
+        if (step.of.kind === 'eachFromSource') {
+          return {
+            step: 'orderCost',
+            task: `Remove each ${step.of.testText} in ${cardSourceText(step.of.source)} from the game`,
+            action: 'Remove',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
+        }
         // Bajoran Gratitude Festival (#2543): 0 to `upTo` cards of the discard pile, not those already removed.
         if (step.of.kind === 'pickedFromSource') {
           const cards = sourceCardsOf(table, step.of.source);

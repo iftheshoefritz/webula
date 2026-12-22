@@ -302,7 +302,8 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name. With
     // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead. With `atRandom` (#2689, Warrior's
     // Resolve), the card the page rolled, none of an empty discard pile.
-    | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true }
+    // With `each` (#2639, Cultist Attack), every card of the discard pile that passed the step's test, with no pick.
+    | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true; each?: true }
     // The trigger's own card removed from the game (#2457, Annexation Drone), by name; none when it was gone already.
     | { step: 'remove'; ownCard: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
@@ -1224,7 +1225,12 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
     if ('fromDiscard' in s)
-      return isNames(s.fromDiscard) && (s.drawn === undefined || s.drawn === true) && (s.atRandom === undefined || s.atRandom === true);
+      return (
+        isNames(s.fromDiscard) &&
+        (s.drawn === undefined || s.drawn === true) &&
+        (s.atRandom === undefined || s.atRandom === true) &&
+        (s.each === undefined || s.each === true)
+      );
     if ('ownCard' in s) return isNames(s.ownCard);
     return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   }

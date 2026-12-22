@@ -211,7 +211,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
       stage.lead.count.kind === 'perMission' ||
       stage.lead.count.kind === 'perUser' ||
       stage.lead.count.kind === 'perAffiliation' ||
-      stage.lead.count.kind === 'selectedCost'));
+      stage.lead.count.kind === 'selectedCost' ||
+      stage.lead.count.kind === 'perSourceCard'));
 
 // The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
 // before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card
