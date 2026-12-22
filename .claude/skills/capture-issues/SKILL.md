@@ -23,12 +23,14 @@ that already covers it.
 
 Arguments: `$ARGUMENTS`
 
-## 0. Tools: the GitHub MCP, not `gh`
+## 0. Tools: `gh api` REST
 
-This skill runs in a cloud session, the same kind as `/drive-issues`. In a cloud session
-the `gh` CLI has no GitHub token. Do every GitHub read and write with the GitHub MCP tools
-(`mcp__github__*`), and load them with `ToolSearch` if they show only as deferred names.
-[`.claude/github-mcp.md`](../../github-mcp.md) lists the call for each task.
+This skill runs in a cloud session, the same kind as `/drive-issues`. GraphQL and the
+GitHub MCP (`mcp__github__*`) are not available in a Claude Code session. Do every GitHub
+read and write with `gh api` and the REST paths of
+[`.claude/github-rest.md`](../../github-rest.md), which lists the call for each task, and
+never with the `gh` porcelain that uses GraphQL. Run `gh api user --jq .login` first to
+see whom the session acts as.
 
 ## 1. Collect
 
@@ -84,7 +86,7 @@ the top of AGENTS.md: ask for a change to AGENTS.md only when one of its circums
 applies, and name the circumstance. A feature's description goes in a code comment, a test
 or a file in `docs/`.
 
-Create the issue with `issue_write` `method: create` and an empty label list. Labels
+Create the issue with `POST repos/{owner}/{repo}/issues` and no labels. Labels
 start workflows (AGENTS.md, "A label can start a workflow run"), and the owner starts them.
 
 Create every issue as soon as it is written. Put an open question in the issue, not to

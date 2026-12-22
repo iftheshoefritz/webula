@@ -147,4 +147,68 @@ describe('replace_pr_section.sh', () => {
     const inside = ['## Summary', '', 'Closes #644', '', '## Visual Verification', '', 'Pending.', ''].join('\n');
     expect(() => run(inside, '## Summary', '- A new summary.\n')).toThrow();
   });
+
+  // A Claude Code session cannot reach GraphQL, so the script must read and
+  // write the body with REST `gh api` on pulls/<n>, never with `gh pr` (#2384).
+  describe('with gh stubbed', () => {
+    function stubGh(served: string): { log: string; sent: string } {
+      const bin = path.join(workdir, 'bin');
+      fs.mkdirSync(bin);
+      const log = path.join(workdir, 'gh.log');
+      const sent = path.join(workdir, 'sent.md');
+      const servedFile = path.join(workdir, 'served.md');
+      fs.writeFileSync(servedFile, served);
+      fs.writeFileSync(
+        path.join(bin, 'gh'),
+        [
+          '#!/usr/bin/env bash',
+          `printf '%s\\n' "$*" >> '${log}'`,
+          '[ "$1" = api ] || { echo "not REST: $*" >&2; exit 9; }',
+          'for a in "$@"; do case "$a" in body=@*) cat "${a#body=@}" > ' + `'${sent}'` + ';; esac; done',
+          'case "$*" in',
+          `  *"--method PATCH"*) echo https://github.com/o/r/pull/657 ;;`,
+          `  *) cat '${servedFile}' ;;`,
+          'esac',
+        ].join('\n'),
+        { mode: 0o755 },
+      );
+      return { log, sent };
+    }
+
+    function runStubbed(report: string): { calls: string[]; sent: string } {
+      const { log, sent } = stubGh(body);
+      const reportFile = path.join(workdir, 'report.md');
+      fs.writeFileSync(reportFile, report);
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        PATH: `${path.join(workdir, 'bin')}:${process.env.PATH}`,
+        PR_BODY_FILE: '',
+      };
+      execFileSync('bash', [script, '657', '## Visual Verification', reportFile], {
+        encoding: 'utf8',
+        env,
+      });
+      return {
+        calls: fs.readFileSync(log, 'utf8').trim().split('\n'),
+        sent: fs.readFileSync(sent, 'utf8'),
+      };
+    }
+
+    it('reads with GET pulls/<n> and writes with PATCH pulls/<n>', () => {
+      const { calls } = runStubbed('Visited `/decks?fixture=1`.\n');
+      expect(calls).toHaveLength(2);
+      expect(calls[0]).toMatch(/^api repos\/\{owner\}\/\{repo\}\/pulls\/657 /);
+      expect(calls[0]).not.toContain('PATCH');
+      expect(calls[1]).toMatch(/^api --method PATCH repos\/\{owner\}\/\{repo\}\/pulls\/657 -F body=@/);
+    });
+
+    it('sends the whole body with the section replaced', () => {
+      const { sent } = runStubbed('Visited `/decks?fixture=1`.\n');
+      expect(sent).toContain('Closes #644');
+      expect(sent).toContain('## Summary');
+      expect(sent).toContain('Visited `/decks?fixture=1`.');
+      expect(sent).not.toContain('Pending.');
+      expect(sent).toContain('## Test plan');
+    });
+  });
 });
