@@ -309,8 +309,12 @@ export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tF
 // neither with Engineer or Programming, so Bynars' Password's preview stays "Stops Data Lucasian Chair *VP"; then
 // Ascertain and Rule of Acquisition #33 at the end of the hand. Security Drills on Ishka's Acquisition makes it 3, and Rule
 // of Acquisition #33's "replace … Engineer with 3 Acquisition" then previews "No effect"; Ascertain stops the Drone.
-export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie'];
+// The cards of #2599 it adds after them: Cunningham Assigned to the Galley, a [SF] personnel with no Engineer or
+// Programming, at the end of the crew, and He Speaks in Shale at the end of the hand, which adds Bynars' Password's cost,
+// 3, to Cunningham's attributes until the end of that dilemma.
+export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie', 'Cunningham Assigned to the Galley'];
 export const PRACTICE_BOT_REQUIREMENTS_TSV = '1\tDefragmentation Drone\n1\tIshka Moogie\n1\tAscertain\n1\tRule of Acquisition #33';
+export const PRACTICE_BOT_FACING_BONUS_TSV = '1\tCunningham Assigned to the Galley\n1\tHe Speaks in Shale';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
@@ -643,7 +647,8 @@ export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 // Fajo's Menagerie and Grav-Plating Trap (#2403) follow: Fajo's downloads an equipment of the draw deck and draws for
 // each non-Hand Weapon equipment, Borg Nanoprobes in the crew among them; Grav-Plating Trap destroys Borg Nanoprobes to
 // destroy an event of the core. If Wishes Were Horses (#2603) ends the hand: its order discards a card of the hand,
-// downloads an event of the draw deck, then discards a random card of the hand.
+// downloads an event, then discards a random card of the hand. The draw deck of this deal holds no event: move one of
+// the two Surprise Party of the hand into it first to see the download.
 export const PRACTICE_ORDERS_HAND = [
   'Galor',
   'Leeta Rebel Supporter',

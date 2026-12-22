@@ -38,6 +38,9 @@ const FRESH_TACTIC_REQUIREMENT: Condition = commands(commandedPersonnel({ keywor
   text: 'you must command three Guls',
 });
 
+// "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
+const COMMANDS_KAHLESS: Condition = commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless');
+
 export const En: CardDefinition[] = [
   defineCard('Common Ground', [
     mustCommand('event', 3, '[TNG]'),
@@ -228,10 +231,7 @@ export const En: CardDefinition[] = [
     // "When you play this personnel, if you command {Kahless}, this personnel's cost is -1." (#1737)
     costAction(
       "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
-      withRows(
-        { title: 'Khar', family: 'ownCost' },
-        ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1),
-      ),
+      withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(COMMANDS_KAHLESS, 1)),
     ),
   ]),
   defineCard('Athos IV Maquis Base', [
@@ -348,6 +348,18 @@ export const En: CardDefinition[] = [
       text: 'Discard a card from hand to download an event, then discard a random card from hand.',
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       steps: [download(1, 'an event', [{ types: ['event'] }]), shuffle(), discardRandomFromHand()],
+    }),
+  ]),
+  defineCard('We Are Klingon', [
+    // An interrupt of the hand (#2642), offered for the whole attempt as Standard Punishment is (Glossary › attempting
+    // missions, p. 16). "+3 if you command {Kahless}" is the +1 times 3 while Kahless, any subtitle, is in play (Glossary
+    // › naming cards, p. 18), read when it is used.
+    usedInAttempt({
+      text: 'When your [Kli] personnel is attempting a mission, he or she is Strength +1 until the end of that mission attempt (or +3 if you command {Kahless}).',
+      label: 'Strength +1 (+3 with Kahless)',
+      source: 'hand',
+      who: [{ types: ['personnel'], affiliations: ['klingon'] }],
+      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { strength: 1 }, by: { when: COMMANDS_KAHLESS, times: 3 } }],
     }),
   ]),
 ];

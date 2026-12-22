@@ -105,6 +105,8 @@ export interface ViewMission {
   quadrant: string;
   /** Every "Region: <name>." of its keywords, lowercased. */
   regions: string[];
+  /** The printed span of the mission card (#2599); the move models change a move's total, not a mission's span. */
+  span?: number;
   underMission: ViewCard[];
   /** The cards placed on the mission card. */
   placedOn: ViewCard[];
@@ -224,6 +226,8 @@ export interface SourceMission {
   icons: string[];
   quadrant: string;
   regions: string[];
+  /** Its printed span (#2599); absent, 0. */
+  span?: number;
 }
 
 /** A card of the core: its title, its type and keywords, lowercased (each as printed, not de-duplicated), its printed cost and the number of cards placed on it. */
@@ -427,6 +431,8 @@ export interface MissionQuery {
    * by card title only, not subtitle." (Glossary › naming cards, p. 18)
    */
   titled?: string;
+  /** A printed span of this or more (#2599): Perilous Proposal's "a mission with span 4 or more". */
+  minSpan?: number;
   where?: (m: SourceMission) => boolean;
 }
 
@@ -496,6 +502,7 @@ export function missions(reader: TableReader, q: MissionQuery = {}): SourceMissi
         (q.quadrant === undefined || m.quadrant === q.quadrant.toLowerCase()) &&
         (q.title === undefined || cardTitleOf(m.name) === q.title) &&
         (q.titled === undefined || isTitled(missionCardTitleOf(m), q.titled)) &&
+        (q.minSpan === undefined || (m.span ?? 0) >= q.minSpan) &&
         (!q.where || q.where(m)),
     );
 }
@@ -685,6 +692,19 @@ export function noCardsInHand(options: ConditionOptions = {}): Condition {
   return condition(
     (reader) => !isSource(reader) && reader.hand.length === 0,
     () => 'you have no cards in hand',
+    options,
+  );
+}
+
+/**
+ * "You have a captive" (#2642, Means of Control): holds while the view's brig holds a personnel. A captive is "an
+ * opponent's personnel in your brig" (Other Important Rules › Brig and Captives, p. 13); the table does not know whose
+ * card the brig holds, so any personnel there counts. A `CostFacts` source has no brig and never holds it.
+ */
+export function hasCaptive(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.brig.some((c) => c.type === 'personnel'),
+    () => 'you have a captive',
     options,
   );
 }

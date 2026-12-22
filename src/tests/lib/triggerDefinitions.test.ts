@@ -357,7 +357,16 @@ const ADDED_SINCE = [
 // put the core's rows before the hand's.
 const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
-const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
+const HAND_INTERRUPTS_SINCE = [
+  'Standard Punishment',
+  'Comfort Women',
+  'I Need A Little Counseling',
+  'A Day Long Remembered',
+  // The interrupts of #2642, a captive's skills or a Strength while attempting a mission.
+  'Means of Control',
+  'We Are Klingon',
+  'We Require Your Expertise',
+];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
 const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
@@ -508,6 +517,15 @@ const NAMED_GAIN_SINCE = [
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
+// The interrupts of #2599: attribute bonuses and replaced requirements while facing a dilemma.
+const FACING_BONUS_SINCE = [
+  'Advanced Tactical Training',
+  'He Speaks in Shale',
+  'Relentless Attacks',
+  'Dark Secrets',
+  'Perilous Proposal',
+  'The Big Picture',
+];
 // The core events that change who makes a dilemma's selections (#2528, #2524).
 const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence'];
 
@@ -617,8 +635,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400 and #2401 and Overrun
-    // (#2528) came after the move.
+    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400, #2401 and #2599 and
+    // Overrun (#2528) came after the move.
     expectSameRegistry(
       OLD_ATTEMPT_ABILITIES,
       ATTEMPT_ABILITIES.filter(
@@ -628,6 +646,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COPY_SINCE,
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
+            ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',

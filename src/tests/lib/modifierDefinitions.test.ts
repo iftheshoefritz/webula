@@ -67,6 +67,8 @@ const LATER_ROWS = new Set([
   'A Long Road',
   'Fresh Tactic',
   'Sensor Sweep',
+  // The play requirement of Means of Control, modelled with its attempt row (#2642): `captiveInterrupts.test.ts`.
+  'Means of Control',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
