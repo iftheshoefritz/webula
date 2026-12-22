@@ -16,10 +16,14 @@
 // #2463: the steps whose cards are in the hand arc resolve on the prompt too, for a card that opts in, whether its row
 // is an event's resolve, a "when you play" effect or a trigger: the bottom, a discard from hand (Niala, Enabran Tain's
 // second stage, Six of Ten), a discard to draw (That's the Last Time), and the hand side of an exchange (Vidiian Organ
-// Bank, The Crossing), whose "Next" hands the pick to the panel's table side. A fixed draw (Miracle Working) is a bar
+// Bank, The Crossing), whose "Next" hands the pick to the table side. A fixed draw (Miracle Working) is a bar
 // with only a confirm. A card of the hand that the step does not offer is dimmed and takes no tap. The end controls
 // copy the panel's for the subject: an event's Cancel, hidden on the bottom step (after the draw); a played card's or a
 // trigger's Skip on a "may" stage, and no Cancel. Escape collapses the prompt to the small card, never cancels.
+//
+// #2464: with the carousel on, the download (Second Edition) and the exchange's table side, after "Next", choose in
+// the carousel too (`ResolveChoiceCarousel`), with no panel; with it off both keep the panel, the exchange with its
+// hand pick fixed. A download with no personnel available and an exchange with an empty side keep the panel's note.
 //
 // The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
 // dispatch the step's own callbacks, the actions the panel dispatches, so the models, the log and the reducers do not
@@ -29,7 +33,15 @@ import React, { useLayoutEffect, useState } from 'react';
 import { LAYER_RESOLVE_PROMPT } from '../../../lib/layers';
 import { printedCost } from '../../../lib/playCost';
 import type { ResolveModel } from '../../../lib/resolveModels';
-import { RESOLVING_MINI_WIDTH, affiliationIconText, type ResolveStep } from './ResolvingPanel';
+import {
+  DRAW_TASK,
+  RESOLVING_MINI_WIDTH,
+  affiliationIconText,
+  downloadCarouselProps,
+  drawCarouselProps,
+  exchangeCarouselProps,
+  type ResolveStep,
+} from './ResolvingPanel';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
@@ -39,16 +51,24 @@ import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 import IconText from '../../../components/IconText';
 
-/** The steps the prompt shows (#1870, #2463). */
-export type PromptStep = Extract<ResolveStep, { step: 'draw' | 'bottom' | 'discardDraw' | 'discardFromHand' | 'exchange' }>;
+/** The steps that resolve in place, on the prompt or in the carousel (#1870, #2463, #2464). */
+export type PromptStep = Extract<ResolveStep, { step: 'draw' | 'bottom' | 'discardDraw' | 'discardFromHand' | 'exchange' | 'download' }>;
+
+/** The steps the prompt bar shows: the download chooses only in the carousel (#2464). */
+export type PromptBarStep = Exclude<PromptStep, { step: 'download' }>;
 
 /** The prompt's steps whose cards are picked in the hand arc (#2463). */
-export type HandPromptStep = Exclude<PromptStep, { step: 'draw' }>;
+export type HandPromptStep = Exclude<PromptStep, { step: 'draw' | 'download' }>;
+
+/** The steps that choose in the carousel (#2380, #2464). */
+export type CarouselPromptStep = Extract<PromptStep, { step: 'draw' | 'download' | 'exchange' }>;
 
 /**
  * Whether the step of an effect shows in the modal panel, in the prompt (#1870), or in the choice mode of the carousel
- * (#2380): the draw step's choice of personnel, while "Choose cards in a carousel" is on. `model` is the row of the
- * effect's card, an event's resolve, a "when you play" effect or a trigger (#2463), each with its own opt-in.
+ * (#2380): the draw step's choice of personnel, the download (#2464), and the exchange's table side once its hand side
+ * is picked (`handPick`, #2464), while "Choose cards in a carousel" is on. With it off the download and the exchange's
+ * table side keep the panel. `model` is the row of the effect's card, an event's resolve, a "when you play" effect or a
+ * trigger (#2463), each with its own opt-in.
  */
 export function presentationOf(
   model: Pick<ResolveModel, 'prompt'> | undefined,
@@ -57,9 +77,9 @@ export function presentationOf(
 ): 'panel' | 'prompt' | 'carousel' {
   if (!model || !step || model.prompt !== 'inPlace') return 'panel';
   if (step.step === 'draw') return step.fixed === undefined && carouselOn ? 'carousel' : 'prompt';
-  return step.step === 'bottom' || step.step === 'discardDraw' || step.step === 'discardFromHand' || step.step === 'exchange'
-    ? 'prompt'
-    : 'panel';
+  if (step.step === 'download') return carouselOn ? 'carousel' : 'panel';
+  if (step.step === 'exchange') return step.handPick === undefined ? 'prompt' : carouselOn ? 'carousel' : 'panel';
+  return step.step === 'bottom' || step.step === 'discardDraw' || step.step === 'discardFromHand' ? 'prompt' : 'panel';
 }
 
 // The words of a hand pick's `aria-label` after its number, by the step (#2463).
@@ -73,9 +93,6 @@ export function handPickLabelOf(step: HandPromptStep): string {
       return 'of the cards to discard';
   }
 }
-
-// The task of the draw step, in the prompt bar and the carousel's top bar.
-const DRAW_TASK = 'Choose one of your personnel: draw its cost';
 
 // The gap between the charge chip and the prompt, and the prompt's top with no chip.
 export const PROMPT_GAP = 4; // px
@@ -197,7 +214,7 @@ export function ResolvePrompt({
   onSkip,
   onExchangeHand,
 }: {
-  step: PromptStep;
+  step: PromptBarStep;
   // The page's `resolveChoice`, already cut to the cards still in play: the one personnel of the draw step, or
   // the cards of the hand in tap order.
   picks: string[];
@@ -438,10 +455,12 @@ export function ResolveCandidates({
 }
 
 /**
- * The draw step of These Are The Voyages in the choice mode of the carousel (#2380): the candidate personnel, each
- * labelled with its place and printed cost, one pick that another tap replaces, and "Draw N" that calls the step's
- * `onDraw` as the prompt does. Close, the backdrop and Escape call `onCollapse`, never the cancel; Cancel cancels the
- * event, as the prompt's does.
+ * A step that resolves in place in the choice mode of the carousel, with no panel: These Are The Voyages' draw
+ * (#2380), each personnel labelled with its place and printed cost; Second Edition's download (#2464), a personnel with
+ * no copy dimmed; and the exchange's table side after the prompt's "Next" (#2464), labelled "to the hand" or "to the
+ * discard pile", a personnel that does not match the hand pick dimmed. One pick that another tap replaces, and the
+ * confirm calls the step's own callback, as the panel's carousel does. Close, the backdrop and Escape call
+ * `onCollapse`, never the cancel; Cancel cancels the event, as the prompt's does.
  */
 export function ResolveChoiceCarousel({
   step,
@@ -452,32 +471,32 @@ export function ResolveChoiceCarousel({
   onCollapse,
   onCancel,
 }: {
-  step: Extract<ResolveStep, { step: 'draw' }>;
+  step: CarouselPromptStep;
   picks: string[];
   hidden: boolean;
   escapeActive: boolean;
   onPicks: (ids: string[]) => void;
   onCollapse: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }) {
+  const props =
+    step.step === 'draw'
+      ? drawCarouselProps(step)
+      : step.step === 'download'
+        ? downloadCarouselProps(step)
+        : exchangeCarouselProps(step, step.handPick ?? '');
+  // Only the cards of the step take a pick: the hand pick of the exchange, say, is not one of them.
+  const live = picks.filter((id) => step.groups.some((g) => g.cards.some((c) => c.id === id)));
   return (
     <PersonnelChoiceCarousel
       groups={step.groups}
-      picks={picks}
+      picks={live}
       onPicks={onPicks}
       onClose={onCollapse}
       hidden={hidden}
       escapeActive={escapeActive}
-      task={DRAW_TASK}
-      // "Choose none" (#2365) for the step of a definition that says "may".
-      min={step.may ? 0 : 1}
-      confirm={(ids) => {
-        const c = step.groups.flatMap((g) => g.cards).find((p) => p.id === ids[0]);
-        return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';
-      }}
-      onConfirm={(ids) => step.onDraw(ids[0])}
       onCancel={onCancel}
-      note={(c) => `cost ${printedCost(c.card.card)}`}
+      {...props}
     />
   );
 }

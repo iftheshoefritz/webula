@@ -2386,23 +2386,27 @@ function PracticeDrawContent() {
                                   onOpen={() => setResolvingCollapsed(false)}
                                 />
                               )}
-                              {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
-                mode, over the small card; Close and Escape collapse it, and a tap on the small card reopens it. */}
-                              {promptKind === 'resolving' && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
-                                <ResolveChoiceCarousel
-                                  step={promptStep}
-                                  picks={resolveChoice}
-                                  hidden={draggingInstance !== null}
-                                  escapeActive={!menuShown}
-                                  onPicks={setResolveChoice}
-                                  onCollapse={() => setResolvingCollapsed(true)}
-                                  onCancel={() => dispatch({ type: 'cancelResolving' })}
-                                />
-                              )}
+                              {/* #2380, #2464: with the carousel on, the draw step of These Are The Voyages, the download and the
+                exchange's table side choose in the carousel's choice mode, over the small card, with no panel; Close and
+                Escape collapse it with the picks kept, and a tap on the small card reopens it. */}
+                              {promptStep &&
+                                promptInCarousel &&
+                                (promptStep.step === 'draw' || promptStep.step === 'download' || promptStep.step === 'exchange') &&
+                                !resolvingCollapsed && (
+                                  <ResolveChoiceCarousel
+                                    step={promptStep}
+                                    picks={resolveChoice}
+                                    hidden={draggingInstance !== null}
+                                    escapeActive={!menuShown}
+                                    onPicks={setResolveChoice}
+                                    onCollapse={() => setResolvingCollapsed(true)}
+                                    onCancel={promptKind === 'resolving' ? () => dispatch({ type: 'cancelResolving' }) : undefined}
+                                  />
+                                )}
                               {/* The prompt of #1870, in place of the panel for a card that opts in (#2463): Escape collapses it to the
                 small card, which a tap opens again with the picks kept. An event's Cancel shows where its panel's does;
                 a played card or a trigger has Skip on a "may" stage. */}
-                              {promptStep && !promptInCarousel && !resolvingCollapsed && (
+                              {promptStep && promptStep.step !== 'download' && !promptInCarousel && !resolvingCollapsed && (
                                 <>
                                   <ResolvePrompt
                                     step={promptStep}
