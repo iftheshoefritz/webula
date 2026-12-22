@@ -39,7 +39,7 @@ import { findInstanceAnywhere, type CardInstance, type TableAction, type TableSt
 import { tableViewOf } from '../tableView';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
-import { INTO_THE_HAND } from './download';
+import { BACK_INTO_THE_DRAW_DECK, INTO_THE_HAND } from './download';
 import { moveCards } from './move';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
@@ -546,6 +546,9 @@ export function placeDownloaded(
       return moved(moveCards(table, [id], { to: 'discard' }), 'in the discard pile');
     case 'hand':
       return moved(moveCards(table, [id], { to: 'hand' }), INTO_THE_HAND);
+    // One-Upsmanship (#2603): "then shuffle that card … into their owners' decks", with the stage's shuffle after it.
+    case 'drawDeck':
+      return moved(moveCards(table, [id], { to: 'drawDeck' }), BACK_INTO_THE_DRAW_DECK);
     case 'beneathMission': {
       if (!('title' in to)) return null;
       const title = to.title.toLowerCase();

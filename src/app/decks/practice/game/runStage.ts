@@ -12,6 +12,7 @@ import {
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
+  commandedShipsOf,
   completedMissionSlots,
   namedDilemmaCopies,
   scoreStepPoints,
@@ -35,10 +36,12 @@ import {
   placeNeedsNoPick,
   beneathPickedMission,
   eventsInPlayTest,
+  fromHandWithCount,
+  readsDownloadedCost,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
-import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
+import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, downloadedCostOf, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
@@ -396,7 +399,9 @@ export function runStage(
         if (!lead || !Array.isArray(input.ids)) return null;
         // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
         const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
-        const ran = runDiscardFromHand(table, step.of, input.ids, subject.stage.steps.length > 1, most);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
+        const of = fromHandWithCount(step.of, subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0);
+        const ran = runDiscardFromHand(table, of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;
         table = ran.table;
         record = ran.record;
@@ -487,10 +492,16 @@ export function runStage(
         if (!next) return null;
         table = next;
         if (to.kind === 'drawDeckTop') toTop = ids[0];
+        // Allies on the Inside (#2603): the printed cost of the cards taken, for the discard of a later stage.
+        const cost =
+          subject.kind === 'order' && readsDownloadedCost(subject.pending.model?.steps ?? [])
+            ? { cost: downloaded.reduce((sum, c) => sum + printedCost(c.card), 0) }
+            : {};
         record = {
           step: 'download',
           cards: names,
           ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}),
+          ...cost,
           ...unshuffled,
         };
         continue;
@@ -750,14 +761,22 @@ export function runStage(
       // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
       // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
       // personnel the player commands now, stopped ones too.
+      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
+      // Resource: each ship of the test the player commands now.
       if (subject.kind !== 'order') return null;
       const of = step.of;
-      const targets =
-        of.kind === 'costShip'
-          ? table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship)
-          : personnelCandidateGroups(table)
-              .flatMap((g) => g.cards.map((c) => c.card))
-              .filter((c) => downloadTakes({ test: of.test }, c.card));
+      let targets: CardInstance[];
+      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
+      else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
+      else if (of.kind === 'yourShip') {
+        const ships = yourShipCandidates(table, of);
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
+        targets = ships.filter((c) => c.id === ids[0]);
+      } else
+        targets = personnelCandidateGroups(table)
+          .flatMap((g) => g.cards.map((c) => c.card))
+          .filter((c) => downloadTakes({ test: of.test }, c.card));
       for (const target of targets)
         table = setUntil(
           table,
