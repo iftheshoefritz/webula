@@ -1,45 +1,19 @@
 // The resolve of a dilemma in parts (#2219): the later parts of a resolve, the prevents and attempt abilities
 // used while facing it, and the Cancel of the resolving event.
 
-import { TableAction, TableState, tableReducer } from '../tableReducer';
+import { TableAction, TableState, resolvingTop, tableReducer } from '../tableReducer';
+import { resolvingTopRecord } from './effectInProgress';
 import { revealedPreventionOf } from '../triggers';
 import { type ChargeTarget, type DilemmaResolvedFields, type RecordEntry, type NestedTriggerUse, moveCosts } from './record/entries';
 import { cardName, recordEntryFor } from './record/entryFor';
 import { effectiveRecord } from './record/facts';
 import type { GameAction, GameState } from './state';
 
-// The charge of the play that moved the resolving event in (#1728): the last move into the resolving zone
-// in the effective log. The zone holds one card and a move is the one way in, and undo drops the later
-// entries, so that move is this card's. Null when that move charged nothing, outside play and draw.
-function resolvingPlayOf(log: RecordEntry[], name: string): ChargeTarget | null {
-  return resolvingMoveOf(log, name)?.target ?? null;
-}
-
-// The last move into the resolving zone in the effective log (#1764), with its charge, or null with none.
-function resolvingMoveOf(log: RecordEntry[], name: string): { target: ChargeTarget | null; fromDiscard: boolean } | null {
-  const effective = effectiveRecord(log);
-  for (let i = effective.length - 1; i >= 0; i--) {
-    const entry = effective[i];
-    if (entry.kind !== 'move') continue;
-    for (let m = entry.moves.length - 1; m >= 0; m--) {
-      const move = entry.moves[m];
-      if (move.to.kind !== 'resolving') continue;
-      const c = move.cards.lastIndexOf(name);
-      const cost = c >= 0 ? moveCosts(move)?.[c] : null;
-      return { target: typeof cost === 'number' ? { entry: i, move: m, card: c } : null, fromDiscard: move.from.kind === 'discard' };
-    }
-  }
-  return null;
-}
-
-// Whether the resolving event was recalled (#1764): the play that moved it in, the last move into the
-// resolving zone in the effective log, came from the discard pile and was charged. A Recall play is the one
-// charged move from the discard pile into the zone, so an undo, a redo and a reload agree.
-export function resolvingRecalled(state: { table: TableState; log: RecordEntry[] }): boolean {
-  const event = state.table.resolving;
-  if (!event) return false;
-  const move = resolvingMoveOf(state.log, cardName(state.table, event.id));
-  return !!move?.fromDiscard && move.target !== null;
+// Whether the top resolving card was recalled (#1764): the play that moved it in, kept in its own record (#2594), came
+// from the discard pile and was charged. A Recall play is the one charged move from the discard pile into the zone.
+export function resolvingRecalled(state: { table: TableState }): boolean {
+  const own = resolvingTopRecord(state.table);
+  return !!own?.fromDiscard && !!own.play;
 }
 
 // The end of a resolve model's last step: the event goes to the discard pile, and a `removed` one (a recalled one,
@@ -52,17 +26,19 @@ export function finishResolving(table: TableState, id: string, removed: boolean)
     : discarded;
 }
 
-// A Cancel of the resolving event (#1728): it goes to the end of the hand, uncharged, and the entry names
-// its play's charge, which the effective log then reads as no play. Nothing resolving changes nothing.
+// A Cancel of the top resolving card (#1728): it goes to the end of the hand, uncharged, and the entry names
+// its play's charge (its own record, #2594), which the effective log then reads as no play. Nothing resolving changes
+// nothing.
 export function cancelResolvingState(state: GameState): GameState {
-  const event = state.table.resolving;
-  if (!event) return state;
+  const event = resolvingTop(state.table);
+  const own = resolvingTopRecord(state.table);
+  if (!event || !own) return state;
   // A recalled event (#1764) goes back to the end of the discard pile, not marked removed.
   const recalled = resolvingRecalled(state);
   const table = tableReducer(state.table, { type: 'move', id: event.id, to: recalled ? 'discard' : 'hand' });
   if (table === state.table) return state;
   const card = cardName(state.table, event.id);
-  const target = resolvingPlayOf(state.log, card);
+  const target = own.play ?? null;
   const entry: RecordEntry = {
     kind: 'playCancelled',
     card,

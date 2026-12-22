@@ -89,7 +89,7 @@ describe('?fixture=resolving (#1728, #1870)', () => {
   });
 
   it('deals These Are The Voyages resolving, charged 1, in the prompt and not the panel', () => {
-    expect(nameOf(saved().table.resolving.key)).toBe('These Are The Voyages');
+    expect(nameOf(saved().table.resolving[0].key)).toBe('These Are The Voyages');
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
     expect(screen.getByTestId('resolve-prompt')).toBeInTheDocument();
     expect(screen.getByTestId('resolve-prompt-task')).toHaveTextContent('Choose one of your personnel: draw its cost');
@@ -99,7 +99,7 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     // The small card shows beside the prompt, and drags out of the zone.
     const mini = screen.getByTestId('resolving-mini');
     expect(mini).toHaveAttribute('data-zone', 'resolving');
-    expect(mini.querySelector('[data-card-id]')).toHaveAttribute('data-card-id', saved().table.resolving.id);
+    expect(mini.querySelector('[data-card-id]')).toHaveAttribute('data-card-id', saved().table.resolving[0].id);
     expect(screen.getByTestId('turn-counters')).toHaveTextContent('1/7');
   });
 
@@ -151,7 +151,7 @@ describe('?fixture=resolving (#1728, #1870)', () => {
   });
 
   it('cancels back to the end of the hand with 0 spent, and one undo puts it back charged', () => {
-    const id = saved().table.resolving.id;
+    const id = saved().table.resolving[0].id;
     fireEvent.click(screen.getByTestId('resolve-prompt-cancel'));
     expect(screen.queryByTestId('resolve-prompt')).toBeNull();
     const hand = saved().table.hand;
@@ -165,7 +165,7 @@ describe('?fixture=resolving (#1728, #1870)', () => {
   });
 
   it('draws the cost, then picks 3 in the arc in tap order and places them on the bottom, each step one undo', () => {
-    const id = saved().table.resolving.id;
+    const id = saved().table.resolving[0].id;
     const before = handIds().length;
     const cost = drawFromFirstCostly();
     expect(handIds()).toHaveLength(before + cost);
@@ -208,13 +208,13 @@ describe('?fixture=resolving (#1728, #1870)', () => {
         .table.drawDeck.slice(-3)
         .map((c: any) => c.id),
     ).toEqual([x, z, y]);
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(saved().table.discard.map((c: any) => c.id)).toEqual([id]);
     expect(screen.queryByTestId('resolve-prompt')).toBeNull();
     expect(nextTurnButton()).not.toBeDisabled();
     // One undo for the bottom step, one for the draw.
     fireEvent.click(screen.getByTestId('undo-button'));
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     expect(screen.getByTestId('resolve-prompt')).toHaveAttribute('data-step', 'bottom');
     expect(screen.getByTestId('resolve-prompt-count')).toHaveTextContent('0 of 3');
     fireEvent.click(screen.getByTestId('undo-button'));
@@ -229,7 +229,7 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('resolve-prompt')).toBeNull();
     expect(screen.queryByTestId('resolve-candidates')).toBeNull();
-    expect(saved().table.resolving).not.toBeNull();
+    expect(saved().table.resolving).not.toEqual([]);
     expect(nextTurnButton()).toBeDisabled();
     fireEvent.click(screen.getByTestId('resolving-mini').querySelector('button')!);
     expect(screen.getByTestId('resolve-prompt-count')).toHaveTextContent('1 of 1');

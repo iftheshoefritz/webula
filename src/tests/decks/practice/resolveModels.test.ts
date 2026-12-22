@@ -40,14 +40,14 @@ function table(deckSize = 10, resolving: CardInstance = TATV): TableState {
       underMission: [],
     })),
     brig: [person('prisoner', 'Prisoner', 5)],
-    resolving,
+    resolving: [resolving],
   };
 }
 
 // The game with the event already played into the resolving zone, as the page dispatches it.
 function resolvingGame(t: TableState): GameState {
-  const { resolving } = t;
-  const before = { ...t, resolving: null, hand: [...t.hand, resolving!] };
+  const [resolving] = t.resolving;
+  const before = { ...t, resolving: [], hand: [...t.hand, resolving!] };
   const play = withShuffleOrders(before, { type: 'move', id: resolving!.id, to: 'resolving' }, []);
   return gameReducer(initialGameState(before), play);
 }
@@ -118,7 +118,7 @@ describe('the bottom step (#1739)', () => {
     expect(placed.table.drawDeck.slice(-3).map((c) => c.id)).toEqual(['d2', 'h1', 'd4']);
     expect(placed.table.hand.map((c) => c.id)).toEqual(['d1', 'd3']);
     expect(placed.table.discard.map((c) => c.id)).toEqual(['tatv']);
-    expect(placed.table.resolving).toBeNull();
+    expect(placed.table.resolving).toEqual([]);
     expect(placed.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(placed.log[placed.log.length - 1])).toBe(
       'Put 3 cards on the bottom of the draw deck, and These Are The Voyages went to the discard pile',

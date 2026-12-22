@@ -33,7 +33,7 @@ import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 import { withSavedEffects } from './savedEffectMigration';
 
-export const SAVED_GAME_VERSION = 5;
+export const SAVED_GAME_VERSION = 6;
 
 export type SavedGameSource = 'builder' | 'drive';
 
@@ -55,7 +55,7 @@ export type SavedMissionSlot = {
 };
 
 export type SavedTable = Omit<TableState, Zone | 'missions'> &
-  Record<FlatZone, SavedCardInstance[]> & { missions: SavedMissionSlot[]; resolving?: SavedCardInstance | null };
+  Record<FlatZone, SavedCardInstance[]> & { missions: SavedMissionSlot[]; resolving?: SavedCardInstance[] | SavedCardInstance | null };
 
 export interface SavedGame {
   version: number;
@@ -98,11 +98,11 @@ export interface RestoredGame {
 const FLAT_ZONES = Object.keys(ZONE_FACE) as FlatZone[];
 
 // Applies `f` to every card instance at the top level of the table: the flat zones, the resolving
-// event (#1727) and the four places of each mission slot. `f` handles a card's own `crew` and `placedOn`.
+// zone (#1727, a list since #2594) and the four places of each mission slot. `f` handles a card's own `crew` and `placedOn`.
 const mapTable = <A, B>(table: any, f: (c: A) => B): any => ({
   ...table,
   ...Object.fromEntries(FLAT_ZONES.filter((zone) => zone in table).map((zone) => [zone, table[zone].map(f)])),
-  ...('resolving' in table ? { resolving: table.resolving ? f(table.resolving) : null } : {}),
+  ...('resolving' in table ? { resolving: Array.isArray(table.resolving) ? table.resolving.map(f) : [] } : {}),
   ...(table.missions
     ? {
         missions: table.missions.map((slot: any) => ({
@@ -211,6 +211,10 @@ const MIGRATIONS: Record<number, (save: any) => any> = {
   // Version 5 (#2220) adds `table.effect.plays`, the plays of the segment with their "when you play" effects, which a
   // save of version 4 takes the same way.
   4: (save) => ({ ...save, version: 5 }),
+  // Version 6 (#2594) makes `table.resolving` a list, and adds `table.effect.resolving`, each resolving card's play and
+  // progress. The restore reads a single card or null as a list (`restoreResolving`), as the saved history's deltas
+  // still hold it, and the card takes its record from the log (`withSavedEffects`).
+  5: (save) => ({ ...save, version: 6 }),
 };
 
 const migrate = (save: any): SavedGame | null => {
@@ -556,15 +560,18 @@ function tableRestorer(dealtDeck: DeckList) {
       ...(typeof keptAffiliation === 'string' && /^[a-z][a-z' -]*$/.test(keptAffiliation) ? { keptAffiliation } : {}),
     };
   };
-  const restoreResolving = (saved: unknown): CardInstance | null => {
-    if (!isObject(saved) || typeof saved.id !== 'string' || typeof saved.key !== 'string') return null;
+  const restoreResolvingCard = (saved: unknown): CardInstance[] => {
+    if (!isObject(saved) || typeof saved.id !== 'string' || typeof saved.key !== 'string') return [];
     try {
-      return restore(saved as SavedCardInstance);
+      return [restore(saved as SavedCardInstance)];
     } catch (error) {
-      if (error instanceof MissingKeyError || error instanceof TypeError) return null;
+      if (error instanceof MissingKeyError || error instanceof TypeError) return [];
       throw error;
     }
   };
+  // The resolving zone (#2594): a list, or one card or null as a save before version 6 and its history's deltas hold it.
+  const restoreResolving = (saved: unknown): CardInstance[] =>
+    Array.isArray(saved) ? saved.flatMap(restoreResolvingCard) : restoreResolvingCard(saved);
   const zones = new WeakMap<object, CardInstance[]>();
   const slots = new WeakMap<object, MissionSlot>();
   const cached = <S extends object, T>(cache: WeakMap<object, T>, saved: S, convert: (s: S) => T): T => {
@@ -577,8 +584,8 @@ function tableRestorer(dealtDeck: DeckList) {
     for (const zone of FLAT_ZONES) {
       if (zone in saved) restored[zone] = cached(zones, saved[zone], (cards) => cards.map(restore));
     }
-    // The resolving event (#1727): a malformed one, or one whose key is not in the deck, restores as
-    // null and keeps the rest of the save. A save from before #1727 has none.
+    // The resolving zone (#1727, #2594): a malformed card, or one whose key is not in the deck, drops alone and the
+    // rest of the save stays. A save from before #1727 has none.
     if ('resolving' in saved) restored.resolving = restoreResolving(saved.resolving);
     if (saved.missions) {
       restored.missions = saved.missions.map((slot) =>
@@ -633,9 +640,9 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
       redo = [];
     }
   }
-  // A save of version 2 to 4 (#2220) takes the effects in progress it lacks from the record.
+  // A save of version 2 to 5 (#2220, #2594) takes the effects in progress it lacks from the record.
   const game =
-    typeof parsed.version === 'number' && parsed.version < 5
+    typeof parsed.version === 'number' && parsed.version < 6
       ? withSavedEffects({ table, log, undo, redo }, parsed.version)
       : { table, log, undo, redo };
   return {

@@ -17,6 +17,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { GameAction, GameState, initialGameState, resolvedRemoveFromGameAction } from '../../../app/decks/practice/game/state';
 import { turnCounters } from '../../../app/decks/practice/game/record/facts';
+import { withResolvingInProgress } from '../../../app/decks/practice/game/effectInProgress';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
@@ -108,7 +109,7 @@ describe('Resolved → Remove from game (#1730)', () => {
   it('discards the event marked, as a discard and the discard pile panel do, in one entry', () => {
     const before = played();
     const removed = run(before, resolvedRemoveFromGameAction('card-1'));
-    expect(removed.table.resolving).toBeNull();
+    expect(removed.table.resolving).toEqual([]);
     expect(removed.table.discard.map((c) => c.id)).toEqual(['card-2', 'card-1']);
     expect(removed.table.discard[1].removedFromGame).toBe(true);
     const byHand = tableReducer(tableReducer(before.table, { type: 'move', id: 'card-1', to: 'discard' }), {
@@ -116,7 +117,8 @@ describe('Resolved → Remove from game (#1730)', () => {
       ids: ['card-1'],
       removedFromGame: true,
     });
-    expect(removed.table).toEqual(byHand);
+    // The card that left the zone leaves its record (#2594) behind.
+    expect(removed.table).toEqual(withResolvingInProgress(byHand, undefined));
     expect(removed.log).toHaveLength(before.log.length + 1);
     expect(logEntryText(removed.log[removed.log.length - 1])).toBe('Resolved Ferengi Tradition, and removed it from the game');
     expect(turnCounters(removed.log, 1).spent).toBe(turnCounters(before.log, 1).spent);
@@ -125,8 +127,8 @@ describe('Resolved → Remove from game (#1730)', () => {
   it('is taken back by one undo, with no mark, and redo removes it again', () => {
     const removed = run(played(), resolvedRemoveFromGameAction('card-1'));
     const undone = gameReducer(removed, { type: 'undo' });
-    expect(undone.table.resolving?.id).toBe('card-1');
-    expect(undone.table.resolving?.removedFromGame).toBeUndefined();
+    expect(undone.table.resolving[0]?.id).toBe('card-1');
+    expect(undone.table.resolving[0]?.removedFromGame).toBeUndefined();
     expect(undone.log).toHaveLength(removed.log.length - 1);
     const redone = gameReducer(undone, { type: 'redo' });
     expect(redone.table).toEqual(removed.table);

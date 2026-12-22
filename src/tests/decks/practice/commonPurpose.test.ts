@@ -67,9 +67,9 @@ describe('Common Purpose (#2545)', () => {
     expect(stopped(chosen)).toEqual(['fed1', 'fed2', 'baj']);
     expect(limit(chosen)).toBe(limit(start) + 2);
     // The event waits in the resolving zone for the confirm, so Cancel stays until then.
-    expect(chosen.table.resolving?.id).toBe('cp');
+    expect(chosen.table.resolving[0]?.id).toBe('cp');
     const done = gameReducer(chosen, { type: 'effectStep' });
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     // "do not place it in any discard pile. Instead, separate it from all other cards in the game." (Glossary › remove
     // from the game, p. 19): the table keeps it in the discard pile, flagged.
     expect(done.table.discard.find((c) => c.id === 'cp')?.removedFromGame).toBe(true);
@@ -81,7 +81,7 @@ describe('Common Purpose (#2545)', () => {
     // One undo takes the removal back, and leaves the choice.
     const undone = gameReducer(done, { type: 'undo' });
     expect(undone.table).toBe(chosen.table);
-    expect(undone.table.resolving?.id).toBe('cp');
+    expect(undone.table.resolving[0]?.id).toBe('cp');
   });
 
   it('is removed from the game when the player stops no personnel', () => {
@@ -95,7 +95,7 @@ describe('Common Purpose (#2545)', () => {
   it('refunds the play on a Cancel after the choice, before the confirm', () => {
     const chosen = choose(resolving(), ['baj']);
     const cancelled = gameReducer(chosen, { type: 'cancelResolving' });
-    expect(cancelled.table.resolving).toBeNull();
+    expect(cancelled.table.resolving).toEqual([]);
     expect(cancelled.table.hand.map((c) => c.id)).toEqual(['cp']);
   });
 

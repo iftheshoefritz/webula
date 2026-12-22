@@ -3,7 +3,8 @@
 // from `table.effect` (#2220) and walks no record.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
-import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
+import { CardInstance, findInstanceAnywhere, resolvingTop, TableState } from '../tableReducer';
+import { resolvingTopRecord } from './effectInProgress';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
@@ -52,48 +53,28 @@ import { cardName, missionName } from './record/entryFor';
 import { commandedCardsOf, eventPlayedCardOf } from './select';
 import { abilityUsable, entryCharges } from './record/facts';
 
-// The stage of the resolving event's resolve model (#1739, #1863), derived from the log so an undo and a reload
-// agree: the number of stage records of this event after the latest move of a card into the resolving zone, a
-// `resolveDrew` of before #1863 counting as the first of These Are The Voyages' two. Null when nothing resolves,
-// the event has no model, or every stage is done.
+// The stage of the top resolving card's resolve model (#1739, #1863, #2594), from its own record on the table, so an
+// undo and a reload agree. Null when nothing resolves, the card has no model, or every stage is done.
 export function resolveStageOf(state: { table: TableState; log: RecordEntry[] }): EffectStage | null {
   return resolveProgressOf(state)?.stage ?? null;
 }
 
-// The resolve in progress: its model, its stage, and the options its `chooseOne` stages picked (#2530, Tacking Into the
-// Wind), read from the stage records as an order's are (`orderChoicesOf`).
+// The resolve in progress of the top card (#2594): its model, its stage, and the options its `chooseOne` stages picked
+// (#2530, Tacking Into the Wind), read from its stage records as an order's are (`orderChoicesOf`). A card beneath the
+// top keeps its record and is not read.
 function resolveProgressOf(state: {
   table: TableState;
   log: RecordEntry[];
 }): { name: string; model: ResolveModel; stage: EffectStage; choices: number[]; records: EffectStepRecord[] } | null {
-  const event = state.table.resolving;
-  if (!event) return null;
-  const name = cardName(state.table, event.id);
+  const own = resolvingTopRecord(state.table);
+  if (!own) return null;
+  const name = cardName(state.table, own.id);
   // Field Studies (#2548): a model of the bot's dilemma pile resolves by hand outside a bot game.
   const model = resolveModelOn(name, state.table.opponent);
   if (!model) return null;
-  let done = 0;
-  const records: EffectStepRecord[] = [];
-  for (let i = state.log.length - 1; i >= 0; i--) {
-    const entry = state.log[i];
-    if (entry.kind === 'effectStep' || entry.kind === 'resolveDrew') {
-      if (entry.event !== name || (entry.kind === 'effectStep' && entry.ended)) break;
-      done++;
-      if (entry.kind === 'effectStep') records.unshift(entry.step);
-      continue;
-    }
-    if (
-      entry.kind === 'resolveBottom' ||
-      entry.kind === 'resolveDiscardDraw' ||
-      entry.kind === 'resolveDownloaded' ||
-      entry.kind === 'resolveExchanged' ||
-      entry.kind === 'playCancelled'
-    )
-      break;
-    if (entry.kind === 'move' && entry.moves.some((m) => m.to.kind === 'resolving')) break;
-  }
+  const records = own.steps;
   const choices = orderChoicesOf(records);
-  const stage = resolveStagesOf(model, choices)[done];
+  const stage = resolveStagesOf(model, choices)[records.length];
   return stage ? { name, model, stage, choices, records } : null;
 }
 
@@ -137,7 +118,7 @@ const PENDING_ABILITIES: PendingSubjectReader[] = [
 ];
 
 export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }): EffectSubject | null {
-  const event = state.table.resolving;
+  const event = resolvingTop(state.table);
   if (event) {
     const progress = resolveProgressOf(state);
     if (!progress) return null;
@@ -353,7 +334,8 @@ export function botRedrawUseOf(state: { table: TableState; log: RecordEntry[] })
  */
 export function availableOrdersOf(state: { table: TableState; log: RecordEntry[] }): OrderCard[] {
   const { table, log } = state;
-  if (table.segment !== 'orders' || table.attempt || table.resolving || pendingOrderOf(state) || pendingPlayEffectOf(state)) return [];
+  if (table.segment !== 'orders' || table.attempt || table.resolving.length || pendingOrderOf(state) || pendingPlayEffectOf(state))
+    return [];
   return orderCardsOf(table).filter(
     (o) =>
       !o.instance.stopped &&

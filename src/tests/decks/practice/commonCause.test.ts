@@ -74,7 +74,7 @@ describe('Common Cause (#2544)', () => {
     expect(handIds(done)).toEqual(['d1', 'd2', 'd3']);
     expect(logEntryText(done.log[done.log.length - 1])).toBe('Drew 3 cards (Common Cause), and Common Cause went to the discard pile');
     // "Destroy this event": the discard pile (Types of Cards › Event, p. 4).
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(done.table.discard.map((c) => c.id)).toContain('cc');
     expect(gameReducer(done, { type: 'undo' }).table).toBe(start.table);
   });

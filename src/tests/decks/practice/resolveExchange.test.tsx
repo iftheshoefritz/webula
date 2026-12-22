@@ -50,14 +50,14 @@ function table(overrides: Partial<TableState> = {}): TableState {
       underMission: [],
     })),
     brig: [person('bri', 'Bri Invented')],
-    resolving: ORGAN_BANK,
+    resolving: [ORGAN_BANK],
     ...overrides,
   };
 }
 
 function resolvingGame(t: TableState): GameState {
-  const { resolving } = t;
-  const before = { ...t, resolving: null, hand: [...t.hand, resolving!] };
+  const [resolving] = t.resolving;
+  const before = { ...t, resolving: [], hand: [...t.hand, resolving!] };
   const play = withShuffleOrders(before, { type: 'move', id: resolving!.id, to: 'resolving' }, []);
   return gameReducer(initialGameState(before), play);
 }
@@ -103,7 +103,7 @@ describe('the exchange (#1765)', () => {
     expect(after.table.missions[2].ships[0].crew!.map((c) => c.id)).toEqual(['kor', 'hal']);
     expect(after.table.missions[2].ships[0].crew!.find((c) => c.id === 'hal')!.stopped).toBeFalsy();
     expect(after.table.discard.map((c) => c.id)).toEqual(['ev']);
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
     expect(resolveStageOf(after)).toBeNull();
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
@@ -202,7 +202,7 @@ describe('the panel step (#1765)', () => {
 // replaced personnel to the discard pile.
 describe('The Crossing (#1826)', () => {
   const CROSSING = card('tc', { type: 'event', name: 'the crossing', originalName: 'The Crossing', cost: '2' });
-  const crossing = (overrides: Partial<TableState> = {}) => table({ resolving: CROSSING, ...overrides });
+  const crossing = (overrides: Partial<TableState> = {}) => table({ resolving: [CROSSING], ...overrides });
 
   it('is an exchange of any matching affiliation, whose replaced personnel goes to the discard pile', () => {
     expect(resolveModelOf('The Crossing')).toEqual({
@@ -238,7 +238,7 @@ describe('The Crossing (#1826)', () => {
     expect(after.table.missions[2].ships[0].crew!.map((c) => c.id)).toEqual(['kor', 'hal']);
     expect(after.table.hand.map((c) => c.id)).toEqual(['fed', 'h1']);
     expect(after.table.discard.map((c) => c.id)).toEqual(['cru', 'tc']);
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
     expect(logEntryText(entry)).toBe(

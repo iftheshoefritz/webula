@@ -90,7 +90,7 @@ describe('Tacking Into the Wind (#2530)', () => {
     expect(ids(done.table.hand)).toEqual(['h1', 'ship']);
     expect(ids(done.table.drawDeck).sort()).toEqual(['d1', 'd2']);
     expect(resolveStageOf(done)).toBeNull();
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(done.table.discard.find((c) => c.id === 'ev')?.removedFromGame).toBe(true);
   });
 
@@ -134,7 +134,7 @@ describe('Christening (#2530)', () => {
     expect(step(revealed, { type: 'effectStep', ids: ['d1'] })).toBe(revealed);
     const done = step(revealed, { type: 'effectStep', ids: ['ship'] });
     expect(ids(done.table.hand)).toEqual(['h1', 'ship']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     expect(done.table.discard[0].removedFromGame).toBeFalsy();
     expect(lastLog(revealed)).toContain('Hand Invented');

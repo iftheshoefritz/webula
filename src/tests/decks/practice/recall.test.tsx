@@ -101,7 +101,7 @@ describe('the play (#1764)', () => {
   it('is one entry and one undo, logged as a play from the discard pile', () => {
     const start = initialGameState(table());
     const after = play(start, toResolving('echo'));
-    expect(after.table.resolving?.id).toBe('echo');
+    expect(after.table.resolving[0]?.id).toBe('echo');
     expect(after.log).toHaveLength(1);
     expect(logEntryText(after.log[0])).toContain('(cost 2, Echo of Return: Recall 1, played from your discard pile)');
     expect(turnCounters(after.log, 1).spent).toBe(2);
@@ -142,7 +142,7 @@ describe('the way out of a recalled event (#1764)', () => {
   it('Cancel puts it back at the end of the discard pile, uncharged, and gives the counters back', () => {
     const before = recalled();
     const after = play(before, { type: 'cancelResolving' });
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
     expect(after.table.hand.map((c) => c.id)).toEqual(['h1', 'h2', 'h3']);
     expect(after.table.discard.map((c) => c.id)).toEqual(['deep', 'plain', 'bank', 'mw', 'echo']);
     expect(after.table.discard[4].removedFromGame).toBeUndefined();

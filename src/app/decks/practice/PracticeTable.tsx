@@ -32,6 +32,7 @@ import {
   resolvableSnapshot,
   selectAgainEventOf,
   initialTableState,
+  resolvingTop,
   tableReducer,
 } from './tableReducer';
 import CardHand from './CardHand';
@@ -268,6 +269,8 @@ function PracticeDrawContent() {
   // entry per player action, so a handler whose action moves several cards dispatches one `batch`.
   const [game, dispatchGame] = useReducer(gameReducer, initialTableState, initialGameState);
   const table = game.table;
+  // The top card of the resolving zone (#2594), whose effect runs; the panel and the chip show it.
+  const resolvingCard = resolvingTop(table);
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
   // The counter of the turn's counters (#1607) is a setting of the device, not of the saved game.
@@ -316,7 +319,7 @@ function PracticeDrawContent() {
     if (actionCharged(chosen) || (actionWarned(chosen) && chosen.type !== 'effectStep')) setChargeChip({ entry: game.log.length });
     // The Enterprise's play aboard itself (#1811) is charged inside the play's own entry, or a new one after a
     // correction, so the chip shows both plays.
-    else if (chosen.type === 'effectStep' && !table.resolving) {
+    else if (chosen.type === 'effectStep' && !resolvingCard) {
       const pending = pendingPlayEffectOf(game);
       if (pending?.stage.steps.some((st) => st.kind === 'download' && !!st.play))
         setChargeChip({ entry: pending.target.entry === game.log.length - 1 ? pending.target.entry : game.log.length });
@@ -2329,26 +2332,27 @@ function PracticeDrawContent() {
                 card, inside the DndContext and the hold provider, so its card drags and previews.
                 Resolved → Discard is a plain move; Resolved → Remove from game (#1730) is that move and the
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
-                              {table.resolving && !resolvingCollapsed && !promptStep && (
+                              {resolvingCard && !resolvingCollapsed && !promptStep && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
-                                  instance={table.resolving}
+                                  instance={resolvingCard}
+                                  count={table.resolving.length}
                                   hidden={draggingInstance !== null}
                                   escapeActive={!gameMenuOpen}
                                   onCore={
-                                    resolvesThenCore(table.resolving.card)
-                                      ? () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'core' })
+                                    resolvesThenCore(resolvingCard.card)
+                                      ? () => resolvingCard && dispatch({ type: 'move', id: resolvingCard.id, to: 'core' })
                                       : undefined
                                   }
                                   onDiscard={
-                                    resolvingIsRecalled || resolvesThenCore(table.resolving.card)
+                                    resolvingIsRecalled || resolvesThenCore(resolvingCard.card)
                                       ? undefined
-                                      : () => table.resolving && dispatch({ type: 'move', id: table.resolving.id, to: 'discard' })
+                                      : () => resolvingCard && dispatch({ type: 'move', id: resolvingCard.id, to: 'discard' })
                                   }
                                   onRemoveFromGame={
-                                    (removesItselfFromGame(table.resolving.card) && !resolvesThenCore(table.resolving.card)) ||
+                                    (removesItselfFromGame(resolvingCard.card) && !resolvesThenCore(resolvingCard.card)) ||
                                     resolvingIsRecalled
-                                      ? () => table.resolving && dispatch(resolvedRemoveFromGameAction(table.resolving.id))
+                                      ? () => resolvingCard && dispatch(resolvedRemoveFromGameAction(resolvingCard.id))
                                       : undefined
                                   }
                                   onCancel={() => dispatch({ type: 'cancelResolving' })}
@@ -2356,16 +2360,17 @@ function PracticeDrawContent() {
                                   step={resolvingStep}
                                 />
                               )}
-                              {table.resolving && (resolvingCollapsed || promptStep) && (
+                              {resolvingCard && (resolvingCollapsed || promptStep) && (
                                 <ResolvingMini
-                                  instance={table.resolving}
+                                  instance={resolvingCard}
+                                  count={table.resolving.length}
                                   raised={!!promptStep}
                                   onOpen={() => setResolvingCollapsed(false)}
                                 />
                               )}
                               {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
                 mode, over the small card; Close and Escape collapse it, and a tap on the small card reopens it. */}
-                              {table.resolving && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
+                              {resolvingCard && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
                                 <ResolveChoiceCarousel
                                   step={promptStep}
                                   picks={resolveChoice}
@@ -2378,7 +2383,7 @@ function PracticeDrawContent() {
                               )}
                               {/* The prompt of #1870, in place of the panel for These Are The Voyages: Escape collapses it to the
                 small card, which a tap opens again with the picks kept. */}
-                              {table.resolving && promptStep && !promptInCarousel && !resolvingCollapsed && (
+                              {resolvingCard && promptStep && !promptInCarousel && !resolvingCollapsed && (
                                 <>
                                   <ResolvePrompt
                                     step={promptStep}

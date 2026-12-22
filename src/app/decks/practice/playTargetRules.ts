@@ -36,7 +36,7 @@ export function playTargetEligible({
     resolveEvents &&
     table.segment === 'playAndDraw' &&
     !table.attempt &&
-    !table.resolving &&
+    !table.resolving.length &&
     group.length === 1 &&
     ((fromHand && (resolvesOnPlay(group[0].card) || resolvesThenCore(group[0].card))) ||
       (fromDiscard && hasRecall(group[0].card) && !group[0].removedFromGame && resolvesOnPlay(group[0].card)))
