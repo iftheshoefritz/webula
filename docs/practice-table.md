@@ -508,6 +508,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `triggerRowField preventsEach` | Accumulated Knowledge (#2499) | Kathryn Janeway Mindful Keeper |
+| `triggerRowField insteadIsCost` | Borg Nanoprobes (#2458) | Odo Wayward Link |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |

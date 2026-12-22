@@ -313,7 +313,8 @@ export function triggerUseState(
   // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082), a `preventsEach` row
   // for each personnel its filter accepts (#2499); any other prevents it whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
-  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string } | undefined;
+  let prevented:
+    { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' | 'placeOnThis'; placedOn?: string; asCost?: true } | undefined;
   if (preventing && offer.row.instead === 'overcome' && table.attempt?.revealSnapshot) {
     // "… to prevent and overcome that dilemma" (#2397, Bridge Officer's Test): the whole dilemma is prevented from its
     // pending action on, as a prevent of the revealed dilemma records it (`preventedBy`), so the Resolve overcomes it with
@@ -361,6 +362,12 @@ export function triggerUseState(
       placedOn = cardName(start, offer.source!.id);
     }
     prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead, ...(placedOn ? { placedOn } : {}) };
+    // Borg Nanoprobes' "stop that personnel" (#2458) is a cost: the log reads it among the costs, "stopped Data", and the
+    // prevent with no "instead" (`asCost`); `prevented.instead` still gives the player's `stopped` event.
+    if (offer.row.instead === 'stop' && offer.row.insteadIsCost) {
+      cost = { ...cost, stoppedPersonnel: prevented.cards };
+      prevented = { ...prevented, asCost: true };
+    }
   }
   // A prevent of the pending stop of a failing attempt (#2196) takes its personnel out of the stop, on the attempt's
   // failing state: a "this personnel" row its own card, any other row every personnel of the stop. "When you fail a
