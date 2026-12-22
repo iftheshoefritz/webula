@@ -2,7 +2,7 @@
 // on your {Watch Dog}." A `playFrom` permission row of `placedOnCore` opens the card itself while it stands on a core
 // card titled Watch Dog and the hand is empty (`asIfInHandOf`); its order is then offered from there, and its use plays
 // it from on Watch Dog to the discard pile. "You may execute only one order at a time. This includes playing
-// interrupts" (Rulebook v4, 2. Execute Orders, p. 10). Its prevent clause is an opponent's (#2057, #1758), not modelled.
+// interrupts" (Rulebook v4, 2. Execute Orders, p. 10). Its prevent clause is an opponent's (#1758, #2440), not modelled.
 //
 // Lustful Distraction and Watch Dog are real cards; the personnel, mission and other events are invented.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';

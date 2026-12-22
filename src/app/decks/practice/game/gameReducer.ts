@@ -18,10 +18,11 @@
 // saves them as the changes between neighbouring tables, under a key of their own (#1401,
 // `gameHistory.ts`), so a reload keeps undo and redo.
 
-import { TableAction, resolvingTop, tableReducer } from '../tableReducer';
+import { TableAction, TableState, findInstanceAnywhere, resolvingTop, tableReducer } from '../tableReducer';
 import { triggerRowsAtStep } from '../../../../lib/triggers';
-import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, endOfTurnOffered, offerInWindow } from '../triggers';
+import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, aboutToPlayTriggersOf, endOfTurnOffered, offerInWindow } from '../triggers';
 import { recordEntryFor } from './record/entryFor';
+import type { RecordEntry } from './record/entries';
 import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, playWindowOpen } from './pending';
 import { withEffectEnds, withPlaysRecorded, withResolvingRecorded } from './effectInProgress';
@@ -55,7 +56,7 @@ import { attemptAbilityUseState, orderCancelState, orderUseState, triggerSkipSta
 // the records of the resolving cards (#2594, `withResolvingRecorded`). An interrupt with nothing left to run leaves the
 // zone once the responses to its play are done (#2596, `withResolvingSettled`), in the same action.
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  const recorded = withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldDrawAnswered(state, action)));
+  const recorded = withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldPlayAnswered(state, action)));
   return withResolvingSettled(state, action, recorded);
 }
 
@@ -80,6 +81,95 @@ function heldDrawAnswered(state: GameState, action: GameAction): GameState {
   if (!state.table.heldDraw || next === state || KEEPS_HELD_DRAW.has(action.type)) return next;
   if (action.type === 'drawCard' && action.from === 'drawDeck' && action.to === 'hand') return next;
   return reduce(heldDrawCompleted(state), action);
+}
+
+// The actions that leave a pending play pending (#2057): the answers of its offers and the steps of a response in
+// progress, the history and a deal.
+const KEEPS_HELD_PLAY: ReadonlySet<GameAction['type']> = new Set([
+  'useTrigger',
+  'skipTrigger',
+  'passTriggers',
+  'effectStep',
+  'effectSkip',
+  'undo',
+  'redo',
+  'restore',
+  'reset',
+  'resetWithPiles',
+]);
+
+// While a play is pending (#2057) and a response to it stands, the turn waits and a second play is refused: "Mandatory
+// "prevent" response actions process …" (Glossary › playing a card, step 5, p. 18) before the card enters play. Any
+// other action that changes the game lands the play first, as a Skip would, in an entry of its own, then applies in its
+// own, so a play is never left pending behind another action.
+function heldPlayAnswered(state: GameState, action: GameAction): GameState {
+  const next = heldDrawAnswered(state, action);
+  if (!state.table.heldPlay || KEEPS_HELD_PLAY.has(action.type)) return next;
+  const waits = action.type === 'advanceSegment' || action.type === 'nextTurn' || playMovesOf(state.table, action).length > 0;
+  if (waits && aboutToPlayTriggersOf(state).length) return state;
+  if (next === state) return next;
+  return heldDrawAnswered(heldPlayCompleted(state), action);
+}
+
+// The moves of an action that play a card that enters play (#2057): a charged move out of the hand or the discard pile,
+// anywhere but the resolving zone, whose card a play that resolves (#2592) waits in instead.
+function playMovesOf(table: TableState, action: GameAction): Extract<TableAction, { type: 'move' }>[] {
+  const actions = action.type === 'batch' ? action.actions : action.type === 'move' ? [action] : [];
+  return actions.filter((a): a is Extract<TableAction, { type: 'move' }> => {
+    if (a.type !== 'move' || typeof a.cost !== 'number' || a.to === 'resolving') return false;
+    const zone = findInstanceAnywhere(table, a.id)?.zone;
+    return zone === 'hand' || zone === 'discard';
+  });
+}
+
+// The pending play (#2057, Glossary › playing a card, p. 18), or null to apply the action at once, as before. A play of
+// a card that enters play that an `aboutToPlay` row answers is held: "4. Active Player pays all costs of playing the
+// card." Its `move` entry, with `held`, records the play and its charge, the action's other moves (the cards its cost
+// reveals or discards) apply, and its cards stay where they are (`TableState.heldPlay`) while its offers stand.
+function heldPlayState(state: GameState, action: GameAction): GameState | null {
+  if (state.table.heldPlay || !triggerRowsAtStep('play.prevent', 'aboutToPlay').length) return null;
+  const plays = playMovesOf(state.table, action);
+  if (!plays.length || (action.type !== 'move' && action.type !== 'batch')) return null;
+  const actions = action.type === 'batch' ? action.actions : [action];
+  const entry = recordEntryFor(state.table, action, actions.reduce(tableReducer, state.table));
+  if (entry?.kind !== 'move') return null;
+  const paid = actions.filter((a) => !plays.includes(a as Extract<TableAction, { type: 'move' }>)).reduce(tableReducer, state.table);
+  const held: GameState = {
+    table: { ...paid, heldPlay: { moves: plays } },
+    log: [...state.log, { ...entry, held: true }],
+    undo: [...state.undo, state.table],
+    redo: [],
+  };
+  return aboutToPlayTriggersOf(held).length ? held : null;
+}
+
+// The pending play lands (#2057): "7. If the playing of the card has not been prevented, that card enters play at the
+// location specified by the Active Player" (Glossary › playing a card, p. 18). Its moves apply in an entry of their own,
+// each play `paid`, so the charge is counted once, and its `played` event and "when you play" effect start there. Undo
+// takes back the landing and leaves the play pending. A card no longer where it was played from stays where it is.
+function heldPlayCompleted(state: GameState): GameState {
+  const held = state.table.heldPlay;
+  if (!held) return state;
+  const { heldPlay: _landed, ...unheld } = state.table;
+  const moves = held.moves
+    .filter((m) => {
+      const zone = findInstanceAnywhere(unheld, m.id)?.zone;
+      return zone === 'hand' || zone === 'discard';
+    })
+    .map(({ costSource: _source, costUses: _uses, costReveal: _reveal, costDiscard: _discard, ruleWarnings: _warnings, ...m }) => m);
+  const action: GameAction = moves.length === 1 ? moves[0] : { type: 'batch', actions: moves };
+  const table = withEffectEnds(unheld, moves.reduce(tableReducer, unheld));
+  const entry = recordEntryFor(unheld, action, table);
+  if (!moves.length || entry?.kind !== 'move') return { ...state, table: unheld };
+  const landed: RecordEntry = { ...entry, moves: entry.moves.map((m) => (m.costs ? { ...m, paid: true as const } : m)) };
+  return { table, log: [...state.log, landed], undo: [...state.undo, state.table], redo: [] };
+}
+
+// A Skip, a Pass, a use or a response's last step that leaves no offer of the pending play and no response in progress
+// lands it (#2057), in an entry of its own.
+function withHeldPlayDone(state: GameState, next: GameState): GameState {
+  if (next === state || !next.table.heldPlay || aboutToPlayTriggersOf(next).length || pendingTriggerOf(next)) return next;
+  return heldPlayCompleted(next);
 }
 
 // The held draw completed while its offers still stand, past `heldDrawState`, which waits for them.
@@ -131,13 +221,15 @@ function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'discardForCharge') return discardForChargeState(state, action);
   if (action.type === 'cancelResolving') return cancelResolvingState(state);
   if (action.type === 'missionSpend') return missionSpendState(state, action);
-  if (action.type === 'effectStep') return effectStepState(state, action);
-  if (action.type === 'effectSkip') return effectSkipState(state);
+  if (action.type === 'effectStep') return withHeldPlayDone(state, effectStepState(state, action));
+  if (action.type === 'effectSkip') return withHeldPlayDone(state, effectSkipState(state));
   if (action.type === 'useOrder') return orderUseState(state, action);
   if (action.type === 'cancelOrder') return orderCancelState(state);
-  if (action.type === 'useTrigger') return heldDrawReplaced(state, action, triggerUseState(state, action));
-  if (action.type === 'skipTrigger') return withHeldDrawDone(state, triggerSkipState(state, action));
-  if (action.type === 'passTriggers') return withHeldDrawDone(state, triggersPassState(state));
+  if (action.type === 'useTrigger') return withHeldPlayDone(state, heldDrawReplaced(state, action, triggerUseState(state, action)));
+  if (action.type === 'skipTrigger') return withHeldPlayDone(state, withHeldDrawDone(state, triggerSkipState(state, action)));
+  if (action.type === 'passTriggers') return withHeldPlayDone(state, withHeldDrawDone(state, triggersPassState(state)));
+  const heldPlay = heldPlayState(state, action);
+  if (heldPlay) return heldPlay;
   if (action.type === 'drawCard' && action.from === 'drawDeck' && action.to === 'hand' && !action.held) {
     const held = heldDrawState(state, action);
     if (held) return held;

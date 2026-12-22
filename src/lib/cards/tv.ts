@@ -488,7 +488,7 @@ export const TV: CardDefinition[] = [
   ]),
   defineCard('Grav-Plating Trap', [
     // Only the Order clause (#2403). Its "When an event or interrupt is played, … prevent that event or interrupt" waits
-    // for a prevent of a play (#2057) and an opponent who plays (#1758). An interrupt's order is used from the hand: its
+    // for an opponent who plays (#1758, #2440); the table prevents a play since #2592 and #2057. An interrupt's order is used from the hand: its
     // use plays it (Rulebook v4, 2. Execute Orders, p. 10). The cost destroys one of the player's equipment in play.
     ordered({
       text: 'Destroy one of your non-Hand Weapon equipment to destroy an event.',

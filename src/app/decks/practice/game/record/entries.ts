@@ -53,6 +53,9 @@ export interface RecordMove {
   // The traits of each played card that a standing rule tests (#1703), in the order of `cards`, null
   // for a card that was not a play. Present with `costs`; absent in an entry from before #1703.
   plays?: (CostTurnPlay | null)[];
+  // The landing of a held play (#2057): its charge was paid in the held entry, so `moveCosts` reads none here, and
+  // `costs` stay only for the `played` event and the "when you play" effect, which start here.
+  paid?: true;
   // The uses the cards on the table offered for each played card (#1713), in the order of `cards`, null
   // for a card with none. Absent when no card of the move had one.
   uses?: (CostUse[] | null)[];
@@ -421,6 +424,10 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         moves: RecordMove[];
         shuffled?: RecordPlace;
         effectOf?: { target: ChargeTarget; card: string; effect: PlayEffectRecord };
+        // A play of a card that enters play held for the prevents of its play (#2057, `TableState.heldPlay`): the costs
+        // are paid and no card of the play moved yet. Its events are `aboutToPlay`, not `played`, and it starts no
+        // "when you play" effect; the move that lands the cards follows in an entry of its own, with `paid`.
+        held?: true;
       }
     // `hooks` (#2185): the stops of the placed dilemmas' 3.g hooks the reveal applied, by the placed dilemma's name.
     | { kind: 'flip'; cards: { name: string; face: 'up' | 'down' }[]; hooks?: { by: string; cards: string[] }[] }
@@ -679,6 +686,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         eventSubjects?: string[];
         eventSkills?: string[];
         eventPlayed?: string;
+        // `playPrevented` (#2057): the pending play a prevent stopped, by its card's name, which went to the discard pile.
+        playPrevented?: { card: string };
         unstopScope?: string[];
         placedDilemma?: PlacedTurnEndRecord;
       }
@@ -937,7 +946,10 @@ export interface ResolveCheck {
 // Nothing for any other move, an entry from before #1634 too.
 // The costs of a move (#1606), each card's number or null, or null for a move from before #1606 or
 // one whose costs do not match its cards.
-export const moveCosts = (move: RecordMove): (number | null)[] | null => {
+export const moveCosts = (move: RecordMove): (number | null)[] | null => (move.paid === true ? null : playCostsOf(move));
+
+// The costs of the plays of a move, as `moveCosts`, a landing of a held play (#2057, `paid`) too: the plays it starts.
+export const playCostsOf = (move: RecordMove): (number | null)[] | null => {
   const costs = Array.isArray(move.costs) ? move.costs.map((c) => (typeof c === 'number' ? c : null)) : null;
   return costs && costs.length === move.cards.length && costs.some((c) => c !== null) ? costs : null;
 };
