@@ -305,8 +305,12 @@ export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tF
 // neither with Engineer or Programming, so Bynars' Password's preview stays "Stops Data Lucasian Chair *VP"; then
 // Ascertain and Rule of Acquisition #33 at the end of the hand. Security Drills on Ishka's Acquisition makes it 3, and Rule
 // of Acquisition #33's "replace … Engineer with 3 Acquisition" then previews "No effect"; Ascertain stops the Drone.
-export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie'];
+// The cards of #2599 it adds after them: Cunningham Assigned to the Galley, a [SF] personnel with no Engineer or
+// Programming, at the end of the crew, and He Speaks in Shale at the end of the hand, which adds Bynars' Password's cost,
+// 3, to Cunningham's attributes until the end of that dilemma.
+export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie', 'Cunningham Assigned to the Galley'];
 export const PRACTICE_BOT_REQUIREMENTS_TSV = '1\tDefragmentation Drone\n1\tIshka Moogie\n1\tAscertain\n1\tRule of Acquisition #33';
+export const PRACTICE_BOT_FACING_BONUS_TSV = '1\tCunningham Assigned to the Galley\n1\tHe Speaks in Shale';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
