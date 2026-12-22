@@ -10,6 +10,7 @@ import { END_OF_TURN_MODELS } from './titles/endOfTurn';
 import { PLACED_ON_SHIP_MODELS } from './titles/placedOnShip';
 import { PREMIERE_MODELS } from './titles/premiere';
 import { SET_60S_MODELS } from './titles/set60S';
+import { TAKE_COMMAND_MODELS } from './titles/takeCommand';
 import { THINK_TANK_MODELS } from './titles/thinkTank';
 
 import { setModelLookup } from './define';
@@ -34,6 +35,7 @@ const MODELS: DilemmaModel[] = [
   ...END_OF_TURN_MODELS,
   ...PLACED_ON_SHIP_MODELS,
   ...COMPLETION_COVER_MODELS,
+  ...TAKE_COMMAND_MODELS,
 ];
 
 /**
