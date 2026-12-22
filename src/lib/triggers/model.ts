@@ -639,6 +639,12 @@ export interface TriggerRow {
    */
   instead?: 'stop' | 'overcome' | 'placeOnThis';
   /**
+   * The stop of `instead: 'stop'` is part of the use's cost, not a replacement (#2458): Borg Nanoprobes' "destroy this
+   * equipment and stop that personnel to prevent that". The use stops the same personnel, and its log reads the stop
+   * among the costs, "stopped Data", not "stopped instead".
+   */
+  insteadIsCost?: true;
+  /**
    * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
    * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.
    */
@@ -657,7 +663,17 @@ export interface TriggerRow {
 export type TriggerExtra = Partial<
   Pick<
     TriggerRow,
-    'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'preventsEach' | 'instead' | 'removeFromGame' | 'botPolicy'
+    | 'condition'
+    | 'may'
+    | 'useCost'
+    | 'limit'
+    | 'preventsOne'
+    | 'preventsUpTo'
+    | 'preventsEach'
+    | 'instead'
+    | 'insteadIsCost'
+    | 'removeFromGame'
+    | 'botPolicy'
   >
 >;
 

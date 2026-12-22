@@ -239,7 +239,13 @@ export function useDeckLoad({
     const botDealt = botRevealTitle ? tableReducer(initialTableState, deal) : null;
     const botLabel =
       botDealt && botRevealTitle
-        ? fixtureBotLabelAttempt(botDealt, botRevealTitle, practiceFixture?.botReveal?.spend, practiceFixture?.botReveal?.awayTeamSlot)
+        ? fixtureBotLabelAttempt(
+            botDealt,
+            botRevealTitle,
+            practiceFixture?.botReveal?.spend,
+            practiceFixture?.botReveal?.awayTeamSlot,
+            practiceFixture?.botReveal ?? undefined,
+          )
         : null;
     if (botDealt && botLabel) {
       const phase: TableAction = { type: 'setAttemptPhase', phase: 'face' };
