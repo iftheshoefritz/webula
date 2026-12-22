@@ -15,7 +15,7 @@ import { personnelWith } from '../costModels/titles/nextOfKind';
 import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
 import { hasAffiliation, hasSkill } from '../modifiers/words';
 import { personnel } from '../tableView';
-import { triggered, usedInAttempt } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 
 export const Alg: CardDefinition[] = [
@@ -240,6 +240,20 @@ export const Alg: CardDefinition[] = [
           until: 'dilemma',
         },
       ],
+    }),
+  ]),
+  defineCard('Relentless Attacks', [
+    // An interrupt of the hand (#2599), a "While" one. "Present with three [Voy] Treachery personnel" is counted among
+    // the others of the group than the chosen personnel (`targetPresentWith`; Other Important Rules › Present, p. 13).
+    usedInAttempt({
+      text: 'While your personnel present with three [Voy] Treachery personnel is facing a dilemma, you may discard a card from hand to make that personnel attributes +3 until the end of that dilemma.',
+      label: 'Attributes +3',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ types: ['personnel'] }],
+      targetPresentWith: [{ count: 3, test: [{ types: ['personnel'], icons: ['[voy]'], skills: ['treachery'] }] }],
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(3) }],
     }),
   ]),
 ];

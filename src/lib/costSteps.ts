@@ -158,8 +158,11 @@ export type CostKillOf =
    */
   | { kind: 'captive' };
 
-/** What a cost removes from the game: the ability's own card. */
-export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
+/**
+ * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the
+ * player's pick (absent, one): Dark Secrets' "remove two cards in your discard pile from the game" (#2599).
+ */
+export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string; count?: number };
 
 /**
  * What a cost destroys besides a selector of the verb destroy (`DestroyOf`): one card the player commands that passes
@@ -224,6 +227,7 @@ export function costPickCount(step: CostStep, option?: number): number {
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
+  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return step.of.count ?? 1;
   return 1;
 }
 
@@ -250,7 +254,10 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
-    return { task: `Remove ${step.of.text} in your discard pile from the game`, action: 'Remove' };
+    return {
+      task: `Remove ${(step.of.count ?? 1) === 1 ? step.of.text : `${step.of.count} × ${step.of.text}`} in your discard pile from the game`,
+      action: 'Remove',
+    };
   if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
   if (step.kind === 'destroy') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };

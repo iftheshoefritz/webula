@@ -123,6 +123,7 @@ function missionOf(slot: MissionSlot, index: number, requirements: string, icons
     type: text(card?.missiontype).charAt(0),
     icons: iconsOf(text(card?.affiliation).trim()),
     quadrant: text(card?.quadrant),
+    span: Number(card?.span) || 0,
     // The Regions in play (#2571): the printed ones and those the cards placed on it give.
     regions: regionsOf(text(slot.mission ? inPlayRowOf(slot.mission)?.keywords : '')),
     // A card of the bot's beneath the mission (#2624), an overcome dilemma, is marked as a card of the crews is.

@@ -293,8 +293,12 @@ export const costPayable = (
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
-    // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.
+    // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two); so does
+    // the top of the deck its count of cards.
     if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
+      return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
+    // A destroy of a card the player commands (#2599, Advanced Tactical Training's "destroy one of your events") needs one.
+    if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
       return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
