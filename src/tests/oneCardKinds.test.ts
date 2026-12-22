@@ -494,6 +494,9 @@ const ALLOWED = new Map<string, string>([
   // chose to model it with this entry (#2473).
   ['place.of yourShip', '"your ship with your Engineer aboard", the player\'s pick, to a ship row (#2559)'], // Exceed Engine Output: no second card in the data yet
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
+  // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
+  // beneath a mission of a title.
+  ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user

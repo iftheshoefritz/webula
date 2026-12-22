@@ -36,6 +36,8 @@ export interface CommandedTraits extends PartnerTraits {
   cardTitle?: string;
   /** A personnel the player commands but does not own (#2461, `ownerOf`). Absent: the player's own. */
   notOwned?: true;
+  /** The ship whose crew it is in (#2624), in a mission's `personnel`. Absent: in an away team, and in `commanded`. */
+  shipId?: string;
 }
 
 /**
