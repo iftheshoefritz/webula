@@ -43,6 +43,7 @@ import {
 import { finishDriven, finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
 import { resolvingDriverOf, withOrderInProgress, withPlaySteps, withResolvingSteps, withTriggerInProgress } from './effectInProgress';
+import { combatInProgressOf } from './combat';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, or one whose text removes it, #2530,
@@ -267,6 +268,9 @@ export function effectSkipState(state: GameState): GameState {
   return withPlayEffectSteps(state, pending, steps, state.table);
 }
 
+// The record names of the stages of a combat (#2649).
+const COMBAT_RECORDS: readonly string[] = ['combat', 'combatResult', 'combatEnd'];
+
 // Adds `steps` to the record of the order in progress (#1866), with the table they left. While its entry is the
 // last of the log, the steps amend it and the undo snapshot stays the table from before the use, so one undo takes
 // back the cost and every step. Otherwise they go into one `orderEffect` entry, which later steps amend.
@@ -282,11 +286,14 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
     : finishDriven(progressed, (d) => d.kind === 'order' && d.entry === pending.entry, !!pending.model.removeFromGame);
   const last = state.log.length - 1;
   const entry = state.log[last];
-  if (pending.entry === last && entry && isOrderUsed(entry)) {
+  // A combat (#2649) is long: each of its stages, and each stage while it is in progress, is an entry of its own, so
+  // each has its undo.
+  const ownEntry = steps.some((r) => COMBAT_RECORDS.includes(r.step)) || combatInProgressOf(pending.steps) !== null;
+  if (!ownEntry && pending.entry === last && entry && isOrderUsed(entry)) {
     const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
-  if (entry?.kind === 'orderEffect' && entry.target === pending.entry && isPlayEffectRecord(entry.effect)) {
+  if (!ownEntry && entry?.kind === 'orderEffect' && entry.target === pending.entry && isPlayEffectRecord(entry.effect)) {
     const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }

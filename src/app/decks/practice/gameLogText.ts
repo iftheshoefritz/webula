@@ -692,10 +692,16 @@ function examineReplaceClauses(examined: number, top: number, bottom: number, ta
   ];
 }
 
+// The words of a skipped stage whose record name is no word of the table's.
+const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
+  combatResult: 'result of the combat',
+  combatEnd: 'end of the combat',
+};
+
 // The text of one stage of an effect (#1863), its clauses in order: the stage's own, then its tail. `event` names
 // the resolving event whose stage it is, for the words of its entries, "Drew 4 cards (Miracle Working)".
 function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
-  if ('skipped' in s) return [`skipped the ${s.step}`];
+  if ('skipped' in s) return [`skipped the ${SKIPPED_WORDS[s.step] ?? s.step}`];
   const shuffled = s.step === 'download' ? s.shuffled !== false : s.shuffled === true;
   const own: string[] = (() => {
     switch (s.step) {
@@ -765,6 +771,17 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         const n = Math.abs(s.points);
         return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
       }
+      // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza".
+      case 'combat':
+        return [`began combat at ${s.mission}${s.ship ? ` with the crew of ${s.ship}` : ''}, involving ${cardsText(s.cards)}`];
+      case 'combatResult':
+        return [
+          s.result === 'tied'
+            ? `tied the combat, ${s.total} to ${s.opponent}: no winner`
+            : `${s.result === 'won' ? 'won' : 'lost'} the combat, ${s.total} to ${s.opponent}`,
+        ];
+      case 'combatEnd':
+        return [s.cards.length ? `combat ended: stopped ${cardsText(s.cards)}` : 'combat ended: stopped no one'];
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'lose':

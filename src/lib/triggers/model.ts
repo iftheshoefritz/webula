@@ -115,6 +115,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
+ * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
+ *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
+ *   ship for a crew, and the personnel involved; the totals and who won, "When you win combat …"; and the involved
+ *   personnel at the end, which a `stopped` of their stop follows. No row listens yet;
  * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
  *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
  *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
@@ -266,6 +270,9 @@ type GameEventBody =
       action: number;
     }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
+  | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
+  | { kind: 'combatResult'; missionIndex: number; result: 'won' | 'lost' | 'tied'; total: number; opponent: number }
+  | { kind: 'combatEnded'; missionIndex: number; personnel: GameEventCard[] }
   | {
       kind: 'exchanged';
       original: GameEventCard[];
@@ -369,6 +376,9 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToFail: 'attempt.aboutToFail',
   attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
+  combatBegan: 'combat.begins',
+  combatResult: 'combat.result',
+  combatEnded: 'combat.ends',
   exchanged: 'cards.exchanged',
   placed: 'cards.placed',
   aboutToTake: 'cards.aboutToTake',
@@ -430,6 +440,9 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
       return event.personnel;
     case 'attemptFailed':
       return event.involved;
+    case 'combatBegan':
+    case 'combatEnded':
+      return event.personnel;
     case 'shipMoved':
       return [event.ship];
     case 'exchanged':
@@ -467,7 +480,10 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'dilemmaRevealed' ||
     event.kind === 'dilemmaOvercome' ||
     event.kind === 'aboutToOvercome' ||
-    event.kind === 'aboutToReturn'
+    event.kind === 'aboutToReturn' ||
+    event.kind === 'combatBegan' ||
+    event.kind === 'combatResult' ||
+    event.kind === 'combatEnded'
     ? event.missionIndex
     : undefined;
 };

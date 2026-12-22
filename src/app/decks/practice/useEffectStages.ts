@@ -49,6 +49,8 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
+import { resolvingTopRecord } from './game/effectInProgress';
+import { combatGroupText, combatGroupsOf, combatInProgressOf, combatTotalOf } from './game/combat';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -337,6 +339,61 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+      }
+      case 'combat': {
+        // The verb begin combat (#2649, `game/combat.ts`): the records of the effect so far hold its begin.
+        const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? resolvingTopRecord(table)?.steps ?? [];
+        if (!step.stage) {
+          // The groups as chips, the first chosen at first, and the personnel the chosen one involves.
+          const groups = combatGroupsOf(table, step);
+          const chosen = optionPick !== undefined && groups[optionPick] ? optionPick : 0;
+          const group = groups[chosen];
+          return {
+            step: 'orderCost',
+            task: `Begin combat involving your ${step.involving.testText}, where an opponent's personnel are present with them`,
+            action: 'Begin combat',
+            count: 0,
+            noPick: true,
+            each: true,
+            cards: group?.involved ?? [],
+            options: groups.map((g, i) => ({ text: combatGroupText(table, g), chosen: i === chosen, onChoose: () => setOptionPick(i) })),
+            onPay: () => {
+              if (!group) return;
+              setOptionPick(undefined);
+              send({ missionIndex: group.missionIndex, ...(group.shipId ? { shipId: group.shipId } : {}) });
+            },
+          };
+        }
+        const begin = combatInProgressOf(records);
+        const involved = (begin?.involved ?? []).flatMap((id) => {
+          const found = findInstanceAnywhere(table, id)?.instance;
+          return found ? [found] : [];
+        });
+        if (step.stage === 'result')
+          return {
+            step: 'combatResult',
+            mission: begin?.mission ?? '',
+            involved,
+            total: combatTotalOf(table, begin?.involved ?? []),
+            onResult: (opponentTotal) => send({ opponentTotal }),
+          };
+        const result = [...records].reverse().find((r) => r.step === 'combatResult' && 'result' in r);
+        const outcome =
+          result && 'result' in result
+            ? result.result === 'tied'
+              ? `The combat is tied, ${result.total} to ${result.opponent}: no winner. `
+              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. `
+            : '';
+        return {
+          step: 'orderCost',
+          task: `${outcome}Combat ends: all your personnel who were involved are stopped`,
+          action: 'End combat',
+          count: 0,
+          noPick: true,
+          each: true,
+          cards: involved.filter((c) => !c.stopped),
+          onPay: () => send({}),
+        };
       }
       case 'removeDamage': {
         // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A

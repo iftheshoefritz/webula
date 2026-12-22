@@ -498,6 +498,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place sourceCard` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
+| `effectStep combat` | Just Like Old Times | Brutal Struggle, Let Honor Guide You |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
@@ -945,6 +946,24 @@ the dilemma allows (`BotResolve.candidates`: the kept roll, or those that meet i
 titled with the preview and with no action. A tap on the middle card selects it, and a close keeps
 the selection, so the preview then reads what Resolve does and Resolve is live. An open trims the
 selection to the eligible personnel.
+
+## Combat
+
+A card's text begins combat with the step `beginCombat` of `src/lib/effectSteps.ts` (#2649, Other
+Important Rules › Combat, pp. 13–14); `game/combat.ts` runs it. The table does the player's half, by
+hand (#2648), in stages, each with its own log entry and undo:
+
+1. The begin. The player picks an away team or a ship's crew that meets the text, at a mission that is
+   no headquarters mission. The opponent's personnel are not on the table, so going on confirms them.
+   All unstopped personnel of the group are involved, fixed by instance id.
+2. The result. The player's total is the Strength of the involved personnel, with every change in
+   effect. The opponent's total comes in only through the action's `opponentTotal`: the player types it
+   today, and a modelled opponent (#2242) can supply it later. A higher total wins; a tie has no winner.
+3. The steps of "If you win, …", on a win only.
+4. The end. Every involved personnel is stopped, on a win, a loss and a tie.
+
+The span `inCombat` holds from the begin until the end. The begin, the result and the end are game
+events.
 
 ## The dilemma bot
 

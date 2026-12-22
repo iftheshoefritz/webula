@@ -1133,6 +1133,31 @@ export interface ChooseOneStep {
   options: ChooseOneOption[];
 }
 
+/**
+ * The verb begin combat (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14), the effect of an order such as
+ * "Destroy this event to begin combat involving your Bajoran Resistance personnel. If you win, score 15 points.". It runs
+ * as the stages `stagesOf` gives it, each led by this step with its `stage`:
+ * - the begin (no `stage`): the player picks a group, an away team or one ship's crew, at a mission that is not a
+ *   headquarters mission ("You cannot begin combat at a headquarters mission.", p. 14), where at least `involving.count`
+ *   of its unstopped personnel pass `involving.test`. "The combat involves all of your unstopped personnel there"
+ *   (p. 13): every unstopped personnel of the group, fixed at the begin. The opponent's personnel are not on the table,
+ *   so the player confirms they are there by going on;
+ * - `result`: the opponent's total, typed or later supplied by a modelled opponent (#2242), through the one input
+ *   `opponentTotal`. "The player with the higher total is the winner. If the totals are tied, there is no winner."
+ *   (p. 14). The player's total is the Strength of the involved personnel, every change in effect;
+ * - the stages of `ifWin`, only on a win;
+ * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
+ */
+export interface CombatStep {
+  kind: 'combat';
+  /** The personnel the text requires among those involved, "your Bajoran Resistance personnel", and how many. */
+  involving: { testText: string; test: DownloadTest[]; count: number };
+  /** The steps of "If you win, …". */
+  ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  /** The stage the step leads, set by `stagesOf` only: none for the begin. */
+  stage?: 'result' | 'end';
+}
+
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
@@ -1564,6 +1589,7 @@ export type EffectStep =
   | ChangeSpendStep
   | SearchDilemmaPileStep
   | ChooseOneStep
+  | CombatStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
   | RemoveDamageStep
@@ -1925,6 +1951,11 @@ export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[]):
   to: { kind: 'drawDeckBottom' },
 });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
+export const beginCombat = (testText: string, test: DownloadTest[], ifWin: CombatStep['ifWin'], count = 1): CombatStep => ({
+  kind: 'combat',
+  involving: { testText, test, count },
+  ifWin,
+});
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
   kind: 'exchange',
@@ -2147,10 +2178,16 @@ export interface EffectStage {
  * A `chooseOne` step (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
  * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
  * a choice not made yet, or at a choice of no option, since what follows depends on it.
+ *
+ * A `combat` step (#2649) is its begin, its result, the stages of its `ifWin` on a win, and its end, each a stage of its
+ * own. Its result is a choice of `choices` too, 1 for a win and 0 for a loss or a tie (`orderChoicesOf`): the stages end
+ * at a result not entered yet.
  */
 export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
   let chosen = 0;
+  const push = (step: EffectStep) =>
+    stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
   const add = (list: EffectStep[]): boolean => {
     for (const [i, step] of list.entries()) {
       const last = stages[stages.length - 1];
@@ -2158,7 +2195,13 @@ export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectSta
         last.steps.push(step);
         continue;
       }
-      stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
+      push(step);
+      if (step.kind === 'combat' && !step.stage) {
+        push({ ...step, stage: 'result' });
+        const won = choices[chosen++];
+        if (won === undefined || (won === 1 && !add(step.ifWin))) return false;
+        push({ ...step, stage: 'end' });
+      }
       if (step.kind === 'chooseOne') {
         const option = step.options[choices[chosen++]];
         if (!option || !add(option.steps)) return false;

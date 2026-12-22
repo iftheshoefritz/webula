@@ -56,6 +56,11 @@ export const TIMING_EVENTS = [
   'mission.completed', // 5.d
   'ship.aboutToMove', // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
   'ship.moved', // the ship is at its destination: "This order allows you to move your ship from one mission to another." (p. 10)
+  // Other Important Rules › Combat (pp. 13–14), begun by a card's text (#2649): "Choose one of your personnel present with
+  // one or more of an opponent's personnel. The combat involves all of your unstopped personnel there" (p. 13)
+  'combat.begins',
+  'combat.result', // "The player with the higher total is the winner. If the totals are tied, there is no winner." (p. 14)
+  'combat.ends', // "When combat ends, all your personnel who were involved are stopped." (p. 14)
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
   'cards.aboutToDraw', // Play and Draw Cards (p. 8), "You may pay one counter to draw a card.": that draw, before the card moves (#2439)
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
@@ -91,7 +96,7 @@ export type TimingEvent = (typeof TIMING_EVENTS)[number];
  * The stretch of a sequence during which a "While" condition can hold: `facingDilemma`, "until the end of step 4.a"
  * (attempting missions, 3.h), the `window: 'facingDilemma'` of an attempt ability (#1966); `attemptingMission`,
  * "until the end of the mission attempt" (5.a), its `window: 'attempting'`; `checkingRequirements` (5.b); and
- * `inCombat`.
+ * `inCombat`, from the begin of a combat until its end stops the personnel involved (#2649).
  */
 export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements' | 'inCombat';
 

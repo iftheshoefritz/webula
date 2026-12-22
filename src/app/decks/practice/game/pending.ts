@@ -8,6 +8,7 @@ import { resolvingPlayEntryOf, resolvingTopRecord } from './effectInProgress';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
+import { combatGroupsOf } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -315,8 +316,11 @@ export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, {
   isPlayEffectRecord(entry.effect);
 
 // The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
+// A combat's result (#2649) is a choice too: 1 for a win, which runs its "If you win" stages, 0 for a loss or a tie.
 export const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
-  steps.flatMap((s) => (s.step === 'option' && !('skipped' in s) ? [s.option] : []));
+  steps.flatMap((s) =>
+    'skipped' in s ? [] : s.step === 'option' ? [s.option] : s.step === 'combatResult' ? [s.result === 'won' ? 1 : 0] : [],
+  );
 
 // The order in progress (#1866), read from `table.effect.order` (#2220): its `orderUsed` entry of the current turn's
 // orders segment, while its record lacks a stage. `orderUseState` sets the field, `withOrderSteps` advances it and
@@ -381,7 +385,10 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
       costPayable(table, o.model.cost, o.instance.id) &&
       // A place of the hand on the order's card (#2516, Watch Dog's "Place an interrupt from hand on this event") is the
       // whole of the order: with no card of the hand to place, it is not offered.
-      o.model.steps.every((step) => step.kind !== 'place' || step.to.kind !== 'onThis' || handPlaceCandidates(table, step).length > 0),
+      o.model.steps.every((step) => step.kind !== 'place' || step.to.kind !== 'onThis' || handPlaceCandidates(table, step).length > 0) &&
+      // An order that begins combat (#2649) is offered only while a group may begin it: at a mission that is not a
+      // headquarters mission, with unstopped personnel that meet its text.
+      o.model.steps.every((step) => step.kind !== 'combat' || combatGroupsOf(table, step).length > 0),
   );
 }
 

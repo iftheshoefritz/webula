@@ -1149,6 +1149,38 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
 }
 
 /**
+ * The combats of an effect's records (#2649, `game/combat.ts`): a `combatBegan` for each begin, with the personnel it
+ * involved by instance id; a `combatResult` for each result; and a `combatEnded` for each end, followed by the
+ * `stopped` of the involved personnel it stopped, not by a dilemma.
+ */
+export function combatEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  let begin: { missionIndex: number; personnel: GameEventCard[] } | null = null;
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    if (s.step === 'combat' && 'involved' in s) {
+      const ids = names(s.involved);
+      const cards = names(s.cards);
+      begin = { missionIndex: s.missionIndex, personnel: ids.map((id, i) => ({ id, name: cards[i] ?? '' })) };
+      // The ship by the crew it holds, not by its name, which two ships can share.
+      const shipId = s.ship
+        ? table.missions[s.missionIndex]?.ships.find((sh) => (sh.crew ?? []).some((c) => ids.includes(c.id)))?.id
+        : undefined;
+      return [{ kind: 'combatBegan', missionIndex: s.missionIndex, ...(shipId ? { shipId } : {}), personnel: begin.personnel }];
+    }
+    if (s.step === 'combatResult' && 'result' in s)
+      return [{ kind: 'combatResult', missionIndex: s.missionIndex, result: s.result, total: s.total, opponent: s.opponent }];
+    if (s.step === 'combatEnd' && 'missionIndex' in s) {
+      // The begin's personnel, or, for an end in an entry of its own, those it stopped.
+      const stopped = names(s.cards);
+      const personnel = begin?.personnel ?? namedCards(table, stopped, onTable);
+      return [{ kind: 'combatEnded', missionIndex: s.missionIndex, personnel }, ...stoppedByPlayer(table, stopped)];
+    }
+    return [];
+  });
+}
+
+/**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
  * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
  * kills (#2329), its returns to the hand (#2553), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
@@ -1163,6 +1195,7 @@ const effectRecordEventsOf = (
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
+  ...combatEventsOf(table, effect),
   ...placedEventsOf(table, effect),
   ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),

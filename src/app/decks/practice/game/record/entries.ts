@@ -118,7 +118,10 @@ export type EffectRecordStepName =
   | 'stopUsers'
   | 'lose'
   | 'fromBotBrig'
-  | 'atHeadquarters';
+  | 'atHeadquarters'
+  | 'combat'
+  | 'combatResult'
+  | 'combatEnd';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -331,8 +334,19 @@ export type EffectStepRecord = EffectStepTail &
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
     | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }
+    // The begin of combat (#2649): the mission by slot and by name, the ship whose crew is the group (none for the away
+    // team), and the personnel involved, fixed at the begin, by instance id and by name.
+    | { step: 'combat'; missionIndex: number; mission: string; ship?: string; involved: string[]; cards: string[] }
+    // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
+    // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
+    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult }
+    // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
+    | { step: 'combatEnd'; missionIndex: number; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
+
+/** Who won a combat (#2649): the player, the opponent, or no one, a tie. */
+export type CombatResult = 'won' | 'lost' | 'tied';
 
 /** The record of one stage of a "when you play" effect (#1800), the generic record of #1863. */
 export type PlayEffectStepRecord = EffectStepRecord;
@@ -1062,6 +1076,9 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'lose',
   'fromBotBrig',
   'atHeadquarters',
+  'combat',
+  'combatResult',
+  'combatEnd',
 ]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
@@ -1088,6 +1105,23 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       return false;
   }
   if (s.step === 'attemptChange') return true;
+  if (s.step === 'combat')
+    return (
+      isIndex(s.missionIndex) &&
+      typeof s.mission === 'string' &&
+      (s.ship === undefined || typeof s.ship === 'string') &&
+      isNames(s.involved) &&
+      isNames(s.cards)
+    );
+  if (s.step === 'combatEnd') return isIndex(s.missionIndex) && isNames(s.cards);
+  if (s.step === 'combatResult')
+    return (
+      isIndex(s.missionIndex) &&
+      isIndex(s.total) &&
+      typeof s.opponent === 'number' &&
+      Number.isFinite(s.opponent) &&
+      (s.result === 'won' || s.result === 'lost' || s.result === 'tied')
+    );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath') {
