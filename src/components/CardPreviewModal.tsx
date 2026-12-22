@@ -37,7 +37,9 @@ const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ imageSrc, name, row
             height={400}
             loading="lazy"
             className="rounded-xl block"
-            style={{ width: 288 }}
+            // On a short screen, such as a phone in landscape, the width shrinks so the whole card
+            // fits above the bottom padding (#493).
+            style={{ width: 'min(288px, calc((100dvh - 3rem) * 288 / 403))' }}
           />
           <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
         </div>
