@@ -13,7 +13,8 @@ import {
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { rowAt, toPlay } from '../modifiers/builders';
-import { commandsCardTitled, missionAt } from '../tableView';
+import { commands, commandsCardTitled, missionAt, type Condition } from '../tableView';
+import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -31,6 +32,12 @@ import { headquartersRule } from './placeAbilities';
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
 
 const POPULATION_9_BILLION = 'Population 9 Billion - All Borg';
+
+// Cryptic Revelation's play requirement (#2619): three unstopped [Baj] personnel.
+const CRYPTIC_REVELATION_REQUIREMENT: Condition = commands(commandedPersonnel({ affiliation: 'bajoran' }), '[Baj] personnel', {
+  min: 3,
+  text: 'you must command three [Baj] personnel',
+});
 
 export const TM: CardDefinition[] = [
   defineCard('Benjamin Sisko Corporeal Intercessor', [
@@ -237,6 +244,29 @@ export const TM: CardDefinition[] = [
           facedBy: { keyword: 'Dissident', skill: 'Leadership', level: 2 },
           reveal: { count: 3, keyword: 'Dissident' },
           until: 'dilemma',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Cryptic Revelation', [
+    // "To play this interrupt, you must command three [Baj] personnel. Order - Examine the top three cards of your deck.
+    // Take one card into hand, place one card on the bottom of your deck, and remove one card from the game." (#2619)
+    modifier('To play this interrupt, you must command three [Baj] personnel.', PLAYED, toPlay(CRYPTIC_REVELATION_REQUIREMENT)),
+    // The player takes one, then assigns the other two in one pick, one to the bottom and one out of the game, in the
+    // card's order (`restEach`): with two cards the second goes to the bottom, with one it is taken. "you must perform as
+    // much as you can and ignore the rest" (Glossary › actions › Effects, p. 15).
+    ordered({
+      text: 'Examine the top three cards of your deck. Take one card into hand, place one card on the bottom of your deck, and remove one card from the game.',
+      cost: [],
+      condition: { kind: 'table', ...CRYPTIC_REVELATION_REQUIREMENT },
+      steps: [
+        {
+          kind: 'examine',
+          count: 3,
+          take: { kind: 'fixed', count: 1 },
+          mustTake: true,
+          rest: 'bottomOrdered',
+          restEach: ['bottom', 'removed'],
         },
       ],
     }),

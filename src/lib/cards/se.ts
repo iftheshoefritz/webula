@@ -43,6 +43,13 @@ const SENSOR_SWEEP_REQUIREMENT: Condition = commands(commandedPersonnel({ skill:
 // Quantum Slipstream Drive's play requirement (#2624): a ship of the player's with an Engineer personnel in its crew.
 const ENGINEER_SHIP: Condition = shipWithAboard({ skill: 'engineer' }, 'a ship with your Engineer personnel aboard');
 
+// Symbol of Devotion's play requirement (#2619): an unstopped Kai, Prylar or Vedek, each a keyword of the card data.
+const SYMBOL_OF_DEVOTION_REQUIREMENT: Condition = commands(
+  [commandedPersonnel({ keyword: 'kai' }), commandedPersonnel({ keyword: 'prylar' }), commandedPersonnel({ keyword: 'vedek' })],
+  'a Kai, Prylar, or Vedek',
+  { text: 'you must command a Kai, Prylar, or Vedek' },
+);
+
 export const SE: CardDefinition[] = [
   defineCard('Comfort Women', [
     // An interrupt of the hand (#2401), offered for the whole attempt, one offer per Gul or Legate of the attempting
@@ -653,6 +660,35 @@ export const SE: CardDefinition[] = [
           of: { kind: 'yourShip', crewTest: [{ types: ['personnel'], skills: ['engineer'] }], text: 'your ship with your Engineer aboard' },
           changes: { range: 4 },
           text: 'that ship is Range +4 until the end of this turn',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Symbol of Devotion', [
+    // "To play this interrupt, you must command a Kai, Prylar, or Vedek. Order - Download a [Baj] personnel, then place
+    // the Kai, Prylar, or Vedek you command on the bottom of your deck." (#2619)
+    modifier('To play this interrupt, you must command a Kai, Prylar, or Vedek.', PLAYED, toPlay(SYMBOL_OF_DEVOTION_REQUIREMENT)),
+    // The download into the hand and its shuffle, then the place of one Kai, Prylar or Vedek the player commands, their
+    // pick, from play to the very bottom of the deck. A stopped one counts: "When your card is stopped, you do not "lose
+    // command" of that card" (Glossary › stopped, p. 19). With none, the place has no effect.
+    ordered({
+      text: 'Download a [Baj] personnel, then place the Kai, Prylar, or Vedek you command on the bottom of your deck.',
+      cost: [],
+      condition: { kind: 'table', ...SYMBOL_OF_DEVOTION_REQUIREMENT },
+      steps: [
+        download(1, 'a [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }]),
+        shuffle(),
+        {
+          kind: 'place',
+          of: {
+            kind: 'pickedFromSource',
+            source: { kind: 'commandedPersonnel' },
+            upTo: 1,
+            exactly: true,
+            test: [{ types: ['personnel'], keywords: ['kai', 'prylar', 'vedek'] }],
+            testText: 'the Kai, Prylar, or Vedek',
+          },
+          to: { kind: 'drawDeckBottom' },
         },
       ],
     }),

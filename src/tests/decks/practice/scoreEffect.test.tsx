@@ -204,7 +204,6 @@ describe('the score panel (#1812)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'score', points: 5, onScore }}
           played={{
-            text: kira.text,
             condition: playConditionLine(kira, playConditionOf(kira, { missions: [] })!),
             started: false,
             endable: true,

@@ -86,7 +86,7 @@ describe('Cardassian Protectorate: the examine panel (#2439)', () => {
           escapeActive={false}
           onViewTable={jest.fn()}
           step={step}
-          played={{ text: '', condition: null, started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+          played={{ condition: null, started: false, endable: true, skippable: true, onEnd: jest.fn() }}
         />
       </DndContext>,
     );

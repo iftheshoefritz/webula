@@ -29,6 +29,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'eventsInPlay':
       // Lustful Distraction (#2403): the events a destroy of an event picks from too.
       return destroyEventCandidates(table);
+    case 'commandedPersonnel':
+      // Symbol of Devotion (#2619): the personnel the player commands, stopped ones too, as `commandedNotOwnedOf` reads.
+      return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
     case 'drawnDilemmas': {
       // "those dilemmas" (#2657): the dilemma hand of a solo attempt in its choice; a bot's draw is not the player's.
       const attempt = table.attempt;
