@@ -271,6 +271,9 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         completed: action.completed,
         ...(cover?.usedSkills.length ? { usedSkills: cover.usedSkills.map((u) => ({ id: u.id, skills: [...u.skills] })) } : {}),
         ...(cover?.usedSkills.length && cover.branch !== undefined ? { branch: cover.branch } : {}),
+        ...(action.completed && before.attempt?.missionIndex === action.missionIndex && before.attempt.began !== undefined
+          ? { began: before.attempt.began }
+          : {}),
       };
       // A completion whose effect checks the species involved (#1828, Cheron) records the count, Skip too.
       const scoring = action.completed ? completionEffectOf(before, action.missionIndex) : undefined;
@@ -331,6 +334,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               // Less those a prevent of the pending stop took out (#2196).
               stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
               ...(after.segment === 'discard' && before.segment !== 'discard' ? { discardSegment: true as const } : {}),
+              ...(before.attempt.began !== undefined ? { began: before.attempt.began } : {}),
             }
           : {}),
       };

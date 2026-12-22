@@ -360,6 +360,9 @@ const ADDED_SINCE = [
   // The interrupts of the hand on a solo game's step 2.c (#2657).
   'Frantic Probe',
   'Second Breakfast',
+  // The interrupts of the hand on a stop while attempting and on the end of an attempt (#2643).
+  'The First of Many',
+  'Data Laughing',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -782,6 +785,8 @@ describe('the order of the trigger chips (#1999)', () => {
         "Erika Benteen Leyton's Adjunct",
         "Telek R'Mor Anachronistic Visitor",
         'Neelix Culinary Usurper',
+        // An interrupt of the hand, in set order (#2643): SL.
+        'Data Laughing',
         'Observation Drone',
         'Debate Over Dinner',
         // An optional row of a user of the cover (#2284): TUC.
