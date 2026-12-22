@@ -256,22 +256,29 @@ before=$(snapshot)
 
 # The layout reflows when the drag starts, so the target is read after the
 # first move, not before.
-# Of a grid of points inside the target rect, take the one nearest its centre
-# that is at least the cancel radius from the press point (trap 3). The same
-# rule as `isReleaseInCancelRadius` in `releaseCancel.ts`. The target is the
-# element with that data-zone, or else the element with that data-testid.
+# Of a grid of points inside the target rect, up to 5 px from its edges (#1832), take
+# the one nearest its centre that is at least the cancel radius from the press point
+# (trap 3). The same rule as `isReleaseInCancelRadius` in `releaseCancel.ts`. The
+# target is the element with that data-zone, or else the element with that data-testid.
+# The step of the grid grows with the rect, so a hand of 26 cards still reads quickly.
 # A point where the target's own data-zone is the nearest one wins over a point
 # on a drop target nested inside it (#1044), such as a card of the core, `on-<id>`.
-# The release comes about 50 ms after the last move (#1043), well inside
-# `PLACE_ON_HOLD_MS`, but a drop that lands on the zone itself does not depend
-# on that timing at all. With no such point, a point where the target or a drop
-# target nested in it is on top serves, so a point under a closed hand's small
-# fan, which sits on top of the core and the brig (#1489), is the last resort;
-# and with none of those, any point of the rect serves, as before. The drag overlay sits under the pointer, so the test skips
-# every element outside a data-zone. The test checks 4 px around the point too:
-# dnd-kit counts the edge of a rect as inside it, and the nested target can
-# shift a pixel or two when the zone grows at the drag's start.
-TARGET_JS="(()=>{const e=document.querySelector('[data-zone=\"$ZONE\"]')||document.querySelector('[data-testid=\"$ZONE\"]');if(!e)return 'MISSING';const r=e.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const px=$ax,py=$ay;const dead=(x,y)=>Math.hypot(x-px,y-py)<24;const zoneAt=(x,y)=>document.elementsFromPoint(x,y).map((el)=>el.closest('[data-zone]')).find(Boolean);const own=(x,y)=>!e.hasAttribute('data-zone')||[[0,0],[-4,-4],[4,-4],[-4,4],[4,4]].every(([dx,dy])=>zoneAt(x+dx,y+dy)===e);const inside=(x,y)=>{const z=zoneAt(x,y);return !!z&&(z===e||e.contains(z))};let best=null,bd=Infinity,bestOwn=null,bdOwn=Infinity,bestIn=null,bdIn=Infinity;for(let fx=0.1;fx<=0.91;fx+=0.05){for(let fy=0.1;fy<=0.91;fy+=0.05){const x=Math.round(r.x+r.width*fx),y=Math.round(r.y+r.height*fy);if(dead(x,y))continue;const d=Math.hypot(x-cx,y-cy);if(d<bd){bd=d;best=x+' '+y}if(d<bdOwn&&own(x,y)){bdOwn=d;bestOwn=x+' '+y}if(d<bdIn&&inside(x,y)){bdIn=d;bestIn=x+' '+y}}}return bestOwn||bestIn||best||'DEAD'})()"
+# No point within 6 px of a closed hand's small fan counts (#1489, #1832): the fan sits
+# on top of the core and the brig, and `collisionDetection.ts` puts the hand first, so
+# a drop there goes to the hand. The drag overlay sits under the pointer, so the test
+# skips every element outside a data-zone. The test checks 4 px around the point too:
+# dnd-kit counts the edge of a rect as inside it, and the nested target can shift a
+# pixel or two when the zone grows at the drag's start.
+#
+# With no such point, a point on a nested drop target serves, such as a card of the
+# core: a drop on a card that the drag did not hold for `PLACE_ON_HOLD_MS` lands in the
+# zone. But the pointer can rest on that card from the start of the drag through the
+# slow read of the target (#1832), so the answer adds a park point, the nearest point
+# of the screen on a drop target that is no card: the helper rests there, which clears
+# the hold, and jumps onto the card only for the release. With no point of either kind,
+# the script cancels the drag and names a card to aim at instead; a target with no
+# nested card takes any point of the rect, as before.
+TARGET_JS="(()=>{const e=document.querySelector('[data-zone=\"$ZONE\"]')||document.querySelector('[data-testid=\"$ZONE\"]');if(!e)return 'MISSING';const r=e.getBoundingClientRect();const cx=r.x+r.width/2,cy=r.y+r.height/2;const px=$ax,py=$ay;const dead=(x,y)=>Math.hypot(x-px,y-py)<24;const zoneAt=(x,y)=>document.elementsFromPoint(x,y).map((el)=>el.closest('[data-zone]')).find(Boolean);const around=[[0,0],[-4,-4],[4,-4],[-4,4],[4,4]];const own=(x,y)=>!e.hasAttribute('data-zone')||around.every(([dx,dy])=>zoneAt(x+dx,y+dy)===e);const inside=(x,y)=>{const z=zoneAt(x,y);return !!z&&(z===e||e.contains(z))};const fans=[...document.querySelectorAll('[data-testid\$=\"-closed-fan\"][data-zone]')].filter((f)=>f!==e).map((f)=>f.getBoundingClientRect());const onFan=(x,y)=>fans.some((f)=>x>f.left-6&&x<f.right+6&&y>f.top-6&&y<f.bottom+6);const s=Math.max(4,Math.ceil(Math.sqrt(r.width*r.height/2000)));const pts=[[Math.round(cx),Math.round(cy)]];for(let x=r.x+5;x<=r.right-5;x+=s){for(let y=r.y+5;y<=r.bottom-5;y+=s)pts.push([Math.round(x),Math.round(y)])}const live=pts.filter(([x,y])=>!dead(x,y)).sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));if(!live.length)return 'DEAD';let bestIn=null;for(const [x,y] of live){if(onFan(x,y))continue;if(own(x,y))return x+' '+y;if(!bestIn&&inside(x,y))bestIn=[x,y]}if(bestIn){const ok=(x,y)=>{const z=zoneAt(x,y);const n=z&&z.getAttribute('data-zone');return !!n&&!n.startsWith('on-')&&n!=='resolving'&&around.every(([dx,dy])=>zoneAt(x+dx,y+dy)===z)};const park=[];for(let x=8;x<innerWidth-8;x+=16){for(let y=8;y<innerHeight-8;y+=16)park.push([x,y])}park.sort((a,b)=>Math.hypot(a[0]-bestIn[0],a[1]-bestIn[1])-Math.hypot(b[0]-bestIn[0],b[1]-bestIn[1]));const p=park.find(([x,y])=>ok(x,y));return bestIn.join(' ')+(p?' '+p.join(' '):'')}const on=e.hasAttribute('data-zone')&&e.querySelector('[data-zone^=\"on-\"]');if(on)return 'NOFREE '+on.getAttribute('data-zone');return live[0].join(' ')})()"
 
 # Both modes go through `cdp_input.sh`, which sends the press, the moves and the
 # release on one connection. The helper presses, makes the first small move,
@@ -311,7 +318,7 @@ if [ "$ZONE" = "resolving" ]; then
 fi
 target=$(bash "$(dirname "$0")/cdp_input.sh" "$DRAG" "$ax" "$ay" "${VIA[@]}" --to-eval "$TARGET_JS" 2>&1 | head -1)
 case "$target" in
-  MISSING|DEAD) ;;
+  MISSING|DEAD|"NOFREE "*) ;;
   "$DRAG "*) target="" ;;
   *)
     echo "the $DRAG failed: $target" >&2
@@ -320,6 +327,11 @@ esac
 
 if [ "$target" = "MISSING" ]; then
   echo "no element has data-zone=\"$ZONE\" or data-testid=\"$ZONE\"." >&2
+  exit 1
+fi
+
+if [ "${target%% *}" = "NOFREE" ]; then
+  echo "no point of $ZONE takes a drop: its cards and a closed hand's fan cover it all, so the drag was cancelled. Aim at one of its cards instead, such as ${target#NOFREE }: a drop there lands in $ZONE." >&2
   exit 1
 fi
 
