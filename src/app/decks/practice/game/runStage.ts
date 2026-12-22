@@ -52,6 +52,7 @@ import { runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopReco
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
+  downloadHeadquartersTakes,
   handPlaceCandidates,
   pickedFromSourceCandidates,
   placeDownloaded,
@@ -473,6 +474,20 @@ export function runStage(
       else tail.discardedTop = ran.discardedTop;
       continue;
     }
+    if (step.kind === 'modify' && step.of.kind === 'downloaded' && !lead) {
+      // A Royal Welcome (#2698): "That personnel is attributes +1 until the end of this turn", the card the download of
+      // this stage placed, where it is now, kept until `nextTurn` (`turnTimed`).
+      if (subject.kind !== 'order') return null;
+      const targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
+      for (const target of targets)
+        table = setUntil(
+          table,
+          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...step.changes } },
+          true,
+        );
+      tail.modifiedDownloaded = { cards: targets.map((c) => cardName(table, c.id)), changes: { ...step.changes } };
+      continue;
+    }
     if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
@@ -529,7 +544,8 @@ export function runStage(
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
-      if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
+      if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
+        return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
       // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".
@@ -642,11 +658,12 @@ export function runStage(
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'skill') {
-      // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card.
+      // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
+      // Welcome (#2698): any skill less its exclusions, named for the opponent.
       if (subject.kind !== 'order' || typeof input.skill !== 'string') return null;
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
-      record = { step: 'choose', skill: input.skill };
+      record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
@@ -818,6 +835,8 @@ export function runStage(
       let targets: CardInstance[];
       if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
       else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
+      // A modify of the downloaded card follows its download (#2698): as a lead it has none.
+      else if (of.kind === 'downloaded') targets = [];
       else if (of.kind === 'yourShip') {
         const ships = yourShipCandidates(table, of);
         const ids = Array.isArray(input.ids) ? input.ids : [];
@@ -988,6 +1007,7 @@ export function runStage(
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
+      ...(tail.modifiedDownloaded ? { modifiedDownloaded: tail.modifiedDownloaded } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),

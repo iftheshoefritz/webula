@@ -27,6 +27,7 @@ import {
   withCorrespondence,
   withUsedSkills,
   withCardsOnThisCost,
+  withNamedSkill,
   type DownloadOf,
   type DownloadedCard,
   type UnstopStep,
@@ -429,13 +430,19 @@ export function triggerUnstopCandidatesOf(
  * Intentions' "a personnel of a different species"; a `corresponds` download (#2537) only a card of the Commander
  * keyword's correspondence with the cards the player commands, stopped ones too ("When your card is stopped, you do not
  * "lose command" of that card", Glossary › stopped, p. 19), never the brig; a `costOfCardsOnThis` download of an order
- * in progress (#2554) only a card of the cost its `orderUsed` entry recorded; any other as it is.
+ * in progress (#2554) only a card of the cost its `orderUsed` entry recorded; a `namedSkill` download of an order in
+ * progress (#2698) only a card with the skill its card named; any other as it is.
  */
 export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
   state: { log: RecordEntry[]; table: TableState },
-  pending: Pick<PendingTrigger, 'entry'> | null,
+  pending: (Pick<PendingTrigger, 'entry'> & { id?: string }) | null,
   of: O,
 ): O {
+  // A Royal Welcome (#2698): the skill the order's card named, the card an order in progress names by `id`.
+  if (of.namedSkill) {
+    const id = pending && 'id' in pending ? pending.id : undefined;
+    return withNamedSkill(of, id ? findInstanceAnywhere(state.table, id)?.instance.named : undefined);
+  }
   if (of.sameAffiliationAsDiscarded) return withDiscardedAffiliation(of, resolveDiscardedOf(state));
   if (of.costOfCardsOnThis) {
     // Straight and Steady (#2554): the count its order's cost recorded.
