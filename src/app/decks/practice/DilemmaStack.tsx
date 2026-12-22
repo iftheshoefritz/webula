@@ -1,7 +1,7 @@
 // The dilemma stack of an attempt (#630, #751): the face-down pile with its revealed top card, and the
 // row of face-up dilemmas in the dilemma choice.
 
-import { Fragment, ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { CSSProperties, Fragment, ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { CardInstance } from './tableReducer';
@@ -188,6 +188,10 @@ export function DilemmaStackPile({
   const [replaceOpen, setReplaceOpen] = useState(false);
   // The key of the ability whose picks are open, or null.
   const [abilityOpen, setAbilityOpen] = useState<string | null>(null);
+  // While one ability's picks are open, its button is the only one shown, so the list takes the height
+  // the others leave (#2647). An open key that is no longer offered hides nothing.
+  const openAbility = abilities.find((ability) => ability.key === abilityOpen);
+  const shownAbilities = openAbility ? [openAbility] : abilities;
   const count = stack.length;
   const topCard = stack[0];
   const revealed = topCard?.face === 'up';
@@ -337,7 +341,7 @@ export function DilemmaStackPile({
             </>
           )}
           {!resolved &&
-            abilities.map((ability) => (
+            shownAbilities.map((ability) => (
               <Fragment key={ability.key}>
                 <button
                   type="button"
@@ -451,41 +455,54 @@ export function DilemmaStackPile({
   );
 }
 
-// The open list of an ability's picks (#2632). The list grows up from the bottom of the stack, and an
-// ability such as Shady Resources offers dozens of picks, so the list takes at most the height between
-// its bottom and the top of the visible table (the nearest clipping ancestor, or the screen), less the
-// buttons above it, and scrolls by wheel and by finger. A short list fits and looks as it did. The
-// guards keep a press or a pan inside the list from reaching the table's drag sensors. jsdom has no
-// layout, so a list with no measured box keeps no cap.
+// The open list of an ability's picks (#2632, #2647). It opens beside the column of buttons, on the side with
+// more room, from the column's bottom up: inside the column, the Resolve preview and the buttons leave the
+// minimum screen (667×375) room for one offer, and an ability such as Shady Resources offers dozens. The list
+// takes at most the height up to the top of the visible table (the nearest clipping ancestor, or the screen)
+// and scrolls by wheel and by finger. The guards keep a press or a pan inside the list from reaching the
+// table's drag sensors. jsdom has no layout, so a list with no measured column keeps no cap.
 const ABILITY_PICKS_MARGIN = 4;
+const ABILITY_PICKS_MAX_WIDTH = 240;
 const CLIPS = /^(hidden|clip|auto|scroll)$/;
 
-function visibleTop(el: HTMLElement): number {
-  let top = window.visualViewport?.offsetTop ?? 0;
+function visibleBox(el: HTMLElement): { top: number; left: number; right: number } {
+  const screen = {
+    top: window.visualViewport?.offsetTop ?? 0,
+    left: 0,
+    right: window.innerWidth,
+  };
   for (let node = el.parentElement; node; node = node.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(node);
     if (CLIPS.test(overflowX) || CLIPS.test(overflowY)) {
-      top = Math.max(top, node.getBoundingClientRect().top);
-      break;
+      const rect = node.getBoundingClientRect();
+      return {
+        top: Math.max(screen.top, rect.top),
+        left: Math.max(screen.left, rect.left),
+        right: Math.min(screen.right, rect.right),
+      };
     }
   }
-  return top;
+  return screen;
 }
 
 export function AbilityPicks({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
+  const [place, setPlace] = useState<CSSProperties>({ right: `calc(100% + ${ABILITY_PICKS_MARGIN}px)` });
   useLayoutEffect(() => {
     const el = ref.current;
-    const box = el?.parentElement;
-    if (!el || !box) return;
+    const column = el?.parentElement;
+    if (!el || !column) return;
     const measure = () => {
-      const rect = el.getBoundingClientRect();
+      const rect = column.getBoundingClientRect();
       if (rect.height === 0) return;
-      // The buttons above the list in the same column: the column is anchored at its bottom, so the
-      // list's bottom does not move when its height changes.
-      const above = rect.top - box.getBoundingClientRect().top;
-      setMaxHeight(Math.max(40, Math.floor(rect.bottom - visibleTop(el) - above - ABILITY_PICKS_MARGIN)));
+      const visible = visibleBox(el);
+      const toLeft = rect.left - visible.left;
+      const toRight = visible.right - rect.right;
+      setPlace({
+        [toLeft >= toRight ? 'right' : 'left']: `calc(100% + ${ABILITY_PICKS_MARGIN}px)`,
+        maxHeight: Math.max(40, Math.floor(rect.bottom - visible.top - ABILITY_PICKS_MARGIN)),
+        maxWidth: Math.min(ABILITY_PICKS_MAX_WIDTH, Math.floor(Math.max(toLeft, toRight) - 2 * ABILITY_PICKS_MARGIN)),
+      });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -499,8 +516,8 @@ export function AbilityPicks({ children }: { children: ReactNode }) {
       onTouchStart={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
-      className="flex shrink-0 flex-col items-start gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y p-px"
-      style={{ maxHeight }}
+      className="absolute bottom-0 flex w-max flex-col items-start gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y p-px"
+      style={place}
     >
       {children}
     </div>
