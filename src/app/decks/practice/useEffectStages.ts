@@ -1,6 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { affiliationsCounted } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { sourceCardsOf } from './game/select';
@@ -25,6 +26,7 @@ import {
   stepOf,
   discardableFromHand,
   handCount,
+  fromHandWithCount,
   examinesDrawDeck,
   eventsInPlayTest,
   examineTakeMax,
@@ -197,7 +199,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
         const hand = discardableFromHand(step.of, table.hand);
-        return { step: 'discardFromHand', count: handCount(step.of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
+        const of = fromHandWithCount(step.of, pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0);
+        return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
       case 'examine': {
         // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
@@ -590,7 +594,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };
       }
-      case 'modify':
+      case 'modify': {
+        // Full Throttle (#2624): the player picks the ship among the candidates; with none, a confirm that changes none.
+        if (step.of.kind === 'yourShip') {
+          const ships = yourShipCandidates(table, step.of);
+          return {
+            step: 'orderCost',
+            task: `Choose ${step.of.text}: ${step.text}`,
+            action: 'Apply',
+            count: Math.min(1, ships.length),
+            cards: ships,
+            ...(ships.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Preeminent Precision, Face Off (#2557): a confirm in the card's words.
         return {
           step: 'orderCost',
@@ -601,6 +618,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           cards: [],
           onPay: () => send({}),
         };
+      }
       case 'return': {
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.

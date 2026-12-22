@@ -1,15 +1,25 @@
 // The card definitions of NE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
+import { attributes, hasTrait, mustCommandPersonnel, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
-import { destroyThis, losePoints, revealCards, revealedBeneathMission, shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
+import {
+  destroyThis,
+  download,
+  losePoints,
+  revealCards,
+  revealedBeneathMission,
+  shuffle,
+  takeNamedDilemmas,
+  unchosenOnThis,
+} from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, events, hasCommanderAboard, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
-import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { facingPasses } from '../triggers/titles/reveal';
 import { discardACard, playDownload } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -497,6 +507,51 @@ export const NE: CardDefinition[] = [
           },
         }),
       ),
+    ),
+  ]),
+  defineCard('Allies on the Inside', [
+    // An interrupt's order (#2603), used from the hand: its use plays it and removes it from the game, as Homeward
+    // Bound's. The download goes into the hand and shuffles the deck (Play and Draw Cards › Important Game Terms, p. 9);
+    // the discard after it, a stage of its own, takes as many cards as the printed cost of the downloaded personnel, the
+    // player's pick, that personnel among them, or the whole hand when it holds fewer. With no download it takes none.
+    ordered({
+      text: "Download a Dissident personnel, then discard cards from hand equal to that personnel's cost. Remove this interrupt from the game.",
+      cost: [],
+      removeFromGame: true,
+      steps: [
+        download(1, 'a Dissident personnel', [{ types: ['personnel'], keywords: ['dissident'] }]),
+        shuffle(),
+        { kind: 'discard', of: { kind: 'fromHand', count: 0, byDownloadedCost: true } },
+      ],
+    }),
+  ]),
+  defineCard('One-Upsmanship', [
+    // An interrupt's order (#2603), used from the hand: its use plays it, and the download puts "that card" back into
+    // the draw deck, which the shuffle after it shuffles; the log names the card. "Each copy of that card your opponents
+    // command" is not modelled: an opponent's cards in play are #2443.
+    ordered({
+      text: "Download a personnel or event, then shuffle that card and each copy of that card your opponents command into their owners' decks.",
+      cost: [],
+      steps: [
+        { ...download(1, 'a personnel or event', [{ types: ['personnel'] }, { types: ['event'] }]), to: { kind: 'drawDeck' } },
+        shuffle(),
+      ],
+    }),
+  ]),
+  defineCard('Knowledge and Experience', [
+    mustCommand('interrupt', 3, '[Bor]'),
+    // (#2462) An interrupt, as Adapt's: a prevent of the whole revealed dilemma (`preventRevealed`), offered from the
+    // hand while an unstopped personnel the player commands but does not own (`notOwned`, `ownerOf`) faces it and the
+    // play's requirement holds. "Response actions triggered "when" personnel are "facing a dilemma" can only be used once
+    // per dilemma." (Glossary › actions, p. 15) The cost loses 5 points, and the score never goes below 0; "If the cost to
+    // play a card or perform an action requires the player to lose points and that player does not have any points,
+    // that card cannot be played or that action cannot be taken." (Glossary › lose points, p. 17), so a score of 0
+    // offers nothing (`costPayable`). The use removes the card from the game, not to the discard pile.
+    preventRevealed(
+      'When a personnel you command but do not own is facing a dilemma, lose 5 points to prevent and overcome that dilemma. Remove this interrupt from the game.',
+      'hand',
+      facingPasses((p) => p.notOwned === true),
+      { may: true, useCost: [{ kind: 'score', points: -5 }], removeFromGame: true, condition: mustCommandPersonnel(3, '[Bor]') },
     ),
   ]),
 ];

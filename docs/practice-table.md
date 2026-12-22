@@ -494,6 +494,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of yourShip` | Exceed Engine Output | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
+| `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of pickedFromSource` | Bajoran Gratitude Festival | Julian Bashir "Unnatural Freak", Winn Adami Uneasy Shepherd |
@@ -530,7 +531,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `triggerRowField insteadIsCost` | Borg Nanoprobes (#2458) | Odo Wayward Link |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
-| `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |

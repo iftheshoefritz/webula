@@ -88,6 +88,7 @@ function costMissionOf(view: TableView, m: ViewMission): CostMission {
       id: p.id,
       title: p.title,
       stopped: p.stopped,
+      ...(p.shipId ? { shipId: p.shipId } : {}),
     })),
     ships: m.ships.map((s) => ({
       id: s.id,

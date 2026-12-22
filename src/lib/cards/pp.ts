@@ -3,7 +3,7 @@
 import { attributes, hasTrait, rowAt, toPlay, when } from '../modifiers/builders';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasAffiliation } from '../modifiers/words';
-import { commands, commandsKeywordCard, missionAt, noCardsInHand, type TableReader } from '../tableView';
+import { commands, commandsKeywordCard, missionAt, noCardsInHand, ownCardBeneath, type TableReader } from '../tableView';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -243,5 +243,49 @@ export const PP: CardDefinition[] = [
       ],
       { preventsOne: true },
     ),
+  ]),
+  defineCard('Hidden Resource', [
+    // (#2624) Its "When an opponent plays a ship" response waits for an opponent's play (#2440). An interrupt's order,
+    // used from the hand, which plays it (Execute Orders, p. 10). The +5 goes to each [Baj] ship the player commands at
+    // the use, each change keyed to its ship, so one played later gets none; it lasts until `nextTurn` (Execute Orders ›
+    // Move a Ship, p. 10, on Range).
+    ordered({
+      text: 'Each of your [Baj] ships is Range +5 until the end of this turn.',
+      cost: [],
+      steps: [
+        {
+          kind: 'modify',
+          of: { kind: 'commandedShips', test: [{ types: ['ship'], affiliations: ['bajoran'] }] },
+          changes: { range: 5 },
+          text: 'each of your [Baj] ships is Range +5 until the end of this turn',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Opportunity Seized', [
+    // "To play this interrupt, discard a card from beneath your {Ferenginar}." (#2624) is the cost of its order, which
+    // the order pays: only a card of the player's own, never a dilemma of the bot's. As a play requirement the rule
+    // check warns while none is there. With no such card the order is not offered.
+    modifier(
+      'To play this interrupt, discard a card from beneath your {Ferenginar}.',
+      PLAYED,
+      toPlay(ownCardBeneath('Ferenginar', { text: 'you have a card of yours beneath your Ferenginar' })),
+    ),
+    // Its "When an opponent plays an interrupt" response, and the "Place this interrupt beneath your {Ferenginar}" that
+    // ends it, wait for an opponent's play (#2440), so the order plays the interrupt to the discard pile (Execute
+    // Orders, p. 10). The player picks one of their [Fer] ships; Range +4 until `nextTurn` (Execute Orders › Move a
+    // Ship, p. 10).
+    ordered({
+      text: 'Your [Fer] ship is Range +4 until the end of the turn.',
+      cost: [{ kind: 'discard', of: { kind: 'beneathMission', title: 'Ferenginar', text: 'a card from beneath your Ferenginar' } }],
+      steps: [
+        {
+          kind: 'modify',
+          of: { kind: 'yourShip', test: [{ types: ['ship'], affiliations: ['ferengi'] }], text: 'your [Fer] ship' },
+          changes: { range: 4 },
+          text: 'your [Fer] ship is Range +4 until the end of the turn',
+        },
+      ],
+    }),
   ]),
 ];

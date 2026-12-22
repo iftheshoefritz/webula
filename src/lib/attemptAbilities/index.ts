@@ -26,7 +26,7 @@
 // - `modify` of `chosenPersonnelShip` (#2563, Helping Hand): the ship the chosen personnel is aboard, the attempting
 //   ship at a space mission; at a planet mission the away team is aboard no ship, so a row with it is not offered there.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
-//   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
+//   cards the use's cost put in the discard pile, from the hand or (#2599) from in play, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
 //   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
 //   numbers on its `TimedChange` and its log entry.
 // - `replace` (#2085): "replace your Drone present with a Drone from your discard pile". One offer per unstopped
@@ -136,10 +136,15 @@ export interface ModifyStep {
  *   "personnel present" (Other Important Rules › Present, p. 13), at most `max`: Common Enemy's "attributes +1 for each
  *   affiliation counted … (limit +8)", Manuele Atoa's "for each different affiliation among your personnel present";
  * - `shipAttribute`: an attribute of the ship the group is aboard, as the table reads it: Relative Dimensions' "add that
- *   ship's Shields to his or her attributes", I.K.S. Lukara's "add this ship's Weapons".
+ *   ship's Shields to his or her attributes", I.K.S. Lukara's "add this ship's Weapons";
+ * - `facedDilemma` (#2599): the printed cost of the faced dilemma, He Speaks in Shale's "add that dilemma's cost to each
+ *   of that personnel's attributes".
  */
 export type ModifyCount =
-  { differentAffiliations: 'present'; max?: number } | { shipAttribute: 'range' | 'weapons' | 'shields' } | ModifyWhen;
+  | { differentAffiliations: 'present'; max?: number }
+  | { shipAttribute: 'range' | 'weapons' | 'shields' }
+  | { facedDilemma: 'cost' }
+  | ModifyWhen;
 
 /**
  * A larger change while a condition holds when the ability is used: `times` times the change, else the change as

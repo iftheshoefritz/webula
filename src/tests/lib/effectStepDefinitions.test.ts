@@ -63,6 +63,13 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   "Fajo's Menagerie 0": '#2403',
   'Grav-Plating Trap 0': '#2403',
   'Lustful Distraction 0': '#2403',
+  // The interrupts' orders that download or take into hand (#2603): `interruptOrderDownloads.test.ts` tests them.
+  'A Long Road 0': '#2603',
+  'Allies on the Inside 0': '#2603',
+  'Fresh Tactic 0': '#2603',
+  'If Wishes Were Horses 0': '#2603',
+  'One-Upsmanship 0': '#2603',
+  'Sensor Sweep 0': '#2603',
   // Biological Distinctiveness's order (#2448): `ownership.test.ts` tests it.
   'Biological Distinctiveness 0': '#2448',
   // Watch Dog's order (#2516): `watchDogOrder.test.ts` tests it.
@@ -77,6 +84,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Face Off 0': '#2557',
   // Exceed Engine Output (#2559): `exceedEngineOutput.test.ts`.
   'Exceed Engine Output 0': '#2559',
+  // The Range orders of 17a (#2624): `rangeOrders.test.ts`.
+  'Full Throttle 0': '#2624',
+  'Quantum Slipstream Drive 0': '#2624',
+  'Hidden Resource 0': '#2624',
+  'Opportunity Seized 0': '#2624',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.

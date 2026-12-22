@@ -3,7 +3,7 @@
 import { rowAt } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, notOwnedCannotBeStoppedFacingDilemma, WHILE } from './modifierAbilities';
 import { requiresSkill } from '../tableView';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { downloadEach } from '../effectSteps';
@@ -46,6 +46,13 @@ export const X: CardDefinition[] = [
       'table',
       { mission: { type: 's', where: (m) => requiresSkill(m, 'diplomacy') }, where: atThatMission },
       10,
+    ),
+  ]),
+  // (#2462) The grant of Lore The One's immunity to the attempting personnel the player commands but does not own, while
+  // she is unstopped and faces the dilemma with them. A player-owned personnel, she included, is stopped as usual.
+  defineCard('Borg Queen Perfectionist', [
+    notOwnedCannotBeStoppedFacingDilemma(
+      'While this personnel is facing a dilemma, each personnel you command but do not own cannot be stopped.',
     ),
   ]),
 ];

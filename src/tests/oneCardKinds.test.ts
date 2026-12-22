@@ -494,6 +494,9 @@ const ALLOWED = new Map<string, string>([
   // chose to model it with this entry (#2473).
   ['place.of yourShip', '"your ship with your Engineer aboard", the player\'s pick, to a ship row (#2559)'], // Exceed Engine Output: no second card in the data yet
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
+  // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
+  // beneath a mission of a title.
+  ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
@@ -568,7 +571,6 @@ const ALLOWED = new Map<string, string>([
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
-  ['remove.of fromDiscardPile', 'a card of the discard pile that passes a test, removed from the game'], // Covenant; Dukat Anjohl Tennan, Jaro Essa Leader of the Circle
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
   // "a personnel you command but do not own" (#2449): "You command each card you have in play … You remain the owner of

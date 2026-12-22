@@ -53,6 +53,8 @@ export interface ViewCard {
   namedTurn?: number;
   /** A card placed on a core card from outside play (#1943), `CardInstance.notInPlay`. Absent: in play. */
   notInPlay?: true;
+  /** A card beneath a mission that the player does not own (#2624, `ownerOf`), set there only. Absent: the player's own. */
+  notOwned?: true;
 }
 
 /** A personnel or an equipment of an away team or a crew, or a ship of a ship row: its traits and its place. */
@@ -105,6 +107,8 @@ export interface ViewMission {
   quadrant: string;
   /** Every "Region: <name>." of its keywords, lowercased. */
   regions: string[];
+  /** The printed span of the mission card (#2599); the move models change a move's total, not a mission's span. */
+  span?: number;
   underMission: ViewCard[];
   /** The cards placed on the mission card. */
   placedOn: ViewCard[];
@@ -196,6 +200,8 @@ export interface SourcePersonnel extends Omit<PartnerTraits, 'type'> {
 export interface SourceShip {
   id: string;
   title: string;
+  /** The card title alone, lowercased (`rowCardTitleOf`): a Commander keyword names it. Absent: `cardTitleOf` of `title`. */
+  cardTitle?: string;
   affiliation: string;
   icons: string[];
   keywords?: string[];
@@ -224,6 +230,8 @@ export interface SourceMission {
   icons: string[];
   quadrant: string;
   regions: string[];
+  /** Its printed span (#2599); absent, 0. */
+  span?: number;
 }
 
 /** A card of the core: its title, its type and keywords, lowercased (each as printed, not de-duplicated), its printed cost and the number of cards placed on it. */
@@ -427,6 +435,8 @@ export interface MissionQuery {
    * by card title only, not subtitle." (Glossary › naming cards, p. 18)
    */
   titled?: string;
+  /** A printed span of this or more (#2599): Perilous Proposal's "a mission with span 4 or more". */
+  minSpan?: number;
   where?: (m: SourceMission) => boolean;
 }
 
@@ -496,6 +506,7 @@ export function missions(reader: TableReader, q: MissionQuery = {}): SourceMissi
         (q.quadrant === undefined || m.quadrant === q.quadrant.toLowerCase()) &&
         (q.title === undefined || cardTitleOf(m.name) === q.title) &&
         (q.titled === undefined || isTitled(missionCardTitleOf(m), q.titled)) &&
+        (q.minSpan === undefined || (m.span ?? 0) >= q.minSpan) &&
         (!q.where || q.where(m)),
     );
 }
@@ -916,6 +927,43 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
     return (reader.missions[at.missionIndex]?.ships ?? []).some(hasCommanderAboard);
   };
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
+}
+
+/**
+ * "You command a ship with your Engineer personnel aboard" (#2624, Quantum Slipstream Drive's play requirement): a ship
+ * on any of the player's ship rows with a personnel of its crew, stopped or not, that passes `q`; with `commander`
+ * (Full Throttle's "your ship with its corresponding Commander aboard") one that is its Commander (`isCommanderOf`).
+ * A `CostFacts` source reads the crew from its missions' personnel (`CommandedTraits.shipId`).
+ */
+export function shipWithAboard(
+  q: Omit<PersonnelQuery, 'unstopped' | 'aboard'> & { commander?: true },
+  what: string,
+  options: ConditionOptions = {},
+): Condition {
+  const found = (reader: TableReader): boolean =>
+    sourceOf(reader)
+      .shipsOf()
+      .some((ship) => {
+        const title = ship.cardTitle ?? cardTitleOf(ship.title).toLowerCase();
+        const commands = (p: SourcePersonnel) => isCommanderOf((p.keywords ?? []).join('. '), title);
+        const where = q.commander ? (p: SourcePersonnel) => commands(p) && (!q.where || q.where(p)) : q.where;
+        return personnel(reader, { ...q, unstopped: false, aboard: ship.id, ...(where ? { where } : {}) }).length > 0;
+      });
+  return condition(found, () => `you command ${what}`, options);
+}
+
+/**
+ * "Discard a card from beneath your {Ferenginar}" as a play requirement (#2624, Opportunity Seized): a card of the
+ * player's own beneath the player's mission of the card title `title`. It reads a table view; a `CostFacts` source
+ * knows no mission pile, so it never holds there.
+ */
+export function ownCardBeneath(title: string, options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) =>
+      !isSource(reader) && reader.missions.some((m) => m.cardTitle === title.toLowerCase() && m.underMission.some((c) => !c.notOwned)),
+    () => `you have a card beneath your ${title}`,
+    options,
+  );
 }
 
 /**

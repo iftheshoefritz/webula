@@ -20,6 +20,7 @@ import {
   type ScoreStep,
   type UnstopStep,
 } from '../../../lib/effectSteps';
+import { isCommanderOf } from '../../../lib/commander';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { SKILLS } from '../../../lib/missionRequirements';
 import {
@@ -44,6 +45,7 @@ import { findInstanceAnywhere, type CardInstance, type TableState } from './tabl
 import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
+import { ownerOf } from './playRules';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
 export interface OrderCard {
@@ -183,6 +185,8 @@ export function costCandidates(
   if (step.kind === 'discard') {
     // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
     if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
+    // Opportunity Seized (#2624): the player's own cards beneath their mission of the title.
+    if (step.of.kind === 'beneathMission') return beneathMissionCards(table, step.of.title);
     const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
     // An option of the top of the draw deck (#2504) takes its count of cards from the top, with no pick.
     if (chosen?.drawDeckTop) return table.drawDeck.slice(0, chosen.count);
@@ -262,7 +266,9 @@ export interface CostCounts {
  * With `counts` (a trigger's offer, #2341), the check is the counts of every step instead, as a trigger's offer always
  * read them: a pick needs its count of candidates (Relam's "discard an event from hand" with no event in it, #2082),
  * a step with options one option the hand can pay, the top of the draw deck its count of cards (#2083, #2152), and a
- * random step a candidate (#2083, #2196). A trigger's lost points and its stop of its own card are offered as before.
+ * random step a candidate (#2083, #2196), and a lost point a point to lose (#2462, Glossary › lose points, p. 17: "If
+ * the cost … requires the player to lose points and that player does not have any points, … that action cannot be
+ * taken."). A trigger's stop of its own card is offered as before.
  */
 export const costPayable = (
   table: TableState,
@@ -272,6 +278,7 @@ export const costPayable = (
 ): boolean =>
   cost.every((step) => {
     const { counts } = opts;
+    if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (counts) {
       if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
       if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
@@ -280,15 +287,20 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
-    if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
     if (step.kind === 'kill' && step.of.kind === 'captive') return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
+    if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
-    // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.
+    // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two); so does
+    // the top of the deck its count of cards.
     if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
+      return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
+    // A destroy of a card the player commands (#2599, Advanced Tactical Training's "destroy one of your events") needs one.
+    if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
       return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
@@ -518,12 +530,34 @@ const lower = (value: unknown): string =>
  * the ship is not on a ship row.
  */
 /**
- * The ships a place of `yourShip` may take (#2559, Exceed Engine Output's "your ship with your Engineer aboard"): each
- * ship on a ship row with a personnel of its crew that passes the test, stopped or not, in slot order.
+ * The ships a `yourShip` selector may take (#2559, Exceed Engine Output's "your ship with your Engineer aboard"): each
+ * ship on a ship row that passes `test`, with a personnel of its crew that passes `crewTest`, and with `commanderAboard`
+ * (#2624, Full Throttle's "your ship with its corresponding Commander aboard") its Commander in its crew, stopped or
+ * not, in slot order.
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
   table.missions.flatMap((slot) =>
-    slot.ships.filter((ship) => (ship.crew ?? []).some((p) => typeOf(p) === 'personnel' && downloadTakes({ test: of.crewTest }, p.card))),
+    slot.ships.filter((ship) => {
+      const { test, crewTest } = of;
+      const crew = (ship.crew ?? []).filter((p) => typeOf(p) === 'personnel');
+      return (
+        (!test || downloadTakes({ test }, ship.card)) &&
+        (!crewTest || crew.some((p) => downloadTakes({ test: crewTest }, p.card))) &&
+        (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card))))
+      );
+    }),
+  );
+
+/** Each ship on the player's ship rows that passes `test` (#2624, Hidden Resource's "each of your [Baj] ships"). */
+export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardInstance[] =>
+  table.missions.flatMap((slot) => slot.ships.filter((ship) => downloadTakes({ test }, ship.card)));
+
+/** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
+export const beneathMissionCards = (table: TableState, title: string): CardInstance[] =>
+  table.missions.flatMap((slot) =>
+    slot.mission?.card && rowCardTitleOf(slot.mission.card) === title.toLowerCase()
+      ? slot.underMission.filter((c) => ownerOf(c) === 'player')
+      : [],
   );
 
 export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: string | undefined): number[] {
