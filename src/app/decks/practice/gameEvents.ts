@@ -181,9 +181,7 @@ function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] 
   if (!held) return [];
   const { heldPlay: _pending, ...unheld } = table;
   const landed = held.moves.reduce<TableState>(tableReducer, unheld);
-  return moves.flatMap((m) =>
-    playedEvents(landed, m).map((e): GameEvent => (e.kind === 'played' ? { ...e, kind: 'aboutToPlay' } : e)),
-  );
+  return moves.flatMap((m) => playedEvents(landed, m).map((e): GameEvent => (e.kind === 'played' ? { ...e, kind: 'aboutToPlay' } : e)));
 }
 
 /**

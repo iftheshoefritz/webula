@@ -548,7 +548,11 @@ function repairTable(table: TableState): TableState {
       Array.isArray((heldPlay as { moves?: unknown }).moves) &&
       (heldPlay as { moves: unknown[] }).moves.length > 0 &&
       (heldPlay as { moves: unknown[] }).moves.every(
-        (m) => typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'move' && typeof (m as { id?: unknown }).id === 'string',
+        (m) =>
+          typeof m === 'object' &&
+          m !== null &&
+          (m as { type?: unknown }).type === 'move' &&
+          typeof (m as { id?: unknown }).id === 'string',
       )
     )
   )

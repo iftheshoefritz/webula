@@ -686,8 +686,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         eventSubjects?: string[];
         eventSkills?: string[];
         eventPlayed?: string;
-        // `playPrevented` (#2057): the pending play a prevent stopped, its card's name and where the card went.
-        playPrevented?: { card: string; to: 'discard' | 'topOfDeck' | 'core' };
+        // `playPrevented` (#2057): the pending play a prevent stopped, by its card's name, which went to the discard pile.
+        playPrevented?: { card: string };
         unstopScope?: string[];
         placedDilemma?: PlacedTurnEndRecord;
       }

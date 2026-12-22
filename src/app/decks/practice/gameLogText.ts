@@ -1269,13 +1269,6 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
 }
 
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
-// Where a prevented play's card went (#2057, `TriggerRow.preventedPlayTo`).
-const PREVENTED_PLAY_TO_TEXT: Record<string, string> = {
-  discard: 'it went to the discard pile',
-  topOfDeck: 'it went on top of the draw deck',
-  core: 'it went to the core',
-};
-
 function triggerUsedText(entry: TriggerUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const cost = entry.cost ?? {};
@@ -1308,7 +1301,7 @@ function triggerUsedText(entry: TriggerUse): string {
   // A prevent of a pending play (#2057): "prevented the play of Data, and it went to the discard pile".
   const playPrevented =
     entry.playPrevented && typeof entry.playPrevented.card === 'string'
-      ? `prevented the play of ${entry.playPrevented.card}, and ${PREVENTED_PLAY_TO_TEXT[entry.playPrevented.to] ?? PREVENTED_PLAY_TO_TEXT.discard}`
+      ? `prevented the play of ${entry.playPrevented.card}, and it went to the discard pile`
       : '';
   // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
   // removed it from the game".
@@ -1322,6 +1315,13 @@ function triggerUsedText(entry: TriggerUse): string {
   const played =
     (cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '') +
     (cost.played ? playedFromText(cost.playedFrom) : '');
-  const parts = [...costParts, ...placedParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(playPrevented ? [playPrevented] : []), ...(played ? [played] : [])];
+  const parts = [
+    ...costParts,
+    ...placedParts,
+    ...(steps ? [steps] : []),
+    ...(prevented ? [prevented] : []),
+    ...(playPrevented ? [playPrevented] : []),
+    ...(played ? [played] : []),
+  ];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

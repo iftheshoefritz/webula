@@ -74,15 +74,16 @@ export function withPlayPrevented(table: TableState, id: string): TableState {
 // A prevent of the pending play of the card `id` (#2057, `TableState.heldPlay`): "Sometimes a response action prevents
 // another action before its effect takes place. When this happens, any costs of the prevented action remain paid."
 // (Glossary › actions › Response actions, p. 15) The card leaves the play, which lands its other cards on Skip or Pass,
-// and goes where the prevent's row sends it: its owner's discard pile, the top of the draw deck, or the core. No charge
-// changes. The same table when the card is not pending.
-export function withHeldPlayPrevented(table: TableState, id: string, to: 'discard' | 'topOfDeck' | 'core'): TableState {
+// and goes to its owner's discard pile, Cascade Virus's "prevent that and place the personnel in its owner's discard
+// pile". No charge changes. No prevent names another place yet (Alarming Rumors's "on top of its owner's deck"); the
+// first card that does passes it here. The same table when the card is not pending.
+export function withHeldPlayPrevented(table: TableState, id: string): TableState {
   const held = table.heldPlay;
   if (!held?.moves.some((m) => m.id === id)) return table;
   const moves = held.moves.filter((m) => m.id !== id);
   const { heldPlay: _prevented, ...unheld } = table;
   const left: TableState = moves.length ? { ...unheld, heldPlay: { moves } } : unheld;
-  return tableReducer(left, to === 'topOfDeck' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to });
+  return tableReducer(left, { type: 'move', id, to: 'discard' });
 }
 
 // The actions that put back a table as it was: no card leaves the zone on them.

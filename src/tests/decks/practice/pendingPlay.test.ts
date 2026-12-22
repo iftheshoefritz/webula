@@ -16,7 +16,7 @@ import type { DeckList } from '../../../types';
 
 type AboutToPlay = Extract<GameEvent, { kind: 'aboutToPlay' }>;
 type Played = Extract<GameEvent, { kind: 'played' }>;
-const rowOf = <E>(title: string, kind: GameEvent['kind'], where: (e: E) => boolean, extra: Partial<TriggerRow> = {}): TriggerRow =>
+const rowOf = <E>(title: string, kind: GameEvent['kind'], where: (e: E) => boolean): TriggerRow =>
   ({
     title,
     text: `${title}: when a card is about to be played, prevent that.`,
@@ -24,15 +24,14 @@ const rowOf = <E>(title: string, kind: GameEvent['kind'], where: (e: E) => boole
     event: { kind, where },
     may: true,
     steps: [],
-    ...extra,
   }) as unknown as TriggerRow;
 
 // A mandatory prevent of the play of the Invented Rogue.
 const WARD_ROW = rowOf<AboutToPlay>('Invented Ward', 'aboutToPlay', (e) => e.card.name === 'Invented Rogue');
 // An optional prevent of the play of any personnel.
 const GATE_ROW = rowOf<AboutToPlay>('Invented Gate', 'aboutToPlay', (e) => e.type === 'personnel');
-// An optional prevent of the play of an equipment, which places it on top of the deck.
-const RUMOR_ROW = rowOf<AboutToPlay>('Invented Rumor', 'aboutToPlay', (e) => e.type === 'equipment', { preventedPlayTo: 'topOfDeck' });
+// An optional prevent of the play of an equipment.
+const RUMOR_ROW = rowOf<AboutToPlay>('Invented Rumor', 'aboutToPlay', (e) => e.type === 'equipment');
 // A "When … played" response to a personnel that entered play in an away team: steps 8–9.
 const HERALD_ROW = rowOf<Played>('Invented Herald', 'played', (e) => e.type === 'personnel' && e.place === 'awayTeam');
 const ABOUT_ROWS = [WARD_ROW, GATE_ROW, RUMOR_ROW];
@@ -66,7 +65,12 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const row = (id: string, fields: Record<string, unknown>) =>
   ({ collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', ...fields }) as unknown as CardInstance['card'];
-const card = (id: string, r: CardInstance['card'], extra: Partial<CardInstance> = {}): CardInstance => ({ id, card: r, face: 'up', ...extra });
+const card = (id: string, r: CardInstance['card'], extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: r,
+  face: 'up',
+  ...extra,
+});
 const named = (id: string, type: string, name: string, cost: string, fields: Record<string, unknown> = {}) =>
   row(id, { type, name: name.toLowerCase(), originalName: name, cost, ...fields });
 const personnel = (id: string, name: string, cost: string) =>
@@ -101,7 +105,11 @@ const start = (coreCards: CardInstance[] = CORE_TITLES.map(core)): GameState =>
 
 const run = (state: GameState, ...actions: GameAction[]): GameState =>
   actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
-const toAwayTeam = (id: string): GameAction => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
+const toAwayTeam = (id: string): Extract<GameAction, { type: 'move' }> => ({
+  type: 'move',
+  id,
+  to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+});
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const offered = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).map((o) => o.name).sort();
 const offerOf = (game: GameState, name: string) => triggerWindowOf(game)!.offers.find((o) => o.name === name)!.target;
@@ -127,7 +135,12 @@ describe('the pending play of a card that enters play (#2057)', () => {
     // No `played` yet, and no "when you play" effect has started.
     const events = gameEventsOf(entry, held.table);
     expect(events.map((e) => e.kind)).toEqual(['aboutToPlay']);
-    expect(events[0]).toMatchObject({ card: { id: 'scout', name: 'Invented Scout' }, type: 'personnel', place: 'awayTeam', missionIndex: 0 });
+    expect(events[0]).toMatchObject({
+      card: { id: 'scout', name: 'Invented Scout' },
+      type: 'personnel',
+      place: 'awayTeam',
+      missionIndex: 0,
+    });
     expect(held.table.effect?.plays ?? []).toEqual([]);
     expect(logEntryText(entry)).toBe('Playing Invented Scout at Invented Planet (cost 1)');
     expect(offered(held)).toEqual(['Invented Gate']);
@@ -168,14 +181,6 @@ describe('the pending play of a card that enters play (#2057)', () => {
     expect(prevented.log.some((e) => gameEventsOf(e, prevented.table).some((ev) => ev.kind === 'played'))).toBe(false);
     expect(offered(prevented)).toEqual([]);
     expect(logEntryText(last(prevented))).toBe('Invented Gate: prevented the play of Invented Scout, and it went to the discard pile');
-  });
-
-  it("a prevent's row says where the card goes: the top of the draw deck", () => {
-    const held = run(start(), toAwayTeam('kit'));
-    expect(offered(held)).toEqual(['Invented Rumor']);
-    const prevented = use(held, 'Invented Rumor');
-    expect(prevented.table.drawDeck[0].id).toBe('kit');
-    expect(counters(prevented)).toBe(1);
   });
 
   it('applies a play no row answers at once, in one entry, as before', () => {
@@ -222,7 +227,7 @@ describe('the pending play of a card that enters play (#2057)', () => {
     expect(both.table.heldPlay?.moves.map((m) => m.id)).toEqual(['scout', 'kit']);
     expect(offered(both)).toEqual(['Invented Gate', 'Invented Rumor']);
     const prevented = use(both, 'Invented Rumor');
-    expect(prevented.table.drawDeck[0].id).toBe('kit');
+    expect(ids(prevented.table.discard)).toEqual(['kit']);
     expect(prevented.table.heldPlay?.moves.map((m) => m.id)).toEqual(['scout']);
     const landed = skip(prevented, 'Invented Gate');
     expect(landed.table.heldPlay).toBeUndefined();

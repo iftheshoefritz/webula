@@ -693,13 +693,6 @@ export interface TriggerRow {
    */
   insteadIsCost?: true;
   /**
-   * Where a prevent of a pending play (#2057, `aboutToPlay`) sends the card it prevents: its owner's discard pile when
-   * absent, Cascade Virus's "prevent that and place the personnel in its owner's discard pile"; `topOfDeck`, Alarming
-   * Rumors's "place that card on top of its owner's deck"; `core`. "When this happens, any costs of the prevented
-   * action remain paid." (Glossary › actions › Response actions, p. 15)
-   */
-  preventedPlayTo?: 'topOfDeck' | 'core';
-  /**
    * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
    * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.
    */
@@ -729,7 +722,6 @@ export type TriggerExtra = Partial<
     | 'preventsEach'
     | 'instead'
     | 'insteadIsCost'
-    | 'preventedPlayTo'
     | 'removeFromGame'
     | 'botPolicy'
     | 'prompt'

@@ -453,14 +453,13 @@ export function triggerUseState(
   if (offer.event.kind === 'played' && responseOfRow(offer.row).kind === 'prevent' && top && offer.event.card.id === top.id)
     table = withPlayPrevented(table, top.id);
   // A prevent of a pending play (#2057, `withHeldPlayPrevented`): the card never enters play, its cost stays paid, and it
-  // goes where the row sends it. "If the playing of the card has not been prevented, that card enters play …"
+  // goes to its owner's discard pile. "If the playing of the card has not been prevented, that card enters play …"
   // (Glossary › playing a card, step 7, p. 18)
   const pendingId = offer.event.kind === 'aboutToPlay' ? offer.event.card.id : undefined;
   let playPrevented: Extract<RecordEntry, { kind: 'triggerUsed' }>['playPrevented'];
   if (pendingId && responseOfRow(offer.row).kind === 'prevent' && table.heldPlay?.moves.some((m) => m.id === pendingId)) {
-    const to = offer.row.preventedPlayTo ?? 'discard';
-    table = withHeldPlayPrevented(table, pendingId, to);
-    playPrevented = { card: offer.event.kind === 'aboutToPlay' ? offer.event.card.name : '', to };
+    table = withHeldPlayPrevented(table, pendingId);
+    playPrevented = { card: offer.event.kind === 'aboutToPlay' ? offer.event.card.name : '' };
   }
   // The dilemma the event names (#2166), for a step that acts on it.
   const e = offer.event;
