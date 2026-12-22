@@ -92,6 +92,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Face Off 0': '#2557',
   // Exceed Engine Output (#2559): `exceedEngineOutput.test.ts`.
   'Exceed Engine Output 0': '#2559',
+  // Transwarp Conduit (#2612): `transwarpConduit.test.ts`.
+  'Transwarp Conduit 0': '#2612',
   // The Range orders of 17a (#2624): `rangeOrders.test.ts`.
   'Full Throttle 0': '#2624',
   'Quantum Slipstream Drive 0': '#2624',
