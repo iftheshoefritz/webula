@@ -20,7 +20,7 @@ import { type CardInstance, drawReshuffles, findInstanceAnywhere, type TableStat
 import { tableViewOf } from '../tableView';
 import { moveCards } from './move';
 import type { RecordEntry } from './record/entries';
-import { eventPlayedCardOf, selectedCardsOf } from './select';
+import { eventPlayedCardOf, selectedCardsOf, sourceCardsOf } from './select';
 import type { EffectStepInput } from './state';
 
 /** What a draw's count reads besides the player's input: the table as the stage started, and the step before's pick. */
@@ -160,17 +160,24 @@ export function runDraw(
                 (sum, id) => sum + printedCost((findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
                 0,
               )
-            : count.kind === 'perUser'
-              ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-                // player commands in play as the draw runs.
-                perUserCount(count, context.start, table, selectedCardsOf(count.of, context.triggerEntry, table))
-              : (drawWanted(count, {
-                  anyCompleted: context.anyCompleted,
-                  picked: picked?.card,
-                  // The trigger's played card (#2512), for an `andPlayed` draw.
-                  played: eventPlayedCardOf(table, context.triggerEntry),
-                  reader,
-                }) ?? 0);
+            : count.kind === 'perSourceCard'
+              ? // Rebuilding the Fleet (#2639): the cards of the source that pass the test as the stage started, before the
+                // take of the same stage moved them, capped at `limit`.
+                Math.min(
+                  sourceCardsOf(context.start, count.source).filter((c) => downloadTakes(count, c.card)).length,
+                  count.limit ?? Infinity,
+                )
+              : count.kind === 'perUser'
+                ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
+                  // player commands in play as the draw runs.
+                  perUserCount(count, context.start, table, selectedCardsOf(count.of, context.triggerEntry, table))
+                : (drawWanted(count, {
+                    anyCompleted: context.anyCompleted,
+                    picked: picked?.card,
+                    // The trigger's played card (#2512), for an `andPlayed` draw.
+                    played: eventPlayedCardOf(table, context.triggerEntry),
+                    reader,
+                  }) ?? 0);
   }
   const drawn = step.from === 'dilemmaPile' ? drawDilemmas(table, wanted, input.order) : drawCards(table, wanted);
   if (!drawn) return null;
