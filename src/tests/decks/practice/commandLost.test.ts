@@ -57,6 +57,40 @@ describe('?fixture=bot-space-seed (#2452)', () => {
   });
 });
 
+describe('?fixture=bot-bio-neural (#2459)', () => {
+  it('reveals Bio-neural Computer Core at Bilana System, whose Resolve takes command of two and gives one commandLost', () => {
+    expect(BOT_REVEAL_FIXTURES['bot-bio-neural']).toMatchObject({ title: 'Bio-neural Computer Core', collectorsInfo: '9R001' });
+    const { table } = dealRevealFixtureWithDeck('bot-bio-neural', true);
+    const top = table.dilemmaStack[0];
+    expect(top.card.originalName).toContain('Bio-neural Computer Core');
+    const missionIndex = table.attempt!.missionIndex;
+
+    const r = botResolveOf(table);
+    if (!r.resolvable) throw new Error(r.reason);
+    expect(r.preview).toBe('Takes command of 2');
+    expect(r.changes.some((c) => c.op === 'stop')).toBe(false);
+    const taken = r.changes.filter((c) => c.op === 'takeCommand').flatMap((c) => c.ids);
+    expect(taken).toHaveLength(2);
+
+    const game = gameReducer(initialGameState(table), {
+      type: 'resolveDilemma',
+      dilemmaId: top.id,
+      dilemma: 'Bio-neural Computer Core',
+      changes: r.changes,
+      notes: r.notes,
+      move: r.move,
+    });
+    const ship = game.table.missions[missionIndex].ships.flatMap((s) => s.crew ?? []);
+    expect(ship.some((c) => taken.includes(c.id))).toBe(false);
+    expect((game.table.botCommanded ?? []).map((c) => [c.id, c.commander])).toEqual(taken.map((id) => [id, 'bot']));
+    const entry = game.log[game.log.length - 1];
+    expect(logEntryText(entry)).toMatch(/taken command of by the bot/);
+    const lost = gameEventsOf(entry, game.table).filter((e) => e.kind === 'commandLost');
+    expect(lost).toHaveLength(1);
+    expect(eventSubjects(lost[0]).map((c) => c.id)).toEqual(taken);
+  });
+});
+
 describe('commandLost from the ops of a dilemma entry (#2452)', () => {
   const { table } = dealRevealFixtureWithDeck('bot-space-seed', true);
   const name = table.missions[0].awayTeam[0].card.originalName;

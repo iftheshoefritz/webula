@@ -1238,6 +1238,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // the revealed dilemma; its use reveals the three and makes the choice a random selection of two, which it rolls and
   // keeps, and the preview names the two stopped. One undo restores the bot's choice.
   'bot-rousing': { title: "The Oracle's Punishment", collectorsInfo: '24V011' },
+  // Bio-neural Computer Core, a dual dilemma of cost 4, at Bilana System's crew (#2459). The crew leaves nine or more
+  // unstopped personnel once the first selected leaves, so the preview names the two personnel taken, and Resolve takes
+  // command of both into the bot's commanded zone, which logs "taken command of by the bot" and gives one `commandLost`.
+  'bot-bio-neural': { title: 'Bio-neural Computer Core', collectorsInfo: '9R001' },
 };
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`
