@@ -202,7 +202,6 @@ describe('the examine panel (#1809)', () => {
             onApply,
           }}
           played={{
-            text: playModelOf('Lenara Kahn Wormhole Theorist')!.text,
             condition: null,
             started: false,
             endable: true,
@@ -233,7 +232,6 @@ describe('the examine panel (#1809)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'examineTake', examined: DECK.slice(0, 2), min: 1, max: 1, takes: () => true, onApply: jest.fn() }}
           played={{
-            text: playModelOf('Requisitions Drone')!.text,
             condition: null,
             started: false,
             endable: true,

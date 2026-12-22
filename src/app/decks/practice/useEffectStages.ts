@@ -619,7 +619,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
-        // Preeminent Precision, Face Off (#2557): a confirm in the card's words.
+        // Preeminent Precision, Face Off (#2557): a confirm in the card's words, which the definition keeps to one short
+        // clause (#2660), so it serves as the prompt.
         return {
           step: 'orderCost',
           task: step.text.charAt(0).toUpperCase() + step.text.slice(1),
@@ -804,8 +805,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
         if (!step.may) return undefined;
         return {
+          // The prompt from the step (#2660), not the card's clause; `blocked` says when its condition fails.
           step: 'attemptChange',
-          text: step.text ?? `Spend ${step.n} extra`,
+          text: `Spend ${step.n} more on dilemmas`,
           action: `Spend +${step.n}`,
           ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
           onApply: () => send({}),
@@ -815,9 +817,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // interrupt. The panel of a "may" change serves it.
         if (!step.may) return undefined;
         const holds = step.unlessHandHolds;
+        // The prompt from the steps (#2660): the shuffle, and the fixed draw that follows it in the stage.
+        const then = stage.steps[stage.steps.indexOf(step) + 1];
+        const draws = then?.kind === 'draw' && then.count.kind === 'fixed' ? then.count.count : 0;
         return {
           step: 'attemptChange',
-          text: step.text ?? 'Shuffle your hand into your deck',
+          text: `Shuffle your hand into your deck${draws ? `, then draw ${draws}` : ''}`,
           action: 'Shuffle',
           ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds)
             ? { blocked: `You revealed an ${holds}.` }
