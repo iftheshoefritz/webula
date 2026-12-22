@@ -82,7 +82,7 @@ import { type AttemptAbilityUse, type RecordEntry, type TriggerCostRecord, type 
 import { cardName } from './record/entryFor';
 import type { GameState } from './state';
 import { availableOrdersOf, effectSubjectOf, pendingOrderOf, pendingTriggerOf, playWindowOpen, triggerPlayerSteps } from './pending';
-import { finishResolving, playIntoResolving, withDilemmaPart, withPlayPrevented } from './resolve';
+import { finishResolving, playIntoResolving, withDilemmaPart, withHeldPlayPrevented, withPlayPrevented } from './resolve';
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
@@ -453,6 +453,15 @@ export function triggerUseState(
   const top = resolvingTop(start);
   if (offer.event.kind === 'played' && responseOfRow(offer.row).kind === 'prevent' && top && offer.event.card.id === top.id)
     table = withPlayPrevented(table, top.id);
+  // A prevent of a pending play (#2057, `withHeldPlayPrevented`): the card never enters play, its cost stays paid, and it
+  // goes to its owner's discard pile. "If the playing of the card has not been prevented, that card enters play …"
+  // (Glossary › playing a card, step 7, p. 18)
+  const pendingId = offer.event.kind === 'aboutToPlay' ? offer.event.card.id : undefined;
+  let playPrevented: Extract<RecordEntry, { kind: 'triggerUsed' }>['playPrevented'];
+  if (pendingId && responseOfRow(offer.row).kind === 'prevent' && table.heldPlay?.moves.some((m) => m.id === pendingId)) {
+    table = withHeldPlayPrevented(table, pendingId);
+    playPrevented = { card: offer.event.kind === 'aboutToPlay' ? offer.event.card.name : '' };
+  }
   // The dilemma the event names (#2166), for a step that acts on it.
   const e = offer.event;
   const eventDilemma =
@@ -487,6 +496,7 @@ export function triggerUseState(
     ...(subjects && namesEventSubject(offer.row) ? { eventSubjects: subjects } : {}),
     ...(eventSkills?.length ? { eventSkills } : {}),
     ...(eventPlayed ? { eventPlayed } : {}),
+    ...(playPrevented ? { playPrevented } : {}),
     ...(unstopScope ? { unstopScope } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,

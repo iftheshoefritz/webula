@@ -159,6 +159,18 @@ when nothing answers it. A stage of a trigger's interrupt that needs no input ru
 of its own. A prevent used on the play (`withPlayPrevented`) ends it: its text never resolves, its
 cost stays paid, and it goes to its owner's discard pile.
 
+A play of a card that enters play (a personnel, a ship, an equipment, an event that plays in the
+core or on a card) waits for the prevents of its play (#2057; Glossary › playing a card, steps 3–9,
+p. 18). Only while a row of the `aboutToPlay` event (step `play.prevent`) answers it: the play is
+then pending (`TableState.heldPlay`). Its `move` entry, with `held`, records the play and spends its
+charge (step 4), and gives `aboutToPlay` in place of `played`; the card stays in the hand, and the
+offers strip names it ("Playing …"). Skip or Pass that leaves no offer lands it (step 7) in an entry
+of its own, with each play `paid`, so the charge counts once; the `played` event and any "when you
+play" effect start at that entry (steps 8–9). A prevent used on it (`withHeldPlayPrevented`) sends
+the card to its owner's discard pile, its cost paid. While an offer stands, the turn waits and a
+second play does nothing; any other action lands the play first. A drop of more than one card is
+held whole, and a prevent takes out only its card. With no such row, every play lands at once.
+
 Each card of the zone keeps its own effect in progress (#2675). When a response's interrupt goes on
 top, the order or trigger in progress that drives the card beneath moves onto that card's record
 (`held`, `withEffectHeld`), and comes back when that card is the top again (`withEffectRestored`). So
