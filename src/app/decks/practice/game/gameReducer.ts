@@ -18,14 +18,14 @@
 // saves them as the changes between neighbouring tables, under a key of their own (#1401,
 // `gameHistory.ts`), so a reload keeps undo and redo.
 
-import { TableAction, tableReducer } from '../tableReducer';
+import { TableAction, resolvingTop, tableReducer } from '../tableReducer';
 import { triggerRowsAtStep } from '../../../../lib/triggers';
 import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, endOfTurnOffered, offerInWindow } from '../triggers';
 import { recordEntryFor } from './record/entryFor';
 import type { GameAction, GameState } from './state';
-import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
+import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, playWindowOpen } from './pending';
 import { withEffectEnds, withPlaysRecorded, withResolvingRecorded } from './effectInProgress';
-import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
+import { cancelResolvingState, laterResolveState, withPreventUse, withResolvingSettled } from './resolve';
 import {
   cardUseState,
   chargeCorrectionEntry,
@@ -52,9 +52,11 @@ import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseStat
 // action that changes the table empties the redo history, logged or not, and so do a deal and a
 // reset.
 // The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`), and so do
-// the records of the resolving cards (#2594, `withResolvingRecorded`).
+// the records of the resolving cards (#2594, `withResolvingRecorded`). An interrupt with nothing left to run leaves the
+// zone once the responses to its play are done (#2596, `withResolvingSettled`), in the same action.
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  return withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldDrawAnswered(state, action)));
+  const recorded = withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldDrawAnswered(state, action)));
+  return withResolvingSettled(state, action, recorded);
 }
 
 // The actions that leave a held counter draw held (#2439): the answers of its offers, a draw from the draw deck
@@ -175,10 +177,13 @@ function reduce(state: GameState, action: GameAction): GameState {
   const actions = action.type === 'batch' ? action.actions : [action];
   // The ends of an effect in progress that a table action makes (#2220), such as the end of the orders segment.
   const table = withEffectEnds(state.table, actions.reduce(tableReducer, state.table));
-  // An interrupt its order or trigger drives (#2595) leaves the resolving zone only when that effect ends, so a stray
-  // Resolved, drag or move of it does nothing: Undo takes back its use.
-  const driven = state.table.effect?.resolving?.filter((r) => r.driver) ?? [];
+  // An interrupt its order or trigger drives (#2595), or that a use played (#2596), leaves the resolving zone only when
+  // that effect ends or its window closes, so a stray Resolved, drag or move of it does nothing: Undo takes back its use.
+  const driven = state.table.effect?.resolving?.filter((r) => r.driver || r.use) ?? [];
   if (driven.some((r) => state.table.resolving.some((c) => c.id === r.id) && !table.resolving.some((c) => c.id === r.id))) return state;
+  // Nor does the card leave while the responses to its play stand (#2596): its text has not resolved yet.
+  const top = resolvingTop(state.table);
+  if (top && !table.resolving.some((c) => c.id === top.id) && playWindowOpen(state)) return state;
   const entry = withPreventUse(state, action, recordEntryFor(state.table, action, table));
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };

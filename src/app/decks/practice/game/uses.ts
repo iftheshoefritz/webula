@@ -3,7 +3,16 @@
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { costAnchoredOnSubject } from '../../../../lib/costSteps';
-import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
+import {
+  CardInstance,
+  facedDilemmaOf,
+  ResolveOp,
+  resolvableSnapshot,
+  resolvingTop,
+  revealSnapshotOf,
+  TableState,
+  tableReducer,
+} from '../tableReducer';
 import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
@@ -64,8 +73,8 @@ import { costFactsOf } from '../costFacts';
 import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
 import { cardName } from './record/entryFor';
 import type { GameState } from './state';
-import { availableOrdersOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
-import { finishResolving, playIntoResolving, withDilemmaPart } from './resolve';
+import { availableOrdersOf, effectSubjectOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
+import { finishResolving, playIntoResolving, withDilemmaPart, withPlayPrevented } from './resolve';
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
@@ -99,14 +108,15 @@ export function orderUseState(
   // An interrupt's order plays it from the hand (#2402), once its cost is paid: "An interrupt is a card representing an
   // important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game (Glossary › remove from the game, p. 19). It leaves the hand before
-  // the order's steps, so no pick of the hand offers it, and resolves in the resolving zone while they run (#2595): the
-  // end of the order takes it out (`withOrderSteps`), and an order with no stage at once. One a `playFrom` row opens
+  // the order's steps, so no pick of the hand offers it, and resolves in the resolving zone while they run (#2595),
+  // after the responses to its play (#2596): the end of the order takes it out (`withOrderSteps`), and an order with no
+  // stage once its window closes (`withResolvingSettled`), at once when nothing answers it. One a `playFrom` row opens
   // (#2517) is played from the card it is placed on, with the charge of a play from the hand.
   const playedFrom = stillPlayedFrom(start, table, action.id);
   const interrupt = playedFrom !== null;
   if (interrupt) {
-    table = playIntoResolving(table, action.id, inProgress ? { kind: 'order', entry: inProgress.entry } : undefined);
-    if (!inProgress) table = finishResolving(table, action.id, !!order.model.removeFromGame);
+    const use = { entry: state.log.length, ...(order.model.removeFromGame ? { removed: true as const } : {}) };
+    table = playIntoResolving(table, action.id, use, inProgress ? { kind: 'order', entry: inProgress.entry } : undefined);
   }
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
   const entry: RecordEntry = {
@@ -269,7 +279,8 @@ export function triggerUseState(
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
   // game, p. 19). It resolves in the resolving zone while the row's stages run (#2595), on top of a card that resolves
-  // there: the end of the trigger takes it out (`withTriggerSteps`), and a row with no stage at once. A cost that already
+  // there, after the responses to its play (#2596): the end of the trigger takes it out (`withTriggerSteps`), and a row
+  // with no stage once its window closes (`withResolvingSettled`), at once when nothing answers it. A cost that already
   // moved it, Dessert Disaster's discard of itself, leaves nothing to play. A revealed card (#2175, U.S.S. Oberth) is no
   // interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is played from the card it is placed on.
   const playedFrom =
@@ -279,8 +290,8 @@ export function triggerUseState(
   const interrupt = playedFrom ? offer.source : null;
   const hasStage = !!stagesOf(triggerPlayerSteps(offer.row))[0];
   if (interrupt) {
-    table = playIntoResolving(table, interrupt.id, hasStage ? { kind: 'trigger', target: { ...action.target } } : undefined);
-    if (!hasStage) table = finishResolving(table, interrupt.id, !!offer.row.removeFromGame);
+    const use = { entry: state.log.length, ...(offer.row.removeFromGame ? { removed: true as const } : {}) };
+    table = playIntoResolving(table, interrupt.id, use, hasStage ? { kind: 'trigger', target: { ...action.target } } : undefined);
     cost = {
       ...cost,
       played: offer.row.removeFromGame ? 'removed' : 'discarded',
@@ -388,6 +399,11 @@ export function triggerUseState(
       attempt: { ...revealing, revealSnapshot: { ...revealSnapshot, preventedBy: preventerOf(offer.source, offer.row) } },
     };
   }
+  // A prevent of the play of the top resolving card (#2596, `withPlayPrevented`): its text never resolves, its cost stays
+  // paid, and it goes to its owner's discard pile.
+  const top = resolvingTop(start);
+  if (offer.event.kind === 'played' && responseOfRow(offer.row).kind === 'prevent' && top && offer.event.card.id === top.id)
+    table = withPlayPrevented(table, top.id);
   // The dilemma the event names (#2166), for a step that acts on it.
   const e = offer.event;
   const eventDilemma =
@@ -429,10 +445,12 @@ export function triggerUseState(
   };
   // Between the actions of a dilemma in progress, a prevent with no steps of its own nests in the dilemma's entry, as an
   // attempt ability's use does, so the dilemma keeps one entry. Before its first action it keeps its own entry.
+  // Its interrupt has no entry of its own to answer, so it leaves at once.
   const snapshot = start.attempt?.revealSnapshot;
   if (preventing && !triggerPlayerSteps(offer.row).length && snapshot?.applied?.length) {
     const { kind: _kind, turn: _turn, segment: _segment, ...use } = entry;
-    const nested = withDilemmaPart(state, snapshot.dilemmaId, table, (e) => ({
+    const left = interrupt ? finishResolving(table, interrupt.id, !!offer.row.removeFromGame) : table;
+    const nested = withDilemmaPart(state, snapshot.dilemmaId, left, (e) => ({
       ...e,
       uses: [
         ...(e.uses ?? []),
@@ -457,23 +475,40 @@ export function triggerUseState(
     undo: [...state.undo, state.table],
     redo: [],
   };
-  // The stages that need no input, in order, each amending the entry.
-  for (;;) {
-    const pending = pendingTriggerOf(next);
-    if (!pending || pending.entry !== next.log.length - 1 || !stageNeedsNoInput(pending.stage)) break;
-    const input =
-      (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order
-        ? { order: action.order }
-        : pending.stage.lead.kind === 'kill' && action.ids
-          ? { ids: action.ids }
-          : {};
-    const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, input);
-    if (!ran) break;
-    next = withTriggerSteps(next, pending, [ran.record], ran.table);
-  }
+  // The stages that need no input, in order, each amending the entry, unless the responses to the play of the interrupt
+  // it played come first (#2596): `withResolvingSettled` runs them once those are done.
+  next = withNoInputStages(next, action, true);
   // A 3.g response (#2185) that stopped or killed personnel about to face the dilemma: they do not face it, so the
   // reveal snapshot takes the group it leaves, with the roll the page made again over it (`withFaceRolls`).
   if (offer.event.kind === 'aboutToFaceDilemma') next = { ...next, table: withFacingGroup(next.table, action.picks) };
+  return next;
+}
+
+/**
+ * The stages of the trigger in progress that need no input (#1904), run in order, each recorded as the trigger's: the
+ * shuffle order and the kills that `input`, the `useTrigger` action, carries. They wait while the effect subject is
+ * another, such as the window of the play of the interrupt the trigger played (#2596). `fresh`, at the take, runs them
+ * only while the trigger's entry is the last of the log; once a window closes, only from the first stage, so a stage the
+ * player ran is never followed by one run here.
+ */
+export function withNoInputStages(state: GameState, input: { order?: string[]; ids?: string[] } = {}, fresh = false): GameState {
+  let next = state;
+  for (let ran = 0; ; ran++) {
+    const pending = pendingTriggerOf(next);
+    if (!pending || !stageNeedsNoInput(pending.stage)) break;
+    if (fresh ? pending.entry !== next.log.length - 1 : pending.steps.length !== ran) break;
+    const subject = effectSubjectOf(next);
+    if (subject?.kind !== 'trigger' || subject.pending.entry !== pending.entry) break;
+    const stageInput =
+      (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && input.order
+        ? { order: input.order }
+        : pending.stage.lead.kind === 'kill' && input.ids
+          ? { ids: input.ids }
+          : {};
+    const stage = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, stageInput);
+    if (!stage) break;
+    next = withTriggerSteps(next, pending, [stage.record], stage.table);
+  }
   return next;
 }
 

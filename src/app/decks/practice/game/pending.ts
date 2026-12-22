@@ -4,7 +4,7 @@
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, resolvingTop, TableState } from '../tableReducer';
-import { resolvingTopRecord } from './effectInProgress';
+import { resolvingPlayEntryOf, resolvingTopRecord } from './effectInProgress';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
@@ -32,7 +32,7 @@ import {
 } from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
-import { sameTriggerTarget } from '../triggers';
+import { playOffersOf, sameTriggerTarget } from '../triggers';
 import { costFactsOf } from '../costFacts';
 import {
   type BotDeckUse,
@@ -120,6 +120,11 @@ const PENDING_ABILITIES: PendingSubjectReader[] = [
 
 export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }): EffectSubject | null {
   const event = resolvingTop(state.table);
+  // The response window of the top card's play comes before its text (#2596): a response taken to it whose trigger is
+  // in progress is the subject, and while an offer of the play stands there is none, so the offers show.
+  const answering = event ? answeringTriggerOf(state) : null;
+  if (answering) return { kind: 'trigger', pending: answering, stage: answering.stage };
+  if (event && playOffersOf(state).length) return null;
   // An interrupt at the top that its use's order or trigger drives (#2595): the subject is that order or trigger.
   const driver = resolvingTopRecord(state.table)?.driver;
   if (event && driver?.kind === 'order') {
@@ -144,6 +149,22 @@ export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }
   }
   return null;
 }
+
+// The trigger in progress that a response to the top resolving card's play started (#2596), or null: it runs before the
+// card's text, and the window of the play stands until it ends.
+function answeringTriggerOf(state: { table: TableState; log: RecordEntry[] }): PendingTrigger | null {
+  const at = resolvingPlayEntryOf(state.table);
+  const pending = at === undefined ? null : pendingTriggerOf(state);
+  return pending && pending.target.entry === at ? pending : null;
+}
+
+/**
+ * Whether the top resolving card waits for the responses to its play (#2596): an offer of its play stands, or a response
+ * taken to it is still in progress. Its text does not resolve then: no stage, no Resolved, and an interrupt that nothing
+ * drives does not leave yet.
+ */
+export const playWindowOpen = (state: { table: TableState; log: RecordEntry[] }): boolean =>
+  !!resolvingTop(state.table) && (!!answeringTriggerOf(state) || playOffersOf(state).length > 0);
 
 // A "when you play" effect waiting for the player (#1800): the play at `target`, its card `id` where it stands
 // on the table, its model, its condition, the steps the record holds and the step that comes next.

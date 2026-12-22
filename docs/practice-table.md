@@ -132,7 +132,22 @@ interrupt played by its use, as an order, a response or an attempt ability, pass
 whatever the "Resolve events in a panel" setting (#2595): it is the top while the stages of its order
 or trigger run, in that order's or trigger's panel with its Skip/Done and no Resolved or Cancel, and
 goes to the discard pile, or out of the game, after the last stage. An attempt ability's interrupt
-goes in and out in the action of its use. While the zone holds a card, the turn does not advance.
+goes in and out in the action of its use, and gives no `played` event yet (#2675). While the zone
+holds a card, the turn does not advance.
+
+The top card goes through play, window, text, leave (#2596; Glossary › playing a card, steps 4–9,
+p. 18). Its play pays its cost and puts it on top. Then the response window of that play opens: the
+offers of its `played` event at the entry of its play (`playOffersOf`), prevents first, then the
+mandatory ones, then the optional ones with Pass. For an event, that entry is its charged move. For
+an interrupt, it is its `orderUsed` or `triggerUsed` entry, which gives the `played` event. While the
+window stands (`playWindowOpen`), the card's text waits: no stage, no Resolved, no Cancel once a
+response was taken. A response interrupt played in the window goes on top and runs the same
+sequence; the window beneath then carries on where it stopped. When no offer is left, the text
+resolves, and an interrupt with no stage leaves (`withResolvingSettled`), in the action of its play
+when nothing answers it. A stage of a trigger's interrupt that needs no input runs then, in an entry
+of its own. A prevent used on the play (`withPlayPrevented`) ends it: its text never resolves, its
+cost stays paid, and it goes to its owner's discard pile. Over an interrupt that a trigger drives, a
+row with stages of its own is not offered: the table holds one trigger in progress (#2675).
 
 The game menu's Settings hold settings of the device, each off by default: counters, apply card
 text to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a
