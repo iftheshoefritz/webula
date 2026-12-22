@@ -26,7 +26,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=downloads`: the piles table with personnel that download in the hand. Use it for a download into hand or to a place.
 - `?fixture=60s`: the piles table with cards of set 60S. Use it for Blue Skies' cap and their downloads.
 - `?fixture=dissident`: the piles table with The New Resistance and Dissidents. Use it for the reveal and the reduced cost.
-- `?fixture=orders`: the piles table with order cards in the core, the crew and the hand. Use it for the orders step, and an interrupt's order such as Quantum Slipstream Drive's Range +4.
+- `?fixture=orders`: the piles table with order cards in the core and crew, and interrupts with an order at the end of the hand, such as Quantum Slipstream Drive's Range +4, If Wishes Were Horses the last. Use it for the orders step.
 - `?fixture=permissions`: the piles table with a play requirement and a draw ban. Use it for the rule warnings of a play or a draw.
 - `?fixture=watch-dog`: the piles table with no hand and Lustful Distraction on Watch Dog in the core. Use it for a play from on a core card.
 - `?fixture=borg-owners`: the piles table with three [Bor] personnel in the crew and One With the Borg, Acclimation Drone and The Perfect Tool in the hand. Use it for the cards that count personnel you command but do not own.
