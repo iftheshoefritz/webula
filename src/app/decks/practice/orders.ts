@@ -355,17 +355,24 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
       return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
-    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand") need a card each,
-    // never the interrupt itself. Any other random step is not rolled for an attempt ability.
-    if (opts.handPicks && stepIsRandom(step))
+    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand"; #2604, Improved
+    // Scenery's order) need a card each, never the card of the ability itself.
+    if (step.kind === 'discard' && step.of.kind === 'randomFromHand')
       return (
-        step.kind === 'discard' &&
-        step.of.kind === 'randomFromHand' &&
         table.hand.filter((c) => c.id !== sourceId).length >=
-          cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
+        cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
       );
+    // Any other random step is not rolled for an attempt ability.
+    if (opts.handPicks && stepIsRandom(step)) return false;
     return true;
   });
+
+/**
+ * The cards an order's random cost step may roll (#2604, Improved Scenery's "Discard a random card from hand"): the cards
+ * of the hand other than the order's own card. None for any other step.
+ */
+export const orderRandomCandidatesOf = (table: TableState, step: CostStep, sourceId: string): string[] =>
+  step.kind === 'discard' && step.of.kind === 'randomFromHand' ? table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : [])) : [];
 
 /**
  * Whether the player can pay the cost of an option of a `chooseOne` (#2567, Tampering With Time's "stop one of your

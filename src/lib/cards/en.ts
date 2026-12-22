@@ -8,7 +8,7 @@ import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilit
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
-import { destroyThis, discardRandomFromHand, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
+import { destroyThis, discardRandomFromHand, download, draw, fromDiscardOrBotBrigToHand, fromDiscardToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -36,6 +36,12 @@ const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
 const FRESH_TACTIC_REQUIREMENT: Condition = commands(commandedPersonnel({ keyword: 'gul' }), 'Guls', {
   min: 3,
   text: 'you must command three Guls',
+});
+
+// The Prophets' Guidance's play requirement (#2604): two unstopped Vedeks, the keyword of the card data.
+const PROPHETS_GUIDANCE_REQUIREMENT: Condition = commands(commandedPersonnel({ keyword: 'vedek' }), 'Vedeks', {
+  min: 2,
+  text: 'you must command two Vedeks',
 });
 
 // "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
@@ -429,6 +435,19 @@ export const En: CardDefinition[] = [
           with: { attribute: 'Integrity' },
         },
       ],
+    }),
+  ]),
+  defineCard("The Prophets' Guidance", [
+    // The play requirement (#2604): two unstopped Vedeks, the keyword of the card data. The rule check warns on a play
+    // without it, and the order shows it as its condition.
+    modifier('To play this interrupt, you must command two Vedeks.', PLAYED, toPlay(PROPHETS_GUIDANCE_REQUIREMENT)),
+    // An interrupt's order (#2604), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10). The
+    // verb take, one [Baj] personnel of the discard pile into the hand.
+    ordered({
+      text: 'Take a [Baj] personnel from your discard pile into hand.',
+      cost: [],
+      condition: { kind: 'table', ...PROPHETS_GUIDANCE_REQUIREMENT },
+      steps: [fromDiscardToHand(1, 'a [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }])],
     }),
   ]),
 ];

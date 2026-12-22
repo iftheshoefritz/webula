@@ -294,7 +294,10 @@ export function costRecordBound(record: unknown, bound: CostBound): number {
   return costRecordNumber(record, bound === 'revealed' ? 'revealedCount' : bound);
 }
 
-function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost' | 'killedCost'): number {
+/** The printed cost of the card an order's random discard discarded (#2604, Improved Scenery); 0 with none. */
+export const costRecordDiscardedCost = (record: unknown): number => costRecordNumber(record, 'discardedCost');
+
+function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost' | 'discardedCost' | 'killedCost'): number {
   const of = (r: unknown): number | undefined => {
     const n = r && typeof r === 'object' ? (r as OrderCostRecord)[field] : undefined;
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : undefined;

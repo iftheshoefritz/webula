@@ -15,7 +15,7 @@ import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
 import { branchPicksOf, faceExcludedOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
-import { completedMissionSlots, namedDilemmaCopies } from '../orders';
+import { completedMissionSlots, namedDilemmaCopies, orderRandomCandidatesOf } from '../orders';
 import { revealedThisWayOf } from './examine';
 import { stepOf } from '../../../../lib/effectSteps';
 import {
@@ -39,7 +39,7 @@ import { type RecordEntry, sameTarget } from './record/entries';
 import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
 import { pendingDiscountsOf, turnPlaysOf } from './record/facts';
 import type { GameAction } from './state';
-import { effectSubjectOf } from './pending';
+import { availableOrdersOf, effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
 import { gameReducer } from './gameReducer';
 import { placedTurnEndPicksOf } from '../placedTurnEnd';
@@ -216,7 +216,6 @@ export function withShuffleOrders(
     action.type === 'cancelResolving' ||
     action.type === 'cancelOrder' ||
     action.type === 'effectSkip' ||
-    action.type === 'useOrder' ||
     action.type === 'skipTrigger' ||
     action.type === 'passTriggers'
   ) {
@@ -256,6 +255,15 @@ export function withShuffleOrders(
       const hooks = faceHooksOf(next, Math.random, revealedPreventionOf({ table: next, log })?.by ?? null);
       if (hooks.length) return withShuffleOrders(table, { ...action, hooks }, log, cardText, checkRules);
     }
+  }
+  if (action.type === 'useOrder') {
+    // An order's random cost step (#2604, Improved Scenery's "Discard a random card from hand") carries the card rolled
+    // here, so an undo, a redo and a reload pay with the same one.
+    if (action.ids || action.picks) return action;
+    const order = availableOrdersOf({ table, log }).find((o) => o.instance.id === action.id && o.model.index === action.order);
+    const random = order?.model.cost.find(stepIsRandom);
+    const candidates = random ? orderRandomCandidatesOf(table, random, action.id) : [];
+    return candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
   }
   if (action.type === 'useTrigger') {
     // A cost's random step (#2341), an interrupt's random discard from the hand (#2083, Escape) or Archer IV's random

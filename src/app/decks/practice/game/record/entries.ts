@@ -916,6 +916,9 @@ export interface OrderCostRecord {
   revealedTitles?: string[];
   // The printed cost of the personnel the stop stopped (#2558, Moment of Triumph's "a cost less than that personnel's").
   stoppedCost?: number;
+  // The printed cost of the card a random discard discarded (#2604, Improved Scenery's "equal to the cost of the
+  // discarded card").
+  discardedCost?: number;
   // The printed cost of the personnel the kill killed (#2646, Vorta Discipline's "equal to or less than that Jem'Hadar's
   // cost").
   killedCost?: number;
