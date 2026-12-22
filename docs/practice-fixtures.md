@@ -62,3 +62,4 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".
 - `?fixture=bot-compulsion`: a bot attempt with Programmed Compulsion, for the turn's end.
 - `?fixture=bot-space-seed`: Space Seed revealed at Moab IV. Use it for a take of command.
+- `?fixture=bot-bio-neural`: Bio-neural Computer Core revealed at Bilana System. Use it for a take of two personnel.
