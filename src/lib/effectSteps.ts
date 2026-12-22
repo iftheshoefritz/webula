@@ -24,8 +24,9 @@
 //   afterwards. No row names it. Each verb is a game event of its own, `cardsExamined` and `cardsRevealed`.
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, into the away team of a mission's spend, or to a destination of the verb place (#2320, `PlaceTo`): aboard
-//   a ship, aboard this ship, on top of the draw deck, on this card, in the core, in the discard pile or present with
-//   this card. A download keeps no destination of its own beside place's. `each` (#2320) sends each picked card to its
+//   a ship, aboard this ship, on top of the draw deck, on this card, in the core, in the discard pile, present with
+//   this card, or back into the draw deck with the shuffle after it (#2603, One-Upsmanship's "Download a personnel or
+//   event, then shuffle that card … into their owners' decks"). A download keeps no destination of its own beside place's. `each` (#2320) sends each picked card to its
 //   own place, the first whose card test it passes: Kreetassa's "Place one in your core and discard the other", Arctus
 //   Baran Treasure Seeker's "in your core (if it is an event) or present with this personnel". With `play` the card is
 //   played there at a discount, not placed. N is a fixed number, or (#2022, Sulan Chief Surgeon) one for each
@@ -39,7 +40,8 @@
 //   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
 //   as many as the printed cost of the card the download before it took (#1904, Quintessence); or (#2353) N cards of
 //   the hand the player picks, or the whole hand when it holds fewer, with a test (#1904, Six of Ten) only those that
-//   pass it, the cost steps' `fromHand`; or (#2531, Disruptive Presence) one card of the hand at random, which the page
+//   pass it, the cost steps' `fromHand`, or (#2603, Allies on the Inside) as many as the printed cost of the card an
+//   earlier stage's download took; or (#2531, Disruptive Presence) one card of the hand at random, which the page
 //   rolls. Each discard of a card is a game event of its own, `discarded`.
 // - `score`: N points; or N for each different species of a selector's cards (#2262, Risa Shore Leave).
 // - `stop` (#2315): the verb of Glossary › stopped (p. 19), the cards of a selector (`CardSelector`) stopped through the
@@ -579,7 +581,21 @@ export interface FromHand {
    * is not read. A place of `fromSource` with `perPick` after it takes as many cards of its source.
    */
   upToSource?: CardSource;
+  /**
+   * "Download a Dissident personnel, then discard cards from hand equal to that personnel's cost" (#2603, Allies on the
+   * Inside): as many cards as the printed cost of the card the effect's download took, which its record keeps
+   * (`downloadedCost`); `count` is not read. With no download, none. A discard step's only, never a cost's.
+   */
+  byDownloadedCost?: true;
 }
+
+/** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
+export const readsDownloadedCost = (steps: readonly EffectStep[]): boolean =>
+  steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
+
+/** A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, any other its own. */
+export const fromHandWithCount = (of: FromHand, downloadedCost: number): FromHand =>
+  of.byDownloadedCost ? { ...of, count: downloadedCost } : of;
 
 /**
  * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
@@ -1224,11 +1240,16 @@ export type PlaceOf =
 
 /**
  * "your ship with your Engineer aboard" (#2559, Exceed Engine Output, `PlaceOf`): a ship of the player's, at a mission,
- * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to.
+ * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to. A `modify`
+ * (#2624) picks it too: with `test` only a ship that passes it, Opportunity Seized's "your [Fer] ship"; with
+ * `commanderAboard` only a ship whose crew holds its Commander, Full Throttle's "your ship with its corresponding
+ * Commander aboard". With none of the three, any ship of the player's.
  */
 export interface YourShipOf {
   kind: 'yourShip';
-  crewTest: DownloadTest[];
+  crewTest?: DownloadTest[];
+  test?: DownloadTest[];
+  commanderAboard?: true;
   text: string;
 }
 
@@ -1415,9 +1436,16 @@ export interface PlaceStep {
 /**
  * Whose numbers a `modify` step changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
  * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each personnel the player commands that
- * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too.
+ * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too; `yourShip` (#2624),
+ * the ship the player picks at the step among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
+ * `commandedShips` (#2624), each ship the player commands that passes `test` when the step runs (Hidden Resource's
+ * "each of your [Baj] ships").
  */
-export type ModifyOf = { kind: 'costShip' } | { kind: 'commandedPersonnel'; test: DownloadTest[] };
+export type ModifyOf =
+  | { kind: 'costShip' }
+  | { kind: 'commandedPersonnel'; test: DownloadTest[] }
+  | YourShipOf
+  | { kind: 'commandedShips'; test: DownloadTest[] };
 
 /**
  * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until

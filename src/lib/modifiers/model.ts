@@ -117,7 +117,7 @@ export type SourcePlace =
  * the counters the player may spend this turn (`turnLimit`, #1888); for an `attempt` row, every attempting
  * personnel (`attempting`) or the one card of `targetId` (`card`), which no evaluator reads (#1889); every personnel
  * the player commands, in an away team or a crew, a stopped one too (`commanded`, #2111); the cards placed on the
- * source (`placedOn`, #2517).
+ * source (`placedOn`, #2517); every attempting personnel the player commands but does not own (`notOwned`, #2462).
  */
 export type TargetRelation =
   | 'self'
@@ -133,7 +133,8 @@ export type TargetRelation =
   | 'card'
   | 'commanded'
   | 'placedOn'
-  | 'itsMission';
+  | 'itsMission'
+  | 'notOwned';
 
 /**
  * How long a row applies: while its source stands in its place, for the next play of the turn that passes its

@@ -181,6 +181,8 @@ export type EffectStepRecord = EffectStepTail &
         discarded?: string;
         placeEach?: string[];
         forOpponent?: true;
+        /** The printed cost of the cards taken (#2603), kept only where a discard of a later stage reads it. */
+        cost?: number;
       }
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
@@ -945,6 +947,13 @@ export const entrySegment = (entry: RecordEntry): TurnSegment =>
   entry.segment && TURN_SEGMENTS.includes(entry.segment) ? entry.segment : 'playAndDraw';
 
 export const isIndex = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+
+// The printed cost of the cards an effect's download took (#2603, Allies on the Inside), from the last download record
+// of its stages that kept one; 0 with none.
+export const downloadedCostOf = (steps: readonly EffectStepRecord[]): number => {
+  const last = [...steps].reverse().find((s) => s.step === 'download' && !('skipped' in s));
+  return last && last.step === 'download' && 'cost' in last && isIndex(last.cost) ? last.cost : 0;
+};
 
 export const sameTarget = (a: ChargeTarget, b: ChargeTarget): boolean => a.entry === b.entry && a.move === b.move && a.card === b.card;
 
