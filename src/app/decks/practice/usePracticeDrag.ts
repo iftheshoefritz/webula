@@ -172,6 +172,9 @@ export interface PracticeDragArgs {
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
   bottomRow: HTMLDivElement | null;
   panels: PracticePanels;
+  // The interrupts whose order the table offers (#2659): a drop of one on the Play target uses its order by `onPlayOrder`.
+  orderPlayableIds?: ReadonlySet<string>;
+  onPlayOrder?: (id: string) => void;
 }
 
 export function usePracticeDrag({
@@ -191,6 +194,8 @@ export function usePracticeDrag({
   setOpenHand,
   bottomRow,
   panels,
+  orderPlayableIds,
+  onPlayOrder,
 }: PracticeDragArgs) {
   const { hand, dilemmaHand, dilemmaStack } = table;
   const {
@@ -359,6 +364,7 @@ export function usePracticeDrag({
       group: draggingGroup,
       fromHand: hand.some((c) => c.id === draggingInstance.id),
       fromDiscard: table.discard.some((c) => c.id === draggingInstance.id),
+      orderPlayable: orderPlayableIds?.has(draggingInstance.id) ?? false,
     });
 
   // Where the dragged card may be played (#1856): only for one card from the hand in play and draw, and
@@ -524,6 +530,12 @@ export function usePracticeDrag({
     setPlayTargetAt(null);
     draggingRef.current = false;
     setDraggingGroup([]);
+    // An interrupt dropped on the Play target uses its order (#2659), never a plain move into the zone: the use pays the
+    // cost, logs it and plays the interrupt there with the order as its driver.
+    if (over?.id === PLAY_TARGET_ID && group.length === 1 && orderPlayableIds?.has(group[0].id) && onPlayOrder) {
+      onPlayOrder(group[0].id);
+      return;
+    }
     // An open card list panel (#602), including the core's/the brig's own panel (#640) and a ship's
     // crew panel (#664), closes after a drag, unless the drag started from a card inside it and
     // it still holds a card after the drop (#675).

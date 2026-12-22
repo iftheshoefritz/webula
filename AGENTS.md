@@ -476,7 +476,7 @@ bash scripts/practice_drag.sh --touch card-7 core
 | `ship-row-<i>` | a ship only; any other card stays where it was |
 | `crew-<ship id>` | a personnel or equipment boards; a ship goes to its row; any other card is placed on the ship |
 | `dilemmaStack`, `stack-slot-<id>` | the attempt layout's stack, before that card |
-| `resolving` | the Play target, which shows only while a resolve-on-play event is dragged from the hand with "Resolve events in a panel" on |
+| `resolving` | the Play target, which shows only while a resolve-on-play event is dragged from the hand with "Resolve events in a panel" on, or an interrupt whose order the orders segment offers |
 
 A card list panel's grid (`card-list-panel-<location>`, for the draw deck `card-list-panel-drawDeck`)
 is not a drop target: use its `data-testid` to find or open the panel, not to aim a drag. A drag

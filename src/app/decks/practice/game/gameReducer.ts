@@ -38,7 +38,7 @@ import {
   withChargeNamed,
 } from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
-import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseState, triggersPassState } from './uses';
+import { attemptAbilityUseState, orderCancelState, orderUseState, triggerSkipState, triggerUseState, triggersPassState } from './uses';
 
 // The page's reducer: the table, through `tableReducer`, and the log beside it. The log is built
 // here, in the reducer, and not in an effect: StrictMode runs a reducer twice, and an append in an
@@ -134,6 +134,7 @@ function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'effectStep') return effectStepState(state, action);
   if (action.type === 'effectSkip') return effectSkipState(state);
   if (action.type === 'useOrder') return orderUseState(state, action);
+  if (action.type === 'cancelOrder') return orderCancelState(state);
   if (action.type === 'useTrigger') return heldDrawReplaced(state, action, triggerUseState(state, action));
   if (action.type === 'skipTrigger') return withHeldDrawDone(state, triggerSkipState(state, action));
   if (action.type === 'passTriggers') return withHeldDrawDone(state, triggersPassState(state));
