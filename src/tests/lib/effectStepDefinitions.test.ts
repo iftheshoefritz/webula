@@ -63,6 +63,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   "Fajo's Menagerie 0": '#2403',
   'Grav-Plating Trap 0': '#2403',
   'Lustful Distraction 0': '#2403',
+  // Superior Position's order (#2616): `aboutToKillInterrupts.test.ts` tests it.
+  'Superior Position 0': '#2616',
   // The interrupts' orders that download or take into hand (#2603): `interruptOrderDownloads.test.ts` tests them.
   'A Long Road 0': '#2603',
   'Allies on the Inside 0': '#2603',

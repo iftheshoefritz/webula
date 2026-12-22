@@ -76,6 +76,8 @@ const LATER_ROWS = new Set([
   'Means of Control',
   // Kevin Uxbridge's, with its order (#2638): `pointInterrupts.test.ts`.
   'Kevin Uxbridge',
+  // The play requirement of Slithering Escape, modelled with its prevent (#2616): `aboutToKillInterrupts.test.ts`.
+  'Slithering Escape',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
