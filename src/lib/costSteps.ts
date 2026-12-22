@@ -201,9 +201,13 @@ export type CostDestroyOf = {
 
 /**
  * What a cost reveals: the ability's own card, from the hand; or the whole hand (#2555, Signs of Sentience's "Reveal your
- * hand"), whose cards that pass `counting` the record counts; `countText` names one of them for the log, "Android".
+ * hand"), whose cards that pass `counting` the record counts; `countText` names one of them for the log, "Android"; or
+ * (#2665) cards of the hand the player picks (`HandPick`), Discreet Inquiry's "reveal a personnel from hand", Broca
+ * Grovelling Lackey's "reveal an event from hand". A revealed card stays in the hand: "To reveal a card, show it to all
+ * players. … Unless otherwise specified, after you reveal a card, it returns to the location it was revealed from."
+ * (Glossary › reveal, p. 19). The record names it, and the payment exposes its id as the cost's card.
  */
-export type CostRevealOf = { kind: 'thisCard' } | { kind: 'hand'; counting: DownloadTest[]; countText: string };
+export type CostRevealOf = { kind: 'thisCard' } | HandPick | { kind: 'hand'; counting: DownloadTest[]; countText: string };
 
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
@@ -228,6 +232,7 @@ export const stepIsRandom = (step: CostStep): boolean =>
 
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
+  (step.kind === 'reveal' && step.of.kind === 'fromHand') ||
   ((step.kind === 'discard' || step.kind === 'place') &&
     step.of.kind !== 'thisCard' &&
     step.of.kind !== 'drawDeckTop' &&
@@ -250,7 +255,7 @@ export const costOptionsOf = (step: CostStep): DiscardOption[] =>
 /** How many cards the step's pick takes; for a step with options, the option `option`'s count, 0 with none chosen. */
 export function costPickCount(step: CostStep, option?: number): number {
   if (!stepNeedsPick(step)) return 0;
-  if ((step.kind === 'discard' || step.kind === 'place') && step.of.kind === 'fromHand') return step.of.count;
+  if ((step.kind === 'discard' || step.kind === 'place' || step.kind === 'reveal') && step.of.kind === 'fromHand') return step.of.count;
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
@@ -271,6 +276,10 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const chosen = option === undefined ? undefined : step.of.options[option];
     const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
     return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
+  }
+  if (step.kind === 'reveal' && step.of.kind === 'fromHand') {
+    const { count, text } = step.of;
+    return { task: `Reveal ${count === 1 ? text : `${count} × ${text}`} from your hand`, action: 'Reveal' };
   }
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };

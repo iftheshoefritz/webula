@@ -1140,6 +1140,8 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
       ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
       : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
+    // "revealed Data from the hand" (#2665, Discreet Inquiry).
+    ...(isNames(cost.revealed) && cost.revealed.length ? [`revealed ${cardsText(cost.revealed)} from the hand`] : []),
     // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).
     ...(isIndex(cost.revealedCount)
       ? [
@@ -1271,7 +1273,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost), ...revealed].join(
     ', ',
   );
-  const done = [paid, what].filter(Boolean).join(', ');
+  // "placed Data on top of the draw deck" (#2665, Discreet Inquiry), after the change.
+  const placed =
+    isNames(entry.placedOnTop) && entry.placedOnTop.length ? `placed ${cardsText(entry.placedOnTop)} on top of the draw deck` : '';
+  const done = [paid, what, placed].filter(Boolean).join(', ');
   return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 

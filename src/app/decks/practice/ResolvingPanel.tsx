@@ -151,7 +151,7 @@ export type ResolveStep =
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; deck?: CardInstance[]; onTake: (ids: string[], deckIds?: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   // `prompt` (#2401): the words above the skills, for a gain of an attempt ability, whose skills are of no one card.
-  | { step: 'chooseSkill'; card?: CardInstance; prompt?: string; skills: string[]; onChoose: (skill: string) => void }
+  | { step: 'chooseSkill'; card?: CardInstance; prompt?: string; skills: string[]; labels?: string[]; onChoose: (skill: string) => void }
   // A kept change of affiliation (#2025): the affiliations offered, lowercased, and the one the card is now, if any.
   | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; onChoose: (affiliation?: string) => void }
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
@@ -1459,6 +1459,8 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.skills.includes(picked) ? picked : null;
   const of = step.card ? cardDisplayName(step.card.card) : 'the placed card';
+  // The option's words, where its key is not what the player reads (#2665).
+  const labelOf = (skill: string) => step.labels?.[step.skills.indexOf(skill)] ?? skill;
   return (
     <div data-testid="resolve-step-choose-skill" className="flex min-h-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
@@ -1475,7 +1477,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
             className={choiceChipClassName(chosen === skill)}
             onClick={() => setPicked(skill)}
           >
-            {skill}
+            {labelOf(skill)}
           </button>
         ))}
       </div>
@@ -1487,7 +1489,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
           disabled={!chosen}
           onClick={() => chosen && step.onChoose(chosen)}
         >
-          {chosen ? `Choose ${chosen}` : 'Choose a skill'}
+          {chosen ? `Choose ${labelOf(chosen)}` : 'Choose a skill'}
         </button>
       )}
     </div>
