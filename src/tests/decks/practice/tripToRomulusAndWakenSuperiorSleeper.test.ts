@@ -104,7 +104,7 @@ describe('How Would You Like a Trip to Romulus? (#2537)', () => {
     expect(step(chosen, { type: 'effectStep', ids: ['plain'] })).toBe(chosen);
     const done = step(chosen, { type: 'effectStep', ids: ['cmdReliant'] });
     expect(ids(done.table.hand)).toEqual(['cmdReliant']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
   });
 
@@ -130,7 +130,7 @@ describe('How Would You Like a Trip to Romulus? (#2537)', () => {
     expect(step(second, { type: 'effectStep', ids: ['reliant'] })).toBe(second);
     // The panel's Discard ends the resolve, the event destroyed with no card downloaded.
     const done = step(second, { type: 'move', id: 'ev', to: 'discard' });
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(done.table.hand).toEqual([]);
   });
 });
@@ -150,7 +150,7 @@ describe('Waken Superior Sleeper (#2537)', () => {
     expect(step(chosen, { type: 'effectStep', ids: ['dPa'] })).toBe(chosen);
     const done = step(chosen, { type: 'effectStep', ids: ['dGe'] });
     expect(ids(done.table.hand)).toEqual(['dGe']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['gGe', 'gPa', 'ev']);
   });
 
@@ -161,6 +161,6 @@ describe('Waken Superior Sleeper (#2537)', () => {
     const done = step(chosen, { type: 'effectStep', ids: ['gGe'] });
     expect(ids(done.table.drawDeck)).toEqual(['dGe', 'dPa', 'dGeOnly', 'gGe']);
     expect(ids(done.table.discard)).toEqual(['gPa', 'ev']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
   });
 });

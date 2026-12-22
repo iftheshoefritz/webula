@@ -67,7 +67,7 @@ function locatedCards(table: TableState): Located[] {
     out.push({ instance, place: 'core' });
     placed(instance, undefined, 'placed');
   });
-  if (table.resolving) out.push({ instance: table.resolving, place: 'resolving' });
+  table.resolving.forEach((instance) => out.push({ instance, place: 'resolving' }));
   table.hand.forEach((instance) => out.push({ instance, place: 'hand' }));
   table.discard.forEach((instance) => out.push({ instance, place: 'discard' }));
   (table.botBrig ?? []).forEach((instance) => out.push({ instance, place: 'brig' }));

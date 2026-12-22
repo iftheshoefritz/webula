@@ -96,7 +96,7 @@ describe('Field Studies (#2548)', () => {
     expect(ids(done.table.missions[1].underMission)).toEqual(['dual']);
     expect(done.table.missions[1].underMission[0].face).toBe('up');
     expect(ids(done.table.dilemmaPile)).toEqual(['ground', 'third']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     expect(lastText(done)).toMatch(/placed Invented Dual Dilemma beneath Invented Nebula/);
   });
@@ -126,7 +126,7 @@ describe('Rescue Captives (#2548)', () => {
     expect(ids(done.table.hand)).toEqual([]);
     expect(ids(done.table.missions[0].awayTeam)).toEqual(['p1', 'p2']);
     expect(ids(done.table.botBrig)).toEqual(['p3']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard).sort()).toEqual(['ev', 'h1', 'h2']);
     expect(lastText(done)).toMatch(/Invented Captive/);
   });
@@ -137,6 +137,6 @@ describe('Rescue Captives (#2548)', () => {
     const none = step(start, { type: 'effectStep', ids: [] });
     expect(ids(none.table.hand)).toEqual(['h1', 'h2']);
     expect(ids(none.table.botBrig)).toEqual(['p1']);
-    expect(none.table.resolving).toBeNull();
+    expect(none.table.resolving).toEqual([]);
   });
 });

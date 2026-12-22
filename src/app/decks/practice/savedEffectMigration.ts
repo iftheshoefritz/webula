@@ -1,5 +1,6 @@
 // The migration of a save from before an effect in progress was a field of the table (`TableState.effect`, #2220):
-// an order before version 3, a trigger before version 4, the plays of the segment before version 5. It runs, once,
+// an order before version 3, a trigger before version 4, the plays of the segment before version 5, and the play and
+// progress of the resolving card before version 6 (#2594). It runs, once,
 // the walk of the record that found the effect before, on the restored table and on each undo and redo snapshot with
 // the record as it stood there, so a game saved mid-effect restores with its picker, and an undo after the restore
 // still finds it. This module is the only place that walks the record for an effect in progress; the game model
@@ -20,9 +21,10 @@ import {
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { isOrderUsed, isTriggerUsed, orderChoicesOf, triggerStagesOf } from './game/pending';
-import { withOrderInProgress, withPlaysInProgress, withTriggerInProgress } from './game/effectInProgress';
+import { withOrderInProgress, withPlaysInProgress, withResolvingInProgress, withTriggerInProgress } from './game/effectInProgress';
+import { cardName } from './game/record/entryFor';
 import type { RedoStep } from './game/state';
-import type { OrderInProgress, PlayInProgress, TableState, TriggerInProgress } from './tableReducer';
+import type { OrderInProgress, PlayInProgress, ResolvingInProgress, TableState, TriggerInProgress } from './tableReducer';
 import { isTriggerTarget } from './game/record/entries';
 import { sameTriggerTarget } from './triggers';
 import { triggerRowsOf } from '../../../lib/triggers';
@@ -132,14 +134,78 @@ function playsInProgressOf(table: TableState, record: RecordEntry[]): PlayInProg
   return plays;
 }
 
+// The play of the resolving card `name` as the walk of version 5 found it: the last move into the resolving zone in the
+// effective record, with its charge, and whether it came from the discard pile. The zone held one card, and undo drops
+// the later entries, so that move was this card's.
+function resolvingPlayOf(record: RecordEntry[], name: string): Pick<ResolvingInProgress, 'play' | 'fromDiscard'> {
+  const log = effectiveRecord(record);
+  for (let i = log.length - 1; i >= 0; i--) {
+    const entry = log[i];
+    if (entry.kind !== 'move') continue;
+    for (let m = entry.moves.length - 1; m >= 0; m--) {
+      const move = entry.moves[m];
+      if (move.to.kind !== 'resolving') continue;
+      const c = move.cards.lastIndexOf(name);
+      const cost = c >= 0 ? moveCosts(move)?.[c] : null;
+      return {
+        ...(typeof cost === 'number' ? { play: { entry: i, move: m, card: c } } : {}),
+        ...(move.from.kind === 'discard' ? { fromDiscard: true as const } : {}),
+      };
+    }
+  }
+  return {};
+}
+
+// The stage records of the resolving card `name` as the walk of version 5 found them: its records after the latest
+// move of a card into the zone, a `resolveDrew` of before #1863 counting as a draw stage (These Are The Voyages' first).
+function resolvingStepsOf(log: RecordEntry[], name: string): EffectStepRecord[] {
+  const steps: EffectStepRecord[] = [];
+  for (let i = log.length - 1; i >= 0; i--) {
+    const entry = log[i];
+    if (entry.kind === 'effectStep' || entry.kind === 'resolveDrew') {
+      if (entry.event !== name || (entry.kind === 'effectStep' && entry.ended)) break;
+      steps.unshift(
+        entry.kind === 'effectStep'
+          ? entry.step
+          : {
+              step: 'draw',
+              count: entry.count,
+              ...(entry.personnel !== undefined ? { personnel: entry.personnel } : {}),
+              ...(entry.personnelCost !== undefined ? { personnelCost: entry.personnelCost } : {}),
+            },
+      );
+      continue;
+    }
+    if (
+      entry.kind === 'resolveBottom' ||
+      entry.kind === 'resolveDiscardDraw' ||
+      entry.kind === 'resolveDownloaded' ||
+      entry.kind === 'resolveExchanged' ||
+      entry.kind === 'playCancelled'
+    )
+      break;
+    if (entry.kind === 'move' && entry.moves.some((m) => m.to.kind === 'resolving')) break;
+  }
+  return steps;
+}
+
+// The records of the resolving cards (a save before version 6 holds one at most) as the walks of version 5 found them.
+function resolvingInProgressOf(table: TableState, log: RecordEntry[]): ResolvingInProgress[] {
+  return table.resolving.map((c) => {
+    const name = cardName(table, c.id);
+    return { id: c.id, ...resolvingPlayOf(log, name), steps: resolvingStepsOf(log, name) };
+  });
+}
+
 // `table` with the effects in progress that the record `log` holds, of the kinds a save of `version` lacks.
 const withEffectOfRecord = (table: TableState, log: RecordEntry[], version: number): TableState => {
   const ordered = version < 3 ? withOrderInProgress(table, orderInProgressOf(table, log)) : table;
   const triggered = version < 4 ? withTriggerInProgress(ordered, triggerInProgressOf(ordered, log)) : ordered;
-  return version < 5 ? withPlaysInProgress(triggered, playsInProgressOf(triggered, log)) : triggered;
+  const played = version < 5 ? withPlaysInProgress(triggered, playsInProgressOf(triggered, log)) : triggered;
+  return version < 6 ? withResolvingInProgress(played, resolvingInProgressOf(played, log)) : played;
 };
 
-// A restored game of `version`, before 5, with its effects in progress on the table, on each undo snapshot (the table
+// A restored game of `version`, before 6, with its effects in progress on the table, on each undo snapshot (the table
 // before the entry it belongs to, so with the record before it) and on each redo table (with the record and the redo
 // entries up to it).
 export function withSavedEffects<G extends { table: TableState; log: RecordEntry[]; undo: TableState[]; redo: RedoStep[] }>(

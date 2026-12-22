@@ -39,9 +39,9 @@ export type FlatZone =
   // `botBrig`, no drop target, and outside the player's play; `commanderOf` gives the bot for a card here.
   | 'botCommanded';
 
-// The resolving zone (#1727): the one event the player played and whose text is resolving, before it
-// goes to the discard pile. Unlike every other zone it holds a single card, `TableState.resolving`, so
-// it is no `FlatZone`: `cardsAt` reads it as a list of 0 or 1 cards.
+// The resolving zone (#1727, #2594): the cards the player played whose text is resolving, latest last, before each
+// goes to the discard pile. The last card is the top (`resolvingTop`): only its effect runs. It is no `FlatZone`:
+// a `move` into it is refused while it holds a card, and the turn waits while it does.
 export type Zone = FlatZone | 'resolving';
 
 // The mission row always has exactly 5 positional slots (see the parent design in issue #130
@@ -203,9 +203,10 @@ export interface TableState {
   botBrig: CardInstance[];
   // The bot's commanded cards (#2450): never drawn, never a drop target. Only a `takeCommand` resolve op fills it.
   botCommanded: CardInstance[];
-  // The event that is resolving (#1727), or null. A `move` into it is refused while it holds a card,
-  // and `advanceSegment` and `nextTurn` wait while it does.
-  resolving: CardInstance | null;
+  // The cards that are resolving (#1727, #2594), latest last; the last is the top (`resolvingTop`). A `move` into it
+  // is refused while it holds a card, and `advanceSegment` and `nextTurn` wait while it does. Each card's play and
+  // progress is its own record, `effect.resolving`.
+  resolving: CardInstance[];
   missions: MissionSlot[];
   // The turn counter (#718): starts at 1 on a new game and on reset, and only ever changes via
   // `nextTurn` below.
@@ -253,10 +254,23 @@ export interface TableState {
 // The plays of the play and draw segment (#1800) are kept, latest last, each with the stage records of its "when you
 // play" effect: the latest is the one in progress, and a Cancel of it (#1728) takes it out, so the play before it is
 // the latest again. A play of a card with no effect is kept too, since a later play ends the effect of an earlier one.
+// Each card of the resolving zone (#2594) keeps its own record, keyed by its instance id, for its stay there: the
+// gameReducer adds it when a move puts the card in and drops it when the card leaves by any path.
 export interface EffectInProgress {
   order?: OrderInProgress;
   trigger?: TriggerInProgress;
   plays?: PlayInProgress[];
+  resolving?: ResolvingInProgress[];
+}
+
+// A card of the resolving zone (#2594): its instance id, the charge of the play that put it there (none for an
+// uncharged move), whether that move came from the discard pile (a Recall, #1764, when charged), and the stage records
+// of its resolve model taken so far. A card beneath the top keeps it unchanged until it is the top again.
+export interface ResolvingInProgress {
+  id: string;
+  play?: Required<ChargeTarget>;
+  fromDiscard?: true;
+  steps: EffectStepRecord[];
 }
 
 export interface PlayInProgress {
@@ -789,7 +803,7 @@ export const initialTableState: TableState = {
   dilemmaStack: [],
   botBrig: [],
   botCommanded: [],
-  resolving: null,
+  resolving: [],
   missions: Array.from({ length: MISSION_SLOTS }, () => ({
     mission: null,
     ships: [],
@@ -845,7 +859,7 @@ const findZone = (state: TableState, id: string): Zone | null => {
   if (state.dilemmaStack.some((c) => c.id === id)) return 'dilemmaStack';
   if (state.botBrig.some((c) => c.id === id)) return 'botBrig';
   if ((state.botCommanded ?? []).some((c) => c.id === id)) return 'botCommanded';
-  if (state.resolving?.id === id) return 'resolving';
+  if (state.resolving.some((c) => c.id === id)) return 'resolving';
   return null;
 };
 
@@ -952,12 +966,15 @@ const flipFace = (face: Face): Face => (face === 'up' ? 'down' : 'up');
 
 // Reads the cards at a move source or destination, regardless of whether it is a top-level
 // zone (drawDeck/hand/discard), a mission's ship row, or a ship's crew.
+// The top card of the resolving zone (#2594), the latest one in, whose effect runs; null when nothing resolves.
+export const resolvingTop = (state: Pick<TableState, 'resolving'>): CardInstance | null =>
+  state.resolving[state.resolving.length - 1] ?? null;
+
 export const cardsAt = (state: TableState, location: MoveTarget): CardInstance[] => {
   if (isShipRowLocation(location)) return state.missions[location.missionIndex].ships;
   if (isCrewLocation(location)) return findShipInstance(state, location.shipId)?.crew ?? [];
   if (isMissionPileLocation(location)) return state.missions[location.missionIndex][location.pile];
   if (isPlacedOnLocation(location)) return findPlacedOnTarget(state, location.targetId)?.placedOn ?? [];
-  if (location === 'resolving') return state.resolving ? [state.resolving] : [];
   return state[location];
 };
 
@@ -994,7 +1011,6 @@ const withCardsAt = (state: TableState, location: MoveTarget, cards: CardInstanc
       })),
     };
   }
-  if (location === 'resolving') return { ...state, resolving: cards[0] ?? null };
   return { ...state, [location]: cards };
 };
 
@@ -1390,8 +1406,8 @@ export function pruneOutOfPlay(table: TableState): TableState {
   }
   const commanded = next.botCommanded ?? [];
   if (commanded.some((c) => c.keptAffiliation)) next = { ...next, botCommanded: commanded.map(withoutKept) };
-  if (next.resolving && (next.resolving.keptAffiliation || next.resolving.commander))
-    next = { ...next, resolving: withoutPlayState(next.resolving) };
+  if (next.resolving.some((c) => c.keptAffiliation || c.commander))
+    next = { ...next, resolving: next.resolving.map((c) => (c.keptAffiliation || c.commander ? withoutPlayState(c) : c)) };
   if (next.missions.some((slot) => anyPlayState(slot.underMission))) {
     next = {
       ...next,
@@ -1443,8 +1459,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const card = cardsAt(state, from).find((c) => c.id === action.id)!;
       // Only a dilemma goes into the dilemma stack (#1369).
       if (action.to === 'dilemmaStack' && card.card.type !== 'dilemma') return state;
-      // The resolving zone holds one card (#1727): a move into it waits until it is empty.
-      if (action.to === 'resolving' && state.resolving) return state;
+      // A move into the resolving zone (#1727) waits until it is empty: only a response puts a card on top (#2592).
+      if (action.to === 'resolving' && state.resolving.length) return state;
       // A move within the same zone (or the same mission's ship row, or the same ship's crew)
       // keeps the card's current face; a move to a different location takes on that location's
       // face.
@@ -1670,8 +1686,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'nextTurn': {
-      // The turn waits while an event resolves (#1727).
-      if (state.resolving) return state;
+      // The turn waits while a card resolves (#1727).
+      if (state.resolving.length) return state;
       // Unstops one card, leaving an already-unstopped card untouched (and so `===` to the old
       // one, same as every other zone-wide update here).
       const unstopOne = (c: CardInstance): CardInstance => (c.stopped ? { ...c, stopped: false } : c);
@@ -1733,7 +1749,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'advanceSegment': {
-      if (state.resolving) return state;
+      if (state.resolving.length) return state;
       const next = nextSegmentOf(state, action.endOfTurn === true);
       return next === 'nextTurn' ? tableReducer(state, { type: 'nextTurn' }) : { ...state, segment: next };
     }
@@ -1952,7 +1968,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         dilemmaStack: [],
         botBrig: [],
         botCommanded: [],
-        resolving: null,
+        resolving: [],
         missions,
         turn: 1,
         segment: 'playAndDraw',

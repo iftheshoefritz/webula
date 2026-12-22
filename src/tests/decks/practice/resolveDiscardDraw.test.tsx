@@ -42,14 +42,14 @@ function table(resolving: CardInstance, { deck = 10, hand = [TRICORDER, PHASER],
       underMission: [],
       ...(i === 0 && completed ? { completed: true } : {}),
     })),
-    resolving,
+    resolving: [resolving],
   };
 }
 
 // The game with the event already played into the resolving zone, as the page dispatches it.
 function resolvingGame(t: TableState): GameState {
-  const { resolving } = t;
-  const before = { ...t, resolving: null, hand: [...t.hand, resolving!] };
+  const [resolving] = t.resolving;
+  const before = { ...t, resolving: [], hand: [...t.hand, resolving!] };
   const play = withShuffleOrders(before, { type: 'move', id: resolving!.id, to: 'resolving' }, []);
   return gameReducer(initialGameState(before), play);
 }
@@ -76,7 +76,7 @@ describe('the step (#1745)', () => {
   it('discards the card, draws 2 free and moves the event to the discard pile, in one entry that one undo takes back', () => {
     const game = resolvingGame(table(ATONEMENT));
     const after = gameReducer(game, { type: 'effectStep', ids: ['h1'] });
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
     expect(after.table.hand.map((c) => c.id)).toEqual(['h2', 'd1', 'd2']);
     expect(after.table.discard.map((c) => c.id)).toEqual(['h1', 'ev']);
     expect(after.table.drawDeck).toHaveLength(8);
@@ -106,7 +106,7 @@ describe('the step (#1745)', () => {
     );
     const empty = gameReducer(resolvingGame(table(ATONEMENT, { deck: 0 })), { type: 'effectStep', ids: ['h1'] });
     expect(logEntryText(empty.log[empty.log.length - 1])).toContain('drew 0 cards');
-    expect(empty.table.resolving).toBeNull();
+    expect(empty.table.resolving).toEqual([]);
   });
 
   it('changes nothing with an empty hand, an id not in the hand, or the input of another step', () => {

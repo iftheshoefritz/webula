@@ -124,6 +124,6 @@ describe('?fixture=costs (#1727)', () => {
     const byNumber = new Map(cards.map((c) => [idNumber(c.id), nameOf(c.key)]));
     expect(byNumber.get(last - 11)).toBe('Delivery Boy');
     expect(byNumber.get(last - 12)).toBe('Annexation Drone');
-    expect(saved.table.resolving).toBeNull();
+    expect(saved.table.resolving).toEqual([]);
   });
 });

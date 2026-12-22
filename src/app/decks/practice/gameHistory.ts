@@ -57,9 +57,9 @@ const savedSlot = (slot: MissionSlot, save: SaveCard): SavedMissionSlot => ({
 });
 
 const savedField = (field: string, value: unknown, save: SaveCard): unknown => {
-  if (CARD_FIELDS.has(field) && Array.isArray(value)) return value.map(save);
-  // The resolving event (#1727) is one card or null.
-  if (field === 'resolving' && value) return save(value as CardInstance);
+  // The resolving zone (#2594) is a list of cards as the flat zones are; a history of a save before version 6 holds
+  // one card or null there, which the restore reads too (`restoreResolving`).
+  if ((CARD_FIELDS.has(field) || field === 'resolving') && Array.isArray(value)) return value.map(save);
   return value;
 };
 

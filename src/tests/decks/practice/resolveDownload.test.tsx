@@ -52,13 +52,13 @@ function table(deck?: CardInstance[], { boStopped = false }: { boStopped?: boole
       underMission: [],
     })),
     brig: [person('cy', 'Cy Invented')],
-    resolving: SECOND_EDITION,
+    resolving: [SECOND_EDITION],
   };
 }
 
 function resolvingGame(t: TableState): GameState {
-  const { resolving } = t;
-  const before = { ...t, resolving: null, hand: [...t.hand, resolving!] };
+  const [resolving] = t.resolving;
+  const before = { ...t, resolving: [], hand: [...t.hand, resolving!] };
   const play = withShuffleOrders(before, { type: 'move', id: resolving!.id, to: 'resolving' }, []);
   return gameReducer(initialGameState(before), play);
 }
@@ -105,7 +105,7 @@ describe('the download (#1746)', () => {
     expect(after.table.hand.map((c) => c.id)).toEqual(['h1', 'ann2']);
     expect(after.table.drawDeck.map((c) => c.id)).toEqual(order);
     expect(after.table.discard.map((c) => c.id)).toEqual(['ev']);
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
     expect(resolveStageOf(after)).toBeNull();
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
@@ -137,13 +137,13 @@ describe('the download (#1746)', () => {
   it('draws 0 when the copy was the whole deck, and still finishes', () => {
     const after = download(resolvingGame(table([person('bo2', 'Bo Invented', '[AU]')])), 'bo');
     expect(after.table.hand.map((c) => c.id)).toEqual(['h1', 'bo2']);
-    expect(after.table.resolving).toBeNull();
+    expect(after.table.resolving).toEqual([]);
   });
 
   it('changes nothing for a personnel with no copy, in the brig, unknown, or with nothing resolving', () => {
     const game = resolvingGame(table());
     for (const id of ['dee', 'cy', 'nobody']) expect(download(game, id)).toBe(game);
-    const idle = { ...game, table: { ...game.table, resolving: null } };
+    const idle = { ...game, table: { ...game.table, resolving: [] } };
     expect(download(idle, 'ann')).toBe(idle);
     expect(gameReducer(game, { type: 'effectStep' })).toBe(game);
   });

@@ -2,7 +2,16 @@
 // advances it where a stage is recorded, and clears it at each end, so `pending.ts` reads it and walks no record.
 // An undo and a redo bring back the table, and the field with it.
 
-import type { EffectInProgress, OrderInProgress, PlayInProgress, TableState, TriggerInProgress } from '../tableReducer';
+import {
+  type EffectInProgress,
+  type OrderInProgress,
+  type PlayInProgress,
+  type ResolvingInProgress,
+  type TableState,
+  type TriggerInProgress,
+  resolvingTop,
+} from '../tableReducer';
+import { cardName } from './record/entryFor';
 import type { GameAction, GameState } from './state';
 import {
   type ChargeTarget,
@@ -39,6 +48,30 @@ export const withTriggerInProgress = (table: TableState, trigger: TriggerInProgr
 // The table with the plays of its segment set, or cleared when there are none.
 export const withPlaysInProgress = (table: TableState, plays: PlayInProgress[] | undefined): TableState =>
   withEffectOf(table, 'plays', plays?.length ? plays : undefined);
+
+// The table with the records of its resolving cards set (#2594), or cleared when there are none.
+export const withResolvingInProgress = (table: TableState, resolving: ResolvingInProgress[] | undefined): TableState =>
+  withEffectOf(table, 'resolving', resolving?.length ? resolving : undefined);
+
+// The record of the top card of the resolving zone (#2594): its own, or an empty one for a card with none, such as a
+// card of a hand-built table. Null when nothing resolves.
+export function resolvingTopRecord(table: TableState): ResolvingInProgress | null {
+  const top = resolvingTop(table);
+  if (!top) return null;
+  return table.effect?.resolving?.find((r) => r.id === top.id) ?? { id: top.id, steps: [] };
+}
+
+// The table with `steps` added to the record of the top resolving card (#2594). The cards beneath keep theirs.
+export function withResolvingSteps(table: TableState, steps: EffectStepRecord[]): TableState {
+  const own = resolvingTopRecord(table);
+  if (!own) return table;
+  const kept = table.effect?.resolving ?? [];
+  const next = { ...own, steps: [...own.steps, ...steps] };
+  return withResolvingInProgress(
+    table,
+    kept.some((r) => r.id === own.id) ? kept.map((r) => (r.id === own.id ? next : r)) : [...kept, next],
+  );
+}
 
 // The table with `steps` added to the record of the play at `target` (#1800), and the condition of the first record
 // that has one. The same table when no play of the segment is at `target`.
@@ -125,4 +158,47 @@ export function withPlaysRecorded(before: GameState, action: GameAction, after: 
   }
   if (plays === kept || after.table.segment !== 'playAndDraw') return after;
   return { ...after, table: withPlaysInProgress(after.table, plays) };
+}
+
+// The play of the card `id` into the resolving zone (#2594): the last move of its name into the zone among the entries
+// from `first` on, with its charge and whether it came from the discard pile. No play when none of them moved it.
+function resolvingPlayOf(table: TableState, log: RecordEntry[], first: number, id: string): Omit<ResolvingInProgress, 'steps'> {
+  const name = cardName(table, id);
+  for (let i = log.length - 1; i >= first; i--) {
+    const entry = log[i];
+    if (entry.kind !== 'move') continue;
+    for (let m = entry.moves.length - 1; m >= 0; m--) {
+      const move = entry.moves[m];
+      if (move.to.kind !== 'resolving') continue;
+      const c = move.cards.lastIndexOf(name);
+      if (c < 0) continue;
+      const cost = moveCosts(move)?.[c];
+      return {
+        id,
+        ...(typeof cost === 'number' ? { play: { entry: i, move: m, card: c } } : {}),
+        ...(move.from.kind === 'discard' ? { fromDiscard: true as const } : {}),
+      };
+    }
+  }
+  return { id };
+}
+
+/**
+ * The records of the resolving cards after an action (#2594): a card that came into the zone gets a record with the
+ * play its move's entry holds, found among the entries the action added or amended, as `withPlaysRecorded` finds a
+ * play; a card that left by any path (the finish, Resolved, Cancel, Recall) loses its record, so a card that comes
+ * back starts fresh. Undo, redo and a restore bring back the table with its records, and only the stale ones drop.
+ */
+export function withResolvingRecorded(before: GameState, action: GameAction, after: GameState): GameState {
+  if (after === before) return after;
+  const table = after.table;
+  const kept = table.effect?.resolving ?? [];
+  if (!table.resolving.length && !kept.length) return after;
+  const restored = RESTORES.includes(action.type);
+  const first = restored ? after.log.length : Math.max(0, before.log.length - 1);
+  const records = table.resolving.map(
+    (c) => kept.find((r) => r.id === c.id) ?? { ...resolvingPlayOf(table, after.log, first, c.id), steps: [] },
+  );
+  if (records.length === kept.length && records.every((r, i) => r === kept[i])) return after;
+  return { ...after, table: withResolvingInProgress(table, records) };
 }

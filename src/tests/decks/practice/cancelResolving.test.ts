@@ -59,7 +59,7 @@ describe('cancelResolving (#1728)', () => {
     const played = run(table(), play);
     expect(turnCounters(played.log, 1).spent).toBe(1);
     const cancelled = run(played, cancel);
-    expect(cancelled.table.resolving).toBeNull();
+    expect(cancelled.table.resolving).toEqual([]);
     expect(cancelled.table.hand.map((c) => c.id)).toEqual(['card-2', 'card-1']);
     expect(cancelled.log).toHaveLength(2);
     expect(logEntryText(cancelled.log[1])).toBe('Cancelled playing These Are The Voyages');
@@ -70,11 +70,11 @@ describe('cancelResolving (#1728)', () => {
   it('is taken back by one undo, charged again, and redo cancels again', () => {
     const cancelled = run(table(), play, cancel);
     const undone = gameReducer(cancelled, { type: 'undo' });
-    expect(undone.table.resolving?.id).toBe('card-1');
+    expect(undone.table.resolving[0]?.id).toBe('card-1');
     expect(undone.log).toHaveLength(1);
     expect(turnCounters(undone.log, 1).spent).toBe(1);
     const redone = gameReducer(undone, { type: 'redo' });
-    expect(redone.table.resolving).toBeNull();
+    expect(redone.table.resolving).toEqual([]);
     expect(turnCounters(redone.log, 1).spent).toBe(0);
   });
 
@@ -127,7 +127,11 @@ describe('cancelResolving (#1728)', () => {
       },
     ];
     const state: GameState = {
-      table: table({ hand: [inst('card-2', atWhatCost)], resolving: inst('card-1', voyages) }),
+      table: {
+        ...table({ hand: [inst('card-2', atWhatCost)], resolving: [inst('card-1', voyages)] }),
+        // The card's own record of its play (#2594), as the move into the zone sets it.
+        effect: { resolving: [{ id: 'card-1', play: { entry: 1, move: 0, card: 0 }, steps: [] }] },
+      },
       log,
       undo: [],
       redo: [],
