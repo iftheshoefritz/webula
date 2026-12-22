@@ -1,10 +1,18 @@
 // The resolve of a dilemma in parts (#2219): the later parts of a resolve, the prevents and attempt abilities
 // used while facing it, and the Cancel of the resolving event.
 
-import { ResolvingDriver, TableAction, TableState, findInstanceAnywhere, resolvingTop, tableReducer } from '../tableReducer';
+import { ResolvingDriver, ResolvingUse, TableAction, TableState, findInstanceAnywhere, resolvingTop, tableReducer } from '../tableReducer';
 import { moveCharge } from '../../../../lib/playCost';
-import { resolvingTopRecord, withResolvingDriver, withResolvingInProgress } from './effectInProgress';
-import { revealedPreventionOf } from '../triggers';
+import {
+  resolvingTopRecord,
+  withOrderInProgress,
+  withResolvingInProgress,
+  withResolvingUse,
+  withTriggerInProgress,
+} from './effectInProgress';
+import { playAnswered, revealedPreventionOf, sameTriggerTarget } from '../triggers';
+import { playWindowOpen } from './pending';
+import { withNoInputStages } from './uses';
 import { type ChargeTarget, type DilemmaResolvedFields, type RecordEntry, type NestedTriggerUse, moveCosts } from './record/entries';
 import { cardName, recordEntryFor } from './record/entryFor';
 import { effectiveRecord } from './record/facts';
@@ -26,9 +34,11 @@ export function resolvingRecalled(state: { table: TableState }): boolean {
 // the zone holds a card: "An interrupt is a card representing an important occurrence, which you destroy (place in
 // your discard pile) after you play it." (Types of Cards › Interrupt, p. 5) The plain `move` into a zone that holds a
 // card stays refused (only a response puts a card on top), so the cards beneath step aside for the move and come back
-// under it. Its record names `driver`, the order or trigger whose stages resolve it; one with no driver goes out again
-// in the same action. The same table when the card cannot move.
-export function playIntoResolving(table: TableState, id: string, driver?: ResolvingDriver): TableState {
+// under it. Its record names its `use` (#2596), whose entry opens its response window, and `driver`, the order or trigger
+// whose stages resolve it once that window closes. One with no driver leaves when the window closes
+// (`withResolvingSettled`), in the same action when nothing answers its play. With no use (an attempt ability's, #2675),
+// the caller takes it out again. The same table when the card cannot move.
+export function playIntoResolving(table: TableState, id: string, use?: ResolvingUse, driver?: ResolvingDriver): TableState {
   const instance = findInstanceAnywhere(table, id)?.instance;
   if (!instance) return table;
   const charge = moveCharge(table.segment, 'hand', 'resolving', instance.card);
@@ -36,7 +46,46 @@ export function playIntoResolving(table: TableState, id: string, driver?: Resolv
   const moved = tableReducer(cleared, { type: 'move', id, to: 'resolving', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
   if (moved === cleared) return table;
   const entered = { ...moved, resolving: [...table.resolving, ...moved.resolving] };
-  return driver ? withResolvingDriver(entered, id, driver) : entered;
+  return use ? withResolvingUse(entered, id, use, driver) : entered;
+}
+
+// A prevent of the play of the resolving card `id` (#2596): "'Prevent' response actions are taken after costs are paid,
+// but before any other response action can be taken. … any costs of the prevented action remain paid" (Glossary ›
+// actions › Response actions, p. 15). Its text never resolves: the order or trigger that played it ends with no stage,
+// and the card goes to its owner's discard pile. No charge changes. No prevent names another place yet; one that does
+// passes it here. The same table when the card is not in the zone.
+export function withPlayPrevented(table: TableState, id: string): TableState {
+  const own = table.effect?.resolving?.find((r) => r.id === id);
+  if (!own) return table;
+  const driver = own.driver;
+  let ended = table;
+  if (driver?.kind === 'order' && table.effect?.order?.entry === driver.entry) ended = withOrderInProgress(ended, undefined);
+  if (driver?.kind === 'trigger' && table.effect?.trigger && sameTriggerTarget(table.effect.trigger.target, driver.target))
+    ended = withTriggerInProgress(ended, undefined);
+  return finishResolving(ended, id, false);
+}
+
+// The actions that put back a table as it was: no card leaves the zone on them.
+const RESTORES: GameAction['type'][] = ['undo', 'redo', 'restore', 'reset', 'resetWithPiles'];
+
+/**
+ * The resolving cards after an action (#2596): while the top card was played by a use, its window of responses is
+ * closed (`playWindowOpen`) and nothing drives it, it has nothing left to run, so it leaves, to the discard pile or out
+ * of the game; the card beneath may then be in the same state, so it repeats. A trigger that drives the top card runs
+ * its stages that need no input once its window has closed (`withNoInputStages`), as its use does when nothing answers
+ * its play. With no response, this happens in the action of the use, so the play goes through at once, as before.
+ */
+export function withResolvingSettled(before: GameState, action: GameAction, after: GameState): GameState {
+  if (after === before || RESTORES.includes(action.type) || !after.table.resolving.length) return after;
+  let state = after;
+  for (;;) {
+    const own = resolvingTopRecord(state.table);
+    if (!own?.use || playWindowOpen(state)) return state;
+    if (own.driver) return own.driver.kind === 'trigger' ? withNoInputStages(state) : state;
+    const table = finishResolving(state.table, own.id, !!own.use.removed);
+    if (table === state.table) return state;
+    state = { ...state, table };
+  }
 }
 
 // The end of a card's resolve: it goes to the discard pile, and a `removed` one (a recalled event, #1764, one whose text
@@ -67,8 +116,10 @@ export function finishDriven(table: TableState, drives: (driver: ResolvingDriver
 export function cancelResolvingState(state: GameState): GameState {
   const event = resolvingTop(state.table);
   const own = resolvingTopRecord(state.table);
-  // An interrupt its order or trigger drives (#2595) has no Cancel: Undo takes back its use.
-  if (!event || !own || own.driver) return state;
+  // An interrupt its order or trigger drives (#2595), or that a use played (#2596), has no Cancel: Undo takes back its
+  // use. Nor has a card whose play a response answered (#2596): Undo takes back that response.
+  if (!event || !own || own.driver || own.use) return state;
+  if (playAnswered(state)) return state;
   // A recalled event (#1764) goes back to the end of the discard pile, not marked removed.
   const recalled = resolvingRecalled(state);
   const table = tableReducer(state.table, { type: 'move', id: event.id, to: recalled ? 'discard' : 'hand' });
