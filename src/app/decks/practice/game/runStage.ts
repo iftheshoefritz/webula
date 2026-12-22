@@ -992,6 +992,7 @@ export function runStage(
       ...(tail.drewDilemmas !== undefined ? { drewDilemmas: tail.drewDilemmas } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
       ...(tail.discardedAtRandom !== undefined ? { discardedAtRandom: tail.discardedAtRandom } : {}),
+      ...(tail.modified ? { modified: tail.modified } : {}),
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
