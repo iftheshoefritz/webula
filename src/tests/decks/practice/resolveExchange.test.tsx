@@ -76,6 +76,8 @@ describe('the Vidiian Organ Bank model (#1765)', () => {
           filter: [{ kind: 'affiliation', affiliation: 'vidiian' }],
         },
       ],
+      // The hand side on the prompt (#2463).
+      prompt: 'inPlace',
     });
     expect(resolveStageOf(resolvingGame(table()))?.lead.kind).toBe('exchange');
   });
@@ -228,6 +230,8 @@ describe('The Crossing (#1826)', () => {
           originalTo: 'discard',
         },
       ],
+      // The hand side on the prompt (#2463).
+      prompt: 'inPlace',
     });
     expect(resolveStageOf(resolvingGame(crossing()))?.lead.kind).toBe('exchange');
   });

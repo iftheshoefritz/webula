@@ -263,7 +263,8 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(save().table.resolving[0].id).toBe(id);
     // The pile still holds cards, so any other drag out of the search keeps it open (#675).
     expect(save().table.discard.length).toBeGreaterThan(0);
-    expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
+    // Miracle Working resolves on the prompt (#2463).
+    expect(screen.getByTestId('resolve-prompt')).toBeInTheDocument();
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
     expect(screen.queryByTestId('card-list-panel-discard')).toBeNull();
   });

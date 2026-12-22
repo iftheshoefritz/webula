@@ -56,14 +56,16 @@ function resolvingGame(t: TableState): GameState {
 
 describe('the discard-to-draw models (#1745)', () => {
   it.each([
-    ['Days of Atonement', 2, undefined],
-    ["Order of the Bat'leth", 2, undefined],
-    ["That's the Last Time", 2, undefined],
-    ['Downfallen Civilization', 2, 3],
-  ])('%s discards a card to draw %i', (title, draw_, drawWithoutCompleted) => {
+    ['Days of Atonement', 2, undefined, false],
+    ["Order of the Bat'leth", 2, undefined, false],
+    ["That's the Last Time", 2, undefined, true],
+    ['Downfallen Civilization', 2, 3, true],
+  ])('%s discards a card to draw %i', (title, draw_, drawWithoutCompleted, inPlace) => {
     expect(resolveModelOf(title)).toEqual({
       title,
       steps: [discardFromHand(1), draw(draw_, drawWithoutCompleted ? { withoutCompleted: drawWithoutCompleted } : {})],
+      // The discard on the prompt (#2463).
+      ...(inPlace ? { prompt: 'inPlace' } : {}),
     });
   });
 
