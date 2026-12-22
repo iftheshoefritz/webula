@@ -268,13 +268,24 @@ export interface EffectInProgress {
 // uncharged move), whether that move came from the discard pile (a Recall, #1764, when charged), and the stage records
 // of its resolve model taken so far. A card beneath the top keeps it unchanged until it is the top again. An interrupt
 // a use played (#2595) names its `driver` instead: the effect in progress whose stages resolve its text, which takes it
-// out when it ends. A save from before #2595 holds no driver.
+// out when it ends. A save from before #2595 holds no driver. An interrupt a use played names that `use` too (#2596): the
+// entry of the use, whose `played` event opens the card's response window, and whether it leaves removed from the game.
+// One with no driver leaves when its window closes. The window of an event is that of its `play`'s entry. A save from
+// before #2596 holds no use, and its interrupt has no window.
 export interface ResolvingInProgress {
   id: string;
   play?: Required<ChargeTarget>;
   fromDiscard?: true;
   driver?: ResolvingDriver;
+  use?: ResolvingUse;
   steps: EffectStepRecord[];
+}
+
+// The use that played an interrupt into the resolving zone (#2596): the index of its `orderUsed` or `triggerUsed` entry,
+// and whether the card is removed from the game when it leaves.
+export interface ResolvingUse {
+  entry: number;
+  removed?: true;
 }
 
 // The effect in progress that resolves an interrupt's text (#2595): an order, by its `orderUsed` entry, or a trigger,

@@ -94,7 +94,7 @@ import { gameReducer } from './game/gameReducer';
 import { withShuffleOrders } from './game/withShuffleOrders';
 import { missionSpendOffersOf } from './game/effectSteps';
 import { costUseAvailable } from './game/costs';
-import { pendingPlayEffectOf, botRedrawUseOf } from './game/pending';
+import { pendingPlayEffectOf, botRedrawUseOf, playWindowOpen } from './game/pending';
 import { resolvingDriverOf } from './game/effectInProgress';
 import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal } from './game/state';
 import { ChargeTarget } from './game/record/entries';
@@ -271,8 +271,9 @@ function PracticeDrawContent() {
   const [game, dispatchGame] = useReducer(gameReducer, initialTableState, initialGameState);
   const table = game.table;
   // The top card of the resolving zone (#2594), whose effect runs; the panel and the chip show it. An interrupt its order
-  // or trigger drives (#2595) shows in that order's or trigger's panel instead, with no Resolved and no Cancel.
-  const resolvingCard = resolvingDriverOf(table) ? null : resolvingTop(table);
+  // or trigger drives (#2595) shows in that order's or trigger's panel instead, with no Resolved and no Cancel. While the
+  // responses to the card's play stand (#2596), the trigger offers show in its place: its text has not resolved yet.
+  const resolvingCard = resolvingDriverOf(table) || playWindowOpen(game) ? null : resolvingTop(table);
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
   // The counter of the turn's counters (#1607) is a setting of the device, not of the saved game.

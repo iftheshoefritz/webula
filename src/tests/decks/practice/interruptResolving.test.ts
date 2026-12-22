@@ -79,7 +79,7 @@ describe('an interrupt played as an order (#2595)', () => {
     expect(ids(game.table.hand)).toEqual([]);
     expect(ids(game.table.resolving)).toEqual(['dih']);
     expect(game.table.discard).toEqual([]);
-    expect(resolvingTopRecord(game.table)).toEqual({ id: 'dih', driver: { kind: 'order', entry: 0 }, steps: [] });
+    expect(resolvingTopRecord(game.table)).toEqual({ id: 'dih', driver: { kind: 'order', entry: 0 }, use: { entry: 0 }, steps: [] });
     expect(resolvingDriverOf(game.table)).toEqual({ kind: 'order', entry: 0 });
     const subject = effectSubjectOf(game);
     expect(subject?.kind).toBe('order');

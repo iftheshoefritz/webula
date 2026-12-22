@@ -52,7 +52,8 @@ import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { chooseOnePayable, costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
-import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
+import { attemptingCards, findInstanceAnywhere, resolvingTop, type CardInstance, type TableAction, type TableState } from './tableReducer';
+import { resolvingPlayEntryOf, resolvingTopRecord } from './game/effectInProgress';
 import { tableViewOf, viewCardOf } from './tableView';
 import { asIfInHandOf } from './playFrom';
 import { cannotUseOnTable } from './game/select';
@@ -516,12 +517,15 @@ const sameTarget = sameTriggerTarget;
  * that card's row this turn, #1834). Any other action ends the offers of the entry before it; a trigger taken or skipped,
  * and the steps and corrections addressed to the action, do not. The end-of-turn offers (`turnEnding`, #1946) of the
  * entry that opened the discard segment stand through that segment, after them, until the turn ends. The offers wait,
- * and list none, while an event resolves or a "when you play" effect or an order is pending (`effectSubjectOf`). In
- * the order of the events, then of the registry, then of the cards.
+ * and list none, while a "when you play" effect or an order is pending (`effectSubjectOf`). While a card resolves,
+ * they are the offers of its play alone (#2596, `playOffersOf`), before its text. In the order of the events, then of
+ * the registry, then of the cards.
  */
 export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
-  if (table.resolving.length || effectSubjectOf(state)) return [];
+  // While a card resolves, only the responses to its play are offered (#2596), and they wait while one resolves.
+  if (table.resolving.length) return effectSubjectOf(state) ? [] : playOffersOf(state);
+  if (effectSubjectOf(state)) return [];
   const log = effectiveRecord(state.log);
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
@@ -573,6 +577,46 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   offers.push(...aboutToReturnTriggersOf(state));
   offers.push(...aboutToFailTriggersOf(state));
   return offers;
+}
+
+/**
+ * The responses to the play of the top resolving card (#2596): the offers of the `played` event of that card, at the
+ * entry of its play (`resolvingPlayEntryOf`), less those taken, skipped or passed since, and none once a prevent was
+ * used on it. "'Prevent' response actions are taken after costs are paid, but before any other response action can be
+ * taken." (Glossary › actions › Response actions, p. 15) They stand however many entries follow, a skip or the records
+ * of a response interrupt that has resolved, until none is left: its text resolves only then (Glossary › playing a
+ * card, steps 4–9, p. 18). Over an interrupt a trigger drives, a row whose use would start a trigger in progress of its
+ * own is not offered, as the table holds one trigger in progress (#2675). None when the top card's play has no entry.
+ */
+export function playOffersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  const { table } = state;
+  const top = resolvingTop(table);
+  const at = resolvingPlayEntryOf(table);
+  const log = effectiveRecord(state.log);
+  if (!top || at === undefined || !log[at]) return [];
+  const after = log.slice(at + 1);
+  const records = recordsIn(after);
+  if (after.some((e) => e.kind === 'triggerUsed' && e.target.entry === at && preventsPlay(e))) return [];
+  let view: TableView | null = null;
+  const viewOf = () => (view ??= triggerViewOf(table, log));
+  const triggerDriven = resolvingTopRecord(table)?.driver?.kind === 'trigger';
+  return gameEventsOf(log[at], table, log[at - 1]).flatMap((event, k) =>
+    event.kind === 'played' && event.place === 'resolving' && (event.card.id === undefined || event.card.id === top.id)
+      ? eventOffers(table, log, at, event, k, records, viewOf).filter((o) => !triggerDriven || !triggerPlayerSteps(o.row).length)
+      : [],
+  );
+}
+
+// Whether a `triggerUsed` entry used a prevent row (#2006).
+const preventsPlay = (e: Extract<RecordEntry, { kind: 'triggerUsed' }>): boolean => {
+  const row = triggerRowsOf(e.card)[e.target.row];
+  return !!row && responseOfRow(row).kind === 'prevent';
+};
+
+/** Whether a response was taken to the play of the top resolving card (#2596): Cancel is refused then, Undo takes it back. */
+export function playAnswered(state: { table: TableState; log: RecordEntry[] }): boolean {
+  const at = resolvingPlayEntryOf(state.table);
+  return at !== undefined && state.log.slice(at + 1).some((e) => e.kind === 'triggerUsed' && e.target.entry === at);
 }
 
 /**
