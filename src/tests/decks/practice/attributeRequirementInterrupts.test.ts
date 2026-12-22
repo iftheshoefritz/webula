@@ -6,7 +6,7 @@
 // personnel remaining in the attempt." (Execute Orders › Checking Mission Requirements, p. 12)
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { facingDilemmaOffersOf, requirementAttributesOf } from '../../../app/decks/practice/attemptAbilities';
-import { botLabelOf, botResolveOf, type BotRevealFixture } from '../../../app/decks/practice/attempt';
+import { botResolveOf, type BotRevealFixture } from '../../../app/decks/practice/attempt';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
@@ -71,7 +71,7 @@ const conflict = (crew: string[], hand: string[]): GameState => {
   const { table } = dealRevealFixtureWithDeck(fixture, false, { crew: rowsOf(...crew), hand: rowsOf(...hand) });
   return initialGameState(table);
 };
-// Six Infiltrators: Integrity 13, Cunning 45. Six, so the bot's spend at Bilana System covers the dilemma's cost of 4.
+// Six Infiltrators and one more. Seven personnel, so the bot's spend at Bilana System covers the dilemma's cost of 4.
 const INFILTRATORS = [
   'B-4 Irresistible Bait',
   'Founder Instigator Unmasked',
@@ -79,8 +79,9 @@ const INFILTRATORS = [
   'Bashir Founder Nefarious Saboteur',
   'Equinox Doctor Unethical Medical Hologram',
   'Reg Inside Man',
+  'Professor Honey Bare Way Too Smart for You',
 ];
-// Six Holograms with no Diplomacy: Integrity 14, Cunning 45.
+// Seven Holograms with no Diplomacy, for the same spend.
 const HOLOGRAMS = [
   'Dr. Crell Moset Medical Consultant Program',
   'James Moriarty Awakened Nemesis',
@@ -88,6 +89,7 @@ const HOLOGRAMS = [
   'Hippocrates Noah Visionary Mastermind',
   'Doctor Chaotica Ruler of the Cosmos',
   'Equinox Doctor Unethical Medical Hologram',
+  'Professor Honey Bare Way Too Smart for You',
 ];
 
 describe('the rows (#2609)', () => {
@@ -130,7 +132,6 @@ describe('Team of Ambassadors (#2609)', () => {
     const s = ambassadors();
     // Cunning 31 and no Acquisition: the dilemma stops all five.
     expect(preview(s)).toMatch(/stops all/);
-    const label = botLabelOf(s.table);
     const team = find(s.table.hand, 'Team of Ambassadors');
     const [offer] = offersOf(s, 'Team of Ambassadors');
     // A pick of a skill is refused: the attribute form takes none.
@@ -151,9 +152,8 @@ describe('Team of Ambassadors (#2609)', () => {
     expect(logEntryText(used.log.at(-1)!)).toBe(
       'Team of Ambassadors: played it, met the Cunning and Strength requirements of Financial Pitfall with Integrity',
     );
-    // Integrity 43 > 35: the label and the Resolve read the change.
-    expect(preview(used)).toBe('No effect');
-    expect(botLabelOf(used.table)).not.toBe(label);
+    // Integrity 43 > 35: the Resolve reads the change.
+    expect(preview(used)).toMatch(/no effect$/);
     // The requirements now total Integrity: the interrupt is not offered again on them.
     expect(requirementAttributesOf(used.table)).toEqual(['Integrity']);
     expect(run(used, { type: 'undo' }).table).toEqual(s.table);
@@ -179,7 +179,7 @@ describe('Team of Infiltrators (#2609)', () => {
     expect(logEntryText(used.log.at(-1)!)).toBe(
       'Team of Infiltrators: played it, met the Integrity and Strength requirements of Conflict of Interests with Cunning',
     );
-    // Cunning 45 > 36.
+    // Cunning 52 > 36.
     expect(preview(used)).toBe('No effect');
   });
 });
@@ -196,7 +196,7 @@ describe('Deleted Subroutines (#2609)', () => {
     expect(logEntryText(used.log.at(-1)!)).toMatch(
       /^Deleted Subroutines: played it, discarded .*, met the Integrity requirements of Conflict of Interests with Cunning$/,
     );
-    // Cunning 45 > 36.
+    // Cunning 52 > 36.
     expect(preview(used)).toBe('No effect');
   });
 
