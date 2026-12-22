@@ -584,7 +584,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tFajo's Menagerie
 1\tGrav-Plating Trap
 1\tBiological Distinctiveness
-1\tWatch Dog`;
+1\tWatch Dog
+1\tIf Wishes Were Horses`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -641,7 +642,8 @@ export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 // Welcome in the core and Kira Nerys in the discard pile.
 // Fajo's Menagerie and Grav-Plating Trap (#2403) follow: Fajo's downloads an equipment of the draw deck and draws for
 // each non-Hand Weapon equipment, Borg Nanoprobes in the crew among them; Grav-Plating Trap destroys Borg Nanoprobes to
-// destroy an event of the core.
+// destroy an event of the core. If Wishes Were Horses (#2603) ends the hand: its order discards a card of the hand,
+// downloads an event of the draw deck, then discards a random card of the hand.
 export const PRACTICE_ORDERS_HAND = [
   'Galor',
   'Leeta Rebel Supporter',
@@ -650,6 +652,7 @@ export const PRACTICE_ORDERS_HAND = [
   'Old Feelings',
   "Fajo's Menagerie",
   'Grav-Plating Trap',
+  'If Wishes Were Horses',
 ];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of

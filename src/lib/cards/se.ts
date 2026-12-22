@@ -4,6 +4,7 @@ import { isCommanderOf } from '../commander';
 import {
   chooseOne,
   discardFromHand,
+  download,
   downloadCorresponding,
   draw,
   drawPerPick,
@@ -12,14 +13,15 @@ import {
   removeFromDiscardUpTo,
   shuffle,
 } from '../effectSteps';
-import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
+import { attributes, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
-import { personnel, viewCardTitleOf } from '../tableView';
+import { commands, personnel, viewCardTitleOf, type Condition } from '../tableView';
+import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -32,6 +34,11 @@ import { own, withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
+
+// Sensor Sweep's play requirement (#2603): an unstopped personnel with the skill Astrometrics.
+const SENSOR_SWEEP_REQUIREMENT: Condition = commands(commandedPersonnel({ skill: 'astrometrics' }), 'an Astrometrics personnel', {
+  text: 'you must command an Astrometrics personnel',
+});
 
 export const SE: CardDefinition[] = [
   defineCard('Comfort Women', [
@@ -613,6 +620,18 @@ export const SE: CardDefinition[] = [
           until: 'dilemma',
         },
       ],
+    }),
+  ]),
+  defineCard('Sensor Sweep', [
+    // The play requirement (#2603): the rule check warns on a play without it, and the order shows it as its condition.
+    modifier('To play this interrupt, you must command an Astrometrics personnel.', PLAYED, toPlay(SENSOR_SWEEP_REQUIREMENT)),
+    // An interrupt's order (#2603), as Coordinated Attack's: its use plays it, then the download into the hand and its
+    // shuffle (Play and Draw Cards › Important Game Terms, p. 9).
+    ordered({
+      text: 'Download a Pursuit card.',
+      cost: [],
+      condition: { kind: 'table', ...SENSOR_SWEEP_REQUIREMENT },
+      steps: [download(1, 'a Pursuit card', [{ keywords: ['pursuit'] }]), shuffle()],
     }),
   ]),
 ];

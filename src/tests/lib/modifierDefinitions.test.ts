@@ -48,7 +48,8 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
 // its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`. Those of Worth the Price and Common Ground came with their
 // resolves (#2547): `worthThePriceAndCommonGround.test.ts`. One With the Borg's came with its order (#2461):
-// `commandedNotOwnedCards.test.ts`.
+// `commandedNotOwnedCards.test.ts`. Those of A Long Road, Fresh Tactic and Sensor Sweep came with their orders (#2603):
+// `interruptOrderDownloads.test.ts`.
 const LATER_ROWS = new Set([
   'One With the Borg',
   'Oo-mox',
@@ -63,6 +64,9 @@ const LATER_ROWS = new Set([
   'Bajoran Gratitude Festival',
   // The play requirement of an interrupt modelled with its 2.a row (#2561).
   'Disinterested Visitant',
+  'A Long Road',
+  'Fresh Tactic',
+  'Sensor Sweep',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

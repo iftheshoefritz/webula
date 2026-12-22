@@ -8,7 +8,7 @@ import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilit
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
-import { destroyThis, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
+import { destroyThis, discardRandomFromHand, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -31,6 +31,12 @@ const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
     text: 'you must command three [Kli] Officer personnel',
   },
 );
+
+// Fresh Tactic's play requirement (#2603): three unstopped Guls, the keyword of the card data.
+const FRESH_TACTIC_REQUIREMENT: Condition = commands(commandedPersonnel({ keyword: 'gul' }), 'Guls', {
+  min: 3,
+  text: 'you must command three Guls',
+});
 
 export const En: CardDefinition[] = [
   defineCard('Common Ground', [
@@ -320,6 +326,28 @@ export const En: CardDefinition[] = [
       who: [{ types: ['personnel'], affiliations: ['federation'], icons: ['[ds9]'], skills: ['treachery'] }],
       cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'turn' }],
+    }),
+  ]),
+  defineCard('Fresh Tactic', [
+    // The play requirement (#2603): the rule check warns on a play without it, and the order shows it as its condition.
+    modifier('To play this interrupt, you must command three Guls.', PLAYED, toPlay(FRESH_TACTIC_REQUIREMENT)),
+    // An interrupt's order (#2603), as Coordinated Attack's: its use plays it, then the download into the hand and its
+    // shuffle (Play and Draw Cards › Important Game Terms, p. 9).
+    ordered({
+      text: 'Download a Capture or Punishment card.',
+      cost: [],
+      condition: { kind: 'table', ...FRESH_TACTIC_REQUIREMENT },
+      steps: [download(1, 'a Capture or Punishment card', [{ keywords: ['capture', 'punishment'] }]), shuffle()],
+    }),
+  ]),
+  defineCard('If Wishes Were Horses', [
+    // An interrupt's order (#2603), used from the hand. The discard before "to" is the cost (Glossary › actions, p. 15),
+    // never the interrupt itself. The random discard is of the hand after the download, the downloaded event among its
+    // cards, rolled by the page as Disruptive Presence's (Glossary › selections, p. 19).
+    ordered({
+      text: 'Discard a card from hand to download an event, then discard a random card from hand.',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [download(1, 'an event', [{ types: ['event'] }]), shuffle(), discardRandomFromHand()],
     }),
   ]),
 ];

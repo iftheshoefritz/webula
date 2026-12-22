@@ -35,10 +35,12 @@ import {
   placeNeedsNoPick,
   beneathPickedMission,
   eventsInPlayTest,
+  fromHandWithCount,
+  readsDownloadedCost,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
-import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
+import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, downloadedCostOf, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
@@ -396,7 +398,9 @@ export function runStage(
         if (!lead || !Array.isArray(input.ids)) return null;
         // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
         const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
-        const ran = runDiscardFromHand(table, step.of, input.ids, subject.stage.steps.length > 1, most);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
+        const of = fromHandWithCount(step.of, subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0);
+        const ran = runDiscardFromHand(table, of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;
         table = ran.table;
         record = ran.record;
@@ -487,10 +491,16 @@ export function runStage(
         if (!next) return null;
         table = next;
         if (to.kind === 'drawDeckTop') toTop = ids[0];
+        // Allies on the Inside (#2603): the printed cost of the cards taken, for the discard of a later stage.
+        const cost =
+          subject.kind === 'order' && readsDownloadedCost(subject.pending.model?.steps ?? [])
+            ? { cost: downloaded.reduce((sum, c) => sum + printedCost(c.card), 0) }
+            : {};
         record = {
           step: 'download',
           cards: names,
           ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}),
+          ...cost,
           ...unshuffled,
         };
         continue;

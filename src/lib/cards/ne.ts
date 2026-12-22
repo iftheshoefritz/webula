@@ -3,7 +3,16 @@
 import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
-import { destroyThis, losePoints, revealCards, revealedBeneathMission, shuffle, takeNamedDilemmas, unchosenOnThis } from '../effectSteps';
+import {
+  destroyThis,
+  download,
+  losePoints,
+  revealCards,
+  revealedBeneathMission,
+  shuffle,
+  takeNamedDilemmas,
+  unchosenOnThis,
+} from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, events, hasCommanderAboard, shipWithCommanderAt } from '../tableView';
@@ -498,5 +507,34 @@ export const NE: CardDefinition[] = [
         }),
       ),
     ),
+  ]),
+  defineCard('Allies on the Inside', [
+    // An interrupt's order (#2603), used from the hand: its use plays it and removes it from the game, as Homeward
+    // Bound's. The download goes into the hand and shuffles the deck (Play and Draw Cards › Important Game Terms, p. 9);
+    // the discard after it, a stage of its own, takes as many cards as the printed cost of the downloaded personnel, the
+    // player's pick, that personnel among them, or the whole hand when it holds fewer. With no download it takes none.
+    ordered({
+      text: "Download a Dissident personnel, then discard cards from hand equal to that personnel's cost. Remove this interrupt from the game.",
+      cost: [],
+      removeFromGame: true,
+      steps: [
+        download(1, 'a Dissident personnel', [{ types: ['personnel'], keywords: ['dissident'] }]),
+        shuffle(),
+        { kind: 'discard', of: { kind: 'fromHand', count: 0, byDownloadedCost: true } },
+      ],
+    }),
+  ]),
+  defineCard('One-Upsmanship', [
+    // An interrupt's order (#2603), used from the hand: its use plays it, and the download puts "that card" back into
+    // the draw deck, which the shuffle after it shuffles; the log names the card. "Each copy of that card your opponents
+    // command" is not modelled: an opponent's cards in play are #2443.
+    ordered({
+      text: "Download a personnel or event, then shuffle that card and each copy of that card your opponents command into their owners' decks.",
+      cost: [],
+      steps: [
+        { ...download(1, 'a personnel or event', [{ types: ['personnel'] }, { types: ['event'] }]), to: { kind: 'drawDeck' } },
+        shuffle(),
+      ],
+    }),
   ]),
 ];
