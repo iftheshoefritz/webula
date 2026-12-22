@@ -615,6 +615,11 @@ export interface ScoreStep {
    */
   perSpeciesOf?: CardSelector;
   /**
+   * `points` for each unstopped personnel of the cards of the selector (#2461, One With the Borg: "score 5 points for
+   * each personnel you command but do not own"). A stopped personnel meets no "for each … you command" (#1751).
+   */
+  perPersonnelOf?: CardSelector;
+  /**
    * Only while the player commands a mission of this type, else no points (#2402, Homeward Bound: "if you command a
    * planet mission, lose 5 points"). "You command each card you have in play" (Play and Draw Cards › Important Game
    * Terms, p. 9), the missions too.

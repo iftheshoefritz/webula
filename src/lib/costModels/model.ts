@@ -34,6 +34,8 @@ export interface CommandedTraits extends PartnerTraits {
   stopped?: boolean;
   /** Its card title alone, lowercased (`rowCardTitleOf`, #1974): "khan noonien singh". Absent: read from `name`. */
   cardTitle?: string;
+  /** A personnel the player commands but does not own (#2461, `ownerOf`). Absent: the player's own. */
+  notOwned?: true;
 }
 
 /**

@@ -852,8 +852,8 @@ export function runStage(
           )
           .filter(Boolean),
       );
-      // Homeward Bound (#2402): none without a mission of `ifCommandsMission`.
-      const delta = step.perSpeciesOf ? step.points * species.size : scoreStepPoints(start, step);
+      // Homeward Bound (#2402): none without a mission of `ifCommandsMission`; One With the Borg (#2461): per personnel.
+      const delta = step.perSpeciesOf ? step.points * species.size : scoreStepPoints(start, step, triggerEntry);
       const next = tableReducer(table, { type: 'adjustScore', delta });
       record = { step: 'score', points: next.score - table.score };
       table = next;

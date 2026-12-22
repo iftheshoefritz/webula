@@ -63,6 +63,8 @@ export interface ViewTableCard extends ViewCard, Omit<PartnerTraits, 'type'> {
   missionIndex: number;
   /** The ship whose crew it is in; absent in an away team and for a ship. */
   shipId?: string;
+  /** A card the player commands but does not own (#2461, `ownerOf`). Absent: the player's own. */
+  notOwned?: true;
 }
 
 export interface ViewShip extends ViewTableCard {
@@ -186,6 +188,8 @@ export interface SourcePersonnel extends Omit<PartnerTraits, 'type'> {
   stopped?: boolean;
   missionIndex?: number;
   shipId?: string;
+  /** A personnel the player commands but does not own (#2461). Absent: the player's own. */
+  notOwned?: true;
 }
 
 /** A ship of a ship row as every source holds it. */

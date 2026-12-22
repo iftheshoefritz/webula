@@ -68,6 +68,8 @@ function tableCardOf(c: CardInstance, missionIndex: number, shipId: string | und
     stopped: !!c.stopped,
     missionIndex,
     ...(shipId !== undefined ? { shipId } : {}),
+    // `ownerOf` of `playRules.ts`, which imports this module: a card with no owner field is the player's (#2461).
+    ...((c.owner ?? 'player') !== 'player' ? { notOwned: true as const } : {}),
   };
   if (!icons.length || card.type !== 'personnel') return [card];
   const changed = withIconChanges(card, icons);
