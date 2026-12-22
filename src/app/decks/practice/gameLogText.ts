@@ -540,6 +540,12 @@ export function logEntryText(entry: RecordEntry): string {
     }
     case 'attemptAbilityUsed':
       return attemptAbilityUsedText(entry);
+    case 'attemptAbilityEffect':
+      // The change of an attempt ability from the hand after the window of its play (#2675), as its use's text without
+      // the play: "Relative Dimensions: made Data Integrity +4 … until the end of this mission attempt".
+      return entry.noChange === true
+        ? `${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}: no change, its target had left`
+        : attemptAbilityUsedText(entry);
     case 'triggerSkipped':
       return `Skipped ${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}`;
     case 'triggersPassed': {
@@ -1140,7 +1146,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : entry.selection === 'botChoiceIsRandom'
         ? `made the opponent's selection of ${dilemma} random`
         : '';
-  const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || selection || 'used';
+  // The play alone of an interrupt whose play a response answered (#2675): its change comes after the window.
+  const what = made
+    ? `${made} until the end of ${until}`
+    : replaced || examined || requirement || selection || (entry.awaiting === true ? '' : 'used');
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   // From on a card (#2517): "played it from on Watch Dog".
   const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';
@@ -1149,7 +1158,8 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost), ...revealed].join(
     ', ',
   );
-  return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
+  const done = [paid, what].filter(Boolean).join(', ');
+  return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).

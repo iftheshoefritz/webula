@@ -635,50 +635,59 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
     // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
     // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gain` use (#1958, #2331) records
     // the skill the target gained.
-    | {
-        kind: 'attemptAbilityUsed';
-        id: string;
-        card: string;
-        ability: number;
-        target: string;
-        changes: Partial<Record<AmountQuantity, number>>;
-        // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
-        changed?: string[];
-        // An interrupt of the hand played by its use (#2401): to the discard pile. `playedFrom`: the name of the card it
-        // was played from on (#2517), absent for a play from the hand.
-        played?: 'discarded';
-        playedFrom?: string;
-        skill?: string;
-        // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
-        // the personnel copied, by name. `changes` holds the copied attributes too.
-        skills?: string[];
-        keywords?: string[];
-        // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
-        lostSkills?: true;
-        // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
-        // `with`, in the requirements of `dilemma`, until its end.
-        requirement?: { skill: string; with: string; level: number };
-        // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
-        // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
-        selection?: SelectionChange;
-        // The names of the personnel the use's cost revealed (#2524): "reveal three Dissidents".
-        revealed?: string[];
-        from?: string[];
-        // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
-        untilTurnEnd?: true;
-        untilAttempt?: true;
-        killAtEndOfTurn?: true;
-        dilemmaId?: string;
-        dilemma?: string;
-        // What the row's cost did (#1957), as an order's.
-        cost?: OrderCostRecord;
-        // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
-        replacement?: string;
-        // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
-        // by id alone.
-        examinedTop?: true;
-      }
+    | ({ kind: 'attemptAbilityUsed' } & AttemptAbilityFields)
+    // The change of an attempt ability from the hand (#2675), applied once the window of its play closed, after the
+    // `attemptAbilityUsed` entry of its play at `entry`, with the fields of the change. `noChange`: its target had left,
+    // so nothing changed. It is no use of the ability.
+    | ({ kind: 'attemptAbilityEffect'; entry: number; noChange?: true } & AttemptAbilityFields)
   );
+
+// The fields of an attempt ability's use (#1835), and of the change of one from the hand (#2675).
+export interface AttemptAbilityFields {
+  id: string;
+  card: string;
+  ability: number;
+  target: string;
+  changes: Partial<Record<AmountQuantity, number>>;
+  // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
+  changed?: string[];
+  // An interrupt of the hand played by its use (#2401): to the discard pile. `playedFrom`: the name of the card it
+  // was played from on (#2517), absent for a play from the hand.
+  played?: 'discarded';
+  playedFrom?: string;
+  skill?: string;
+  // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
+  // the personnel copied, by name. `changes` holds the copied attributes too.
+  skills?: string[];
+  keywords?: string[];
+  // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
+  lostSkills?: true;
+  // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
+  // `with`, in the requirements of `dilemma`, until its end.
+  requirement?: { skill: string; with: string; level: number };
+  // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
+  // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
+  selection?: SelectionChange;
+  // The names of the personnel the use's cost revealed (#2524): "reveal three Dissidents".
+  revealed?: string[];
+  from?: string[];
+  // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
+  untilTurnEnd?: true;
+  untilAttempt?: true;
+  killAtEndOfTurn?: true;
+  dilemmaId?: string;
+  dilemma?: string;
+  // What the row's cost did (#1957), as an order's.
+  cost?: OrderCostRecord;
+  // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
+  replacement?: string;
+  // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
+  // by id alone.
+  examinedTop?: true;
+  // The play alone of an interrupt whose play a response answered (#2675): its change waits for the window of its
+  // play, and an `attemptAbilityEffect` entry records it.
+  awaiting?: true;
+}
 
 // The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
 export interface DilemmaResolvedFields extends DilemmaResolveParts {
@@ -919,6 +928,7 @@ export const RECORD_ENTRY_KINDS: Record<RecordEntry['kind'], true> = {
   triggerSkipped: true,
   triggersPassed: true,
   attemptAbilityUsed: true,
+  attemptAbilityEffect: true,
 };
 
 // A saved entry (#1400) loads only when it is an object with a numeric turn and a kind the log knows.
