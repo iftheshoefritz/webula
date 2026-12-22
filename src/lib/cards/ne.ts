@@ -6,6 +6,7 @@ import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPerso
 import {
   destroyThis,
   download,
+  downloadCopyOfRevealed,
   losePoints,
   revealCards,
   revealedBeneathMission,
@@ -35,11 +36,28 @@ import { shipOf } from '../costModels/titles/ownCostPlace';
 import { times } from '../costModels/titles/standingRule';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { triggerRow } from '../triggers/model';
+import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
 import { changeDraw, changeSpend, score } from '../effectSteps';
 
 export const NE: CardDefinition[] = [
+  defineCard('Broca Grovelling Lackey', [
+    // (#2665) The cost discards a card from hand, then reveals an event from hand, which stays there: "after you reveal a
+    // card, it returns to the location it was revealed from" (Glossary › reveal, p. 19). The download takes a copy of
+    // that event, a card of its card title (Other Important Rules › Uniqueness, p. 13: "Two cards represent the same
+    // thing if they have the same card title"), into the hand, and shuffles the deck (Play and Draw Cards › Important
+    // Game Terms, p. 9).
+    ordered({
+      text: 'Discard a card from hand and reveal an event from hand to download a copy of that event. You may do this only once each turn.',
+      cost: [
+        { kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } },
+        { kind: 'reveal', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'] }], text: 'an event' } },
+      ],
+      limit: ONCE_EACH_TURN,
+      steps: [downloadCopyOfRevealed('a copy of that event', [{ types: ['event'] }]), shuffle()],
+    }),
+  ]),
   defineCard('Relam', [
     // "This personnel" (#2082): the prevent is of Relam's own stop, out of an action that may stop others too, who are
     // still stopped. "If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you

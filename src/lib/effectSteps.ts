@@ -361,8 +361,21 @@ export type DownloadOf =
        * named, none passes (`withNamedSkill`).
        */
       namedSkill?: true;
+      /**
+       * "a copy of that event" (#2665, Broca Grovelling Lackey): a card passes only with the card title of a card the
+       * order's cost revealed from the hand (`OrderCostRecord.revealedTitles`, `withRevealedTitles`). "Two cards represent
+       * the same thing if they have the same card title" (Other Important Rules › Uniqueness, p. 13). None revealed, none
+       * passes.
+       */
+      copyOfRevealed?: true;
     }
   | { kind: 'copyOfCommanded' };
+
+/** The test of a `copyOfRevealed` download (#2665) with the card titles the order's cost revealed: each test of them. */
+export function withRevealedTitles<O extends { test: DownloadTest[]; copyOfRevealed?: true }>(of: O, titles: string[]): O {
+  if (!of.copyOfRevealed) return of;
+  return { ...of, test: titles.length ? of.test.map((t) => ({ ...t, titles: [...titles] })) : [] };
+}
 
 /** The test of a `namedSkill` download (#2698) with the skill the order's card named: each test with that skill. */
 export function withNamedSkill<O extends { test: DownloadTest[]; namedSkill?: true }>(of: O, named: string | undefined): O {
@@ -2189,6 +2202,11 @@ export const downloadCostOfCardsOnThis = (testText: string): DownloadStep => {
   const test = [{}];
   return { ...download(1, testText, test), of: { kind: 'test', test, testText, costOfCardsOnThis: true } };
 };
+/** "download a copy of that event" (#2665): a card of the card title the order's cost revealed, `copyOfRevealed`. */
+export const downloadCopyOfRevealed = (testText: string, test: DownloadTest[]): DownloadStep => ({
+  ...download(1, testText, test),
+  of: { kind: 'test', test, testText, copyOfRevealed: true },
+});
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   to: { kind: 'discardPile' },

@@ -1271,7 +1271,8 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     ', ',
   );
   // "placed Data on top of the draw deck" (#2665, Discreet Inquiry), after the change.
-  const placed = isNames(entry.placedOnTop) && entry.placedOnTop.length ? `placed ${cardsText(entry.placedOnTop)} on top of the draw deck` : '';
+  const placed =
+    isNames(entry.placedOnTop) && entry.placedOnTop.length ? `placed ${cardsText(entry.placedOnTop)} on top of the draw deck` : '';
   const done = [paid, what, placed].filter(Boolean).join(', ');
   return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }

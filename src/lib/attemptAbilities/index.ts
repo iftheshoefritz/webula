@@ -574,7 +574,8 @@ export function skillLevelsOf(cell: string | number | undefined): string[] {
 
 /** The `lose` step of an ability (#2399), if any. */
 /** The place step of an ability (#2665), if any. */
-export const placeStepOf = (a: AttemptAbility): AttemptPlaceStep | undefined => a.steps.find((s): s is AttemptPlaceStep => s.kind === 'place');
+export const placeStepOf = (a: AttemptAbility): AttemptPlaceStep | undefined =>
+  a.steps.find((s): s is AttemptPlaceStep => s.kind === 'place');
 
 export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.find((s): s is LoseStep => s.kind === 'lose');
 
