@@ -117,17 +117,25 @@ export function runDrawDeckExamine(
   if (step.dilemmaPile) return runDilemmaPileExamine(table, step, input);
   const toTop = input.top ?? [];
   const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
-  if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop)) return null;
+  const removed = input.removed ?? [];
+  if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop) || !Array.isArray(removed)) return null;
   if ((step.rest === 'bottomOrdered' && toTop.length) || (step.rest === 'topOrdered' && toBottom.length)) return null;
   const top = shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
-  const ids = [...input.take, ...toTop, ...toBottom];
+  const ids = [...input.take, ...toTop, ...toBottom, ...removed];
   if (new Set(ids).size !== ids.length || ids.length !== top.length || !top.every((c) => ids.includes(c.id))) return null;
+  // Cryptic Revelation (#2619): the cards not taken fill the places of `restEach` in the card's order, one each.
+  if (step.restEach) {
+    const places = step.restEach.slice(0, top.length - input.take.length);
+    const each = (place: 'bottom' | 'removed') => places.filter((p) => p === place).length;
+    if (top.length - input.take.length > step.restEach.length || toBottom.length !== each('bottom') || removed.length !== each('removed'))
+      return null;
+  } else if (removed.length) return null;
   const examined = top.map((c) => c.card);
   const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
   if (input.take.length > max || input.take.length < examineTakeMin(step, examined, max)) return null;
   const byId = new Map(top.map((c) => [c.id, c]));
   if (!input.take.every((id) => examineTakes(step, byId.get(id)!.card))) return null;
-  const shown = showCards(table, ids, 'player');
+  const shown = showCards(table, ids, step.reveal ? 'allPlayers' : 'player');
   if (!shown) return null;
   // The player's places afterwards: a move to the top within the draw deck reorders it, so the last of `top` goes first
   // and its first ends on top.
@@ -135,7 +143,14 @@ export function runDrawDeckExamine(
   const onTop = [...toTop]
     .reverse()
     .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), taken);
-  const next = toBottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), onTop);
+  const onBottom = toBottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), onTop);
+  // Removed from the game (#2619): to the discard pile, flagged, as `removeFromGame` keeps such a card.
+  const next = removed.length
+    ? tableReducer(
+        removed.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), onBottom),
+        { type: 'setRemovedFromGame', ids: [...removed], removedFromGame: true },
+      )
+    : onBottom;
   return {
     table: next,
     record: {
@@ -143,6 +158,9 @@ export function runDrawDeckExamine(
       taken: input.take.map((id) => cardName(table, id)),
       bottom: toBottom.length,
       ...(step.rest === 'bottomOrdered' ? {} : { top: toTop.length }),
+      ...(step.restEach ? { removed: removed.map((id) => cardName(table, id)) } : {}),
+      // A reveal (#2619) names every card it showed, the top first.
+      ...(step.reveal ? { revealed: top.map((c) => cardName(table, c.id)) } : {}),
     },
   };
 }

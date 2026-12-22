@@ -255,6 +255,10 @@ export type ResolveStep =
       takes: (instance: CardInstance) => boolean;
       testText?: string;
       toTop?: true;
+      // The cards are revealed, not examined (#2619, You Could Be Invaluable).
+      reveal?: true;
+      // The rest's places, one card each in the order (#2619, Cryptic Revelation): the bottom, removed from the game.
+      restEach?: ('bottom' | 'removed')[];
       onApply: (take: string[], rest: string[]) => void;
     }
   // An examine that takes no card and puts the `examined` cards back (#2017): all on top in the player's order
@@ -2133,7 +2137,19 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   const rest = restOf(picked);
   const end = step.toTop ? 'top' : 'bottom';
   const applyLabel = (picks: string[], left: number) =>
-    picks.length ? `Take ${picks.length}, place ${left} on ${end}` : `Place ${left} on ${end}`;
+    step.restEach
+      ? picks.length
+        ? `Take ${picks.length}, place the rest`
+        : 'Place the rest'
+      : picks.length
+        ? `Take ${picks.length}, place ${left} on ${end}`
+        : `Place ${left} on ${end}`;
+  const restEachFooter = step.restEach
+    ?.map(
+      (place, i) =>
+        `${i === 0 ? 'The first' : i === 1 ? 'the second' : `card ${i + 1}`} ${place === 'bottom' ? 'goes on the bottom of your deck' : 'is removed from the game'}`,
+    )
+    .join(', ');
   const toggle = (id: string) => {
     if (picked.includes(id)) {
       setTaken(picked.filter((i) => i !== id));
@@ -2165,7 +2181,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
           picks={picked}
           onPicks={setTaken}
           choice={{
-            task: `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck: ${take}`,
+            task: `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck${step.reveal ? ', revealed' : ''}: ${take}`,
             count: step.max,
             min: step.min,
             unavailable: (c) => !step.takes(c),
@@ -2179,7 +2195,9 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
         />
       )}
       <p className="text-sm text-text-primary">
-        {n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck: ${take}`}
+        {n === 0
+          ? 'Your draw deck is empty: nothing to examine.'
+          : `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck${step.reveal ? ', revealed' : ''}: ${take}`}
       </p>
       <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.examined.map((c) => (
@@ -2201,6 +2219,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
           nameOf={(id) => cardDisplayName(byId.get(id)!.card)}
           onShift={shift}
           {...(step.toTop ? { testId: 'resolve-order-top', footer: 'The first goes on top.' } : {})}
+          {...(restEachFooter ? { footer: `${restEachFooter}.` } : {})}
         />
       )}
       <button

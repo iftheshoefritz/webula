@@ -420,6 +420,8 @@ export function runPlace(
     const ids = [...new Set(pick.ids as unknown[])];
     if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
       return null;
+    // Symbol of Devotion (#2619): exactly `upTo`, or each candidate when fewer; with none the place has no effect.
+    if (step.of.exactly && ids.length !== Math.min(step.of.upTo, pick.candidates.length)) return null;
     const picked = ids as string[];
     // Old Feelings, Signs of Sentience (#2402): on the bottom of the draw deck.
     const position =
@@ -443,8 +445,8 @@ export function runPlace(
             ? { to: 'deckBottom' as const }
             : {}),
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
-        // Lustful Distraction (#2403): an event from play, not from the discard pile.
-        ...(step.of.source.kind === 'eventsInPlay' ? { fromPlay: true as const } : {}),
+        // Lustful Distraction (#2403): an event from play, not from the discard pile; Symbol of Devotion (#2619): a personnel.
+        ...(step.of.source.kind === 'eventsInPlay' || step.of.source.kind === 'commandedPersonnel' ? { fromPlay: true as const } : {}),
       },
     };
   }

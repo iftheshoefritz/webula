@@ -237,7 +237,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           takes: (c: CardInstance) => examineTakes(step, c.card),
           ...(step.testText ? { testText: step.testText } : {}),
           ...(step.rest === 'topOrdered' ? { toTop: true as const } : {}),
-          onApply: (take: string[], rest: string[]) => send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest }),
+          ...(step.reveal ? { reveal: true as const } : {}),
+          ...(step.restEach ? { restEach: step.restEach } : {}),
+          onApply: (take: string[], rest: string[]) => {
+            // Cryptic Revelation (#2619): the rest in the panel's order fill the places of `restEach`, one each.
+            const each = step.restEach;
+            if (each)
+              return send({
+                take,
+                bottom: rest.filter((_, i) => each[i] === 'bottom'),
+                removed: rest.filter((_, i) => each[i] === 'removed'),
+              });
+            send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest });
+          },
         };
       }
       case 'download': {
@@ -477,6 +489,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             };
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.
           const end = to.kind === 'drawDeckBottom' ? 'on the bottom of' : 'on top of';
+          // Symbol of Devotion (#2619): a personnel the player commands, from play, exactly one while one is there.
+          if (from.source.kind === 'commandedPersonnel')
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'a personnel'} you command ${end} your deck`,
+              action: 'Place',
+              count: from.exactly ? Math.min(from.upTo, cards.length) : from.upTo,
+              ...(from.exactly && cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           return {
             step: 'orderCost',
             task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it ${end} your deck`,

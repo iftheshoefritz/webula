@@ -489,6 +489,9 @@ const ALLOWED = new Map<string, string>([
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
+  // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
+  // the issue chose a source of the existing place over a new selector.
+  ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   // Exceed Engine Output (#2559): no other card of the data picks "your ship with your X aboard" for a place; the owner
   // chose to model it with this entry (#2473).

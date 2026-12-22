@@ -72,6 +72,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'If Wishes Were Horses 0': '#2603',
   'One-Upsmanship 0': '#2603',
   'Sensor Sweep 0': '#2603',
+  // The interrupts' orders that examine or reveal the top of the deck, or place a commanded personnel (#2619):
+  // `interruptOrderExamines.test.ts` tests them.
+  'Cryptic Revelation 0': '#2619',
+  'Symbol of Devotion 0': '#2619',
+  'You Could Be Invaluable 0': '#2619',
   // Biological Distinctiveness's order (#2448): `ownership.test.ts` tests it.
   'Biological Distinctiveness 0': '#2448',
   // Watch Dog's order (#2516): `watchDogOrder.test.ts` tests it.
