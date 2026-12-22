@@ -8,7 +8,7 @@
 // dispatches `useTrigger` with `ids` and `subject` (or `subjects`) after the last. A random step (#2083, #2196) is no
 // pick: `withShuffleOrders` rolls it. Page state, not saved.
 
-import { costAnchoredOnSubject, costNeedsPick, costOptionsOf, costPickCount, pickStepsOf } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, costNeedsPick, costOptionsOf, costPickCount, costStepWords, pickStepsOf } from '../../../lib/costSteps';
 import type { GameAction } from './game/state';
 import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
@@ -144,6 +144,16 @@ export function triggerUseStepOf(
       count: costPickCount(step),
       cards: triggerCostCandidates(offer, table, step, undefined, anchor),
       onPay: (ids) => finish(ids, pick.subject),
+    };
+  }
+  // Left with No Choice (#2618): one of the player's personnel aboard the named ship.
+  if (step?.kind === 'kill' && step.of.kind === 'yourPersonnelAboard' && pick.ids === undefined) {
+    return {
+      step: 'orderCost',
+      ...costStepWords(step),
+      count: costPickCount(step),
+      cards: triggerCostCandidates(offer, table, step),
+      onPay: (ids) => finish(ids),
     };
   }
   if (!subjects.length) return undefined;

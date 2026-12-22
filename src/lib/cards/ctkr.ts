@@ -9,14 +9,25 @@ import { aboardKlingonOutsideAlpha, isShipTitled, shipOf } from '../costModels/t
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { own, withRows } from '../costModels/rows';
-import { borgSkillLoss } from './modifierAbilities';
+import { borgSkillLoss, modifier, PLAYED } from './modifierAbilities';
 import { download, losePoints, removeSourceFromGame, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
-import { eachOtherMissionNonHeadquartersIn, scoreAtLeast } from '../tableView';
+import { commands, eachOtherMissionNonHeadquartersIn, scoreAtLeast } from '../tableView';
+import { toPlay } from '../modifiers/builders';
+import { cardTitleOf } from '../cardTitle';
 import { atThatMission } from '../triggers/titles/completion';
 import { fromBotBrigPerUser } from '../effectSteps';
+
+// "To play this interrupt, you must command {U.S.S. Equinox}." (#2618) A ship of that card title, any printing.
+const COMMANDS_EQUINOX = commands(
+  { of: 'ships', where: (s) => (s.cardTitle ?? cardTitleOf(s.title).toLowerCase()) === 'u.s.s. equinox' },
+  '{U.S.S. Equinox}',
+  {
+    text: 'you must command {U.S.S. Equinox}',
+  },
+);
 
 export const Ctkr: CardDefinition[] = [
   defineCard('Plasma Storm Depths Search for Missing Vessel', [
@@ -180,6 +191,26 @@ export const Ctkr: CardDefinition[] = [
           until: 'attempt',
         },
       ],
+    }),
+  ]),
+  defineCard('Triquadric Algorithms', [
+    modifier('To play this interrupt, you must command {U.S.S. Equinox}.', PLAYED, toPlay(COMMANDS_EQUINOX)),
+    // An interrupt of the hand (#2618), a "While" one, offered at the moments of the facing while the play requirement
+    // holds (`condition`). "Your personnel present with three [Voy] Treachery personnel" counts the unstopped personnel
+    // of the group other than one facing the dilemma (`targetPresentWith`), as Interspatial Fissures does (#2598); the
+    // use names no personnel. The cost discards any other card of the hand. The examine shows the bottom card of the
+    // dilemma stack to the player alone, while it is a face-down card other than the faced one; the log never names it
+    // (Glossary › examine, p. 17: "that card is shown only to that player").
+    usedInAttempt({
+      text: "While your personnel present with three [Voy] Treachery personnel is facing a dilemma, you may discard a card from hand to examine the bottom dilemma in your opponent's dilemma stack.",
+      label: 'Examine the bottom dilemma',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ types: ['personnel'] }],
+      targetPresentWith: [{ count: 3, test: [{ types: ['personnel'], icons: ['[voy]'], skills: ['treachery'] }] }],
+      condition: COMMANDS_EQUINOX,
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', bottom: true } }],
     }),
   ]),
 ];

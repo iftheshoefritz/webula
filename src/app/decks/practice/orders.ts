@@ -216,6 +216,15 @@ export function costCandidates(
   }
   // Face Off (#2557): "your captive", a personnel in the player's brig.
   if (step.kind === 'kill' && step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
+  // Left with No Choice (#2618): a personnel that passes the test in the crew of the player's ship of the card title.
+  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') {
+    const { shipTitled, test } = step.of;
+    return table.missions
+      .flatMap((m) => m.ships)
+      .filter((ship) => !!ship.card && rowCardTitleOf(ship.card) === shipTitled.toLowerCase())
+      .flatMap((ship) => ship.crew ?? [])
+      .filter((c) => typeOf(c) === 'personnel' && downloadTakes({ test }, c.card));
+  }
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment".
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
     const { test } = step.of;
@@ -290,7 +299,9 @@ export const costPayable = (
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
-    if (step.kind === 'kill' && step.of.kind === 'captive') return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
+    if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard'))
+      return costCandidates(table, step, sourceId ?? '').length > 0;
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')

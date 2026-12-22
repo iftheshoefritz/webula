@@ -482,7 +482,6 @@ const ALLOWED = new Map<string, string>([
   // selector, each with one user today and a card of the data whose text needs it too.
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
-  ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
   // Are You Brain Dead?! (#2600): the personnel of the trigger's event the use names, a selector of the verb stop; Shri-tal's
@@ -517,6 +516,7 @@ const ALLOWED = new Map<string, string>([
   // beneath a mission of a title.
   ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
+  ['kill.of yourPersonnelAboard', "the player's own personnel aboard their ship, the player's pick (#2618)"], // Left with No Choice; The Killers Are Here
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary

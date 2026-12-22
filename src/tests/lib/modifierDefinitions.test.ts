@@ -89,6 +89,9 @@ const LATER_ROWS = new Set([
   'Ambitious Intellect',
   // The play requirement of the interrupt of step 5.b (#2672): `checkingRequirementsInterrupts.test.ts`.
   'Outlining the Stakes',
+  // The play requirements of the interrupts that need {U.S.S. Equinox} (#2618): `equinoxInterrupts.test.ts`.
+  'Left with No Choice',
+  'Triquadric Algorithms',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

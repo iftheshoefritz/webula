@@ -956,10 +956,11 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
  * "You command a ship with your Engineer personnel aboard" (#2624, Quantum Slipstream Drive's play requirement): a ship
  * on any of the player's ship rows with a personnel of its crew, stopped or not, that passes `q`; with `commander`
  * (Full Throttle's "your ship with its corresponding Commander aboard") one that is its Commander (`isCommanderOf`).
- * A `CostFacts` source reads the crew from its missions' personnel (`CommandedTraits.shipId`).
+ * A `CostFacts` source reads the crew from its missions' personnel (`CommandedTraits.shipId`). With `shipTitled`
+ * (#2618, Left with No Choice's "your non-[Voy] personnel aboard your {U.S.S. Equinox}"), only a ship of that card title.
  */
 export function shipWithAboard(
-  q: Omit<PersonnelQuery, 'unstopped' | 'aboard'> & { commander?: true },
+  q: Omit<PersonnelQuery, 'unstopped' | 'aboard'> & { commander?: true; shipTitled?: string },
   what: string,
   options: ConditionOptions = {},
 ): Condition {
@@ -968,6 +969,7 @@ export function shipWithAboard(
       .shipsOf()
       .some((ship) => {
         const title = ship.cardTitle ?? cardTitleOf(ship.title).toLowerCase();
+        if (q.shipTitled !== undefined && title !== q.shipTitled.toLowerCase()) return false;
         const commands = (p: SourcePersonnel) => isCommanderOf((p.keywords ?? []).join('. '), title);
         const where = q.commander ? (p: SourcePersonnel) => commands(p) && (!q.where || q.where(p)) : q.where;
         return personnel(reader, { ...q, unstopped: false, aboard: ship.id, ...(where ? { where } : {}) }).length > 0;
