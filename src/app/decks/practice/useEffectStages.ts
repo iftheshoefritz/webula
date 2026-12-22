@@ -40,6 +40,7 @@ import {
   unstopPickFits,
   cardSourceText,
   beneathPickedMission,
+  isAutomaticStep,
   type NameCardOf,
   type PlaceStep,
 } from '../../../lib/effectSteps';
@@ -47,7 +48,7 @@ import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
-import { CardInstance, findInstanceAnywhere, HAND_LIMIT, resolvingTop } from './tableReducer';
+import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -920,7 +921,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // Cancel or Escape closes it for the rest of the segment. Discard moves the picks to the discard pile in one
   // `batch`, one entry and one undo, and never advances the turn: with no excess left the prompt hides, and an undo
   // of the discard brings it back. It waits while an event resolves in its own prompt.
-  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - HAND_LIMIT) : 0;
+  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - handLimitOf(table)) : 0;
   const discardKey = `${table.turn}:${table.segment}`;
   const [prevDiscardKey, setPrevDiscardKey] = useState(discardKey);
   const [discardChoice, setDiscardChoice] = useState<string[]>([]);
@@ -941,7 +942,22 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
   const playedStep: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
   // The stage of the order in progress (#1866), each amending the order's entry, and the pick of an order's cost.
-  const orderStep: ResolveStep | undefined = pendingOrder ? stageView(pendingOrder.stage, null, pendingOrder.id) : undefined;
+  // A stage that needs no input (#2640, Quick Trip's flip; Optimism's shuffle) has no panel of its own, and an order does
+  // not run it at its use, so the panel confirms it: with no step, it showed only Skip and the order never resolved.
+  const orderStep: ResolveStep | undefined = pendingOrder
+    ? (stageView(pendingOrder.stage, null, pendingOrder.id) ??
+      (isAutomaticStep(pendingOrder.stage.lead)
+        ? {
+            step: 'orderCost',
+            task: pendingOrder.model.text,
+            action: 'Continue',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => dispatch({ type: 'effectStep' }),
+          }
+        : undefined))
+    : undefined;
   // The stage of the trigger in progress (#1904), each amending the trigger's entry.
   const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
 

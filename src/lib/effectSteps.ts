@@ -129,6 +129,12 @@
 //   the step has no effect. An `upTo` change of the draw is the player's pick of up to N subtracted, and a
 //   `perDrawLost` change of the spend after it adds "that same number" (#2152, #2333, I Don't Like to Lose,
 //   `drawToSpend`).
+// - `beginSegment` (#2640): the turn moves to a segment of the turn, "Begin your Discard Excess Cards segment", with a
+//   hand limit for the rest of the turn when the card names one: "(you may keep any number of cards in hand)". Quick
+//   Trip's order, and The Clown: Celebration's "begin your Discard Excess Cards segment" (the bot's pile model today).
+// - `flipPile` (#2640): a dilemma pile turned over, its order reversed: "flip your dilemma pile over … (Cards that were
+//   face up on the bottom of your dilemma pile become face down on the top.)" (Temporal Incursion). Quick Trip's order,
+//   and Damar Resourceful Supervisor's "flip any player's dilemma pile over".
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -874,6 +880,30 @@ export interface FlipMissionStep {
 }
 
 /**
+ * "Begin your Discard Excess Cards segment (you may keep any number of cards in hand)." (#2640, Quick Trip): the turn
+ * moves to `segment`, as the next-segment button moves it. With `handLimit: 'any'` no card of the hand is over the limit
+ * until the end of the turn (the table's `handLimit`, which `nextTurn` clears), so the segment asks for no discard:
+ * "If you have more than seven cards in your hand, you must choose and discard cards until you have only seven."
+ * (Discard Excess Cards, p. 13). It needs no input, so a take runs it at once.
+ */
+export interface BeginSegmentStep {
+  kind: 'beginSegment';
+  segment: 'discard';
+  handLimit?: 'any';
+}
+
+/**
+ * "Flip a dilemma pile." (#2640, Quick Trip): the table's dilemma pile turned over, its order reversed, the bottom card
+ * on top. Temporal Incursion defines the flip: "(Cards that were face up on the bottom of your dilemma pile become face
+ * down on the top.)", so the pile stays face down as the zone keeps it. In a bot game the pile is the bot's, in a game
+ * of one player the player's own: "a dilemma pile" is either. It needs no input, so a take runs it at once.
+ */
+export interface FlipPileStep {
+  kind: 'flipPile';
+  pile: 'dilemmaPile';
+}
+
+/**
  * The verb stop (#2315, Glossary › stopped, p. 19): the cards of the selector `of` that are still on the table and
  * unstopped, stopped. "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover) names
  * the users of the cover. It needs no input, so a take runs it at once.
@@ -1514,6 +1544,8 @@ export type EffectStep =
   | DestroyStep
   | ReturnStep
   | FlipMissionStep
+  | BeginSegmentStep
+  | FlipPileStep
   | StopStep
   | LoseStep
   | RemoveFromGameStep
@@ -1713,6 +1745,8 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
+export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
+export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
@@ -2047,6 +2081,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'place' && placeNeedsNoPick(step)) ||
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
+  step.kind === 'beginSegment' ||
+  step.kind === 'flipPile' ||
   step.kind === 'stop' ||
   step.kind === 'lose' ||
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||

@@ -96,6 +96,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Quantum Slipstream Drive 0': '#2624',
   'Hidden Resource 0': '#2624',
   'Opportunity Seized 0': '#2624',
+  // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
+  'Quick Trip 0': '#2640',
+  'Quick Trip 1': '#2640',
+  'Quick Trip 2': '#2640',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.
