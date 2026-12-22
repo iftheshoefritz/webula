@@ -130,8 +130,12 @@ top card shows the zone's count in a count badge, in the panel and on the small 
 fanned stack. A move into the zone waits until it is empty: only a use puts a card on top. An
 interrupt played by its use, as an order, a response or an attempt ability, passes through the zone
 whatever the "Resolve events in a panel" setting (#2595): it is the top while the stages of its order
-or trigger run, in that order's or trigger's panel with its Skip/Done and no Resolved or Cancel, and
-goes to the discard pile, or out of the game, after the last stage. An attempt ability's interrupt
+or trigger run, and goes to the discard pile, or out of the game, after the last stage. Its panel is
+the resolving event's (#2659): the stage's step, the condition line, and Resolved → Discard (or →
+Remove from game), which ends the order or trigger. An order's Cancel shows before its first step,
+while its entry is the last of the log, and takes back the use whole (`cancelOrder`): the cost, the
+play and the entry. An order of a card in play shows in the same panel, with Resolved in place of
+Done or Skip, since the card stays where it is. An attempt ability's interrupt
 has no stages: its change applies when the window of its play closes (#2675, below). While the zone
 holds a card, the turn does not advance.
 
@@ -197,7 +201,9 @@ so the next turn and an undo give a use back. The registries:
   share. Steps that need no input of their own join the step before them in one stage: one panel,
   one action, one log entry.
 - Order models (`src/lib/orderModels/`): the "Order - …" clauses, used in the orders segment. An interrupt's
-  order is used from the open hand, by the badge on the card, and its use plays the interrupt to the discard pile, or
+  order is used by a drag of the interrupt onto the Play target, whatever the "Resolve events in a panel" setting, and
+  the interrupt has no Order badge (#2659); an interrupt of several orders asks for one in the panel first. A card in
+  play keeps its Order badge. The use plays the interrupt to the discard pile, or
   out of the game with the row's `removeFromGame` (#2402): "You may execute only one order at a time. This includes
   playing interrupts" (2. Execute Orders, p. 10). A play requirement is the row's `condition`, shown and not enforced,
   and "only one copy of this interrupt each turn" a `UseLimit` of `allCopies`, counted by title.

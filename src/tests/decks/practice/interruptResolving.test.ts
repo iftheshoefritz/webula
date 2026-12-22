@@ -5,6 +5,7 @@ import { initialTableState, CardInstance, TableState, MISSION_SLOTS, tableReduce
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { effectSubjectOf, pendingOrderOf, resolveStageOf } from '../../../app/decks/practice/game/pending';
+import { orderCancellable } from '../../../app/decks/practice/game/uses';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { resolvingDriverOf, resolvingTopRecord } from '../../../app/decks/practice/game/effectInProgress';
@@ -212,5 +213,46 @@ describe('an interrupt on top of a resolving event (#2595)', () => {
     const t = nested().table;
     const withHand = { ...t, hand: [card('x', FILLER)] };
     expect(tableReducer(withHand, { type: 'move', id: 'x', to: 'resolving' })).toBe(withHand);
+  });
+});
+
+// Issue #2659: the order's panel is the resolving event's. Its Cancel before the first step takes back the use whole.
+describe('the Cancel of an order before its first step (#2659)', () => {
+  it('returns the interrupt to the hand, unstops the personnel of its cost and takes its entry out of the log', () => {
+    const start = initialGameState(table());
+    const game = used();
+    expect(orderCancellable(game)).toBe(true);
+    const cancelled = run(game, { type: 'cancelOrder' });
+    expect(cancelled.table).toEqual(start.table);
+    expect(cancelled.log).toEqual([]);
+    expect(cancelled.redo).toEqual([]);
+    expect(pendingOrderOf(cancelled)).toBeNull();
+  });
+
+  it('is refused after the first step', () => {
+    const start = initialGameState({ ...table([card('hb', HOMEWARD)]), score: 20 });
+    const scored = run(start, { type: 'useOrder', id: 'hb', order: 0 }, { type: 'effectStep' });
+    expect(ids(scored.table.resolving)).toEqual(['hb']);
+    expect(orderCancellable(scored)).toBe(false);
+    expect(run(scored, { type: 'cancelOrder' })).toBe(scored);
+  });
+
+  it('changes nothing with no order in progress', () => {
+    const start = initialGameState(table());
+    expect(run(start, { type: 'cancelOrder' })).toBe(start);
+  });
+});
+
+describe('the use of an interrupt order is refused where the Play target shows none (#2659)', () => {
+  it('in play and draw, and during another order', () => {
+    const playAndDraw = initialGameState({ ...table(), segment: 'playAndDraw' });
+    expect(run(playAndDraw, { type: 'useOrder', id: 'dih', order: 0, ids: ['lead'] })).toBe(playAndDraw);
+    const during = run(initialGameState(table([card('dih', DEFEND), card('hb', HOMEWARD)])), {
+      type: 'useOrder',
+      id: 'dih',
+      order: 0,
+      ids: ['lead'],
+    });
+    expect(run(during, { type: 'useOrder', id: 'hb', order: 0 })).toBe(during);
   });
 });

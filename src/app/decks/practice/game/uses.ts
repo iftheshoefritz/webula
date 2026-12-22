@@ -80,7 +80,7 @@ import { costFactsOf } from '../costFacts';
 import { type AttemptAbilityUse, type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
 import { cardName } from './record/entryFor';
 import type { GameState } from './state';
-import { availableOrdersOf, effectSubjectOf, pendingTriggerOf, playWindowOpen, triggerPlayerSteps } from './pending';
+import { availableOrdersOf, effectSubjectOf, pendingOrderOf, pendingTriggerOf, playWindowOpen, triggerPlayerSteps } from './pending';
 import { finishResolving, playIntoResolving, withDilemmaPart, withPlayPrevented } from './resolve';
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
@@ -139,6 +139,21 @@ export function orderUseState(
     segment: table.segment,
   };
   return { table: withOrderInProgress(table, inProgress), log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// Whether the order in progress may still be cancelled (#2659): before its first step, while its `orderUsed` entry is the
+// last of the log, so its undo snapshot is the table from before the use. After a step, or after a response to the
+// interrupt's play, Undo takes it back instead.
+export function orderCancellable(state: GameState): boolean {
+  const order = pendingOrderOf(state);
+  return !!order && order.steps.length === 0 && order.entry === state.log.length - 1 && state.undo.length > 0;
+}
+
+// A Cancel of the order in progress (#2659), as an event's Cancel before its step: the use is taken back whole, its cost
+// and the play of its interrupt, which returns to the hand, and the log loses its entry. Nothing to redo.
+export function orderCancelState(state: GameState): GameState {
+  if (!orderCancellable(state)) return state;
+  return { table: state.undo[state.undo.length - 1], log: state.log.slice(0, -1), undo: state.undo.slice(0, -1), redo: [] };
 }
 
 // Whether a stage runs with no input of the player (#1904): a score, a fixed draw, or a change of the attempt's draw or
