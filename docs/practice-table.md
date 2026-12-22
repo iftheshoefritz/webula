@@ -527,7 +527,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
-| `place.of yourShip` | Exceed Engine Output | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |

@@ -19,6 +19,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=voyager`: a Voyager table with no headquarters, Finding Our Way on Caretaker's Array, U.S.S. Voyager on its row and Starbase 718. Use it for a place at your headquarters mission aboard a [Voy] ship.
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
+- `?fixture=transwarp`: the piles table with Grid 986 in place of Bilana System, under the crewed ship, and Transwarp Conduit at the end of the hand. Use it for a ship moved by a card's effect.
 - `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
 - `?fixture=playable`: the piles table with a headquarters, damaged ships, Tosk aboard and play places in hand. Use it for those or a mandatory clause.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.

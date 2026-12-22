@@ -506,9 +506,7 @@ const ALLOWED = new Map<string, string>([
   // the issue chose a source of the existing place over a new selector.
   ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
-  // Exceed Engine Output (#2559): no other card of the data picks "your ship with your X aboard" for a place; the owner
-  // chose to model it with this entry (#2473).
-  ['place.of yourShip', '"your ship with your Engineer aboard", the player\'s pick, to a ship row (#2559)'], // Exceed Engine Output: no second card in the data yet
+  // Exceed Engine Output (#2559): its "then place this event on that ship".
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
   // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
   // beneath a mission of a title.

@@ -1384,13 +1384,16 @@ export type PlaceOf =
  * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to. A `modify`
  * (#2624) picks it too: with `test` only a ship that passes it, Opportunity Seized's "your [Fer] ship"; with
  * `commanderAboard` only a ship whose crew holds its Commander, Full Throttle's "your ship with its corresponding
- * Commander aboard". With none of the three, any ship of the player's.
+ * Commander aboard". With `atMissionTitled` (#2612) only a ship on the ship row of a mission of one of those card titles,
+ * lower case, Transwarp Conduit's "your ship at {Grid 986} or {Unicomplex}": "When you name a card, you do so by card
+ * title only" (Glossary › naming cards, p. 18). With none of them, any ship of the player's.
  */
 export interface YourShipOf {
   kind: 'yourShip';
   crewTest?: DownloadTest[];
   test?: DownloadTest[];
   commanderAboard?: true;
+  atMissionTitled?: string[];
   text: string;
 }
 
