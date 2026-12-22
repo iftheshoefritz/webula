@@ -105,6 +105,8 @@ export type EffectRecordStepName =
   | 'revealHand'
   | 'exchangeDilemma'
   | 'flipMission'
+  | 'beginSegment'
+  | 'flipPile'
   | 'killRandom'
   | 'topOnThis'
   | 'handOnThis'
@@ -122,6 +124,8 @@ export type EffectRecordStepName =
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
 export interface EffectStepTail {
   drew?: number;
+  /** The dilemmas a draw from the dilemma pile after the stage's lead drew for the attempt's choice (#2657). */
+  drewDilemmas?: number;
   shuffled?: boolean;
   /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
   discardedTop?: number;
@@ -166,7 +170,17 @@ export type EffectStepRecord = EffectStepTail &
     // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
     // has none.
     // `dilemmaPile` (#2567): the end of the dilemma pile examined instead of the top of the draw deck; no card taken.
-    | { step: 'examine'; taken: string[]; bottom: number; top?: number; dilemmaPile?: 'top' | 'bottom' }
+    // `removed` (#2619, Cryptic Revelation): the cards it removed from the game, by name. `revealed` (#2619, You Could Be
+    // Invaluable): a reveal instead of an examine, every card shown named, the top first.
+    | {
+        step: 'examine';
+        taken: string[];
+        bottom: number;
+        top?: number;
+        dilemmaPile?: 'top' | 'bottom';
+        removed?: string[];
+        revealed?: string[];
+      }
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
@@ -192,6 +206,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'score'; points: number }
     // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
     | { step: 'flipMission'; mission: string; flipped: boolean }
+    // The segment a `beginSegment` step began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
+    | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
+    // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
+    | { step: 'flipPile'; count: number }
     // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
@@ -220,10 +238,11 @@ export type EffectStepRecord = EffectStepTail &
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
     // `to: 'deckBottom'` (#2402): on the bottom of the draw deck. `to: 'attempt'` (#2401, Accession): into the attempting group, joining the attempt.
+    // `to: 'dilemmaPileBottom'` (#2657, Second Breakfast): drawn dilemmas returned face up to the bottom of the dilemma pile.
     | {
         step: 'fromDiscard';
         cards: string[];
-        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt';
+        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt' | 'dilemmaPileBottom';
         fromDeck?: string[];
         fromBotBrig?: string[];
         fromPlay?: true;
@@ -258,8 +277,9 @@ export type EffectStepRecord = EffectStepTail &
     // The resolving event's own removal (#2545, Common Purpose's "Remove this event from the game."): the entry's `removed`
     // names the event's end, so the record names no card.
     | { step: 'remove'; thisEvent: true }
-    // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name.
-    | { step: 'remove'; fromDiscard: string[] }
+    // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name. With
+    // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead.
+    | { step: 'remove'; fromDiscard: string[]; drawn?: true }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
@@ -663,8 +683,9 @@ export interface AttemptAbilityFields {
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
-  // `with`, in the requirements of `dilemma`, until its end.
-  requirement?: { skill: string; with: string; level: number };
+  // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
+  // met with `with`.
+  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string };
   // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
   // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
   selection?: SelectionChange;
@@ -1017,6 +1038,8 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'revealHand',
   'exchangeDilemma',
   'flipMission',
+  'beginSegment',
+  'flipPile',
   'killRandom',
   'topOnThis',
   'handOnThis',
@@ -1038,6 +1061,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (!s || typeof s.step !== 'string' || !EFFECT_RECORD_STEP_NAMES.has(s.step)) return false;
   if (s.skipped === true) return true;
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
+  if (s.drewDilemmas !== undefined && !isIndex(s.drewDilemmas)) return false;
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
   if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
@@ -1079,6 +1103,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.cards) && (s.mission === undefined || typeof s.mission === 'string') && (s.ship === undefined || typeof s.ship === 'string')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
+  if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
+  if (s.step === 'flipPile') return isIndex(s.count);
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine')
@@ -1086,7 +1112,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.bottom) &&
       isNames(s.taken) &&
       (s.top === undefined || isIndex(s.top)) &&
-      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom')
+      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom') &&
+      (s.removed === undefined || isNames(s.removed)) &&
+      (s.revealed === undefined || isNames(s.revealed))
     );
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
@@ -1114,7 +1142,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
-    if ('fromDiscard' in s) return isNames(s.fromDiscard);
+    if ('fromDiscard' in s) return isNames(s.fromDiscard) && (s.drawn === undefined || s.drawn === true);
     return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   }
   if (s.step === 'takeDilemmas')

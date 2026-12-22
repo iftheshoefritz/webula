@@ -8,6 +8,7 @@
 
 import { DeckList } from '../../../types';
 import { SKILLS } from '../../../lib/missionRequirements';
+import { REQUIREMENT_ATTRIBUTES, type RequirementAttribute } from '../../../lib/attemptAbilities';
 import {
   CardInstance,
   FlatZone,
@@ -318,7 +319,12 @@ const isValidTimed = (value: unknown): boolean =>
           SKILLS.includes(t.requirement.with as string) &&
           typeof t.requirement.level === 'number' &&
           Number.isInteger(t.requirement.level) &&
-          t.requirement.level > 0)) &&
+          t.requirement.level > 0) ||
+        (isObject(t.requirement) &&
+          Array.isArray(t.requirement.attributes) &&
+          t.requirement.attributes.length > 0 &&
+          t.requirement.attributes.every((a: unknown) => REQUIREMENT_ATTRIBUTES.includes(a as RequirementAttribute)) &&
+          REQUIREMENT_ATTRIBUTES.includes(t.requirement.with as RequirementAttribute))) &&
       (t.selection === undefined || SELECTION_CHANGES.includes(t.selection as SelectionChange)) &&
       isObject(t.changes) &&
       Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n)),
@@ -524,6 +530,8 @@ function repairTable(table: TableState): TableState {
   if (!isValidRangeUsed(table.rangeUsed)) delete table.rangeUsed;
   // Malformed changes until the end of the turn (#2398) drop alone.
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
+  // The hand limit of the turn (#2640) loads only as `'any'`; absent means the limit of seven.
+  if (table.handLimit !== 'any') delete table.handLimit;
   // The dilemma stack holds cards only during an attempt (#1170). A save with stack cards and no
   // attempt, such as one from before #1170, sends them to the bottom of the dilemma pile, face down.
   if (!table.attempt && table.dilemmaStack.length) {

@@ -307,7 +307,7 @@ describe('a "may" download in the carousel (#2382, #2365)', () => {
           onViewTable={() => {}}
           carouselOn
           step={{ step: 'downloadCards', cards: [A, B], max: 2, testText: 'up to two events', onDownload }}
-          played={{ text: 'You may download up to two events.', condition: null, started: false, endable: true, skippable: true, onEnd }}
+          played={{ condition: null, started: false, endable: true, skippable: true, onEnd }}
         />
       </DndContext>,
     );

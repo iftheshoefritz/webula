@@ -63,6 +63,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   "Fajo's Menagerie 0": '#2403',
   'Grav-Plating Trap 0': '#2403',
   'Lustful Distraction 0': '#2403',
+  // Superior Position's order (#2616): `aboutToKillInterrupts.test.ts` tests it.
+  'Superior Position 0': '#2616',
   // The interrupts' orders that download or take into hand (#2603): `interruptOrderDownloads.test.ts` tests them.
   'A Long Road 0': '#2603',
   'Allies on the Inside 0': '#2603',
@@ -70,6 +72,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'If Wishes Were Horses 0': '#2603',
   'One-Upsmanship 0': '#2603',
   'Sensor Sweep 0': '#2603',
+  // The interrupts' orders that examine or reveal the top of the deck, or place a commanded personnel (#2619):
+  // `interruptOrderExamines.test.ts` tests them.
+  'Cryptic Revelation 0': '#2619',
+  'Symbol of Devotion 0': '#2619',
+  'You Could Be Invaluable 0': '#2619',
   // Biological Distinctiveness's order (#2448): `ownership.test.ts` tests it.
   'Biological Distinctiveness 0': '#2448',
   // Watch Dog's order (#2516): `watchDogOrder.test.ts` tests it.
@@ -89,6 +96,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Quantum Slipstream Drive 0': '#2624',
   'Hidden Resource 0': '#2624',
   'Opportunity Seized 0': '#2624',
+  // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
+  'Quick Trip 0': '#2640',
+  'Quick Trip 1': '#2640',
+  'Quick Trip 2': '#2640',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.
@@ -99,6 +110,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Straight and Steady 0': '#2554',
   // One With the Borg (#2461): `commandedNotOwnedCards.test.ts` tests it.
   'One With the Borg 0': '#2461',
+  // Kevin Uxbridge and Quinn (#2638): `pointInterrupts.test.ts` tests them.
+  'Kevin Uxbridge 0': '#2638',
+  'Quinn 0': '#2638',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

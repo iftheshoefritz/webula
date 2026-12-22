@@ -157,7 +157,8 @@ export function runStage(
   let revealedThisWay: CardInstance[] = [];
   // The cards the stage's discard from the hand took, for a place of as many after it (#2548, Rescue Captives).
   let discarded = 0;
-  // The cards the stage's removal took, for a draw of as many after it (#2543, Bajoran Gratitude Festival).
+  // The cards the stage's removal took, for a draw of as many after it (#2543, Bajoran Gratitude Festival), or its place
+  // of a source's picks (#2657, Second Breakfast's "return up to two of those dilemmas … and draw an equal number").
   let removedCount = 0;
   // The cards of the hand a `setAsideFromHand` draw set aside, in the player's order, for the place after it (#2569).
   let setAside: string[] = [];
@@ -175,6 +176,8 @@ export function runStage(
         if (!lead || new Set(ids).size !== ids.length || !ids.every((id) => table.hand.some((c) => c.id === id))) return null;
         setAside = ids;
       }
+      // A draw of dilemmas (#2657) follows the step whose picks it counts.
+      if (step.from === 'dilemmaPile' && lead) return null;
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
       const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks });
@@ -185,6 +188,11 @@ export function runStage(
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
       const noneChosen = drawn.noneChosen ? { noneChosen: true as const } : {};
       const aside = step.count.kind === 'setAsideFromHand' ? { setAside: setAside.length } : {};
+      if (step.from === 'dilemmaPile') {
+        tail.drewDilemmas = (tail.drewDilemmas ?? 0) + drawn.count;
+        if (drawn.reshuffled) tail.dilemmaPileShuffled = true;
+        continue;
+      }
       if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen, ...aside };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
       // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
@@ -344,6 +352,7 @@ export function runStage(
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
+      if (step.of.kind === 'pickedFromSource' && pick && 'ids' in pick && Array.isArray(pick.ids)) removedCount = pick.ids.length;
       // The ship a place to a ship row placed (#2559), for "that ship" of a place after it.
       if (pick && 'ship' in pick && ran.record.step === 'place' && 'ship' in ran.record && ran.record.ship) placedShip = pick.ship;
       if (lead) record = ran.record;
@@ -846,6 +855,22 @@ export function runStage(
       record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
       continue;
     }
+    if (step.kind === 'beginSegment') {
+      // Quick Trip (#2640): the turn moves to the segment, as the next-segment button moves it, and "(you may keep any
+      // number of cards in hand)" lifts the hand limit until the end of the turn, so the segment asks for no discard.
+      table = { ...table, segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
+      if (lead) record = { step: 'beginSegment', segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
+      continue;
+    }
+    if (step.kind === 'flipPile') {
+      // Quick Trip (#2640): the dilemma pile turned over, the bottom card on top, face down as the zone keeps it (the
+      // table's shuffle in the reversed order). The bot draws from the top of the table's pile, so in a bot game its
+      // next dilemma is the one that was on the bottom.
+      const order = [...table.dilemmaPile].reverse().map((c) => c.id);
+      table = tableReducer(table, { type: 'shuffle', location: step.pile, order });
+      if (lead) record = { step: 'flipPile', count: order.length };
+      continue;
+    }
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
       const ran = runStop(table, triggerEntry, step);
@@ -894,6 +919,7 @@ export function runStage(
     record: {
       ...record,
       ...(tail.drew !== undefined ? { drew: tail.drew } : {}),
+      ...(tail.drewDilemmas !== undefined ? { drewDilemmas: tail.drewDilemmas } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
       ...(tail.discardedAtRandom !== undefined ? { discardedAtRandom: tail.discardedAtRandom } : {}),
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),

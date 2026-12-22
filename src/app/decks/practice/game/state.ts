@@ -152,6 +152,8 @@ export interface EffectStepInput {
   bottom?: string[];
   /** The examined cards an examine puts back on top (#2017), the first on the very top. */
   top?: string[];
+  /** The examined cards an examine removes from the game (#2619, `restEach`). */
+  removed?: string[];
   shipId?: string;
   handId?: string;
   tableId?: string;

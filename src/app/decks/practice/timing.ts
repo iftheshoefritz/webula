@@ -9,7 +9,8 @@
 // - Glossary › playing a card (steps 1–10, p. 18): `play.played`, steps 8–9, "When … played" responses; the table
 //   logs no earlier step of a play;
 // - Glossary › attempting missions (steps 1–5, pp. 15–16): `attempt.begins` (1.b), `attempt.aboutToDrawDilemmas` (2.a,
-//   derived from the table while the attempt waits for its first draw, #2151), `attempt.drawnDilemmas` (2.c),
+//   derived from the table while the attempt waits for its first draw, #2151), `attempt.drawnDilemmas` (2.c, a bot's
+//   draw, or derived from the table once a solo draw is done, #2657),
 //   `attempt.chosenDilemmas` (2.e, a solo move to facing or a bot's Start, #2176), `dilemma.revealed` (3.d), `dilemma.resolved` (3.i done, the bot's Resolve), `mission.completed` (5.d); and the
 //   `stopped`, `killed` and `brigged` of a dilemma's actions or the player's, and the `command.lost` of a take of
 //   command (#2452);
@@ -29,7 +30,7 @@
 
 import type { Span, TimingEvent } from '../../../lib/cards/model';
 import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
-import { aboutToDrawEventOf, gameEventsOf } from './gameEvents';
+import { aboutToDrawEventOf, drawnDilemmasEventOf, gameEventsOf } from './gameEvents';
 import type { RecordEntry } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { lastActionEntry } from './triggers';
@@ -88,6 +89,12 @@ export function timingOf(log: RecordEntry[], table: TableState): Timing {
   const at = lastActionEntry(effective);
   const reached = at >= 0 ? stepOfEvents(gameEventsOf(effective[at], table, effective[at - 1])) : null;
   // After the start (1.b), an attempt with no dilemma drawn yet is in step 2.a (#2151).
-  const step = reached === 'attempt.begins' && aboutToDrawEventOf(table) ? 'attempt.aboutToDrawDilemmas' : reached;
+  // A solo attempt whose draw is done and whose stack is not begun is in step 2.c (#2657).
+  const step =
+    reached === 'attempt.begins' && aboutToDrawEventOf(table)
+      ? 'attempt.aboutToDrawDilemmas'
+      : (reached === null || reached === 'attempt.begins') && drawnDilemmasEventOf(table, effective)
+        ? 'attempt.drawnDilemmas'
+        : reached;
   return { turn: table.turn, segment: table.segment, step, spans: spansOf(table) };
 }

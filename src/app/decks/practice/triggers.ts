@@ -22,6 +22,7 @@ import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/trigger
 import { costAnchoredOnSubject, type CostStep } from '../../../lib/costSteps';
 import {
   aboutToDrawEventOf,
+  drawnDilemmasEventOf,
   aboutToEventOf,
   aboutToFailEventOf,
   aboutToFaceEventOf,
@@ -562,6 +563,10 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   const aboutToDraw = aboutToDrawTriggersOf(state);
   if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry))
     offers.push(...aboutToDraw);
+  // Step 2.c of a solo attempt (#2657), after 2.a: once no 2.a offer stands, and no other offer of the entry it stands at.
+  const drawn = drawnDilemmasTriggersOf(state);
+  if (drawn.length && !offers.some((o) => o.event.kind === 'aboutToDrawDilemmas' || o.target.entry === drawn[0].target.entry))
+    offers.push(...drawn);
   // Step 3.b (#2186), while the top card of the stack is face down: once no other offer of the entry it stands at is left.
   const aboutToReveal = aboutToRevealTriggersOf(state);
   if (aboutToReveal.length && !offers.some((o) => o.target.entry === aboutToReveal[0].target.entry)) offers.push(...aboutToReveal);
@@ -741,6 +746,29 @@ export function aboutToDrawTriggersOf(state: { table: TableState; log: RecordEnt
   const at = attemptStartEntryOf(log);
   if (at < 0) return [];
   const k = gameEventsOf(log[at], table, log[at - 1]).length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
+}
+
+/**
+ * The "When you have drawn dilemmas" offers of a solo attempt's step 2.c (#2657), `drawnDilemmasEventOf`, whatever 2.a
+ * offers stand: `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers
+ * stand at the entry that finished the draw, the last draw from the dilemma pile since the attempt began, or at the
+ * attempt's start when the attempt drew none, as the event after that entry's own events (and after 2.a's there). The
+ * uses, skips and effect steps follow that entry. A move out of the dilemma hand (2.d) or the move to facing ends them.
+ * Empty with no 2.c row, which reads nothing.
+ */
+export function drawnDilemmasTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('attempt.drawnDilemmas', 'dilemmasDrawn').length) return [];
+  const { table } = state;
+  const log = effectiveRecord(state.log);
+  const event = drawnDilemmasEventOf(table, log);
+  if (!event) return [];
+  const start = attemptStartEntryOf(log);
+  if (start < 0) return [];
+  const draw = log.findLastIndex((e, i) => i > start && e.kind === 'draw' && e.from === 'dilemmaPile');
+  const at = draw >= 0 ? draw : start;
+  const k = gameEventsOf(log[at], table, log[at - 1]).length + (draw >= 0 ? 0 : 1);
   let view: TableView | null = null;
   return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
 }

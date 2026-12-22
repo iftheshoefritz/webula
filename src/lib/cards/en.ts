@@ -19,7 +19,7 @@ import { ownWhen, withRows } from '../costModels/rows';
 import { titledPersonnel } from '../costModels/titles/namedGroup';
 import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
-import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
@@ -109,6 +109,29 @@ export const En: CardDefinition[] = [
         },
       ],
       { preventsOne: true },
+    ),
+  ]),
+  defineCard('Emergency Treatment', [
+    // An interrupt (#2616, part 12a of #2361), offered from the hand on a dilemma's pending kill of an unstopped unique
+    // personnel with another unstopped Medical personnel in his away team or crew (`presentWithPersonnel`: "a stopped
+    // personnel is not present", `docs/ubiquitous-language.md` › "present with"). It has no cost. The use prevents that
+    // one personnel's kill (`preventsOne`) and stops him in its place (`instead: 'stop'`), the card's effect: "Only the
+    // word "prevent" will prevent a dilemma effect from occurring in the first place" (Glossary › instead, p. 17), and the
+    // row is carried on a prevent, as Escape's is, so that the Resolve's re-play skips the kill. "In the case of
+    // dilemmas, "prevent" response actions can be taken before or after any action of the dilemma. … All interrupt
+    // response actions are optional." (Glossary › actions › Response actions, p. 15) The row quotes the whole text, one
+    // clause of the card data, but "That dilemma's owner may draw three cards." is not modelled (#2443).
+    preventAboutTo(
+      "When your unique personnel is about to be killed by a dilemma, if your Medical personnel is present, that unique personnel is stopped instead. That dilemma's owner may draw three cards.",
+      'hand',
+      ['kill'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && p.unique && presentWithPersonnel(view, p.id, (m) => hasSkill(m, 'medical'));
+        }),
+      [],
+      { preventsOne: true, instead: 'stop' },
     ),
   ]),
   // (#2264) A user of the completion's cover (`cover: 'user'`). "An opponent's brig" is the bot's, in a bot game; a
@@ -360,6 +383,28 @@ export const En: CardDefinition[] = [
       source: 'hand',
       who: [{ types: ['personnel'], affiliations: ['klingon'] }],
       steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { strength: 1 }, by: { when: COMMANDS_KAHLESS, times: 3 } }],
+    }),
+  ]),
+  defineCard('Team of Ambassadors', [
+    // An interrupt of the hand (#2609): "When your Diplomacy personnel is facing a dilemma" opens at the moments of the
+    // facing, while one of the personnel facing it has Diplomacy. Its effect is the attribute form of the verb replace on
+    // the faced dilemma's requirements: each Cunning or Strength requirement is met by the Integrity total instead, until
+    // the end of that dilemma. Execute Orders › Checking Mission Requirements, p. 12: "You meet an attribute requirement
+    // by totaling all your personnel remaining in the attempt." It is offered while the dilemma's requirements (its bold
+    // runs, Glossary › dilemmas, p. 17) total Cunning or Strength.
+    usedInAttempt({
+      text: 'When your Diplomacy personnel is facing a dilemma, meet Cunning and Strength requirements of that dilemma using Integrity instead.',
+      label: 'Meet Cunning and Strength with Integrity',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ types: ['personnel'], skills: ['diplomacy'] }],
+      steps: [
+        {
+          kind: 'replace',
+          of: { kind: 'dilemmaRequirementAttributes', attributes: ['Cunning', 'Strength'] },
+          with: { attribute: 'Integrity' },
+        },
+      ],
     }),
   ]),
 ];
