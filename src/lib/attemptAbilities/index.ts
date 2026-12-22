@@ -254,6 +254,14 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
  *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
  *   with no completed mission that names a skill.
+ * - `removedDilemma` (#2600): the value of a dilemma an opponent owns that has been removed from the game, the player's
+ *   pick among them all: one skill its requirements name (the bold runs of the card data's `Requirements`, as
+ *   `requirementSkillOptionsOf` reads them), or its printed cost added to each attribute. In a bot
+ *   game the dilemmas are the bot's, and the table keeps those removed from the game in the discard pile, flagged, as
+ *   `removeFromGame` and a Resolve's `'remove'` leave them; a game by hand has no opponent's dilemma, so none. Untapped
+ *   Influence's "choose a dilemma an opponent owns that has been removed from the game. That personnel may gain a skill
+ *   required by that dilemma or add that dilemma's cost to his or her attributes". The option names the dilemma, which
+ *   is face up out of the game.
  * - `oneOf`: "choose one", the values of each of `of` in one pick (Driven: "he or she is attributes +5 …; or he or she
  *   gains a skill of your choice"; Melora Pazlar Independent Personality). Rule of Acquisition #33's "choose one" is
  *   between two verbs, so it is two rows (#2400).
@@ -262,6 +270,7 @@ export type GainValue =
   | { kind: 'everySkillItHas' }
   | { kind: 'namedSkill'; skill: string; level?: number }
   | { kind: 'skillRequiredByCompletedMission' }
+  | { kind: 'removedDilemma' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
   | { kind: 'oneOf'; of: GainOf[] };
 

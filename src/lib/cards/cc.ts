@@ -2,9 +2,11 @@
 
 import { defineCard, type CardDefinition } from './model';
 import { discardACard } from '../playModels/rows';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 import { ordered, whenPlayed } from './effectAbilities';
 import { selfGain } from './modifierAbilities';
-import { beginDiscardKeepingAnyHand, flipDilemmaPile, shuffle } from '../effectSteps';
+import { beginDiscardKeepingAnyHand, flipDilemmaPile, shuffle, stopEventSubject } from '../effectSteps';
 
 export const CC: CardDefinition[] = [
   defineCard('Yassim Vocal Martyr', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
@@ -22,6 +24,25 @@ export const CC: CardDefinition[] = [
       skills: ['Exobiology'],
       mission: { minPoints: 50 },
     }),
+  ]),
+  defineCard('Are You Brain Dead?!', [
+    // An interrupt of the hand (#2600) at the moments of the facing of a dilemma, a "While": "the word "while" (meaning
+    // the interrupt can be played any time the indicated condition is true)" (Play and Draw Cards, p. 8), so no
+    // once-per-dilemma limit, which binds the "when" responses alone (Glossary › actions › Response actions, p. 15). The
+    // use names one of the unstopped personnel facing the dilemma (`eventSubject`), and the verb stop stops him or her
+    // (Glossary › stopped, p. 19), so the dilemma's later actions pass over him or her.
+    triggered(
+      { while: 'personnelFacing', during: 'facingDilemma' },
+      triggerRow(
+        'While your personnel is facing a dilemma, stop that personnel.',
+        'hand',
+        { kind: 'facingDilemma' },
+        [stopEventSubject()],
+        {
+          may: true,
+        },
+      ),
+    ),
   ]),
   defineCard('Quick Trip', [
     // An interrupt of three orders (#2640), each used from the hand in the orders segment, its use playing it (Rulebook

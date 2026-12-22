@@ -502,11 +502,13 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
-| `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
+| `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
+| `card.selector eventSubject` | Are You Brain Dead?! | none in the data yet |
+| `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `place.of yourShip` | Exceed Engine Output | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |

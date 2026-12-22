@@ -8,6 +8,7 @@ import {
   abilityRowsOf,
   CARD_DEFINITIONS,
   indexOf,
+  openerKindOf,
   TIMING_EVENTS,
   type Ability,
   type CardDefinition,
@@ -99,14 +100,22 @@ const AT_STEP = new Map<string, readonly TriggerRow[]>();
  * The trigger rows that the step `step` opens (#2005), for an event of `kind`, in chip order: the abilities of the card
  * definitions opened `when` that step, and at the start or the end of the turn those opened by `turn` too
  * (`abilitiesOpenedBy`), then the rows of the rules of the table (#2188). A row that waits for another kind of event at
- * the same step is not one of them.
+ * the same step is not one of them. At `dilemma.action` the trigger rows opened `while` a personnel faces a dilemma
+ * (#2600, Are You Brain Dead?!'s "While your personnel is facing a dilemma, …") come too: "the word "while" (meaning
+ * the interrupt can be played any time the indicated condition is true)" (Play and Draw Cards, p. 8), and the moments
+ * of the facing are the only times a facing response may be used ("2. Execute Orders" › "Facing Dilemmas", p. 11).
+ * Such a row has no once-per-dilemma limit (`openedWhile`).
  */
 export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): readonly TriggerRow[] {
   const key = `${step} ${kind}`;
   const cached = AT_STEP.get(key);
   if (cached) return cached;
   const turn = step === 'turn.start' ? 'start' : step === 'turn.end' ? 'end' : undefined;
-  const abilities = [...abilitiesOpenedBy('when', step), ...(turn ? abilitiesOpenedBy('turn', turn) : [])];
+  const abilities = [
+    ...abilitiesOpenedBy('when', step),
+    ...(turn ? abilitiesOpenedBy('turn', turn) : []),
+    ...(step === 'dilemma.action' ? abilitiesOpenedBy('while', 'facingDilemma') : []),
+  ];
   const rows = abilities
     .flatMap(({ ability }) => (ability.model?.concern === 'trigger' && ability.model.row.event.kind === kind ? [ability.model.row] : []))
     .sort((a, b) => (RANK.get(a) ?? 0) - (RANK.get(b) ?? 0));
@@ -122,6 +131,17 @@ export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] =>
 const RESPONSE = new Map<TriggerRow, RowResponse>(
   abilityRowsOf('trigger').map(({ row, ability }) => [row, responseOfAbility(ability, row)]),
 );
+
+const OPENED_WHILE = new Set<TriggerRow>(
+  abilityRowsOf('trigger').flatMap(({ row, ability }) => (openerKindOf(ability.opens) === 'while' ? [row] : [])),
+);
+
+/**
+ * Whether `row` is opened by a "While" (#2600): an action usable any time its condition holds, not a response to a
+ * trigger, so the rule's once-per-dilemma limit of the "When … facing a dilemma" responses is not its own (Glossary ›
+ * actions › Response actions, p. 15).
+ */
+export const openedWhile = (row: TriggerRow): boolean => OPENED_WHILE.has(row);
 
 /** The response kind of `row`; a row of no definition (an invented card of a test) is of no special type, mandatory without "may". */
 export const responseOfRow = (row: TriggerRow): RowResponse => RESPONSE.get(row) ?? { kind: 'other', mandatory: !row.may };
