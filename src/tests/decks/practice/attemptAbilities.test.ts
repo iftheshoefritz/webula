@@ -64,7 +64,8 @@ describe('the attempt ability registry (#1835)', () => {
     // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module. Of #2565: Power Shift.
     // The interrupts of #2598: Dominion Hierarchy, I'm a Doctor, Not a Bricklayer, Interspatial Fissures, Long-Distance
     // Assistance, Mission Briefing, Protection of the Tal Shiar, Rise to the Occasion, Secret Agenda, Shady Resources, The
-    // Founder is Wise, Ties of Blood and Water.
+    // Founder is Wise, Ties of Blood and Water. The interrupts of #2642: Means of Control, We Are Klingon, We Require Your
+    // Expertise.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Ascertain',
@@ -90,6 +91,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Lingering Grief',
       'Long-Distance Assistance',
       'Mardel Overseer',
+      'Means of Control',
       'Mission Briefing',
       'Natural Instincts',
       'Neural Transceiver',
@@ -112,6 +114,8 @@ describe('the attempt ability registry (#1835)', () => {
       'The Promise',
       'Ties of Blood and Water',
       'Vulcan Mindmeld',
+      'We Are Klingon',
+      'We Require Your Expertise',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {

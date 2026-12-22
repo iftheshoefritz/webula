@@ -357,7 +357,16 @@ const ADDED_SINCE = [
 // put the core's rows before the hand's.
 const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
-const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
+const HAND_INTERRUPTS_SINCE = [
+  'Standard Punishment',
+  'Comfort Women',
+  'I Need A Little Counseling',
+  'A Day Long Remembered',
+  // The interrupts of #2642, a captive's skills or a Strength while attempting a mission.
+  'Means of Control',
+  'We Are Klingon',
+  'We Require Your Expertise',
+];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
 const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
