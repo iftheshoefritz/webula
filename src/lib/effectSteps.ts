@@ -412,6 +412,12 @@ export interface DrawStep {
   may?: boolean;
   /** "Make each player draw a card" (#2175, U.S.S. Oberth): the bot of a bot game draws too, with no effect. */
   eachPlayer?: true;
+  /**
+   * "draw an additional dilemma", "draw an equal number of dilemmas" (#2657): from the dilemma pile into the dilemma hand,
+   * each a counted draw of the attempt's choice (`Attempt.drawn`), as a tap on the pile in the choice draws, and a draw
+   * that reaches a face-up dilemma shuffles the pile first (`drawReshuffles`). It follows the step whose picks it counts.
+   */
+  from?: 'dilemmaPile';
 }
 
 /**
@@ -1028,12 +1034,14 @@ export interface TakeStep {
  *   stage of its own lets the player confirm it after the play's choice.
  * - `pickedFromSource` (#2543): 0 to `upTo` cards of `source` the player picks, Bajoran Gratitude Festival's "Remove up
  *   to four cards in your discard pile from the game". The discard pile's source leaves out the cards already removed
- *   from the game, which the table keeps there too (`sourceCardsOf`).
+ *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
+ *   or more, Frantic Probe's "remove one or more of those dilemmas from the game" from the drawn dilemmas; with fewer
+ *   cards in the source the step cannot run.
  */
 export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true }
   | { kind: 'thisCard' }
-  | { kind: 'pickedFromSource'; source: CardSource; upTo: number }
+  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
 
@@ -1175,12 +1183,16 @@ export interface SearchDilemmaPileStep {
  * - `beneathMission` (#2600): the player's own cards beneath the player's missions of the card title `title`
  *   (`beneathMissionCards`), never a dilemma of the bot's. Surprise Audit's "take a [Fer] personnel from beneath your
  *   {Ferenginar} and place him or her aboard that ship"; the place's `test` picks the personnel among them.
+ * - `drawnDilemmas` (#2657): the dilemmas drawn for the attempt in progress, the cards of the dilemma hand while a solo
+ *   attempt is in its choice, "those dilemmas" of a "When you have drawn dilemmas" row (step 2.c). None in a bot game,
+ *   whose draw is the bot's, and none once the choice is over. Second Breakfast's return and Frantic Probe's removal.
  */
 export type CardSource =
   | { kind: 'botBrig' }
   | { kind: 'discardPile' }
   | { kind: 'removedFromGame' }
   | { kind: 'eventsInPlay' }
+  | { kind: 'drawnDilemmas' }
   | { kind: 'beneathMission'; title: string };
 
 /** The words of a source, for a panel: "the opponent's brig". */
@@ -1196,6 +1208,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'play';
     case 'beneathMission':
       return `beneath your ${source.title}`;
+    case 'drawnDilemmas':
+      return 'the dilemmas you drew';
   }
 };
 

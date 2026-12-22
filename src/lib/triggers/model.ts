@@ -52,7 +52,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   is not stopped"), and `involved`, every unstopped personnel of the attempting row. The "When … about to fail a
  *   mission attempt" responses answer it, before the stop, and no `stopped` subscriber hears it. No entry gives it
  *   (`aboutToFailEventOf`);
- * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
+ * - `dilemmasDrawn`: step 2.c, dilemmas drawn for an attempt: the bot's draw at Start (`bot`), or, in a solo game
+ *   (#2657), the player's whole draw in the choice, once it is done and before 2.d forms the stack, with the slot and
+ *   the dilemmas drawn. No entry gives the solo one: the window is derived from the table (`drawnDilemmasEventOf`);
  * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
  *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
  *   p. 16): the slot, the chosen dilemmas (the stack) and the unchosen ones, found by the instance ids the entry
@@ -213,7 +215,7 @@ type GameEventBody =
     }
   | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
   | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
-  | { kind: 'dilemmasDrawn'; count: number; bot?: true }
+  | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }
   | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
       kind: 'dilemmaRevealed';
