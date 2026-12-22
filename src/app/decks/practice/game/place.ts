@@ -41,6 +41,7 @@ import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './reco
 import { cardName, missionName } from './record/entryFor';
 import { BACK_INTO_THE_DRAW_DECK, INTO_THE_HAND } from './download';
 import { moveCards } from './move';
+import { finishResolving } from './resolve';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
@@ -220,6 +221,18 @@ export function runPlace(
       table: moved ?? table,
       record: { step: 'beneath', card: cardName(table, source), ...(moved ? { mission: missionName(table, slot) } : {}) },
     };
+  }
+  if (pair === 'thisCard>drawDeck') {
+    // Historical Monitor (#2697): "shuffle this interrupt into your deck", the interrupt the order played. It leaves the
+    // resolving zone for the discard pile ("which you destroy (place in your discard pile) after you play it", Types of
+    // Cards › Interrupt, p. 5), then goes into the draw deck, which the row's `shuffle` after it shuffles. Gone from
+    // both, or removed from the game, it stays.
+    if (source === undefined) return null;
+    const left = table.resolving.some((c) => c.id === source) ? finishResolving(table, source, false) : table;
+    const here = left.discard.some((c) => c.id === source && !c.removedFromGame);
+    const moved = here ? moveCards(left, [source], { to: 'drawDeck' }) : left;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'fromDiscard', cards: here ? [cardName(table, source)] : [] } };
   }
   if (pair === 'overcomeDilemma>dilemmaPileBottom') {
     // Shran In Archer's Debt: the dilemma the trigger's event named, while it is beneath a mission. Elsewhere it stays.

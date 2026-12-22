@@ -280,12 +280,103 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
   });
 });
 
-describe('the clauses of batch 7 left unmodelled (#2403)', () => {
-  it('has no definition for Historical Monitor', () => {
-    // Historical Monitor: whether the interrupt is shuffled into the deck or removed from the game turns on the top card
-    // of an opponent's deck (#1758). Moment of Triumph, once beside it, is modelled since #2558
-    // (`sacrificeAndTriumph.test.ts`).
-    const titles = new Set(CARD_DEFINITIONS.map((d) => d.title));
-    expect(titles.has('Historical Monitor')).toBe(false);
+describe('Historical Monitor (#2697): "Order - Draw a card for each different Temporal event you command (limit 4). Then, reveal the top card of an opponent\'s deck. If it is not a personnel, shuffle this interrupt into your deck. Otherwise, remove this interrupt from the game."', () => {
+  // The Temporal events: two copies of one title, three other titles in the core, one placed on a mission, and an event
+  // with no Temporal keyword. Five different titles, so the limit holds the draw to four.
+  const temporal = (id: string, name: string) => event(id, name, 'Temporal.');
+  const deck = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'].map((id) => person(id, `Invented ${id}`));
+  const start = (core: CardInstance[], onMission: CardInstance[] = []) =>
+    initialGameState(
+      table({ hand: [interrupt('hm', 'Historical Monitor')], drawDeck: deck, core }, [
+        { mission: { ...mission('m0', 'Invented Planet'), placedOn: onMission } },
+      ]),
+    );
+  const five = () =>
+    start(
+      [
+        temporal('a1', 'Invented Rift'),
+        temporal('a2', 'Invented Rift'),
+        temporal('b', 'Invented Loop'),
+        temporal('c', 'Invented Paradox'),
+        temporal('d', 'Invented Incursion'),
+        event('x', 'Invented Plain Event'),
+      ],
+      [temporal('e', 'Invented Anomaly')],
+    );
+  // The use plays it into the resolving zone, and the draw is a stage the player confirms.
+  const used = (s: GameState) => {
+    const ordered = run(s, { type: 'useOrder', id: 'hm', order: 0 });
+    expect(ids(ordered.table.resolving)).toEqual(['hm']);
+    expect(pendingOrderOf(ordered)?.stage.lead.kind).toBe('draw');
+    return run(ordered, { type: 'effectStep' });
+  };
+
+  it('models the whole order: a draw over different titles with a limit of 4, then the answer for the opponent', () => {
+    const [row] = orderModelsOf('Historical Monitor');
+    expect(row.text).toBe(
+      "Draw a card for each different Temporal event you command (limit 4). Then, reveal the top card of an opponent's deck. If it is not a personnel, shuffle this interrupt into your deck. Otherwise, remove this interrupt from the game.",
+    );
+    expect(row.steps.map((s) => s.kind)).toEqual(['draw', 'chooseOne']);
+    expect(row.steps[0]).toMatchObject({ count: { kind: 'perUser', distinctTitles: true, limit: 4 } });
+    // No play requirement and no cost: an order of the hand, and no static removal, which turns on the answer.
+    expect(row.cost).toEqual([]);
+    expect(row.removeFromGame).toBeUndefined();
+    expect(offered(start([]))).toEqual([['hm', 0]]);
+  });
+
+  it('draws one card for each different Temporal event title, two copies counting once', () => {
+    const s = used(start([temporal('a1', 'Invented Rift'), temporal('a2', 'Invented Rift'), event('x', 'Invented Plain Event')]));
+    expect(ids(s.table.resolving)).toEqual(['hm']);
+    expect(ids(s.table.hand)).toEqual(['d1']);
+    expect(pendingOrderOf(s)?.stage.lead.kind).toBe('chooseOne');
+  });
+
+  it('draws at most four, the event placed on a mission counted', () => {
+    const s = used(five());
+    expect(ids(s.table.hand)).toEqual(['d1', 'd2', 'd3', 'd4']);
+  });
+
+  it('draws none with no Temporal event, and still asks for the answer', () => {
+    const s = used(start([event('x', 'Invented Plain Event')]));
+    expect(s.table.hand).toEqual([]);
+    expect(pendingOrderOf(s)?.stage.lead.kind).toBe('chooseOne');
+  });
+
+  it('"not a personnel": shuffles this interrupt into the draw deck, and the log says the player answered for the opponent', () => {
+    const begin = start([temporal('a1', 'Invented Rift')]);
+    const s = used(begin);
+    const chose = run(s, { type: 'effectStep', option: 0 });
+    expect(pendingOrderOf(chose)?.stage.lead.kind).toBe('place');
+    const order = ['d4', 'hm', 'd2', 'd5', 'd3', 'd6'];
+    const done = run(chose, { type: 'effectStep', order });
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(done.table.resolving).toEqual([]);
+    expect(ids(done.table.discard)).toEqual([]);
+    expect(ids(done.table.drawDeck).sort()).toEqual(['d2', 'd3', 'd4', 'd5', 'd6', 'hm']);
+    expect(ids(done.table.drawDeck)).toEqual(order);
+    const text = logEntryText(done.log[0]);
+    expect(text).toMatch(/drew 1 card/);
+    expect(text).toMatch(/chose to answer for the opponent: the top card of their deck is not a personnel/);
+    expect(text).toMatch(/took Historical Monitor from the discard pile into the draw deck/);
+    const placed = done.log.flatMap((e) => gameEventsOf(e, done.table)).flatMap((e) => (e.kind === 'placed' ? [e] : []));
+    expect(placed.map((e) => [e.to, e.cards.map((c) => c.id)])).toEqual([['drawDeck', ['hm']]]);
+    // One undo takes back the use, the draw and the answer.
+    expect(run(done, { type: 'undo' }).table).toBe(begin.table);
+  });
+
+  it('"a personnel": removes this interrupt from the game', () => {
+    const s = used(start([]));
+    const chose = run(s, { type: 'effectStep', option: 1 });
+    expect(pendingOrderOf(chose)?.stage.lead.kind).toBe('removeFromGame');
+    const done = run(chose, { type: 'effectStep' });
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(done.table.resolving).toEqual([]);
+    expect(done.table.discard.map((c) => [c.id, !!c.removedFromGame])).toEqual([['hm', true]]);
+    expect(ids(done.table.drawDeck)).toEqual(ids(deck));
+    const text = logEntryText(done.log[0]);
+    expect(text).toMatch(/chose to answer for the opponent: the top card of their deck is a personnel/);
+    expect(text).toMatch(/removed Historical Monitor from the game/);
+    const removed = done.log.flatMap((e) => gameEventsOf(e, done.table)).flatMap((e) => (e.kind === 'removedFromGame' ? [e] : []));
+    expect(removed.flatMap((e) => e.cards.map((c) => c.id))).toEqual(['hm']);
   });
 });

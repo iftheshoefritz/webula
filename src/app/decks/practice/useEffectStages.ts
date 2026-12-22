@@ -1,10 +1,10 @@
 import { shownCardsOf } from './game/show';
-import { affiliationsCounted } from './game/draw';
+import { affiliationsCounted, perUserCount } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
-import { sourceCardsOf } from './game/select';
+import { selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
@@ -163,7 +163,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           fixed:
             step.count.kind === 'perAffiliation'
               ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
-              : (drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0),
+              : step.count.kind === 'perUser'
+                ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
+                  perUserCount(
+                    step.count,
+                    table,
+                    table,
+                    selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
+                  )
+                : (drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {
@@ -472,6 +480,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
+        // Historical Monitor (#2697): the interrupt the order played into the draw deck, shuffled in, a confirm.
+        if (step.of.kind === 'thisCard' && to.kind === 'drawDeck')
+          return {
+            step: 'orderCost',
+            task: 'Shuffle this interrupt into your deck',
+            action: 'Shuffle into deck',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         // Vendetta (#2554): the top of the draw deck to its bottom, a confirm.
         if (step.of.kind === 'drawDeckTop' && to.kind === 'drawDeckBottom')
           return {
@@ -750,7 +769,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'thisCard') {
           return {
             step: 'orderCost',
-            task: 'Remove this event from the game',
+            // An order's interrupt (#2697, Historical Monitor).
+            task: pendingOrder ? 'Remove this interrupt from the game' : 'Remove this event from the game',
             action: 'Remove',
             count: 0,
             noPick: true,
