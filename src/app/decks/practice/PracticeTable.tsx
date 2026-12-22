@@ -582,7 +582,6 @@ function PracticeDrawContent() {
     takeStripAbility,
     examineStep,
     examineSource,
-    examineText,
     closeExamine,
   } = useEffectOffers({ table, game, dispatch });
   // The step of the resolving event's resolve model (#1739), derived from the log, so an undo and a reload
@@ -2450,7 +2449,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={playedStep}
                                   played={{
-                                    text: pendingPlay.model.text,
                                     condition: pendingPlay.condition ? playConditionLine(pendingPlay.model, pendingPlay.condition) : null,
                                     started: pendingPlay.steps.length > 0,
                                     // A first step that is no "may" (#1808) has no Skip; with an empty hand Done ends it.
@@ -2474,7 +2472,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setOrderChoice(null)}
                                   step={orderCostStep}
                                   played={{
-                                    text: choosingOrder.model.text,
                                     condition: null,
                                     started: false,
                                     endable: false,
@@ -2494,7 +2491,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setAbilityChoice(null)}
                                   step={abilityCostStep}
                                   played={{
-                                    text: choosingAbility.ability.text,
                                     condition: null,
                                     started: false,
                                     endable: false,
@@ -2513,7 +2509,6 @@ function PracticeDrawContent() {
                                   onViewTable={closeExamine}
                                   step={examineStep}
                                   played={{
-                                    text: examineText,
                                     condition: null,
                                     started: false,
                                     endable: false,
@@ -2533,7 +2528,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setTriggerChoice(null)}
                                   step={triggerCostStep}
                                   played={{
-                                    text: choosingTrigger.row.text,
                                     condition: null,
                                     started: false,
                                     endable: false,
@@ -2551,7 +2545,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={orderStep}
                                   played={{
-                                    text: pendingOrder.model.text,
                                     condition: pendingOrder.condition
                                       ? playConditionLine(pendingOrder.model, pendingOrder.condition)
                                       : null,
@@ -2565,7 +2558,7 @@ function PracticeDrawContent() {
                               {pendingOrder && resolvingCollapsed && (
                                 <ResolvingMini instance={pendingOrder.instance} played onOpen={() => setResolvingCollapsed(false)} />
                               )}
-                              {/* A trigger taken (#1904): its source card, the trigger's text and the step, with Skip or Done. */}
+                              {/* A trigger taken (#1904): its source card and the step, with Skip or Done. */}
                               {pendingTrigger?.instance && !resolvingCollapsed && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
@@ -2575,7 +2568,6 @@ function PracticeDrawContent() {
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={triggerStep}
                                   played={{
-                                    text: pendingTrigger.row.text,
                                     condition: null,
                                     started: pendingTrigger.steps.length > 0,
                                     // A first step that is no "may" (Li Nalas's discard) has no Skip; with an empty hand Done ends it.

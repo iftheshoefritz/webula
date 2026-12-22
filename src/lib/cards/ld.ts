@@ -54,11 +54,7 @@ export const LD: CardDefinition[] = [
         'At the start of your first turn, you may reveal your hand. If you do not reveal an interrupt, you may shuffle your hand into your deck, then draw seven cards.',
         'mission',
         { kind: 'turnStarted', where: firstTurn },
-        [
-          revealCards({ kind: 'hand' }),
-          mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'),
-          draw(7),
-        ],
+        [revealCards({ kind: 'hand' }), mayShuffleHandIntoDeckUnless('interrupt'), draw(7)],
         { may: true },
       ),
     ),

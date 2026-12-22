@@ -8,6 +8,8 @@ import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../.
 import { pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { anyOpponentHasHadTurn } from '../../../lib/tableView';
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
 // Issue #2149: the start-of-turn primitives (a mission row reads its own slot, the face and completion predicates,
 // the first turn, the mandatory stage, "any opponent has had a turn"), each on an invented card, and Ceti Alpha V
@@ -528,6 +530,18 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       const pending = pendingTriggerOf(revealed);
       expect(pending?.stage.lead.kind).toBe('shuffle');
       expect(pending?.stage.may).toBe(true);
+      // #2660: the panel's prompt comes from the steps, not the card's clause.
+      const { result } = renderHook(() =>
+        useEffectStages({
+          table: revealed.table,
+          game: revealed,
+          data: [],
+          dispatch: jest.fn(),
+          nameCardOptionsOf: () => ({ what: '', titles: [] }),
+          setOpenHand: jest.fn(),
+        }),
+      );
+      expect(result.current.triggerStep).toMatchObject({ step: 'attemptChange', text: 'Shuffle your hand into your deck, then draw 7' });
       const redrawn = send(revealed, { type: 'effectStep' });
       expect(redrawn.table.hand).toHaveLength(7);
       expect(redrawn.table.drawDeck).toHaveLength(opening.table.drawDeck.length);

@@ -290,10 +290,12 @@ export type ResolveStep =
       onNone?: () => void;
     };
 
-/** The played card of a pending "when you play" effect (#1800), the panel's other subject. */
+/**
+ * The played card of a pending "when you play" effect (#1800), the panel's other subject, and an order's, an ability's
+ * or a trigger's. The panel shows no game text (#2660): the card beside it holds that, and a hold previews it. The
+ * step's own prompt names the choice, as the attempt panel's does for a dilemma.
+ */
 export interface PlayedSubject {
-  // The effect's text, "You may draw up to seven cards, then discard two cards from hand."
-  text: string;
   // "Condition met: …", or null for a model with no condition.
   condition: string | null;
   // Whether a step was taken already: Done then ends the effect, and before it Skip does.
@@ -2466,7 +2468,8 @@ export function ResolvingPanel({
   // The step of the event's resolve model (#1739), or none for an event the player resolves by hand.
   // Cancel shows only before the draw: once it drew, Cancel would leave the free draws in the hand.
   step?: ResolveStep;
-  // The played card of a pending "when you play" effect (#1800), in place of a resolving event.
+  // The played card of a pending "when you play" effect (#1800), in place of a resolving event: its condition line and
+  // its Done or Skip, never its game text (#2660).
   played?: PlayedSubject;
   // "Choose cards in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
   carouselOn?: boolean;
@@ -2534,17 +2537,17 @@ export function ResolvingPanel({
         )}
         {(step || played) && (
           <div className="flex min-h-0 w-64 max-w-[38vw] flex-col gap-2 self-stretch" style={{ maxHeight: PANEL_CARD_HEIGHT }}>
-            {played && (
-              <>
-                <p data-testid="resolve-play-text" className="text-xs text-text-secondary">
-                  {played.text}
-                </p>
-                {played.condition && (
-                  <p data-testid="resolve-condition" className="text-xs text-text-muted">
-                    {played.condition}
-                  </p>
-                )}
-              </>
+            {/* What the table checked, which the card does not say. */}
+            {played?.condition && (
+              <p data-testid="resolve-condition" className="text-xs text-text-muted">
+                {played.condition}
+              </p>
+            )}
+            {/* A stage the table cannot show (#2660): one line from the panel, so it is never only buttons. */}
+            {played && !step && (
+              <p data-testid="resolve-by-hand" className="text-sm text-text-primary">
+                Resolve this by hand, then tap Done
+              </p>
             )}
             {/* #2382: a step of a pile's cards keeps its list; this button opens the carousel again. */}
             {carouselOn && picksPileInCarousel(step) && !carouselShows && (
