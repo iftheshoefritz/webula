@@ -723,6 +723,8 @@ function fedOps(kept: PlayEffect[]): (PileResolveOp | undefined)[] {
   return kept.flatMap((e, i) => {
     const ks = isChoice(e) ? e.ks : null;
     if (!ks) return [];
+    // An exclusion (#2690) feeds no action: the personnel it leaves out is the one no action of it touches.
+    if (isChoice(e) && e.exclude) return [undefined];
     const fed = kept.slice(i + 1).find((f) => isResolveOp(f) && f.ks.some((k) => ks.includes(k)));
     return [fed && isResolveOp(fed) ? fed.op : undefined];
   });
@@ -741,11 +743,12 @@ function handled(input: PileResolveInput, id: string | undefined, op: PileResolv
  * selected candidates no earlier call took (the selected first when they are the recorded choice, `input.chosen`), up to its count or the size of its pool. A call that gets
  * fewer goes into `short`; `taken` holds every card id a call took.
  */
-function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
-  const short: { op: PileResolveOp | undefined; missing: number; pool: string[] }[] = [];
+function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[], excludes: boolean[] = []) {
+  const short: { op: PileResolveOp | undefined; missing: number; pool: string[]; exclude?: true }[] = [];
   const taken = new Set<string>();
   let call = 0;
   const chooses = (count: number, pool: number[]): number[] => {
+    const exclude = excludes[call];
     const op = ops[call++];
     const need = Math.min(count, pool.length);
     const idOf = (k: number) => input.personnelIds[k];
@@ -758,11 +761,17 @@ function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
       }
     };
     if (input.chosen) bySelection();
-    ks.push(...byHand().slice(0, need - ks.length));
+    // A personnel handled by hand is no exclusion (#2690): the player makes that one with the row selection only.
+    if (!exclude) ks.push(...byHand().slice(0, need - ks.length));
     if (!input.chosen) bySelection();
     ks.forEach((k) => taken.add(idOf(k) ?? ''));
     if (ks.length < need)
-      short.push({ op, missing: need - ks.length, pool: pool.map(idOf).filter((id): id is string => !!id && !taken.has(id)) });
+      short.push({
+        op,
+        missing: need - ks.length,
+        pool: pool.map(idOf).filter((id): id is string => !!id && !taken.has(id)),
+        ...(exclude ? { exclude } : {}),
+      });
     return ks;
   };
   return { chooses, short, taken };
@@ -860,6 +869,20 @@ export function pileBotChoicesOf(row: LabelRow, attempt: PileAttempt, input: Pil
       ? [{ count: e.count, pool: e.pool.map((k) => input.personnelIds[k]).filter((id): id is string => !!id) }]
       : [],
   );
+}
+
+/**
+ * Whether `row`'s own play still makes a random selection of personnel (#2690): a `select` of its own that is not a
+ * random order. Lying in Wait's "When a personnel is about to be randomly selected by a dilemma" reads it. The play is
+ * the Resolve's, with the kept roll; false for a title with no model.
+ */
+export function pileRandomSelectsOf(row: LabelRow, attempt: PileAttempt, input: PileResolveInput): boolean {
+  const model = row?.originalName ? modelOf(row.originalName) : undefined;
+  if (!model) return false;
+  const { kept } = recordPlay(withRevealedCost(attempt, model, input.revealed ?? []), model, modelsOf(input.rest ?? []), {
+    ...(input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {}),
+  });
+  return kept.some((e) => e.op === 'select' && !e.order);
 }
 
 /**
@@ -964,7 +987,13 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   // A play where the player chooses plays again with the player's choice: the model's pick only finds
   // the op each choice feeds, and never shows.
   const choiceOps = modelPlay.kept.some(isChoice) ? fedOps(modelPlay.kept) : null;
-  const choice = choiceOps && choiceOf(input, choiceOps);
+  const choice =
+    choiceOps &&
+    choiceOf(
+      input,
+      choiceOps,
+      modelPlay.kept.filter(isChoice).map((e) => !!e.exclude),
+    );
   const preview = choice ? recordPlay(played, model, rest, { chooses: choice.chooses, ...kept() }) : modelPlay;
   const previewReason = noResolveReason(preview.kept, rolled);
   if (previewReason) return { resolvable: false, reason: previewReason };
@@ -974,6 +1003,8 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
       // A pool of the rolled selection reads "of the selected", with no names (#1632): the row's marks show who.
       const rolledIds = new Set(rolled ? stepsOf(actionsOf(preview.own, input.personnelIds)).selects.flat() : []);
       const tasks = choice.short.map((c) => {
+        // "the player who commands the eligible personnel excludes one from that selection" (#2690, Lying in Wait).
+        if (c.exclude) return `Exclude ${c.missing} personnel from the selection`;
         const whom = rolled && c.pool.length && c.pool.every((id) => rolledIds.has(id)) ? 'of the selected' : 'personnel';
         return `Choose ${c.missing} ${whom}${c.op ? ` to be ${PAST[c.op]}` : ''}`;
       });

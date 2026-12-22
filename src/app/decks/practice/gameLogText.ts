@@ -1200,7 +1200,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
         : entry.selection === 'excludeChosen'
           ? // "excluded Ikat'ika from the random selections of Becalmed until the end of that dilemma" (#2611).
             `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from the random selections of ${dilemma} until the end of that dilemma`
-          : '';
+          : entry.selection === 'excludeThenBotChooses'
+            ? // "made the next random selection of Becalmed an exclusion, then the opponent's choice" (#2690).
+              `made the next random selection of ${dilemma} an exclusion, then the opponent's choice`
+            : '';
   // The play alone of an interrupt whose play a response answered (#2675): its change comes after the window.
   const what = made
     ? `${made} until the end of ${until}`

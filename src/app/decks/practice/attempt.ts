@@ -34,6 +34,7 @@ import {
   pileFaceHooksOf,
   pileResolveOf,
   pileBotChoicesOf,
+  pileRandomSelectsOf,
   pileRevealPicksOf,
   playModifiersOf,
   reconcile,
@@ -756,6 +757,26 @@ export function pendingBotChoicesOf(table: TableState): { count: number; pool: s
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
     ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
+  });
+}
+
+/**
+ * Whether the revealed dilemma has a random selection of personnel still to make (#2690, `pileRandomSelectsOf`), before
+ * its first action: false once its Resolve applied one, for a resolved dilemma, or when the reveal snapshot is not for
+ * it. Lying in Wait's "When a personnel is about to be randomly selected by a dilemma" reads it. Derived, never stored.
+ */
+export function pendingRandomSelectionOf(table: TableState): boolean {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || snapshot.applied?.length || !resolvableSnapshot(table, snapshot.dilemmaId)) return false;
+  const play = revealedPlayOf(table, snapshot);
+  if (!play || play.top.id !== snapshot.dilemmaId) return false;
+  return pileRandomSelectsOf(play.top.card, play.attempt, {
+    personnelIds: play.personnelIds,
+    snapshotIds: snapshot.personnel.map((p) => p.id),
+    where: (id) => resolveWhereOf(table, id),
+    revealed: play.revealed,
+    rest: play.rest,
+    ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
   });
 }
 
