@@ -172,6 +172,8 @@ export class PlayState {
   private branchChecked = false;
   /** The changes of who makes the faced dilemma's selections (#2435), or null with none: a fork takes none. */
   private readonly selectionChanges: ReadonlyArray<SelectionChange> | null = null;
+  /** The personnel the player's cards left out of the faced dilemma's random selections (#2611), or null with none. */
+  private readonly excluded: ReadonlyArray<number> | null = null;
   /**
    * Set from the reveal of the first dilemma of the play until the next dilemma's (#2435): its own play, and the hooks
    * of its overcome, which act for it. A first dilemma revealed over the cost is not faced and never sets it.
@@ -203,6 +205,7 @@ export class PlayState {
     this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
     this.requirementsUnread = context.requirementsUnread;
     this.selectionChanges = context.attempt.faceSelectionChanges?.length ? context.attempt.faceSelectionChanges : null;
+    this.excluded = context.attempt.faceExcluded?.length ? context.attempt.faceExcluded : null;
     this.reportModifiers = context.modifiers;
     this.alive = new Uint8Array(this.group.length).fill(1);
     this.present = new Uint8Array(this.group.length).fill(1);
@@ -518,6 +521,8 @@ export class PlayState {
     pool: number[] = this.unstopped(),
     { order, why, botChoice }: { order?: boolean; why?: string; botChoice?: true } = {},
   ): number[] {
+    // The personnel excluded from the faced dilemma's random selections (#2611) are not eligible for its own.
+    if (!why && this.excluded && this.selectionChanged('excludeChosen')) pool = pool.filter((k) => !this.excluded!.includes(k));
     // The player's choice in place of the roll (#2435), over the same pool and count. A random order stays a roll: its
     // use depends on the order, which no row selection gives, so `pileResolveOf` gives no Resolve.
     if (!why && !order && this.selectionChanged('randomIsPlayerChoice')) return this.chooseFor(pool.slice(), count);

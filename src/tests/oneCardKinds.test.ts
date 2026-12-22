@@ -560,11 +560,10 @@ const ALLOWED = new Map<string, string>([
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
-  // The two changes of the kept random selection of a revealed dilemma (#2333), two verbs of the Glossary and not one
-  // verb with the picks as a selector: "select again" redoes the whole selection (Glossary › selections, p. 19), and
-  // "replace" puts another card into one pick, which takes over what was about to happen to it (Glossary › replace,
-  // p. 19). Each has one user today and a card of the data whose text needs it too.
-  ['effectStep selectAgain', '"ignore its results and select again": the kept random selection made again'], // Let's Try That Again, Shall We?; Change of Heart, Alien Gambling Device
+  // A change of the kept random selection of a revealed dilemma (#2333), a verb of the Glossary and not a verb with the
+  // picks as a selector: "replace" puts another card into one pick, which takes over what was about to happen to it
+  // (Glossary › replace, p. 19). It has one user today and a card of the data whose text needs it too. Its sibling
+  // "select again" has two users since Change of Heart (#2611).
   ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its values and the personnel a copy
   // reads (#2398), each with one user today and a card of the data whose text needs it too.

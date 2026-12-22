@@ -13,7 +13,7 @@ import {
 } from '../tableReducer';
 import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
-import { branchPicksOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
+import { branchPicksOf, faceExcludedOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies } from '../orders';
 import { revealedThisWayOf } from './examine';
@@ -229,7 +229,9 @@ export function withShuffleOrders(
     // The opponent's choice made random (#2524, Rousing Reminiscence) rolls alone: every select of the dilemma's own
     // text keeps its old pick, so its preview and any applied select stay as they were.
     const random = (t: TableState) => faceSelectionChangesOf(t, before.dilemmaId).includes('botChoiceIsRandom');
-    const keep = random(next) && !random(table) ? (before.picks ?? []) : undefined;
+    // A personnel excluded from its random selections (#2611, Shrouded in Light) rolls only the picks that named him.
+    const excluded = (t: TableState) => faceExcludedOf(t, before.dilemmaId).length;
+    const keep = (random(next) && !random(table)) || excluded(next) > excluded(table) ? (before.picks ?? []) : undefined;
     const picks = revealPicksOf(next, Math.random, keep);
     return { ...action, revealPicks: picks ?? [] };
   }

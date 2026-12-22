@@ -1,6 +1,6 @@
 // The card definitions of R2, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { rowAt, shipAttributes } from '../modifiers/builders';
+import { mustCommandPersonnel, rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
 import type { TableView } from '../tableView';
@@ -23,6 +23,7 @@ import { triggerRow } from '../triggers/model';
 import { killedPersonnelPasses } from '../triggers/titles/killed';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
+import { rolled } from '../triggers/titles/reveal';
 import { downloadSteps, nonHeadquartersInAlpha, nonHeadquartersRequire } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { core, eachOtherNonHeadquartersMissionCompleted } from '../tableView';
@@ -415,6 +416,24 @@ export const R2: CardDefinition[] = [
       cost: [{ kind: 'remove', of: { kind: 'fromDiscardPile', test: [{}], text: 'a card', count: 2 } }],
       steps: [{ kind: 'modify', target: 'involved', changes: PERSONNEL_PLUS(1) }],
     }),
+  ]),
+  defineCard('Change of Heart', [
+    mustCommand('interrupt', 3, '[Rom]'),
+    // (#2611) The `selectAgain` step of Let's Try That Again, from the hand and on any dilemma whose roll is kept, so it
+    // is taken on the revealed card's own button (`titles/reveal.ts`) before the dilemma's first action, and its use
+    // sends the interrupt to the discard pile. The row's condition is the play requirement, which the button reads. "A
+    // random selection", singular: a dilemma that makes two random selections rolls both again, as Let's Try That Again
+    // does.
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When a random selection is made by a dilemma, you may ignore its results and select again.',
+        'hand',
+        { kind: 'dilemmaRevealed', where: rolled },
+        [{ kind: 'selectAgain' }],
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: mustCommandPersonnel(3, '[Rom]') },
+      ),
+    ),
   ]),
   defineCard('Shri-tal', [
     // An interrupt (#2637, batch 13b-2 of #2361), offered from the hand when a dilemma kills a [Car] personnel (of the

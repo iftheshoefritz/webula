@@ -102,7 +102,8 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
   a.steps.some(
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
-      ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'),
+      ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
+      (s.kind === 'changeSelection' && s.to === 'excludeChosen'),
   );
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
@@ -581,7 +582,7 @@ export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEnt
  */
 export function selectionChangeRevealOf(table: TableState, step: ChangeSelectionStep): string[] | null {
   const facing = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
-  if (step.to === 'randomIsPlayerChoice') {
+  if (step.to === 'randomIsPlayerChoice' || step.to === 'excludeChosen') {
     const snapshot = table.attempt?.revealSnapshot;
     return snapshot?.dilemmaId === facedDilemmaOf(table)?.id && snapshot?.applied?.length ? null : [];
   }
@@ -646,6 +647,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
+    // An interrupt's play requirement (#2611), read at the attempted mission.
+    (!a.condition || a.condition.holds((view ??= tableViewOf(table)), { missionIndex, id: source.id })) &&
     presentWithHolds(source, a) &&
     // An examine is offered on the top dilemma alone, at 3.b (#2194, #2307).
     (!examineStepOf(a) || (examinesTopDilemma(a) && !!aboutToRevealEventOf(table))) &&
@@ -721,6 +724,17 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     titles.add(title);
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'hand' || !inAttemptingSteps || !open(card, ability)) continue;
+      // A personnel left out of the faced dilemma's random selections (#2611, Shrouded in Light): one offer per personnel
+      // the row names that is not left out of them yet, before the dilemma's first action, as Overrun's change.
+      const selection = selectionChangeStepOf(ability);
+      if (selection?.to === 'excludeChosen') {
+        const dilemma = facedDilemmaOf(table);
+        const out = (table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma?.id && t.selection === 'excludeChosen');
+        if (!dilemma || !selectionChangeRevealOf(table, selection)) continue;
+        for (const target of personnel)
+          if (may(ability, target) && !out.some((t) => t.excluded === target.id)) offer(card, ability, target);
+        continue;
+      }
       if (!targetsChosenPersonnel(ability)) {
         // A change of the faced dilemma's requirements (#2400) needs a skill there to replace, or an attribute (#2609).
         if (involvedOf(table, ability).length && requirementPickable(table, ability)) offer(card, ability, card);

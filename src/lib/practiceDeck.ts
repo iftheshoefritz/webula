@@ -247,6 +247,15 @@ export const REPLACE_PICK_FIXTURE_TITLE = 'Dessert Disaster';
 export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 1\t${REPLACE_PICK_FIXTURE_TITLE}`;
 
+// The cards `?fixture=bot-change-of-heart` (#2611) adds to the `?fixture=bot` table: Change of Heart at the end of the
+// hand, and three [Rom] personnel with no game text at the end of the crew at Bilana System (`BOT_CHANGE_OF_HEART_CREW`),
+// its play requirement, so the revealed Hard of Heart at Moab IV offers it on its own button.
+export const CHANGE_OF_HEART_TITLE = 'Change of Heart';
+export const BOT_CHANGE_OF_HEART_CREW = ['Palteth', 'Chagrith', 'Dralvak'];
+export const PRACTICE_BOT_CHANGE_OF_HEART_TSV = [CHANGE_OF_HEART_TITLE, ...BOT_CHANGE_OF_HEART_CREW]
+  .map((title) => `1\t${title}`)
+  .join('\n');
+
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
 // discards. Then (#2621) Essential Regrets after Altman in the hand, and Tasha Yar Tactical Officer, Integrity 7, at the

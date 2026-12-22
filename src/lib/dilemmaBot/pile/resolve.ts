@@ -806,16 +806,25 @@ export function pileRevealPicksOf(
   if (!model) return undefined;
   const picked: string[][] = [];
   // `keep` (#2524): the old roll, which each select of the dilemma's own text takes again in order, so only the
-  // opponent's choice made random (`botChoice`) rolls.
+  // opponent's choice made random (`botChoice`), and a pick no longer eligible (#2611), roll.
   let kept = 0;
   const picks = (count: number, pool: number[], botChoice?: true): number[] => {
     if (input.keep && !botChoice && kept < input.keep.length) {
       const old = input.keep[kept++];
-      picked.push([...old]);
-      return old
+      const ks = old
         .map((id) => input.personnelIds.indexOf(id))
         .filter((k) => pool.includes(k))
         .slice(0, count);
+      // A pick that left the pool (#2611, a personnel Shrouded in Light excluded) is rolled again from the rest of it,
+      // and the other picks stay.
+      const rest = pool.filter((k) => !ks.includes(k));
+      if (ks.length >= Math.min(count, pool.length)) {
+        picked.push([...old]);
+        return ks;
+      }
+      while (ks.length < count && rest.length) ks.push(rest.splice(Math.floor(input.rand() * rest.length), 1)[0]);
+      picked.push(ks.map((k) => input.personnelIds[k] ?? ''));
+      return ks;
     }
     const rest = pool.slice();
     const ks: number[] = [];

@@ -228,6 +228,11 @@ export interface PileAttempt {
    * a selection with a `why`, a later dilemma's and a fork's do not change. Only the table's label and Resolve set it.
    */
   faceSelectionChanges?: SelectionChange[];
+  /**
+   * The personnel, as indexes of `personnel`, that the player's cards left out of the faced dilemma's own random
+   * selections (#2611, `excludeChosen`). Only the table's label and Resolve set it.
+   */
+  faceExcluded?: number[];
 }
 
 /**
@@ -238,9 +243,13 @@ export interface PileAttempt {
  * - `botChoiceIsRandom`: "requires an opponent to choose any number of your personnel … make the selection random
  *   instead" (Rousing Reminiscence). Each `botChooses` of its own plays and records as `select` over its live pool and
  *   count, so it takes the kept roll.
+ * - `excludeChosen`: "you may exclude him from random selections until the end of that dilemma" (Shrouded in Light,
+ *   #2611). The personnel of `PileAttempt.faceExcluded` leave the pool of each random `select` of its own, so an
+ *   excluded personnel that is the only one eligible leaves the selection with nobody (Glossary › selections, p. 19:
+ *   "shuffle together all eligible cards").
  */
-export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom';
-export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = ['randomIsPlayerChoice', 'botChoiceIsRandom'];
+export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom' | 'excludeChosen';
+export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = ['randomIsPlayerChoice', 'botChoiceIsRandom', 'excludeChosen'];
 
 /** A change of a dilemma's requirements made by the player's abilities: of a skill (#2400) or of attributes (#2609). */
 export type RequirementChange = RequirementSkillChange | RequirementAttributesChange;

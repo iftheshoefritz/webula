@@ -138,7 +138,12 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const changed = faceRequirementChanges.length ? { ...hooked, faceRequirementChanges } : hooked;
   // The player's changes of who makes the top card's selections (#2435), which its own selections read.
   const faceSelectionChanges = faceSelectionChangesOf(table, top.id);
-  const costed = faceSelectionChanges.length ? { ...changed, faceSelectionChanges } : changed;
+  const selected = faceSelectionChanges.length ? { ...changed, faceSelectionChanges } : changed;
+  // The personnel the player's cards left out of its random selections (#2611), by their indexes in the play.
+  const faceExcluded = faceExcludedOf(table, top.id)
+    .map((id) => personnelIds.indexOf(id))
+    .filter((k) => k !== -1);
+  const costed = faceExcluded.length ? { ...selected, faceExcluded } : selected;
   const revealedIds = attempt.botRevealed ?? [];
   const at = revealedIds.indexOf(top.id);
   return {
@@ -172,6 +177,13 @@ export function faceRequirementChangesOf(table: TableState, dilemmaId: string): 
 // of use: the `selection` of each timed change keyed to it.
 export function faceSelectionChangesOf(table: TableState, dilemmaId: string): SelectionChange[] {
   return (table.attempt?.timed ?? []).flatMap((t) => (t.targetId === dilemmaId && t.selection ? [t.selection] : []));
+}
+
+// The personnel the player's abilities left out of the random selections of the dilemma `dilemmaId` (#2611), by id.
+export function faceExcludedOf(table: TableState, dilemmaId: string): string[] {
+  return (table.attempt?.timed ?? []).flatMap((t) =>
+    t.targetId === dilemmaId && t.selection === 'excludeChosen' && t.excluded ? [t.excluded] : [],
+  );
 }
 
 // The bot's label on the revealed top card of the dilemma stack (#1519), or null. It reads the group of
@@ -1181,6 +1193,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Again in the core and Dessert Disaster in the hand (#1847, `PRACTICE_BOT_SELECT_AGAIN_TSV`), so the preview
   // shows the controls of the kept roll.
   'bot-select-again': { title: 'Hard of Heart', collectorsInfo: '38V004', awayTeamSlot: 0 },
+  // The same, with Change of Heart at the end of the hand and three [Rom] personnel at the end of Bilana System's crew
+  // (#2611, `PRACTICE_BOT_CHANGE_OF_HEART_TSV`): the revealed card's "Change of Heart: select again" button rolls the
+  // kept roll again and sends the interrupt to the discard pile.
+  'bot-change-of-heart': { title: 'Hard of Heart', collectorsInfo: '38V004', awayTeamSlot: 0 },
   // Bynars' Password, "Unless you have a personnel who has 2 Engineer or a personnel who has 2 Programming, …", at
   // Bilana System's crew, with Security Drills at the end of the core (#1959, `PRACTICE_BOT_DRILLS_TSV`) and the two
   // [Fed] U.S.S. Relativity in the hand. The preview reads "Stops Data Lucasian Chair *VP"; after Security Drills makes

@@ -1180,7 +1180,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       ? `made each random selection of ${dilemma} your choice until the end of this mission attempt`
       : entry.selection === 'botChoiceIsRandom'
         ? `made the opponent's selection of ${dilemma} random`
-        : '';
+        : entry.selection === 'excludeChosen'
+          ? // "excluded Ikat'ika from the random selections of Becalmed until the end of that dilemma" (#2611).
+            `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from the random selections of ${dilemma} until the end of that dilemma`
+          : '';
   // The play alone of an interrupt whose play a response answered (#2675): its change comes after the window.
   const what = made
     ? `${made} until the end of ${until}`

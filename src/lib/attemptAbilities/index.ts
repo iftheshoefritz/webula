@@ -48,7 +48,9 @@
 //   the bot's play of that dilemma reads it (`PileAttempt.faceSelectionChanges`). A `core` row with it offers once, on
 //   the faced dilemma, and goes to no personnel. Rousing Reminiscence (#2524) has the other mode, `botChoiceIsRandom`:
 //   offered while the dilemma has an opponent's choice still to make, with a personnel facing it (`facedBy`) and the
-//   personnel its cost reveals among that choice's pool (`reveal`), until that dilemma ends.
+//   personnel its cost reveals among that choice's pool (`reveal`), until that dilemma ends. Shrouded in Light (#2611)
+//   has a third, `excludeChosen`: a `hand` row whose chosen personnel leaves the pool of that dilemma's random
+//   selections, until it ends (`TimedChange.excluded`); a pick of the kept roll that did not name him stays.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -436,6 +438,11 @@ export interface AttemptAbility {
   limit?: UseLimit;
   /** What the use costs (#1957), as an order's cost; absent: nothing. */
   cost?: Cost;
+  /**
+   * The ability is offered only while it holds (#2611), read from the view at the attempted mission: an interrupt's
+   * play requirement, "To play this interrupt, you must command {Founders' Homeworld}." Absent: always.
+   */
+  condition?: Condition;
   steps: AttemptAbilityStep[];
 }
 
@@ -453,8 +460,12 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
+  // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too.
   if (sourceOf(a) === 'hand')
-    return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
+    return (
+      (targets.length > 0 || !!requirementReplaceOf(a) || excludesChosen(a)) &&
+      targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
+    );
   return sourceOf(a) === 'core'
     ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved' || t === 'chosenPersonnelShip')
     : !targets.includes('chosenPersonnel') && !targets.includes('involved');
@@ -533,6 +544,9 @@ export const requirementAttributesReplaceOf = (a: AttemptAbility): ReplaceRequir
 /** The step of an ability that changes who makes the faced dilemma's selections (#2528), if any. */
 export const selectionChangeStepOf = (a: AttemptAbility): ChangeSelectionStep | undefined =>
   a.steps.find((s): s is ChangeSelectionStep => s.kind === 'changeSelection');
+
+/** Whether an ability leaves its chosen personnel out of the faced dilemma's random selections (#2611, Shrouded in Light). */
+export const excludesChosen = (a: AttemptAbility): boolean => selectionChangeStepOf(a)?.to === 'excludeChosen';
 
 /** The `examine` step of an ability (#2194, #2307), if any. */
 export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined =>

@@ -112,6 +112,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Secret Agenda',
       'Security Drills',
       'Shady Resources',
+      'Shrouded in Light',
       'Standard Punishment',
       'Storil Courageous Captain',
       'Strength for Our Struggle',

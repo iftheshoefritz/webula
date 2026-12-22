@@ -390,7 +390,7 @@ export function DilemmaStackPile({
               onTouchStart={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
               aria-label={`${selectAgain}: select again`}
-              title="Destroy it to ignore the results and select again"
+              title={`Use ${selectAgain} to ignore the results and select again`}
               className="rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
               style={NO_CALLOUT_STYLE}
             >
