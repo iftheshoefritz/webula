@@ -370,7 +370,9 @@ function PracticeDrawContent() {
     completeWith(missionIndex, completed);
   };
   const { drawDeck, hand, discard, core, brig, dilemmaPile, dilemmaHand, dilemmaStack, missions, turn, score } = table;
-  const [deckEmpty, setDeckEmpty] = useState(true);
+  // Whether the table holds no deck (#949): null until the first deal or restore has run, so the
+  // splash does not show its Load-deck-only list while a fixture's cards or the save still load.
+  const [deckEmpty, setDeckEmpty] = useState<boolean | null>(null);
   // The card a press and hold shows in the preview, while the pointer stays down. The preview
   // exists only for a hold: a tap never opens it. A hold never touches `openCrewShipId`: a hold
   // on a ship does not open its crew panel, and a hold on a crew card leaves that panel open.
@@ -1058,7 +1060,11 @@ function PracticeDrawContent() {
     panels,
   });
 
-  const isEmpty = deckEmpty;
+  const isEmpty = deckEmpty !== false;
+  // No deck on the table (#949): the splash holds the player, with Load deck alone, and shows
+  // again whenever no picker covers it, so no way out of it leads to an empty table.
+  const noDeck = deckEmpty === true;
+  const menuShown = gameMenuOpen || (noDeck && !drive.showPicker);
   // #742: the dilemma stack zone is only useful once one of these is true — it holds a card, or a
   // dilemma is being dragged right now (so it's a valid drop target mid-drag, the same
   // `draggingInstance` check the dilemma pile's own top/bottom split already uses for
@@ -1287,15 +1293,16 @@ function PracticeDrawContent() {
         {/* The home for whole-game controls (#722): Reset and Load deck (#780). Rendered outside the
             isEmpty/!isEmpty split below so it's there in both states. */}
         <GameMenu
-          open={gameMenuOpen}
-          onToggle={() => setGameMenuOpen((open) => !open)}
+          open={menuShown}
+          noDeck={noDeck}
+          onToggle={() => !noDeck && setGameMenuOpen((open) => !open)}
           onClose={() => setGameMenuOpen(false)}
           onReset={handleResetClick}
           onLoadDeck={handleLoadDeckClick}
           onEditDeck={handleEditDeckClick}
           editDeckDisabled={!online && !editDeckWorksOffline}
           onDecklist={handleDecklistClick}
-          onGameLog={handleGameLogClick}
+          onGameLog={noDeck ? () => {} : handleGameLogClick}
           onControls={handleControlsClick}
           onHomeScreenHelp={() => {
             setGameMenuOpen(false);
@@ -1492,7 +1499,7 @@ function PracticeDrawContent() {
             }}
             onClose={() => setPersonnelChoice(null)}
             hidden={draggingInstance !== null}
-            escapeActive={!gameMenuOpen}
+            escapeActive={!menuShown}
           />
         )}
         {personnelChoice && !pileCarouselOn && (
@@ -1521,7 +1528,7 @@ function PracticeDrawContent() {
                 cards={cards}
                 max={downloadChoiceOffer.max}
                 discount={downloadChoiceOffer.discount}
-                escapeActive={!gameMenuOpen}
+                escapeActive={!menuShown}
                 onConfirm={onConfirm}
                 onClose={() => setDownloadChoice(null)}
               />
@@ -2338,7 +2345,7 @@ function PracticeDrawContent() {
                                   instance={resolvingCard}
                                   count={table.resolving.length}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onCore={
                                     resolvesThenCore(resolvingCard.card)
                                       ? () => resolvingCard && dispatch({ type: 'move', id: resolvingCard.id, to: 'core' })
@@ -2375,7 +2382,7 @@ function PracticeDrawContent() {
                                   step={promptStep}
                                   picks={resolveChoice}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onPicks={setResolveChoice}
                                   onCollapse={() => setResolvingCollapsed(true)}
                                   onCancel={() => dispatch({ type: 'cancelResolving' })}
@@ -2390,7 +2397,7 @@ function PracticeDrawContent() {
                                     picks={promptStep.step === 'bottom' ? bottomPicks : resolveChoice}
                                     chipShown={chargeChipShown}
                                     hidden={draggingInstance !== null}
-                                    escapeActive={!gameMenuOpen}
+                                    escapeActive={!menuShown}
                                     onCollapse={() => setResolvingCollapsed(true)}
                                     onCancel={() => dispatch({ type: 'cancelResolving' })}
                                   />
@@ -2412,7 +2419,7 @@ function PracticeDrawContent() {
                                   picks={discardPicks}
                                   chipShown={chargeChipShown}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onDiscard={(ids) => {
                                     const actions: Extract<TableAction, { type: 'move' }>[] = ids.map((id) => ({
                                       type: 'move',
@@ -2436,7 +2443,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={pendingPlay.instance}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={playedStep}
                                   played={{
@@ -2459,7 +2466,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={choosingOrder.instance}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onCancel={() => setOrderChoice(null)}
                                   onViewTable={() => setOrderChoice(null)}
                                   step={orderCostStep}
@@ -2479,7 +2486,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={choosingAbilityInstance}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onCancel={() => setAbilityChoice(null)}
                                   onViewTable={() => setAbilityChoice(null)}
                                   step={abilityCostStep}
@@ -2499,7 +2506,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={examineSource}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onViewTable={closeExamine}
                                   step={examineStep}
                                   played={{
@@ -2518,7 +2525,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={choosingTrigger.source}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onCancel={() => setTriggerChoice(null)}
                                   onViewTable={() => setTriggerChoice(null)}
                                   step={triggerCostStep}
@@ -2537,7 +2544,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={pendingOrder.instance}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={orderStep}
                                   played={{
@@ -2561,7 +2568,7 @@ function PracticeDrawContent() {
                                   carouselOn={pileCarouselOn}
                                   instance={pendingTrigger.instance}
                                   hidden={draggingInstance !== null}
-                                  escapeActive={!gameMenuOpen}
+                                  escapeActive={!menuShown}
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={triggerStep}
                                   played={{
@@ -2586,7 +2593,7 @@ function PracticeDrawContent() {
                                 onPass={() => dispatch({ type: 'passTriggers' })}
                                 chipShown={chargeChipShown}
                                 hidden={draggingInstance !== null}
-                                escapeActive={!gameMenuOpen}
+                                escapeActive={!menuShown}
                                 onUse={(offer) =>
                                   triggerUseNeedsPick(offer, table)
                                     ? setTriggerChoice({ target: offer.target })

@@ -48,7 +48,7 @@ jest.mock('next/link', () => {
 });
 
 import React from 'react';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import { getSession, signIn } from 'next-auth/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import useDataFetching from '../../../hooks/useDataFetching';
@@ -255,5 +255,101 @@ describe('Load deck in the practice game menu (#780)', () => {
 
     expect(deckFromTsv).toHaveBeenCalledWith(PRACTICE_DECK_TSV, builderCards);
     expect(getSession).not.toHaveBeenCalled();
+  });
+});
+
+// With no deck on the table (#949) the splash shows Load deck alone, and nothing closes it but a
+// deck: the picker covers it, and a picker closed with no deck dealt brings it back.
+describe('the game menu with no deck on the table (#949)', () => {
+  const splashItems = () =>
+    within(screen.getByTestId('game-menu-splash'))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSearchParamsValue = new URLSearchParams();
+    localStorage.clear();
+
+    (useDataFetching as jest.Mock).mockReturnValue({ data: builderCards, loading: false });
+    (deckFromTsv as jest.Mock).mockReturnValue(driveDeck);
+    (extractDrawDeck as jest.Mock).mockImplementation((deck) => Object.values(deck).map((entry) => (entry as { row: unknown }).row));
+    (getSession as jest.Mock).mockResolvedValue(null);
+
+    fetchMock = jest.fn((url: string) => {
+      if (url.startsWith('/api/drive?')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ files: [driveFile] }) });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve('drive deck tsv') });
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  it('shows Load deck alone, and neither Escape, the menu button nor the game log button closes it', async () => {
+    await renderPage();
+
+    expect(splashItems()).toEqual(['Load deck']);
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(screen.getByTestId('game-menu-splash')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
+    });
+    expect(screen.getByTestId('game-menu-splash')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Game menu' })).toHaveAttribute('aria-expanded', 'true');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Game log' }));
+    });
+    expect(screen.getByTestId('game-menu-splash')).toBeInTheDocument();
+  });
+
+  it('shows Load deck alone when currentDeck does not parse', async () => {
+    localStorage.setItem('currentDeck', '{not json');
+    await renderPage();
+
+    expect(splashItems()).toEqual(['Load deck']);
+  });
+
+  it('hides the splash under the picker, and shows it again when the picker closes with no deck', async () => {
+    await renderPage();
+
+    await openPicker();
+    expect(screen.queryByTestId('game-menu-splash')).not.toBeInTheDocument();
+    expect(screen.getByText('Your decks')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('×'));
+    });
+    expect(screen.queryByText('Your decks')).not.toBeInTheDocument();
+    expect(splashItems()).toEqual(['Load deck']);
+  });
+
+  it('deals a deck picked in the picker, and then the splash has all its items', async () => {
+    (getSession as jest.Mock).mockResolvedValue(session);
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    await renderPage();
+
+    await openPicker();
+    await loadWholeDeck();
+
+    expect(screen.queryByTestId('game-menu-splash')).not.toBeInTheDocument();
+    expect(await drawPileCount()).toBe(20);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
+    });
+    expect(splashItems()).toEqual(['Continue', 'Decklist', 'Load deck', 'Edit current deck', 'Reset', 'Settings & help']);
+  });
+
+  it('shows the full list on a fixture route while the cards still load', async () => {
+    mockSearchParamsValue = new URLSearchParams('fixture=1');
+    (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: true });
+    await renderPage();
+
+    expect(splashItems()).toEqual(['Continue', 'Decklist', 'Load deck', 'Edit current deck', 'Reset', 'Settings & help']);
   });
 });

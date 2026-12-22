@@ -38,6 +38,11 @@ import { CONTROLS_COLUMN_WIDTH } from './TurnScoreColumn';
 // closes it. Continue (or Escape) closes it and shows the table. The menu button stays above the
 // splash, so the player can open the splash again during a game.
 //
+// With no deck on the table (#949) the splash holds the player: its item list is Load deck alone,
+// and nothing closes it, not Escape, the menu button nor the game log button. The table shows it
+// whenever no picker covers it, so a picker closed with no deck dealt brings it back. Until the
+// first deal or restore has run, the table does not know yet, and the splash shows the full list.
+//
 // The splash sits above everything the table draws: the pile count badges, the open hand and the
 // card list panel. At `z-40` the badges drew over the splash and took presses through it. The menu
 // button rises above the splash only while it is open, so a closed menu's button stays under a
@@ -63,6 +68,7 @@ const SPLASH_ITEM_CLASS =
 
 export function GameMenu({
   open,
+  noDeck = false,
   onToggle,
   onClose,
   onReset,
@@ -105,6 +111,8 @@ export function GameMenu({
   touch,
 }: {
   open: boolean;
+  // No deck on the table (#949): Load deck is the only item, and Escape does not close the splash.
+  noDeck?: boolean;
   onToggle: () => void;
   onClose: () => void;
   onReset: () => void;
@@ -189,7 +197,7 @@ export function GameMenu({
   useEscapeLayer(() => {
     if (view === 'offline') setView('settings');
     else if (view === 'settings') setView('items');
-    else onClose();
+    else if (!noDeck) onClose();
   }, open);
 
   return (
@@ -295,6 +303,14 @@ export function GameMenu({
               </button>
               <button type="button" onClick={() => setView('items')} className={SPLASH_ITEM_CLASS}>
                 Back
+              </button>
+            </div>
+          ) : noDeck ? (
+            <div className="grid w-full max-w-[16rem] grid-cols-1 gap-2 landscape:max-w-[28rem] landscape:grid-cols-2">
+              {update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="landscape:col-span-2" />}
+              <PlaytestSignInHint className="justify-center rounded-md border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-sm text-amber-100 landscape:col-span-2" />
+              <button type="button" onClick={onLoadDeck} className={`${SPLASH_ITEM_CLASS} landscape:col-span-2`}>
+                Load deck
               </button>
             </div>
           ) : (
