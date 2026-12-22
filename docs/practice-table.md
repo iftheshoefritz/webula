@@ -135,6 +135,13 @@ goes to the discard pile, or out of the game, after the last stage. An attempt a
 has no stages: its change applies when the window of its play closes (#2675, below). While the zone
 holds a card, the turn does not advance.
 
+An interrupt has no cost (Types of Cards › Interrupt, p. 5), so no row of the hand on an interrupt
+discards or destroys the card itself as a cost (#2520): such a cost would move the card before its use
+plays it, and it would give no `played` event. A response at step 2.a, such as Temporal Delineation,
+passes through the zone like any other. The one exception is the reveal button of Dessert Disaster
+(`replacePick`) and Change of Heart (`selectAgain`): the reducer moves the card to the discard pile
+directly, with no pass through the zone and no `played` event. No card hears either play today.
+
 The top card goes through play, window, text, leave (#2596; Glossary › playing a card, steps 4–9,
 p. 18). Its play pays its cost and puts it on top. Then the response window of that play opens: the
 offers of its `played` event at the entry of its play (`playOffersOf`), prevents first, then the

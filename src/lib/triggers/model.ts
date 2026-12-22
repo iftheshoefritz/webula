@@ -28,8 +28,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
 
 /**
  * One event of the game, with its subjects:
- * - `played`: a charged play of the player's: the card, its lowercased type, the traits a standing rule tests (absent
- *   in an entry from before #1703), and where it landed;
+ * - `played`: a play of the player's: the card, its lowercased type, the traits a standing rule tests (absent in an
+ *   entry from before #1703), and where it landed. An interrupt's play gives it too (#2520), in the resolving zone,
+ *   whether it is played by an order, as a response from the hand or as an attempt ability: "Interrupts have no cost."
+ *   (Types of Cards › Interrupt, p. 5);
  * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
  *   (#2355, `drewEventsOf`). No row listens yet;
  * - `aboutToDrawCard` (#2439): the counter draw, "You may pay one counter to draw a card." (Play and Draw Cards, p. 8),
