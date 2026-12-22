@@ -93,7 +93,8 @@ describe('Defend It and Hope and Stunning Reversal (#2402): "Order - Stop your L
     expect(run(s, { type: 'useOrder', id: 'dih', order: 0, ids: ['oth'] })).toBe(s);
     const used = run(s, { type: 'useOrder', id: 'dih', order: 0, ids: ['lead'] });
     expect(used.table.hand).toEqual([]);
-    expect(used.table.discard.map((c) => c.id)).toEqual(['dih']);
+    // In the resolving zone while its order runs (#2595).
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['dih']);
     expect(used.table.missions[0].awayTeam.find((c) => c.id === 'lead')?.stopped).toBe(true);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('draw');
     // One order at a time: no other order while this one is in progress.
@@ -123,14 +124,15 @@ describe('Alternate Identity (#2402): "Order - Replace a [Rom] personnel you com
   it('replaces a [Rom] personnel with a [Rom] personnel of the hand, the replaced one to the discard pile', () => {
     const s = start();
     const used = run(s, { type: 'useOrder', id: 'ai', order: 0 });
-    expect(used.table.discard.map((c) => c.id)).toEqual(['ai']);
+    // In the resolving zone while its order runs (#2595).
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['ai']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('exchange');
     // Both sides must be [Rom].
     expect(run(used, { type: 'effectStep', tableId: 'tf', handId: 'hr' })).toBe(used);
     expect(run(used, { type: 'effectStep', tableId: 'tr', handId: 'hf' })).toBe(used);
     const done = run(used, { type: 'effectStep', tableId: 'tr', handId: 'hr' });
     expect(done.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['tf', 'hr']);
-    expect(done.table.discard.map((c) => c.id)).toEqual(['ai', 'tr']);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['tr', 'ai']);
     expect(done.table.hand.map((c) => c.id)).toEqual(['hf']);
     expect(pendingOrderOf(done)).toBeNull();
   });
@@ -160,7 +162,9 @@ describe('Old Feelings (#2402): "Order - Stop two of your personnel to choose on
     expect(run(s, { type: 'useOrder', id: 'of', order: 0, picks: [['p1'], ['p1']] })).toBe(s);
     const used = run(s, use);
     expect(used.table.missions[0].awayTeam.map((c) => !!c.stopped)).toEqual([true, true, false]);
-    expect(used.table.discard.map((c) => c.id)).toEqual(['dp', 'de', 'of']);
+    expect(used.table.discard.map((c) => c.id)).toEqual(['dp', 'de']);
+    // In the resolving zone while its order runs (#2595).
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['of']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseOne');
   });
 
@@ -258,8 +262,8 @@ describe('Homeward Bound (#2402)', () => {
   it('loses 5 points with a planet mission, unstops each stopped personnel at a [DQ] space mission, and is removed from the game', () => {
     const s = start();
     const used = run(s, { type: 'useOrder', id: 'hb', order: 0 });
-    const removed = used.table.discard.find((c) => c.id === 'hb');
-    expect(removed?.removedFromGame).toBe(true);
+    // In the resolving zone while its order runs (#2595).
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['hb']);
     expect(pendingOrderOf(used)?.condition?.status).toBe('met');
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('score');
     const scored = run(used, { type: 'effectStep' });

@@ -67,7 +67,8 @@ function resolveProgressOf(state: {
   log: RecordEntry[];
 }): { name: string; model: ResolveModel; stage: EffectStage; choices: number[]; records: EffectStepRecord[] } | null {
   const own = resolvingTopRecord(state.table);
-  if (!own) return null;
+  // An interrupt its order or trigger drives (#2595) resolves by that effect's stages, not a resolve model.
+  if (!own || own.driver) return null;
   const name = cardName(state.table, own.id);
   // Field Studies (#2548): a model of the bot's dilemma pile resolves by hand outside a bot game.
   const model = resolveModelOn(name, state.table.opponent);
@@ -119,6 +120,16 @@ const PENDING_ABILITIES: PendingSubjectReader[] = [
 
 export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }): EffectSubject | null {
   const event = resolvingTop(state.table);
+  // An interrupt at the top that its use's order or trigger drives (#2595): the subject is that order or trigger.
+  const driver = resolvingTopRecord(state.table)?.driver;
+  if (event && driver?.kind === 'order') {
+    const pending = pendingOrderOf(state);
+    return pending && pending.entry === driver.entry ? { kind: 'order', pending, stage: pending.stage } : null;
+  }
+  if (event && driver?.kind === 'trigger') {
+    const pending = pendingTriggerOf(state);
+    return pending && sameTriggerTarget(pending.target, driver.target) ? { kind: 'trigger', pending, stage: pending.stage } : null;
+  }
   if (event) {
     const progress = resolveProgressOf(state);
     if (!progress) return null;

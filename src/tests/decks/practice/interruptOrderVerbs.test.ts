@@ -95,7 +95,8 @@ describe('Coordinated Attack (#2403): "To play this interrupt, you must command 
     const used = run(s, { type: 'useOrder', id: 'ca', order: 0 });
     expect(pendingOrderOf(used)?.condition?.status).toBe('met');
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('download');
-    expect(ids(used.table.discard)).toEqual(['ca']);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual(['ca']);
     expect(run(used, { type: 'effectStep', ids: ['ot'] })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: ['mv'], order: ['ot', 'ev'] });
     expect(ids(done.table.hand)).toEqual(['mv']);
@@ -155,7 +156,8 @@ describe('Fajo\'s Menagerie (#2403): "Order - Download an equipment card, then d
   it('downloads an equipment, then draws one card for each non-Hand Weapon equipment in play, not the downloaded one', () => {
     const s = start();
     const used = run(s, { type: 'useOrder', id: 'fm', order: 0 });
-    expect(ids(used.table.discard)).toEqual(['fm']);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual(['fm']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('download');
     expect(run(used, { type: 'effectStep', ids: ['d1'] })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: ['eq'], order: ['d1', 'd2', 'd3', 'd4'] });
@@ -206,11 +208,13 @@ describe('Grav-Plating Trap (#2403): "Order - Destroy one of your non-Hand Weapo
     expect(run(s, { type: 'useOrder', id: 'gp', order: 0, ids: ['p1'] })).toBe(s);
     const used = run(s, { type: 'useOrder', id: 'gp', order: 0, ids: ['a1'] });
     expect(ids(used.table.missions[0].awayTeam)).toEqual(['p1', 'hw']);
-    expect(ids(used.table.discard)).toEqual(['a1', 'gp']);
+    expect(ids(used.table.discard)).toEqual(['a1']);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual(['gp']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     const done = run(used, { type: 'effectStep', ids: ['ce'] });
     expect(done.table.core).toEqual([]);
-    expect(ids(done.table.discard)).toEqual(['a1', 'gp', 'ce']);
+    expect(ids(done.table.discard)).toEqual(['a1', 'ce', 'gp']);
     expect(logEntryText(done.log[0])).toBe(
       "Used Grav-Plating Trap's order: destroyed Invented Tricorder, destroyed Invented Core Event, discarded Grav-Plating Trap",
     );
@@ -259,7 +263,8 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
     expect(run(s, { type: 'useOrder', id: 'ld', order: 0, picks: [['t1'], ['fd']] })).toBe(s);
     const used = run(s, { type: 'useOrder', id: 'ld', order: 0, picks: [['t1'], ['t2']] });
     expect(used.table.missions[0].awayTeam.map((c) => !!c.stopped)).toEqual([true, true, false]);
-    expect(ids(used.table.discard)).toEqual(['ld']);
+    // In the resolving zone while its order runs (#2595).
+    expect(ids(used.table.resolving)).toEqual(['ld']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('place');
     // Only an event in play: not a personnel.
     expect(run(used, { type: 'effectStep', ids: ['t1'] })).toBe(used);
