@@ -188,6 +188,10 @@ export function DilemmaStackPile({
   const [replaceOpen, setReplaceOpen] = useState(false);
   // The key of the ability whose picks are open, or null.
   const [abilityOpen, setAbilityOpen] = useState<string | null>(null);
+  // While one ability's picks are open, its button is the only one shown, so the list takes the height
+  // the others leave (#2647). An open key that is no longer offered hides nothing.
+  const openAbility = abilities.find((ability) => ability.key === abilityOpen);
+  const shownAbilities = openAbility ? [openAbility] : abilities;
   const count = stack.length;
   const topCard = stack[0];
   const revealed = topCard?.face === 'up';
@@ -337,7 +341,7 @@ export function DilemmaStackPile({
             </>
           )}
           {!resolved &&
-            abilities.map((ability) => (
+            shownAbilities.map((ability) => (
               <Fragment key={ability.key}>
                 <button
                   type="button"
