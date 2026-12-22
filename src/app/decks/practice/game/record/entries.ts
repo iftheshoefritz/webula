@@ -916,6 +916,9 @@ export interface OrderCostRecord {
   revealedTitles?: string[];
   // The printed cost of the personnel the stop stopped (#2558, Moment of Triumph's "a cost less than that personnel's").
   stoppedCost?: number;
+  // The printed cost of the card a random discard discarded (#2604, Improved Scenery's "equal to the cost of the
+  // discarded card").
+  discardedCost?: number;
   // The count of cards on the ability's own card when its destroy moved them (#2554, Straight and Steady); absent is 0.
   onThis?: number;
   // The cards of the discard pile a `remove` part removed from the game (#2398, Covenant).

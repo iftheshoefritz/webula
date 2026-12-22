@@ -84,6 +84,7 @@ import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
   costRecordBound,
+  costRecordDiscardedCost,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
   triggerUnstopCandidatesOf,
@@ -417,8 +418,15 @@ export function runStage(
     if (step.kind === 'examine' && !examinesDrawDeck(step)) {
       // The verb examine on a dilemma selector (#2307, `game/examine.ts`): Math is Just Another Language's dilemma stack
       // (#2187), Cold Calculations' unchosen dilemmas (#2177). Nothing moves, and the record counts the cards shown.
+      // Improved Scenery's top of the dilemma pile (#2604): as many as the printed cost of the card its cost discarded.
       if (!lead) return null;
-      const ran = runExamineInPlace(table, subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined, step);
+      const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
+      const ran = runExamineInPlace(
+        table,
+        subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined,
+        step,
+        orderUsed?.kind === 'orderUsed' ? costRecordDiscardedCost(orderUsed.cost) : 0,
+      );
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

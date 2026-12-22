@@ -96,6 +96,11 @@ const LATER_ROWS = new Set([
   // `interruptOrderDiscardPile.test.ts`.
   'Cultist Attack',
   'Rebuilding the Fleet',
+  // The play requirements of Souls of the Dead, The Prophets' Guidance and Diversionary Tactics, with their orders (#2604):
+  // `interruptOrderPiles.test.ts`.
+  'Souls of the Dead',
+  "The Prophets' Guidance",
+  'Diversionary Tactics',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
