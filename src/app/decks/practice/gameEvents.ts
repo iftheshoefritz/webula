@@ -1209,28 +1209,53 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
 /**
  * The combats of an effect's records (#2649, `game/combat.ts`): a `combatBegan` for each begin, with the personnel it
  * involved by instance id; a `combatResult` for each result; and a `combatEnded` for each end, followed by the
- * `stopped` of the involved personnel it stopped, not by a dilemma.
+ * `stopped` of the involved personnel it stopped, not by a dilemma. An engagement's records (#2650) give
+ * `engagementBegan`, `engagementResult` and `engagementEnded` instead, with its ships.
  */
 export function combatEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
-  let begin: { missionIndex: number; personnel: GameEventCard[] } | null = null;
+  let begin: { missionIndex: number; ships: GameEventCard[] | null; personnel: GameEventCard[] } | null = null;
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s) return [];
     if (s.step === 'combat' && 'involved' in s) {
       const ids = names(s.involved);
       const cards = names(s.cards);
-      begin = { missionIndex: s.missionIndex, personnel: ids.map((id, i) => ({ id, name: cards[i] ?? '' })) };
+      const personnel = ids.map((id, i) => ({ id, name: cards[i] ?? '' }));
+      if (Array.isArray(s.ships)) {
+        // The ships by instance id, named as the table names them (the begun one as the record does).
+        const ships = names(s.ships).map((id, i) => {
+          const found = findInstanceAnywhere(table, id)?.instance;
+          return { id, name: i === 0 && s.ship ? s.ship : found ? nameOf(found) : '' };
+        });
+        begin = { missionIndex: s.missionIndex, ships, personnel };
+        return [{ kind: 'engagementBegan', missionIndex: s.missionIndex, ships, personnel }];
+      }
+      begin = { missionIndex: s.missionIndex, ships: null, personnel };
       // The ship by the crew it holds, not by its name, which two ships can share.
       const shipId = s.ship
         ? table.missions[s.missionIndex]?.ships.find((sh) => (sh.crew ?? []).some((c) => ids.includes(c.id)))?.id
         : undefined;
-      return [{ kind: 'combatBegan', missionIndex: s.missionIndex, ...(shipId ? { shipId } : {}), personnel: begin.personnel }];
+      return [{ kind: 'combatBegan', missionIndex: s.missionIndex, ...(shipId ? { shipId } : {}), personnel }];
     }
     if (s.step === 'combatResult' && 'result' in s)
-      return [{ kind: 'combatResult', missionIndex: s.missionIndex, result: s.result, total: s.total, opponent: s.opponent }];
+      return [
+        {
+          kind: s.engagement ? 'engagementResult' : 'combatResult',
+          missionIndex: s.missionIndex,
+          result: s.result,
+          total: s.total,
+          opponent: s.opponent,
+        },
+      ];
     if (s.step === 'combatEnd' && 'missionIndex' in s) {
-      // The begin's personnel, or, for an end in an entry of its own, those it stopped.
+      // The begin's cards, or, for an end in an entry of its own, those it stopped.
       const stopped = names(s.cards);
+      if (s.engagement) {
+        const all = namedCards(table, stopped, onTable);
+        const ships = begin?.ships ?? all.filter((c) => !!c.id && findInstanceAnywhere(table, c.id)?.instance.card?.type === 'ship');
+        const personnel = begin?.ships ? begin.personnel : all.filter((c) => !ships.some((sh) => sh.id === c.id));
+        return [{ kind: 'engagementEnded', missionIndex: s.missionIndex, ships, personnel }, ...stoppedByPlayer(table, stopped)];
+      }
       const personnel = begin?.personnel ?? namedCards(table, stopped, onTable);
       return [{ kind: 'combatEnded', missionIndex: s.missionIndex, personnel }, ...stoppedByPlayer(table, stopped)];
     }

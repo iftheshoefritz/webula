@@ -358,13 +358,35 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }
     // The begin of combat (#2649): the mission by slot and by name, the ship whose crew is the group (none for the away
     // team), and the personnel involved, fixed at the begin, by instance id and by name.
-    | { step: 'combat'; missionIndex: number; mission: string; ship?: string; involved: string[]; cards: string[] }
+    // An engagement's begin (#2650) lists its ships by instance id in `ships`, the begun one first (a later join adds
+    // one), `ship` names the begun one, the personnel are those aboard, and `weapons` is the begun ship's change for
+    // the engagement only.
+    | {
+        step: 'combat';
+        missionIndex: number;
+        mission: string;
+        ship?: string;
+        involved: string[];
+        cards: string[];
+        ships?: string[];
+        weapons?: number;
+      }
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
     // `byHand`, on a win only: the part of "If you win, …" the player does by hand (#2676).
-    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult; byHand?: string }
+    // `engagement`: of an engagement (#2650), the Weapons of the player's ships against the opponent's Shields.
+    | {
+        step: 'combatResult';
+        engagement?: true;
+        missionIndex: number;
+        total: number;
+        opponent: number;
+        result: CombatResult;
+        byHand?: string;
+      }
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
-    | { step: 'combatEnd'; missionIndex: number; cards: string[] }
+    // `engagement`: of an engagement (#2650), whose end stops the involved ships too.
+    | { step: 'combatEnd'; engagement?: true; missionIndex: number; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -1192,11 +1214,14 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       typeof s.mission === 'string' &&
       (s.ship === undefined || typeof s.ship === 'string') &&
       isNames(s.involved) &&
-      isNames(s.cards)
+      isNames(s.cards) &&
+      (s.ships === undefined || isNames(s.ships)) &&
+      (s.weapons === undefined || (typeof s.weapons === 'number' && Number.isFinite(s.weapons)))
     );
-  if (s.step === 'combatEnd') return isIndex(s.missionIndex) && isNames(s.cards);
+  if (s.step === 'combatEnd') return (s.engagement === undefined || s.engagement === true) && isIndex(s.missionIndex) && isNames(s.cards);
   if (s.step === 'combatResult')
     return (
+      (s.engagement === undefined || s.engagement === true) &&
       isIndex(s.missionIndex) &&
       isIndex(s.total) &&
       typeof s.opponent === 'number' &&

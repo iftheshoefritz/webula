@@ -107,6 +107,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Brutal Struggle and Let Honor Guide You (#2676), its by-hand note: `combat.test.ts`.
   'Brutal Struggle 0': '#2676',
   'Let Honor Guide You 0': '#2676',
+  // BaH! and We Will Not Surrender (#2650), the orders that begin an engagement: `engagement.test.ts`.
+  'BaH! 0': '#2650',
+  'We Will Not Surrender 0': '#2650',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',

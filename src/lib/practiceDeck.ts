@@ -761,6 +761,25 @@ export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
 1\tLupaza Resistance Fighter`;
 export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
+// The cards `?fixture=engagement` (#2650) adds to the `?fixture=piles` table: BaH! and We Will Not Surrender at the end
+// of the core, Render Assistance at the end of the hand (for the join of #2726), and two Klingon ships at Bilana System,
+// a space mission that is no headquarters, beside the crewed U.S.S. Relativity: I.K.S. Lukara, staffed ([Stf][Stf][Stf])
+// by Dokar, a [Kli] Officer with [Cmd], and Kroval and Vorax with [Stf], and I.K.S. Pagh with no crew, so not staffed.
+// In the orders segment each event's order begins an engagement with I.K.S. Lukara alone: BaH! makes it Weapons 9.
+export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
+1\tWe Will Not Surrender
+1\tRender Assistance
+1\tI.K.S. Lukara
+1\tI.K.S. Pagh
+1\tDokar
+1\tKroval
+1\tVorax`;
+export const PRACTICE_ENGAGEMENT_CORE = ['BaH!', 'We Will Not Surrender'];
+export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
+export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
+  { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax'] },
+  { ship: 'I.K.S. Pagh', crew: [] },
+];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

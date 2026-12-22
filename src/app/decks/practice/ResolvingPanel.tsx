@@ -157,8 +157,16 @@ export type ResolveStep =
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // The result of combat (#2649): the mission, the `involved` personnel and the player's `total`, their Strength now;
-  // `onResult` takes the opponent's total.
-  | { step: 'combatResult'; mission: string; involved: CardInstance[]; total: number; onResult: (opponentTotal: number) => void }
+  // `onResult` takes the opponent's total. With `engagement` (#2650): the involved ships and their Weapons, against the
+  // opponent's Shields.
+  | {
+      step: 'combatResult';
+      engagement?: true;
+      mission: string;
+      involved: CardInstance[];
+      total: number;
+      onResult: (opponentTotal: number) => void;
+    }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
   // `placeOf` (#2383): the line under a card in the carousel, the ship it is on.
@@ -1572,17 +1580,24 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
   const opponent = /^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null;
   return (
     <div data-testid="resolve-step-combat-result" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
-        Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Strength of your personnel
-        involved. Enter your opponent&apos;s total.
-      </p>
+      {step.engagement ? (
+        <p className="text-sm text-text-primary">
+          Engagement at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Weapons of your ships
+          involved. Enter the total Shields of your opponent&apos;s ships.
+        </p>
+      ) : (
+        <p className="text-sm text-text-primary">
+          Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Strength of your personnel
+          involved. Enter your opponent&apos;s total.
+        </p>
+      )}
       <div data-testid="combat-involved" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.involved.map((c) => (
           <HandOption key={c.id} instance={c} order={null} badge={false} pickedLabel="involved" onToggle={() => {}} />
         ))}
       </div>
       <label className="flex items-center gap-2 text-sm text-text-primary">
-        Opponent&apos;s total
+        {step.engagement ? "Opponent's Shields" : "Opponent's total"}
         <input
           type="number"
           inputMode="numeric"

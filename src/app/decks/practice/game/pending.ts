@@ -8,7 +8,7 @@ import { resolvingPlayEntryOf, resolvingTopRecord } from './effectInProgress';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
-import { combatGroupsOf } from './combat';
+import { beginGroupsOf } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -402,8 +402,8 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
       // whole of the order: with no card of the hand to place, it is not offered.
       o.model.steps.every((step) => step.kind !== 'place' || step.to.kind !== 'onThis' || handPlaceCandidates(table, step).length > 0) &&
       // An order that begins combat (#2649) is offered only while a group may begin it: at a mission that is not a
-      // headquarters mission, with unstopped personnel that meet its text.
-      o.model.steps.every((step) => step.kind !== 'combat' || combatGroupsOf(table, step).length > 0),
+      // headquarters mission, with unstopped personnel that meet its text; an engagement (#2650) while a staffed ship may.
+      o.model.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0),
   );
 }
 
