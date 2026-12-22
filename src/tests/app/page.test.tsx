@@ -6,6 +6,9 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParamsValue,
 }));
 
+const mockUpdate = { updateReady: false, reloading: false, reload: jest.fn(), dismiss: jest.fn() };
+jest.mock('../../app/decks/practice/useServiceWorker', () => ({ useServiceWorker: () => mockUpdate }));
+
 // Mock useFilterData hook
 jest.mock('../../hooks/useFilterData', () => ({
   __esModule: true,
@@ -39,7 +42,7 @@ jest.mock('../../components/SearchPills', () => {
   };
 });
 
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import CardSearchClient from '../../components/CardSearchClient';
 import useFilterData from '../../hooks/useFilterData';
 import useScrollVisibility from '../../hooks/useScrollVisibility';
@@ -353,6 +356,44 @@ describe('CardSearchClient', () => {
       expect(mobile).toHaveAttribute('href', '/?home=1');
       expect(mobile).toHaveTextContent('Decks · Practice');
       expect(screen.queryByText(/change start page/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the offer to reload for a new version', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      (useFilterData as jest.Mock).mockReturnValue([]);
+      mockUpdate.updateReady = true;
+    });
+    afterEach(() => {
+      mockUpdate.updateReady = false;
+    });
+
+    it('offers nothing when there is no new version', () => {
+      mockUpdate.updateReady = false;
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      expect(screen.queryByTestId('update-prompt')).not.toBeInTheDocument();
+    });
+
+    it('offers a reload and a dismiss on the search', () => {
+      mockSearchParamsValue = new URLSearchParams('search=1');
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      const prompt = within(screen.getByTestId('update-prompt'));
+      fireEvent.click(prompt.getByRole('button', { name: 'Reload' }));
+      expect(mockUpdate.reload).toHaveBeenCalledTimes(1);
+      fireEvent.click(prompt.getByRole('button', { name: /dismiss/i }));
+      expect(mockUpdate.dismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a reload with no dismiss on the splash, and still offers it on the search after', () => {
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      const prompt = within(within(screen.getByTestId('home-splash')).getByTestId('update-prompt'));
+      expect(prompt.queryByRole('button', { name: /dismiss/i })).not.toBeInTheDocument();
+      fireEvent.click(prompt.getByRole('button', { name: 'Reload' }));
+      expect(mockUpdate.reload).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByTestId('home-choice-search'));
+      expect(screen.queryByTestId('home-splash')).not.toBeInTheDocument();
+      expect(screen.getByTestId('update-prompt')).toBeInTheDocument();
     });
   });
 

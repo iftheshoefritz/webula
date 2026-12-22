@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { FaSearch, FaLayerGroup, FaPlayCircle } from 'react-icons/fa';
+import UpdatePrompt from './UpdatePrompt';
+import type { ServiceWorkerUpdate } from '../app/decks/practice/useServiceWorker';
 import { readStartPage, startPageHref, writeStartPage, type StartPage } from '../lib/startPage';
 
 const subscribeNothing = () => () => {};
@@ -23,10 +25,12 @@ export default function HomeSplash({
   initialQuery,
   initialHome,
   initialSearch = false,
+  update,
 }: {
   initialQuery: string;
   initialHome: boolean;
   initialSearch?: boolean;
+  update?: ServiceWorkerUpdate;
 }) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -101,6 +105,8 @@ export default function HomeSplash({
           </Link>
         ))}
       </div>
+      {/* No dismiss: a choice leaves it behind, and the search still offers it. */}
+      {update?.updateReady && <UpdatePrompt update={update} className="mt-3 w-full max-w-[18rem] landscape:max-w-[40rem]" />}
       <label className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
         <input
           type="checkbox"

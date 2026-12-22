@@ -17,7 +17,8 @@ import HomeSplash from './HomeSplash';
 import { HOME_SPLASH_HREF } from '../lib/startPage';
 import { useWithPlaytestCards } from '../hooks/usePlaytestCards';
 import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
-import { useRegisterServiceWorker } from '../hooks/useRegisterServiceWorker';
+import { useServiceWorker } from '../app/decks/practice/useServiceWorker';
+import UpdatePrompt from './UpdatePrompt';
 
 interface CardSearchClientProps {
   // The page passes none, and the client fetches the card data (#2253); a test may hand it over.
@@ -27,8 +28,8 @@ interface CardSearchClientProps {
 }
 
 export default function CardSearchClient({ data: givenData, columns: givenColumns, isPreview = false }: CardSearchClientProps) {
-  // The worker that serves this page offline (#2254).
-  useRegisterServiceWorker();
+  // The worker that serves this page offline (#2254), and the offer to reload when a new build is there.
+  const update = useServiceWorker();
   const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
   const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
   const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;
@@ -138,6 +139,9 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
     return parts.join(' · ');
   }, [searchQuery]);
 
+  // On the splash too, while it is open. Rendered in one of the three search headers at a time.
+  const updatePrompt = update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="mt-2" />;
+
   const paddingTop = isMobile ? (isMobileSearchOpen ? mobileOverlayHeight : compactBarHeight) : overlayHeight;
 
   return (
@@ -164,6 +168,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
               </a>
             </div>
             <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
+            {!isMobile && updatePrompt}
           </div>
         </div>
       </div>
@@ -183,6 +188,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
           <span className="text-text-muted text-xs whitespace-nowrap">{cardCountLabel}</span>
           <span className="text-text-muted text-xs">▾</span>
         </button>
+        {isMobile && !isMobileSearchOpen && updatePrompt}
       </div>
 
       {/* Mobile search overlay - positioned at top, results visible underneath */}
@@ -207,6 +213,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
           <div className="px-4 py-4">
             <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} variant="styled" autoFocus countLabel={cardCountLabel} />
             <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
+            {isMobile && updatePrompt}
           </div>
         </div>
       )}
@@ -220,7 +227,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
         <SearchResults filteredData={filteredData} variant="styled" useWindowScroll={true} viewMode={viewMode} withHover={finePointer} />
       </div>
 
-      <HomeSplash initialQuery={initialQuery} initialHome={initialHome} initialSearch={initialSearch} />
+      <HomeSplash initialQuery={initialQuery} initialHome={initialHome} initialSearch={initialSearch} update={update} />
     </div>
   );
 }
