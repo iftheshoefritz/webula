@@ -236,12 +236,15 @@ export const PRACTICE_BOT_ORDERS_TSV = `1\tKrim Thoughtful Tactician
 // Nothing Happened! and The Manheim Effect, two Temporal core events: with the first in the core, the play of the second
 // offers to destroy it to name a dilemma and remove a copy of it from the bot's dilemma pile. Then (#2520) Quick Trip and
 // Relative Dimensions, two Temporal interrupts: the play of either, an order or an attempt ability, puts it in the
-// resolving zone, where Ohhhh! is offered before its text resolves.
+// resolving zone, where Ohhhh! is offered before its text resolves. Relative Dimensions needs a [SF] Engineer facing a
+// dilemma at a space mission, so Callaghan, one, goes at the end of the crew at Bilana System (`BOT_ROADBLOCK_CREW`).
+export const BOT_ROADBLOCK_CREW = ['Callaghan'];
 export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock
 1\tOhhhh! Nothing Happened!
 1\tThe Manheim Effect
 1\tQuick Trip
-1\tRelative Dimensions`;
+1\tRelative Dimensions
+1\tCallaghan`;
 
 // The cards `?fixture=bot-select-again` (#1847) adds to the `?fixture=bot` table: Let's Try That Again,
 // Shall We? at the end of the core, and Dessert Disaster at the end of the hand, the two player cards that

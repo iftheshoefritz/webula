@@ -41,7 +41,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot`: the piles table as a bot game with the Chula pile. Use it for a bot game.
 - `?fixture=bot-costs`: the bot table with Ptol in the hand. Use it for a cost that reveals the bot's dilemma pile.
 - `?fixture=bot-orders`: the bot table with Krim and Joachim in the crew and Moab IV completed. Use it for the orders on the bot's dilemma pile.
-- `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock, Ohhhh! Nothing Happened!, The Manheim Effect, Quick Trip and Relative Dimensions at the end of the hand. Use it for an event that names a dilemma, or for Ohhhh! on the play of a Temporal interrupt (#2520).
+- `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock, Ohhhh! Nothing Happened!, The Manheim Effect, Quick Trip and Relative Dimensions at the end of the hand, and Callaghan, a [SF] Engineer, at the end of the crew at Bilana System. Use it for an event that names a dilemma, or for Ohhhh! on the play of a Temporal interrupt (#2520).
 - `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
 - `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect.
 - `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection.
