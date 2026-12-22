@@ -259,6 +259,11 @@ export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
 // places one less.
 export const PRACTICE_BOT_CONSUME_TSV = `1\tDebate Over Dinner`;
 
+// The card `?fixture=bot-space-seed-nanoprobes` (#2458) adds to the end of the hand of the `?fixture=bot` table: Borg
+// Nanoprobes, which the fixture's attempt puts in Moab IV's away team (`BOT_REVEAL_FIXTURES`), so it is present with
+// every personnel the revealed Space Seed takes command of.
+export const PRACTICE_BOT_NANOPROBES_TSV = `1\tBorg Nanoprobes`;
+
 // The cards `?fixture=bot-overrun` (#2529) adds to the `?fixture=bot` table: Overrun at the end of the core, and ten
 // [Bor] Drones with no game text at the end of the crew at Bilana System, so ten [Bor] personnel face the revealed
 // Becalmed and Overrun is offered on it.

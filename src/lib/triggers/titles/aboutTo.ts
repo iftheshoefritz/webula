@@ -9,6 +9,7 @@
 import type { Cost } from '../../costSteps';
 import { personnel, type TableView, type ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
+import { cannotBeStoppedOf } from '../../dilemmaBot/gains';
 import type { AbilityInput } from '../../cards/model';
 import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource } from '../model';
 
@@ -26,6 +27,33 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
   const self = unstoppedPersonnel(view, source?.id);
   const other = unstoppedPersonnel(view, id);
   return !!self && !!other && self.missionIndex === other.missionIndex && self.shipId === other.shipId;
+}
+
+/**
+ * Whether the personnel `id` is present with the source card when that card is an equipment (#2458, Borg Nanoprobes),
+ * which `presentWithSource` does not find, since it reads the source as a personnel. "If a card is on a planet, it is
+ * present with any other personnel and equipment on the same planet. If a card is aboard a ship, it is present with any
+ * other personnel and equipment aboard the same ship." (Other Important Rules › Present, p. 13) The source is any card
+ * of an away team or a crew; the personnel is unstopped, as `presentWithSource` reads it.
+ */
+export function presentWithEquipment(view: TableView, source: TriggerContext['source'], id: string | undefined): boolean {
+  const self =
+    source?.id === undefined
+      ? undefined
+      : view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)]).find((c) => c.id === source.id);
+  const other = unstoppedPersonnel(view, id);
+  return !!self && !!other && self.missionIndex === other.missionIndex && self.shipId === other.shipId;
+}
+
+/**
+ * Whether the personnel `id`, facing a dilemma, may be stopped (#2458): not one whose own text forbids it, "While this
+ * personnel is facing a dilemma, he cannot be stopped." (Lore The One, `cannotBeStoppedOf`). A cost that stops him
+ * cannot be paid: "If you meet all the requirements and pay all the costs for taking an action, you may take that
+ * action" (Glossary › actions › Effects, p. 15).
+ */
+export function stoppableFacingDilemma(view: TableView, id: string | undefined): boolean {
+  const p = unstoppedPersonnel(view, id);
+  return !!p && !cannotBeStoppedOf({ name: p.title, originalName: p.row?.originalName });
 }
 
 /**
