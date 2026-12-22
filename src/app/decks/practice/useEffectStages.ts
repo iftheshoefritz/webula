@@ -627,11 +627,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb take (#2360), the panel's words the selector's and the destination's.
         const of = step.of;
         const cards = takeCandidates(table, of);
-        // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
+        // Elder T'Pol (#2282): each card removed from the game of the test, with no pick. Rebuilding the Fleet (#2639):
+        // each of the discard pile.
         if (of.kind === 'eachFromSource') {
           return {
             step: 'orderCost',
-            task: `Shuffle each ${of.testText} removed from the game into your deck`,
+            task:
+              of.source.kind === 'removedFromGame'
+                ? `Shuffle each ${of.testText} removed from the game into your deck`
+                : `Shuffle each ${of.testText} in ${cardSourceText(of.source)} into your deck`,
             action: 'Shuffle',
             count: 0,
             upTo: true,
@@ -785,6 +789,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return {
             step: 'orderCost',
             task: `Remove a random card in ${cardSourceText(step.of.source)} from the game`,
+            action: 'Remove',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
+        }
+        // Cultist Attack (#2639): a confirm, then each card of the test leaves the game, with no pick.
+        if (step.of.kind === 'eachFromSource') {
+          return {
+            step: 'orderCost',
+            task: `Remove each ${step.of.testText} in ${cardSourceText(step.of.source)} from the game`,
             action: 'Remove',
             count: 0,
             noPick: true,

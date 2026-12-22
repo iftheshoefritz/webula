@@ -8,11 +8,12 @@
 // same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
 // (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
 // (Joachim Sensible Challenger). A card of a source removed at random (#2689, Warrior's Resolve) records `remove` with
-// `fromDiscard` and `atRandom`. The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
+// `fromDiscard` and `atRandom`, each card of a source that passes a test (#2639, Cultist Attack) with `fromDiscard` and
+// `each`. The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
 // entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
-import type { RemoveFromGameStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type RemoveFromGameStep } from '../../../../lib/effectSteps';
 import { removableDilemmasOf } from '../orders';
 import { type CardInstance, findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
 import { removedThisWay } from './examine';
@@ -73,6 +74,11 @@ export function removedCardsOf(
       if (!from.length) return [];
       if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
       return [from[Math.floor(roll * from.length)]];
+    }
+    case 'eachFromSource': {
+      // Cultist Attack (#2639): every card of the source that passes the test, with no pick.
+      const { source, test } = step.of;
+      return sourceCardsOf(table, source).filter((c) => downloadTakes({ test }, c.card));
     }
     case 'pickedDilemma': {
       if (!ids || ids.length !== 1) return null;
@@ -145,6 +151,8 @@ export function runRemoveFromGame(
       return { table: next, record: { step: 'remove', thisEvent: true }, removed };
     case 'randomFromSource':
       return { table: next, record: { step: 'remove', fromDiscard: removed, atRandom: true }, removed, picked: cards[0] };
+    case 'eachFromSource':
+      return { table: next, record: { step: 'remove', fromDiscard: removed, each: true }, removed };
     case 'pickedFromSource':
       // Frantic Probe (#2657): the drawn dilemmas, named apart from the discard pile's cards.
       return {

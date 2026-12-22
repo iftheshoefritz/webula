@@ -92,6 +92,10 @@ const LATER_ROWS = new Set([
   // The play requirements of the interrupts that need {U.S.S. Equinox} (#2618): `equinoxInterrupts.test.ts`.
   'Left with No Choice',
   'Triquadric Algorithms',
+  // The play requirements of Cultist Attack and Rebuilding the Fleet, with their orders (#2639):
+  // `interruptOrderDiscardPile.test.ts`.
+  'Cultist Attack',
+  'Rebuilding the Fleet',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
