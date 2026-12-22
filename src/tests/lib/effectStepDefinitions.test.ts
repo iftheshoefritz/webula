@@ -101,6 +101,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Quantum Slipstream Drive 0': '#2624',
   'Hidden Resource 0': '#2624',
   'Opportunity Seized 0': '#2624',
+  "Warrior's Resolve 0": '#2689',
   // Just Like Old Times (#2649), the first order to begin combat: `combat.test.ts`.
   'Just Like Old Times 0': '#2649',
   // Brutal Struggle and Let Honor Guide You (#2676), its by-hand note: `combat.test.ts`.

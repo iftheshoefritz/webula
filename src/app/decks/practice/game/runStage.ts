@@ -439,7 +439,7 @@ export function runStage(
       if (!ran) return null;
       table = ran.table;
       // The card removed at random (#2689, Warrior's Resolve), for a modify of its cost after it.
-      if (step.of.kind === 'randomFromSource') picked = ran.cards[0];
+      if (step.of.kind === 'randomFromSource') picked = ran.picked;
       if (ran.record) record = ran.record;
       else if (record?.step === 'revealDilemmas') record = { ...record, removed: ran.removed };
       removedCount = ran.removed.length;
