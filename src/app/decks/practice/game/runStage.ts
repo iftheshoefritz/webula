@@ -488,11 +488,21 @@ export function runStage(
       // lead it has none.
       const of = step.of;
       const follows = step.byPickedCost !== undefined || of.kind === 'downloaded';
-      if (subject.kind !== 'order' || (lead ? step.byPickedCost !== undefined : !follows)) return null;
+      // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
+      const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
+      const trigger = subject.kind === 'trigger' && of.kind === 'eventSubject' ? subject.pending : null;
+      const by = order ? { title: order.name, sourceId: order.id } : trigger && { title: trigger.name, sourceId: trigger.target.source };
+      if (!by) return null;
+      if (lead ? step.byPickedCost !== undefined : !follows) return null;
       let targets: CardInstance[];
-      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
+      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === order?.ship);
       else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
-      else if (of.kind === 'downloaded') targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
+      else if (of.kind === 'eventSubject') {
+        const named = trigger ? selectedCardsOf(of, state.log[trigger.entry], table) : [];
+        targets = personnelCandidateGroups(table)
+          .flatMap((g) => g.cards.map((c) => c.card))
+          .filter((c) => named.includes(c.id));
+      } else if (of.kind === 'downloaded') targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
       else if (of.kind === 'yourShip') {
         const ships = yourShipCandidates(table, of);
         const ids = Array.isArray(input.ids) ? input.ids : [];
@@ -505,12 +515,7 @@ export function runStage(
       // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
       const changes = modifyChangesOf(step, picked?.card);
       const changed = Object.keys(changes).length ? targets : [];
-      for (const target of changed)
-        table = setUntil(
-          table,
-          { title: subject.pending.name, sourceId: subject.pending.id, targetId: target.id, changes: { ...changes } },
-          true,
-        );
+      for (const target of changed) table = setUntil(table, { ...by, targetId: target.id, changes: { ...changes } }, true);
       const modified = { cards: changed.map((c) => cardName(table, c.id)), changes };
       if (lead) record = { step: 'modify', ...modified };
       else tail.modified = modified;

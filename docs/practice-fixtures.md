@@ -45,7 +45,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock, Ohhhh! Nothing Happened!, The Manheim Effect, Quick Trip and Relative Dimensions at the end of the hand, and Callaghan, a [SF] Engineer, at the end of the crew at Bilana System. Use it for an event that names a dilemma, or for Ohhhh! on the play of a Temporal interrupt (#2520).
 - `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
 - `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect.
-- `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection.
+- `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection. Weyoun Hologram Inquisitor's Tool, a unique [DS9] personnel, ends the crew and Delegated Assignment the hand: choosing him for the stop offers the interrupt (#2636).
 - `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal.
 - `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check.
 - `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes the skills for the attempt.

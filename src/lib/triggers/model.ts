@@ -719,6 +719,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
   row.steps.some(
     (s) =>
       (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
+      (s.kind === 'modify' && s.of.kind === 'eventSubject') ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
   );
 

@@ -1647,10 +1647,12 @@ export interface PlaceStep {
  * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too; `yourShip` (#2624),
  * the ship the player picks at the step among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
  * `commandedShips` (#2624), each ship the player commands that passes `test` when the step runs (Hidden Resource's
- * "each of your [Baj] ships").
+ * "each of your [Baj] ships"); `eventSubject` (#2636), the personnel a trigger's use named (`CardSelector`), Delegated
+ * Assignment's "that [DS9] personnel", the one its prevent is for.
  */
 export type ModifyOf =
   | { kind: 'costShip' }
+  | { kind: 'eventSubject' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
   | { kind: 'commandedShips'; test: DownloadTest[] }
