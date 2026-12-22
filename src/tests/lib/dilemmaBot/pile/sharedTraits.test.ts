@@ -73,6 +73,7 @@ const sourceOf = (p: SourcePersonnel): TableSource => ({
   missionsOf: () => [],
   coreOf: () => [],
   playsOf: () => [],
+  captivesOf: () => 0,
   scoreOf: () => 0,
 });
 

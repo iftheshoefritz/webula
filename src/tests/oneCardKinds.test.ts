@@ -483,6 +483,10 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
+  // Are You Brain Dead?! (#2600): the personnel of the trigger's event the use names, a selector of the verb stop; Shri-tal's
+  // draw reads it inside its count, which this test does not count as a use.
+  ['card.selector eventSubject', 'the personnel of the event the use names, "that personnel" (#2600)'], // Are You Brain Dead?!; Shri-tal, in its draw count
+  ['draw.count selectedCost', 'the cost of the card a selector names (#2637)'], // Shri-tal; Ru'afo Once Called Ro'tin
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
@@ -492,10 +496,10 @@ const ALLOWED = new Map<string, string>([
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
+  // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
+  ['card.source brig', 'the captives in your brig, a source the player picks from (#2637)'], // Ambitious Intellect; Nog Drill Instructor
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
-  // Are You Brain Dead?! (#2600): the personnel of the trigger's event the use names, a selector of the verb stop.
-  ['card.selector eventSubject', 'the personnel of the event the use names, "that personnel" (#2600)'], // Are You Brain Dead?!: no second card in the data yet
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
   ['gain.of removedDilemma', "a skill required by, or the cost of, an opponent's dilemma removed from the game (#2600)"], // Untapped Influence; Dukat Dominion Puppet
   // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
@@ -513,6 +517,7 @@ const ALLOWED = new Map<string, string>([
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
+  ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about

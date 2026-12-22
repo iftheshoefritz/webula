@@ -339,7 +339,12 @@ export function runStage(
         pick = { beneath, missionIndex };
       } else if (step.of.kind === 'pickedFromSource') {
         if (!lead) return null;
-        pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };
+        pick = {
+          ids: input.ids,
+          candidates: pickedFromSourceCandidates(table, step.of),
+          // Ambitious Intellect (#2637): the headquarters destination the player picks, the first by default.
+          ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
+        };
       } else {
         if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
         pick =
@@ -396,7 +401,7 @@ export function runStage(
       if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
       // The trigger's own card (#2457, Annexation Drone), wherever it now is.
       const source = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
-      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay, source);
+      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay, triggerEntry, source);
       if (!ran) return null;
       table = ran.table;
       if (ran.record) record = ran.record;

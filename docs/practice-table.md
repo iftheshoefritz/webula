@@ -504,10 +504,13 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `place.of revealedThisWay` | Field Studies | Lauren Seductress, Malcolm Reed Weapons Expert |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
+| `card.selector eventSubject` | Are You Brain Dead?! | Shri-tal, in its draw count |
+| `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
+| `card.source brig` | Ambitious Intellect | Nog Drill Instructor |
+| `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
-| `card.selector eventSubject` | Are You Brain Dead?! | none in the data yet |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `place.of yourShip` | Exceed Engine Output | none in the data yet |

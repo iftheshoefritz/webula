@@ -443,13 +443,18 @@ export const triggerCostCandidates = (
  * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
  * personnel present with him. For a row that acts on the personnel its use names (#2600, `namesEventSubject`), each
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
- * Dead?!'s "stop that personnel". Empty for an offer of any other event.
+ * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
+ * "that personnel's cost". Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
   const { event, row, source } = offer;
   if (event.kind === 'facingDilemma' && namesEventSubject(row)) {
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return event.personnel.flatMap((c) => (c.id && eventPasses(row, { ...event, personnel: [c] }, context, source?.id) ? [c.id] : []));
+  }
+  if (event.kind === 'killed' && namesEventSubject(row)) {
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return event.cards.flatMap((c) => (c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) ? [c.id] : []));
   }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);

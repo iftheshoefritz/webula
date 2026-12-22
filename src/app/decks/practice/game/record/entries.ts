@@ -274,6 +274,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'modify'; cards: string[]; changes: Partial<Record<AmountQuantity, number>> }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
+    // The dilemma the trigger's `aboutToReturn` event named, removed from the game (#2637, Ambitious Intellect): its name.
+    | { step: 'remove'; removed: string; eventDilemma: true }
     // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
     // from an empty pile.
     | { step: 'remove'; cards: string[] }

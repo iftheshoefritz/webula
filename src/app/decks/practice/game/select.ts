@@ -29,6 +29,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'eventsInPlay':
       // Lustful Distraction (#2403): the events a destroy of an event picks from too.
       return destroyEventCandidates(table);
+    case 'brig':
+      // Ambitious Intellect (#2637): the player's brig, whose cards the table reads as the player's captives.
+      return table.brig;
     case 'beneathMission':
       // Surprise Audit (#2600): the player's own cards beneath the missions of the title.
       return beneathMissionCards(table, source.title);

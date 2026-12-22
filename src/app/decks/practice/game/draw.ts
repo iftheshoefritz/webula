@@ -133,19 +133,26 @@ export function runDraw(
             // "There are many affiliations in the game, including: … [NA] Non-Aligned" (How the Card Types Fit Together ›
             // Affiliations, p. 6).
             affiliationsCounted(count.of, context.triggerEntry, table)
-          : count.kind === 'perUser'
-            ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-              // player commands in play as the draw runs.
-              selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
-                downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
-              ).length
-            : (drawWanted(count, {
-                anyCompleted: context.anyCompleted,
-                picked: picked?.card,
-                // The trigger's played card (#2512), for an `andPlayed` draw.
-                played: eventPlayedCardOf(table, context.triggerEntry),
-                reader,
-              }) ?? 0);
+          : count.kind === 'selectedCost'
+            ? // Shri-tal (#2637): the printed costs of the cards of the selector, wherever they are as the stage starts (the
+              // killed personnel in the discard pile).
+              selectedCardsOf(count.of, context.triggerEntry, table).reduce(
+                (sum, id) => sum + printedCost((findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
+                0,
+              )
+            : count.kind === 'perUser'
+              ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
+                // player commands in play as the draw runs.
+                selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
+                  downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
+                ).length
+              : (drawWanted(count, {
+                  anyCompleted: context.anyCompleted,
+                  picked: picked?.card,
+                  // The trigger's played card (#2512), for an `andPlayed` draw.
+                  played: eventPlayedCardOf(table, context.triggerEntry),
+                  reader,
+                }) ?? 0);
   }
   const drawn = step.from === 'dilemmaPile' ? drawDilemmas(table, wanted, input.order) : drawCards(table, wanted);
   if (!drawn) return null;

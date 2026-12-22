@@ -82,6 +82,8 @@ const LATER_ROWS = new Set([
   'Kevin Uxbridge',
   // The play requirement of Slithering Escape, modelled with its prevent (#2616): `aboutToKillInterrupts.test.ts`.
   'Slithering Escape',
+  // The play requirement of Ambitious Intellect, the cost of its two abilities (#2637): `killedAndReturnedInterrupts.test.ts`.
+  'Ambitious Intellect',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

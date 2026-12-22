@@ -488,6 +488,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
+          // Ambitious Intellect (#2637): a captive of the player's brig on the first headquarters that admits it.
+          if (to.kind === 'headquarters')
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} on your headquarters mission`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              ...(cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
           if (to.kind === 'dilemmaPileBottom')
             return {

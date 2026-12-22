@@ -246,7 +246,10 @@ export type DrawCount =
   // aside face down. Draw an equal number of cards". The draw leads its stage and its pick is any number of cards of the
   // hand (`ids`), none included. The table has no place aside: the cards stay in the hand while the draw takes the top of
   // the deck, which they are not in, and a `place` of `setAside` after it puts them where the card says.
-  | { kind: 'setAsideFromHand' };
+  | { kind: 'setAsideFromHand' }
+  // The printed costs of the cards of the selector `of`, added up, read wherever the cards are as the stage runs (#2637):
+  // Shri-tal's "draw cards equal to that personnel's cost", the killed personnel in the discard pile.
+  | { kind: 'selectedCost'; of: CardSelector };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -268,9 +271,10 @@ export type DrawCount =
  *   personnel who has that card title". None while the source named nothing.
  * - `eventSubject` (#2600): the one personnel of the trigger's event the use names, the `subject` of `useTrigger` that
  *   a prevent for some personnel names too (`preventableSubjectsOf`), as the use recorded it (`eventSubjects`): one of
- *   the unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter. Are You Brain
- *   Dead?!'s "While your personnel is facing a dilemma, stop that personnel." With one such personnel, the use names him
- *   or her with no pick. None for an entry with no subject.
+ *   the unstopped personnel facing the dilemma of a `facingDilemma` event, or of the personnel a `killed` event killed
+ *   (#2637), that passes the row's filter. Are You Brain Dead?!'s "While your personnel is facing a dilemma, stop that
+ *   personnel.", Shri-tal's "that personnel's cost". With one such personnel, the use names him or her with no pick.
+ *   None for an entry with no subject.
  */
 export type CardSelector =
   { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' } | { kind: 'namedPersonnel' } | { kind: 'eventSubject' };
@@ -1090,7 +1094,11 @@ export type RemoveOf =
   | { kind: 'sourceCard' }
   | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
   | { kind: 'dilemmaPileTop'; count: number }
-  | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
+  | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
+  // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
+  // Ambitious Intellect's "remove that dilemma from the game"), no pick. Its Resolve ends there, as Playing by the
+  // Rules' place ends it, so the return does not follow.
+  | { kind: 'eventDilemma' };
 
 /**
  * The verb remove from the game (#2297, `game/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
@@ -1243,6 +1251,8 @@ export type CardSource =
   | { kind: 'removedFromGame' }
   | { kind: 'eventsInPlay' }
   | { kind: 'drawnDilemmas' }
+  // The player's own brig (#2637), the captives the table reads as the player's, as Face Off and Torture do.
+  | { kind: 'brig' }
   | { kind: 'beneathMission'; title: string }
   | { kind: 'commandedPersonnel' };
 
@@ -1251,6 +1261,8 @@ export const cardSourceText = (source: CardSource): string => {
   switch (source.kind) {
     case 'botBrig':
       return "the opponent's brig";
+    case 'brig':
+      return 'your brig';
     case 'discardPile':
       return 'your discard pile';
     case 'removedFromGame':
@@ -2115,7 +2127,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
       step.count.kind === 'perUser' ||
       step.count.kind === 'perAffiliation' ||
       step.count.kind === 'pickedCost' ||
-      step.count.kind === 'perPick'));
+      step.count.kind === 'perPick' ||
+      step.count.kind === 'selectedCost'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>

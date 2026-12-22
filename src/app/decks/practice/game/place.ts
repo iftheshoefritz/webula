@@ -450,6 +450,43 @@ export function runPlace(
       },
     };
   }
+  if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource') {
+    // Ambitious Intellect (#2637): "Place a captive you command on your headquarters mission." The card of the source the
+    // player picks, one to `upTo` while the source holds one, on the headquarters destination the player picks (`at`),
+    // the first by default. With no card or no destination the place has no effect (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
+    if (!ids.length) return pick.candidates.length ? null : { table, record: { step: 'atHeadquarters', cards: [] } };
+    const picked = ids as string[];
+    const cards = picked.map((id) => pick.candidates.find((c) => c.id === id)!);
+    const destinations = headquartersDestinationsOf(table, cards);
+    const at = pick.at;
+    const to =
+      at?.missionIndex !== undefined
+        ? destinations.find((d) => d.kind === 'headquarters' && d.missionIndex === at.missionIndex)
+        : at?.shipId !== undefined
+          ? destinations.find((d) => d.kind === 'aboard' && d.shipId === at.shipId)
+          : destinations[0];
+    if (!to)
+      return at?.missionIndex !== undefined || at?.shipId !== undefined ? null : { table, record: { step: 'atHeadquarters', cards: [] } };
+    const moved = moveCards(table, picked, {
+      to:
+        to.kind === 'headquarters'
+          ? { zone: 'missionPile', missionIndex: to.missionIndex, pile: 'awayTeam' }
+          : { zone: 'crew', shipId: to.shipId },
+    });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: picked.map((id) => cardName(table, id)),
+        ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
+      },
+    };
+  }
   if (pair === 'pickedFromSource>dilemmaPileBottom' && step.of.kind === 'pickedFromSource') {
     // Second Breakfast (#2657): 0 to `upTo` of the drawn dilemmas back to the bottom of the dilemma pile, face up, where
     // 2.d puts the dilemmas not chosen ("places the rest face up on the bottom of the dilemma pile", Glossary ›

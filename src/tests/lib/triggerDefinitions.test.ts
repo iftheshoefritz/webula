@@ -382,6 +382,8 @@ const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Ess
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
 // joining the attempt (EM).
 const FACING_SINCE = ['Are You Brain Dead?!', 'Surprise Audit'];
+// The interrupts of batch 13b-2 of #2361 (#2637): an answer to a dilemma's return (US) and two to a kill (R2, CA).
+const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
 const INTERRUPTS_12A_SINCE = ['Emergency Treatment', 'Genetronic Treatment', 'Superior Position', 'Slithering Escape'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
@@ -636,6 +638,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
             ...FACING_SINCE,
+            ...INTERRUPTS_13B_SINCE,
             ...INTERRUPTS_12A_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
@@ -772,7 +775,7 @@ describe('the order of the trigger chips (#1999)', () => {
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome', 'Ohhhh! Nothing Happened!', 'Noble Intentions']],
     ['turnStarted', TURN_STARTED()],
-    ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
+    ['killed', ['Li Nalas Legend of Bajor', "We're Everywhere", 'Shri-tal', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     // Adapt (#2397) and Knowledge and Experience (#2462), optional prevents, after the mandatory ones, then the return,
     // which is no chip.

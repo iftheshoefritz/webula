@@ -49,6 +49,7 @@ export const costFactsSource = (facts: CostFacts): TableSource => ({
   missionsOf: () => missionsOf(facts),
   coreOf: () => coreOf(facts),
   playsOf: () => facts.plays ?? [],
+  captivesOf: () => facts.captives ?? 0,
   scoreOf: () => facts.score,
 });
 

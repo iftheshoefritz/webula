@@ -16,7 +16,7 @@ import { removableDilemmasOf } from '../orders';
 import { type CardInstance, findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
 import { removedThisWay } from './examine';
 import { moveCards } from './move';
-import type { EffectStepRecord } from './record/entries';
+import type { EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
 import { sourceCardsOf } from './select';
 
@@ -34,12 +34,15 @@ export function removeFromGame(table: TableState, ids: readonly string[]): Table
 /**
  * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
  * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
+ * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, and `source` the id of
+ * the trigger's own card.
  */
 export function removedCardsOf(
   table: TableState,
   step: RemoveFromGameStep,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
+  used?: RecordEntry,
   source?: string,
 ): CardInstance[] | null {
   switch (step.of.kind) {
@@ -70,6 +73,13 @@ export function removedCardsOf(
       const cards = picked.map((id) => from.find((c) => c.id === id));
       return cards.every((c): c is CardInstance => c !== undefined) ? cards : null;
     }
+    case 'eventDilemma': {
+      // Ambitious Intellect (#2637): the dilemma the trigger's `aboutToReturn` event named, while it is the face-up top
+      // card of the dilemma stack. Anywhere else it is no longer about to be returned, and none is removed.
+      const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
+      const top = table.dilemmaStack[0];
+      return id !== undefined && top?.id === id && top.face === 'up' ? [top] : [];
+    }
   }
 }
 
@@ -83,9 +93,10 @@ export function runRemoveFromGame(
   step: RemoveFromGameStep,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
+  used?: RecordEntry,
   source?: string,
 ): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
-  const cards = removedCardsOf(table, step, ids, revealed, source);
+  const cards = removedCardsOf(table, step, ids, revealed, used, source);
   if (!cards) return null;
   const next = removeFromGame(
     table,
@@ -109,6 +120,18 @@ export function runRemoveFromGame(
         record: { step: 'remove', fromDiscard: removed, ...(step.of.source.kind === 'drawnDilemmas' ? { drawn: true as const } : {}) },
         removed,
       };
+    case 'eventDilemma': {
+      // "remove that dilemma from the game" in place of its return: the Resolve ends there, so its snapshot is resolved
+      // and the press moves it no more, as Playing by the Rules' place ends it (`game/place.ts`).
+      if (!cards.length) return { table: next, record: { step: 'remove', cards: [] }, removed };
+      const attempt = next.attempt;
+      const snapshot = attempt?.revealSnapshot;
+      const ended =
+        attempt && snapshot?.dilemmaId === cards[0].id && !snapshot.resolved
+          ? { ...next, attempt: { ...attempt, revealSnapshot: { ...snapshot, resolved: true as const } } }
+          : next;
+      return { table: ended, record: { step: 'remove', removed: removed[0], eventDilemma: true }, removed };
+    }
     case 'sourceCard':
       return { table: next, record: { step: 'remove', ownCard: removed }, removed };
   }
