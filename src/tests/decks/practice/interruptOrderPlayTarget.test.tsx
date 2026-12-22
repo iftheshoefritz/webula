@@ -62,7 +62,7 @@ jest.mock('@dnd-kit/core', () => {
 });
 
 import React from 'react';
-import { render, act, fireEvent, screen } from '@testing-library/react';
+import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 
 const KEY = 'practiceGame:fixture=orders';
@@ -139,5 +139,33 @@ describe("an interrupt's order played by the Play target (#2659)", () => {
     expect(saved().table.resolving).toEqual([]);
     expect(saved().table.hand.map((c: { id: string }) => c.id)).toEqual(handBefore);
     expect(saved().log.length).toBe(logBefore);
+  });
+
+  // Warrior's Resolve (#2689): the end button names the place the interrupt goes to, and ends it there.
+  it('ends an order that places its interrupt on the bottom of the deck with Resolved → Bottom of deck', async () => {
+    const defend = await setup();
+    cleanup();
+    const save = saved();
+    const { key } = save.table.hand.find((c: { id: string }) => c.id === defend.id);
+    save.dealtDeck[key].row = mockData.find((r) => r.originalName === "Warrior's Resolve");
+    localStorage.setItem(KEY, JSON.stringify(save));
+    mockSearchParamsValue = new URLSearchParams('fixture=orders&menu=0');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    await act(async () => {
+      mockOnDragStart!({ active: { id: defend.id } });
+    });
+    await act(async () => {
+      mockOnDragEnd!({ active: { id: defend.id }, over: { id: 'resolving' }, delta: { x: 0, y: -200 } });
+    });
+    expect(screen.queryByTestId('resolving-discard')).toBeNull();
+    const end = screen.getByTestId('resolving-deck-bottom');
+    expect(end.textContent).toBe('Resolved → Bottom of deck');
+    act(() => {
+      fireEvent.click(end);
+    });
+    expect(saved().table.resolving).toEqual([]);
+    expect(saved().table.drawDeck.at(-1).id).toBe(defend.id);
   });
 });

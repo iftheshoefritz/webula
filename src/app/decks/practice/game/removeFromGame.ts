@@ -7,7 +7,8 @@
 // The records keep the shapes the one-card kind `removeDilemma` wrote, so a saved game's log and its replays read the
 // same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
 // (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
-// (Joachim Sensible Challenger). The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
+// (Joachim Sensible Challenger). A card of a source removed at random (#2689, Warrior's Resolve) records `remove` with
+// `fromDiscard` and `atRandom`. The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
 // entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
@@ -51,8 +52,8 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
 /**
  * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
  * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
- * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, and `source` the id of
- * the trigger's own card.
+ * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, `source` the id of the trigger's
+ * own card, and `roll` the page's roll of a random selector.
  */
 export function removedCardsOf(
   table: TableState,
@@ -61,8 +62,18 @@ export function removedCardsOf(
   revealed: readonly CardInstance[],
   used?: RecordEntry,
   source?: string,
+  roll?: unknown,
 ): CardInstance[] | null {
   switch (step.of.kind) {
+    case 'randomFromSource': {
+      // Warrior's Resolve (#2689): the card at `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the
+      // source as it stands, so undo, redo and a reload remove the same card. An empty source removes none; null for a
+      // source with cards and no roll.
+      const from = sourceCardsOf(table, step.of.source);
+      if (!from.length) return [];
+      if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
+      return [from[Math.floor(roll * from.length)]];
+    }
     case 'pickedDilemma': {
       if (!ids || ids.length !== 1) return null;
       const card = removableDilemmasOf(table, step.of).find((c) => c.id === ids[0]);
@@ -102,7 +113,8 @@ export function removedCardsOf(
 
 /**
  * Removes the cards of the step's selector from the game. The record is the stage's own for a pick or the top of the
- * pile; for the cards revealed this way, `removed` names them, and the caller writes them into the reveal's record. Null
+ * pile; for the cards revealed this way, `removed` names them, and the caller writes them into the reveal's record. A
+ * removal at random (#2689) gives its card as `picked`, for a modify of its cost after it. Null
  * when the selector refuses the input or a move does not happen.
  */
 export function runRemoveFromGame(
@@ -112,8 +124,9 @@ export function runRemoveFromGame(
   revealed: readonly CardInstance[],
   used?: RecordEntry,
   source?: string,
-): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
-  const cards = removedCardsOf(table, step, ids, revealed, used, source);
+  roll?: unknown,
+): { table: TableState; record?: EffectStepRecord; removed: string[]; picked?: CardInstance } | null {
+  const cards = removedCardsOf(table, step, ids, revealed, used, source, roll);
   if (!cards) return null;
   const next = removeFromGame(
     table,
@@ -130,6 +143,8 @@ export function runRemoveFromGame(
       return { table: next, removed };
     case 'thisCard':
       return { table: next, record: { step: 'remove', thisEvent: true }, removed };
+    case 'randomFromSource':
+      return { table: next, record: { step: 'remove', fromDiscard: removed, atRandom: true }, removed, picked: cards[0] };
     case 'pickedFromSource':
       // Frantic Probe (#2657): the drawn dilemmas, named apart from the discard pile's cards.
       return {

@@ -907,6 +907,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ? `removed ${cardsText(s.fromDiscard)} of the dilemmas drawn from the game`
               : 'removed no dilemma drawn from the game',
           ];
+        // Warrior's Resolve (#2689): "removed Kurn at random of the discard pile from the game".
+        if ('fromDiscard' in s && s.atRandom)
+          return [
+            s.fromDiscard.length
+              ? `removed ${cardsText(s.fromDiscard)} at random of the discard pile from the game`
+              : 'removed no card of the discard pile from the game',
+          ];
         if ('fromDiscard' in s)
           return [
             s.fromDiscard.length
@@ -1011,6 +1018,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(isNames(s.discardedAtRandom)
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]
       : []),
+    // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3, Shields +3".
+    // A Royal Welcome's (#2698): "made Invented Doctor attributes +1".
+    ...(s.modified
+      ? [s.modified.cards.length ? `made ${cardsText(s.modified.cards)} ${changesText(s.modified.changes)}` : 'changed no card']
+      : []),
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(isIndex(s.drewDilemmas) ? [`drew ${s.drewDilemmas === 1 ? '1 dilemma' : `${s.drewDilemmas} dilemmas`}`] : []),
@@ -1024,10 +1036,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               }`
             : "placed no card from the opponent's brig",
         ]
-      : []),
-    // A Royal Welcome (#2698): "made Invented Doctor attributes +1".
-    ...(s.modifiedDownloaded && s.modifiedDownloaded.cards.length
-      ? [`made ${cardsText(s.modifiedDownloaded.cards)} ${changesText(s.modifiedDownloaded.changes)}`]
       : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
@@ -1134,8 +1142,13 @@ function orderUsedText(entry: Extract<RecordEntry, { kind: 'orderUsed' }>): stri
   const steps = isPlayEffectRecord(entry.effect) ? orderStepsText(entry.effect) : '';
   // An interrupt's order (#2402) played it: "Used Old Feelings's order: stopped Data, …, discarded Old Feelings".
   const played =
-    (entry.played === 'removed' ? `removed ${card} from the game` : entry.played === 'discarded' ? `discarded ${card}` : '') +
-    (entry.played ? playedFromText(entry.playedFrom) : '');
+    (entry.played === 'removed'
+      ? `removed ${card} from the game`
+      : entry.played === 'discarded'
+        ? `discarded ${card}`
+        : entry.played === 'deckBottom'
+          ? `placed ${card} on the bottom of the draw deck`
+          : '') + (entry.played ? playedFromText(entry.playedFrom) : '');
   const parts = [...costParts, ...(steps ? [steps] : []), ...(played ? [played] : [])];
   const condition = isPlayEffectRecord(entry.effect)
     ? entry.effect.condition === 'notMet'

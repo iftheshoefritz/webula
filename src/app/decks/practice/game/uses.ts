@@ -122,7 +122,12 @@ export function orderUseState(
   const playedFrom = stillPlayedFrom(start, table, action.id);
   const interrupt = playedFrom !== null;
   if (interrupt) {
-    const use = { entry: state.log.length, ...(order.model.removeFromGame ? { removed: true as const } : {}) };
+    const use = {
+      entry: state.log.length,
+      ...(order.model.removeFromGame ? { removed: true as const } : {}),
+      // Warrior's Resolve (#2689): "Place this interrupt on the bottom of your deck."
+      ...(order.model.toDeckBottom ? { toDeckBottom: true as const } : {}),
+    };
     table = playIntoResolving(table, action.id, use, inProgress ? { kind: 'order', entry: inProgress.entry } : undefined);
   }
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
@@ -132,7 +137,15 @@ export function orderUseState(
     card: order.name,
     order: action.order,
     ...(record ? { cost: record } : {}),
-    ...(interrupt ? { played: order.model.removeFromGame ? ('removed' as const) : ('discarded' as const) } : {}),
+    ...(interrupt
+      ? {
+          played: order.model.toDeckBottom
+            ? ('deckBottom' as const)
+            : order.model.removeFromGame
+              ? ('removed' as const)
+              : ('discarded' as const),
+        }
+      : {}),
     ...(playedFrom?.from === 'on' ? { playedFrom: playedFrom.hostName } : {}),
     effect: { ...(condition ? { condition: condition.status } : {}), steps: [] },
     turn: table.turn,

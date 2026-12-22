@@ -96,21 +96,34 @@ export function withResolvingSettled(before: GameState, action: GameAction, afte
       continue;
     }
     if (own.driver) return own.driver.kind === 'trigger' ? withNoInputStages(state) : state;
-    const table = finishResolving(state.table, own.id, !!own.use.removed);
+    const table = finishResolving(state.table, own.id, resolvingExitOf(own.use));
     if (table === state.table) return state;
     state = { ...state, table };
   }
 }
 
+// Where a card goes when its resolve ends (#2689): `false` the discard pile, `true` out of the game, `'deckBottom'` the
+// bottom of the draw deck.
+export type ResolvingExit = boolean | 'deckBottom';
+
+// The exit of a use's interrupt, or of an order's or a trigger's (#2689): "Place this interrupt on the bottom of your
+// deck." (Warrior's Resolve), or "Remove this interrupt from the game.".
+export const resolvingExitOf = (of: { removed?: true; removeFromGame?: true; toDeckBottom?: true }): ResolvingExit =>
+  of.toDeckBottom ? 'deckBottom' : !!(of.removed || of.removeFromGame);
+
 // The end of a card's resolve: it goes to the discard pile, and a `removed` one (a recalled event, #1764, one whose text
 // removes it, #2530, or an interrupt's "Remove this interrupt from the game", #2595) is then removed from the game
-// there, as Resolved → Remove from game leaves it. Its record goes with it; the cards beneath keep theirs. Nothing
-// changes when the card is no longer in the zone: a save from before #2595 holds the interrupt in the discard pile.
-export function finishResolving(table: TableState, id: string, removed: boolean): TableState {
+// there, as Resolved → Remove from game leaves it. One whose exit is `'deckBottom'` (#2689, Warrior's Resolve) goes to
+// the bottom of the draw deck instead. Its record goes with it; the cards beneath keep theirs. Nothing changes when the
+// card is no longer in the zone: a save from before #2595 holds the interrupt in the discard pile.
+export function finishResolving(table: TableState, id: string, removed: ResolvingExit): TableState {
   if (!table.resolving.some((c) => c.id === id)) return table;
-  const discarded = tableReducer(table, { type: 'move', id, to: 'discard' });
+  const discarded =
+    removed === 'deckBottom'
+      ? tableReducer(table, { type: 'move', id, to: 'drawDeck', position: 'bottom' })
+      : tableReducer(table, { type: 'move', id, to: 'discard' });
   if (discarded === table) return table;
-  const left = removed ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
+  const left = removed === true ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
   // The card beneath, the top again, takes back the effect in progress it held (#2675).
   return withEffectRestored(
     withResolvingInProgress(
@@ -122,7 +135,7 @@ export function finishResolving(table: TableState, id: string, removed: boolean)
 
 // The end of an order or trigger in progress (#2595): the resolving card it drives, when one is in the zone, leaves by
 // `finishResolving`. The same table when it drives none.
-export function finishDriven(table: TableState, drives: (driver: ResolvingDriver) => boolean, removed: boolean): TableState {
+export function finishDriven(table: TableState, drives: (driver: ResolvingDriver) => boolean, removed: ResolvingExit): TableState {
   const own = table.effect?.resolving?.find((r) => r.driver && drives(r.driver));
   return own ? finishResolving(table, own.id, removed) : table;
 }
