@@ -33,6 +33,7 @@
 // callback with the one card picked. With nothing in play to pick, the panel's Done or Continue stays.
 
 import { affiliationLabel } from './keptAffiliation';
+import { AFFILIATION_ICONS } from '../../../lib/playPlaces/words';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
@@ -128,9 +129,13 @@ export type ResolveStep =
       onExchange: (handId: string, tableId: string) => void;
       /**
        * The Crossing (#1826): the two personnel must share an affiliation (`exchangeMatches`), and the replaced one
-       * goes to the discard pile. Absent, the [Vid] exchange of Vidiian Organ Bank.
+       * goes to the discard pile. Absent, an exchange of `affiliation` on both sides.
        */
       replace?: { matches: (handId: string, tableId: string) => boolean };
+      // #2658: the affiliation both sides must have, lowercased ("vidiian"), which the prompt names; `toDiscard`, the
+      // replaced personnel goes to the discard pile (Alternate Identity), not to the hand (Vidiian Organ Bank).
+      affiliation?: string;
+      toDiscard?: true;
     }
   // The "may draw up to N" step of a played card (#1800): a stepper from 0 to `max`, at most what the deck holds.
   | { step: 'drawUpTo'; max: number; deck: number; onDraw: (count: number) => void }
@@ -594,6 +599,15 @@ function CarouselPickLine({
   );
 }
 
+// The icon of an affiliation as game text writes it (#2658): "romulan" → "[Rom]", "starfleet" → "[SF]", the name for an
+// affiliation with no icon.
+export const affiliationIconText = (affiliation: string): string => {
+  const token = Object.keys(AFFILIATION_ICONS).find((t) => AFFILIATION_ICONS[t] === affiliation);
+  if (!token) return affiliationLabel(affiliation);
+  const letters = token.slice(1, -1);
+  return `[${letters.length <= 2 ? letters.toUpperCase() : letters[0].toUpperCase() + letters.slice(1)}]`;
+};
+
 const candidateOf = (groups: PersonnelCandidateGroup[], id: string | null): PersonnelCandidate | undefined =>
   id === null ? undefined : groups.flatMap((g) => g.cards).find((c) => c.id === id);
 
@@ -834,24 +848,33 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
 // unstopped [Vid] personnel on the table, by place; a tap picks, another tap moves the pick. With either side
 // empty the step says which and shows no button: Resolved → Discard or Cancel ends it. The Crossing (#1826) replaces
 // a personnel with one of the same affiliation: a pick on one side disables the cards of the other side that do
-// not match it, and the replaced personnel goes to the discard pile.
+// not match it, and the replaced personnel goes to the discard pile. The words name the step's affiliation (#2658),
+// never a fixed one: Alternate Identity's is [Rom].
 function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'exchange' }>; carousel?: StepCarousel }) {
   const [handPick, setHandPick] = useState<string | null>(null);
   const [tablePick, setTablePick] = useState<string | null>(null);
   const handChosen = step.hand.some((c) => c.id === handPick) ? handPick : null;
   const tableChosen = step.groups.some((g) => g.cards.some((c) => c.id === tablePick)) ? tablePick : null;
   const replace = step.replace;
+  const replacing = !!replace || !!step.toDiscard;
   const tableCandidate = candidateOf(step.groups, tableChosen);
-  const tableNote = replace ? 'to the discard pile' : 'to the hand';
+  const tableNote = replacing ? 'to the discard pile' : 'to the hand';
+  const personnel = step.affiliation ? `${affiliationIconText(step.affiliation)} personnel` : 'personnel';
+  const verb = replacing ? 'replace' : 'exchange';
   const empty = replace
     ? step.hand.length === 0 || step.groups.length === 0
       ? 'No personnel in your hand shares an affiliation with an unstopped personnel you command: nothing to replace.'
       : null
     : step.hand.length === 0
-      ? 'No [Vid] personnel in your hand: nothing to exchange.'
+      ? `No ${personnel} in your hand: nothing to ${verb}.`
       : step.groups.length === 0
-        ? 'No unstopped [Vid] personnel you command: nothing to exchange.'
+        ? `No unstopped ${personnel} you command: nothing to ${verb}.`
         : null;
+  const prompt = replace
+    ? 'Replace a personnel you command with one of the same affiliation from your hand'
+    : replacing
+      ? `Replace a ${personnel} you command with one of your hand`
+      : `Exchange a ${personnel} of your hand with one you command`;
   return (
     <div data-testid="resolve-step-exchange" className="flex min-h-0 min-w-0 flex-col gap-2">
       {empty !== null ? (
@@ -860,11 +883,7 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
         </p>
       ) : (
         <>
-          <p className="text-sm text-text-primary">
-            {replace
-              ? 'Replace a personnel you command with one of the same affiliation from your hand'
-              : 'Exchange a [Vid] personnel of your hand with one you command'}
-          </p>
+          <p className="text-sm text-text-primary">{prompt}</p>
           <div data-testid="resolve-hand" className="flex min-w-0 shrink-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
             {step.hand.map((c) => (
               <HandOption
@@ -899,8 +918,8 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
                 groups={step.groups}
                 picks={tableChosen ? [tableChosen] : []}
                 onPicks={(ids) => setTablePick(ids[0] ?? null)}
-                task={replace ? 'Choose the personnel to replace' : 'Choose the personnel to exchange'}
-                confirm={() => (replace ? 'Replace' : 'Exchange')}
+                task={`Choose the personnel to ${verb}`}
+                confirm={() => (replacing ? 'Replace' : 'Exchange')}
                 onConfirm={(ids) => ids[0] && step.onExchange(handChosen, ids[0])}
                 onCancel={carousel.onCancel}
                 onClose={() => carousel.setOpen(false)}
@@ -921,7 +940,7 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
                       candidate={c}
                       selected={c.id === tableChosen}
                       onSelect={() => setTablePick((id) => (id === c.id ? null : c.id))}
-                      note={replace ? 'to the discard pile' : 'to the hand'}
+                      note={tableNote}
                       disabled={!!replace && handChosen !== null && !replace.matches(handChosen, c.id)}
                     />
                   ))}
@@ -936,7 +955,7 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
             disabled={handChosen === null || tableChosen === null}
             onClick={() => handChosen && tableChosen && step.onExchange(handChosen, tableChosen)}
           >
-            {replace ? 'Replace' : 'Exchange'}
+            {replacing ? 'Replace' : 'Exchange'}
           </button>
         </>
       )}

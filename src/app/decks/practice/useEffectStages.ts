@@ -695,9 +695,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.original.place.kind !== 'commandedPersonnel') return undefined;
         return {
           step: 'exchange',
-          // Vidiian Organ Bank (#1765): a [Vid] personnel of the hand and an unstopped one on the table.
+          // Vidiian Organ Bank (#1765): a [Vid] personnel of the hand and an unstopped one on the table; Alternate Identity
+          // (#2658): a [Rom] one, the replaced one to the discard pile.
           ...exchangeCandidatesOf(table, affiliation),
           onExchange: (handId, tableId) => send({ handId, tableId }),
+          ...(affiliation !== undefined ? { affiliation } : {}),
+          ...(affiliation !== undefined && step.originalTo === 'discard' ? { toDiscard: true as const } : {}),
           // The Crossing (#1826): two personnel of the same affiliation, the replaced one to the discard pile.
           ...(affiliation === undefined
             ? {
