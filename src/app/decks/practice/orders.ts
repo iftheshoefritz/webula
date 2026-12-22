@@ -296,8 +296,6 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
-    // Improved Scenery (#2604): an order's random discard needs a card of the hand other than the order's own.
-    if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return table.hand.some((c) => c.id !== sourceId);
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
@@ -316,15 +314,15 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
       return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
-    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand") need a card each,
-    // never the interrupt itself. Any other random step is not rolled for an attempt ability.
-    if (opts.handPicks && stepIsRandom(step))
+    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand"; #2604, Improved
+    // Scenery's order) need a card each, never the card of the ability itself.
+    if (step.kind === 'discard' && step.of.kind === 'randomFromHand')
       return (
-        step.kind === 'discard' &&
-        step.of.kind === 'randomFromHand' &&
         table.hand.filter((c) => c.id !== sourceId).length >=
-          cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
+        cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
       );
+    // Any other random step is not rolled for an attempt ability.
+    if (opts.handPicks && stepIsRandom(step)) return false;
     return true;
   });
 
