@@ -8,6 +8,7 @@ import {
   type PlayInProgress,
   type ResolvingDriver,
   type ResolvingInProgress,
+  type ResolvingUse,
   type TableState,
   type TriggerInProgress,
   resolvingTop,
@@ -66,12 +67,20 @@ export function resolvingTopRecord(table: TableState): ResolvingInProgress | nul
 // or null for a card its resolve model drives, and when nothing resolves.
 export const resolvingDriverOf = (table: TableState): ResolvingDriver | null => resolvingTopRecord(table)?.driver ?? null;
 
-// The table with the record of the resolving card `id` naming `driver` (#2595), with no play and no step. The same table
-// when the card is not in the zone.
-export function withResolvingDriver(table: TableState, id: string, driver: ResolvingDriver): TableState {
+// The index of the entry of the top resolving card's play (#2596), whose `played` event opens its response window: the
+// use that played an interrupt, or the charged move of an event. None when nothing resolves, for an uncharged move into
+// the zone (a fix), and for an interrupt of a save from before #2596.
+export function resolvingPlayEntryOf(table: TableState): number | undefined {
+  const own = resolvingTopRecord(table);
+  return own?.use?.entry ?? own?.play?.entry;
+}
+
+// The table with the record of the resolving card `id` naming its `use` (#2596) and its `driver` (#2595), when one drives
+// it, with no play and no step. The same table when the card is not in the zone.
+export function withResolvingUse(table: TableState, id: string, use: ResolvingUse, driver?: ResolvingDriver): TableState {
   if (!table.resolving.some((c) => c.id === id)) return table;
   const kept = (table.effect?.resolving ?? []).filter((r) => r.id !== id);
-  return withResolvingInProgress(table, [...kept, { id, driver, steps: [] }]);
+  return withResolvingInProgress(table, [...kept, { id, ...(driver ? { driver } : {}), use, steps: [] }]);
 }
 
 // The table with `steps` added to the record of the top resolving card (#2594). The cards beneath keep theirs.
