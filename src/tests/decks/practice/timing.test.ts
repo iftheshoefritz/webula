@@ -53,7 +53,8 @@ const steps: [string, GameAction][] = [
   ['a stop by hand', { type: 'setStopped', ids: ['deck-0'], stopped: true }],
   ['orders', { type: 'advanceSegment' }],
   ['the attempt', { type: 'startAttempt', missionIndex: 0, personnel: 1, subtract: 0 }],
-  ['a dilemma drawn', { type: 'drawCard', from: 'dilemmaPile', to: 'dilemmaHand' }],
+  // The whole draw of the choice, so the attempt is in step 2.c (#2657).
+  ['a dilemma drawn', { type: 'drawCard', from: 'dilemmaPile', to: 'dilemmaHand', counted: true }],
   ['into the stack', { type: 'move', id: 'pit', to: 'dilemmaStack' }],
   ['facing dilemmas', { type: 'setAttemptPhase', phase: 'face' }],
   ['the reveal', { type: 'flip', id: 'pit' }],
@@ -171,7 +172,7 @@ describe('the step of each game event (#2005)', () => {
         'dilemmaOvercome',
         'dilemmaRevealed',
         'dilemmasChosen',
-        'dilemmasDrawn',
+        // A solo draw gives no `dilemmasDrawn` of its own: 2.c is derived from the table (#2657).
         'drew',
         'missionCompleted',
         'played',
