@@ -293,7 +293,8 @@ export const IMD: CardDefinition[] = [
         'table',
         { kind: 'turnStarted' },
         [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-        { may: true },
+        // The discard on the prompt (#2463), where a card of cost less than 4 is dimmed; the download in the panel.
+        { may: true, prompt: 'inPlace' },
       ),
     ),
     // "When you play this personnel, if you command a unique personnel, she is cost -1."
@@ -329,7 +330,7 @@ export const IMD: CardDefinition[] = [
   defineCard('These Are The Voyages', [
     // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
     // on the bottom of your deck in any order. Destroy this event." It resolves in the prompt bar, with no panel
-    // (#1870); Miracle Working, of the same kind, keeps the panel.
+    // (#1870), as Miracle Working does (#2463).
     resolvedAs(
       'Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.',
       [drawPersonnelCost(), bottomFromHand(3)],

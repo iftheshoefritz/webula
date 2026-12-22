@@ -136,6 +136,8 @@ export type ResolveStep =
       // replaced personnel goes to the discard pile (Alternate Identity), not to the hand (Vidiian Organ Bank).
       affiliation?: string;
       toDiscard?: true;
+      // #2463: the hand side, picked on the prompt; the panel starts from it, with no row of the hand.
+      handPick?: string;
     }
   // The "may draw up to N" step of a played card (#1800): a stepper from 0 to `max`, at most what the deck holds.
   | { step: 'drawUpTo'; max: number; deck: number; onDraw: (count: number) => void }
@@ -568,6 +570,8 @@ export function carouselOpensWithStep(step: ResolveStep): boolean {
   const candidates = 'groups' in step ? step.groups.flatMap((g) => g.cards) : [];
   if (step.step === 'draw') return candidates.length > 0;
   if (step.step === 'download') return candidates.some((c) => step.available(c.id));
+  // The exchange's hand side picked on the prompt (#2463): the table side is next.
+  if (step.step === 'exchange' && step.handPick !== undefined) return true;
   return picksPileInCarousel(step);
 }
 
@@ -860,9 +864,11 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
 // not match it, and the replaced personnel goes to the discard pile. The words name the step's affiliation (#2658),
 // never a fixed one: Alternate Identity's is [Rom].
 function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'exchange' }>; carousel?: StepCarousel }) {
-  const [handPick, setHandPick] = useState<string | null>(null);
+  const [handPick, setHandPick] = useState<string | null>(step.handPick ?? null);
   const [tablePick, setTablePick] = useState<string | null>(null);
   const handChosen = step.hand.some((c) => c.id === handPick) ? handPick : null;
+  // #2463: the hand side was picked on the prompt, so the panel shows it and no row of the hand.
+  const handFixed = step.handPick !== undefined ? step.hand.find((c) => c.id === step.handPick) : undefined;
   const tableChosen = step.groups.some((g) => g.cards.some((c) => c.id === tablePick)) ? tablePick : null;
   const replace = step.replace;
   const replacing = !!replace || !!step.toDiscard;
@@ -893,24 +899,31 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
       ) : (
         <>
           <p className="text-sm text-text-primary">{prompt}</p>
-          <div data-testid="resolve-hand" className="flex min-w-0 shrink-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
-            {step.hand.map((c) => (
-              <HandOption
-                key={c.id}
-                instance={c}
-                order={c.id === handChosen ? 0 : null}
-                badge={false}
-                pickedLabel="to put on the table"
-                disabled={!!replace && tableChosen !== null && !replace.matches(c.id, tableChosen)}
-                onToggle={() => {
-                  const picking = handChosen !== c.id;
-                  setHandPick(picking ? c.id : null);
-                  // #2381: the hand pick comes first; with the carousel on it then opens for the table side.
-                  if (picking && carousel) carousel.setOpen(true);
-                }}
-              />
-            ))}
-          </div>
+          {handFixed && (
+            <p data-testid="resolve-exchange-hand-pick" className="text-xs text-text-secondary">
+              From your hand: {cardDisplayName(handFixed.card)}
+            </p>
+          )}
+          {!handFixed && (
+            <div data-testid="resolve-hand" className="flex min-w-0 shrink-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+              {step.hand.map((c) => (
+                <HandOption
+                  key={c.id}
+                  instance={c}
+                  order={c.id === handChosen ? 0 : null}
+                  badge={false}
+                  pickedLabel="to put on the table"
+                  disabled={!!replace && tableChosen !== null && !replace.matches(c.id, tableChosen)}
+                  onToggle={() => {
+                    const picking = handChosen !== c.id;
+                    setHandPick(picking ? c.id : null);
+                    // #2381: the hand pick comes first; with the carousel on it then opens for the table side.
+                    if (picking && carousel) carousel.setOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+          )}
           {carousel && (
             <CarouselPickLine
               picked={tableCandidate ? `${tableCandidate.name} · ${tableNote}` : null}

@@ -190,7 +190,10 @@ export const NE: CardDefinition[] = [
   defineCard('Jake Sisko Reporter Behind the Lines', [
     whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
   ]),
-  defineCard('Leeta Rebel Supporter', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Leeta Rebel Supporter', [
+    // The discard picked in the hand arc, on the prompt (#2463).
+    whenPlayed('When you play this personnel, discard a card from hand.', { ...discardACard(), prompt: 'inPlace' }),
+  ]),
   defineCard('Lenara Kahn Wormhole Theorist', [
     // "… you may examine the top four cards of your deck. You may reveal one event and take it into hand. …"
     whenPlayed(

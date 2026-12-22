@@ -55,6 +55,8 @@ export interface PlayModel {
   steps: EffectStep[];
   /** Whether the play's cost choice ignores this ability (#1811): "You may play this ship at cost -4 to ignore its next ability." */
   ignoredByCostChoice?: true;
+  /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
+  prompt?: 'inPlace';
 }
 
 /**
