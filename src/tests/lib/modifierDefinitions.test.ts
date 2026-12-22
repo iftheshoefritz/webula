@@ -87,6 +87,8 @@ const LATER_ROWS = new Set([
   'Slithering Escape',
   // The play requirement of Ambitious Intellect, the cost of its two abilities (#2637): `killedAndReturnedInterrupts.test.ts`.
   'Ambitious Intellect',
+  // The play requirement of the interrupt of step 5.b (#2672): `checkingRequirementsInterrupts.test.ts`.
+  'Outlining the Stakes',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

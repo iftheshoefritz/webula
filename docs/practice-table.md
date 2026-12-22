@@ -318,6 +318,13 @@ sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf
 holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
 trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
 
+Its requirement form (#2672, `runSubtractRequirement`) loses one level of a skill from the attempted mission's
+requirements, Outlining the Stakes's "subtract a skill from those requirements": the player picks a skill those
+requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to the mission card, with a `subtract`
+`requirement`, lasts to the end of the attempt. `coverChoiceOf` takes one level of it from every branch that names
+it, so the cover step and the default cover read what is left. Its offer stands at step 5.b,
+`checkingRequirementsEventOf`, while the stack of an attempt in `'face'` is empty.
+
 `place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
 (p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
@@ -555,10 +562,11 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
-| `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
+
+Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity

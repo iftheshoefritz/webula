@@ -930,11 +930,28 @@ export interface StopStep {
  * Deal With the Count Man), a `TimedChange` with `cannotUse`. `turn`: on the table's `turnTimed`, which the next turn
  * clears. It needs no input, so a take runs it at once.
  */
-export interface LoseStep {
+export type LoseStep = LoseCharacteristicStep | LoseRequirementSkillStep;
+
+/** The verb lose for a time on the cards of a selector (#2483). */
+export interface LoseCharacteristicStep {
   kind: 'lose';
   target: CardSelector;
   of: 'useOfAbilitiesAttributesSkills';
   until: 'turn';
+}
+
+/**
+ * The verb lose on a requirement (#2672): "subtract a skill from those requirements", one level of one skill the player
+ * picks among those the attempted mission's requirements name (`requirementSubtractOptionsOf`): "When a skill is lost
+ * (subtracted), only one level of that skill is lost." (Glossary › skills, p. 19). A `TimedChange` with a `subtract`
+ * `requirement`, keyed to the mission card, on the attempt, which ends with it. The shape of the attempt abilities'
+ * `replace` of a `dilemmaRequirementSkill` (#2400) on the mission's requirements. It waits for the player's pick.
+ */
+export interface LoseRequirementSkillStep {
+  kind: 'lose';
+  of: 'requirementSkill';
+  from: 'attemptedMission';
+  until: 'attempt';
 }
 
 /**
@@ -1808,11 +1825,18 @@ export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() })
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
 export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
-export const namedCannotUseUntilTurnEnd = (): LoseStep => ({
+export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicStep => ({
   kind: 'lose',
   target: { kind: 'namedPersonnel' },
   of: 'useOfAbilitiesAttributesSkills',
   until: 'turn',
+});
+/** "subtract a skill from those requirements" (#2672): one level of a skill of the attempted mission's requirements. */
+export const subtractRequirementSkill = (): LoseRequirementSkillStep => ({
+  kind: 'lose',
+  of: 'requirementSkill',
+  from: 'attemptedMission',
+  until: 'attempt',
 });
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
@@ -2147,7 +2171,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'beginSegment' ||
   step.kind === 'flipPile' ||
   step.kind === 'stop' ||
-  step.kind === 'lose' ||
+  (step.kind === 'lose' && step.of !== 'requirementSkill') ||
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
