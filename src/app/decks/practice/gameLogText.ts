@@ -47,6 +47,7 @@ import {
   moveSources,
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
+import { BACK_INTO_THE_DRAW_DECK } from './game/download';
 
 // "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
 // from before #1759 has no draw and spend, and reads as N.
@@ -733,11 +734,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         const each = Array.isArray(s.placeEach)
           ? s.placeEach.flatMap((p, i) => (typeof p === 'string' && s.cards[i] ? [`placed ${s.cards[i]} ${p}`] : []))
           : [];
+        // One-Upsmanship (#2603): "downloaded A, placed it back into the draw deck, shuffled the draw deck".
+        const placedFirst = s.placed === BACK_INTO_THE_DRAW_DECK;
         return [
           `downloaded ${what}${event ? ` (${event})` : ''}`,
+          ...(placed && placedFirst ? [placed] : []),
           ...(shuffled ? ['shuffled the draw deck'] : []),
           ...(s.forOpponent === true ? ['selected for the opponent'] : []),
-          ...(placed ? [placed] : []),
+          ...(placed && !placedFirst ? [placed] : []),
           ...(discarded ? [`discarded ${discarded}`] : []),
           ...each,
         ];
