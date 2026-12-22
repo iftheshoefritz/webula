@@ -527,10 +527,10 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
+| `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
-| `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
@@ -567,11 +567,12 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
-| `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
 
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
+Flaw in the Plan (#2696) gave `kill.of picked` its second user, and Holding Cell `card.selector namedPersonnel`; both
+left the list.
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity

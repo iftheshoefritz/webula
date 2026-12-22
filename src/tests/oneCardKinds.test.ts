@@ -340,6 +340,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
           if (step.of.orFrom) add('card.source', step.of.orFrom.kind, user);
         }
         if (step.to.kind === 'aboardShipHere') add('card.selector', step.to.prefer.kind, user);
+        // Each card of a selector (#2696).
+        if (step.of.kind === 'selected') add('card.selector', step.of.of.kind, user);
         // A place of the unchosen dilemmas reads the selector of examine (`unchosenCandidatesOf`, #2317).
         if (step.of.kind === 'unchosenDilemmas') add('examine.of', 'unchosenDilemmas', user);
       }
@@ -506,13 +508,15 @@ const ALLOWED = new Map<string, string>([
   // the issue chose a source of the existing place over a new selector.
   ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
+  // Holding Cell (#2696): "each player places each copy of that personnel they command on this event", each card of a
+  // selector placed with no pick.
+  ['place.of selected', 'each card a selector names, placed with no pick (#2696)'], // Holding Cell; Sent Back
   // Exceed Engine Output (#2559): its "then place this event on that ship".
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
   // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
   // beneath a mission of a title.
   ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
-  ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
@@ -592,9 +596,6 @@ const ALLOWED = new Map<string, string>([
   // cannot be stopped") is the selector's second candidate.
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
-  // The personnel of a named title (#2483, Glossary › naming cards, p. 18). Holding Cell ("name a personnel, then each
-  // player places each copy of that personnel …") is its second candidate.
-  ['card.selector namedPersonnel', 'the personnel you command with the title the source named (p. 18, naming cards)'], // Deal With the Count Man; Holding Cell
   // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard
   // Excess Cards segment", the bot's pile model today) and Damar Resourceful Supervisor ("flip any player's dilemma pile
   // over") are their second candidates.

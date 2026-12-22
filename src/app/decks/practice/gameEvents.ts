@@ -881,9 +881,11 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       }
       case 'topOnThis':
       case 'unchosenOnThis':
-      case 'handOnThis': {
+      case 'handOnThis':
+      case 'inPlayOnThis': {
         // Rule of Acquisition #102, Learning Curve, Storage Compartment, Heightened Perception (#2317): the cards on the
-        // trigger's card in the core. Watch Dog's order (#2516): the cards of the hand on the order's card. A place of no card gives none.
+        // trigger's card in the core. Watch Dog's order (#2516): the cards of the hand on the order's card. Holding Cell (#2696): the cards from play on the
+        // played event. A place of no card gives none.
         const names = Array.isArray(s.cards) ? s.cards.filter((n): n is string => typeof n === 'string') : [];
         const on = table.core.flatMap((c) => c.placedOn ?? []);
         return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
@@ -948,7 +950,7 @@ export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null
  * deck (`discardedTop`, Quintessence), by count; one `discarded` from the `hand` for each `discard` record that names
  * a card (#2353, the hand's pick, `discardFromHand`), and for each record's `discardedAtRandom` (#2531), each found in
  * the discard pile; and one `killed` for each random
- * kill (`killRandom`, Empok Nor), not by a dilemma. A record that moved no card, or skipped, gives none.
+ * kill (`killRandom`, Empok Nor) and each picked kill of an order (`kill`, #2696), not by a dilemma. A record that moved no card, or skipped, gives none.
  */
 export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
@@ -982,6 +984,9 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
               count: atRandom.length,
             },
           ]
+        : []),
+      ...(s.step === 'kill' && cards.length
+        ? [{ kind: 'killed' as const, cards: namedCards(table, cards, inDiscard), byDilemma: false }]
         : []),
       ...(s.step === 'killRandom' && cards.length
         ? [{ kind: 'killed' as const, cards: namedCards(table, cards, inDiscard), byDilemma: false }]

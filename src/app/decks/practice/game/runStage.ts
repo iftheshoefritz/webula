@@ -368,8 +368,14 @@ export function runStage(
             ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) }
             : undefined;
       }
-      // The ability's own card: the trigger's, or the order's (#2516, Watch Dog's place on this event).
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      // The ability's own card: the trigger's, the order's (#2516, Watch Dog's place on this event), or the played card's
+      // (#2696, Holding Cell's place of the named personnel on itself).
+      const source =
+        subject.kind === 'trigger'
+          ? subject.pending.target.source
+          : subject.kind === 'order' || subject.kind === 'play'
+            ? subject.pending.id
+            : undefined;
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
@@ -383,7 +389,8 @@ export function runStage(
         tail.placedAtHeadquarters = { cards, ...(mission ? { mission } : {}), ...(ship ? { ship } : {}) };
       }
       // Cardassian Protectorate's place after its examine (#2439): the log names the card on the event.
-      else if (ran.record.step === 'topOnThis' && 'cards' in ran.record)
+      // Holding Cell's place after its name (#2696): the log names the personnel on the event.
+      else if ((ran.record.step === 'topOnThis' || ran.record.step === 'inPlayOnThis') && 'cards' in ran.record)
         tail.placedOnThis = [...(tail.placedOnThis ?? []), ...ran.record.cards];
       continue;
     }
@@ -705,7 +712,8 @@ export function runStage(
       continue;
     }
     if (step.kind === 'kill') {
-      // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled.
+      // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled; an
+      // order's pick (#2696, Flaw in the Plan), the personnel the player picked.
       const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : []);
       if (!ran) return null;
       table = ran.table;

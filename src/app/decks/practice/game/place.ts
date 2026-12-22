@@ -58,26 +58,29 @@ export const placeRecordName = (
   | 'bottom'
   | 'fromDiscard'
   | 'atHeadquarters'
+  | 'inPlayOnThis'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.to.kind === 'headquarters'
-      ? 'atHeadquarters'
-      : step.of.kind === 'pickedFromSource'
-        ? 'fromDiscard'
-        : step.to.kind === 'shipRow'
-          ? 'place'
-          : step.to.kind === 'drawDeckBottom'
-            ? 'bottom'
-            : step.to.kind === 'beneathMission'
-              ? 'beneath'
-              : step.to.kind === 'dilemmaPileBottom'
-                ? 'overcomeToPile'
-                : step.to.kind === 'aboardShipHere'
-                  ? 'fromBotBrig'
-                  : step.of.kind === 'unchosenDilemmas'
-                    ? 'unchosenOnThis'
-                    : 'topOnThis';
+    : step.of.kind === 'selected'
+      ? 'inPlayOnThis'
+      : step.to.kind === 'headquarters'
+        ? 'atHeadquarters'
+        : step.of.kind === 'pickedFromSource'
+          ? 'fromDiscard'
+          : step.to.kind === 'shipRow'
+            ? 'place'
+            : step.to.kind === 'drawDeckBottom'
+              ? 'bottom'
+              : step.to.kind === 'beneathMission'
+                ? 'beneath'
+                : step.to.kind === 'dilemmaPileBottom'
+                  ? 'overcomeToPile'
+                  : step.to.kind === 'aboardShipHere'
+                    ? 'fromBotBrig'
+                    : step.of.kind === 'unchosenDilemmas'
+                      ? 'unchosenOnThis'
+                      : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -341,6 +344,17 @@ export function runPlace(
       table: moved,
       record: { step: 'handOnThis', cards: (ids as string[]).map((id) => cardName(table, id)), on: cardName(table, source) },
     };
+  }
+  if (pair === 'selected>onThis' && step.of.kind === 'selected') {
+    // Holding Cell (#2696): each card of the selector, the copies of the named personnel the player commands, stopped
+    // ones too, onto the ability's own card while it is in the core: its `placedOn`, with no pick. A personnel's
+    // equipment stays where it was, and a crew stays aboard its ship. With no card, the place has no effect.
+    if (source === undefined || !table.core.some((c) => c.id === source)) return { table, record: { step: 'inPlayOnThis', cards: [] } };
+    const ids = selectedCardsOf(step.of.of, used, table, source);
+    if (!ids.length) return { table, record: { step: 'inPlayOnThis', cards: [] } };
+    const moved = moveCards(table, ids, { to: { zone: 'on', targetId: source } });
+    if (!moved) return null;
+    return { table: moved, record: { step: 'inPlayOnThis', cards: ids.map((id) => cardName(table, id)), on: cardName(table, source) } };
   }
   if (pair === 'fromSource>headquarters' && step.of.kind === 'fromSource') {
     // Rescue Captives (#2548): the first cards of the source, one for each card the discard before it took (`picks`),
