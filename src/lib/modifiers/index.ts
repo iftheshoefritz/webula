@@ -142,8 +142,13 @@ const AMOUNT_PLACES: Record<
   // A replacement of the destination "your headquarters mission" (#2487), read by `headquartersPlacementsOf`: an event
   // placed on a mission card, Finding Our Way on Caretaker's Array.
   hqPlacement: [['missionCard', 'any']],
-  // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`.
-  stop: [['self', 'self']],
+  // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
+  // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
+  // read by `grantsStopImmunityOf`.
+  stop: [
+    ['self', 'self'],
+    ['unstopped', 'notOwned'],
+  ],
   // A core card's guard of its own command (#2448), read by `mayLoseCommandTo` of `playRules.ts`.
   loseCommand: [['core', 'self']],
   // A core card's play of the cards placed on it as if they were in hand (#2517), and a card's play of itself from on a

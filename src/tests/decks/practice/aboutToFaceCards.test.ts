@@ -54,9 +54,16 @@ describe('Math is Just Another Language at 3.g (#2187)', () => {
   // "When your [SF] personnel who has Anthropology and Programming is about to face a dilemma, lose 5 points to examine
   // the dilemma stack."
   it('is offered from the hand with such a personnel in the attempt, and not without one', () => {
-    expect(offersOf(deal({ crew: [LINGUIST], hand: [rowOf(MATH)] }), MATH)).toHaveLength(1);
-    expect(offersOf(deal({ crew: [CODER], hand: [rowOf(MATH)] }), MATH)).toEqual([]);
-    expect(offersOf(deal({ crew: [LINGUIST] }), MATH)).toEqual([]);
+    const scored = (t: TableState) => ({ ...t, score: 10 });
+    expect(offersOf(deal({ crew: [LINGUIST], hand: [rowOf(MATH)] }, scored), MATH)).toHaveLength(1);
+    expect(offersOf(deal({ crew: [CODER], hand: [rowOf(MATH)] }, scored), MATH)).toEqual([]);
+    expect(offersOf(deal({ crew: [LINGUIST] }, scored), MATH)).toEqual([]);
+  });
+
+  it('is not offered at a score of 0 (#2462)', () => {
+    // "If the cost to play a card or perform an action requires the player to lose points and that player does not
+    // have any points, that card cannot be played or that action cannot be taken." (Glossary › lose points, p. 17)
+    expect(offersOf(deal({ crew: [LINGUIST], hand: [rowOf(MATH)] }), MATH)).toEqual([]);
   });
 
   it('loses 5 points, shows the stack, moves nothing and names none of its dilemmas', () => {

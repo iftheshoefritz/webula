@@ -114,6 +114,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
                 card: found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText),
                 stopped: p.stopped,
                 id: p.id,
+                ...(found && ownerOf(found) !== 'player' ? { notOwned: true as const } : {}),
               };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
@@ -859,6 +860,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       id: c.id,
       card: personnelRowOnTable(table, instanceOf(c.id), c.row, cardText),
       stopped: c.stopped,
+      ...(c.notOwned ? { notOwned: true as const } : {}),
     })),
     mission: missionRowOnTable(
       view,

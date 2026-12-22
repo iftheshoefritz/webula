@@ -1,4 +1,4 @@
-import { AttemptedMission, BotTableFacts, attemptedMissionOf } from '../gains';
+import { AttemptedMission, BotTableFacts, attemptedMissionOf, grantsStopImmunityOf } from '../gains';
 import { RequirementBranch, parseRequirementBranches } from '../requirements';
 import { partnerGroupOf } from '../simulator';
 import { PileAttempt, PileShip } from './model';
@@ -35,8 +35,11 @@ type Row = PileCardRow | null | undefined;
 
 /** What the table hands the builder. */
 export interface PileTableInput {
-  /** The attempting cards: the away team, or the crew of the attempting ship. */
-  cards: ReadonlyArray<{ card: PilePersonnelRow | null | undefined; stopped?: boolean; id?: string }>;
+  /**
+   * The attempting cards: the away team, or the crew of the attempting ship. `notOwned`: a card the player commands
+   * but does not own (#2462); absent, the player's own.
+   */
+  cards: ReadonlyArray<{ card: PilePersonnelRow | null | undefined; stopped?: boolean; id?: string; notOwned?: boolean }>;
   /** The attempted mission's row. */
   mission: Row;
   /** The attempting ship's row, at a space mission. */
@@ -140,14 +143,22 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   // The first core event, in core order, of the highest Decay (Compromised Experiment's label, #1575).
   const eventDecayTitle = titleOf(events.find((row) => decayOf(row) === eventDecayMax)) ?? undefined;
   const attempting = input.cards.filter(
-    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string } => c.card?.type === 'personnel' && !c.stopped,
+    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean } => c.card?.type === 'personnel' && !c.stopped,
   );
+  // An unstopped attempting personnel that grants each attempting personnel the player commands but does not own its
+  // immunity to a stop (#2462, `grantsStopImmunityOf`). A stopped one grants nothing (#1942): `attempting` holds none.
+  const notOwnedCannotBeStopped = attempting.some((c) => grantsStopImmunityOf(c.card));
   const botCommanded = (input.botCommanded ?? [])
     .filter((row): row is PileCardRow => row?.type === 'personnel' && titleOf(row) !== null)
     .map((row) => ({ title: titleOf(row)!, skills: pilePrintedSkillsOf(row) }));
   const attempt: PileAttempt = {
     // `partnerGroupOf` keeps the order, so `personnelIds` lines up with `attempt.personnel`.
-    ...partnerGroupOf(attempting.map((c) => pilePersonnelOf(c.card, attempted, input.facts))),
+    ...partnerGroupOf(
+      attempting.map((c) => {
+        const p = pilePersonnelOf(c.card, attempted, input.facts);
+        return notOwnedCannotBeStopped && c.notOwned ? { ...p, cannotBeStopped: true as const } : p;
+      }),
+    ),
     requirements: requirements ?? [],
     mission: {
       kind,

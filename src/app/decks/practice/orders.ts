@@ -239,7 +239,9 @@ export interface CostCounts {
  * With `counts` (a trigger's offer, #2341), the check is the counts of every step instead, as a trigger's offer always
  * read them: a pick needs its count of candidates (Relam's "discard an event from hand" with no event in it, #2082),
  * a step with options one option the hand can pay, the top of the draw deck its count of cards (#2083, #2152), and a
- * random step a candidate (#2083, #2196). A trigger's lost points and its stop of its own card are offered as before.
+ * random step a candidate (#2083, #2196), and a lost point a point to lose (#2462, Glossary › lose points, p. 17: "If
+ * the cost … requires the player to lose points and that player does not have any points, … that action cannot be
+ * taken."). A trigger's stop of its own card is offered as before.
  */
 export const costPayable = (
   table: TableState,
@@ -249,6 +251,7 @@ export const costPayable = (
 ): boolean =>
   cost.every((step) => {
     const { counts } = opts;
+    if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (counts) {
       if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
       if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
@@ -256,7 +259,6 @@ export const costPayable = (
       if (stepNeedsPick(step)) return costCandidates(table, step, sourceId ?? '', counts.group).length >= costPickCount(step);
       return true;
     }
-    if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.

@@ -359,7 +359,8 @@ const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
 const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
-const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
+// Knowledge and Experience (#2462), a prevent of the revealed dilemma for a personnel the player commands but does not own (NE).
+const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowledge and Experience'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
@@ -733,13 +734,15 @@ describe('the order of the trigger chips (#1999)', () => {
     ['turnStarted', TURN_STARTED()],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
-    // Adapt (#2397), an optional prevent, after the mandatory ones, then the return, which is no chip.
+    // Adapt (#2397) and Knowledge and Experience (#2462), optional prevents, after the mandatory ones, then the return,
+    // which is no chip.
     [
       'dilemmaRevealed',
       [
         ...MISSION_ROWS_SINCE,
         'Tristan Adams Deranged Psychiatrist',
         'Adapt',
+        'Knowledge and Experience',
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,
