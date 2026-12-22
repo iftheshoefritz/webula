@@ -14,6 +14,7 @@ import { PROMPT_GAP, useChargeChipBottom } from './ResolvePrompt';
 import { offerSkippable, type TriggerOffer } from './triggers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS } from './useSafeAreaInsets';
+import IconText from '../../../components/IconText';
 
 const offerKey = (o: TriggerOffer): string =>
   `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}${o.target.rule ? ':rule' : ''}`;
@@ -95,7 +96,7 @@ export function TriggerOffers({
               {offer.name}
             </p>
             <p data-testid="trigger-offer-text" className="line-clamp-2 text-[10px] leading-3 text-text-secondary">
-              {offer.row.text}
+              <IconText text={offer.row.text} />
             </p>
           </div>
           <button

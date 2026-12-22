@@ -72,6 +72,7 @@ import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
 import { TableCardUseBadge } from './TableCardUseContext';
+import IconText from '../../../components/IconText';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
 // discard pile (#1901); a ship's crew and a mission's away team (#2249); and the personnel a faced
@@ -558,7 +559,7 @@ export default function PileCarousel({
           {choice ? (
             <>
               <h2 data-testid="pile-carousel-task" className="min-w-0 truncate text-sm font-semibold text-text-primary">
-                {choice.task}
+                <IconText text={choice.task} />
               </h2>
               {choice.summary ? (
                 <span

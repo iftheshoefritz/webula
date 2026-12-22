@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import GameLogPanel from '../../../app/decks/practice/GameLogPanel';
 import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 
@@ -65,5 +65,21 @@ describe('the total of a play and draw segment (#1606)', () => {
     ];
     render(<GameLogPanel log={entries} onClose={() => {}} />);
     expect(screen.getAllByTestId('game-log-segment-total').map((p) => p.textContent)).toEqual(['4 counters: 3 on cards, 1 on draws']);
+  });
+});
+
+describe('the game log draws icon tokens as icons (#2661)', () => {
+  const named: RecordEntry[] = [{ turn: 1, kind: 'cardNamed', card: 'Invented Order', named: '[Rom] Invented Personnel' }];
+
+  it('shows the icon in the line, and Copy keeps the [Rom] text', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<GameLogPanel log={named} onClose={jest.fn()} />);
+    const scroll = screen.getByTestId('game-log-scroll');
+    expect(within(scroll).getByRole('img', { name: 'Rom' })).toBeInTheDocument();
+    expect(scroll).not.toHaveTextContent('[Rom]');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(writeText.mock.calls[0][0]).toContain('[Rom] Invented Personnel');
   });
 });

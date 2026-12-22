@@ -10,6 +10,7 @@ import { previewEnlarges, previewHeightFor, previewMaxWidth } from '../app/decks
 import { cardImageUrl, isPlaytestCard, showCardMissing } from '../lib/cardImageUrl';
 import PlaytestBadge from './PlaytestBadge';
 import CardName from './CardName';
+import { INLINE_ICON_MAP, renderWithIcons } from './IconText';
 
 // The hover image of the list view, and of the image view on a touch device: the trigger is text,
 // or there is no hover to size it from.
@@ -71,45 +72,6 @@ function finePointerNow(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(FINE_POINTER_QUERY).matches;
 }
 
-const INLINE_ICON_MAP: Record<string, string> = {
-  // Personnel/card icons
-  au: '/icons/icon_au.gif',
-  cmd: '/icons/icon_command.gif',
-  ds9: '/icons/icon_ds9.png',
-  e: '/icons/icon_earth.gif',
-  fut: '/icons/icon_future.gif',
-  maq: '/icons/icon_maquis.gif',
-  pa: '/icons/icon_past.gif',
-  stf: '/icons/icon_staff.gif',
-  tn: '/icons/icon_teroknor.gif',
-  tng: '/icons/icon_tng.png',
-  tos: '/icons/icon_tos.png',
-  voy: '/icons/icon_voyager.png',
-  // Affiliation icons (bracket notation)
-  baj: '/icons/icon_affiliation_bajoran.gif',
-  bor: '/icons/icon_affiliation_borg.gif',
-  car: '/icons/icon_affiliation_cardassian.gif',
-  dom: '/icons/icon_affiliation_dominion.gif',
-  fed: '/icons/icon_affiliation_federation.gif',
-  fer: '/icons/icon_ferengi.png',
-  kli: '/icons/icon_affiliation_klingon.gif',
-  na: '/icons/icon_nonaligned.png',
-  rom: '/icons/icon_affiliation_romulan.gif',
-  sf: '/icons/icon_affiliation_starfleet.gif',
-  sta: '/icons/icon_affiliation_starfleet.gif',
-  vid: '/icons/icons_affiliation_vidiian.png',
-  // Mission/dilemma type icons
-  d: '/icons/icon_dual.gif',
-  s: '/icons/icon_space.gif',
-  p: '/icons/icon_planet.gif',
-  h: '/icons/icon_headquarters.gif',
-  hq: '/icons/icon_headquarters.gif',
-  // Card type icons
-  equipment: '/icons/icon_equipment.gif',
-  event: '/icons/icon_event.gif',
-  interrupt: '/icons/icon_interrupt.gif',
-};
-
 // Map mission/dilemma type codes to icon paths
 const TYPE_CODE_TO_ICON: Record<string, string> = {
   s: '/icons/icon_space.gif',
@@ -142,26 +104,6 @@ function renderTypeIcon(typeCode: string, label?: string): React.ReactNode {
     return <img src={src} alt={altText} title={altText} className="inline-block h-4 w-4 align-middle" />;
   }
   return typeCode;
-}
-
-function renderWithIcons(text: string): React.ReactNode {
-  if (!text) return null;
-  const parts = text.split(/(\[[^\]]+\])/);
-  // Fast path: no bracket tags
-  if (parts.length === 1) return text;
-  return parts
-    .map((part, i) => {
-      if (!part) return null;
-      const match = part.match(/^\[([^\]]+)\]$/);
-      if (match) {
-        const src = INLINE_ICON_MAP[match[1].toLowerCase()];
-        if (src) {
-          return <img key={i} src={src} alt={match[1]} title={match[1]} className="inline h-4 w-4 align-middle" />;
-        }
-      }
-      return part;
-    })
-    .filter(Boolean);
 }
 
 const DEFAULT_GRID_CLASS = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4';

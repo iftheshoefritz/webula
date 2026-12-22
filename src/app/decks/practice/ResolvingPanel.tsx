@@ -58,6 +58,7 @@ import PileCarousel, { type CarouselChoice } from './PileCarousel';
 
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import CountBadge from './CountBadge';
+import IconText from '../../../components/IconText';
 
 // The choice mode of the carousel for a step of the panel (#2382), portalled to the body: the panel's own layer is a
 // stacking context below the carousel's, and the panel hides while it shows.
@@ -792,7 +793,9 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
   const chosenCandidate = candidateOf(step.groups, chosen);
   return (
     <div data-testid="resolve-step-download" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{task}</p>
+      <p className="text-sm text-text-primary">
+        <IconText text={task} />
+      </p>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
         {!anyAvailable && (
           <p data-testid="resolve-download-none" className="text-xs text-text-muted">
@@ -894,11 +897,13 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
     <div data-testid="resolve-step-exchange" className="flex min-h-0 min-w-0 flex-col gap-2">
       {empty !== null ? (
         <p data-testid="resolve-exchange-empty" className="text-sm text-text-primary">
-          {empty}
+          <IconText text={empty} />
         </p>
       ) : (
         <>
-          <p className="text-sm text-text-primary">{prompt}</p>
+          <p className="text-sm text-text-primary">
+            <IconText text={prompt} />
+          </p>
           {handFixed && (
             <p data-testid="resolve-exchange-hand-pick" className="text-xs text-text-secondary">
               From your hand: {cardDisplayName(handFixed.card)}
@@ -1136,9 +1141,13 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   return (
     <div data-testid="resolve-step-order-cost" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {(step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count)
-          ? `${step.task}: none to choose.`
-          : step.task}
+        <IconText
+          text={
+            (step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count)
+              ? `${step.task}: none to choose.`
+              : step.task
+          }
+        />
       </p>
       {step.options && step.options.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -1151,7 +1160,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
               className={choiceChipClassName(o.chosen)}
               onClick={o.onChoose}
             >
-              {o.text}
+              <IconText text={o.text} />
             </button>
           ))}
         </div>
@@ -1221,7 +1230,9 @@ function RemoveDamageStep({ step, carousel }: { step: Extract<ResolveStep, { ste
           }}
         />
       )}
-      <p className="text-sm text-text-primary">{task}</p>
+      <p className="text-sm text-text-primary">
+        <IconText text={task} />
+      </p>
       {step.cards.length > 0 && (
         <div data-testid="resolve-remove-damage-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
           {step.cards.map((c) => (
@@ -1500,7 +1511,7 @@ function ChooseOneStep({ step }: { step: Extract<ResolveStep, { step: 'chooseOne
           className="btn-primary w-full text-left text-sm"
           onClick={() => step.onChoose(i)}
         >
-          {text.charAt(0).toUpperCase() + text.slice(1)}
+          <IconText text={text.charAt(0).toUpperCase() + text.slice(1)} />
         </button>
       ))}
     </div>
@@ -2078,8 +2089,14 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
 function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attemptChange' }> }) {
   return (
     <div data-testid="resolve-step-attempt-change" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.text}</p>
-      {step.blocked && <p className="text-xs text-text-muted">{step.blocked}</p>}
+      <p className="text-sm text-text-primary">
+        <IconText text={step.text} />
+      </p>
+      {step.blocked && (
+        <p className="text-xs text-text-muted">
+          <IconText text={step.blocked} />
+        </p>
+      )}
       <button
         type="button"
         data-testid="resolve-attempt-change"
@@ -2330,13 +2347,17 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
   return (
     <div data-testid="resolve-step-examine-replace" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {step.dilemmaPile
-          ? n === 0
-            ? 'The dilemma pile is empty: nothing to examine.'
-            : `The ${step.dilemmaPile} ${what} of the dilemma pile: ${task}`
-          : n === 0
-            ? 'Your draw deck is empty: nothing to examine.'
-            : `The top ${what} of your draw deck: ${task}`}
+        <IconText
+          text={
+            step.dilemmaPile
+              ? n === 0
+                ? 'The dilemma pile is empty: nothing to examine.'
+                : `The ${step.dilemmaPile} ${what} of the dilemma pile: ${task}`
+              : n === 0
+                ? 'Your draw deck is empty: nothing to examine.'
+                : `The top ${what} of your draw deck: ${task}`
+          }
+        />
       </p>
       <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.examined.map((c) => (
@@ -2597,7 +2618,7 @@ export function ResolvingPanel({
             {/* What the table checked, which the card does not say. */}
             {played?.condition && (
               <p data-testid="resolve-condition" className="text-xs text-text-muted">
-                {played.condition}
+                <IconText text={played.condition} />
               </p>
             )}
             {/* A stage the table cannot show (#2660): one line from the panel, so it is never only buttons. */}

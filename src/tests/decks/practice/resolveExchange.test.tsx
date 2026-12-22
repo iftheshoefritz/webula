@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
@@ -193,7 +193,9 @@ describe('the panel step (#1765)', () => {
       onExchange: jest.fn(),
       affiliation: 'vidiian',
     });
-    expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No [Vid] personnel in your hand');
+    const empty = screen.getByTestId('resolve-exchange-empty');
+    expect(empty).toHaveTextContent('No personnel in your hand');
+    expect(within(empty).getByRole('img', { name: 'Vid' })).toBeInTheDocument();
     expect(screen.queryByTestId('resolve-exchange')).toBeNull();
     expect(screen.getByTestId('resolving-discard')).toBeInTheDocument();
   });
@@ -206,7 +208,9 @@ describe('the panel step (#1765)', () => {
       onExchange: jest.fn(),
       affiliation: 'vidiian',
     });
-    expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No unstopped [Vid] personnel you command');
+    const empty = screen.getByTestId('resolve-exchange-empty');
+    expect(empty).toHaveTextContent('No unstopped personnel you command');
+    expect(within(empty).getByRole('img', { name: 'Vid' })).toBeInTheDocument();
   });
 });
 

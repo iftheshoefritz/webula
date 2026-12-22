@@ -86,6 +86,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import AttemptPersonnelRow, { attemptAwayTeamDropId, attemptCrewDropId, type BotRowMarks } from './AttemptPersonnelRow';
 
 import { VIEW_FULL_TABLE_HOLD_ID } from './viewFullTableHold';
+import IconText from '../../../components/IconText';
 
 export { VIEW_FULL_TABLE_HOLD_ID };
 
@@ -470,7 +471,7 @@ export function AttemptStrip({
       </span>
       {modifiersText && (
         <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-xs text-amber-300">
-          {modifiersText}
+          <IconText text={modifiersText} />
         </span>
       )}
       {abilities.map((a) => (
@@ -483,7 +484,7 @@ export function AttemptStrip({
           onClick={a.onUse}
           className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
         >
-          {a.label}
+          <IconText text={a.label} />
         </button>
       ))}
       {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
@@ -527,7 +528,7 @@ export function AttemptStrip({
         </button>
         {donePrompt && (
           <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
-            {donePrompt}
+            <IconText text={donePrompt} />
           </span>
         )}
         <button
