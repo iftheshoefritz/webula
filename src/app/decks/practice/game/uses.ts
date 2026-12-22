@@ -303,7 +303,16 @@ export function triggerUseState(
   let cost: TriggerCostRecord | undefined;
   // The place an `unstop` stage reads (#2197), before a cost that moves the source.
   const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopStep => st.kind === 'unstop');
-  const unstopScope = unstopStep ? triggerUnstopScopeOf(start, unstopStep, eventMissionIndex(offer.event), offer.source?.id) : undefined;
+  const eventCards = 'cards' in offer.event && Array.isArray(offer.event.cards) ? offer.event.cards : [];
+  const unstopScope = unstopStep
+    ? triggerUnstopScopeOf(
+        start,
+        unstopStep,
+        eventMissionIndex(offer.event),
+        offer.source?.id,
+        eventCards.flatMap((c) => (c.id ? [c.id] : [])),
+      )
+    : undefined;
   const useCost = offer.row.useCost ?? [];
   if (useCost.length) {
     // The steps of the cost (#2341), paid in order, all or nothing, as an order's: the pick is `ids` (a choice of

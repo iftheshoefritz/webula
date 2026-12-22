@@ -17,7 +17,7 @@ import {
 } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
-import { atThisMission, core, events, hasCommanderAboard, shipWithCommanderAt } from '../tableView';
+import { atThisMission, core, events, hasCommanderAboard, personnel, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
@@ -39,7 +39,7 @@ import { triggerRow } from '../triggers/model';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
-import { changeDraw, changeSpend, score } from '../effectSteps';
+import { changeDraw, changeSpend, score, unstop } from '../effectSteps';
 
 export const NE: CardDefinition[] = [
   defineCard('Broca Grovelling Lackey', [
@@ -636,6 +636,42 @@ export const NE: CardDefinition[] = [
         { kind: 'checkingRequirements', where: (event) => event.skills.length > 0 },
         [subtractRequirementSkill()],
         { may: true, useCost: [{ kind: 'score', points: -5 }], condition: mustCommandPersonnel(3, '[Rom]') },
+      ),
+    ),
+  ]),
+  defineCard('The First of Many', [
+    // (#2643) "Borg" is a personnel of the [Bor] affiliation (Glossary › stopped, p. 19: "if Annexation Drone was your
+    // only Borg"). An interrupt of the hand, an optional response to the stop (Glossary › actions › Response actions,
+    // p. 15), played into the resolving zone by its use; the discard of the top card of the deck is the use's cost. The
+    // stop is heard while the attempt is in progress (`attempt` on the event), with the stopped Borg in the attempt's
+    // group: a dilemma's stop, a 3.g hook's, or the player's own cost's. The stop of a fail (5.c, Glossary › attempting
+    // missions, p. 16) comes after the attempt ended, so it gives no offer. "Present" is the away team or the crew of
+    // the stopped Borg (Other Important Rules › Present, p. 13), less the cards the stop named. "The Borg you unstop
+    // joins the mission attempt" needs no step: the attempting personnel are the unstopped ones of that group
+    // (`attemptingCards`), so once unstopped it attempts again.
+    triggered(
+      { when: 'stopped' },
+      triggerRow(
+        'When your Borg is stopped while attempting a mission, discard the top card of your deck to unstop one of your other stopped Borg present. The Borg you unstop joins the mission attempt.',
+        'hand',
+        {
+          kind: 'stopped',
+          where: (event, { view }) => {
+            const at = event.attempt;
+            if (!at) return false;
+            const named = new Set(event.cards.map((c) => c.id));
+            const group = personnel(view, { unstopped: false }).filter(
+              (p) => p.missionIndex === at.missionIndex && p.shipId === at.shipId && hasAffiliation(p, 'borg'),
+            );
+            return group.some((p) => named.has(p.id)) && group.some((p) => p.stopped && !named.has(p.id));
+          },
+        },
+        [
+          unstop(1, 'one of your other stopped Borg present', [{ types: ['personnel'], affiliations: ['borg'] }], {
+            at: 'eventSubjectsPresent',
+          }),
+        ],
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 1 } }] },
       ),
     ),
   ]),

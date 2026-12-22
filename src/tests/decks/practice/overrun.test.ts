@@ -13,8 +13,9 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import type { TableState } from '../../../app/decks/practice/tableReducer';
+import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { ATTEMPT_ABILITIES, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
-import { BOT_OVERRUN_CREW, OVERRUN_TITLE } from '../../../lib/practiceDeck';
+import { BOT_OVERRUN_CREW, BOT_OVERRUN_HAND, OVERRUN_TITLE } from '../../../lib/practiceDeck';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -151,7 +152,8 @@ describe('?fixture=bot-overrun (#2529)', () => {
     expect(extras.core.map((r: any) => r.originalName)).toEqual([OVERRUN_TITLE]);
     expect(extras.crew.map((r: any) => r.originalName)).toEqual(BOT_OVERRUN_CREW);
     expect(extras.crew.every((r: any) => r.type === 'personnel' && r.affiliation === 'borg')).toBe(true);
-    expect(extras.lateHand).toEqual([]);
+    // The interrupts of #2643 at the end of the hand.
+    expect(extras.lateHand.map((r: any) => r.originalName)).toEqual(BOT_OVERRUN_HAND);
   });
 
   it('deals that table: Becalmed revealed with its roll kept, and Overrun offered on it', () => {
@@ -163,6 +165,16 @@ describe('?fixture=bot-overrun (#2529)', () => {
     expect(state.table.attempt!.revealSnapshot!.picks![0]).toHaveLength(3);
     expect(offersOf(state)).toHaveLength(1);
     expect(preview(run(state, overrun(state)).table)).toBe('Choose 3 personnel to be stopped');
+  });
+
+  it('offers Data Laughing (#2643) at the fail of its attempt, which began with ten or more personnel', () => {
+    // The page deals `lateHand` at the end of the hand; the helper takes it as `hand`.
+    const state = initialGameState(dealRevealFixtureWithDeck('bot-overrun', true, { ...extras, hand: extras.lateHand }).table);
+    expect(state.table.hand.slice(-2).map((c) => c.card?.originalName)).toEqual(BOT_OVERRUN_HAND);
+    expect(state.table.attempt!.began).toBeGreaterThanOrEqual(10);
+    expect(pendingTriggersOf(state).some((o) => o.name === 'Data Laughing')).toBe(false);
+    const failed = run(state, { type: 'endAttempt' });
+    expect(pendingTriggersOf(failed).some((o) => o.name === 'Data Laughing')).toBe(true);
   });
 
   it("reloads with the page's deck: the table, the kept roll, and after Overrun's use the player's choice", () => {

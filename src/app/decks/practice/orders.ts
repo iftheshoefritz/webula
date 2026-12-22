@@ -387,29 +387,32 @@ export function scoreStepPoints(
 
 /**
  * The personnel a trigger's `unstop` stage may pick from (#2197), read when the use is taken, before its cost moves
- * the source: with `at`, every personnel at the mission `missionIndex`, of its away team and its crews; with
+ * the source: with `at: 'eventMission'`, every personnel at the mission `missionIndex`, of its away team and its crews; with
  * `present`, the away team or the crew the source `sourceId` stands in, "present" as Other Important Rules › Present
  * (p. 13) reads it: "If a card is aboard a ship, it is present with any other personnel and equipment aboard the same
- * ship." Undefined for a step with neither.
+ * ship." With `at: 'eventSubjectsPresent'` (#2643), the away teams and the crews of the event's cards `subjects`, less
+ * those cards. Undefined for a step with none of them.
  */
 export function triggerUnstopScopeOf(
   table: TableState,
   step: UnstopStep,
   missionIndex: number | undefined,
   sourceId: string | undefined,
+  subjects: string[] = [],
 ): string[] | undefined {
   const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
+  const groups = table.missions.flatMap((slot) => [slot.awayTeam, ...slot.ships.map((sh) => sh.crew ?? [])]);
+  if (step.at === 'eventSubjectsPresent') {
+    const named = new Set(subjects);
+    return groups.filter((g) => g.some((c) => named.has(c.id))).flatMap((g) => ids(g).filter((id) => !named.has(id)));
+  }
   if (step.at === 'eventMission') {
     const slot = missionIndex !== undefined ? table.missions[missionIndex] : undefined;
     return slot ? [...ids(slot.awayTeam), ...slot.ships.flatMap((sh) => ids(sh.crew ?? []))] : [];
   }
   if (!step.present) return undefined;
-  for (const slot of table.missions) {
-    if (slot.awayTeam.some((c) => c.id === sourceId)) return ids(slot.awayTeam);
-    const ship = slot.ships.find((sh) => (sh.crew ?? []).some((c) => c.id === sourceId));
-    if (ship) return ids(ship.crew ?? []);
-  }
-  return [];
+  const group = groups.find((g) => g.some((c) => c.id === sourceId));
+  return group ? ids(group) : [];
 }
 
 /** The stopped personnel of a trigger's `unstop` stage (#2197): those of `scope` that pass the step's tests. */
