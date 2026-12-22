@@ -43,6 +43,7 @@ import {
   isUsedCard,
   missionSpendRecords,
   moveCosts,
+  playCostsOf,
   moveEffects,
   moveSources,
 } from './game/record/entries';
@@ -156,6 +157,13 @@ const playedPlaceText = (place: RecordPlace): string => {
 // The text of one move, with its verb: "played" when every card of it was a play, and "resolved" for
 // the resolving event that goes to the discard pile (#1727) or the core (#1796), or is removed from the game (#1730).
 const moveText = (move: RecordMove): { verb: 'played' | 'moved' | 'resolved'; text: string } => {
+  // The landing of a held play (#2057), whose cost its held entry paid: "played Data at Bajor (cost paid)".
+  const landed = move.paid === true ? playCostsOf(move) : null;
+  if (landed && landed.every((c) => c !== null))
+    return {
+      verb: 'played',
+      text: `${cardsText(move.cards)}${playedPlaceText(move.to)} (cost paid)${movedNamedText(move)}${movedEffectsText(move)}`,
+    };
   const costs = moveCosts(move);
   if (costs && costs.every((c) => c !== null)) {
     return {
@@ -306,7 +314,11 @@ export function logEntryText(entry: RecordEntry): string {
     }
     case 'move': {
       // Each run of moves of one verb shares it: "Moved A from …; B from …; played C at …".
-      const moves = entry.moves.map(moveText).map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
+      // A held play (#2057) is not in play yet: "Playing Data at Bajor (cost 3)".
+      const moves = entry.moves
+        .map(moveText)
+        .map((m) => (entry.held === true && m.verb === 'played' ? { ...m, verb: 'playing' } : m))
+        .map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
       const shuffled = entry.shuffled ? `shuffled ${placeText(entry.shuffled)}` : null;
       const effect =
         entry.effectOf && isPlayEffectRecord(entry.effectOf.effect)
@@ -1286,6 +1298,11 @@ function triggerUsedText(entry: TriggerUse): string {
         ? 'prevented and overcame the dilemma'
         : `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${preventedInstead(entry.prevented)}`
       : '';
+  // A prevent of a pending play (#2057): "prevented the play of Data, and it went to the discard pile".
+  const playPrevented =
+    entry.playPrevented && typeof entry.playPrevented.card === 'string'
+      ? `prevented the play of ${entry.playPrevented.card}, and it went to the discard pile`
+      : '';
   // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
   // removed it from the game".
   const placed = entry.placedDilemma ?? {};
@@ -1298,6 +1315,13 @@ function triggerUsedText(entry: TriggerUse): string {
   const played =
     (cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '') +
     (cost.played ? playedFromText(cost.playedFrom) : '');
-  const parts = [...costParts, ...placedParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
+  const parts = [
+    ...costParts,
+    ...placedParts,
+    ...(steps ? [steps] : []),
+    ...(prevented ? [prevented] : []),
+    ...(playPrevented ? [playPrevented] : []),
+    ...(played ? [played] : []),
+  ];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

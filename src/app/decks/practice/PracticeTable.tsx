@@ -2717,6 +2717,7 @@ function PracticeDrawContent() {
                               {/* The trigger offers of the last action (#1904), below the charge chip. */}
                               <TriggerOffers
                                 offers={triggerWindow?.offers ?? []}
+                                playing={(table.heldPlay?.moves ?? []).map((m) => pickName(m.id))}
                                 waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
                                 passable={(triggerWindow?.pass.length ?? 0) > 0}
                                 onPass={() => dispatch({ type: 'passTriggers' })}
