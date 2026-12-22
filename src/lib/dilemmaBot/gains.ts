@@ -290,10 +290,12 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
  * The modifier changes of a card's definition, looked up by its name less the version suffix (`cardDefinitionOf`):
  * a reprint ("*VP", "(Promo)", "(SS)") shares the definition of its title.
  */
-const changesOf = (card: { name: string; originalName?: string }) =>
+const rowsOf = (card: { name: string; originalName?: string }) =>
   (cardDefinitionOf(String(card.originalName ?? card.name))?.abilities ?? []).flatMap((a) =>
-    a.model?.concern === 'modifier' ? [a.model.row.changes] : [],
+    a.model?.concern === 'modifier' ? [a.model.row] : [],
   );
+
+const changesOf = (card: { name: string; originalName?: string }) => rowsOf(card).map((r) => r.changes);
 
 /** The gains of a card row (#2109): the `selfGain` rows of its definition, in their order. A card with none gives `[]`. */
 export function personnelGainsOf(card: { name: string; originalName?: string }): PersonnelGain[] {
@@ -313,7 +315,17 @@ export function coreAttemptGainsOf(core: ReadonlyArray<{ name: string; originalN
  * the stop ("While this personnel is facing a dilemma, he cannot be stopped", Lore The One).
  */
 export function cannotBeStoppedOf(card: { name: string; originalName?: string }): boolean {
-  return changesOf(card).some((c) => c.stop === 'forbid');
+  return rowsOf(card).some((r) => r.target === 'self' && r.changes.stop === 'forbid');
+}
+
+/**
+ * Whether a card row, an unstopped personnel facing a dilemma, makes each attempting personnel the player commands but
+ * does not own unable to be stopped (#2462): a `stop` row of its definition that forbids the stop of `notOwned` ("While
+ * this personnel is facing a dilemma, each personnel you command but do not own cannot be stopped", Borg Queen
+ * Perfectionist).
+ */
+export function grantsStopImmunityOf(card: { name: string; originalName?: string }): boolean {
+  return rowsOf(card).some((r) => r.target === 'notOwned' && r.changes.stop === 'forbid');
 }
 
 /** The skill loss of a card row (#1360): the `skillLoss` row of its definition, or null. */

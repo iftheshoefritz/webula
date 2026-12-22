@@ -368,7 +368,8 @@ const HAND_INTERRUPTS_SINCE = [
   'We Require Your Expertise',
 ];
 // The interrupts of batch 1 of #2361 (#2397): two "about to" prevents (En, RTS) and a prevent of the revealed dilemma (CA).
-const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt'];
+// Knowledge and Experience (#2462), a prevent of the revealed dilemma for a personnel the player commands but does not own (NE).
+const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowledge and Experience'];
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
 // dilemma's return (50, CA).
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
@@ -756,13 +757,15 @@ describe('the order of the trigger chips (#1999)', () => {
     ['turnStarted', TURN_STARTED()],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
-    // Adapt (#2397), an optional prevent, after the mandatory ones, then the return, which is no chip.
+    // Adapt (#2397) and Knowledge and Experience (#2462), optional prevents, after the mandatory ones, then the return,
+    // which is no chip.
     [
       'dilemmaRevealed',
       [
         ...MISSION_ROWS_SINCE,
         'Tristan Adams Deranged Psychiatrist',
         'Adapt',
+        'Knowledge and Experience',
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,

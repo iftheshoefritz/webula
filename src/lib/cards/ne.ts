@@ -1,6 +1,6 @@
 // The card definitions of NE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
+import { attributes, hasTrait, mustCommandPersonnel, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import {
@@ -18,7 +18,8 @@ import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain }
 import { core, events, hasCommanderAboard, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
-import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { facingPasses } from '../triggers/titles/reveal';
 import { discardACard, playDownload } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -536,5 +537,21 @@ export const NE: CardDefinition[] = [
         shuffle(),
       ],
     }),
+  ]),
+  defineCard('Knowledge and Experience', [
+    mustCommand('interrupt', 3, '[Bor]'),
+    // (#2462) An interrupt, as Adapt's: a prevent of the whole revealed dilemma (`preventRevealed`), offered from the
+    // hand while an unstopped personnel the player commands but does not own (`notOwned`, `ownerOf`) faces it and the
+    // play's requirement holds. "Response actions triggered "when" personnel are "facing a dilemma" can only be used once
+    // per dilemma." (Glossary › actions, p. 15) The cost loses 5 points, and the score never goes below 0; "If the cost to
+    // play a card or perform an action requires the player to lose points and that player does not have any points,
+    // that card cannot be played or that action cannot be taken." (Glossary › lose points, p. 17), so a score of 0
+    // offers nothing (`costPayable`). The use removes the card from the game, not to the discard pile.
+    preventRevealed(
+      'When a personnel you command but do not own is facing a dilemma, lose 5 points to prevent and overcome that dilemma. Remove this interrupt from the game.',
+      'hand',
+      facingPasses((p) => p.notOwned === true),
+      { may: true, useCost: [{ kind: 'score', points: -5 }], removeFromGame: true, condition: mustCommandPersonnel(3, '[Bor]') },
+    ),
   ]),
 ];

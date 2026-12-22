@@ -594,7 +594,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onDestroy: (id) => send({ ids: id ? [id] : [] }),
         };
       }
-      case 'modify':
+      case 'modify': {
+        // Full Throttle (#2624): the player picks the ship among the candidates; with none, a confirm that changes none.
+        if (step.of.kind === 'yourShip') {
+          const ships = yourShipCandidates(table, step.of);
+          return {
+            step: 'orderCost',
+            task: `Choose ${step.of.text}: ${step.text}`,
+            action: 'Apply',
+            count: Math.min(1, ships.length),
+            cards: ships,
+            ...(ships.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Preeminent Precision, Face Off (#2557): a confirm in the card's words.
         return {
           step: 'orderCost',
@@ -605,6 +618,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           cards: [],
           onPay: () => send({}),
         };
+      }
       case 'return': {
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.

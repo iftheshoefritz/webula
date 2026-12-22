@@ -48,10 +48,12 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
 // its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`. Those of Worth the Price and Common Ground came with their
 // resolves (#2547): `worthThePriceAndCommonGround.test.ts`. One With the Borg's came with its order (#2461):
-// `commandedNotOwnedCards.test.ts`. Those of A Long Road, Fresh Tactic and Sensor Sweep came with their orders (#2603):
+// `commandedNotOwnedCards.test.ts`. Knowledge and Experience's came with its interrupt (#2462):
+// `commandNotOwnPersonnel.test.ts`. Those of A Long Road, Fresh Tactic and Sensor Sweep came with their orders (#2603):
 // `interruptOrderDownloads.test.ts`.
 const LATER_ROWS = new Set([
   'One With the Borg',
+  'Knowledge and Experience',
   'Oo-mox',
   'Accession',
   'Homeward Bound',
@@ -67,6 +69,9 @@ const LATER_ROWS = new Set([
   'A Long Road',
   'Fresh Tactic',
   'Sensor Sweep',
+  // The play requirements of the Range orders (#2624): `rangeOrders.test.ts`.
+  'Quantum Slipstream Drive',
+  'Opportunity Seized',
   // The play requirement of Means of Control, modelled with its attempt row (#2642): `captiveInterrupts.test.ts`.
   'Means of Control',
 ]);

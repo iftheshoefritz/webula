@@ -53,6 +53,8 @@ export interface ViewCard {
   namedTurn?: number;
   /** A card placed on a core card from outside play (#1943), `CardInstance.notInPlay`. Absent: in play. */
   notInPlay?: true;
+  /** A card beneath a mission that the player does not own (#2624, `ownerOf`), set there only. Absent: the player's own. */
+  notOwned?: true;
 }
 
 /** A personnel or an equipment of an away team or a crew, or a ship of a ship row: its traits and its place. */
@@ -198,6 +200,8 @@ export interface SourcePersonnel extends Omit<PartnerTraits, 'type'> {
 export interface SourceShip {
   id: string;
   title: string;
+  /** The card title alone, lowercased (`rowCardTitleOf`): a Commander keyword names it. Absent: `cardTitleOf` of `title`. */
+  cardTitle?: string;
   affiliation: string;
   icons: string[];
   keywords?: string[];
@@ -923,6 +927,43 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
     return (reader.missions[at.missionIndex]?.ships ?? []).some(hasCommanderAboard);
   };
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
+}
+
+/**
+ * "You command a ship with your Engineer personnel aboard" (#2624, Quantum Slipstream Drive's play requirement): a ship
+ * on any of the player's ship rows with a personnel of its crew, stopped or not, that passes `q`; with `commander`
+ * (Full Throttle's "your ship with its corresponding Commander aboard") one that is its Commander (`isCommanderOf`).
+ * A `CostFacts` source reads the crew from its missions' personnel (`CommandedTraits.shipId`).
+ */
+export function shipWithAboard(
+  q: Omit<PersonnelQuery, 'unstopped' | 'aboard'> & { commander?: true },
+  what: string,
+  options: ConditionOptions = {},
+): Condition {
+  const found = (reader: TableReader): boolean =>
+    sourceOf(reader)
+      .shipsOf()
+      .some((ship) => {
+        const title = ship.cardTitle ?? cardTitleOf(ship.title).toLowerCase();
+        const commands = (p: SourcePersonnel) => isCommanderOf((p.keywords ?? []).join('. '), title);
+        const where = q.commander ? (p: SourcePersonnel) => commands(p) && (!q.where || q.where(p)) : q.where;
+        return personnel(reader, { ...q, unstopped: false, aboard: ship.id, ...(where ? { where } : {}) }).length > 0;
+      });
+  return condition(found, () => `you command ${what}`, options);
+}
+
+/**
+ * "Discard a card from beneath your {Ferenginar}" as a play requirement (#2624, Opportunity Seized): a card of the
+ * player's own beneath the player's mission of the card title `title`. It reads a table view; a `CostFacts` source
+ * knows no mission pile, so it never holds there.
+ */
+export function ownCardBeneath(title: string, options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) =>
+      !isSource(reader) && reader.missions.some((m) => m.cardTitle === title.toLowerCase() && m.underMission.some((c) => !c.notOwned)),
+    () => `you have a card beneath your ${title}`,
+    options,
+  );
 }
 
 /**

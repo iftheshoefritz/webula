@@ -12,6 +12,7 @@ import {
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
+  commandedShipsOf,
   completedMissionSlots,
   namedDilemmaCopies,
   scoreStepPoints,
@@ -760,14 +761,22 @@ export function runStage(
       // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
       // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
       // personnel the player commands now, stopped ones too.
+      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
+      // Resource: each ship of the test the player commands now.
       if (subject.kind !== 'order') return null;
       const of = step.of;
-      const targets =
-        of.kind === 'costShip'
-          ? table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship)
-          : personnelCandidateGroups(table)
-              .flatMap((g) => g.cards.map((c) => c.card))
-              .filter((c) => downloadTakes({ test: of.test }, c.card));
+      let targets: CardInstance[];
+      if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
+      else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
+      else if (of.kind === 'yourShip') {
+        const ships = yourShipCandidates(table, of);
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
+        targets = ships.filter((c) => c.id === ids[0]);
+      } else
+        targets = personnelCandidateGroups(table)
+          .flatMap((g) => g.cards.map((c) => c.card))
+          .filter((c) => downloadTakes({ test: of.test }, c.card));
       for (const target of targets)
         table = setUntil(
           table,
