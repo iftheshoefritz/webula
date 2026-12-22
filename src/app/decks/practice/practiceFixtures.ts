@@ -9,6 +9,7 @@ import { type AttemptPhase, FIXTURE_SHIP_SLOT } from './tableReducer';
 import {
   BOT_DAMAR_CREW,
   BOT_DRILLS_CREW,
+  BOT_ROADBLOCK_CREW,
   BOT_INTERRUPT_PREVENTS_CREW,
   BOT_INTERRUPTS_CREW,
   BOT_REPLACE_CREW,
@@ -327,9 +328,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=borg-owners` (#2461) deals the piles table with three [Bor] personnel at the end of the crew, and One With
   // the Borg, Acclimation Drone and The Perfect Tool at the end of the hand (`PRACTICE_BORG_OWNERS_TSV`).
   const isBorgOwnersFixture = fixture === 'borg-owners';
-  // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times at the end of the core and Lupaza Resistance
-  // Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the orders segment the event's order
-  // begins combat with that crew, the one group with a Bajoran Resistance personnel; Enter takes the opponent's total.
+  // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times and Brutal Struggle (#2676) at the end of
+  // the core and Lupaza Resistance Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the
+  // orders segment each event's order begins combat with that crew; Enter takes the opponent's total.
   const isCombatFixture = fixture === 'combat';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
@@ -364,7 +365,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // reveals the top four of the bot's dilemma pile, costs 5 less the dual dilemmas among them, and puts the
   // four on the bottom in one `batch`; the page opens the dilemma pile's reveal panel at the bottom on them.
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead, then (#2513)
-  // Ohhhh! Nothing Happened! and The Manheim Effect.
+  // Ohhhh! Nothing Happened! and The Manheim Effect, then (#2520) the Temporal interrupts Quick Trip and Relative Dimensions, and Callaghan at the end of the crew.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
   const botExtraTsv =
@@ -557,7 +558,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_BORG_OWNERS_CREW), core: [] as any[], lateHand: named(PRACTICE_BORG_OWNERS_HAND) };
     };
-    // The cards `?fixture=combat` adds (#2649): Just Like Old Times to the core, a Bajoran Resistance personnel to the crew.
+    // The cards `?fixture=combat` adds (#2649): Just Like Old Times and Brutal Struggle (#2676) to the core, a Bajoran
+    // Resistance personnel to the crew.
     const combatFixtureExtras = (): FixtureExtras => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
@@ -759,6 +761,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
         (fixture === 'bot-resolve-return' && BOT_RETURN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-roadblock' && BOT_ROADBLOCK_CREW.includes(r.originalName)) ||
         (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName)) ||
         (fixture === 'bot-change-of-heart' && BOT_CHANGE_OF_HEART_CREW.includes(r.originalName)) ||

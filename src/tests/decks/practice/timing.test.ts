@@ -1,5 +1,5 @@
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { checkingRequirementsEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
@@ -120,6 +120,20 @@ describe('timingOf (#2005)', () => {
       { span: 'checkingRequirements', missionIndex: 0 },
     ]);
     expect(spans('the end of the attempt')).toEqual([]);
+  });
+
+  it('derives step 5.b while the checkingRequirements span holds and the mission is not completed (#2672)', () => {
+    const checking = Object.keys(after).filter((name) => checkingRequirementsEventOf(after[name].table));
+    const spanning = Object.keys(after).filter((name) => spansOf(after[name].table).some((s) => s.span === 'checkingRequirements'));
+    expect(checking).toEqual(['overcome by hand']);
+    // The span lasts to the end of the attempt; the completion ends the window of its responses.
+    expect(spanning).toEqual(['overcome by hand', 'the completion']);
+    expect(checkingRequirementsEventOf(after['overcome by hand'].table)).toMatchObject({
+      kind: 'checkingRequirements',
+      missionIndex: 0,
+      personnel: [{ id: 'ann' }],
+      step: 'attempt.checkingRequirements',
+    });
   });
 
   it('counts only the unstopped personnel as attempting', () => {

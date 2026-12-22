@@ -33,7 +33,13 @@ import {
   type RecordPlace,
 } from './game/record/entries';
 import { INTO_ITS_AWAY_TEAM, INTO_THE_HAND, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
-import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, revealedPileAttemptOf } from './attempt';
+import {
+  pendingDilemmaActionOf,
+  pendingOvercomeIndexOf,
+  pendingReturnIndexOf,
+  requirementSubtractOptionsOf,
+  revealedPileAttemptOf,
+} from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 import { turnPlayOf } from './costFacts';
@@ -439,6 +445,33 @@ export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): 
     dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(),
     underUnfaced: underUnfacedOf(table, log),
     step: STEP_OF_EVENT.aboutToFaceDilemma,
+  };
+}
+
+/**
+ * Step 5.b of the attempt in progress (#2672), or null: "5. Complete mission attempt a. "(When/While) . . . attempting
+ * a mission" triggers process and may be used until the end of the mission attempt. b. "(When/While) . . . checking
+ * . . . mission requirements" triggers process and may be used until the end of the mission attempt. c. Active Player
+ * shows all requirements needed to complete the mission." (Rulebook v4, Glossary › attempting missions, p. 16). It holds
+ * while the `checkingRequirements` span does (the stack of an attempt in `'face'` is empty), the attempt is not failing,
+ * its mission is not completed, and some attempting personnel is unstopped. `skills` are the skills the requirements
+ * name now (`requirementSubtractOptionsOf`). "If the mission requirements change at any point during part 5, return to
+ * the beginning of part 5" (5.d), so it stays open after a use. Derived, never stored, so an undo and a reload restore it.
+ */
+export function checkingRequirementsEventOf(table: TableState): GameEventOf<'checkingRequirements'> | null {
+  const attempt = table.attempt;
+  if (!attempt || attempt.phase !== 'face' || attempt.failing || table.dilemmaStack.length) return null;
+  if (table.missions[attempt.missionIndex]?.completed) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
+  const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) }));
+  if (!personnel.length) return null;
+  return {
+    kind: 'checkingRequirements',
+    missionIndex: attempt.missionIndex,
+    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
+    personnel,
+    skills: requirementSubtractOptionsOf(table),
+    step: STEP_OF_EVENT.checkingRequirements,
   };
 }
 

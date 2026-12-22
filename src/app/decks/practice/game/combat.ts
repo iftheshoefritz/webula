@@ -135,9 +135,17 @@ export function runCombat(
     const opponent = input.opponentTotal;
     if (typeof opponent !== 'number' || !Number.isFinite(opponent) || opponent < 0) return null;
     const total = combatTotalOf(table, begin.involved);
+    const result = combatResultOf(total, opponent);
     return {
       table,
-      record: { step: 'combatResult', missionIndex: begin.missionIndex, total, opponent, result: combatResultOf(total, opponent) },
+      record: {
+        step: 'combatResult',
+        missionIndex: begin.missionIndex,
+        total,
+        opponent,
+        result,
+        ...(result === 'won' && step.ifWinByHand ? { byHand: step.ifWinByHand } : {}),
+      },
     };
   }
   const inPlay = personnelInPlay(table);

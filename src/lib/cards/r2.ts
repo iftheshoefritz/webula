@@ -365,7 +365,7 @@ export const R2: CardDefinition[] = [
   // bot's dilemma pile is removed from the game (Glossary › remove from the game, p. 19), then the pile is shuffled. In
   // a bot game only (`dilemmaPileIsBot`): in a game by hand the table's dilemma pile is the player's own.
   // An interrupt played by an order, a response (#2596) or an attempt ability (#2675) gives its `played` event too, in the
-  // resolving zone. The tests with real Temporal interrupts are #2520's.
+  // resolving zone. `temporalInterruptPlayed.test.ts` plays the real Temporal interrupts (#2520).
   defineCard('Ohhhh! Nothing Happened!', [
     triggered(
       { when: 'play.played' },
@@ -433,7 +433,7 @@ export const R2: CardDefinition[] = [
         'hand',
         { kind: 'dilemmaRevealed', where: rolled },
         [{ kind: 'selectAgain' }],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: mustCommandPersonnel(3, '[Rom]') },
+        { may: true, condition: mustCommandPersonnel(3, '[Rom]') },
       ),
     ),
   ]),

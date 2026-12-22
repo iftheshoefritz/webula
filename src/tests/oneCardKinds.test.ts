@@ -289,7 +289,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
-      if (step.kind === 'lose') add('card.selector', step.target.kind, user);
+      if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
@@ -520,9 +520,6 @@ const ALLOWED = new Map<string, string>([
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
-  // The verb begin combat (#2649, Other Important Rules › Combat, pp. 13–14), an action the rulebook defines and not one
-  // card's wording, with one user today and cards of the data whose text needs it too.
-  ['effectStep combat', '"begin combat involving your personnel", resolved by hand against a total the player enters'], // Just Like Old Times; Brutal Struggle, Let Honor Guide You
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
   // card's wording, with one user today and a card of the data whose text needs it too.
@@ -597,10 +594,6 @@ const ALLOWED = new Map<string, string>([
   // cannot be stopped") is the selector's second candidate.
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
-  // The verb lose for a time (#2483) on a selector, the shape of the attempt abilities' `lose`: "each personnel who has
-  // that card title cannot use abilities, attributes, and skills until the end of each turn". Upstaged ("those personnel
-  // cannot be selected and cannot use their abilities, attributes, and skills") is its second candidate.
-  ['effectStep lose', 'a characteristic lost for a time by the cards of a selector (Glossary › stopped, p. 20)'], // Deal With the Count Man; Upstaged
   // The personnel of a named title (#2483, Glossary › naming cards, p. 18). Holding Cell ("name a personnel, then each
   // player places each copy of that personnel …") is its second candidate.
   ['card.selector namedPersonnel', 'the personnel you command with the title the source named (p. 18, naming cards)'], // Deal With the Count Man; Holding Cell

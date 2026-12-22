@@ -135,6 +135,13 @@ goes to the discard pile, or out of the game, after the last stage. An attempt a
 has no stages: its change applies when the window of its play closes (#2675, below). While the zone
 holds a card, the turn does not advance.
 
+An interrupt has no cost (Types of Cards › Interrupt, p. 5), so no row of the hand on an interrupt
+discards or destroys the card itself as a cost (#2520): such a cost would move the card before its use
+plays it, and it would give no `played` event. A response at step 2.a, such as Temporal Delineation,
+passes through the zone like any other. The one exception is the reveal button of Dessert Disaster
+(`replacePick`) and Change of Heart (`selectAgain`): the reducer moves the card to the discard pile
+directly, with no pass through the zone and no `played` event. No card hears either play today.
+
 The top card goes through play, window, text, leave (#2596; Glossary › playing a card, steps 4–9,
 p. 18). Its play pays its cost and puts it on top. Then the response window of that play opens: the
 offers of its `played` event at the entry of its play (`playOffersOf`), prevents first, then the
@@ -318,6 +325,13 @@ sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf
 holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
 trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
 
+Its requirement form (#2672, `runSubtractRequirement`) loses one level of a skill from the attempted mission's
+requirements, Outlining the Stakes's "subtract a skill from those requirements": the player picks a skill those
+requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to the mission card, with a `subtract`
+`requirement`, lasts to the end of the attempt. `coverChoiceOf` takes one level of it from every branch that names
+it, so the cover step and the default cover read what is left. Its offer stands at step 5.b,
+`checkingRequirementsEventOf`, while the stack of an attempt in `'face'` is empty.
+
 `place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
 (p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
@@ -498,7 +512,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place sourceCard` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
-| `effectStep combat` | Just Like Old Times | Brutal Struggle, Let Honor Guide You |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
@@ -555,10 +568,11 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
-| `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
+
+Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity
@@ -965,7 +979,10 @@ hand (#2648), in stages, each with its own log entry and undo:
 2. The result. The player's total is the Strength of the involved personnel, with every change in
    effect. The opponent's total comes in only through the action's `opponentTotal`: the player types it
    today, and a modelled opponent (#2242) can supply it later. A higher total wins; a tie has no winner.
-3. The steps of "If you win, …", on a win only.
+3. The steps of "If you win, …", on a win only. A part with nothing on the table to act on, such as
+   Brutal Struggle's "randomly kill an opponent's personnel involved" (#2676), is the step's
+   `ifWinByHand`: on a win the result's log entry and the panel of the end tell the player to do it by
+   hand.
 4. The end. Every involved personnel is stopped, on a win, a loss and a tie.
 
 The span `inCombat` holds from the begin until the end. The begin, the result and the end are game

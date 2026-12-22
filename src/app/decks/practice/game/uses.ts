@@ -152,7 +152,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'flipPile' ||
   stage.lead.kind === 'stop' ||
   // The named personnel marked (#2483, Deal With the Count Man).
-  stage.lead.kind === 'lose' ||
+  (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'dilemmaPileTop') ||
   // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
@@ -294,9 +294,9 @@ export function triggerUseState(
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
   // game, p. 19). It resolves in the resolving zone while the row's stages run (#2595), on top of a card that resolves
   // there, after the responses to its play (#2596): the end of the trigger takes it out (`withTriggerSteps`), and a row
-  // with no stage once its window closes (`withResolvingSettled`), at once when nothing answers it. A cost that already
-  // moved it, Dessert Disaster's discard of itself, leaves nothing to play. A revealed card (#2175, U.S.S. Oberth) is no
-  // interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is played from the card it is placed on.
+  // with no stage once its window closes (`withResolvingSettled`), at once when nothing answers it. A revealed card
+  // (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is played from the
+  // card it is placed on.
   const playedFrom =
     offer.row.source === 'hand' && !useCost.some((st) => st.kind === 'reveal') && offer.source
       ? stillPlayedFrom(start, table, offer.source.id)

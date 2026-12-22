@@ -219,3 +219,86 @@ describe('combat by hand (#2649)', () => {
     expect(pendingOrderOf(won)?.stage.lead.kind).toBe('score');
   });
 });
+
+// Issue #2676: "Order - Destroy this event to begin combat involving your Leadership personnel. If you win, randomly
+// kill an opponent's personnel involved." (Brutal Struggle) and "… involving your [Kli] Honor personnel. …" (Let Honor
+// Guide You). The opponent's personnel are not on the table (#2242), so a win tells the player to kill one by hand.
+describe('Brutal Struggle and Let Honor Guide You (#2676)', () => {
+  const KILL = "randomly kill an opponent's personnel involved";
+  const BS_TEXT = `Destroy this event to begin combat involving your Leadership personnel. If you win, ${KILL}.`;
+  const LHGY_TEXT = `Destroy this event to begin combat involving your [Kli] Honor personnel. If you win, ${KILL}.`;
+  const event = (id: string, title: string, text: string) =>
+    card(id, {
+      type: 'event',
+      name: title.toLowerCase(),
+      originalName: title,
+      keywords: 'Assault.',
+      gametext: `Plays in your core. Order - ${text}`,
+    });
+  const BS = event('bs', 'Brutal Struggle', BS_TEXT);
+  const LHGY = event('lh', 'Let Honor Guide You', LHGY_TEXT);
+  const leader = person('le', 'Invented Leader', 7);
+  leader.card = { ...leader.card!, skills: 'Leadership' } as CardInstance['card'];
+  const honor = person('ho', 'Invented Warrior', 8, 'Honor.');
+  honor.card = { ...honor.card!, affiliation: 'klingon' } as CardInstance['card'];
+  const withEvent = (t: TableState, e: CardInstance): TableState => ({ ...t, core: [e] });
+
+  it.each([
+    ['Brutal Struggle', BS_TEXT, 'Leadership personnel', [{ types: ['personnel'], skills: ['leadership'] }]],
+    ['Let Honor Guide You', LHGY_TEXT, '[Kli] Honor personnel', [{ types: ['personnel'], affiliations: ['klingon'], keywords: ['honor'] }]],
+  ])('models %s with its card text', (title, text, testText, test) => {
+    const definition = CARD_DEFINITIONS.find((d) => d.title === title);
+    expect(definition?.abilities.map((a) => a.clause)).toEqual([`Order - ${text}`]);
+    const row = orderModelOf(title, 0);
+    expect(row?.text).toBe(text);
+    expect(row?.cost).toEqual([{ kind: 'destroy', of: { kind: 'thisCard' } }]);
+    expect(row?.steps).toEqual([{ kind: 'combat', involving: { testText, test, count: 1 }, ifWin: [], ifWinByHand: KILL }]);
+  });
+
+  it.each([
+    ['Brutal Struggle', BS, leader],
+    ['Let Honor Guide You', LHGY, honor],
+  ])('offers %s only with a qualifying unstopped personnel at a mission that is no headquarters', (_, e, who) => {
+    const offered = (t: TableState) => availableOrdersOf(initialGameState(withEvent(t, e))).some((o) => o.instance.id === e.id);
+    expect(offered(table([who, OTHER]))).toBe(true);
+    expect(offered(table([OTHER], [who]))).toBe(false);
+    expect(offered(table([{ ...who, stopped: true }, OTHER]))).toBe(false);
+    // Each needs its own: a Leadership personnel does not begin Let Honor Guide You's combat, nor an Honor one Brutal Struggle's.
+    expect(offered(table([who === leader ? honor : leader, OTHER]))).toBe(false);
+  });
+
+  it('tells the player to kill by hand on a win, and not on a loss or a tie; stops everyone involved in all three', () => {
+    for (const [e, who] of [
+      [BS, leader],
+      [LHGY, honor],
+    ] as const) {
+      const begun = run(initialGameState(withEvent(table([who, OTHER]), e)), { type: 'useOrder', id: e.id, order: 0 }, begin);
+      const total = Number(who.card!.strength) + 4;
+      for (const [opponent, outcome] of [
+        [total - 1, 'won'],
+        [total + 1, 'lost'],
+        [total, 'tied'],
+      ] as const) {
+        const after = run(begun, result(opponent));
+        const record = after.table.effect?.order?.steps.at(-1);
+        expect(record).toMatchObject({ step: 'combatResult', result: outcome });
+        expect(record && 'byHand' in record ? record.byHand : undefined).toBe(outcome === 'won' ? KILL : undefined);
+        const text = logEntryText(after.log.at(-1)!);
+        if (outcome === 'won') expect(text).toContain(`won the combat, ${total} to ${opponent}: by hand, ${KILL}`);
+        else expect(text).not.toContain('by hand');
+        // No win step: the end follows the result.
+        expect(pendingOrderOf(after)?.stage.lead).toMatchObject({ kind: 'combat', stage: 'end' });
+        const done = run(after, end);
+        expect(pendingOrderOf(done)).toBeNull();
+        expect(done.table.missions[0].awayTeam.every((c) => c.stopped)).toBe(true);
+      }
+    }
+  });
+
+  it('loads a save that holds the by-hand note', () => {
+    const begun = run(initialGameState(withEvent(table([leader, OTHER]), BS)), { type: 'useOrder', id: 'bs', order: 0 }, begin);
+    const won = run(begun, result(1));
+    const saved = JSON.parse(JSON.stringify(won));
+    expect(saved.log.every(isRecordEntry)).toBe(true);
+  });
+});

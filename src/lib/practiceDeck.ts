@@ -234,10 +234,17 @@ export const PRACTICE_BOT_ORDERS_TSV = `1\tKrim Thoughtful Tactician
 // The cards `?fixture=bot-roadblock` (#1789) adds to the end of the hand of the `?fixture=bot` table:
 // Self-Replicating Roadblock, an event that names a dilemma when it is played on a mission card; then (#2513) Ohhhh!
 // Nothing Happened! and The Manheim Effect, two Temporal core events: with the first in the core, the play of the second
-// offers to destroy it to name a dilemma and remove a copy of it from the bot's dilemma pile.
+// offers to destroy it to name a dilemma and remove a copy of it from the bot's dilemma pile. Then (#2520) Quick Trip and
+// Relative Dimensions, two Temporal interrupts: the play of either, an order or an attempt ability, puts it in the
+// resolving zone, where Ohhhh! is offered before its text resolves. Relative Dimensions needs a [SF] Engineer facing a
+// dilemma at a space mission, so Callaghan, one, goes at the end of the crew at Bilana System (`BOT_ROADBLOCK_CREW`).
+export const BOT_ROADBLOCK_CREW = ['Callaghan'];
 export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock
 1\tOhhhh! Nothing Happened!
-1\tThe Manheim Effect`;
+1\tThe Manheim Effect
+1\tQuick Trip
+1\tRelative Dimensions
+1\tCallaghan`;
 
 // The cards `?fixture=bot-select-again` (#1847) adds to the `?fixture=bot` table: Let's Try That Again,
 // Shall We? at the end of the core, and Dessert Disaster at the end of the hand, the two player cards that
@@ -721,13 +728,15 @@ export const PRACTICE_WATCH_DOG_TSV = `1\tWatch Dog
 export const PRACTICE_WATCH_DOG_CORE = ['Watch Dog'];
 export const PRACTICE_WATCH_DOG_ON_CORE = ['Lustful Distraction'];
 export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opportunistic Sergeant'];
-// The cards `?fixture=combat` (#2649) adds to the `?fixture=piles` table: Just Like Old Times at the end of the core, and
-// Lupaza Resistance Fighter, a Bajoran Resistance personnel, at the end of the crew of the ship at Bilana System, a
-// space mission that is no headquarters. In the orders segment the event's order begins combat with that crew: every
-// unstopped personnel aboard is involved, and a win scores 15 points.
+// The cards `?fixture=combat` (#2649) adds to the `?fixture=piles` table: Just Like Old Times and Brutal Struggle (#2676)
+// at the end of the core, and Lupaza Resistance Fighter, a Bajoran Resistance personnel, at the end of the crew of the
+// ship at Bilana System, a space mission that is no headquarters. In the orders segment each event's order begins
+// combat with that crew: every unstopped personnel aboard is involved. A win of Just Like Old Times scores 15 points;
+// one of Brutal Struggle, with the crew's Leadership personnel, tells the player to kill an opponent's one by hand.
 export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
+1\tBrutal Struggle
 1\tLupaza Resistance Fighter`;
-export const PRACTICE_COMBAT_CORE = ['Just Like Old Times'];
+export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three

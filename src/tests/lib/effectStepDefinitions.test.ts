@@ -99,6 +99,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Opportunity Seized 0': '#2624',
   // Just Like Old Times (#2649), the first order to begin combat: `combat.test.ts`.
   'Just Like Old Times 0': '#2649',
+  // Brutal Struggle and Let Honor Guide You (#2676), its by-hand note: `combat.test.ts`.
+  'Brutal Struggle 0': '#2676',
+  'Let Honor Guide You 0': '#2676',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',
