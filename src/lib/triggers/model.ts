@@ -54,6 +54,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   is not stopped"), and `involved`, every unstopped personnel of the attempting row. The "When … about to fail a
  *   mission attempt" responses answer it, before the stop, and no `stopped` subscriber hears it. No entry gives it
  *   (`aboutToFailEventOf`);
+ * - `checkingRequirements`: step 5.b of the attempt in progress (#2672), "b. "(When/While) . . . checking . . . mission
+ *   requirements" triggers process and may be used until the end of the mission attempt." (Rulebook v4, Glossary ›
+ *   attempting missions, p. 16): the stack of an attempt in `'face'` is empty, the attempt is not failing, its mission
+ *   is not completed and some attempting personnel is unstopped. The slot, the ship at a space mission, the unstopped
+ *   attempting personnel, its subjects, and `skills`, the skills the mission's requirements name as the cards in play
+ *   and the subtractions of this attempt leave them. No entry gives it (`checkingRequirementsEventOf`);
  * - `dilemmasDrawn`: step 2.c, dilemmas drawn for an attempt: the bot's draw at Start (`bot`), or, in a solo game
  *   (#2657), the player's whole draw in the choice, once it is done and before 2.d forms the stack, with the slot and
  *   the dilemmas drawn. No entry gives the solo one: the window is derived from the table (`drawnDilemmasEventOf`);
@@ -220,6 +226,7 @@ type GameEventBody =
       branch?: number;
     }
   | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
+  | { kind: 'checkingRequirements'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; skills: string[] }
   | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }
   | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
@@ -354,7 +361,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'h
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.b, 3.d, 3.g, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.b, 3.d, 3.g, 3.i, 4.a (and just before it), 5.b and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -375,6 +382,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToReturn: 'dilemma.aboutToReturn',
   dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
+  checkingRequirements: 'attempt.checkingRequirements',
   aboutToFail: 'attempt.aboutToFail',
   attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
@@ -439,6 +447,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'aboutToRevealDilemma':
     case 'aboutToFaceDilemma':
     case 'aboutToDrawDilemmas':
+    case 'checkingRequirements':
       return event.personnel;
     case 'attemptFailed':
       return event.involved;
@@ -471,6 +480,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
   return event.kind === 'missionCompleted' ||
     event.kind === 'attemptFailed' ||
     event.kind === 'aboutToFail' ||
+    event.kind === 'checkingRequirements' ||
     event.kind === 'attemptStarted' ||
     event.kind === 'aboutToDrawDilemmas' ||
     event.kind === 'dilemmasChosen' ||

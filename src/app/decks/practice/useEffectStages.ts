@@ -74,6 +74,7 @@ import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOn } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
+import { requirementSubtractOptionsOf } from './attempt';
 import { presentationOf } from './ResolvePrompt';
 import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
@@ -945,6 +946,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
+      }
+      case 'lose': {
+        // "subtract a skill from those requirements" (#2672, Outlining the Stakes): a skill the attempted mission's
+        // requirements name now. The lose of a characteristic (#2483) runs with no input.
+        if (step.of !== 'requirementSkill') return undefined;
+        const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
+        const mission = slot?.mission ? cardDisplayName(slot.mission.card) : 'the mission';
+        return {
+          step: 'chooseSkill',
+          prompt: `Subtract a skill from the requirements of ${mission}`,
+          skills: requirementSubtractOptionsOf(table),
+          onChoose: (skill) => send({ skill }),
+        };
       }
       case 'changeDraw':
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.

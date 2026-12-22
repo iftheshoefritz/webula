@@ -289,7 +289,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
-      if (step.kind === 'lose') add('card.selector', step.target.kind, user);
+      if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
@@ -594,10 +594,6 @@ const ALLOWED = new Map<string, string>([
   // cannot be stopped") is the selector's second candidate.
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
-  // The verb lose for a time (#2483) on a selector, the shape of the attempt abilities' `lose`: "each personnel who has
-  // that card title cannot use abilities, attributes, and skills until the end of each turn". Upstaged ("those personnel
-  // cannot be selected and cannot use their abilities, attributes, and skills") is its second candidate.
-  ['effectStep lose', 'a characteristic lost for a time by the cards of a selector (Glossary › stopped, p. 20)'], // Deal With the Count Man; Upstaged
   // The personnel of a named title (#2483, Glossary › naming cards, p. 18). Holding Cell ("name a personnel, then each
   // player places each copy of that personnel …") is its second candidate.
   ['card.selector namedPersonnel', 'the personnel you command with the title the source named (p. 18, naming cards)'], // Deal With the Count Man; Holding Cell

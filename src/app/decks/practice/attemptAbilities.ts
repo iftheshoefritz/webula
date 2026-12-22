@@ -517,7 +517,7 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
   const runs = dilemmaRequirementsOf(faced.card);
   const named = new Set(skillsIn((runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase()));
   for (const t of table.attempt?.timed ?? []) {
-    if (t.targetId !== faced.id || !t.requirement || 'attributes' in t.requirement) continue;
+    if (t.targetId !== faced.id || !t.requirement || !('skill' in t.requirement)) continue;
     named.delete(t.requirement.skill);
     named.add(t.requirement.with);
   }

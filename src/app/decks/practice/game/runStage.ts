@@ -48,7 +48,7 @@ import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
-import { runLose, runStop, runUnstop, setUntil, stopRecordName } from './stop';
+import { runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
@@ -907,6 +907,16 @@ export function runStage(
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
       const ran = runStop(table, triggerEntry, step);
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'lose' && step.of === 'requirementSkill') {
+      // The verb lose on the attempted mission's requirements (#2672, `game/stop.ts`): Outlining the Stakes's pick.
+      if (subject.kind !== 'trigger' && subject.kind !== 'resolving') return null;
+      const id = subject.kind === 'trigger' ? subject.pending.target.source : subject.event.id;
+      const ran = runSubtractRequirement(table, { id, title: cardName(table, id) }, input.skill);
+      if (!ran) return null;
       table = ran.table;
       record = ran.record;
       continue;

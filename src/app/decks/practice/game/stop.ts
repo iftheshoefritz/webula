@@ -15,12 +15,19 @@
 // unstopped" (3. Discard Excess Cards, p. 13). Its record keeps the shape the kind wrote before, `unstop` with the
 // cards by name, and `stoppedEventsOf` reads it back as one `unstopped` event.
 
-import { unstopPickFits, type CardSelector, type LoseStep, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
+import {
+  unstopPickFits,
+  type CardSelector,
+  type LoseCharacteristicStep,
+  type StopStep,
+  type UnstopStep,
+} from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
 import { selectedCardsOf } from './select';
+import { requirementSubtractOptionsOf } from '../attempt';
 
 /** A status the set primitive sets. Stopped is the one a verb sets today. */
 export type CardStatus = { stopped: boolean };
@@ -76,7 +83,7 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
 export function runLose(
   table: TableState,
   used: RecordEntry | undefined,
-  step: LoseStep,
+  step: LoseCharacteristicStep,
   source: { id: string; title: string },
 ): { table: TableState; record: EffectStepRecord } {
   const ids = selectedCardsOf(step.target, used, table, source.id).filter(
@@ -86,6 +93,30 @@ export function runLose(
   for (const id of ids)
     next = setUntil(next, { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotUse: true }, true);
   return { table: next, record: { step: 'lose', cards: ids.map((id) => cardName(table, id)) } };
+}
+
+/**
+ * The verb lose on a requirement (#2672, `LoseRequirementSkillStep`): one level of the skill `skill`, the player's pick
+ * among `requirementSubtractOptionsOf`, lost from the requirements of the attempted mission, a `TimedChange` with a
+ * `subtract` `requirement` keyed to the mission card on the attempt (`setUntil`), which ends with the attempt. Null for
+ * a pick that is not one of them, or with no attempt, which changes nothing.
+ */
+export function runSubtractRequirement(
+  table: TableState,
+  source: { id: string; title: string },
+  skill: unknown,
+): { table: TableState; record: EffectStepRecord } | null {
+  const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
+  const mission = slot?.mission;
+  if (!mission || typeof skill !== 'string' || !requirementSubtractOptionsOf(table).includes(skill)) return null;
+  const change: TimedChange = {
+    title: source.title,
+    sourceId: source.id,
+    targetId: mission.id,
+    changes: {},
+    requirement: { subtract: skill },
+  };
+  return { table: setUntil(table, change), record: { step: 'lose', subtract: skill, mission: cardName(table, mission.id) } };
 }
 
 /**
