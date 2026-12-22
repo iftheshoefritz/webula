@@ -257,8 +257,8 @@ export interface TableSource {
   coreOf: () => SourceCoreCard[];
   /** The plays of the turn so far, oldest first. */
   playsOf: () => CostTurnPlay[];
-  /** The player's score (#2638). */
-  scoreOf: () => number;
+  /** The player's score (#2638, #2457); undefined when a `CostFacts` gives none. */
+  scoreOf: () => number | undefined;
 }
 
 /** What a selector or a condition reads: a table view, or another source. */
@@ -908,11 +908,15 @@ export function playedThisTurn(
 
 /**
  * "If you have at least 5 points" (#2190, A Sight for Sore Eyes): the player's score is `min` or more, on a table view
- * or a `CostFacts` source (#2638, Kevin Uxbridge's play requirement, shown as its order's condition).
+ * or a `CostFacts` source (#2638, Kevin Uxbridge's play requirement, shown as its order's condition; #2457, Pemberton's).
+ * It never holds on a source that knows no score.
  */
 export function scoreAtLeast(min: number, options: ConditionOptions = {}): Condition {
   return condition(
-    (reader) => sourceOf(reader).scoreOf() >= min,
+    (reader) => {
+      const score = sourceOf(reader).scoreOf();
+      return score !== undefined && score >= min;
+    },
     () => `you have at least ${min} points`,
     options,
   );

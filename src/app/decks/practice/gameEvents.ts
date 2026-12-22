@@ -976,6 +976,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       if ('thisEvent' in s) return [];
       // Bajoran Gratitude Festival's pick of the discard pile (#2543).
       if ('fromDiscard' in s) return event('pickedFromSource', names(s.fromDiscard));
+      // A trigger's own card (#2457, Annexation Drone).
+      if ('ownCard' in s) return event('sourceCard', names(s.ownCard));
       return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
     }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));

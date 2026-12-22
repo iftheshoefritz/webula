@@ -887,6 +887,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ? `removed ${cardsText(s.fromDiscard)} of the discard pile from the game`
               : 'removed no card of the discard pile from the game',
           ];
+        // Annexation Drone (#2457): "removed Annexation Drone from the game".
+        if ('ownCard' in s) return [s.ownCard.length ? `removed ${cardsText(s.ownCard)} from the game` : 'removed no card from the game'];
         if ('cards' in s)
           return [
             s.cards.length

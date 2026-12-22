@@ -94,9 +94,12 @@ describe('the registries as lists of steps (#1863)', () => {
   // Christening (#2530) reveals the hand, then downloads: two stages. Invocation of Kosst Amojan and Disruptive Presence
   // (#2531) discard from hand as their cost, then choose or download: two stages, the choice's options after it. Field
   // Studies (#2548) loses 5 points, then reveals and places: two stages.
-  it('keeps the stages of before: Tain 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
+  it('keeps the stages of before: Tain and Pemberton (#2457) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
-      expect([model.title, stageCount(model.steps)]).toEqual([model.title, model.title.startsWith('Enabran Tain') ? 2 : 1]);
+      expect([model.title, stageCount(model.steps)]).toEqual([
+        model.title,
+        model.title.startsWith('Enabran Tain') || model.title === 'Pemberton' ? 2 : 1,
+      ]);
     for (const model of RESOLVE_MODELS) {
       const two = [
         'These Are The Voyages',

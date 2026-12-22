@@ -327,6 +327,9 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 // Respect in Diversity (#2507): a core row on the completion. Noble Intentions (#2512) and Ohhhh! Nothing Happened!
 // (#2513): core rows on a play.
 const ADDED_SINCE = [
+  // The removal from the game of a personnel on its own loss of command (#2457).
+  'Annexation Drone',
+  'Pemberton',
   // The places on the event at the start of the turn (#2566).
   'Energize',
   "Humanity's Worst Enemy",

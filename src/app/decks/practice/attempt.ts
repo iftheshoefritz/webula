@@ -1243,6 +1243,38 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
     stopped: ['Marris'],
     joinsAwayTeam: 'Borg Nanoprobes',
   },
+  // Space Seed as `bot-space-seed`, with Annexation Drone from the end of the hand in Moab IV's away team (#2457,
+  // `PRACTICE_BOT_DRONE_TSV`). Every other member but Jessel, who has no Security and no Telepathy, is stopped, so the
+  // random selection of two always takes the Drone and the team misses the "unless". With two personnel N is 2, so the
+  // spend is 6, Space Seed's cost at turn 1. Resolve takes command of both, and
+  // the Drone's "When you lose command of this personnel, remove it from the game." is offered, mandatory. Its use
+  // removes the Drone from the game: out of the bot's commanded zone, into the discard pile flagged removed.
+  'bot-space-seed-drone': {
+    title: 'Space Seed',
+    collectorsInfo: '41V003',
+    awayTeamSlot: 0,
+    stopped: [
+      'Anthony Braxton',
+      'Beverly Crusher',
+      'Chakotay',
+      'Daniels',
+      'Data',
+      'Geordi La Forge',
+      'Harry Kim',
+      'Icheb',
+      'Jean-Luc Picard',
+      'Juel Ducane',
+      'Julian Bashir',
+      'Kathryn Janeway',
+      'Marris',
+      'Miral Paris',
+      'Naomi Wildman',
+      'Nog',
+      'Revised Doctor',
+    ],
+    joinsAwayTeam: 'Annexation Drone',
+    spend: 6,
+  },
   // Ostensible Malfunction, a no-effect space dilemma that returns to the bottom of the dilemma pile, at Bilana System's
   // crew, with Playing by the Rules at the end of the core and Altman, a [Fed] personnel, at the end of the hand (#2492,
   // `PRACTICE_BOT_RETURN_TSV`). Resolve stops at the return with Playing by the Rules' offer, "about to be returned";

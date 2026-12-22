@@ -1074,10 +1074,14 @@ export interface TakeStep {
  *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
  *   or more, Frantic Probe's "remove one or more of those dilemmas from the game" from the drawn dilemmas; with fewer
  *   cards in the source the step cannot run.
+ * - `sourceCard` (#2457): the trigger row's own card wherever it now is, with no pick: Annexation Drone's and
+ *   Pemberton's "When you lose command of this personnel, remove it from the game.", from the bot's `botCommanded`. A
+ *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
  */
 export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true }
   | { kind: 'thisCard' }
+  | { kind: 'sourceCard' }
   | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
@@ -1924,6 +1928,8 @@ export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.origin
 export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
 /** "Remove this event from the game." (#2545): the resolving event, as the last step of its resolve model. */
 export const removeThisFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
+/** "remove it from the game" of a trigger row (#2457): the row's own card, wherever it now is. */
+export const removeSourceFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
 export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({
   kind: 'removeFromGame',
   of: { kind: 'dilemmaPileTop', count },
