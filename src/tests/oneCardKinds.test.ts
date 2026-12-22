@@ -498,6 +498,9 @@ const ALLOWED = new Map<string, string>([
   ['card.selector eventSubject', 'the personnel of the event the use names, "that personnel" (#2600)'], // Are You Brain Dead?!: no second card in the data yet
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
   ['gain.of removedDilemma', "a skill required by, or the cost of, an opponent's dilemma removed from the game (#2600)"], // Untapped Influence; Dukat Dominion Puppet
+  // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
+  // the issue chose a source of the existing place over a new selector.
+  ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   // Exceed Engine Output (#2559): no other card of the data picks "your ship with your X aboard" for a place; the owner
   // chose to model it with this entry (#2473).
@@ -594,6 +597,11 @@ const ALLOWED = new Map<string, string>([
   // The personnel of a named title (#2483, Glossary › naming cards, p. 18). Holding Cell ("name a personnel, then each
   // player places each copy of that personnel …") is its second candidate.
   ['card.selector namedPersonnel', 'the personnel you command with the title the source named (p. 18, naming cards)'], // Deal With the Count Man; Holding Cell
+  // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard
+  // Excess Cards segment", the bot's pile model today) and Damar Resourceful Supervisor ("flip any player's dilemma pile
+  // over") are their second candidates.
+  ['effectStep beginSegment', 'a segment of the turn begun, with a hand limit for the rest of the turn (Discard Excess Cards, p. 13)'], // Quick Trip; The Clown: Celebration
+  ['effectStep flipPile', 'a dilemma pile turned over, its bottom card on top'], // Quick Trip; Damar Resourceful Supervisor
 ]);
 
 /**

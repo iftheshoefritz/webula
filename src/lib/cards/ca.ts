@@ -2,12 +2,13 @@
 
 import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, facedDilemmaOvercome, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
-import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
+import { commands, type Condition } from '../tableView';
+import { attributes, completedCount, others, rowAt, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { hasAffiliation, hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -32,6 +33,13 @@ const ALCOVES =
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
+
+// You Could Be Invaluable's play requirement (#2619): two unstopped [Fed][Maq] personnel.
+const YOU_COULD_BE_INVALUABLE_REQUIREMENT: Condition = commands(
+  commandedPersonnel({ affiliation: 'federation', icon: '[maq]' }),
+  '[Fed][Maq] personnel',
+  { min: 2, text: 'you must command two [Fed][Maq] personnel' },
+);
 
 export const CA: CardDefinition[] = [
   defineCard('Analyze', [
@@ -423,5 +431,30 @@ export const CA: CardDefinition[] = [
         minusPerCommanded(commandedPersonnel({ where: (p) => !!p.notOwned }), 'personnel you command but do not own'),
       ),
     ),
+  ]),
+  defineCard('You Could Be Invaluable', [
+    // "To play this interrupt, you must command two [Fed][Maq] personnel. Order - Reveal the top four cards of your deck
+    // and take a non-[Maq] personnel revealed into hand. Place the remaining cards on the bottom of your deck in any
+    // order." (#2619)
+    modifier('To play this interrupt, you must command two [Fed][Maq] personnel.', PLAYED, toPlay(YOU_COULD_BE_INVALUABLE_REQUIREMENT)),
+    // A reveal, not an examine (Glossary › reveal, p. 19): the log names the four cards. The take is a must while one
+    // passes; the rest go to the bottom in the player's order.
+    ordered({
+      text: 'Reveal the top four cards of your deck and take a non-[Maq] personnel revealed into hand. Place the remaining cards on the bottom of your deck in any order.',
+      cost: [],
+      condition: { kind: 'table', ...YOU_COULD_BE_INVALUABLE_REQUIREMENT },
+      steps: [
+        {
+          kind: 'examine',
+          count: 4,
+          take: { kind: 'fixed', count: 1 },
+          mustTake: true,
+          test: [{ types: ['personnel'], notIcons: ['[maq]'] }],
+          testText: 'a non-[Maq] personnel',
+          rest: 'bottomOrdered',
+          reveal: true,
+        },
+      ],
+    }),
   ]),
 ];

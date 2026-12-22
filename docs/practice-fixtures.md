@@ -26,7 +26,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=downloads`: the piles table with personnel that download in the hand. Use it for a download into hand or to a place.
 - `?fixture=60s`: the piles table with cards of set 60S. Use it for Blue Skies' cap and their downloads.
 - `?fixture=dissident`: the piles table with The New Resistance and Dissidents. Use it for the reveal and the reduced cost.
-- `?fixture=orders`: the piles table with order cards in the core and crew, and interrupts with an order at the end of the hand, such as Quantum Slipstream Drive's Range +4, If Wishes Were Horses the last. Use it for the orders step.
+- `?fixture=orders`: the piles table with order cards in the core and crew, and interrupts with an order at the end of the hand, such as Quantum Slipstream Drive's Range +4, then If Wishes Were Horses and Quick Trip, the last. Use it for the orders step.
 - `?fixture=permissions`: the piles table with a play requirement and a draw ban. Use it for the rule warnings of a play or a draw.
 - `?fixture=watch-dog`: the piles table with no hand and Lustful Distraction on Watch Dog in the core. Use it for a play from on a core card.
 - `?fixture=borg-owners`: the piles table with three [Bor] personnel in the crew and One With the Borg, Acclimation Drone and The Perfect Tool in the hand. Use it for the cards that count personnel you command but do not own.
@@ -55,6 +55,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
 - `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew. Use it for a random selection made the player's choice.
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.
+- `?fixture=bot-ambassadors`: Financial Pitfall revealed at Bilana System, five Diplomacy personnel the only ones unstopped, and Team of Ambassadors in the hand. Use it for an attribute requirement met with another attribute.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand, He Speaks in Shale (#2599) the last, for Cunningham at the end of the crew. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew and Watch Dog at the end of the core.

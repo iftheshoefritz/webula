@@ -600,7 +600,8 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
  * taken." (Glossary › actions › Response actions, p. 15) They stand however many entries follow, a skip or the records
  * of a response interrupt that has resolved, until none is left: its text resolves only then (Glossary › playing a
  * card, steps 4–9, p. 18). Over an interrupt a trigger drives, a row whose use would start a trigger in progress of its
- * own is not offered, as the table holds one trigger in progress (#2675). None when the top card's play has no entry.
+ * own is offered only when it plays its interrupt on top (#2675): the trigger beneath then waits on its card's record.
+ * None when the top card's play has no entry.
  */
 export function playOffersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
@@ -616,10 +617,20 @@ export function playOffersOf(state: { table: TableState; log: RecordEntry[] }): 
   const triggerDriven = resolvingTopRecord(table)?.driver?.kind === 'trigger';
   return gameEventsOf(log[at], table, log[at - 1]).flatMap((event, k) =>
     event.kind === 'played' && event.place === 'resolving' && (event.card.id === undefined || event.card.id === top.id)
-      ? eventOffers(table, log, at, event, k, records, viewOf).filter((o) => !triggerDriven || !triggerPlayerSteps(o.row).length)
+      ? eventOffers(table, log, at, event, k, records, viewOf).filter(
+          (o) => !triggerDriven || !triggerPlayerSteps(o.row).length || playsIntoResolving(o),
+        )
       : [],
   );
 }
+
+// Whether the use of `offer` plays its interrupt into the resolving zone (#2595, `triggerUseState`): a row of the hand
+// whose cost neither reveals it nor moves it (Dessert Disaster's discard of itself). Its trigger in progress then goes
+// on top of the one beneath, which waits on its card's record (#2675, `withEffectHeld`).
+const playsIntoResolving = (offer: TriggerOffer): boolean =>
+  offer.row.source === 'hand' &&
+  !!offer.source &&
+  !(offer.row.useCost ?? []).some((st) => st.kind === 'reveal' || ('of' in st && st.of?.kind === 'thisCard'));
 
 // Whether a `triggerUsed` entry used a prevent row (#2006).
 const preventsPlay = (e: Extract<RecordEntry, { kind: 'triggerUsed' }>): boolean => {

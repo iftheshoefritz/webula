@@ -32,6 +32,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'beneathMission':
       // Surprise Audit (#2600): the player's own cards beneath the missions of the title.
       return beneathMissionCards(table, source.title);
+    case 'commandedPersonnel':
+      // Symbol of Devotion (#2619): the personnel the player commands, stopped ones too, as `commandedNotOwnedOf` reads.
+      return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
     case 'drawnDilemmas': {
       // "those dilemmas" (#2657): the dilemma hand of a solo attempt in its choice; a bot's draw is not the player's.
       const attempt = table.attempt;

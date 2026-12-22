@@ -176,15 +176,38 @@ export interface ReplaceStep {
  * of that dilemma reads (`PileAttempt.faceRequirementChanges`). Ascertain, Rule of Acquisition #33; Charles Tucker III
  * Chief Engineer, Dimitri Valtane Science Officer, Perilous Proposal and The Big Picture print it too.
  */
-export interface ReplaceRequirementStep {
+export interface ReplaceRequirementSkillStep {
   kind: 'replace';
-  of: ReplaceOf;
+  of: Extract<ReplaceOf, { kind: 'dilemmaRequirementSkill' }>;
   /** The skill that takes its place, as `SKILLS` spells it, and its level. */
   with: { skill: string; level: number };
 }
 
-/** What a requirement replace replaces (#2400): one skill of the faced dilemma's requirements, the player's pick. */
-export type ReplaceOf = { kind: 'dilemmaRequirementSkill' };
+/**
+ * The attribute form of the requirement replace (#2609): "meet Cunning and Strength requirements of that dilemma using
+ * Integrity instead". Each attribute requirement of the faced dilemma on one of `of.attributes` is met by the total of
+ * `with.attribute` instead, until the end of that dilemma, with no pick. Rulebook v4, Execute Orders › Checking Mission
+ * Requirements, p. 12: "You meet an attribute requirement by totaling all your personnel remaining in the attempt."
+ * Team of Ambassadors, Team of Infiltrators and Deleted Subroutines print it.
+ */
+export interface ReplaceRequirementAttributesStep {
+  kind: 'replace';
+  of: Extract<ReplaceOf, { kind: 'dilemmaRequirementAttributes' }>;
+  /** The attribute whose total meets them. */
+  with: { attribute: RequirementAttribute };
+}
+
+export type ReplaceRequirementStep = ReplaceRequirementSkillStep | ReplaceRequirementAttributesStep;
+
+/** An attribute of a dilemma's requirements (#2609), in the `Attr` order of the bot's play. */
+export type RequirementAttribute = 'Integrity' | 'Cunning' | 'Strength';
+export const REQUIREMENT_ATTRIBUTES: readonly RequirementAttribute[] = ['Integrity', 'Cunning', 'Strength'];
+
+/**
+ * What a requirement replace replaces: one skill of the faced dilemma's requirements, the player's pick (#2400), or
+ * its attribute requirements on the attributes named (#2609).
+ */
+export type ReplaceOf = { kind: 'dilemmaRequirementSkill' } | { kind: 'dilemmaRequirementAttributes'; attributes: RequirementAttribute[] };
 
 /**
  * The verb gain (#2331, Play and Draw Cards › Skills, p. 9): "make that personnel gain a skill he or she already has",
@@ -491,9 +514,21 @@ export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): Gai
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined =>
   a.steps.find((s): s is ReplaceStep => s.kind === 'replace' && 'keyword' in s);
 
-/** The `replace` step of an ability that replaces a skill of the faced dilemma's requirements (#2400), if any. */
+/** The `replace` step of an ability that replaces in the faced dilemma's requirements (#2400, #2609), if any. */
 export const requirementReplaceOf = (a: AttemptAbility): ReplaceRequirementStep | undefined =>
   a.steps.find((s): s is ReplaceRequirementStep => s.kind === 'replace' && 'of' in s);
+
+/** The `replace` step of an ability that replaces a skill of the faced dilemma's requirements (#2400), if any. */
+export const requirementSkillReplaceOf = (a: AttemptAbility): ReplaceRequirementSkillStep | undefined => {
+  const step = requirementReplaceOf(a);
+  return step?.of.kind === 'dilemmaRequirementSkill' ? (step as ReplaceRequirementSkillStep) : undefined;
+};
+
+/** The `replace` step of an ability that meets attribute requirements with another attribute (#2609), if any. */
+export const requirementAttributesReplaceOf = (a: AttemptAbility): ReplaceRequirementAttributesStep | undefined => {
+  const step = requirementReplaceOf(a);
+  return step?.of.kind === 'dilemmaRequirementAttributes' ? (step as ReplaceRequirementAttributesStep) : undefined;
+};
 
 /** The step of an ability that changes who makes the faced dilemma's selections (#2528), if any. */
 export const selectionChangeStepOf = (a: AttemptAbility): ChangeSelectionStep | undefined =>

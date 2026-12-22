@@ -33,7 +33,10 @@ import {
   examinesTopDilemma,
   gainStepsOf,
   replaceStepOf,
-  requirementReplaceOf,
+  requirementAttributesReplaceOf,
+  requirementSkillReplaceOf,
+  REQUIREMENT_ATTRIBUTES,
+  type RequirementAttribute,
   selectionChangeStepOf,
   skillLevelsOf,
   sourceOf,
@@ -513,16 +516,43 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
   const runs = dilemmaRequirementsOf(faced.card);
   const named = new Set(skillsIn((runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase()));
   for (const t of table.attempt?.timed ?? []) {
-    if (t.targetId !== faced.id || !t.requirement) continue;
+    if (t.targetId !== faced.id || !t.requirement || 'attributes' in t.requirement) continue;
     named.delete(t.requirement.skill);
     named.add(t.requirement.with);
   }
   return SKILLS.filter((k) => named.has(k));
 }
 
-/** Whether an ability's requirement replace (#2400), if any, has a skill of the faced dilemma's requirements to pick. */
-export const requirementPickable = (table: TableState, a: AttemptAbility): boolean =>
-  !requirementReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
+/**
+ * The attributes the faced dilemma's requirements total (#2609), in `REQUIREMENT_ATTRIBUTES` order: those its bold runs
+ * name (its game text when the card data has none), as the earlier attribute replaces of this dilemma left them. None
+ * with no faced dilemma.
+ */
+export function requirementAttributesOf(table: TableState): RequirementAttribute[] {
+  const faced = facedDilemmaOf(table);
+  if (!faced?.card) return [];
+  const runs = dilemmaRequirementsOf(faced.card);
+  const text = (runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase();
+  const named = new Set(REQUIREMENT_ATTRIBUTES.filter((a) => new RegExp(`\\b${a.toLowerCase()}\\b`).test(text)));
+  for (const t of table.attempt?.timed ?? []) {
+    if (t.targetId !== faced.id || !t.requirement || !('attributes' in t.requirement)) continue;
+    const { attributes, with: by } = t.requirement;
+    if (!attributes.some((a) => named.has(a as RequirementAttribute))) continue;
+    for (const a of attributes) named.delete(a as RequirementAttribute);
+    named.add(by as RequirementAttribute);
+  }
+  return REQUIREMENT_ATTRIBUTES.filter((a) => named.has(a));
+}
+
+/**
+ * Whether an ability's requirement replace (#2400), if any, has something of the faced dilemma's requirements to change:
+ * a skill to pick, or (#2609) an attribute requirement on one of the attributes it replaces.
+ */
+export function requirementPickable(table: TableState, a: AttemptAbility): boolean {
+  const attributes = requirementAttributesReplaceOf(a);
+  if (attributes) return requirementAttributesOf(table).some((x) => attributes.of.attributes.includes(x));
+  return !requirementSkillReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
+}
 
 /**
  * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gain` one
@@ -692,7 +722,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'hand' || !inAttemptingSteps || !open(card, ability)) continue;
       if (!targetsChosenPersonnel(ability)) {
-        // A change of the faced dilemma's requirements (#2400) needs a skill there to replace.
+        // A change of the faced dilemma's requirements (#2400) needs a skill there to replace, or an attribute (#2609).
         if (involvedOf(table, ability).length && requirementPickable(table, ability)) offer(card, ability, card);
         continue;
       }

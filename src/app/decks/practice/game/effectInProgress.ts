@@ -7,6 +7,7 @@ import {
   type OrderInProgress,
   type PlayInProgress,
   type ResolvingDriver,
+  type ResolvingHeld,
   type ResolvingInProgress,
   type ResolvingUse,
   type TableState,
@@ -20,6 +21,7 @@ import {
   type EffectStepRecord,
   type PlayEffectRecord,
   type RecordEntry,
+  type TriggerTarget,
   isIndex,
   moveCosts,
   moveEffects,
@@ -81,6 +83,47 @@ export function withResolvingUse(table: TableState, id: string, use: ResolvingUs
   if (!table.resolving.some((c) => c.id === id)) return table;
   const kept = (table.effect?.resolving ?? []).filter((r) => r.id !== id);
   return withResolvingInProgress(table, [...kept, { id, ...(driver ? { driver } : {}), use, steps: [] }]);
+}
+
+// The table with the order or trigger in progress that drives the resolving card `id` held on its record (#2675), out of
+// `EffectInProgress`, while a response's card resolves on top of it: `pendingOrderOf` and `pendingTriggerOf` read the
+// top card's alone, so a trigger's interrupt answered by another trigger's interrupt keeps its own trigger in progress.
+// The same table when nothing in progress drives that card.
+export function withEffectHeld(table: TableState, id: string): TableState {
+  const own = table.effect?.resolving?.find((r) => r.id === id);
+  const driver = own?.driver;
+  if (!own || !driver) return table;
+  const order = driver.kind === 'order' && table.effect?.order?.entry === driver.entry ? table.effect.order : undefined;
+  const trigger =
+    driver.kind === 'trigger' && table.effect?.trigger && sameOffer(table.effect.trigger.target, driver.target)
+      ? table.effect.trigger
+      : undefined;
+  if (!order && !trigger) return table;
+  const held: ResolvingHeld = { ...own.held, ...(order ? { order } : {}), ...(trigger ? { trigger } : {}) };
+  const recorded = withResolvingInProgress(
+    table,
+    (table.effect?.resolving ?? []).map((r) => (r.id === id ? { ...r, held } : r)),
+  );
+  const cleared = order ? withOrderInProgress(recorded, undefined) : recorded;
+  return trigger ? withTriggerInProgress(cleared, undefined) : cleared;
+}
+
+// Whether two offers' addresses are the same offer, as `sameTriggerTarget` (`triggers.ts`, which imports this module).
+const sameOffer = (a: TriggerTarget, b: TriggerTarget): boolean =>
+  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action && !!a.rule === !!b.rule;
+
+// The table with the effect in progress the top resolving card holds (#2675, `withEffectHeld`) back in
+// `EffectInProgress`, once the response on top of it has left. The same table when it holds none.
+export function withEffectRestored(table: TableState): TableState {
+  const own = resolvingTopRecord(table);
+  if (!own?.held) return table;
+  const { held, ...rest } = own;
+  const recorded = withResolvingInProgress(
+    table,
+    (table.effect?.resolving ?? []).map((r) => (r.id === own.id ? rest : r)),
+  );
+  const ordered = held.order ? withOrderInProgress(recorded, held.order) : recorded;
+  return held.trigger ? withTriggerInProgress(ordered, held.trigger) : ordered;
 }
 
 // The table with `steps` added to the record of the top resolving card (#2594). The cards beneath keep theirs.

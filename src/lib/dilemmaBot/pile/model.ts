@@ -242,11 +242,23 @@ export interface PileAttempt {
 export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom';
 export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = ['randomIsPlayerChoice', 'botChoiceIsRandom'];
 
+/** A change of a dilemma's requirements made by the player's abilities: of a skill (#2400) or of attributes (#2609). */
+export type RequirementChange = RequirementSkillChange | RequirementAttributesChange;
+
 /** Every level of the skill `skill` of a dilemma's requirements replaced with `level` of `with` (#2400), as `BOT_SKILLS` indexes. */
-export interface RequirementChange {
+export interface RequirementSkillChange {
   skill: number;
   with: number;
   level: number;
+}
+
+/**
+ * The attribute requirements on `attributes` met with the total of `with` instead (#2609), as `Attr` indexes (Integrity,
+ * Cunning, Strength): "meet Cunning and Strength requirements of that dilemma using Integrity instead".
+ */
+export interface RequirementAttributesChange {
+  attributes: number[];
+  with: number;
 }
 
 /** A mission's change of the cost of a dilemma revealed there (#1760), named by the mission, "Stakoron II". */
@@ -449,8 +461,8 @@ export interface PlayContext {
    */
   skillRead?: () => void;
   /**
-   * Called when the first dilemma's own play reads a skill that `faceRequirementChanges` replaces, outside a check of
-   * branches, before its first such check (#2400): its model reads its requirements skill by skill, so the changed
+   * Called when the first dilemma's own play reads a skill or (#2609) an attribute that `faceRequirementChanges` replaces,
+   * one personnel at a time outside a check of branches, before its first such check (#2400): its model reads its requirements skill by skill, so the changed
    * requirements do not reach it. `pileResolveOf` sets it and gives no Resolve then.
    */
   requirementsUnread?: () => void;

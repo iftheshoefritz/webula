@@ -526,6 +526,8 @@ const NAMED_GAIN_SINCE = [
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
+// The interrupts of #2609: attribute requirements met with another attribute.
+const ATTRIBUTE_REQUIREMENT_SINCE = ['Deleted Subroutines', 'Team of Ambassadors', 'Team of Infiltrators'];
 // The interrupts of #2599: attribute bonuses and replaced requirements while facing a dilemma.
 const FACING_BONUS_SINCE = [
   'Advanced Tactical Training',
@@ -646,7 +648,7 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400, #2401 and #2599 and
+    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400, #2401, #2599 and #2609 and
     // Overrun (#2528) came after the move.
     expectSameRegistry(
       OLD_ATTEMPT_ABILITIES,
@@ -658,6 +660,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
             'Untapped Influence',
+            ...ATTRIBUTE_REQUIREMENT_SINCE,
             ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,
             ...HAND_INTERRUPTS_SINCE,

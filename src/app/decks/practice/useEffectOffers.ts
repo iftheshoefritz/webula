@@ -19,7 +19,7 @@ import {
   requirementSkillOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementReplaceOf } from '../../../lib/attemptAbilities';
+import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementSkillReplaceOf } from '../../../lib/attemptAbilities';
 import { costPaid } from './game/costs';
 import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -216,7 +216,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       : undefined);
   // The examine of the top card of the dilemma stack (#2194): page state, the card shown to the player once, read from
   // the live table by the id its use recorded, until the player closes it. An undo of the use closes it too.
-  const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string; text: string } | null>(null);
+  const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string } | null>(null);
   const examinedUsed =
     !!examining &&
     effectiveRecord(game.log).some(
@@ -235,7 +235,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     if (gainsSkill(o.ability)) return setAbilityChoice({ id: o.id, index: o.ability.index, targetId: o.targetId });
     dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
     const top = table.dilemmaStack[0];
-    if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
+    if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id });
   };
   // The picks of the gain steps of an ability made so far (#2398), page state: Honatta's skills of a Medical personnel,
   // then a skill of the player's choice. The next step's picks replace the card's list until the last is picked.
@@ -261,7 +261,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
-      const requirement = requirementReplaceOf(o.ability);
+      const requirement = requirementSkillReplaceOf(o.ability);
       const steps = gainStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
       const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length
@@ -319,7 +319,6 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     takeStripAbility,
     examineStep,
     examineSource,
-    examineText: examining?.text ?? '',
     closeExamine: () => setExamining(null),
   };
 }
