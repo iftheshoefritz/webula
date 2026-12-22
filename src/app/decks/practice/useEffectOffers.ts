@@ -119,6 +119,17 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const [abilityOption, setAbilityOption] = useState<number | undefined>(undefined);
   const offerOf = (use: AbilityUse): AttemptAbilityOffer | undefined =>
     abilityOffers.find((o) => o.id === use.id && o.ability.index === use.index && o.targetId === use.targetId);
+  /** The keys `made`, with the key of each next gain step that has one value only (#2641), up to one with a pick. */
+  const withSingleGains = (o: AttemptAbilityOffer, made: string[]): string[] => {
+    const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
+    const keys = [...made];
+    for (let st = steps[keys.length]; st && !deferredGain(st); st = steps[keys.length]) {
+      const options = gainOptionsOf(table, st, o.targetId);
+      if (options.length !== 1) break;
+      keys.push(options[0].key);
+    }
+    return keys;
+  };
   const choosingAbility = abilityChoice ? (offerOf(abilityChoice) ?? null) : null;
   const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
   // The examine of the top card of the dilemma stack (#2194), or of its bottom card (#2618): page state, the card shown
@@ -147,15 +158,21 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const abilityCostOption = offeredOption(abilityOffered, abilityOption);
   // A gain of the attempt strip (#2401, an interrupt's "he or she gains a skill from your [TNG] personnel present"): the
   // player picks the skill in the panel first, then the use goes on as the revealed dilemma's picks do.
+  // A row of several gain steps (#2641, The Rite of Emergence's "gain Treachery and a skill of your choice") asks for
+  // each in turn; a step with one value, a named skill, takes it with no pick.
+  const abilityGainSteps = choosingAbility ? valuePickStepsOf(choosingAbility.ability).filter((st) => gainStepActive(table, st)) : [];
+  const abilityGainsMade = abilityChoice?.gains ?? [];
+  const abilityGainStep = abilityGainSteps[abilityGainsMade.length];
   const abilitySkillStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility && abilityChoice.gains === undefined && gainsSkill(choosingAbility.ability)
+    abilityChoice && choosingAbility && abilityGainStep && !deferredGain(abilityGainStep)
       ? {
           step: 'chooseSkill',
           prompt: `Choose a skill for ${choosingAbility.targetName}`,
-          skills: gainOptionsOfOffer(table, choosingAbility),
+          skills: gainOptionsOfOffer(table, choosingAbility, abilityGainsMade.length),
           onChoose: (skill) => {
-            const use = { ...abilityChoice, gains: [skill] };
-            if (choosingAbility.ability.cost && costNeedsPick(choosingAbility.ability.cost)) setAbilityChoice(use);
+            const use = { ...abilityChoice, gains: withSingleGains(choosingAbility, [...abilityGainsMade, skill]) };
+            const done = (use.gains?.length ?? 0) >= abilityGainSteps.length;
+            if (!done || (choosingAbility.ability.cost && costNeedsPick(choosingAbility.ability.cost))) setAbilityChoice(use);
             else {
               setAbilityChoice(null);
               dispatchAbility(use);
@@ -259,7 +276,14 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   /** A use of an ability of the attempt strip: an examine of the top dilemma opens its panel on the card it examines. */
   const takeStripAbility = (o: AttemptAbilityOffer) => {
     // A gain needs the player's pick of a skill first (#2401).
-    if (gainsSkill(o.ability)) return setAbilityChoice({ id: o.id, index: o.ability.index, targetId: o.targetId });
+    if (gainsSkill(o.ability)) {
+      const gains = withSingleGains(o, []);
+      const use = { id: o.id, index: o.ability.index, targetId: o.targetId, ...(gains.length ? { gains } : {}) };
+      const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
+      // Every value has one option (#2641): the use goes on as one with no gain does.
+      if (gains.length >= steps.length) return startAbility(o, use);
+      return setAbilityChoice(use);
+    }
     dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
     const top = table.dilemmaStack[0];
     if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id });
