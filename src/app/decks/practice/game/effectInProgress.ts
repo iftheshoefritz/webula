@@ -24,6 +24,7 @@ import {
   type TriggerTarget,
   isIndex,
   moveCosts,
+  playCostsOf,
   moveEffects,
   sameTarget,
 } from './record/entries';
@@ -170,14 +171,14 @@ export function withEffectEnds(before: TableState, after: TableState): TableStat
 }
 
 // The plays an entry holds that `previous`, the same entry before an amend, did not (#1800): each card of a move with
-// a cost, with its own record of its effect.
+// a cost, with its own record of its effect. A held play (#2057) starts none: its landing, the entry after it, does.
 function playsAdded(entry: RecordEntry, index: number, previous: RecordEntry | undefined): PlayInProgress[] {
-  if (entry.kind !== 'move') return [];
+  if (entry.kind !== 'move' || entry.held === true) return [];
   const before = previous?.kind === 'move' ? previous.moves : [];
   return entry.moves.flatMap((move, m) => {
-    const costs = moveCosts(move);
+    const costs = playCostsOf(move);
     if (!costs) return [];
-    const had = before[m] ? moveCosts(before[m]) : null;
+    const had = before[m] ? playCostsOf(before[m]) : null;
     const effects = moveEffects(move);
     return costs.flatMap((cost, c): PlayInProgress[] => {
       if (cost === null || (had && had[c] !== null && had[c] !== undefined)) return [];

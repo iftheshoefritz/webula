@@ -538,6 +538,21 @@ function repairTable(table: TableState): TableState {
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
   // The hand limit of the turn (#2640) loads only as `'any'`; absent means the limit of seven.
   if (table.handLimit !== 'any') delete table.handLimit;
+  // A malformed pending play (#2057) drops alone, and reads as none pending.
+  const heldPlay: unknown = table.heldPlay;
+  if (
+    heldPlay !== undefined &&
+    !(
+      typeof heldPlay === 'object' &&
+      heldPlay !== null &&
+      Array.isArray((heldPlay as { moves?: unknown }).moves) &&
+      (heldPlay as { moves: unknown[] }).moves.length > 0 &&
+      (heldPlay as { moves: unknown[] }).moves.every(
+        (m) => typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'move' && typeof (m as { id?: unknown }).id === 'string',
+      )
+    )
+  )
+    delete table.heldPlay;
   // The dilemma stack holds cards only during an attempt (#1170). A save with stack cards and no
   // attempt, such as one from before #1170, sends them to the bottom of the dilemma pile, face down.
   if (!table.attempt && table.dilemmaStack.length) {

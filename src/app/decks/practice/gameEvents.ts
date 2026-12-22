@@ -40,7 +40,7 @@ import {
   requirementSubtractOptionsOf,
   revealedPileAttemptOf,
 } from './attempt';
-import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
+import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 import { turnPlayOf } from './costFacts';
 
@@ -167,6 +167,23 @@ function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
       },
     ];
   });
+}
+
+/**
+ * The pending play of a held `move` entry (#2057, `TableState.heldPlay`): one `aboutToPlay` for each play of its moves,
+ * read as `played` reads it on the table the play would leave, "that card enters play at the location specified by the
+ * Active Player" (Glossary › playing a card, step 7, p. 18), so a filter reads the same card, type, traits and place.
+ * A card a prevent took out of the play is in none of the moves still pending, so its event keeps the name alone; none
+ * once the play is no longer pending.
+ */
+function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] {
+  const held = table.heldPlay;
+  if (!held) return [];
+  const { heldPlay: _pending, ...unheld } = table;
+  const landed = held.moves.reduce<TableState>(tableReducer, unheld);
+  return moves.flatMap((m) =>
+    playedEvents(landed, m).map((e): GameEvent => (e.kind === 'played' ? { ...e, kind: 'aboutToPlay' } : e)),
+  );
 }
 
 /**
@@ -1462,6 +1479,8 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move': {
       const moves = Array.isArray(entry.moves) ? entry.moves : [];
+      // A held play (#2057) has not landed yet: its prevents answer it first.
+      if (entry.held === true) return aboutToPlayEvents(table, moves);
       // The cards the entry played from the draw deck: a download with `play` (#1811).
       const fromDeck = new Set(moves.flatMap((m) => (m?.from?.kind === 'drawDeck' ? names(m.cards) : [])));
       return [

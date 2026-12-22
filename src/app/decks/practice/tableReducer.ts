@@ -246,6 +246,12 @@ export interface TableState {
   // a card" responses (`aboutToDrawCard`) stand. `drawCard` with `held` sets it; the next draw from the draw deck into
   // the hand completes it at no charge, and a use of a response that replaces the draw clears it. Absent: none held.
   heldDraw?: true;
+  // A play of a card that enters play, pending (#2057, Glossary › playing a card, steps 3–9, p. 18): its cost is paid
+  // (step 4) in the play's `move` entry with `held`, and the card is not in play yet: it stays in the hand (or the
+  // discard pile) while the prevents of its `aboutToPlay` event stand. `moves` are the play moves of the action, as the
+  // page dispatched them, less any card a prevent took out. `gameReducer` sets it only while an offer of the play
+  // stands, applies `moves` on Skip or Pass (step 7), and clears it. Absent: none pending.
+  heldPlay?: { moves: Extract<TableAction, { type: 'move' }>[] };
   // The effect in progress (#2220), one of each kind at most. `gameReducer` sets, advances and clears it, so
   // the readers of the game model (`pendingOrderOf`) read it and walk no record. It rides the undo and redo
   // snapshots with the rest of the table. Absent when nothing is in progress.

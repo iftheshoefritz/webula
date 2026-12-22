@@ -32,6 +32,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   entry from before #1703), and where it landed. An interrupt's play gives it too (#2520), in the resolving zone,
  *   whether it is played by an order, as a response from the hand or as an attempt ability: "Interrupts have no cost."
  *   (Types of Cards › Interrupt, p. 5);
+ * - `aboutToPlay` (#2057): the play of a card that enters play (a personnel, a ship, an equipment, an event that plays in
+ *   the core or on a card), pending (`TableState.heldPlay`): its cost is paid (step 4) and the card is not in play yet.
+ *   It carries what `played` carries, the place the player dropped it on, so one filter reads both. The prevents of
+ *   steps 5–6 answer it; Skip or Pass then lands the card (step 7), and its `played` event follows (steps 8–9). Only a
+ *   play that a row of this kind answers is held, so with none every play lands at once, as before;
  * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
  *   (#2355, `drewEventsOf`). No row listens yet;
  * - `aboutToDrawCard` (#2439): the counter draw, "You may pay one counter to draw a card." (Play and Draw Cards, p. 8),
@@ -201,6 +206,15 @@ export type DownloadedTo =
 
 type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
+  | {
+      kind: 'aboutToPlay';
+      card: GameEventCard;
+      type: string;
+      traits?: CostTurnPlay;
+      place: PlayedPlace;
+      missionIndex?: number;
+      shipId?: string;
+    }
   | { kind: 'drew'; count: number; opening?: true }
   | { kind: 'aboutToDrawCard'; count: number }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
@@ -366,6 +380,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'h
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   played: 'play.played',
+  aboutToPlay: 'play.prevent',
   aboutToDrawCard: 'cards.aboutToDraw',
   drew: 'cards.drawn',
   attemptStarted: 'attempt.begins',
@@ -428,6 +443,7 @@ export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K 
 export function eventSubjects(event: GameEvent): GameEventCard[] {
   switch (event.kind) {
     case 'played':
+    case 'aboutToPlay':
       return [event.card];
     case 'stopped':
     case 'killed':
@@ -485,6 +501,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'aboutToDrawDilemmas' ||
     event.kind === 'dilemmasChosen' ||
     event.kind === 'played' ||
+    event.kind === 'aboutToPlay' ||
     event.kind === 'facingDilemma' ||
     event.kind === 'aboutToRevealDilemma' ||
     event.kind === 'aboutToFaceDilemma' ||
@@ -676,6 +693,13 @@ export interface TriggerRow {
    */
   insteadIsCost?: true;
   /**
+   * Where a prevent of a pending play (#2057, `aboutToPlay`) sends the card it prevents: its owner's discard pile when
+   * absent, Cascade Virus's "prevent that and place the personnel in its owner's discard pile"; `topOfDeck`, Alarming
+   * Rumors's "place that card on top of its owner's deck"; `core`. "When this happens, any costs of the prevented
+   * action remain paid." (Glossary › actions › Response actions, p. 15)
+   */
+  preventedPlayTo?: 'topOfDeck' | 'core';
+  /**
    * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
    * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.
    */
@@ -705,6 +729,7 @@ export type TriggerExtra = Partial<
     | 'preventsEach'
     | 'instead'
     | 'insteadIsCost'
+    | 'preventedPlayTo'
     | 'removeFromGame'
     | 'botPolicy'
     | 'prompt'

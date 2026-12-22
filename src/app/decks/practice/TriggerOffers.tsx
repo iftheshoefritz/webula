@@ -6,7 +6,8 @@
 //
 // Since #2006 the stack shows the offers of the response window (`responseWindow.ts`): the mandatory responses
 // first, then the optional ones, with Pass, which skips them all at once. A line counts the offers that wait for a
-// later stage.
+// later stage. While a play is pending (#2057, `TableState.heldPlay`), a line above the offers names its cards: they
+// are being played, and enter play on Skip or Pass.
 
 import React, { useState } from 'react';
 import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
@@ -25,6 +26,7 @@ export function TriggerOffers({
   hidden,
   escapeActive,
   waiting = 0,
+  playing = [],
   passable = false,
   onUse,
   onSkip,
@@ -33,6 +35,8 @@ export function TriggerOffers({
   offers: TriggerOffer[];
   // The offers that wait for a later stage of the window.
   waiting?: number;
+  // The names of the cards of the pending play.
+  playing?: string[];
   // Whether Pass shows: every offer of the stage is optional.
   passable?: boolean;
   onPass?: () => void;
@@ -83,6 +87,11 @@ export function TriggerOffers({
       className={`fixed left-1/2 -translate-x-1/2 ${LAYER_TRIGGER_OFFERS} flex flex-col gap-1`}
       style={{ ...style, width: 'min(20rem, calc(100vw - 9rem))' }}
     >
+      {playing.length > 0 && (
+        <p data-testid="trigger-offers-playing" className="truncate px-1 text-[10px] font-semibold text-amber-300">
+          Playing {playing.join(', ')}
+        </p>
+      )}
       {offers.map((offer) => (
         <div
           key={offerKey(offer)}

@@ -845,6 +845,15 @@ export function botDrawWaiting(state: { table: TableState; log: RecordEntry[] })
 }
 
 /**
+ * The offers of the pending play (#2057), `aboutToPlay`: the play's held `move` entry is the last action entry, so they
+ * are its offers among `pendingTriggersOf`. None while no play is pending or no row listens.
+ */
+export function aboutToPlayTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!state.table.heldPlay || !triggerRowsAtStep('play.prevent', 'aboutToPlay').length) return [];
+  return pendingTriggersOf(state).filter((o) => o.event.kind === 'aboutToPlay');
+}
+
+/**
  * The "When you spend 1 counter to draw a card" offers of the held counter draw (#2439), `aboutToDrawCard`: the held
  * `draw` entry gives the event, so they stand at that entry as any offer of the last action entry does. Empty with no
  * such row, which reads nothing.
