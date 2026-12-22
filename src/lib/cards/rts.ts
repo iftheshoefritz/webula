@@ -1,16 +1,27 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { firstTurn } from '../triggers/titles/turnStart';
-import { drawIfPicked, flipThisMission, fromDiscardToDeckTop, nameCard, placeShip, score, shuffle } from '../effectSteps';
+import {
+  drawIfPicked,
+  drawPerDiscardCard,
+  flipThisMission,
+  fromDiscardToDeckTop,
+  nameCard,
+  placeShip,
+  score,
+  shuffle,
+} from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggerRow } from '../triggers/model';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
-import { attributes, rowAt, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
+import { attributes, rowAt, toPlay, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
 import {
   allConditions,
+  commands,
+  type Condition,
   attemptedThisMissionThisTurn,
   missions,
   missions as viewMissions,
@@ -19,9 +30,9 @@ import {
   thisMissionShowsFront,
 } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { forEachChosen, PTOL_REVEALS } from '../costModels/titles/opponentCost';
 import { completedMissionModel, tristanAdams } from '../costModels/titles/completedMission';
@@ -30,6 +41,7 @@ import { idsAtDestination, isStarfleet } from '../costModels/titles/tableUse';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { preventAboutTo, preventRevealed, takesAllFacing, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
+import { commandedPersonnel } from '../costModels/titles/commanded';
 import { namedFacedThisTurn } from '../triggers/titles/reveal';
 
 const MERIDIAN_FRONT = 'At the end of your turn, if your personnel attempted this mission this turn, flip this mission.';
@@ -39,6 +51,18 @@ const points = (mission: { card: { row?: any } | null }) => Number(mission.card?
 
 const GEORDI_ORDER =
   "If this personnel is present with your personnel who has a cost of 4 or more and he is aboard your [TNG] ship, return him to his owner's hand to place that ship at your mission.";
+
+// Rebuilding the Fleet's play requirement (#2639): an unstopped personnel with 2 Engineer, or one with 2 Medical. Two
+// personnel with one each, or one personnel with one of each, do not meet it. `commands` counts the two selections
+// together, so one of either meets it.
+const REBUILDING_THE_FLEET_REQUIREMENT: Condition = commands(
+  [
+    commandedPersonnel({ where: (p) => (p.skills[SKILL_INDEX.engineer] ?? 0) >= 2 }),
+    commandedPersonnel({ where: (p) => (p.skills[SKILL_INDEX.medical] ?? 0) >= 2 }),
+  ],
+  'a personnel with 2 Engineer or 2 Medical',
+  { text: 'you must command a personnel with 2 Engineer or a personnel with 2 Medical' },
+);
 
 export const RTS: CardDefinition[] = [
   // "At the end of each of your turns" (#2190), a "may": one card of the discard pile on top of the draw deck, no
@@ -348,5 +372,38 @@ export const RTS: CardDefinition[] = [
         condition: allConditions(thisMissionShowsBack(), thisMissionNotFlippedThisTurn()),
       }),
     ),
+  ]),
+  defineCard('Rebuilding the Fleet', [
+    // The play requirement (#2639), as Coordinated Attack's (#2403).
+    modifier(
+      'To play this interrupt, you must command a personnel with 2 Engineer or a personnel with 2 Medical.',
+      PLAYED,
+      toPlay(REBUILDING_THE_FLEET_REQUIREMENT),
+    ),
+    // The order (#2639), used from the hand (Rulebook v4, 2. Execute Orders, p. 10: "This includes playing interrupts").
+    // One stage: each personnel and ship of the discard pile into the deck, with no pick, the shuffle, then the draw of
+    // the ships of cost 6 or more the discard pile held as the stage started, the count made before the shuffle (limit
+    // 6). Rebuilding the Fleet stays in the resolving zone while its steps run (#2595) and is no personnel or ship, so it
+    // is not shuffled in. "Each player": only the player's own half, since the bot has no discard pile, deck or hand
+    // (#2242, #2443).
+    ordered({
+      text: 'Each player counts the number of ships costs 6 or more in his or her discard pile. Then each player shuffles each personnel and ship from his or her discard pile into his or her deck and draws cards equal to the number of ships counted (limit 6).',
+      cost: [],
+      condition: { kind: 'table', ...REBUILDING_THE_FLEET_REQUIREMENT },
+      steps: [
+        {
+          kind: 'take',
+          of: {
+            kind: 'eachFromSource',
+            source: { kind: 'discardPile' },
+            test: [{ types: ['personnel'] }, { types: ['ship'] }],
+            testText: 'personnel and ship',
+          },
+          to: { kind: 'drawDeck' },
+        },
+        shuffle(),
+        drawPerDiscardCard([{ types: ['ship'], costAtLeast: 6 }], 6),
+      ],
+    }),
   ]),
 ];

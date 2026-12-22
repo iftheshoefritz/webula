@@ -252,7 +252,12 @@ export type DrawCount =
   | { kind: 'setAsideFromHand' }
   // The printed costs of the cards of the selector `of`, added up, read wherever the cards are as the stage runs (#2637):
   // Shri-tal's "draw cards equal to that personnel's cost", the killed personnel in the discard pile.
-  | { kind: 'selectedCost'; of: CardSelector };
+  | { kind: 'selectedCost'; of: CardSelector }
+  // One for each card of `source` that passes the test, read on the table as the stage started, so a take of the same
+  // cards earlier in the stage does not change it, and never more than `limit` (#2639): Rebuilding the Fleet's "counts the
+  // number of ships costs 6 or more in his or her discard pile. Then … shuffles each personnel and ship … into his or her
+  // deck and draws cards equal to the number of ships counted (limit 6)."
+  | { kind: 'perSourceCard'; source: CardSource; test: DownloadTest[]; limit?: number };
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -1177,6 +1182,9 @@ export type RemoveOf =
   | { kind: 'sourceCard' }
   | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
   | { kind: 'randomFromSource'; source: CardSource }
+  // Each card of `source` that passes `test`, with no pick (#2639): Cultist Attack's "removes all interrupts in his or
+  // her discard pile from the game". The discard pile's source leaves out the cards removed already (`sourceCardsOf`).
+  | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
   // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
@@ -2041,6 +2049,16 @@ export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({
   kind: 'removeFromGame',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
 });
+/** "removes all interrupts in his or her discard pile from the game" (#2639, Cultist Attack): each card of the test. */
+export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): RemoveFromGameStep => ({
+  kind: 'removeFromGame',
+  of: { kind: 'eachFromSource', source: { kind: 'discardPile' }, test, testText },
+});
+/** "draws cards equal to the number of ships counted (limit 6)" (#2639, Rebuilding the Fleet): counted as the stage starts. */
+export const drawPerDiscardCard = (test: DownloadTest[], limit?: number): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'perSourceCard', source: { kind: 'discardPile' }, test, ...(limit === undefined ? {} : { limit }) },
+});
 /** "then draw an equal number of cards" (#2543): as many as the cards the stage's lead took. */
 export const drawPerPick = (): DrawStep => ({ kind: 'draw', count: { kind: 'perPick' } });
 /** "Choose any number of cards in your hand and set them aside face down. Draw an equal number of cards" (#2569). */
@@ -2316,7 +2334,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
       step.count.kind === 'perAffiliation' ||
       step.count.kind === 'pickedCost' ||
       step.count.kind === 'perPick' ||
-      step.count.kind === 'selectedCost'));
+      step.count.kind === 'selectedCost' ||
+      step.count.kind === 'perSourceCard'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
