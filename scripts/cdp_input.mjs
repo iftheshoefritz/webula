@@ -27,6 +27,9 @@
 // `DOUBLE_GAP_MS` apart, inside the 250 ms `DOUBLE_TAP_MS` window of a mission card. Two runs of
 // `tap` or `click` cannot: each run starts its own Node process, which takes longer than that.
 //
+// A `--to-eval` answer of "x y px py" (#1832) glides to <px> <py>, rests there, and jumps to <x> <y> for
+// the release, so the pointer never rests on the target long enough to arm a hold.
+//
 // `--via-eval` (#1729) glides to the point its script returns after the first move, and only then
 // reads `--to-eval`: a target that appears only once the pointer is somewhere, such as the Play
 // target above the bottom row, exists by then.
@@ -66,6 +69,10 @@ const HOVER_SETTLE_MS = 100;
 // The first move of a drag. The `PointerSensor` in `page.tsx` needs 8 px before a drag starts,
 // so a single large move does not start it (see the mid-drag section of AGENTS.md).
 const FIRST_MOVE = { dx: 4, dy: -8 };
+
+// The rest on the park point of a drag before its jump to the target (#1832): long enough for the
+// page to render the new drop target and clear the hold, well under `PLACE_ON_HOLD_MS`.
+const PARK_MS = 150;
 
 // The gap between the two presses of a double-tap or a double-click.
 const DOUBLE_GAP_MS = 100;
@@ -332,23 +339,40 @@ async function main() {
         first = via;
       }
     }
-    // The layout can reflow when the drag starts, so a target given as a script is read now.
+    // The layout can reflow when the drag starts, so a target given as a script is read now. Its
+    // answer is "x y", or "x y px py" to park at <px> <py> first and jump to <x> <y> for the release.
     let to;
+    let park = null;
     if (toEval) {
       const answer = String(await evaluate(toEval));
-      const m = /^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/.exec(answer);
+      const m = /^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)(?: (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?))?$/.exec(answer);
       if (!m) {
-        // Release at the press point: a release there cancels the drag (#774).
+        // Release at the press point: a release there cancels the drag (#774). dnd-kit reads the
+        // last move, not the release, so move back first: after a `--via-eval` glide the pointer
+        // is past the cancel radius, and a bare release dropped the card there (#1832).
+        await move(from);
+        await sleep(50);
         await release(from);
         console.log(answer);
         ws.close();
         process.exit(3);
       }
       to = { x: Number(m[1]), y: Number(m[2]) };
+      if (m[3] !== undefined) park = { x: Number(m[3]), y: Number(m[4]) };
     } else {
       to = await takePoint();
     }
-    await glide(first, to, move);
+    if (park) {
+      // A target point on a card of the core or the brig (#1832): the pointer may already rest on that
+      // card while the slow read of the target runs, and a glide across it adds more, so the hold of
+      // `PLACE_ON_HOLD_MS` could arm a placement. Parked on another drop target, the hold clears;
+      // then one jump puts the pointer on the target only for the release.
+      await glide(first, park, move);
+      await move(park);
+      await sleep(PARK_MS);
+    } else {
+      await glide(first, to, move);
+    }
     // A second move at the same point. dnd-kit reads the last pointer event.
     await move(to);
     await sleep(50);
