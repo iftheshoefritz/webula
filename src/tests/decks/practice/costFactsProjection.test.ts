@@ -85,13 +85,25 @@ const personnelTraitsOf = (cards: CardInstance[]): CommandedTraits[] =>
 
 const slotCards = (s: MissionSlot): CardInstance[] => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])];
 
-/** The personnel at a slot: its away team and every crew of its ship row (#1702), each with its id, title and stopped state (#1713). */
+/**
+ * The personnel at a slot: its away team and every crew of its ship row (#1702), each with its id, title and stopped
+ * state (#1713), and one of a crew with the id of its ship (#2624).
+ */
 const slotPersonnelOf = (s: MissionSlot): CommandedTraits[] =>
-  slotCards(s).flatMap((c) =>
-    c.card?.type === 'personnel'
-      ? [{ ...personnelTraitsOf([c])[0], id: c.id, title: cardTitleOf(cardDisplayName(c.card)), stopped: !!c.stopped }]
-      : [],
-  );
+  slotCards(s).flatMap((c) => {
+    const aboard = s.ships.find((ship) => (ship.crew ?? []).some((p) => p.id === c.id));
+    return c.card?.type === 'personnel'
+      ? [
+          {
+            ...personnelTraitsOf([c])[0],
+            id: c.id,
+            title: cardTitleOf(cardDisplayName(c.card)),
+            stopped: !!c.stopped,
+            ...(aboard ? { shipId: aboard.id } : {}),
+          },
+        ]
+      : [];
+  });
 
 const costShipOf = (c: CardInstance): CostShip[] =>
   c.card

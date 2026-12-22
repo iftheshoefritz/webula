@@ -77,6 +77,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Face Off 0': '#2557',
   // Exceed Engine Output (#2559): `exceedEngineOutput.test.ts`.
   'Exceed Engine Output 0': '#2559',
+  // The Range orders of 17a (#2624): `rangeOrders.test.ts`.
+  'Full Throttle 0': '#2624',
+  'Quantum Slipstream Drive 0': '#2624',
+  'Hidden Resource 0': '#2624',
+  'Opportunity Seized 0': '#2624',
   // Signs of Sentience's second order (#2555): `signsOfSentienceReveal.test.ts` tests it.
   'Signs of Sentience 1': '#2555',
   // Desperate Sacrifice and Moment of Triumph (#2558): `sacrificeAndTriumph.test.ts`.

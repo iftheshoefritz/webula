@@ -125,7 +125,11 @@ function missionOf(slot: MissionSlot, index: number, requirements: string, icons
     quadrant: text(card?.quadrant),
     // The Regions in play (#2571): the printed ones and those the cards placed on it give.
     regions: regionsOf(text(slot.mission ? inPlayRowOf(slot.mission)?.keywords : '')),
-    underMission: slot.underMission.map(viewCardOf),
+    // A card of the bot's beneath the mission (#2624), an overcome dilemma, is marked as a card of the crews is.
+    underMission: slot.underMission.map((c) => ({
+      ...viewCardOf(c),
+      ...((c.owner ?? 'player') !== 'player' ? { notOwned: true as const } : {}),
+    })),
     placedOn: (slot.mission?.placedOn ?? []).map(viewCardOf),
     awayTeam: slot.awayTeam.flatMap((c) => tableCardOf(c, index, undefined, icons)),
     ships: slot.ships.flatMap((c) => shipOf(c, index, icons)),

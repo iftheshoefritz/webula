@@ -82,13 +82,18 @@ export interface DiscardOption {
   drawDeckTop?: true;
 }
 
-/** What a cost discards: cards of the hand, one option of several, the top of the draw deck, the card itself, or a card of the hand at random. */
+/**
+ * What a cost discards: cards of the hand, one option of several, the top of the draw deck, the card itself, a card of
+ * the hand at random, or a card of the player's own beneath the player's mission of a card title (#2624, Opportunity
+ * Seized's "discard a card from beneath your {Ferenginar}"), the player's pick, never a dilemma of the bot's.
+ */
 export type CostDiscardOf =
   | HandPick
   | { kind: 'fromHandChoice'; options: DiscardOption[] }
   | { kind: 'drawDeckTop'; count: number }
   | { kind: 'thisCard' }
-  | { kind: 'randomFromHand' };
+  | { kind: 'randomFromHand' }
+  | { kind: 'beneathMission'; title: string; text: string };
 
 /**
  * Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`; with `present`, of the
@@ -236,6 +241,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
     return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
   }
+  if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
