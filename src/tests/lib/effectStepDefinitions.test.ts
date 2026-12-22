@@ -106,6 +106,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Straight and Steady 0': '#2554',
   // One With the Borg (#2461): `commandedNotOwnedCards.test.ts` tests it.
   'One With the Borg 0': '#2461',
+  // Kevin Uxbridge and Quinn (#2638): `pointInterrupts.test.ts` tests them.
+  'Kevin Uxbridge 0': '#2638',
+  'Quinn 0': '#2638',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

@@ -11,12 +11,14 @@ import {
   exchangePersonnelFromHand,
   removeDamage,
   removeFromDiscardUpTo,
+  destroyEvent,
+  losePoints,
   shuffle,
 } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
-import { commands, personnel, shipWithAboard, viewCardTitleOf, type Condition } from '../tableView';
+import { commands, personnel, scoreAtLeast, shipWithAboard, viewCardTitleOf, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { scoreOnComplete } from './missionAbilities';
@@ -43,6 +45,8 @@ const SENSOR_SWEEP_REQUIREMENT: Condition = commands(commandedPersonnel({ skill:
 // Quantum Slipstream Drive's play requirement (#2624): a ship of the player's with an Engineer personnel in its crew.
 const ENGINEER_SHIP: Condition = shipWithAboard({ skill: 'engineer' }, 'a ship with your Engineer personnel aboard');
 
+// Kevin Uxbridge's play requirement (#2638): the player's score.
+const KEVIN_UXBRIDGE_REQUIREMENT = scoreAtLeast(5, { text: 'you must have 5 or more points' });
 // Symbol of Devotion's play requirement (#2619): an unstopped Kai, Prylar or Vedek, each a keyword of the card data.
 const SYMBOL_OF_DEVOTION_REQUIREMENT: Condition = commands(
   [commandedPersonnel({ keyword: 'kai' }), commandedPersonnel({ keyword: 'prylar' }), commandedPersonnel({ keyword: 'vedek' })],
@@ -446,6 +450,20 @@ export const SE: CardDefinition[] = [
       [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
       { instead: 'stop' },
     ),
+  ]),
+  defineCard('Kevin Uxbridge', [
+    // (#2638) "To play this interrupt, you must have 5 or more points. Order - Destroy an event. Lose 5 points." The play
+    // requirement is a PLAYED row: the rule check warns on a play without it, and the order shows it as its condition.
+    // The order is used from the hand, and its use plays the interrupt (Rulebook v4, 2. Execute Orders, p. 10). "Lose 5
+    // points" follows the destroy with no "to", so it is an effect, not a cost; with no event in play the destroy has no
+    // effect and the points are still lost (Glossary › actions › Effects, p. 15). The AC printing shares the title.
+    modifier('To play this interrupt, you must have 5 or more points.', PLAYED, toPlay(KEVIN_UXBRIDGE_REQUIREMENT)),
+    ordered({
+      text: 'Destroy an event. Lose 5 points.',
+      cost: [],
+      condition: { kind: 'table', ...KEVIN_UXBRIDGE_REQUIREMENT },
+      steps: [destroyEvent(), losePoints(5)],
+    }),
   ]),
   defineCard('Alternate Identity', [
     // "Replace" (#2402) is the verb exchange (Glossary › replace, p. 19: "any effects that were about to happen to the

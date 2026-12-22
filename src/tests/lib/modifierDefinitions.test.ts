@@ -78,6 +78,8 @@ const LATER_ROWS = new Set([
   'Opportunity Seized',
   // The play requirement of Means of Control, modelled with its attempt row (#2642): `captiveInterrupts.test.ts`.
   'Means of Control',
+  // Kevin Uxbridge's, with its order (#2638): `pointInterrupts.test.ts`.
+  'Kevin Uxbridge',
   // The play requirement of Slithering Escape, modelled with its prevent (#2616): `aboutToKillInterrupts.test.ts`.
   'Slithering Escape',
 ]);
