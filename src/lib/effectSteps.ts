@@ -1224,11 +1224,16 @@ export type PlaceOf =
 
 /**
  * "your ship with your Engineer aboard" (#2559, Exceed Engine Output, `PlaceOf`): a ship of the player's, at a mission,
- * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to.
+ * with a personnel of its crew that passes `crewTest`, which the player picks with the mission it goes to. A `modify`
+ * (#2624) picks it too: with `test` only a ship that passes it, Opportunity Seized's "your [Fer] ship"; with
+ * `commanderAboard` only a ship whose crew holds its Commander, Full Throttle's "your ship with its corresponding
+ * Commander aboard". With none of the three, any ship of the player's.
  */
 export interface YourShipOf {
   kind: 'yourShip';
-  crewTest: DownloadTest[];
+  crewTest?: DownloadTest[];
+  test?: DownloadTest[];
+  commanderAboard?: true;
   text: string;
 }
 
@@ -1415,9 +1420,16 @@ export interface PlaceStep {
 /**
  * Whose numbers a `modify` step changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
  * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each personnel the player commands that
- * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too.
+ * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too; `yourShip` (#2624),
+ * the ship the player picks at the step among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
+ * `commandedShips` (#2624), each ship the player commands that passes `test` when the step runs (Hidden Resource's
+ * "each of your [Baj] ships").
  */
-export type ModifyOf = { kind: 'costShip' } | { kind: 'commandedPersonnel'; test: DownloadTest[] };
+export type ModifyOf =
+  | { kind: 'costShip' }
+  | { kind: 'commandedPersonnel'; test: DownloadTest[] }
+  | YourShipOf
+  | { kind: 'commandedShips'; test: DownloadTest[] };
 
 /**
  * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
