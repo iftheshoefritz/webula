@@ -161,7 +161,8 @@ describe("Pemberton's play (#2457)", () => {
   const table = (score: number): TableState => ({
     ...initialTableState,
     score,
-    hand: [pemberton],
+    // The second card keeps the hand from being empty: an empty hand ends any pending effect, a "may" or not.
+    hand: [pemberton, { ...pemberton, id: 'other' }],
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission: {
         id: `m${i}`,
@@ -217,7 +218,9 @@ describe("Pemberton's play (#2457)", () => {
   });
 
   it('a skip leaves the score as it was', () => {
-    expect(run(played(3), { type: 'effectSkip' }).table.score).toBe(3);
+    const skipped = run(played(3), { type: 'effectSkip' });
+    expect(pendingPlayEffectOf(skipped)).toBeNull();
+    expect(skipped.table.score).toBe(3);
   });
 });
 
