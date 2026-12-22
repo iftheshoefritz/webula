@@ -230,6 +230,8 @@ export const BG: CardDefinition[] = [
     resolvedAs(
       'To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards. Destroy this event.',
       [discardFromHand(1), draw(2)],
+      // The discard picked in the hand arc, on the prompt (#2463).
+      { prompt: 'inPlace' },
     ),
   ]),
   defineCard('Jeffrey Pierce On The Edge', [

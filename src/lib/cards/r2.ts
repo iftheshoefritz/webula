@@ -181,6 +181,8 @@ export const R2: CardDefinition[] = [
         steps: [drawUpTo(7), discardFromHand(2)],
         condition: nonHeadquartersRequire('Intelligence'),
         text: 'You may draw up to seven cards, then discard two cards from hand.',
+        // The draw keeps the panel's stepper; the discard is picked in the hand arc, on the prompt (#2463).
+        prompt: 'inPlace',
       },
     ),
   ]),

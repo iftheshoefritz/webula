@@ -22,8 +22,9 @@ export interface ResolveModel {
   title: string;
   steps: EffectStep[];
   /**
-   * How the table shows the steps (#2112): `'inPlace'` resolves the free draw and the cards to the bottom in the
-   * thin prompt bar, with no panel (`presentationOf`, #1870); absent, every step shows in the resolving panel.
+   * How the table shows the steps (#2112): `'inPlace'` resolves the draws and the steps whose cards are in the hand
+   * arc (#2463: the bottom, a discard from hand, a discard to draw, the hand side of an exchange) in the thin prompt
+   * bar, with no panel (`presentationOf`, #1870); absent, every step shows in the resolving panel.
    */
   prompt?: 'inPlace';
   /**

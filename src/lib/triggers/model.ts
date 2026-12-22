@@ -675,6 +675,8 @@ export interface TriggerRow {
    * and each card's row says when the bot takes it.
    */
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
+  /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
+  prompt?: 'inPlace';
   steps: TriggerStep[];
 }
 
@@ -693,6 +695,7 @@ export type TriggerExtra = Partial<
     | 'insteadIsCost'
     | 'removeFromGame'
     | 'botPolicy'
+    | 'prompt'
   >
 >;
 

@@ -11,6 +11,8 @@ import {
 import type { ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { resolveModelOf } from '../../../lib/resolveModels';
+import { playModelOf } from '../../../lib/playModels';
+import { TRIGGER_ROWS } from '../../../lib/triggers';
 
 const personnel = (id: string, name: string, cost: string): CardInstance =>
   ({
@@ -41,9 +43,7 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(resolveModelOf('These Are The Voyages'), drawStep())).toBe('prompt');
     expect(presentationOf(resolveModelOf('These Are The Voyages'), bottom)).toBe('prompt');
   });
-  it('is the panel for Miracle Working, of the same kind, for every other model, and with no step', () => {
-    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} })).toBe('panel');
-    expect(presentationOf(resolveModelOf('Miracle Working'), bottom)).toBe('panel');
+  it('is the panel for a model with no opt-in, and with no step', () => {
     expect(presentationOf(resolveModelOf('Days of Atonement'), { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} })).toBe(
       'panel',
     );
@@ -56,17 +56,72 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(voyages, drawStep(), false)).toBe('prompt');
     expect(presentationOf(voyages, bottom, true)).toBe('prompt');
     expect(presentationOf(voyages, bottom, false)).toBe('prompt');
-    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, true)).toBe('panel');
-    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, false)).toBe(
-      'panel',
-    );
   });
   it("reads the row's `prompt` field, not the title (#2112)", () => {
     const steps = resolveModelOf('These Are The Voyages')!.steps;
-    expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, drawStep())).toBe('prompt');
-    expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, bottom)).toBe('prompt');
-    expect(presentationOf({ title: 'These Are The Voyages', steps }, drawStep())).toBe('panel');
-    expect(resolveModelOf('Miracle Working')?.prompt).toBeUndefined();
+    expect(presentationOf({ prompt: 'inPlace' }, drawStep())).toBe('prompt');
+    expect(presentationOf({ prompt: 'inPlace' }, bottom)).toBe('prompt');
+    expect(presentationOf({ title: 'These Are The Voyages', steps } as { prompt?: 'inPlace' }, drawStep())).toBe('panel');
+  });
+});
+
+// Issue #2463: the hand-arc steps, and Miracle Working's fixed draw, on the prompt for a row that opts in.
+describe('presentationOf of the hand-arc steps (#2463)', () => {
+  const discardDraw: ResolveStep = { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} };
+  const discard: ResolveStep = { step: 'discardFromHand', count: 2, hand: [], onDiscard: () => {} };
+  const exchange: ResolveStep = { step: 'exchange', hand: [], groups: [], onExchange: () => {} };
+  const fixedDraw: ResolveStep = { step: 'draw', groups: [], fixed: 4, onDraw: () => {} };
+  it('is the prompt for each step on an opted-in model, the panel without the opt-in', () => {
+    for (const step of [discardDraw, discard, exchange, fixedDraw]) {
+      expect(presentationOf({ prompt: 'inPlace' }, step)).toBe('prompt');
+      expect(presentationOf({}, step)).toBe('panel');
+    }
+    expect(presentationOf({ prompt: 'inPlace' }, fixedDraw, true)).toBe('prompt');
+    expect(presentationOf({ prompt: 'inPlace' }, { step: 'drawUpTo', max: 7, deck: 10, onDraw: () => {} })).toBe('panel');
+  });
+  it('opts in the cards of the issue, on their resolve, play and trigger rows', () => {
+    for (const title of ['Miracle Working', "That's the Last Time", 'Downfallen Civilization', 'Vidiian Organ Bank', 'The Crossing'])
+      expect(resolveModelOf(title)?.prompt).toBe('inPlace');
+    for (const title of ['Niala Intelligence Asset', 'Leeta Rebel Supporter', 'Enabran Tain "Retired" Spymaster'])
+      expect(playModelOf(title)?.prompt).toBe('inPlace');
+    expect(playModelOf('Damar Martyred Outlaw')?.prompt).toBeUndefined();
+    expect(TRIGGER_ROWS.find((r) => r.title === 'Six of Ten Invalidation Drone')?.prompt).toBe('inPlace');
+  });
+  it('confirms a fixed draw with no count, a discard to draw with its one pick, and offers Skip', () => {
+    const onDraw = jest.fn();
+    const { unmount } = render(
+      <ResolvePrompt
+        step={{ step: 'draw', groups: [], fixed: 4, onDraw }}
+        picks={[]}
+        chipShown={false}
+        hidden={false}
+        escapeActive
+        onCollapse={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('resolve-prompt-count')).toBeNull();
+    expect(screen.getByTestId('resolve-prompt-done')).toHaveTextContent('Draw 4');
+    fireEvent.click(screen.getByTestId('resolve-prompt-done'));
+    expect(onDraw).toHaveBeenCalledWith();
+    unmount();
+    const onDiscardDraw = jest.fn();
+    const onSkip = jest.fn();
+    render(
+      <ResolvePrompt
+        step={{ step: 'discardDraw', draw: 2, hand: [], onDiscardDraw }}
+        picks={['h1']}
+        chipShown={false}
+        hidden={false}
+        escapeActive
+        onCollapse={() => {}}
+        onSkip={onSkip}
+      />,
+    );
+    expect(screen.queryByTestId('resolve-prompt-cancel')).toBeNull();
+    fireEvent.click(screen.getByTestId('resolve-prompt-skip'));
+    expect(onSkip).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('resolve-prompt-done'));
+    expect(onDiscardDraw).toHaveBeenCalledWith('h1');
   });
 });
 
