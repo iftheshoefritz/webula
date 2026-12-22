@@ -28,6 +28,7 @@ import { ScrollIndicator } from './ScrollIndicator';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { useEscapeLayer } from './useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
+import IconText from '../../../components/IconText';
 
 // The card data is lowercased: "human/vulcan" shows as "Human/Vulcan".
 const speciesLabel = (species: string): string =>
@@ -144,7 +145,7 @@ export function CompletionEffectPanel({
         <h2 className="text-sm font-semibold text-text-primary">Complete {mission}</h2>
         <p data-testid="completion-effect-text" className="text-xs italic text-text-muted">
           {effect.watches ? `${effect.title}: ` : ''}
-          {effect.text}
+          <IconText text={effect.text} />
         </p>
         {effect.cap !== undefined && (
           <p
@@ -191,7 +192,9 @@ export function CompletionEffectPanel({
           <div className="relative flex min-h-0 flex-col">
             <div ref={scrollRef} className={`min-h-0 overscroll-contain ${panelScrollClassName(scrolls)}`}>
               {candidates.length === 0 ? (
-                <p className="text-sm text-text-muted">{empty}</p>
+                <p className="text-sm text-text-muted">
+                  <IconText text={empty} />
+                </p>
               ) : (
                 <div className="flex flex-col gap-1">
                   {candidates.map((c) => {

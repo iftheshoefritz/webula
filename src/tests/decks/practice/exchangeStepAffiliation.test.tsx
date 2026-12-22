@@ -2,7 +2,7 @@
 // Identity, "Order - Replace a [Rom] personnel you command with a [Rom] personnel from your hand. Place the personnel
 // you replaced in your discard pile.", showed the [Vid] words of Vidiian Organ Bank (#1765). Alternate Identity is the
 // real card; the personnel are invented.
-import { render, renderHook, screen } from '@testing-library/react';
+import { render, renderHook, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -81,20 +81,27 @@ describe('the exchange step of Alternate Identity (#2658)', () => {
     expect(step).toMatchObject({ step: 'exchange', affiliation: 'romulan', toDiscard: true });
     renderPanel(step);
     const panel = screen.getByTestId('resolve-step-exchange');
-    expect(panel).toHaveTextContent('Replace a [Rom] personnel you command with one of your hand');
-    expect(panel).not.toHaveTextContent('[Vid]');
+    // #2661: the [Rom] token shows as the Romulan icon, not as text.
+    expect(panel).toHaveTextContent('Replace a personnel you command with one of your hand');
+    expect(within(panel).getByRole('img', { name: 'Rom' })).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent('[Rom]');
+    expect(within(panel).queryByRole('img', { name: 'Vid' })).toBeNull();
     expect(screen.getByTestId('resolve-exchange')).toHaveTextContent('Replace');
     expect(screen.getByTestId('resolve-personnel')).toHaveTextContent('to the discard pile');
   });
 
   it('says no [Rom] personnel is in the hand', () => {
     renderPanel(orderStepOf(used([person('hf', 'Invented Hand Fed', 'federation')], [person('tr', 'Invented Table Romulan', 'romulan')])));
-    expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No [Rom] personnel in your hand: nothing to replace.');
+    const empty = screen.getByTestId('resolve-exchange-empty');
+    expect(empty).toHaveTextContent('No personnel in your hand: nothing to replace.');
+    expect(within(empty).getByRole('img', { name: 'Rom' })).toBeInTheDocument();
   });
 
   it('says no unstopped [Rom] personnel is commanded', () => {
     renderPanel(orderStepOf(used([person('hr', 'Invented Hand Romulan', 'romulan')], [person('tf', 'Invented Table Fed', 'federation')])));
-    expect(screen.getByTestId('resolve-exchange-empty')).toHaveTextContent('No unstopped [Rom] personnel you command: nothing to replace.');
+    const empty = screen.getByTestId('resolve-exchange-empty');
+    expect(empty).toHaveTextContent('No unstopped personnel you command: nothing to replace.');
+    expect(within(empty).getByRole('img', { name: 'Rom' })).toBeInTheDocument();
   });
 });
 

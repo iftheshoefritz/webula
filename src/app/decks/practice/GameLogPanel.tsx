@@ -6,6 +6,7 @@ import { RecordEntry } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { EMPTY_LOG_TEXT, gameLogText, logByTurn, logEntryText, segmentTotalText, TURN_SEGMENT_HEADINGS } from './gameLogText';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
+import IconText from '../../../components/IconText';
 
 // How long the Copy button says "Copied" or "Copy failed".
 const COPY_FEEDBACK_MS = 1500;
@@ -89,13 +90,13 @@ export default function GameLogPanel({ log, onClose }: { log: RecordEntry[]; onC
                       <h4 className="text-xs italic text-text-muted">{TURN_SEGMENT_HEADINGS[segment]}</h4>
                       {total && (
                         <p data-testid="game-log-segment-total" className="text-xs text-text-muted">
-                          {total}
+                          <IconText text={total} />
                         </p>
                       )}
                       <ol className="divide-y divide-solid divide-white/[0.06]">
                         {entries.map((entry, i) => (
                           <li key={i} className="py-1 text-sm text-text-secondary">
-                            {logEntryText(entry)}
+                            <IconText text={logEntryText(entry)} />
                           </li>
                         ))}
                       </ol>

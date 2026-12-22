@@ -5,6 +5,7 @@ import { drawSpend, drawSpendText } from './drawSpend';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 import { AttemptMissionRules, attemptChangeText, changesNumbers } from './attemptMissions';
 import type { AttemptStartExtras } from './tableReducer';
+import IconText from '../../../components/IconText';
 
 // An empty or invalid field reads as 0.
 const wholeNumber = (text: string): number => {
@@ -168,13 +169,13 @@ export function AttemptDialog({
               className="h-5 w-5"
             />
             <span>
-              {offer.source}: {offer.label}
+              {offer.source}: <IconText text={offer.label} />
             </span>
           </label>
         ))}
         {(warningsFor?.(p) ?? []).map((w) => (
           <p key={w.text} data-testid="attempt-rule-warning" data-rule={w.rule} className="text-center text-sm text-amber-300">
-            {w.text}
+            <IconText text={w.text} />
           </p>
         ))}
         {bot && (
