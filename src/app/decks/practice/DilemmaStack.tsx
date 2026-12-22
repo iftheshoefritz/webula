@@ -451,18 +451,6 @@ export function DilemmaStackPile({
   );
 }
 
-// Issue #1190: the dilemma stack of the dilemma choice (`Attempt.phase === 'choose'`), in the
-// middle of the attempt layout. Every card shows its own face as the art crop of a table card
-// (#1221), the crop of the placed-on column, left to right in stack order, the
-// first dilemma faced first, edge to edge while they fit the width and overlapped past that, a
-// later card on top. Each card previews on a hold or a hover, opens the stack's panel on a tap, and
-// drags off the stack, as the revealed top card of the fan does. The zone shows even when it is
-// empty: `dilemmaStackVisible` (#742) applies only to the fan.
-//
-// #1204: a line above the cards labels the two ends, "First" and "Last", and each card
-// is a drop target of its own (`DilemmaStackRowSlot`), so a drop puts a dilemma between two cards.
-// A marker shows where, from the same rule the drop reads (`dilemmaStackRowInsertPoint`), as the
-// marker of the stack's panel does (#956).
 // The open list of an ability's picks (#2632). The list grows up from the bottom of the stack, and an
 // ability such as Shady Resources offers dozens of picks, so the list takes at most the height between
 // its bottom and the top of the visible table (the nearest clipping ancestor, or the screen), less the
@@ -519,6 +507,18 @@ export function AbilityPicks({ children }: { children: ReactNode }) {
   );
 }
 
+// Issue #1190: the dilemma stack of the dilemma choice (`Attempt.phase === 'choose'`), in the
+// middle of the attempt layout. Every card shows its own face as the art crop of a table card
+// (#1221), the crop of the placed-on column, left to right in stack order, the
+// first dilemma faced first, edge to edge while they fit the width and overlapped past that, a
+// later card on top. Each card previews on a hold or a hover, opens the stack's panel on a tap, and
+// drags off the stack, as the revealed top card of the fan does. The zone shows even when it is
+// empty: `dilemmaStackVisible` (#742) applies only to the fan.
+//
+// #1204: a line above the cards labels the two ends, "First" and "Last", and each card
+// is a drop target of its own (`DilemmaStackRowSlot`), so a drop puts a dilemma between two cards.
+// A marker shows where, from the same rule the drop reads (`dilemmaStackRowInsertPoint`), as the
+// marker of the stack's panel does (#956).
 export function DilemmaStackFaceUp({
   stack,
   onOpen,
