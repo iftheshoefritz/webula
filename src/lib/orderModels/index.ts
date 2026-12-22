@@ -56,6 +56,11 @@ export interface OrderModel {
    * "do not place it in any discard pile".
    */
   removeFromGame?: true;
+  /**
+   * An interrupt's order whose use places the interrupt on the bottom of the draw deck instead of the discard pile
+   * (#2689), "Place this interrupt on the bottom of your deck." (Warrior's Resolve), as `removeFromGame` removes it.
+   */
+  toDeckBottom?: true;
 }
 
 /**

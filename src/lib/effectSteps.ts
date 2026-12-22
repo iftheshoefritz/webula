@@ -1122,6 +1122,11 @@ export interface TakeStep {
  *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
  *   or more, Frantic Probe's "remove one or more of those dilemmas from the game" from the drawn dilemmas; with fewer
  *   cards in the source the step cannot run.
+ * - `randomFromSource` (#2689): one card of `source` at random, with no pick, Warrior's Resolve's "Randomly select a card
+ *   in your discard pile to be removed from the game". Glossary › selections (p. 19): "shuffle together all eligible cards
+ *   … and let your opponent indicate a single card, at random". The page rolls it before the dispatch, as it rolls
+ *   `randomFromHand`, so undo and reload remove the same card. The removed card is the stage's pick, which a `modify`'s
+ *   `byPickedCost` after it reads. An empty source removes nothing (Glossary › actions › Effects, p. 15).
  * - `sourceCard` (#2457): the trigger row's own card wherever it now is, with no pick: Annexation Drone's and
  *   Pemberton's "When you lose command of this personnel, remove it from the game.", from the bot's `botCommanded`. A
  *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
@@ -1131,6 +1136,7 @@ export type RemoveOf =
   | { kind: 'thisCard' }
   | { kind: 'sourceCard' }
   | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
+  | { kind: 'randomFromSource'; source: CardSource }
   | { kind: 'dilemmaPileTop'; count: number }
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
   // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
@@ -1636,7 +1642,26 @@ export interface ModifyEffectStep {
   kind: 'modify';
   of: ModifyOf;
   changes: Partial<Record<AmountQuantity, number>>;
+  /**
+   * An amount read from the card the step before picked (#2689), the `modify` twin of the draw counts `pickedCost` and
+   * `ifPicked`: each quantity of `on` changes by that card's printed cost when it passes `test`, else by 0. Warrior's
+   * Resolve's "If that card was a [Kli] personnel, add that personnel's cost to the attributes of each of your [Kli]
+   * ships". A change of 0 adds no `turnTimed` entry. Such a step runs with the step before it (`isAutomaticStep`).
+   */
+  byPickedCost?: { test: DownloadTest[]; on: AmountQuantity[] };
   text: string;
+}
+
+/** The changes of a `modify` step (#2689): its fixed `changes`, plus its `byPickedCost` of `picked`, none of them 0. */
+export function modifyChangesOf(
+  step: Pick<ModifyEffectStep, 'changes' | 'byPickedCost'>,
+  picked: DownloadedCard | null | undefined,
+): Partial<Record<AmountQuantity, number>> {
+  const changes: Partial<Record<AmountQuantity, number>> = { ...step.changes };
+  const by = step.byPickedCost;
+  const amount = by && downloadTakes(by, picked) ? Number(picked!.cost) || 0 : 0;
+  if (by && amount) for (const q of by.on) changes[q] = (changes[q] ?? 0) + amount;
+  return Object.fromEntries(Object.entries(changes).filter(([, n]) => n !== 0));
 }
 
 export type EffectStep =
@@ -2228,7 +2253,12 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipPile' ||
   step.kind === 'stop' ||
   (step.kind === 'lose' && step.of !== 'requirementSkill') ||
-  (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
+  (step.kind === 'removeFromGame' &&
+    step.of.kind !== 'pickedDilemma' &&
+    step.of.kind !== 'pickedFromSource' &&
+    step.of.kind !== 'randomFromSource') ||
+  // A modify of the picked card's cost (#2689) runs with the step that picked it; one of a ship the player picks does not.
+  (step.kind === 'modify' && step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' &&

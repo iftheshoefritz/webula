@@ -778,6 +778,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: () => send({}),
           };
         }
+        // Warrior's Resolve (#2689): a confirm, then the page rolls the card of the source; an empty one removes none.
+        if (step.of.kind === 'randomFromSource') {
+          return {
+            step: 'orderCost',
+            task: `Remove a random card in ${cardSourceText(step.of.source)} from the game`,
+            action: 'Remove',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
+        }
         // Bajoran Gratitude Festival (#2543): 0 to `upTo` cards of the discard pile, not those already removed.
         if (step.of.kind === 'pickedFromSource') {
           const cards = sourceCardsOf(table, step.of.source);

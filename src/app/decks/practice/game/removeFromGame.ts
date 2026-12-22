@@ -7,7 +7,8 @@
 // The records keep the shapes the one-card kind `removeDilemma` wrote, so a saved game's log and its replays read the
 // same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
 // (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
-// (Joachim Sensible Challenger). The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
+// (Joachim Sensible Challenger). A card of a source removed at random (#2689, Warrior's Resolve) records `remove` with
+// `fromDiscard` and `atRandom`. The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
 // entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
@@ -51,8 +52,8 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
 /**
  * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
  * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
- * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, and `source` the id of
- * the trigger's own card.
+ * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, `source` the id of the trigger's
+ * own card, and `roll` the page's roll of a random selector.
  */
 export function removedCardsOf(
   table: TableState,
@@ -61,8 +62,18 @@ export function removedCardsOf(
   revealed: readonly CardInstance[],
   used?: RecordEntry,
   source?: string,
+  roll?: unknown,
 ): CardInstance[] | null {
   switch (step.of.kind) {
+    case 'randomFromSource': {
+      // Warrior's Resolve (#2689): the card at `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the
+      // source as it stands, so undo, redo and a reload remove the same card. An empty source removes none; null for a
+      // source with cards and no roll.
+      const from = sourceCardsOf(table, step.of.source);
+      if (!from.length) return [];
+      if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
+      return [from[Math.floor(roll * from.length)]];
+    }
     case 'pickedDilemma': {
       if (!ids || ids.length !== 1) return null;
       const card = removableDilemmasOf(table, step.of).find((c) => c.id === ids[0]);
@@ -112,8 +123,9 @@ export function runRemoveFromGame(
   revealed: readonly CardInstance[],
   used?: RecordEntry,
   source?: string,
-): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
-  const cards = removedCardsOf(table, step, ids, revealed, used, source);
+  roll?: unknown,
+): { table: TableState; record?: EffectStepRecord; removed: string[]; cards: CardInstance[] } | null {
+  const cards = removedCardsOf(table, step, ids, revealed, used, source, roll);
   if (!cards) return null;
   const next = removeFromGame(
     table,
@@ -123,33 +135,36 @@ export function runRemoveFromGame(
   const removed = cards.map((c) => cardName(table, c.id));
   switch (step.of.kind) {
     case 'pickedDilemma':
-      return { table: next, record: { step: 'remove', removed: removed[0] }, removed };
+      return { table: next, record: { step: 'remove', removed: removed[0] }, removed, cards };
     case 'dilemmaPileTop':
-      return { table: next, record: { step: 'remove', cards: removed }, removed };
+      return { table: next, record: { step: 'remove', cards: removed }, removed, cards };
     case 'revealedThisWay':
-      return { table: next, removed };
+      return { table: next, removed, cards };
     case 'thisCard':
-      return { table: next, record: { step: 'remove', thisEvent: true }, removed };
+      return { table: next, record: { step: 'remove', thisEvent: true }, removed, cards };
+    case 'randomFromSource':
+      return { table: next, record: { step: 'remove', fromDiscard: removed, atRandom: true }, removed, cards };
     case 'pickedFromSource':
       // Frantic Probe (#2657): the drawn dilemmas, named apart from the discard pile's cards.
       return {
         table: next,
         record: { step: 'remove', fromDiscard: removed, ...(step.of.source.kind === 'drawnDilemmas' ? { drawn: true as const } : {}) },
         removed,
+        cards,
       };
     case 'eventDilemma': {
       // "remove that dilemma from the game" in place of its return: the Resolve ends there, so its snapshot is resolved
       // and the press moves it no more, as Playing by the Rules' place ends it (`game/place.ts`).
-      if (!cards.length) return { table: next, record: { step: 'remove', cards: [] }, removed };
+      if (!cards.length) return { table: next, record: { step: 'remove', cards: [] }, removed, cards };
       const attempt = next.attempt;
       const snapshot = attempt?.revealSnapshot;
       const ended =
         attempt && snapshot?.dilemmaId === cards[0].id && !snapshot.resolved
           ? { ...next, attempt: { ...attempt, revealSnapshot: { ...snapshot, resolved: true as const } } }
           : next;
-      return { table: ended, record: { step: 'remove', removed: removed[0], eventDilemma: true }, removed };
+      return { table: ended, record: { step: 'remove', removed: removed[0], eventDilemma: true }, removed, cards };
     }
     case 'sourceCard':
-      return { table: next, record: { step: 'remove', ownCard: removed }, removed };
+      return { table: next, record: { step: 'remove', ownCard: removed }, removed, cards };
   }
 }

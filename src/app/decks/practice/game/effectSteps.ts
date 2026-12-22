@@ -40,7 +40,7 @@ import {
   pendingTriggerOf,
   triggerStagesOf,
 } from './pending';
-import { finishDriven, finishResolving, resolvingRecalled } from './resolve';
+import { finishDriven, finishResolving, resolvingExitOf, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
 import { resolvingDriverOf, withOrderInProgress, withPlaySteps, withResolvingSteps, withTriggerInProgress } from './effectInProgress';
 import { combatInProgressOf } from './combat';
@@ -283,7 +283,7 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
   const progressed = withOrderInProgress(stepped, more && current ? { ...current, steps: recorded } : undefined);
   const table = more
     ? progressed
-    : finishDriven(progressed, (d) => d.kind === 'order' && d.entry === pending.entry, !!pending.model.removeFromGame);
+    : finishDriven(progressed, (d) => d.kind === 'order' && d.entry === pending.entry, resolvingExitOf(pending.model));
   const last = state.log.length - 1;
   const entry = state.log[last];
   // A combat (#2649) is long: each of its stages, and each stage while it is in progress, is an entry of its own, so
