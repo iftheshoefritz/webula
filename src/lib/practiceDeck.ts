@@ -913,6 +913,12 @@ export const PRACTICE_MISSIONS_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -
 // The card of `PRACTICE_MISSIONS_TSV` that joins the end of the hand.
 export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 
+// The deck of `?fixture=transwarp` (#2612): the piles deck with Grid 986 Destroy Transwarp Hub in slot 2 in place of
+// Bilana System, so the crewed ship stays on Grid 986's ship row, and Transwarp Conduit, which joins the end of the hand.
+export const PRACTICE_TRANSWARP_HAND = 'Transwarp Conduit';
+export const PRACTICE_TRANSWARP_TSV = `${PRACTICE_DECK_TSV.replace('1\tBilana System Evaluate Soliton Wave', '1\tGrid 986 Destroy Transwarp Hub')}
+1\t${PRACTICE_TRANSWARP_HAND}`;
+
 // `?fixture=playable` (#1856): the `?fixture=piles` deck with Earth Cradle of the Federation, a headquarters,
 // in slot 2 (`FIXTURE_SHIP_SLOT`), so the crewed U.S.S. Relativity stands on its ship row. Robert Tomlinson,
 // a [TOS] personnel, joins that crew (`PRACTICE_PLAYABLE_CREW`), so U.S.S. Reliant's "While you command a

@@ -86,6 +86,8 @@ import {
   PRACTICE_KMTAR_TSV,
   PRACTICE_MISSIONS_HAND,
   PRACTICE_MISSIONS_TSV,
+  PRACTICE_TRANSWARP_HAND,
+  PRACTICE_TRANSWARP_TSV,
   PRACTICE_ORDERS_CORE,
   PRACTICE_ORDERS_CORE_DILEMMA,
   PRACTICE_ORDERS_CREW,
@@ -237,6 +239,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // (`PRACTICE_MISSIONS_TSV`, which names them): Bilana System stays in slot 2, with Metron Arena and Curnab Sector
   // after it, and a play of Robert Tomlinson into the slot-0 away team offers that mission's spend.
   const isMissionsFixture = fixture === 'missions';
+  // `?fixture=transwarp` (#2612) deals the piles table with Grid 986 in slot 2, where the crewed ship is, and Transwarp
+  // Conduit at the end of the hand (`PRACTICE_TRANSWARP_TSV`): its order moves that ship to any other mission.
+  const isTranswarpFixture = fixture === 'transwarp';
   // `?fixture=turnstart` (#2162) deals a plain new game, as `?fixture=1` does, of `PRACTICE_TURNSTART_TSV` and in its
   // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
   // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then
@@ -411,6 +416,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isVoyagerFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
+    isTranswarpFixture ||
     isTurnStartFixture ||
     isPlayableFixture ||
     isKmtarFixture ||
@@ -437,6 +443,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isVoyagerFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
+    isTranswarpFixture ||
     isPlayableFixture ||
     isKmtarFixture ||
     isTainFixture ||
@@ -488,6 +495,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       crew: [] as any[],
       core: [] as any[],
       lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
+    });
+    // The card `?fixture=transwarp` adds to the end of the hand (#2612): Transwarp Conduit.
+    const transwarpFixtureExtras = () => ({
+      hand: [] as any[],
+      crew: [] as any[],
+      core: [] as any[],
+      lateHand: extractDrawDeck(deckFromTsv(PRACTICE_TRANSWARP_TSV, data)).filter((r: any) => r.originalName === PRACTICE_TRANSWARP_HAND),
     });
     // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
     // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
@@ -785,6 +799,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isVoyagerFixture) return deckFromTsv(PRACTICE_VOYAGER_TSV, data);
       if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
       if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
+      if (isTranswarpFixture) return deckFromTsv(PRACTICE_TRANSWARP_TSV, data);
       if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
       if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
       if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
@@ -866,39 +881,41 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                   ? botCostsFixtureExtras()
                   : isMissionsFixture
                     ? missionsFixtureExtras()
-                    : isPlayableFixture
-                      ? playableFixtureExtras()
-                      : isKmtarFixture
-                        ? kmtarFixtureExtras()
-                        : isTainFixture
-                          ? tainFixtureExtras()
-                          : isDissidentFixture
-                            ? dissidentFixtureExtras()
-                            : isOrdersFixture
-                              ? ordersFixtureExtras()
-                              : isTriggersFixture
-                                ? triggersFixtureExtras()
-                                : isUniqueFixture
-                                  ? uniqueFixtureExtras()
-                                  : isDownloadsFixture
-                                    ? downloadsFixtureExtras()
-                                    : is60sFixture
-                                      ? sixtySFixtureExtras()
-                                      : isReplacementsFixture
-                                        ? replacementsFixtureExtras()
-                                        : isPermissionsFixture
-                                          ? permissionsFixtureExtras()
-                                          : isWatchDogFixture
-                                            ? watchDogFixtureExtras()
-                                            : isBorgOwnersFixture
-                                              ? borgOwnersFixtureExtras()
-                                              : isCombatFixture
-                                                ? combatFixtureExtras()
-                                                : isAttemptTrialFixture
-                                                  ? attemptTrialFixtureExtras()
-                                                  : isAboutToFailFixture
-                                                    ? aboutToFailFixtureExtras()
-                                                    : null
+                    : isTranswarpFixture
+                      ? transwarpFixtureExtras()
+                      : isPlayableFixture
+                        ? playableFixtureExtras()
+                        : isKmtarFixture
+                          ? kmtarFixtureExtras()
+                          : isTainFixture
+                            ? tainFixtureExtras()
+                            : isDissidentFixture
+                              ? dissidentFixtureExtras()
+                              : isOrdersFixture
+                                ? ordersFixtureExtras()
+                                : isTriggersFixture
+                                  ? triggersFixtureExtras()
+                                  : isUniqueFixture
+                                    ? uniqueFixtureExtras()
+                                    : isDownloadsFixture
+                                      ? downloadsFixtureExtras()
+                                      : is60sFixture
+                                        ? sixtySFixtureExtras()
+                                        : isReplacementsFixture
+                                          ? replacementsFixtureExtras()
+                                          : isPermissionsFixture
+                                            ? permissionsFixtureExtras()
+                                            : isWatchDogFixture
+                                              ? watchDogFixtureExtras()
+                                              : isBorgOwnersFixture
+                                                ? borgOwnersFixtureExtras()
+                                                : isCombatFixture
+                                                  ? combatFixtureExtras()
+                                                  : isAttemptTrialFixture
+                                                    ? attemptTrialFixtureExtras()
+                                                    : isAboutToFailFixture
+                                                      ? aboutToFailFixtureExtras()
+                                                      : null
         : null;
     return { fixtureDeck, extras };
   };
