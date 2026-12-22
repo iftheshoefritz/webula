@@ -327,9 +327,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=borg-owners` (#2461) deals the piles table with three [Bor] personnel at the end of the crew, and One With
   // the Borg, Acclimation Drone and The Perfect Tool at the end of the hand (`PRACTICE_BORG_OWNERS_TSV`).
   const isBorgOwnersFixture = fixture === 'borg-owners';
-  // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times at the end of the core and Lupaza Resistance
-  // Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the orders segment the event's order
-  // begins combat with that crew, the one group with a Bajoran Resistance personnel; Enter takes the opponent's total.
+  // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times and Brutal Struggle (#2676) at the end of
+  // the core and Lupaza Resistance Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the
+  // orders segment each event's order begins combat with that crew; Enter takes the opponent's total.
   const isCombatFixture = fixture === 'combat';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
@@ -557,7 +557,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_BORG_OWNERS_CREW), core: [] as any[], lateHand: named(PRACTICE_BORG_OWNERS_HAND) };
     };
-    // The cards `?fixture=combat` adds (#2649): Just Like Old Times to the core, a Bajoran Resistance personnel to the crew.
+    // The cards `?fixture=combat` adds (#2649): Just Like Old Times and Brutal Struggle (#2676) to the core, a Bajoran
+    // Resistance personnel to the crew.
     const combatFixtureExtras = (): FixtureExtras => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
