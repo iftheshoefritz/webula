@@ -82,6 +82,15 @@ describe('playTargetEligible (#1729)', () => {
     expect(playTargetEligible(base)).toBe(true);
   });
 
+  // #2659: an interrupt whose order the table offers plays its order there, whatever the setting.
+  it('is true for one interrupt with an available order, with the setting off, in the orders segment', () => {
+    const interrupt = { ...resolving, card: { type: 'interrupt', gametext: 'Order - Draw a card.' } as any };
+    const orders = { ...base, resolveEvents: false, table: { ...base.table, segment: 'orders' as const }, group: [interrupt] };
+    expect(playTargetEligible({ ...orders, orderPlayable: true })).toBe(true);
+    expect(playTargetEligible(orders)).toBe(false);
+    expect(playTargetEligible({ ...orders, orderPlayable: true, group: [interrupt, interrupt] })).toBe(false);
+  });
+
   it('is true for a core event with a "When you play this event" clause (#1796)', () => {
     expect(playTargetEligible({ ...base, group: [event('Plays in your core. When you play this event, name a skill.')] })).toBe(true);
   });

@@ -148,7 +148,7 @@ export interface EffectStepTail {
    */
   placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
   /**
-   * A `modify` after the stage's lead (#2689, Warrior's Resolve): the cards it changed, by name, and the changes, none
+   * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
    * when the pick gave no amount.
    */
   modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>> };
@@ -229,8 +229,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
-    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
-    | { step: 'choose'; skill: string }
+    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card; `forOpponent` (#2698, A Royal
+    // Welcome) says the player named it for the opponent on the solo table.
+    | { step: 'choose'; skill: string; forOpponent?: true }
     // A kept change of affiliation (#2025, Mitena Haro): the order's card and the affiliation it became, lowercased;
     // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
     | { step: 'affiliation'; card: string; affiliation?: string }
@@ -721,6 +722,9 @@ export interface AttemptAbilityFields {
   keywords?: string[];
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
+  // A lose of a named value (#2610, Reconfigure): the skills and keywords lost, by the words of the pick, until the use's
+  // end, by `target`, or by each of `changed` for an `involved` one.
+  lost?: string[];
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
   // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
   // met with `with`.

@@ -310,6 +310,8 @@ export interface PlayedSubject {
   endable: boolean;
   // Whether the step is a "may", so the button before it reads Skip rather than Done.
   skippable: boolean;
+  // The end button's label in place of Done or Skip (#2659): "Resolved" for an order of a card that stays in play.
+  endLabel?: string;
   onEnd: () => void;
 }
 
@@ -2559,10 +2561,12 @@ export function ResolvingPanel({
   onCore,
   onDiscard,
   onRemoveFromGame,
+  onDeckBottom,
   onCancel,
   onViewTable,
   step,
   played,
+  condition = null,
   carouselOn = false,
   count = 1,
 }: {
@@ -2579,7 +2583,9 @@ export function ResolvingPanel({
   onDiscard?: () => void;
   // Shown only for an event that removes itself from the game (`removesItselfFromGame`).
   onRemoveFromGame?: () => void;
-  // Absent for a played card (#1800), which has no Cancel: Skip and undo cover it.
+  // Shown only for an interrupt whose order places it on the bottom of the draw deck (#2689, Warrior's Resolve).
+  onDeckBottom?: () => void;
+  // Absent for a played card (#1800), which has no Cancel: Skip and undo cover it. An order's before its first step (#2659).
   onCancel?: () => void;
   onViewTable: () => void;
   // The step of the event's resolve model (#1739), or none for an event the player resolves by hand.
@@ -2588,6 +2594,8 @@ export function ResolvingPanel({
   // The played card of a pending "when you play" effect (#1800), in place of a resolving event: its condition line and
   // its Done or Skip, never its game text (#2660).
   played?: PlayedSubject;
+  // The condition line of a resolving interrupt its order drives (#2659), as a played card's `condition`.
+  condition?: string | null;
   // "Choose cards in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
   carouselOn?: boolean;
 }) {
@@ -2618,6 +2626,7 @@ export function ResolvingPanel({
     if (!hidden) onViewTable();
   }, escapeActive && !carouselShows);
   const name = cardDisplayName(instance.card);
+  const conditionLine = played ? played.condition : condition;
   const button = 'btn-primary w-full whitespace-nowrap text-sm';
   const secondary = `${button} bg-none bg-white/[0.05]`;
   return (
@@ -2652,12 +2661,12 @@ export function ResolvingPanel({
             }}
           />
         )}
-        {(step || played) && (
+        {(step || played || conditionLine) && (
           <div className="flex min-h-0 w-64 max-w-[38vw] flex-col gap-2 self-stretch" style={{ maxHeight: PANEL_CARD_HEIGHT }}>
             {/* What the table checked, which the card does not say. */}
-            {played?.condition && (
+            {conditionLine && (
               <p data-testid="resolve-condition" className="text-xs text-text-muted">
-                <IconText text={played.condition} />
+                <IconText text={conditionLine} />
               </p>
             )}
             {/* A stage the table cannot show (#2660): one line from the panel, so it is never only buttons. */}
@@ -2743,11 +2752,11 @@ export function ResolvingPanel({
           {played?.endable && (
             <button
               type="button"
-              data-testid={played.started || !played.skippable ? 'resolving-done' : 'resolving-skip'}
-              className={played.started || !played.skippable ? button : secondary}
+              data-testid={played.endLabel || played.started || !played.skippable ? 'resolving-done' : 'resolving-skip'}
+              className={played.endLabel || played.started || !played.skippable ? button : secondary}
               onClick={played.onEnd}
             >
-              {played.started || !played.skippable ? 'Done' : 'Skip'}
+              {played.endLabel ?? (played.started || !played.skippable ? 'Done' : 'Skip')}
             </button>
           )}
           {onRemoveFromGame && (
@@ -2763,6 +2772,16 @@ export function ResolvingPanel({
           {onCore && (
             <button type="button" data-testid="resolving-core" className={button} onClick={onCore}>
               Resolved → Core
+            </button>
+          )}
+          {onDeckBottom && (
+            <button
+              type="button"
+              data-testid="resolving-deck-bottom"
+              className="btn-primary w-full text-sm leading-tight"
+              onClick={onDeckBottom}
+            >
+              Resolved → Bottom of deck
             </button>
           )}
           {onDiscard && (

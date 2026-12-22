@@ -31,6 +31,7 @@ import {
   unchosenTypeTakes,
   type PickedFromSourceOf,
   type PlaceStep,
+  type DownloadTo,
   type PlaceTo,
 } from '../../../../lib/effectSteps';
 import { headquartersPlacementsOf } from '../../../../lib/modifiers';
@@ -143,6 +144,13 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
     ? cards.filter((c) => headquartersDestinationsOf(table, [c], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0)
     : cards;
 };
+/**
+ * Whether a download to `to` may take `card` of the draw deck for its destination (#2698): one "at your headquarters
+ * mission where that personnel could be played" only with such a destination (`headquartersDestinationsOf`); any other
+ * destination, always.
+ */
+export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, card: CardInstance): boolean =>
+  to.kind !== 'headquarters' || headquartersDestinationsOf(table, [card], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0;
 /** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
 export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => {
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
@@ -645,6 +653,20 @@ export function placeDownloaded(
       return at
         ? moved(moveCards(table, [id], { to: { zone: 'on', targetId: at.instance.id } }), `on ${cardName(table, at.instance.id)}`)
         : null;
+    // A Royal Welcome (#2698): "place him or her at your headquarters mission where that personnel could be played", the
+    // first destination of `headquartersDestinationsOf`; with none the download is refused, and its candidates are only
+    // the cards that have one (`downloadHeadquartersTakes`).
+    case 'headquarters': {
+      const card = table.drawDeck.find((c) => c.id === id);
+      const [dest] = card ? headquartersDestinationsOf(table, [card], { whereTheyCouldBePlayed: to.whereCouldBePlayed }) : [];
+      if (!dest) return null;
+      return dest.kind === 'headquarters'
+        ? moved(
+            moveCards(table, [id], { to: { zone: 'missionPile', missionIndex: dest.missionIndex, pile: 'awayTeam' } }),
+            `at ${missionName(table, dest.missionIndex)}`,
+          )
+        : moved(moveCards(table, [id], { to: { zone: 'crew', shipId: dest.shipId } }), `aboard ${cardName(table, dest.shipId)}`);
+    }
     case 'presentWithThis': {
       const group = at && typeof at.zone === 'object' && (at.zone.zone === 'crew' || at.zone.zone === 'missionPile') ? at.zone : null;
       return group ? moved(moveCards(table, [id], { to: group }), `present with ${cardName(table, at!.instance.id)}`) : null;

@@ -96,6 +96,7 @@ import { missionSpendOffersOf } from './game/effectSteps';
 import { costUseAvailable } from './game/costs';
 import { pendingPlayEffectOf, botRedrawUseOf, playWindowOpen } from './game/pending';
 import { resolvingDriverOf } from './game/effectInProgress';
+import { orderCancellable } from './game/uses';
 import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal } from './game/state';
 import { ChargeTarget } from './game/record/entries';
 import { entryCharges, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
@@ -135,7 +136,7 @@ import { attributesOnTableOf } from './attributesOnTable';
 import { botResolveStepOf } from './resolvePress';
 import { LandedZoneProvider } from './LandedZoneContext';
 import { TABLE_3D_CLASS } from './table3d';
-import { ResolvingMini, ResolvingPanel } from './ResolvingPanel';
+import { ResolvingMini, ResolvingPanel, type ResolveStep } from './ResolvingPanel';
 import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt, handPickLabelOf } from './ResolvePrompt';
 import { createCenterOnPointerModifier } from './centerOnPointer';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
@@ -271,7 +272,7 @@ function PracticeDrawContent() {
   const [game, dispatchGame] = useReducer(gameReducer, initialTableState, initialGameState);
   const table = game.table;
   // The top card of the resolving zone (#2594), whose effect runs; the panel and the chip show it. An interrupt its order
-  // or trigger drives (#2595) shows in that order's or trigger's panel instead, with no Resolved and no Cancel. While the
+  // or trigger drives (#2595) shows in that order's or trigger's panel instead, which is built the same (#2659). While the
   // responses to the card's play stand (#2596), the trigger offers show in its place: its text has not resolved yet.
   const resolvingCard = resolvingDriverOf(table) || playWindowOpen(game) ? null : resolvingTop(table);
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
@@ -303,6 +304,9 @@ function PracticeDrawContent() {
   const [dilemmaNaming, setDilemmaNaming] = useState<{ target: ChargeTarget; source: string; cost: number } | null>(null);
   // The card a tap on its name badge in a panel opens the picker for (#1789): a placed card whose play names a card.
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  // The interrupt of several orders dropped on the Play target (#2659, Signs of Sentience), while the panel offers the
+  // choice of its order.
+  const [orderPickId, setOrderPickId] = useState<string | null>(null);
   // What a `nameCard` step names (#2024, #1789), "a dilemma", and the titles its picker offers.
   const nameCardOptionsOf = (of: NameCardOf): { what: string; titles: string[] } =>
     of.kind === 'dilemma'
@@ -886,8 +890,8 @@ function PracticeDrawContent() {
   // The use of an order (#1866). One used from a card list panel (a crew, a mission's away team) closes the panel first
   // (#2038): a card list panel stands above the resolving panel (z-150 against z-147), so its cards would cover the
   // order's cost pick and its steps. The panel holds no part of the order: its cost and steps show their own cards.
-  const startOrder = (o: OrderCard) => {
-    // An interrupt's order is used from the open hand (#2402): the fan closes, so it covers neither the pick nor the steps.
+  const closeForOrder = () => {
+    // An interrupt's order is used from the hand (#2402): the fan closes, so it covers neither the pick nor the steps.
     setOpenHand(null);
     setOpenPile(null);
     setOpenFlatLocation(null);
@@ -895,15 +899,50 @@ function PracticeDrawContent() {
     setOpenShipRowMissionIndex(null);
     setOpenPlacedOnTargetId(null);
     setSelectedCardIds([]);
+  };
+  const startOrder = (o: OrderCard) => {
+    closeForOrder();
     if (costNeedsPick(o.model.cost)) setOrderChoice({ id: o.instance.id, index: o.model.index, picks: [] });
     else dispatch({ type: 'useOrder', id: o.instance.id, order: o.model.index });
   };
   // The orders of the cards (#1866), in the orders segment only. A card with several available orders (#2023, Seven
   // of Nine Efficient Analyst) shows a badge for each, numbered in the order of its text.
+  // An interrupt shows none (#2659): it is played as an event is, by a drag onto the Play target, which uses its order
+  // (`playInterruptOrder`). A card in play keeps its badge.
   const ordersByCard = new Map<string, OrderCard[]>();
   for (const o of availableOrders) ordersByCard.set(o.instance.id, [...(ordersByCard.get(o.instance.id) ?? []), o]);
+  const orderPlayableIds = new Set(availableOrders.filter((o) => o.instance.card.type === 'interrupt').map((o) => o.instance.id));
+  // The drop of an interrupt on the Play target: its one order starts as the badge's did; with several (Signs of
+  // Sentience), the panel first offers the choice of one.
+  const playInterruptOrder = (id: string) => {
+    const orders = ordersByCard.get(id) ?? [];
+    if (orders.length === 1) startOrder(orders[0]);
+    else if (orders.length > 1) {
+      closeForOrder();
+      setOrderPickId(id);
+    }
+  };
+  const orderPickOrders = orderPickId ? (ordersByCard.get(orderPickId) ?? []) : [];
+  const orderPickStep: ResolveStep | undefined =
+    orderPickOrders.length > 1
+      ? {
+          step: 'chooseOne',
+          options: orderPickOrders.map((o) => o.model.text),
+          onChoose: (i) => {
+            setOrderPickId(null);
+            startOrder(orderPickOrders[i]);
+          },
+        }
+      : undefined;
+  // The same of the trigger taken (#2595), and whether it may end: a first step that is no "may" (Li Nalas's discard) has
+  // no Skip; with an empty hand Done ends it.
+  const triggerResolving = !!pendingTrigger?.instance && table.resolving.some((c) => c.id === pendingTrigger.instance?.id);
+  const triggerEndable = !!pendingTrigger && (pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || table.hand.length === 0);
+  // Whether the order in progress drives the interrupt it played, in the resolving zone (#2595), and its condition line.
+  const orderResolving = !!pendingOrder && table.resolving.some((c) => c.id === pendingOrder.id);
+  const orderCondition = pendingOrder?.condition ? playConditionLine(pendingOrder.model, pendingOrder.condition) : null;
   for (const [id, orders] of ordersByCard) {
-    if (tableCardUses.has(id)) continue;
+    if (tableCardUses.has(id) || orderPlayableIds.has(id)) continue;
     const uses = orders.map((o) => ({
       label: `Order of ${o.name}: ${o.model.text}`,
       short: orders.length > 1 ? `Order ${o.model.index + 1}` : 'Order',
@@ -1072,6 +1111,8 @@ function PracticeDrawContent() {
     setOpenHand,
     bottomRow,
     panels,
+    orderPlayableIds,
+    onPlayOrder: playInterruptOrder,
   });
 
   const isEmpty = deckEmpty !== false;
@@ -2574,51 +2615,101 @@ function PracticeDrawContent() {
                                   }}
                                 />
                               )}
+                              {/* The pick of the order of an interrupt of several (#2659), dropped on the Play target. */}
+                              {orderPickId && orderPickStep && !choosingOrder && !pendingOrder && (
+                                <ResolvingPanel
+                                  carouselOn={pileCarouselOn}
+                                  instance={orderPickOrders[0].instance}
+                                  hidden={draggingInstance !== null}
+                                  escapeActive={!menuShown}
+                                  onCancel={() => setOrderPickId(null)}
+                                  onViewTable={() => setOrderPickId(null)}
+                                  step={orderPickStep}
+                                  played={{
+                                    condition: null,
+                                    started: false,
+                                    endable: false,
+                                    skippable: false,
+                                    onEnd: () => setOrderPickId(null),
+                                  }}
+                                />
+                              )}
+                              {/* The order in progress (#1866), in the panel of a resolving event (#2659). The interrupt it played
+                is the resolving card: Resolved → Discard (or → Remove from game) ends the order, as an event's play ends.
+                A card in play stays where it is, so its button reads Resolved. Cancel shows before the first step and
+                takes back the use, its cost and the play of the interrupt. */}
                               {pendingOrder && !resolvingCollapsed && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
                                   instance={pendingOrder.instance}
+                                  count={orderResolving ? table.resolving.length : 1}
                                   hidden={draggingInstance !== null}
                                   escapeActive={!menuShown}
                                   onViewTable={() => setResolvingCollapsed(true)}
+                                  onCancel={orderCancellable(game) ? () => dispatch({ type: 'cancelOrder' }) : undefined}
                                   step={orderStep}
-                                  played={{
-                                    condition: pendingOrder.condition
-                                      ? playConditionLine(pendingOrder.model, pendingOrder.condition)
-                                      : null,
-                                    started: pendingOrder.steps.length > 0,
-                                    endable: true,
-                                    skippable: true,
-                                    onEnd: () => dispatch({ type: 'effectSkip' }),
-                                  }}
+                                  {...(orderResolving
+                                    ? {
+                                        condition: orderCondition,
+                                        ...(pendingOrder.model.removeFromGame
+                                          ? { onRemoveFromGame: () => dispatch({ type: 'effectSkip' }) }
+                                          : pendingOrder.model.toDeckBottom
+                                            ? { onDeckBottom: () => dispatch({ type: 'effectSkip' }) }
+                                            : { onDiscard: () => dispatch({ type: 'effectSkip' }) }),
+                                      }
+                                    : {
+                                        played: {
+                                          condition: orderCondition,
+                                          started: pendingOrder.steps.length > 0,
+                                          endable: true,
+                                          skippable: true,
+                                          endLabel: 'Resolved',
+                                          onEnd: () => dispatch({ type: 'effectSkip' }),
+                                        },
+                                      })}
                                 />
                               )}
                               {pendingOrder && resolvingCollapsed && (
-                                <ResolvingMini instance={pendingOrder.instance} played onOpen={() => setResolvingCollapsed(false)} />
+                                <ResolvingMini
+                                  instance={pendingOrder.instance}
+                                  played={!orderResolving}
+                                  count={orderResolving ? table.resolving.length : 1}
+                                  onOpen={() => setResolvingCollapsed(false)}
+                                />
                               )}
                               {/* A trigger taken (#1904): its source card and the step, with Skip or Done. */}
+                              {/* An interrupt the trigger played (#2595) shows as a resolving event's (#2659), with Resolved → Discard. */}
                               {pendingTrigger?.instance && !resolvingCollapsed && promptKind !== 'trigger' && (
                                 <ResolvingPanel
                                   carouselOn={pileCarouselOn}
                                   instance={pendingTrigger.instance}
+                                  count={triggerResolving ? table.resolving.length : 1}
                                   hidden={draggingInstance !== null}
                                   escapeActive={!menuShown}
                                   onViewTable={() => setResolvingCollapsed(true)}
                                   step={triggerStep}
-                                  played={{
-                                    condition: null,
-                                    started: pendingTrigger.steps.length > 0,
-                                    // A first step that is no "may" (Li Nalas's discard) has no Skip; with an empty hand Done ends it.
-                                    endable: pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || table.hand.length === 0,
-                                    skippable: pendingTrigger.stage.may,
-                                    onEnd: () => dispatch({ type: 'effectSkip' }),
-                                  }}
+                                  {...(triggerResolving
+                                    ? triggerEndable
+                                      ? pendingTrigger.row.removeFromGame
+                                        ? { onRemoveFromGame: () => dispatch({ type: 'effectSkip' }) }
+                                        : { onDiscard: () => dispatch({ type: 'effectSkip' }) }
+                                      : {}
+                                    : {
+                                        played: {
+                                          condition: null,
+                                          started: pendingTrigger.steps.length > 0,
+                                          endable: triggerEndable,
+                                          skippable: pendingTrigger.stage.may,
+                                          onEnd: () => dispatch({ type: 'effectSkip' }),
+                                        },
+                                      })}
                                 />
                               )}
                               {pendingTrigger?.instance && (resolvingCollapsed || promptKind === 'trigger') && (
                                 <ResolvingMini
                                   instance={pendingTrigger.instance}
-                                  played
+                                  played={!triggerResolving}
+                                  count={triggerResolving ? table.resolving.length : 1}
                                   raised={promptKind === 'trigger'}
                                   onOpen={() => setResolvingCollapsed(false)}
                                 />

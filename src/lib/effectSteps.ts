@@ -90,7 +90,8 @@
 //   kept on the order's card, where a later step or rule reads it. Its record keeps the name of the value it chose.
 //   - `skill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //     exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll). The mission
-//     requirements read it.
+//     requirements read it. With `anySkill` (#2698, A Royal Welcome), any skill of `SKILLS` less the list, and with
+//     `forOpponent` the record says the player named it for the opponent.
 //   - `affiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which the
 //     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
 //     executed again or the card leaves play. `affiliationOf` reads it.
@@ -348,8 +349,20 @@ export type DownloadOf =
        * cards (`OrderCostRecord.onThis`, `withCardsOnThisCost`). None recorded is 0.
        */
       costOfCardsOnThis?: true;
+      /**
+       * "a personnel who has that skill" (#2698, A Royal Welcome): a card passes only with the skill the order's card
+       * named (`CardInstance.named`, set by a `chooseValue` of a skill), as Renewal Scroll's requirement row reads it.
+       * The interrupt waits in the resolving zone while its order runs, so the name holds until the order ends. None
+       * named, none passes (`withNamedSkill`).
+       */
+      namedSkill?: true;
     }
   | { kind: 'copyOfCommanded' };
+
+/** The test of a `namedSkill` download (#2698) with the skill the order's card named: each test with that skill. */
+export function withNamedSkill<O extends { test: DownloadTest[]; namedSkill?: true }>(of: O, named: string | undefined): O {
+  return { ...of, test: named ? of.test.map((t) => ({ ...t, skills: [named.toLowerCase()] })) : [] };
+}
 
 /** The test of a `costOfCardsOnThis` download (#2554) with the count the use recorded: each test of that printed cost. */
 export function withCardsOnThisCost<O extends { test: DownloadTest[]; costOfCardsOnThis?: true }>(of: O, count: number): O {
@@ -873,6 +886,16 @@ export type ChooseValueOf =
        * Natural Instincts' and Secret Agenda's "name a skill that none of your personnel facing that dilemma has".
        */
       noneFacingHas?: true;
+      /**
+       * Any skill of `SKILLS`, not one of a placed card's (#2698): A Royal Welcome's "make your opponent name a skill
+       * (except Acquisition, Intelligence, Law, or Telepathy)".
+       */
+      anySkill?: true;
+      /**
+       * The pick is an opponent's (#2698, as Call of the Nagus's `forOpponent`): on the solo table the player makes it,
+       * and the record says so.
+       */
+      forOpponent?: true;
     }
   | {
       kind: 'affiliation';
@@ -1630,7 +1653,10 @@ export type ModifyOf =
   | { kind: 'costShip' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
-  | { kind: 'commandedShips'; test: DownloadTest[] };
+  | { kind: 'commandedShips'; test: DownloadTest[] }
+  // The cards the download of the same stage took (#2698, A Royal Welcome's "That personnel is attributes +1 until the end
+  // of this turn"), wherever it placed them; none with no download. The modify counterpart of `PlaceTo` `onPlacedShip`.
+  | { kind: 'downloaded' };
 
 /**
  * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
@@ -2261,6 +2287,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'modify' && step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
+  (step.kind === 'modify' && step.of.kind === 'downloaded') ||
   (step.kind === 'draw' &&
     (step.count.kind === 'fixed' ||
       step.count.kind === 'ifPicked' ||

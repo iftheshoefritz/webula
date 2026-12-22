@@ -23,6 +23,8 @@
 //   a copy may read the personnel placed on the ability's own card (`onThisCard`), read after the cost, so a card the
 //   cost placed counts, and take one skill of each of them (`{ each: 'skill' }`), the player's pick per personnel.
 // - `lose` (#2399): the verb lose, all the skills of a chosen personnel until an end (`TimedChange.losesSkills`).
+//   Since #2610 it may lose one value the player names, a skill or a keyword (`LoseOf`), from the chosen personnel or
+//   each `involved` one (`TimedChange.lostSkills`, `lostKeywords`); the pick goes with the gains' (`valuePickStepsOf`).
 // - `modify` of `chosenPersonnelShip` (#2563, Helping Hand): the ship the chosen personnel is aboard, the attempting
 //   ship at a space mission; at a planet mission the away team is aboard no ship, so a row with it is not offered there.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
@@ -362,10 +364,28 @@ export interface CannotUseAbilitiesStep {
  */
 export interface LoseStep {
   kind: 'lose';
-  target: 'chosenPersonnel';
-  of: 'allSkills';
+  /**
+   * The chosen personnel, or (#2610) `involved`: "that personnel and each [Bor] personnel present", each unstopped
+   * personnel of the attempting group that passes the row's `who`, read before the use. "That personnel" is one of
+   * them, so the offer still chooses the personnel facing the dilemma, and a `skillItHas` value reads its skills.
+   */
+  target: 'chosenPersonnel' | 'involved';
+  /** `allSkills`, every skill; or (#2610) one value the player names (`LoseOf`). */
+  of: 'allSkills' | LoseOf;
   until?: GainUntil;
 }
+
+/**
+ * The value the player names for a lose (#2610), with the shared "choose a value" (`ChooseValueOf`): `skill`, any
+ * skill of `SKILLS`; `skillItHas`, "a skill that Hologram has" (Deleted Subroutines); `keyword`, any keyword of
+ * `KEYWORDS`; `oneOf`, "a skill or keyword" in one pick (Reconfigure), each value's options in turn. The loss is of
+ * every level of it, printed and gained: Glossary › modifications (p. 18), "4) Lose: Any effects that completely
+ * remove an aspect of a card without regard to amount occur."
+ */
+export type LoseOf = Extract<ChooseValueOf, { kind: 'skill' | 'skillItHas' }> | { kind: 'keyword' } | { kind: 'oneOf'; of: LoseOf[] };
+
+/** A lose step of one named value (#2610): the player picks it as a gain's value. */
+export type NamedLoseStep = LoseStep & { of: LoseOf };
 
 /**
  * A change of who makes the selections of the faced dilemma (#2528, `SelectionChange`): "you may make each random
@@ -495,14 +515,31 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain something (#1958, #2331, #2398, #2401): each gain step takes a pick of the player. */
-export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain');
+/** Whether an ability takes a pick of a value (#1958, #2331, #2398, #2401): each gain step, and (#2610) each named lose. */
+export const gainsSkill = (a: AttemptAbility): boolean => valuePickStepsOf(a).length > 0;
 
 /** The `gain` steps of an ability (#2331, #2398), in order. */
 export const gainStepsOf = (a: AttemptAbility): GainStep[] => a.steps.filter((s): s is GainStep => s.kind === 'gain');
 
+/**
+ * The steps of an ability that take a pick of the player's value (#2610): each gain, and each lose of a named value,
+ * in order. The page offers their values one after the other, and the use's `gains` holds one key per step.
+ */
+export type ValuePickStep = GainStep | NamedLoseStep;
+
+/**
+ * Whether an ability makes every personnel it names lose one value that is read from none of them (#2610, Reconfigure's
+ * "name a skill or keyword"): the use is the same whichever of them faces the dilemma, so it is one offer, not one each.
+ */
+export const losesNamedFromAll = (a: AttemptAbility): boolean =>
+  a.steps.some((s) => s.kind === 'lose' && s.target === 'involved' && s.of !== 'allSkills' && s.of.kind !== 'skillItHas');
+
+/** The pick steps of an ability (#2610), in order. */
+export const valuePickStepsOf = (a: AttemptAbility): ValuePickStep[] =>
+  a.steps.filter((s): s is ValuePickStep => s.kind === 'gain' || (s.kind === 'lose' && s.of !== 'allSkills'));
+
 /** How long a gain step lasts (#2398): its own `until`, else the end of its row's window. */
-export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil =>
+export const gainUntilOf = (a: AttemptAbility, step: ValuePickStep): GainUntil =>
   step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
 /**

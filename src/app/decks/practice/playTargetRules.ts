@@ -19,19 +19,26 @@ export const PLAY_TARGET_MARGIN = 16;
 // group drag (#677) never shows it: the zone holds one card. A card from the discard pile (#1764) shows it when it can have Recall and is not marked removed from the game,
 // whatever its Recall on this table, so a refused play is refused on the target and does not fall through to
 // the card under it.
+// An interrupt whose order the table offers (#2659, `orderPlayable`) shows it too, whatever the setting: the drop uses
+// the order, as an event's play does. `availableOrdersOf` holds the rest, so it plays only in the orders segment and
+// never during another order: "if an interrupt uses the word "Order" in its effect, you cannot play it while you are
+// executing another order." (Rulebook v4, 2. Execute Orders, p. 10)
 export function playTargetEligible({
   resolveEvents,
   table,
   group,
   fromHand,
   fromDiscard = false,
+  orderPlayable = false,
 }: {
   resolveEvents: boolean;
   table: Pick<TableState, 'segment' | 'attempt' | 'resolving'>;
   group: readonly CardInstance[];
   fromHand: boolean;
   fromDiscard?: boolean;
+  orderPlayable?: boolean;
 }): boolean {
+  if (orderPlayable && group.length === 1 && group[0].card.type === 'interrupt') return true;
   return (
     resolveEvents &&
     table.segment === 'playAndDraw' &&

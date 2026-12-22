@@ -126,6 +126,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Quinn 0': '#2638',
   // Historical Monitor (#2697): `interruptOrderVerbs.test.ts` tests it.
   'Historical Monitor 0': '#2697',
+  // A Royal Welcome (#2698): `royalWelcome.test.ts` tests it.
+  'A Royal Welcome 0': '#2698',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

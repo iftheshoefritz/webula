@@ -37,6 +37,9 @@ export type GameAction =
   // A Cancel of the resolving event (#1728): it goes back to the end of the hand (a recalled event, #1764,
   // to the discard pile), and its play's charge is refunded, in one entry that one undo takes back.
   | { type: 'cancelResolving' }
+  // A Cancel of the order in progress before its first step (#2659): the table, the cost and the interrupt it played go
+  // back to how they were before the use, and its `orderUsed` entry leaves the log.
+  | { type: 'cancelOrder' }
   // The next stage of the effect being resolved (#1863): the resolving event's resolve model, or with nothing
   // resolving the pending "when you play" effect. One action for every stage, which carries the stage's input:
   // `count` for a draw of up to N, `personnelId` for a draw of a personnel's cost or a copy to download, `ids`

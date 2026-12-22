@@ -209,6 +209,7 @@ export function withShuffleOrders(
     action.type === 'useCard' ||
     action.type === 'discardForCharge' ||
     action.type === 'cancelResolving' ||
+    action.type === 'cancelOrder' ||
     action.type === 'effectSkip' ||
     action.type === 'useOrder' ||
     action.type === 'skipTrigger' ||

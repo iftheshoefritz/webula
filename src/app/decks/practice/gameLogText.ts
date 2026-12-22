@@ -810,7 +810,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ? [`replaced ${s.fromTable} with ${s.fromHand}`, `${s.fromTable} went to the discard pile`]
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
-        return [`chose ${s.skill}`];
+        // A Royal Welcome (#2698): "named Medical for the opponent".
+        return [s.forOpponent === true ? `named ${s.skill} for the opponent` : `chose ${s.skill}`];
       case 'affiliation':
         // "Mitena Haro Planted Observer became Bajoran", or, with none to pick, her printed affiliation again.
         return [s.affiliation ? `${s.card} became ${affiliationLabel(s.affiliation)}` : `${s.card} became no other affiliation`];
@@ -1018,6 +1019,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]
       : []),
     // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3 and Shields +3".
+    // A Royal Welcome's (#2698): "made Invented Doctor attributes +1".
     ...(s.modified
       ? [s.modified.cards.length ? `made ${cardsText(s.modified.cards)} ${changesText(s.modified.changes)}` : 'changed no card']
       : []),
@@ -1193,7 +1195,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
         : '';
   const who = (name: string) => (name === card ? 'itself' : name);
   // The verb lose (#2399): "made Data lose all skills".
-  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : ''].filter(Boolean).join(' and ');
+  // A named lose (#2610): "made Seven of Nine lose Navigation".
+  const lost = isNames(entry.lost) && entry.lost.length ? `lose ${cardsText(entry.lost)}` : '';
+  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
   // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
   const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);
@@ -1201,6 +1205,7 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     ? [
         gain ? `made ${gainedBy} ${gain}${from}` : '',
         changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '',
+        lost ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${lost}` : '',
       ]
         .filter(Boolean)
         .join(' and ')

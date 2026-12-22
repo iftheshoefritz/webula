@@ -3,7 +3,7 @@ import { affiliationsCounted, perUserCount } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
-import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
+import { downloadHeadquartersTakes, handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
@@ -286,7 +286,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : 1;
         return {
           step: 'downloadCards',
-          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
+          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card) && downloadHeadquartersTakes(table, to, c)),
           max,
           testText: of.testText,
           // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
@@ -307,6 +307,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return {
             step: 'chooseSkill',
             ...(card ? { card } : {}),
+            // A Royal Welcome (#2698): any skill, named for the opponent.
+            ...(step.of.anySkill ? { prompt: step.of.forOpponent ? 'Name a skill for your opponent' : 'Name a skill' } : {}),
             skills: chooseSkillOptions(table, sourceId, step.of),
             onChoose: (skill) => send({ skill }),
           };

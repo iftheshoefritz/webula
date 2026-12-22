@@ -551,6 +551,8 @@ const FACING_BONUS_SINCE = [
 ];
 // The cards that change who makes a dilemma's selections (#2528, #2524, #2611, #2690).
 const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light', 'Lying in Wait'];
+// The interrupt of #2610 that loses a named skill or keyword.
+const NAMED_LOSE_SINCE = ['Reconfigure'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
@@ -680,6 +682,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTRIBUTE_REQUIREMENT_SINCE,
             ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,
+            ...NAMED_LOSE_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',
           ].includes(a.title),

@@ -53,6 +53,7 @@ import { runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopReco
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
+  downloadHeadquartersTakes,
   handPlaceCandidates,
   pickedFromSourceCandidates,
   placeDownloaded,
@@ -483,11 +484,15 @@ export function runStage(
       // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
       // Resource: each ship of the test the player commands now.
       // Warrior's Resolve (#2689): with `byPickedCost`, the cost of the card the removal before it took, after it.
-      if (subject.kind !== 'order' || lead === (step.byPickedCost !== undefined)) return null;
+      // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
+      // lead it has none.
       const of = step.of;
+      const follows = step.byPickedCost !== undefined || of.kind === 'downloaded';
+      if (subject.kind !== 'order' || (lead ? step.byPickedCost !== undefined : !follows)) return null;
       let targets: CardInstance[];
       if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === subject.pending.ship);
       else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
+      else if (of.kind === 'downloaded') targets = downloaded.flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
       else if (of.kind === 'yourShip') {
         const ships = yourShipCandidates(table, of);
         const ids = Array.isArray(input.ids) ? input.ids : [];
@@ -567,7 +572,8 @@ export function runStage(
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
-      if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
+      if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
+        return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
       // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".
@@ -680,11 +686,12 @@ export function runStage(
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'skill') {
-      // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card.
+      // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
+      // Welcome (#2698): any skill less its exclusions, named for the opponent.
       if (subject.kind !== 'order' || typeof input.skill !== 'string') return null;
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
-      record = { step: 'choose', skill: input.skill };
+      record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
@@ -997,6 +1004,7 @@ export function runStage(
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
+      ...(tail.modified ? { modified: tail.modified } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),
