@@ -88,7 +88,7 @@ export const SET_60S: CardDefinition[] = [
     ),
   ]),
   defineCard('Dessert Disaster', [
-    // An interrupt: its use moves it to the discard pile.
+    // An interrupt, with no cost: the revealed card's button (`replacePick`) moves it to the discard pile.
     triggered(
       { when: 'dilemma.revealed' },
       triggerRow(
@@ -96,7 +96,7 @@ export const SET_60S: CardDefinition[] = [
         'hand',
         { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
         [{ kind: 'replacePick' }],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+        { may: true },
       ),
     ),
   ]),

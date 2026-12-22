@@ -317,8 +317,9 @@ export const BG: CardDefinition[] = [
     // triggers process." (#2152)
     // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
     // bot's card, so the row does not listen there.
-    // An interrupt, so an optional offer from the hand (Glossary › actions › Response actions, p. 15). The shuffle runs
-    // with the use; the extra spend is a "may" stage of its own, refused with no [Fut] or [Pa] personnel commanded.
+    // An interrupt, so an optional offer from the hand (Glossary › actions › Response actions, p. 15), with no cost: its
+    // use plays it into the resolving zone, where its `played` event stands (#2520). The shuffle runs with the use; the
+    // extra spend is a "may" stage of its own, refused with no [Fut] or [Pa] personnel commanded.
     triggered(
       { when: 'attempt.aboutToDrawDilemmas' },
       triggerRow(
@@ -326,7 +327,7 @@ export const BG: CardDefinition[] = [
         'hand',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [shuffleDilemmaPile(), maySpendIfCommands(1, [{ icons: ['[fut]', '[pa]'] }])],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+        { may: true },
       ),
     ),
   ]),
@@ -335,7 +336,7 @@ export const BG: CardDefinition[] = [
     // (#2561) "When you attempt a planet mission, if the first mission you completed this game was a space mission,
     // subtract one from the total cost of your opponent may spend on dilemmas for that mission attempt." Step 2.a, as
     // Running a Tight Ship's, whose change of the spend the draw of 2.b reads. An interrupt, so an optional offer from
-    // the hand, discarded by its use, while the play's requirement holds. "The first mission you completed this game"
+    // the hand, played by its use (#2520), while the play's requirement holds. "The first mission you completed this game"
     // is the first completion of the effective log (`completions`); with none it is false. Solo or bot, the opponent
     // spends.
     triggered(
@@ -345,7 +346,7 @@ export const BG: CardDefinition[] = [
         'hand',
         { kind: 'aboutToDrawDilemmas', mission: { type: 'p' }, where: (_event, { view }) => firstCompletedMissionType(view) === 's' },
         [changeSpend(-1)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: mustCommandPersonnel(3, '[SF]') },
+        { may: true, condition: mustCommandPersonnel(3, '[SF]') },
       ),
     ),
   ]),

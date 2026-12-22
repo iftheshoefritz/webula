@@ -194,7 +194,7 @@ describe('Temporal Delineation (#2152)', () => {
   // also spend one extra in total cost on dilemmas."
   const delineation = () => real('td', 'Temporal Delineation');
 
-  it('is an optional offer from the hand; its use discards it and shuffles the dilemma pile', () => {
+  it('is an optional offer from the hand; its use plays it and shuffles the dilemma pile', () => {
     const started = start(initialGameState(table(team(), { hand: [delineation()] })), 2);
     const offer = offerNamed(started, 'Temporal Delineation');
     expect(offer?.event).toMatchObject(at2a);
@@ -202,14 +202,19 @@ describe('Temporal Delineation (#2152)', () => {
     const order = ['d5', 'd4', 'd3', 'd2', 'd1'];
     const used = gameReducer(started, { type: 'useTrigger', target: offer!.target, order });
     expect(used.table.dilemmaPile.map((c) => c.id)).toEqual(order);
-    expect(used.table.discard.map((c) => c.id)).toEqual(['td']);
+    // Played, not discarded as a cost (#2520): it resolves in the resolving zone while its stage stands.
+    expect(used.table.resolving.map((c) => c.id)).toEqual(['td']);
+    expect(used.table.discard).toEqual([]);
     expect(logEntryText(used.log.at(-1)!)).toContain('shuffled the dilemma pile');
     // The page's action gets an order of the same cards.
     const chosen = withShuffleOrders(started.table, { type: 'useTrigger', target: offer!.target }, started.log);
     expect(chosen.type === 'useTrigger' && [...(chosen.order ?? [])].sort()).toEqual(['d1', 'd2', 'd3', 'd4', 'd5']);
     // With no [Fut] or [Pa] personnel the extra spend is refused, and Done ends it.
     expect(send(used, { type: 'effectStep' } as GameAction)).toBe(used);
-    expect(send(used, { type: 'effectSkip' } as GameAction).table.attempt?.spend).toBe(2);
+    const done = send(used, { type: 'effectSkip' } as GameAction);
+    expect(done.table.attempt?.spend).toBe(2);
+    expect(done.table.resolving).toEqual([]);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['td']);
   });
 
   it('with a [Pa] personnel commanded, the player may spend one extra', () => {
