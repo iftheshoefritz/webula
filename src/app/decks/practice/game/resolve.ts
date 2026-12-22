@@ -1,8 +1,9 @@
 // The resolve of a dilemma in parts (#2219): the later parts of a resolve, the prevents and attempt abilities
 // used while facing it, and the Cancel of the resolving event.
 
-import { TableAction, TableState, resolvingTop, tableReducer } from '../tableReducer';
-import { resolvingTopRecord } from './effectInProgress';
+import { ResolvingDriver, TableAction, TableState, findInstanceAnywhere, resolvingTop, tableReducer } from '../tableReducer';
+import { moveCharge } from '../../../../lib/playCost';
+import { resolvingTopRecord, withResolvingDriver, withResolvingInProgress } from './effectInProgress';
 import { revealedPreventionOf } from '../triggers';
 import { type ChargeTarget, type DilemmaResolvedFields, type RecordEntry, type NestedTriggerUse, moveCosts } from './record/entries';
 import { cardName, recordEntryFor } from './record/entryFor';
@@ -16,14 +17,48 @@ export function resolvingRecalled(state: { table: TableState }): boolean {
   return !!own?.fromDiscard && !!own.play;
 }
 
-// The end of a resolve model's last step: the event goes to the discard pile, and a `removed` one (a recalled one,
-// #1764, or one whose text removes it, #2530) is then removed from the game there, as Resolved → Remove from game
-// leaves it.
+// The pass of a card through the resolving zone (#2595): `playIntoResolving` puts it in, `finishResolving` takes it out.
+// An event's drag and Recall put it in by a plain `move`; an interrupt's use (an order, a response, an attempt ability)
+// by `playIntoResolving`. Both leave by `finishResolving`, at the end of the resolve model or of the use's order or
+// trigger (`finishDriven`).
+
+// An interrupt played by its use goes on top of the resolving zone, with the charge of a play from the hand, even when
+// the zone holds a card: "An interrupt is a card representing an important occurrence, which you destroy (place in
+// your discard pile) after you play it." (Types of Cards › Interrupt, p. 5) The plain `move` into a zone that holds a
+// card stays refused (only a response puts a card on top), so the cards beneath step aside for the move and come back
+// under it. Its record names `driver`, the order or trigger whose stages resolve it; one with no driver goes out again
+// in the same action. The same table when the card cannot move.
+export function playIntoResolving(table: TableState, id: string, driver?: ResolvingDriver): TableState {
+  const instance = findInstanceAnywhere(table, id)?.instance;
+  if (!instance) return table;
+  const charge = moveCharge(table.segment, 'hand', 'resolving', instance.card);
+  const cleared: TableState = { ...table, resolving: [] };
+  const moved = tableReducer(cleared, { type: 'move', id, to: 'resolving', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+  if (moved === cleared) return table;
+  const entered = { ...moved, resolving: [...table.resolving, ...moved.resolving] };
+  return driver ? withResolvingDriver(entered, id, driver) : entered;
+}
+
+// The end of a card's resolve: it goes to the discard pile, and a `removed` one (a recalled event, #1764, one whose text
+// removes it, #2530, or an interrupt's "Remove this interrupt from the game", #2595) is then removed from the game
+// there, as Resolved → Remove from game leaves it. Its record goes with it; the cards beneath keep theirs. Nothing
+// changes when the card is no longer in the zone: a save from before #2595 holds the interrupt in the discard pile.
 export function finishResolving(table: TableState, id: string, removed: boolean): TableState {
+  if (!table.resolving.some((c) => c.id === id)) return table;
   const discarded = tableReducer(table, { type: 'move', id, to: 'discard' });
-  return removed && discarded !== table
-    ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true })
-    : discarded;
+  if (discarded === table) return table;
+  const left = removed ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
+  return withResolvingInProgress(
+    left,
+    (left.effect?.resolving ?? []).filter((r) => r.id !== id),
+  );
+}
+
+// The end of an order or trigger in progress (#2595): the resolving card it drives, when one is in the zone, leaves by
+// `finishResolving`. The same table when it drives none.
+export function finishDriven(table: TableState, drives: (driver: ResolvingDriver) => boolean, removed: boolean): TableState {
+  const own = table.effect?.resolving?.find((r) => r.driver && drives(r.driver));
+  return own ? finishResolving(table, own.id, removed) : table;
 }
 
 // A Cancel of the top resolving card (#1728): it goes to the end of the hand, uncharged, and the entry names
@@ -32,7 +67,8 @@ export function finishResolving(table: TableState, id: string, removed: boolean)
 export function cancelResolvingState(state: GameState): GameState {
   const event = resolvingTop(state.table);
   const own = resolvingTopRecord(state.table);
-  if (!event || !own) return state;
+  // An interrupt its order or trigger drives (#2595) has no Cancel: Undo takes back its use.
+  if (!event || !own || own.driver) return state;
   // A recalled event (#1764) goes back to the end of the discard pile, not marked removed.
   const recalled = resolvingRecalled(state);
   const table = tableReducer(state.table, { type: 'move', id: event.id, to: recalled ? 'discard' : 'hand' });

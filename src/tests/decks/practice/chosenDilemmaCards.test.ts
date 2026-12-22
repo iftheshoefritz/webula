@@ -214,11 +214,13 @@ describe('Cold Calculations (#2177)', () => {
     const offer = offerNamed(game, 'Cold Calculations');
     expect(offer?.event).toMatchObject({ kind: 'dilemmasChosen', bot: true, step: 'attempt.chosenDilemmas' });
     const taken = use(game, 'Cold Calculations');
-    expect(taken.table.discard.map((c) => c.id)).toEqual(['cc']);
+    // In the resolving zone while its stage runs (#2595), then in the discard pile.
+    expect(taken.table.resolving.map((c) => c.id)).toEqual(['cc']);
     const pending = pendingTriggerOf(taken);
     expect(pending?.stage.lead).toEqual({ kind: 'examine', of: { kind: 'unchosenDilemmas' } });
     const done = send(taken, { type: 'effectStep' } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
+    expect(done.table.discard.map((c) => c.id)).toEqual(['cc']);
     // Nothing moved.
     expect(pileIds(done)).toEqual(pileIds(game));
     const entry = last(done);

@@ -127,8 +127,12 @@ zone holds a list of cards, latest last (#2594). The last is the top card: only 
 the panel, the small card and the prompt show it. Each card keeps its own play and progress, so a card
 beneath the top carries on where it stopped once it is the top again. With more than one card, the
 top card shows the zone's count in a count badge, in the panel and on the small card; there is no
-fanned stack. A move into the zone waits until it is empty, so today it holds one card at most.
-While it holds a card, the turn does not advance.
+fanned stack. A move into the zone waits until it is empty: only a use puts a card on top. An
+interrupt played by its use, as an order, a response or an attempt ability, passes through the zone
+whatever the "Resolve events in a panel" setting (#2595): it is the top while the stages of its order
+or trigger run, in that order's or trigger's panel with its Skip/Done and no Resolved or Cancel, and
+goes to the discard pile, or out of the game, after the last stage. An attempt ability's interrupt
+goes in and out in the action of its use. While the zone holds a card, the turn does not advance.
 
 The game menu's Settings hold settings of the device, each off by default: counters, apply card
 text to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a
@@ -514,7 +518,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
-| `card.selector commandedNotOwned` | none yet | One With the Borg |
+| `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |

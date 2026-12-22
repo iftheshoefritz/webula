@@ -6,6 +6,7 @@ import {
   type EffectInProgress,
   type OrderInProgress,
   type PlayInProgress,
+  type ResolvingDriver,
   type ResolvingInProgress,
   type TableState,
   type TriggerInProgress,
@@ -59,6 +60,18 @@ export function resolvingTopRecord(table: TableState): ResolvingInProgress | nul
   const top = resolvingTop(table);
   if (!top) return null;
   return table.effect?.resolving?.find((r) => r.id === top.id) ?? { id: top.id, steps: [] };
+}
+
+// The effect in progress that resolves the top resolving card (#2595): the order or trigger that played the interrupt,
+// or null for a card its resolve model drives, and when nothing resolves.
+export const resolvingDriverOf = (table: TableState): ResolvingDriver | null => resolvingTopRecord(table)?.driver ?? null;
+
+// The table with the record of the resolving card `id` naming `driver` (#2595), with no play and no step. The same table
+// when the card is not in the zone.
+export function withResolvingDriver(table: TableState, id: string, driver: ResolvingDriver): TableState {
+  if (!table.resolving.some((c) => c.id === id)) return table;
+  const kept = (table.effect?.resolving ?? []).filter((r) => r.id !== id);
+  return withResolvingInProgress(table, [...kept, { id, driver, steps: [] }]);
 }
 
 // The table with `steps` added to the record of the top resolving card (#2594). The cards beneath keep theirs.

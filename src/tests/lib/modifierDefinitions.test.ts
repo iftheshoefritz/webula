@@ -47,8 +47,10 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
 // The play requirements of Homeward Bound and Signs of Sentience came with their orders (#2402): `interruptOrders.test.ts`.
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`. Quark's Advice's came with
 // its resolve (#2538): `quarksAdviceAndCallOfTheNagus.test.ts`. Those of Worth the Price and Common Ground came with their
-// resolves (#2547): `worthThePriceAndCommonGround.test.ts`.
+// resolves (#2547): `worthThePriceAndCommonGround.test.ts`. One With the Borg's came with its order (#2461):
+// `commandedNotOwnedCards.test.ts`.
 const LATER_ROWS = new Set([
+  'One With the Borg',
   'Oo-mox',
   'Accession',
   'Homeward Bound',

@@ -7,14 +7,14 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { hasAffiliation, hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { discardACard, otherSpeciesHere, playDownload } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
-import { minusPerEvent } from '../costModels/titles/commanded';
+import { commandedPersonnel, minusPerCommanded, minusPerEvent } from '../costModels/titles/commanded';
 import { inCore, withRows } from '../costModels/rows';
 import type { CostMission } from '../costModels/model';
 import { shipOf } from '../costModels/titles/ownCostPlace';
@@ -403,5 +403,25 @@ export const CA: CardDefinition[] = [
         },
       ],
     }),
+  ]),
+  // #2461: "personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9). A stopped
+  // personnel meets no "for each … you command" (#1751), so both count the unstopped ones only, as The Perfect Tool does.
+  defineCard('One With the Borg', [
+    mustCommand('event', 3, '[Bor]'),
+    // The cost destroys this event; the score is no "may", once the cost is paid.
+    ordered({
+      text: 'Destroy this event to score 5 points for each personnel you command but do not own.',
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [{ kind: 'score', points: 5, perPersonnelOf: { kind: 'commandedNotOwned' } }],
+    }),
+  ]),
+  defineCard('Acclimation Drone', [
+    costAction(
+      'When you play this personnel, for each personnel you command but do not own, this personnel is cost -1.',
+      withRows(
+        { title: 'Acclimation Drone', family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ where: (p) => !!p.notOwned }), 'personnel you command but do not own'),
+      ),
+    ),
   ]),
 ];

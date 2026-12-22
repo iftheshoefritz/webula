@@ -40,8 +40,9 @@ export type FlatZone =
   | 'botCommanded';
 
 // The resolving zone (#1727, #2594): the cards the player played whose text is resolving, latest last, before each
-// goes to the discard pile. The last card is the top (`resolvingTop`): only its effect runs. It is no `FlatZone`:
-// a `move` into it is refused while it holds a card, and the turn waits while it does.
+// goes to the discard pile: an event, or an interrupt while the order or response that played it runs (#2595). The last
+// card is the top (`resolvingTop`): only its effect runs. It is no `FlatZone`: a `move` into it is refused while it
+// holds a card (only a use puts an interrupt on top, `playIntoResolving`), and the turn waits while it does.
 export type Zone = FlatZone | 'resolving';
 
 // The mission row always has exactly 5 positional slots (see the parent design in issue #130
@@ -204,7 +205,7 @@ export interface TableState {
   // The bot's commanded cards (#2450): never drawn, never a drop target. Only a `takeCommand` resolve op fills it.
   botCommanded: CardInstance[];
   // The cards that are resolving (#1727, #2594), latest last; the last is the top (`resolvingTop`). A `move` into it
-  // is refused while it holds a card, and `advanceSegment` and `nextTurn` wait while it does. Each card's play and
+  // is refused while it holds a card (a use puts its interrupt on top, #2595), and `advanceSegment` and `nextTurn` wait while it does. Each card's play and
   // progress is its own record, `effect.resolving`.
   resolving: CardInstance[];
   missions: MissionSlot[];
@@ -265,13 +266,20 @@ export interface EffectInProgress {
 
 // A card of the resolving zone (#2594): its instance id, the charge of the play that put it there (none for an
 // uncharged move), whether that move came from the discard pile (a Recall, #1764, when charged), and the stage records
-// of its resolve model taken so far. A card beneath the top keeps it unchanged until it is the top again.
+// of its resolve model taken so far. A card beneath the top keeps it unchanged until it is the top again. An interrupt
+// a use played (#2595) names its `driver` instead: the effect in progress whose stages resolve its text, which takes it
+// out when it ends. A save from before #2595 holds no driver.
 export interface ResolvingInProgress {
   id: string;
   play?: Required<ChargeTarget>;
   fromDiscard?: true;
+  driver?: ResolvingDriver;
   steps: EffectStepRecord[];
 }
+
+// The effect in progress that resolves an interrupt's text (#2595): an order, by its `orderUsed` entry, or a trigger,
+// by its offer's address.
+export type ResolvingDriver = { kind: 'order'; entry: number } | { kind: 'trigger'; target: TriggerTarget };
 
 export interface PlayInProgress {
   target: Required<ChargeTarget>;

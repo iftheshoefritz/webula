@@ -57,7 +57,13 @@ export const turnPlayOf = (card: CardInstance['card'] | null | undefined, quadra
 export const slotQuadrantOf = (table: TableState, missionIndex: number | undefined): string | undefined =>
   missionIndex === undefined ? undefined : text(table.missions[missionIndex]?.mission?.card?.quadrant) || undefined;
 
-const traitsOf = (p: ViewTableCard): CommandedTraits => ({ ...partnerTraitsOf(p.row), unique: p.unique, cardTitle: viewCardTitleOf(p) });
+const traitsOf = (p: ViewTableCard): CommandedTraits => ({
+  ...partnerTraitsOf(p.row),
+  unique: p.unique,
+  cardTitle: viewCardTitleOf(p),
+  // "for each personnel you command but do not own" (#2461).
+  ...(p.notOwned ? { notOwned: true as const } : {}),
+});
 
 const pileCardOf = (c: ViewPileCard) => ({ id: c.id, title: c.title, type: c.type });
 

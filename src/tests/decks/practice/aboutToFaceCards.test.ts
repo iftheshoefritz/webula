@@ -11,7 +11,8 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
-import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { effectSubjectOf, pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { resolvingDriverOf } from '../../../app/decks/practice/game/effectInProgress';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { attemptingCards, createCardInstances, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToFaceTriggersOf } from '../../../app/decks/practice/triggers';
@@ -65,10 +66,18 @@ describe('Math is Just Another Language at 3.g (#2187)', () => {
     expect(offer.row.text).toContain('lose 5 points to examine the dilemma stack');
     const used = run(s, { type: 'useTrigger', target: offer.target });
     expect(used.table.score).toBe(5);
-    expect(used.table.discard.some((c) => c.card?.originalName === MATH)).toBe(true);
+    // It resolves in the resolving zone while its stage runs (#2595), then goes to the discard pile.
+    expect(used.table.resolving.some((c) => c.card?.originalName === MATH)).toBe(true);
+    expect(resolvingDriverOf(used.table)).toEqual({ kind: 'trigger', target: offer.target });
+    expect(effectSubjectOf(used)?.kind).toBe('trigger');
+    expect(run(used, { type: 'cancelResolving' })).toBe(used);
     expect(pendingTriggerOf(used)?.stage.lead).toEqual({ kind: 'examine', of: { kind: 'dilemmaStack' } });
     const done = run(used, { type: 'effectStep' } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
+    expect(done.table.resolving).toEqual([]);
+    expect(done.table.discard.some((c) => c.card?.originalName === MATH)).toBe(true);
+    // One undo takes back the take and its stage: the card is back in the hand.
+    expect(gameReducer(done, { type: 'undo' }).table.hand.some((c) => c.card?.originalName === MATH)).toBe(true);
     expect(done.table.dilemmaStack.map((c) => c.id)).toEqual(s.table.dilemmaStack.map((c) => c.id));
     expect(logEntryText(last(done))).toContain(`examined the dilemma stack (${s.table.dilemmaStack.length}`);
     // Once per dilemma.

@@ -46,6 +46,7 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT, resolvingTop } from './tableReducer';
+import { resolvingDriverOf } from './game/effectInProgress';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -96,11 +97,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // The subject is the card whose play text is resolving: the event, or else the personnel or ship whose
   // "when you play" effect is pending (#1800), derived from the log.
   const pendingPlay = table.resolving.length ? null : pendingPlayEffectOf(game);
+  // An interrupt in the resolving zone that its order or trigger drives (#2595) shows that order's or trigger's panel.
+  const driver = resolvingDriverOf(table);
   // The order in progress (#1866), the panel's third subject, derived from the log.
-  const pendingOrder = table.resolving.length ? null : pendingOrderOf(game);
+  const pendingOrder = table.resolving.length && driver?.kind !== 'order' ? null : pendingOrderOf(game);
   // A trigger taken whose stages need input (#1904), the panel's fourth subject, derived from the log; and the
   // offers of the last action, which wait while any subject is in progress.
-  const pendingTrigger = table.resolving.length ? null : pendingTriggerOf(game);
+  const pendingTrigger = table.resolving.length && driver?.kind !== 'trigger' ? null : pendingTriggerOf(game);
   const resolvingId =
     resolvingTop(table)?.id ??
     (pendingPlay

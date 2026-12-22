@@ -3,19 +3,9 @@
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { costAnchoredOnSubject } from '../../../../lib/costSteps';
-import {
-  CardInstance,
-  facedDilemmaOf,
-  findInstanceAnywhere,
-  ResolveOp,
-  resolvableSnapshot,
-  revealSnapshotOf,
-  TableState,
-  tableReducer,
-} from '../tableReducer';
+import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
 import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf } from '../tableView';
-import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
@@ -75,7 +65,7 @@ import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames }
 import { cardName } from './record/entryFor';
 import type { GameState } from './state';
 import { availableOrdersOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
-import { withDilemmaPart } from './resolve';
+import { finishResolving, playIntoResolving, withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
@@ -102,17 +92,21 @@ export function orderUseState(
   if (!paid) return state;
   const { record } = paid;
   let { table } = paid;
+  // The order is in progress from its use (#2220) while it has a stage; one with none ends with its use.
+  const inProgress = orderStagesOf(order.model, [])[0]
+    ? { entry: state.log.length, id: action.id, card: order.name, order: action.order, steps: [] }
+    : undefined;
   // An interrupt's order plays it from the hand (#2402), once its cost is paid: "An interrupt is a card representing an
   // important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game (Glossary › remove from the game, p. 19). It leaves the hand before
-  // the order's steps, so no pick of the hand offers it. One a `playFrom` row opens (#2517) is played from the card it is
-  // placed on, with the charge of a play from the hand.
+  // the order's steps, so no pick of the hand offers it, and resolves in the resolving zone while they run (#2595): the
+  // end of the order takes it out (`withOrderSteps`), and an order with no stage at once. One a `playFrom` row opens
+  // (#2517) is played from the card it is placed on, with the charge of a play from the hand.
   const playedFrom = stillPlayedFrom(start, table, action.id);
   const interrupt = playedFrom !== null;
   if (interrupt) {
-    const charge = moveCharge(table.segment, 'hand', 'discard', order.instance.card);
-    table = tableReducer(table, { type: 'move', id: action.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
-    if (order.model.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [action.id], removedFromGame: true });
+    table = playIntoResolving(table, action.id, inProgress ? { kind: 'order', entry: inProgress.entry } : undefined);
+    if (!inProgress) table = finishResolving(table, action.id, !!order.model.removeFromGame);
   }
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
   const entry: RecordEntry = {
@@ -127,10 +121,6 @@ export function orderUseState(
     turn: table.turn,
     segment: table.segment,
   };
-  // The order is in progress from its use (#2220) while it has a stage; one with none ends with its use.
-  const inProgress = orderStagesOf(order.model, [])[0]
-    ? { entry: state.log.length, id: action.id, card: order.name, order: action.order, steps: [] }
-    : undefined;
   return { table: withOrderInProgress(table, inProgress), log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -278,23 +268,19 @@ export function triggerUseState(
   // An interrupt's use plays it from the hand (#2083): "An interrupt is a card representing an important occurrence,
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
-  // game, p. 19). A cost that already moved it, Dessert Disaster's discard of itself, leaves nothing to play.
-  // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is
-  // played from the card it is placed on.
+  // game, p. 19). It resolves in the resolving zone while the row's stages run (#2595), on top of a card that resolves
+  // there: the end of the trigger takes it out (`withTriggerSteps`), and a row with no stage at once. A cost that already
+  // moved it, Dessert Disaster's discard of itself, leaves nothing to play. A revealed card (#2175, U.S.S. Oberth) is no
+  // interrupt, and stays in the hand. One a `playFrom` row opens (#2517) is played from the card it is placed on.
   const playedFrom =
     offer.row.source === 'hand' && !useCost.some((st) => st.kind === 'reveal') && offer.source
       ? stillPlayedFrom(start, table, offer.source.id)
       : null;
   const interrupt = playedFrom ? offer.source : null;
+  const hasStage = !!stagesOf(triggerPlayerSteps(offer.row))[0];
   if (interrupt) {
-    const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
-    table = tableReducer(table, {
-      type: 'move',
-      id: interrupt.id,
-      to: 'discard',
-      ...(charge?.kind === 'play' ? { cost: charge.cost } : {}),
-    });
-    if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
+    table = playIntoResolving(table, interrupt.id, hasStage ? { kind: 'trigger', target: { ...action.target } } : undefined);
+    if (!hasStage) table = finishResolving(table, interrupt.id, !!offer.row.removeFromGame);
     cost = {
       ...cost,
       played: offer.row.removeFromGame ? 'removed' : 'discarded',
@@ -462,9 +448,7 @@ export function triggerUseState(
   }
   // The trigger is in progress from its take (#2220) while its row has a stage the player runs; one with none ends
   // with its take.
-  const inProgress = stagesOf(triggerPlayerSteps(offer.row))[0]
-    ? { entry: state.log.length, target: { ...action.target }, card: entry.card, steps: [] }
-    : undefined;
+  const inProgress = hasStage ? { entry: state.log.length, target: { ...action.target }, card: entry.card, steps: [] } : undefined;
   let next: GameState = {
     table: withTriggerInProgress(table, inProgress),
     log: [...state.log, entry],
@@ -600,20 +584,12 @@ export function attemptAbilityUseState(
   if (!paid || !paid.table.attempt) return state;
   // An interrupt's use plays it from the hand (#2398), as a trigger's does (#2083): "An interrupt is a card representing
   // an important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
-  // Interrupt, p. 5) One a `playFrom` row opens (#2517) is played from the card it is placed on.
+  // Interrupt, p. 5) It passes through the resolving zone (#2595), in and out in this action: nothing in progress
+  // drives it, and its change applies here. One a `playFrom` row opens (#2517) is played from the card it is placed on.
   let afterCost = paid.table;
   const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
   const played = playedFrom !== null;
-  if (played) {
-    const card = findInstanceAnywhere(afterCost, offer.id)!.instance;
-    const charge = moveCharge(afterCost.segment, 'hand', 'discard', card.card);
-    afterCost = tableReducer(afterCost, {
-      type: 'move',
-      id: offer.id,
-      to: 'discard',
-      ...(charge?.kind === 'play' ? { cost: charge.cost } : {}),
-    });
-  }
+  if (played) afterCost = finishResolving(playIntoResolving(afterCost, offer.id), offer.id, false);
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
   const examine = examineStepOf(offer.ability);
   const examined = examine ? examinedByAbility(state.table, examine) : undefined;

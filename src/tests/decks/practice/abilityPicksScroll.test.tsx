@@ -1,13 +1,23 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { AbilityPicks } from '../../../app/decks/practice/DilemmaStack';
 
 // Issue #2632: the open list of an ability's picks, such as Shady Resources' 39 offers, grew up off the
-// top of the screen. The list is a scrolling container, capped at the height between its bottom and the
-// top of the visible table, less the buttons above it in the same column.
+// top of the screen. The list is a scrolling container beside the column of buttons (#2647), capped at the
+// height between the column's bottom and the top of the visible table.
 
-function rect(top: number, bottom: number): DOMRect {
-  return { top, bottom, height: bottom - top, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) };
+function rect(top: number, bottom: number, left = 0, right = 100): DOMRect {
+  return { top, bottom, height: bottom - top, left, right, width: right - left, x: left, y: top, toJSON: () => ({}) };
+}
+
+function layout(column: DOMRect) {
+  jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const id = this.getAttribute('data-testid');
+    // The table's visible box starts at 50.
+    if (id === 'table') return rect(50, 550, 0, 800);
+    if (id === 'column') return column;
+    return rect(0, 0);
+  });
 }
 
 function renderPicks(count: number, onTablePointerDown = jest.fn()) {
@@ -32,18 +42,10 @@ describe('the open list of an ability picks (#2632)', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('caps a long list at the height between its bottom and the top of the visible table', () => {
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const id = this.getAttribute('data-testid');
-      // The table's visible box starts at 50; the column's ability button is 20 tall above the list, whose
-      // full height of 1265 px puts its top far above the screen.
-      if (id === 'table') return rect(50, 550);
-      if (id === 'column') return rect(-735, 530);
-      if (id === 'dilemma-ability-picks') return rect(-715, 530);
-      return rect(0, 0);
-    });
+    layout(rect(400, 530, 680, 780));
     const list = renderPicks(39);
-    // 530 - 50 - 20 - 4
-    expect(list.style.maxHeight).toBe('456px');
+    // 530 - 50 - 4
+    expect(list.style.maxHeight).toBe('476px');
     expect(list.className).toContain('overflow-y-auto');
     expect(list.className).toContain('overscroll-contain');
     expect(list.className).toContain('touch-pan-y');
@@ -51,6 +53,19 @@ describe('the open list of an ability picks (#2632)', () => {
     expect(screen.getAllByTestId('dilemma-ability-pick').map((b) => b.textContent)).toEqual(
       Array.from({ length: 39 }, (_, i) => `Offer ${i}`),
     );
+  });
+
+  it('opens on the side of the column with more room, no wider than that room', () => {
+    layout(rect(400, 530, 680, 780));
+    const atRight = renderPicks(2);
+    expect([atRight.style.right, atRight.style.left]).toEqual(['calc(100% + 4px)', '']);
+    expect(atRight.style.maxWidth).toBe('240px');
+    cleanup();
+    layout(rect(400, 530, 20, 640));
+    const atLeft = renderPicks(2);
+    expect([atLeft.style.right, atLeft.style.left]).toEqual(['', 'calc(100% + 4px)']);
+    // 800 - 640 - 2 * 4
+    expect(atLeft.style.maxWidth).toBe('152px');
   });
 
   it('keeps no cap where there is no layout', () => {

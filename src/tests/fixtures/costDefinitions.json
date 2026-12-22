@@ -17,7 +17,8 @@
   "limitGrantsOf": [
    "Gint The First Grand Nagus",
    "Surprise Party",
-   "Unimatrix Zero"
+   "Unimatrix Zero",
+   "The Perfect Tool"
   ],
   "firstTurnGrantsOf": [
    "Ledos Preserve Isolated Culture"
@@ -208,6 +209,8 @@
   "Vidiia Locus of Infection": "missionRule Vidiia e871c52afa99d9d79bb8bc39ec3eaf379e4273f6",
   "Anthwara Leader of the Tribal Council": "personnelRule Anthwara eb90824a7df7619833f72b8b40c06ea1cb9e2696",
   "Starship Defiant Ripe for the Taking": "ownCost - 212458b14262842ca3d55b5ec9000e014aa8a93a",
-  "Regeneration Alcoves": "ownCost - 712bab6523c4ac9ec88fcce248a5960e77ce690c"
+  "Regeneration Alcoves": "ownCost - 712bab6523c4ac9ec88fcce248a5960e77ce690c",
+  "Acclimation Drone": "ownCost - 85e308c997299cd1c11fed1f89286a880be0a11b",
+  "The Perfect Tool": "limit - e3dc647e8f5b846377df0fe6f04dbe14c9d7aad8"
  }
 }
