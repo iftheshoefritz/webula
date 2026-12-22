@@ -215,12 +215,15 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
 
 // What a prevent of a dilemma's action did in its place (#2083, #2505): ", stopped instead", ", placed on Medical Teams
 // instead". A stop that was the use's cost (#2458, `asCost`) is read among the costs, not here.
-const preventedInstead = (prevented: { instead?: unknown; placedOn?: unknown; asCost?: unknown }): string =>
+// Twist of Fate's (#2617): ", Invented Common killed instead".
+const preventedInstead = (prevented: { instead?: unknown; placedOn?: unknown; killedInstead?: unknown; asCost?: unknown }): string =>
   prevented.instead === 'stop' && prevented.asCost !== true
     ? ', stopped instead'
     : prevented.instead === 'placeOnThis'
       ? `, placed on ${typeof prevented.placedOn === 'string' ? prevented.placedOn : 'this event'} instead`
-      : '';
+      : prevented.instead === 'killRandomPresent'
+        ? `, ${Array.isArray(prevented.killedInstead) ? prevented.killedInstead.join(', ') : 'another personnel'} killed instead`
+        : '';
 
 const resolveNoteText = (note: ResolveNote): string =>
   note.kind === 'alreadyDone' ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand` : `${note.text} goes by the table`;

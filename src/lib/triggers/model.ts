@@ -291,6 +291,8 @@ type GameEventBody =
       dilemma: GameEventCard;
       missionIndex: number;
       action: number;
+      /** The printed cost of the dilemma (#2617), Dear Friends' "by a dilemma that costs 3 or more". */
+      dilemmaCost?: number;
     }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
@@ -684,8 +686,11 @@ export interface TriggerRow {
    * actions to that card, action, or effect may be taken" (Glossary › actions › Response actions, p. 15).
    * `placeOnThis` (#2505), to the same personnel, Medical Teams' "you may place him or her on this event instead.": the
    * use places them on the row's own card (`placedOn`), out of play, so the dilemma's later actions skip them.
+   * `killRandomPresent` (#2617), Twist of Fate's "randomly select another of your personnel present to be killed
+   * instead": the use kills one other unstopped personnel of the player's in the subject's away team or crew, rolled on
+   * the page (`insteadKillCandidatesOf`, `withShuffleOrders`), the card's kill and not the dilemma's.
    */
-  instead?: 'stop' | 'overcome' | 'placeOnThis';
+  instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
   /**
    * The stop of `instead: 'stop'` is part of the use's cost, not a replacement (#2458): Borg Nanoprobes' "destroy this
    * equipment and stop that personnel to prevent that". The use stops the same personnel, and its log reads the stop

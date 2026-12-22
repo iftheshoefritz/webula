@@ -124,7 +124,7 @@ export type CostStopOf =
 
 /** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`). */
 export const costAnchoredOnSubject = (cost: Cost): boolean =>
-  cost.some((st) => st.kind === 'stop' && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
+  cost.some((st) => (st.kind === 'stop' || st.kind === 'kill') && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
@@ -147,7 +147,10 @@ export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
 
-/** Whom a cost kills: the ability's own card, or one of the personnel facing the dilemma at random. */
+/**
+ * Whom a cost kills: the ability's own card, one of the personnel facing the dilemma at random, or one of the player's
+ * personnel that passes a test.
+ */
 export type CostKillOf =
   | { kind: 'thisCard' }
   | { kind: 'randomAboutToFace' }
@@ -162,7 +165,16 @@ export type CostKillOf =
    * `test` in the crew of a ship of the card title `shipTitled` the player commands, the player's pick; a stopped one
    * too, since the kill names no unstopped one.
    */
-  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string };
+  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string }
+  /**
+   * One of the player's personnel that passes `test` (#2617), the player's pick: with `presentWithSubject`, only one in
+   * the same away team or crew as the personnel the use is for, unstopped and never that personnel itself, as the stop's
+   * `presentWithSubject` reads it, The Order of Things' "kill your unique Jem'Hadar present with him or her"; with
+   * `onPlanet`, only one in an away team at a planet mission, not aboard a ship, Immoral Choice's "kill one of your [NA]
+   * Honor personnel on a planet". "If a card is on a planet, it is present with any other personnel and equipment on the
+   * same planet." (Other Important Rules › Present, p. 13) With neither, any of the player's personnel in play.
+   */
+  | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; presentWithSubject?: true; onPlanet?: true };
 
 /**
  * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the
@@ -176,7 +188,16 @@ export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; tes
  * non-Hand Weapon equipment to destroy an event."; Four of Twelve Standardization Drone's "Destroy one of your equipment
  * present" needs it too.
  */
-export type CostDestroyOf = { kind: 'commanded'; test: DownloadTest[]; text: string };
+export type CostDestroyOf = {
+  kind: 'commanded';
+  test: DownloadTest[];
+  text: string;
+  /**
+   * Only a card of the source's group (`triggerCostGroupOf`), for a trigger of a dilemma's pending action the away team
+   * or crew facing it (#2617, Brutal Experiments' "destroy a non-Hand Weapon equipment present").
+   */
+  present?: true;
+};
 
 /**
  * What a cost reveals: the ability's own card, from the hand; or the whole hand (#2555, Signs of Sentience's "Reveal your
@@ -213,7 +234,7 @@ export const stepNeedsPick = (step: CostStep): boolean =>
     !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
-  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard')) ||
+  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -254,7 +275,8 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return { task: `Kill ${step.of.text}`, action: 'Kill' };
+  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
+    return { task: `Kill ${step.of.text}`, action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';

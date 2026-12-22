@@ -156,6 +156,23 @@ export function triggerUseStepOf(
       onPay: (ids) => finish(ids),
     };
   }
+  // The Order of Things and Immoral Choice (#2617): one of the player's personnel to kill, present with the personnel the
+  // use is for or on a planet; Brutal Experiments (#2617): an equipment present with the personnel facing the dilemma
+  // to destroy. A cost not read from that personnel names him after the pick.
+  if (
+    ((step?.kind === 'kill' && step.of.kind === 'yourPersonnel') || (step?.kind === 'destroy' && step.of.kind === 'commanded')) &&
+    pick.ids === undefined
+  ) {
+    const words = costStepWords(step);
+    return {
+      step: 'orderCost',
+      task: `${words.task} to use ${offer.name}`,
+      action: words.action,
+      count: costPickCount(step),
+      cards: triggerCostCandidates(offer, table, step, undefined, anchor),
+      onPay: (ids) => (anchored ? finish(ids, pick.subject) : subjects.length ? onPick({ ...pick, ids }) : finish(ids)),
+    };
+  }
   if (!subjects.length) return undefined;
   const cards = subjects.flatMap((id): CardInstance[] => {
     const found = findInstanceAnywhere(table, id);
