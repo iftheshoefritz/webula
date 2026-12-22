@@ -439,6 +439,14 @@ export interface TimedChange {
    */
   losesSkills?: true;
   /**
+   * The skills the target loses while it lasts (#2610, Reconfigure, Deleted Subroutines), each spelled as `SKILLS`
+   * spells it: every level of each, printed, given by the table and gained, so the readers of its skills read none of
+   * them. Absent: none lost.
+   */
+  lostSkills?: string[];
+  /** The keywords the target loses while it lasts (#2610), lowercased, as `keywordsOf` reads them; absent: none. */
+  lostKeywords?: string[];
+  /**
    * The target cannot use its abilities, attributes and skills while it lasts (#2483, Deal With the Count Man): its
    * modifier rows apply nowhere, it offers no order, attempt ability or trigger, its Integrity, Cunning and Strength are
    * 0 and it has no skill, as for `losesSkills`. Its other characteristics stay usable. The nearest rule is Glossary ›

@@ -22,10 +22,11 @@ import { findInstanceAnywhere, CardInstance } from './tableReducer';
 import {
   examinesBottomDilemma,
   examinesTopDilemma,
-  gainStepsOf,
   gainsSkill,
+  losesNamedFromAll,
   replaceStepOf,
   requirementSkillReplaceOf,
+  valuePickStepsOf,
 } from '../../../lib/attemptAbilities';
 import { costPaid } from './game/costs';
 import { examinableBottomDilemmaOf } from './game/examine';
@@ -190,7 +191,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   /** The use of an ability once its cost is picked: a gain read after the cost asks for its pick first (#2563). */
   const payAbility = (use: AbilityUse, payment: { ids?: string[]; picks?: string[][]; option?: number }) => {
     const offer = offerOf(use);
-    const steps = offer ? gainStepsOf(offer.ability).filter((st) => gainStepActive(table, st)) : [];
+    const steps = offer ? valuePickStepsOf(offer.ability).filter((st) => gainStepActive(table, st)) : [];
     const at = steps.findIndex(deferredGain);
     if (offer && at >= 0) {
       const paid = costPaid(table, offer.ability.cost ?? [], offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, payment, {
@@ -288,12 +289,13 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       const replace = replaceStepOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
       const requirement = requirementSkillReplaceOf(o.ability);
-      const steps = gainStepsOf(o.ability).filter((st) => gainStepActive(table, st));
+      const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
       const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length
         ? gainOptionsOf(table, steps[made.length], o.targetId).map((g) => ({
             use: { ...base, gains: [...made, g.key] },
-            text: `${o.targetName} ${g.text}`,
+            // Reconfigure (#2610): each of the personnel loses it, so the chip names none, "Lose Navigation".
+            text: losesNamedFromAll(o.ability) ? g.text.replace(/^loses/, 'Lose') : `${o.targetName} ${g.text}`,
             more: made.length + 1 < steps.length,
           }))
         : replace

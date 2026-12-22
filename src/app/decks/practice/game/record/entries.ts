@@ -714,6 +714,9 @@ export interface AttemptAbilityFields {
   keywords?: string[];
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
+  // A lose of a named value (#2610, Reconfigure): the skills and keywords lost, by the words of the pick, until the use's
+  // end, by `target`, or by each of `changed` for an `involved` one.
+  lost?: string[];
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
   // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
   // met with `with`.

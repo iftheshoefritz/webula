@@ -58,7 +58,7 @@ import {
 import {
   examineStepOf,
   examinesBottomDilemma,
-  gainStepsOf,
+  valuePickStepsOf,
   gainUntilOf,
   killsAtEndOfTurn,
   loseStepOf,
@@ -616,7 +616,7 @@ export function attemptAbilityUseState(
   if (!offer || !attempt) return state;
   // The picks of the gain steps that gain on this table (#2331, #2398), one key each, in order; `skill` is the one key
   // of an action from before #2398.
-  const gainSteps = gainStepsOf(offer.ability).filter((st) => gainStepActive(state.table, st));
+  const gainSteps = valuePickStepsOf(offer.ability).filter((st) => gainStepActive(state.table, st));
   const keys: unknown[] = Array.isArray(action.gains) ? action.gains : action.skill !== undefined ? [action.skill] : [];
   if (keys.length !== gainSteps.length) return state;
   // A gain read after the cost (#2563, `deferredGain`) is checked on the paid table below.
@@ -794,12 +794,14 @@ function attemptAbilityChange(
   const modified = step ? resolvedChanges(step, on, choices.discardedCost) : {};
   // An `involved` change (#2401) goes to each personnel the ability names, read before the use; any other to the target.
   // A gain to `involved` (#2564, Interlink Module's "each of your Borg") goes to each of them too.
+  // A lose to `involved` (#2610, Reconfigure's "that [Bor] personnel and each [Bor] personnel present") too.
   const involved =
-    step?.target === 'involved' || gainStepsOf(offer.ability).some((g) => g.target === 'involved')
+    step?.target === 'involved' || valuePickStepsOf(offer.ability).some((g) => g.target === 'involved')
       ? involvedOf(on, offer.ability).map((c) => c.id)
       : undefined;
-  // Each gain's value, read on the table the cost left (#2398): a copy of the cost's card reads the card it took.
-  const gainSteps = gainStepsOf(offer.ability).filter((st) => gainStepActive(on, st));
+  // Each gain's value, read on the table the cost left (#2398): a copy of the cost's card reads the card it took. A
+  // named lose's (#2610) is one of these picks.
+  const gainSteps = valuePickStepsOf(offer.ability).filter((st) => gainStepActive(on, st));
   if (gainSteps.length !== choices.gains.length) return null;
   const gained: { option: GainOption; until: GainUntil; involved?: true }[] = [];
   for (const [i, st] of gainSteps.entries()) {
@@ -811,11 +813,19 @@ function attemptAbilityChange(
   let changed: TableState = base;
   const set = (
     changes: Partial<Record<AmountQuantity, number>>,
-    more: { skills?: string[]; keywords?: string[]; losesSkills?: true },
+    more: { skills?: string[]; keywords?: string[]; losesSkills?: true; lostSkills?: string[]; lostKeywords?: string[] },
     until: GainUntil,
     targetId = offer.targetId,
   ) => {
-    if (!Object.keys(changes).length && !more.skills?.length && !more.keywords?.length && !more.losesSkills) return;
+    if (
+      !Object.keys(changes).length &&
+      !more.skills?.length &&
+      !more.keywords?.length &&
+      !more.losesSkills &&
+      !more.lostSkills?.length &&
+      !more.lostKeywords?.length
+    )
+      return;
     changed = setUntil(
       changed,
       {
@@ -826,6 +836,8 @@ function attemptAbilityChange(
         ...(more.skills?.length ? { skills: [...more.skills] } : {}),
         ...(more.keywords?.length ? { keywords: [...more.keywords] } : {}),
         ...(more.losesSkills ? { losesSkills: true as const } : {}),
+        ...(more.lostSkills?.length ? { lostSkills: [...more.lostSkills] } : {}),
+        ...(more.lostKeywords?.length ? { lostKeywords: [...more.lostKeywords] } : {}),
         ...(until === 'dilemma' && faced ? { untilDilemma: faced.id } : {}),
       },
       until === 'turn',
@@ -833,7 +845,7 @@ function attemptAbilityChange(
   };
   // The gains first, then the change, to each personnel it names for an `involved` one (#2401).
   for (const { option, until, involved: each } of gained) {
-    const more = { skills: option.skills, keywords: option.keywords };
+    const more = { skills: option.skills, keywords: option.keywords, lostSkills: option.lostSkills, lostKeywords: option.lostKeywords };
     if (each && involved) for (const id of involved) set(option.changes, more, until, id);
     else set(option.changes, more, until);
   }
@@ -849,7 +861,7 @@ function attemptAbilityChange(
   else set(modified, {}, modifiedUntil, shipOfTarget?.id ?? offer.targetId);
   // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
   const lose = loseStepOf(offer.ability);
-  if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
+  if (lose?.of === 'allSkills') set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
   // The verb replace on the faced dilemma's requirements (#2400): a change keyed to that dilemma, until its end.
   // Its attribute form (#2609) takes no pick.
   const requirement = requirementSkillReplaceOf(offer.ability);
@@ -899,6 +911,8 @@ function attemptAbilityChange(
     for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
     return sum;
   }, {});
+  // The values a named lose took (#2610), by the words of its pick: "Navigation", "Drone (keyword)".
+  const lost = gained.flatMap((g) => (g.option.lostSkills?.length || g.option.lostKeywords?.length ? [g.option.key] : []));
   const skills = gained.flatMap((g) => g.option.skills);
   const keywords = gained.flatMap((g) => g.option.keywords);
   const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));
@@ -922,7 +936,8 @@ function attemptAbilityChange(
       ...(involved ? { changed: involved.map((id) => cardName(on, id)) } : {}),
       ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
       ...(keywords.length ? { keywords } : {}),
-      ...(lose ? { lostSkills: true as const } : {}),
+      ...(lose?.of === 'allSkills' ? { lostSkills: true as const } : {}),
+      ...(lost.length ? { lost } : {}),
       ...(replaced ? { requirement: { ...replaced } } : {}),
       ...(selection && facedNow ? { selection: selection.to } : {}),
       ...(revealed.length ? { revealed: revealed.map((id) => cardName(on, id)) } : {}),
