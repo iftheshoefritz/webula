@@ -64,7 +64,9 @@
 # 2. The cards of the fan overlap, and the later card is on top. So the centre
 #    of a card is often under its neighbour, and the drag then moves the wrong
 #    card. This script scans the box of the card for a point where
-#    `elementFromPoint` returns that card, and grabs it there.
+#    `elementFromPoint` returns that card, and grabs it there. When more than
+#    one element carries the id, such as a pile's top card while its search is
+#    open (#1919), the script grabs the copy that is on top.
 #
 # 3. A release near the press point cancels the drag (#774, `releaseCancel.ts`).
 #    A release less than 24 px, in a straight line, from the press point puts
@@ -211,7 +213,12 @@ trap cleanup EXIT
 # Scan the card for a point where `elementFromPoint` returns it (trap 2). The
 # x axis goes in 1 px steps: `offsetFor` (`overlapOffset.ts`) can show only a
 # 2 px strip of a card under its neighbour, and a coarser step can miss it.
-grab=$(ev "(()=>{const e=document.querySelector('[data-card-id=\"$CARD\"]');if(!e)return 'MISSING';const r=e.getBoundingClientRect();for(let x=Math.ceil(r.x+1);x<r.right-1;x++){for(let fy=0.2;fy<=0.8;fy+=0.1){const y=Math.round(r.y+r.height*fy);const t=document.elementFromPoint(x,y);if(t&&t.closest('[data-card-id]')===e)return x+' '+y}}return 'COVERED'})()")
+# When more than one element carries the id, such as a pile's top card while
+# its search is open (#1919), the scan walks each copy in DOM order and grabs
+# the first one that has a point on top, and prints that copy's index, which
+# the evals below read as IDX. When no copy has one, IDX is 0, the first copy.
+grab=$(ev "(()=>{const es=document.querySelectorAll('[data-card-id=\"$CARD\"]');if(!es.length)return 'MISSING';for(let i=0;i<es.length;i++){const e=es[i];const r=e.getBoundingClientRect();for(let x=Math.ceil(r.x+1);x<r.right-1;x++){for(let fy=0.2;fy<=0.8;fy+=0.1){const y=Math.round(r.y+r.height*fy);const t=document.elementFromPoint(x,y);if(t&&t.closest('[data-card-id]')===e)return x+' '+y+' '+i}}}return 'COVERED'})()")
+IDX=0
 
 if [ "$grab" = "MISSING" ]; then
   echo "card $CARD is not in the DOM, and neither hand holds it. The script opens a closed hand itself, but not a card list panel, a mission pile, or a ship's crew. Open the panel that holds the card (a tap on the pile, the mission, or the ship), then run the script again." >&2
@@ -221,7 +228,7 @@ fi
 # No point of the card is on top. Read why, in the same page state, and say
 # what the agent can do about it.
 if [ "$grab" = "COVERED" ]; then
-  why=$(ev "(()=>{const e=document.querySelector('[data-card-id=\"$CARD\"]');for(let a=e;a&&a.nodeType===1;a=a.parentElement){if(getComputedStyle(a).visibility==='hidden'||a.getAttribute('aria-hidden')==='true')return 'HIDDEN'}const r=e.getBoundingClientRect();if(r.width===0||r.height===0)return 'HIDDEN';const x=Math.min(Math.max(r.x+r.width/2,0),innerWidth-1),y=Math.min(Math.max(r.y+r.height/2,0),innerHeight-1);if(r.right<=0||r.bottom<=0||r.x>=innerWidth||r.y>=innerHeight)return 'OFFSCREEN';const t=document.elementFromPoint(x,y);if(!t)return 'OFFSCREEN';const c=t.closest('[data-card-id]');if(c)return 'CARD '+c.getAttribute('data-card-id');for(let a=t;a&&a.nodeType===1;a=a.parentElement){for(const k of ['data-testid','data-zone','aria-label']){const v=a.getAttribute(k);if(v&&v!=='practice-game-layer')return 'OTHER '+k+'='+v}}return 'OTHER '+t.tagName.toLowerCase()})()")
+  why=$(ev "(()=>{const e=document.querySelectorAll('[data-card-id=\"$CARD\"]')[$IDX];for(let a=e;a&&a.nodeType===1;a=a.parentElement){if(getComputedStyle(a).visibility==='hidden'||a.getAttribute('aria-hidden')==='true')return 'HIDDEN'}const r=e.getBoundingClientRect();if(r.width===0||r.height===0)return 'HIDDEN';const x=Math.min(Math.max(r.x+r.width/2,0),innerWidth-1),y=Math.min(Math.max(r.y+r.height/2,0),innerHeight-1);if(r.right<=0||r.bottom<=0||r.x>=innerWidth||r.y>=innerHeight)return 'OFFSCREEN';const t=document.elementFromPoint(x,y);if(!t)return 'OFFSCREEN';const c=t.closest('[data-card-id]');if(c)return 'CARD '+c.getAttribute('data-card-id');for(let a=t;a&&a.nodeType===1;a=a.parentElement){for(const k of ['data-testid','data-zone','aria-label']){const v=a.getAttribute(k);if(v&&v!=='practice-game-layer')return 'OTHER '+k+'='+v}}return 'OTHER '+t.tagName.toLowerCase()})()")
   case "$why" in
     HIDDEN)
       echo "card $CARD is in the DOM but hidden. A hidden fan means a drag may still be running. Release the mouse (npx agent-browser mouse up) and run the script again." >&2 ;;
@@ -240,7 +247,7 @@ if [ "$grab" = "COVERED" ]; then
 fi
 
 set -- $grab
-ax=$1; ay=$2
+ax=$1; ay=$2; IDX=$3
 
 # Read the badges before the mouse down. During a drag the open hand shows no
 # count badge, so a count read then would make the hand look like it gained
@@ -295,7 +302,7 @@ VIA=()
 # so the arc is still open, over the core and the brig, when TARGET_JS reads the
 # table. So a drag of an arc card first glides 30 px up, which starts the drag
 # and closes the arc, and only then reads TARGET_JS (#1872).
-inArc=$(ev "(()=>document.querySelector('[data-card-id=\"$CARD\"]')?.closest('[data-testid\$=\"-arc\"]')?'YES':'NO')()")
+inArc=$(ev "(()=>document.querySelectorAll('[data-card-id=\"$CARD\"]')[$IDX]?.closest('[data-testid\$=\"-arc\"]')?'YES':'NO')()")
 if [ "$inArc" = "YES" ]; then
   VIA=(--via-eval "(()=>'$ax $((ay - 30))')()")
 fi
@@ -328,6 +335,10 @@ fi
 # A card on top of the draw deck or the dilemma pile wraps the pile's two drop
 # halves, so it has no data-zone ancestor either; the pile's data-testid names
 # it, and the card is on top (#1025).
+# This step takes the first copy on purpose, not the one at IDX: after a drop the
+# card is unique, and after a cancelled drag of a pile's top card out of its open
+# search the first copy is the one on the table, so the script prints the zone the
+# card is in, `draw-pile-top` and so on, not the panel (#1919).
 found=$(ev "(()=>{const e=document.querySelector('[data-card-id=\"$CARD\"]');if(!e)return 'MISSING';const pl=e.closest('[data-pile-count]');if(pl)return pl.getAttribute('data-testid')+'-top';const st=e.closest('[data-testid^=\"mission-under-\"][data-testid$=\"-stack\"]');if(st)return st.getAttribute('data-testid').replace(/-stack$/,'');let z=e.closest('[data-zone]');if(z&&z.getAttribute('data-zone')==='on-$CARD')z=z.parentElement.closest('[data-zone]');return z?z.getAttribute('data-zone'):'no zone'})()")
 
 if [ "$found" != "MISSING" ]; then

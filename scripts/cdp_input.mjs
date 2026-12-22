@@ -14,6 +14,10 @@
 //   bash scripts/cdp_input.sh touch-path <x> <y> <tx>,<ty>,<hold-ms> ... [--first <dx>,<dy>]
 //   bash scripts/cdp_input.sh offline-reload [<url>]
 //
+// A selector point is the centre of the first match that is on top there, so a selector that
+// matches a covered copy and an uncovered one, such as a pile's top card while its search is open,
+// hits the uncovered one (#1919).
+//
 // `offline-reload` (#1051) blocks the network with `Network.emulateNetworkConditions`, for the page
 // and for every service worker, then reloads the page (or opens <url>) and prints what loaded:
 // the URL, whether a service worker controls the page, the page's title, and the images that did
@@ -217,7 +221,10 @@ async function main() {
     return result.value;
   };
 
-  // A point is two numbers, or a selector whose centre is the point.
+  // A point is two numbers, or a selector whose centre is the point. When the selector matches more
+  // than one element, such as `[data-card-id="<id>"]` for a pile's top card while its search is open
+  // (#1919), the point is the centre of the first match that `elementFromPoint` reaches there (the
+  // match or one of its descendants), or of the first match when none is reached.
   const takePoint = async () => {
     if (args.length >= 2 && !isNaN(Number(args[0])) && !isNaN(Number(args[1]))) {
       const p = { x: Number(args.shift()), y: Number(args.shift()) };
@@ -226,7 +233,7 @@ async function main() {
     const selector = args.shift();
     if (!selector) fail(`${command} needs a point: <x> <y> or a selector.`);
     const p = await evaluate(
-      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`,
+      `(() => { const es = Array.from(document.querySelectorAll(${JSON.stringify(selector)})); if (!es.length) return null; const centre = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; }; const top = es.find((e) => { const c = centre(e); const t = document.elementFromPoint(c.x, c.y); return t && e.contains(t); }); return centre(top || es[0]); })()`,
     );
     if (!p) fail(`no element matches ${selector}.`);
     return p;
