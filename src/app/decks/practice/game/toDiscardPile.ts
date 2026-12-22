@@ -15,18 +15,22 @@
 import { printedCost } from '../../../../lib/playCost';
 import {
   discardableFromHand,
+  downloadTakes,
   handCount,
   type DestroyStep,
   type DiscardOf,
   type DiscardStep,
   type FromHand,
   type KillOf,
+  type KillPickedOf,
 } from '../../../../lib/effectSteps';
 import { type CardInstance, type TableAction, tableReducer, type TableState } from '../tableReducer';
 import { faceKillCandidatesOf } from '../triggers';
 import type { EffectRecordStepName, EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
+import { commandedCardsOf } from './select';
+import { ownerOf } from '../playRules';
 
 /** The moves of the cards `ids` to the discard pile, in order: the table actions of `toDiscardPile`. */
 const discardPileMoves = (ids: readonly string[]): TableAction[] => ids.map((id) => ({ type: 'move', id, to: 'discard' }));
@@ -173,12 +177,42 @@ export const killRecordName = (of: KillOf): Extract<EffectRecordStepName, 'kill'
   of.kind === 'randomAboutToFace' ? 'killRandom' : 'kill';
 
 /**
+ * The personnel an order's picked kill may take (#2696, Flaw in the Plan): those the player commands anywhere in play,
+ * stopped ones too ("When your card is stopped, you do not "lose command" of that card", Glossary › stopped, p. 19),
+ * that pass the test; with `owned`, only those the player owns.
+ */
+export const orderKillCandidatesOf = (table: TableState, of: KillPickedOf): CardInstance[] =>
+  commandedCardsOf(table, { stopped: true }).filter(
+    (c) =>
+      String(c.card?.type ?? '').toLowerCase() === 'personnel' &&
+      downloadTakes({ test: of.test }, c.card) &&
+      (!of.owned || ownerOf(c) === 'player'),
+  );
+
+/** How many personnel a picked kill of `candidates` must take (#2696): exactly `upTo`, or each when fewer; else any. */
+export const killPickCount = (of: KillPickedOf, candidates: number): number | undefined =>
+  of.exactly ? Math.min(of.upTo, candidates) : undefined;
+
+/**
  * Kills the personnel the page rolled for a random selector (#2185, Empok Nor Deadly Salvage), `ids`, one of those about
  * to face the dilemma (`faceKillCandidatesOf`); null for a roll that is not one of them. With none to kill the stage
- * kills no one. A pick of the player (`picked`, Ba'ku Planet) runs in the completion's panel, on `killMoves`.
+ * kills no one. An order's pick of the player (`picked`, #2696, Flaw in the Plan) kills `ids`, distinct candidates of
+ * `orderKillCandidatesOf`, as many as `killPickCount` asks, or up to `upTo`. A completion's pick (Ba'ku Planet) runs in
+ * the completion's panel, on `killMoves`.
  */
 export function runKill(table: TableState, of: KillOf, ids: readonly string[]): { table: TableState; record: EffectStepRecord } | null {
-  if (of.kind !== 'randomAboutToFace') return null;
+  if (of.kind === 'picked') {
+    const candidates = orderKillCandidatesOf(table, of).map((c) => c.id);
+    const picked = [...new Set(ids)];
+    const wanted = killPickCount(of, candidates.length);
+    if (
+      picked.length !== ids.length ||
+      (wanted === undefined ? picked.length > of.upTo : picked.length !== wanted) ||
+      !picked.every((id) => candidates.includes(id))
+    )
+      return null;
+    return { table: toDiscardPile(table, picked), record: { step: 'kill', cards: picked.map((id) => cardName(table, id)) } };
+  }
   const candidates = faceKillCandidatesOf(table);
   if (!candidates.length) return { table, record: { step: 'killRandom', cards: [] } };
   if (ids.length !== 1 || !candidates.includes(ids[0])) return null;

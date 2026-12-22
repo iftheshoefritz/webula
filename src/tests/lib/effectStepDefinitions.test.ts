@@ -57,6 +57,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Defend It and Hope 0': '#2402',
   'Homeward Bound 0': '#2402',
   'Old Feelings 0': '#2402',
+  'Flaw in the Plan 0': '#2696',
   'Signs of Sentience 0': '#2402',
   'Stunning Reversal 0': '#2402',
   // The interrupts' orders that download, draw or destroy (#2403): `interruptOrderVerbs.test.ts` tests them.
@@ -126,6 +127,7 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Homeward Bound': '#2507',
+  'Holding Cell': '#2696',
   'Deal With the Count Man': '#2483',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',

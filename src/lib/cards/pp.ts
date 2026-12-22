@@ -21,7 +21,7 @@ const STOP_AU_SF: CostStep = {
 };
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { destroyEvent, eventInPlayToDeck, shuffle, shuffleDilemmaPile } from '../effectSteps';
+import { destroyEvent, eventInPlayToDeck, nameCard, shuffle, shuffleDilemmaPile } from '../effectSteps';
 import type { CostStep } from '../costSteps';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costAction } from './costAbilities';
@@ -86,7 +86,26 @@ export const PP: CardDefinition[] = [
       rowAt('self', 'self', attributes(1), { condition: NO_TEMPORAL_EVENT }),
     ),
   ]),
-  defineCard('Holding Cell', [mustCommand('event', 6, '[DS9]')]),
+  defineCard('Holding Cell', [
+    mustCommand('event', 6, '[DS9]'),
+    // "When you play this event, name a personnel, then each player places each copy of that personnel they command on
+    // this event (those personnel cannot use abilities)." (#2696): the player's half. The name is a card title only
+    // (Glossary › naming cards, p. 18), kept on the event (`CardInstance.named`); then each personnel the player commands
+    // with that title, stopped ones too, goes onto the event, with no pick. A card placed on an event is not in play
+    // (Glossary › play and place, p. 18), and no order, trigger, attempt ability or modifier reads a personnel on a core
+    // card, so a placed personnel uses no ability. The opponent's copies (#2443) and "When an opponent is about to play an
+    // interrupt, prevent that interrupt and place it on this event." (#2440) stay unmodelled: they need an opponent.
+    whenPlayed(
+      'When you play this event, name a personnel, then each player places each copy of that personnel they command on this event (those personnel cannot use abilities).',
+      {
+        text: 'Name a personnel, then place each copy of that personnel you command on this event.',
+        steps: [
+          nameCard({ kind: 'cardTitle', types: ['personnel'] }),
+          { kind: 'place', of: { kind: 'selected', of: { kind: 'namedPersonnel' } }, to: { kind: 'onThis' } },
+        ],
+      },
+    ),
+  ]),
   // "This mission gains Region: Delphic Expanse" (#2571), while it is placed on the mission card: the mission's row in
   // play gains the Region (`inPlayRowOf`). "and can be attempted by your [SF] personnel" stays unmodelled: the table
   // checks no attempt's affiliation match ("Order – Attempt a Mission", p. 11), the owner's decision on #2482. Its return

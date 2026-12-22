@@ -823,6 +823,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`named ${s.named}`];
       case 'unstop':
         return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
+      case 'kill':
+        // Flaw in the Plan's order (#2696): "killed Invented Officer and Invented Medic".
+        return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
       case 'killRandom':
         return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
@@ -866,6 +869,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'handOnThis':
         // Watch Dog's order (#2516): "placed Invented Interrupt from hand on Watch Dog".
         return [s.cards.length ? `placed ${cardsText(s.cards)} from hand on ${s.on ?? 'this card'}` : 'placed no card from hand'];
+      case 'inPlayOnThis':
+        // Holding Cell (#2696): "placed Invented Officer from play on Holding Cell".
+        return [s.cards.length ? `placed ${cardsText(s.cards)} from play on ${s.on ?? 'this card'}` : 'placed no card from play'];
       case 'atHeadquarters':
         // Common Ground (#2547): "placed Invented Officer from hand at Earth".
         return [

@@ -268,7 +268,8 @@ export type DrawCount =
  *   same name.
  * - `namedPersonnel` (#2483): the personnel the player commands, stopped ones too, whose card title is the title the
  *   trigger's source card named (`CardInstance.named`, Glossary › naming cards, p. 18): Deal With the Count Man's "each
- *   personnel who has that card title". None while the source named nothing.
+ *   personnel who has that card title", and Holding Cell's place of "each copy of that personnel they command" (#2696),
+ *   whose played event named it. None while the source named nothing.
  * - `eventSubject` (#2600): the one personnel of the trigger's event the use names, the `subject` of `useTrigger` that
  *   a prevent for some personnel names too (`preventableSubjectsOf`), as the use recorded it (`eventSubjects`): one of
  *   the unstopped personnel facing the dilemma of a `facingDilemma` event, or of the personnel a `killed` event killed
@@ -690,13 +691,27 @@ export interface ScoreStep {
  */
 export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' };
 
-/** The player's pick of a kill (#1909, `KillOf`). */
+/**
+ * The player's pick of a kill (#1909, `KillOf`). A mission's completion (Ba'ku Planet) picks among the player's personnel
+ * at the mission; an order's (#2696, Flaw in the Plan) among the personnel the player commands anywhere in play, stopped
+ * ones too (`orderKillCandidatesOf`).
+ */
 export interface KillPickedOf {
   kind: 'picked';
   upTo: number;
   test: DownloadTest[];
   /** The words of the test, for the panel: "[NA] Honor personnel". */
   testText: string;
+  /**
+   * Exactly `upTo`, or each candidate when fewer (#2696): "Kill four personnel you own" is not "up to four", and an
+   * effect does as much of itself as it can (Glossary › actions › Effects, p. 15).
+   */
+  exactly?: true;
+  /**
+   * Only a personnel the player owns (#2696), never one of `commandedNotOwnedOf`: "You remain the owner of a card for the
+   * entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game Terms, p. 9).
+   */
+  owned?: true;
 }
 
 /**
@@ -1377,7 +1392,17 @@ export type PlaceOf =
   | YourShipOf
   | RevealedThisWayOf
   | HandPick
-  | PickedFromSourceOf;
+  | PickedFromSourceOf
+  | SelectedOf;
+
+/**
+ * Each card a selector names (#2696, `PlaceOf`), read when the stage runs, with no pick: Holding Cell's "each player
+ * places each copy of that personnel they command on this event", the selector `namedPersonnel`.
+ */
+export interface SelectedOf {
+  kind: 'selected';
+  of: CardSelector;
+}
 
 /**
  * "your ship with your Engineer aboard" (#2559, Exceed Engine Output, `PlaceOf`): a ship of the player's, at a mission,
@@ -2156,6 +2181,8 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'drawDeckTop':
     // Quantum Incursions (#2569): the cards the draw before it set aside, in the order of its pick.
     case 'setAside':
+    // Holding Cell (#2696): each card of the selector.
+    case 'selected':
       return true;
     // Field Studies (#2548): it runs with the reveal before it, and the stage's input names the mission.
     case 'revealedThisWay':
