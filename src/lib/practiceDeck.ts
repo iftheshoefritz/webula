@@ -234,10 +234,14 @@ export const PRACTICE_BOT_ORDERS_TSV = `1\tKrim Thoughtful Tactician
 // The cards `?fixture=bot-roadblock` (#1789) adds to the end of the hand of the `?fixture=bot` table:
 // Self-Replicating Roadblock, an event that names a dilemma when it is played on a mission card; then (#2513) Ohhhh!
 // Nothing Happened! and The Manheim Effect, two Temporal core events: with the first in the core, the play of the second
-// offers to destroy it to name a dilemma and remove a copy of it from the bot's dilemma pile.
+// offers to destroy it to name a dilemma and remove a copy of it from the bot's dilemma pile. Then (#2520) Quick Trip and
+// Relative Dimensions, two Temporal interrupts: the play of either, an order or an attempt ability, puts it in the
+// resolving zone, where Ohhhh! is offered before its text resolves.
 export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock
 1\tOhhhh! Nothing Happened!
-1\tThe Manheim Effect`;
+1\tThe Manheim Effect
+1\tQuick Trip
+1\tRelative Dimensions`;
 
 // The cards `?fixture=bot-select-again` (#1847) adds to the `?fixture=bot` table: Let's Try That Again,
 // Shall We? at the end of the core, and Dessert Disaster at the end of the hand, the two player cards that
