@@ -98,7 +98,7 @@ describe("Warrior's Resolve's order (#2689)", () => {
     expect(numbers(done, 'fed')).toEqual([7, 6, 6]);
     expect(numbers(nextTurn(done), 'kli')).toEqual([7, 6, 6]);
     expect(logEntryText(done.log[done.log.length - 1])).toContain('removed Invented kurn at random of the discard pile from the game');
-    expect(logEntryText(done.log[done.log.length - 1])).toMatch(/made .*kli.* Range \+3, Weapons \+3, Shields \+3/i);
+    expect(logEntryText(done.log[done.log.length - 1])).toContain('made Invented Ship kli Range +3, Weapons +3, Shields +3');
   });
 
   it('gives no change for a removed card that is not a [Kli] personnel', () => {

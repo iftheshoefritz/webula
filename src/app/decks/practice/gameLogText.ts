@@ -1018,7 +1018,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(isNames(s.discardedAtRandom)
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]
       : []),
-    // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3 and Shields +3".
+    // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3, Shields +3".
     // A Royal Welcome's (#2698): "made Invented Doctor attributes +1".
     ...(s.modified
       ? [s.modified.cards.length ? `made ${cardsText(s.modified.cards)} ${changesText(s.modified.changes)}` : 'changed no card']
