@@ -325,14 +325,7 @@ export const BG: CardDefinition[] = [
         'When you are about to draw dilemmas, shuffle your dilemma pile. If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.',
         'hand',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
-        [
-          shuffleDilemmaPile(),
-          maySpendIfCommands(
-            1,
-            [{ icons: ['[fut]', '[pa]'] }],
-            'If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.',
-          ),
-        ],
+        [shuffleDilemmaPile(), maySpendIfCommands(1, [{ icons: ['[fut]', '[pa]'] }])],
         { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
       ),
     ),

@@ -560,8 +560,6 @@ export interface ShuffleStep {
   may?: true;
   /** The type of card whose presence in the hand refuses the shuffle (#2175): "If you do not reveal an interrupt". */
   unlessHandHolds?: string;
-  /** The words of the stage's panel: "Shuffle your hand into your deck, then draw seven cards". */
-  text?: string;
 }
 
 /**
@@ -1111,14 +1109,13 @@ export interface ChangeDrawStep {
  * A change of the dilemma spend of the attempt in progress (#2099), `n` signed. A "may" one (#2152) is a stage of its
  * own, and with `ifCommands` it applies only while the player commands a personnel that passes the test, stopped or
  * not, never the brig: Temporal Delineation's "If you command a [Fut] or [Pa] personnel, you may also spend one extra
- * in total cost on dilemmas." `text` is the clause, for the panel.
+ * in total cost on dilemmas." The panel derives its prompt from `n` (#2660).
  */
 export interface ChangeSpendStep {
   kind: 'changeSpend';
   n: number;
   may?: true;
   ifCommands?: DownloadTest[];
-  text?: string;
   /**
    * "and add that same number to the total cost you may spend on dilemmas" (#2152, #2333): the spend changes by `n` for
    * each dilemma the draw lost earlier in the stage, so it gains only what the draw lost.
@@ -1540,12 +1537,11 @@ export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', cou
 export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep => ({ kind: 'examine', of });
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
 export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
-export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({
+export const mayShuffleHandIntoDeckUnless = (type: string): ShuffleStep => ({
   kind: 'shuffle',
   withHand: true,
   may: true,
   unlessHandHolds: type,
-  text,
 });
 /** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
 export const downloadEach = (
@@ -1621,12 +1617,11 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
-export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({
+export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendStep => ({
   kind: 'changeSpend',
   n,
   may: true,
   ifCommands,
-  text,
 });
 /**
  * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
