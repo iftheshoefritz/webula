@@ -382,7 +382,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           result && 'result' in result
             ? result.result === 'tied'
               ? `The combat is tied, ${result.total} to ${result.opponent}: no winner. `
-              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. `
+              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. ` +
+                (result.byHand ? `By hand: ${result.byHand}. ` : '')
             : '';
         return {
           step: 'orderCost',

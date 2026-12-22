@@ -1145,7 +1145,9 @@ export interface ChooseOneStep {
  * - `result`: the opponent's total, typed or later supplied by a modelled opponent (#2242), through the one input
  *   `opponentTotal`. "The player with the higher total is the winner. If the totals are tied, there is no winner."
  *   (p. 14). The player's total is the Strength of the involved personnel, every change in effect;
- * - the stages of `ifWin`, only on a win;
+ * - the stages of `ifWin`, only on a win. A part of "If you win, …" with nothing on the table to act on, such as Brutal
+ *   Struggle's "randomly kill an opponent's personnel involved" (#2676), is `ifWinByHand`: on a win the result's record
+ *   keeps it, and the log and the panel tell the player to do it by hand;
  * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
  */
 export interface CombatStep {
@@ -1154,6 +1156,8 @@ export interface CombatStep {
   involving: { testText: string; test: DownloadTest[]; count: number };
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
+  ifWinByHand?: string;
   /** The stage the step leads, set by `stagesOf` only: none for the begin. */
   stage?: 'result' | 'end';
 }
@@ -1951,10 +1955,16 @@ export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[]):
   to: { kind: 'drawDeckBottom' },
 });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
-export const beginCombat = (testText: string, test: DownloadTest[], ifWin: CombatStep['ifWin'], count = 1): CombatStep => ({
+export const beginCombat = (
+  testText: string,
+  test: DownloadTest[],
+  ifWin: CombatStep['ifWin'],
+  opts: { count?: number; byHand?: string } = {},
+): CombatStep => ({
   kind: 'combat',
-  involving: { testText, test, count },
+  involving: { testText, test, count: opts.count ?? 1 },
   ifWin,
+  ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
