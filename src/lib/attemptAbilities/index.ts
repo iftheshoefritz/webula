@@ -50,7 +50,9 @@
 //   offered while the dilemma has an opponent's choice still to make, with a personnel facing it (`facedBy`) and the
 //   personnel its cost reveals among that choice's pool (`reveal`), until that dilemma ends. Shrouded in Light (#2611)
 //   has a third, `excludeChosen`: a `hand` row whose chosen personnel leaves the pool of that dilemma's random
-//   selections, until it ends (`TimedChange.excluded`); a pick of the kept roll that did not name him stays.
+//   selections, until it ends (`TimedChange.excluded`); a pick of the kept roll that did not name him stays. Lying in
+//   Wait (#2690) has a fourth, `excludeThenBotChooses`: a `hand` row, one offer on the faced dilemma while its play has a
+//   random selection still to make, which makes the next one an exclusion by the player, then the bot's choice.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -462,11 +464,12 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
-  // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. An examine of the bottom
-  // dilemma (#2618) goes to no personnel either.
+  // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. A change of the faced
+  // dilemma's next random selection (#2690) goes to that dilemma. An examine of the bottom dilemma (#2618) goes to no
+  // personnel either.
   if (sourceOf(a) === 'hand')
     return (
-      (targets.length > 0 || !!requirementReplaceOf(a) || excludesChosen(a) || examinesBottomDilemma(a)) &&
+      (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a) || examinesBottomDilemma(a)) &&
       targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
     );
   return sourceOf(a) === 'core'

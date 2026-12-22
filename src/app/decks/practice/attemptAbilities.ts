@@ -70,7 +70,7 @@ import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
 import { examinableBottomDilemmaOf } from './game/examine';
-import { pendingBotChoicesOf } from './attempt';
+import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf } from './attempt';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
 export interface AttemptAbilityOffer {
@@ -585,6 +585,15 @@ export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEnt
  */
 export function selectionChangeRevealOf(table: TableState, step: ChangeSelectionStep): string[] | null {
   const facing = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
+  // Lying in Wait's (#2690), "When a personnel is about to be randomly selected by a dilemma": before the dilemma's
+  // first action, while its play has a random selection still to make (`pendingRandomSelectionOf`). With Overrun's change
+  // on it no selection of it is random any more. In a game by hand it is offered and logged with no effect on any model.
+  if (step.to === 'excludeThenBotChooses') {
+    const dilemma = facedDilemmaOf(table);
+    if (!dilemma || faceSelectionChangesOf(table, dilemma.id).includes('randomIsPlayerChoice')) return null;
+    if (table.attempt?.botSpend === undefined) return [];
+    return pendingRandomSelectionOf(table) ? [] : null;
+  }
   if (step.to === 'randomIsPlayerChoice' || step.to === 'excludeChosen') {
     const snapshot = table.attempt?.revealSnapshot;
     return snapshot?.dilemmaId === facedDilemmaOf(table)?.id && snapshot?.applied?.length ? null : [];
@@ -739,6 +748,14 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         if (!dilemma || !selectionChangeRevealOf(table, selection)) continue;
         for (const target of personnel)
           if (may(ability, target) && !out.some((t) => t.excluded === target.id)) offer(card, ability, target);
+        continue;
+      }
+      // A change of the faced dilemma's next random selection (#2690, Lying in Wait): one offer, its target that dilemma,
+      // once each dilemma.
+      if (selection) {
+        const dilemma = facedDilemmaOf(table);
+        const already = (table.attempt!.timed ?? []).some((t) => t.targetId === dilemma?.id && t.selection === selection.to);
+        if (dilemma && !already && selectionChangeRevealOf(table, selection)) offer(card, ability, dilemma);
         continue;
       }
       if (!targetsChosenPersonnel(ability)) {

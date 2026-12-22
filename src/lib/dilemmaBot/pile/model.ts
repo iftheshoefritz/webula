@@ -247,9 +247,19 @@ export interface PileAttempt {
  *   #2611). The personnel of `PileAttempt.faceExcluded` leave the pool of each random `select` of its own, so an
  *   excluded personnel that is the only one eligible leaves the selection with nobody (Glossary › selections, p. 19:
  *   "shuffle together all eligible cards").
+ * - `excludeThenBotChooses`: "make the selection as follows instead: the player who commands the eligible personnel
+ *   excludes one from that selection, then the dilemma's owner chooses from the remaining eligible personnel" (Lying in
+ *   Wait, #2690). The first random `select` of its own that is not a random order records as a `playerChooses` of one
+ *   personnel marked `exclude`, then as `botChooses` of the count from the rest; the later selects stay random. An
+ *   exclusion of the only eligible personnel leaves the selection with nobody.
  */
-export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom' | 'excludeChosen';
-export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = ['randomIsPlayerChoice', 'botChoiceIsRandom', 'excludeChosen'];
+export type SelectionChange = 'randomIsPlayerChoice' | 'botChoiceIsRandom' | 'excludeChosen' | 'excludeThenBotChooses';
+export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = [
+  'randomIsPlayerChoice',
+  'botChoiceIsRandom',
+  'excludeChosen',
+  'excludeThenBotChooses',
+];
 
 /** A change of a dilemma's requirements made by the player's abilities: of a skill (#2400) or of attributes (#2609). */
 export type RequirementChange = RequirementSkillChange | RequirementAttributesChange;
@@ -408,9 +418,10 @@ export type PlayEffect = {
     /**
      * A call of `playerChooses` (#1593): `count` asked, from the live candidates `pool`, and the `ks` it
      * returned. With no `pool`, a choice the player makes in the play's place that is not a choice of
-     * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588).
+     * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588). `exclude` marks
+     * the personnel the player leaves out of a selection (#2690, `excludeThenBotChooses`), which feeds no action.
      */
-    | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[] }
+    | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[]; exclude?: true }
     /**
      * A call of `botChooses` (#2435): the opponent's choice of `count` personnel from the live candidates `pool`, and
      * the `ks` it chose. No action of the Resolve: what the choice feeds is. It names the pool a choice draws from.
