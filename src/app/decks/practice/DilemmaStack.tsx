@@ -1,7 +1,7 @@
 // The dilemma stack of an attempt (#630, #751): the face-down pile with its revealed top card, and the
 // row of face-up dilemmas in the dilemma choice.
 
-import { Fragment, useState } from 'react';
+import { Fragment, ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { CardInstance } from './tableReducer';
@@ -353,25 +353,28 @@ export function DilemmaStackPile({
                 >
                   {ability.name}
                 </button>
-                {abilityOpen === ability.key &&
-                  ability.picks.map((pick) => (
-                    <button
-                      key={pick.key}
-                      type="button"
-                      data-testid="dilemma-ability-pick"
-                      onClick={() => {
-                        setAbilityOpen(null);
-                        pick.onPick();
-                      }}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
-                      style={NO_CALLOUT_STYLE}
-                    >
-                      {pick.text}
-                    </button>
-                  ))}
+                {abilityOpen === ability.key && (
+                  <AbilityPicks>
+                    {ability.picks.map((pick) => (
+                      <button
+                        key={pick.key}
+                        type="button"
+                        data-testid="dilemma-ability-pick"
+                        onClick={() => {
+                          setAbilityOpen(null);
+                          pick.onPick();
+                        }}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
+                        style={NO_CALLOUT_STYLE}
+                      >
+                        {pick.text}
+                      </button>
+                    ))}
+                  </AbilityPicks>
+                )}
               </Fragment>
             ))}
           {selectAgain && !resolved && (
@@ -444,6 +447,62 @@ export function DilemmaStackPile({
           <RevealIcon className="w-3 h-3" />
         </button>
       )}
+    </div>
+  );
+}
+
+// The open list of an ability's picks (#2632). The list grows up from the bottom of the stack, and an
+// ability such as Shady Resources offers dozens of picks, so the list takes at most the height between
+// its bottom and the top of the visible table (the nearest clipping ancestor, or the screen), less the
+// buttons above it, and scrolls by wheel and by finger. A short list fits and looks as it did. The
+// guards keep a press or a pan inside the list from reaching the table's drag sensors. jsdom has no
+// layout, so a list with no measured box keeps no cap.
+const ABILITY_PICKS_MARGIN = 4;
+const CLIPS = /^(hidden|clip|auto|scroll)$/;
+
+function visibleTop(el: HTMLElement): number {
+  let top = window.visualViewport?.offsetTop ?? 0;
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    if (CLIPS.test(overflowX) || CLIPS.test(overflowY)) {
+      top = Math.max(top, node.getBoundingClientRect().top);
+      break;
+    }
+  }
+  return top;
+}
+
+export function AbilityPicks({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.height === 0) return;
+      // The buttons above the list in the same column: the column is anchored at its bottom, so the
+      // list's bottom does not move when its height changes.
+      const above = rect.top - box.getBoundingClientRect().top;
+      setMaxHeight(Math.max(40, Math.floor(rect.bottom - visibleTop(el) - above - ABILITY_PICKS_MARGIN)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return (
+    <div
+      ref={ref}
+      data-testid="dilemma-ability-picks"
+      onPointerDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+      className="flex shrink-0 flex-col items-start gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y p-px"
+      style={{ maxHeight }}
+    >
+      {children}
     </div>
   );
 }
