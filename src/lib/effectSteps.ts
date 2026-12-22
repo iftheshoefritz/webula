@@ -231,7 +231,9 @@ export type DrawCount =
   // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
   // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover; Fajo's
   // Menagerie's "draw a card for each non-Hand Weapon equipment you command" (#2403), the cards the player commands.
-  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] }
+  // With `distinctTitles` (#2697), two cards of one title count once, and with `limit` the count stops there: Historical
+  // Monitor's "Draw a card for each different Temporal event you command (limit 4)".
+  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[]; distinctTitles?: true; limit?: number }
   // One for each different affiliation among the personnel of the selector `of`, read when the stage runs (#2544):
   // Common Cause's "Count the number of different affiliations among your personnel, then draw that many cards."
   | { kind: 'perAffiliation'; of: CardSelector }
@@ -1110,7 +1112,9 @@ export interface TakeStep {
  * - `thisCard`: the resolving event itself, "Remove this event from the game." (#2545, Common Purpose), as the last step
  *   of its resolve model, with no pick. The end of that stage (`finishResolving`) moves the event out of the resolving
  *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the step moves nothing itself. A
- *   stage of its own lets the player confirm it after the play's choice.
+ *   stage of its own lets the player confirm it after the play's choice. In an order (#2697), the interrupt the order
+ *   played, which leaves the resolving zone removed from the game at once: Historical Monitor's "remove this interrupt
+ *   from the game", one answer of a `chooseOne`, so no static `removeFromGame` of the row.
  * - `pickedFromSource` (#2543): 0 to `upTo` cards of `source` the player picks, Bajoran Gratitude Festival's "Remove up
  *   to four cards in your discard pile from the game". The discard pile's source leaves out the cards already removed
  *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
@@ -1341,7 +1345,9 @@ export const cardSourceText = (source: CardSource): string => {
 
 /**
  * The cards a place takes (#2316, `PlaceStep`), read when the stage runs:
- * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event");
+ * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event"); to `drawDeck` (#2697), the
+ *   interrupt the order played, out of the resolving zone or from the discard pile, which the `shuffle` after it
+ *   shuffles: Historical Monitor's "shuffle this interrupt into your deck";
  * - `overcomeDilemma`: the dilemma the trigger's `stopped`, `killed` or `brigged` event names, while it is beneath a
  *   mission: "Each dilemma beneath a mission is an overcome dilemma" (Glossary › dilemma). A dilemma anywhere else is not
  *   one and stays (Shran In Archer's Debt's "take your overcome dilemma"). For a place beneath a mission (#2491), the
@@ -1885,6 +1891,14 @@ export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', 
 export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
   kind: 'draw',
   count: { kind: 'perUser', of: { kind: 'commanded' }, test },
+});
+/**
+ * "Draw a card for each different Temporal event you command (limit 4)." (#2697, Historical Monitor): one per title among
+ * the cards the player commands that pass `test`, at most `limit`.
+ */
+export const drawPerDifferentCommanded = (test: DownloadTest[], limit: number): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'perUser', of: { kind: 'commanded' }, test, distinctTitles: true, limit },
 });
 /**
  * "Count the number of different affiliations among your personnel, then draw that many cards." (#2544, Common Cause):

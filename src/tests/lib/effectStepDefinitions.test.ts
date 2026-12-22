@@ -122,6 +122,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Kevin Uxbridge and Quinn (#2638): `pointInterrupts.test.ts` tests them.
   'Kevin Uxbridge 0': '#2638',
   'Quinn 0': '#2638',
+  // Historical Monitor (#2697): `interruptOrderVerbs.test.ts` tests it.
+  'Historical Monitor 0': '#2697',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
