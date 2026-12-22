@@ -37,7 +37,8 @@ import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf } from './game/select';
+import type { RecordEntry } from './game/record/entries';
+import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
@@ -304,13 +305,27 @@ function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>
 
 /**
  * The points of a score step on this table (#2402): none while a step of `ifCommandsMission` finds no mission of that
- * type among the player's, Homeward Bound's "if you command a planet mission, lose 5 points".
+ * type among the player's, Homeward Bound's "if you command a planet mission, lose 5 points". A step of `perPersonnelOf`
+ * (#2461, One With the Borg) scores its points for each unstopped personnel of the selector's cards: a stopped one meets
+ * no "for each … you command" (#1751). `used` is the trigger entry the selector reads (`selectedCardsOf`).
  */
-export const scoreStepPoints = (table: TableState, step: Pick<ScoreStep, 'points' | 'ifCommandsMission'>): number =>
-  !step.ifCommandsMission ||
-  table.missions.some((slot) => !!slot.mission && missionPasses(slot.mission.card, { missionType: step.ifCommandsMission }))
+export function scoreStepPoints(
+  table: TableState,
+  step: Pick<ScoreStep, 'points' | 'ifCommandsMission' | 'perPersonnelOf'>,
+  used?: RecordEntry,
+): number {
+  if (step.perPersonnelOf) {
+    const counted = selectedCardsOf(step.perPersonnelOf, used, table).filter((id) => {
+      const c = findInstanceAnywhere(table, id)?.instance;
+      return !!c && !c.stopped && String(c.card?.type ?? '').toLowerCase() === 'personnel';
+    });
+    return step.points * counted.length;
+  }
+  return !step.ifCommandsMission ||
+    table.missions.some((slot) => !!slot.mission && missionPasses(slot.mission.card, { missionType: step.ifCommandsMission }))
     ? step.points
     : 0;
+}
 
 /**
  * The personnel a trigger's `unstop` stage may pick from (#2197), read when the use is taken, before its cost moves

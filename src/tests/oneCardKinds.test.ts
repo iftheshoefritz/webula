@@ -296,6 +296,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'removeFromGame') add('remove.of', step.of.kind, user);
       if (step.kind === 'chooseValue') add('chooseValue.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
+      if (step.kind === 'score' && step.perPersonnelOf) add('card.selector', step.perPersonnelOf.kind, user);
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
         if (typeof step.upTo === 'object') add('download.upTo', step.upTo.kind, user);
@@ -573,8 +574,9 @@ const ALLOWED = new Map<string, string>([
   // "a personnel you command but do not own" (#2449): "You command each card you have in play … You remain the owner of
   // a card for the entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game
   // Terms, p. 9). Biological Distinctiveness's order (#2448) places one; Grid 532 Assimilate Species 10026 places them too.
-  // The selector has no user yet: One With the Borg, which counts them, is its first candidate.
-  ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // no user yet; One With the Borg
+  // One With the Borg's order (#2461) counts them; Borg Queen Perfectionist ("each personnel you command but do not own
+  // cannot be stopped") is the selector's second candidate.
+  ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
   // The verb lose for a time (#2483) on a selector, the shape of the attempt abilities' `lose`: "each personnel who has
   // that card title cannot use abilities, attributes, and skills until the end of each turn". Upstaged ("those personnel

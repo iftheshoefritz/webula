@@ -514,7 +514,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
-| `card.selector commandedNotOwned` | none yet | One With the Borg |
+| `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |

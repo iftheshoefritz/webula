@@ -672,6 +672,18 @@ export const PRACTICE_WATCH_DOG_TSV = `1\tWatch Dog
 export const PRACTICE_WATCH_DOG_CORE = ['Watch Dog'];
 export const PRACTICE_WATCH_DOG_ON_CORE = ['Lustful Distraction'];
 export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opportunistic Sergeant'];
+// The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
+// end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
+// cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of
+// the bot's, so each shows its unchanged numbers: the Drone costs 2, the Tool adds nothing, the order scores 0.
+export const PRACTICE_BORG_OWNERS_TSV = `1\tAllocation Drone
+1\tAppraisal Drone
+1\tArchival Drone
+1\tOne With the Borg
+1\tAcclimation Drone
+1\tThe Perfect Tool`;
+export const PRACTICE_BORG_OWNERS_CREW = ['Allocation Drone', 'Appraisal Drone', 'Archival Drone'];
+export const PRACTICE_BORG_OWNERS_HAND = ['One With the Borg', 'Acclimation Drone', 'The Perfect Tool'];
 // The cards `?fixture=triggers` (#1904) adds to the `?fixture=piles` table: VIP Welcome at the end of the core,
 // Enrique Muniz Dependable Troubleshooter at the end of the crew of the ship at Bilana System, U.S.S. Enterprise-E
 // Federation Envoy on the ship row of Moab IV, a [Fed] planet mission, so its completion offers the Envoy's score,
