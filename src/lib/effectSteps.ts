@@ -258,8 +258,14 @@ export type DrawCount =
  * - `namedPersonnel` (#2483): the personnel the player commands, stopped ones too, whose card title is the title the
  *   trigger's source card named (`CardInstance.named`, Glossary › naming cards, p. 18): Deal With the Count Man's "each
  *   personnel who has that card title". None while the source named nothing.
+ * - `eventSubject` (#2600): the one personnel of the trigger's event the use names, the `subject` of `useTrigger` that
+ *   a prevent for some personnel names too (`preventableSubjectsOf`), as the use recorded it (`eventSubjects`): one of
+ *   the unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter. Are You Brain
+ *   Dead?!'s "While your personnel is facing a dilemma, stop that personnel." With one such personnel, the use names him
+ *   or her with no pick. None for an entry with no subject.
  */
-export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' } | { kind: 'namedPersonnel' };
+export type CardSelector =
+  { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' } | { kind: 'namedPersonnel' } | { kind: 'eventSubject' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -1166,8 +1172,16 @@ export interface SearchDilemmaPileStep {
  * - `eventsInPlay` (#2403): the events in play, those of the core first and then those placed on each mission card
  *   (`destroyEventCandidates`), the cards a destroy of an event picks too. Lustful Distraction's "Choose an event. The
  *   owner of that event shuffles it into his or her deck."; a game by hand holds only the player's own events.
+ * - `beneathMission` (#2600): the player's own cards beneath the player's missions of the card title `title`
+ *   (`beneathMissionCards`), never a dilemma of the bot's. Surprise Audit's "take a [Fer] personnel from beneath your
+ *   {Ferenginar} and place him or her aboard that ship"; the place's `test` picks the personnel among them.
  */
-export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' } | { kind: 'eventsInPlay' };
+export type CardSource =
+  | { kind: 'botBrig' }
+  | { kind: 'discardPile' }
+  | { kind: 'removedFromGame' }
+  | { kind: 'eventsInPlay' }
+  | { kind: 'beneathMission'; title: string };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1180,6 +1194,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the cards removed from the game';
     case 'eventsInPlay':
       return 'play';
+    case 'beneathMission':
+      return `beneath your ${source.title}`;
   }
 };
 
@@ -1680,6 +1696,8 @@ export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
 export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
+/** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
+export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
 export const namedCannotUseUntilTurnEnd = (): LoseStep => ({
   kind: 'lose',

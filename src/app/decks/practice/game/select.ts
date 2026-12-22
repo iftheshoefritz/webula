@@ -6,7 +6,7 @@
 import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { timedCannotUseOf } from '../../../../lib/modifiers';
-import { destroyEventCandidates } from '../orders';
+import { beneathMissionCards, destroyEventCandidates } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
@@ -29,6 +29,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'eventsInPlay':
       // Lustful Distraction (#2403): the events a destroy of an event picks from too.
       return destroyEventCandidates(table);
+    case 'beneathMission':
+      // Surprise Audit (#2600): the player's own cards beneath the missions of the title.
+      return beneathMissionCards(table, source.title);
   }
 }
 
@@ -42,6 +45,9 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
   switch (of.kind) {
     case 'coverUsers':
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+    case 'eventSubject':
+      // Are You Brain Dead?! (#2600): the personnel the use named.
+      return used?.kind === 'triggerUsed' && Array.isArray(used.eventSubjects) ? used.eventSubjects : [];
     case 'commanded':
       // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
       // (`CardSelector`).

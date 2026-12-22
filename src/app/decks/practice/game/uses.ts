@@ -17,7 +17,7 @@ import {
   stagesOf,
   type UnstopStep,
 } from '../../../../lib/effectSteps';
-import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
+import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf } from '../../../../lib/triggers';
 import {
   offerCardOf,
   offerInWindow,
@@ -208,9 +208,9 @@ export function triggerUseState(
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
   // A prevent for some personnel (#2082, #2083) names one to its count of those its filter accepts, or, named none,
-  // takes them all when they are no more than its count.
+  // takes them all when they are no more than its count. So does a row that acts on the personnel it names (#2600).
   let subjects: string[] | undefined;
-  const count = preventCountOf(offer.row);
+  const count = subjectCountOf(offer.row);
   if (count) {
     const candidates = preventableSubjectsOf(offer, state.table);
     const named: unknown[] = Array.isArray(action.subjects)
@@ -418,6 +418,8 @@ export function triggerUseState(
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
     ...(eventUsers ? { eventUsers } : {}),
+    // The personnel the use named (#2600), for a step of the selector `eventSubject`.
+    ...(subjects && namesEventSubject(offer.row) ? { eventSubjects: subjects } : {}),
     ...(eventSkills?.length ? { eventSkills } : {}),
     ...(eventPlayed ? { eventPlayed } : {}),
     ...(unstopScope ? { unstopScope } : {}),

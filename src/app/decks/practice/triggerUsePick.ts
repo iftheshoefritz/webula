@@ -12,7 +12,7 @@ import { costAnchoredOnSubject, costNeedsPick, costOptionsOf, costPickCount, pic
 import type { GameAction } from './game/state';
 import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
-import { preventCountOf } from '../../../lib/triggers';
+import { namesEventSubject, subjectCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { preventableSubjectsOf, triggerCostCandidates, type TriggerOffer } from './triggers';
 
@@ -28,7 +28,7 @@ export interface TriggerUsePick {
 
 // The personnel a prevent for some of them asks the player to choose among: none when they are no more than its count.
 const subjectsToPick = (offer: TriggerOffer, table: TableState): string[] => {
-  const count = preventCountOf(offer.row);
+  const count = subjectCountOf(offer.row);
   if (!count) return [];
   const subjects = preventableSubjectsOf(offer, table);
   return subjects.length > count ? subjects : [];
@@ -164,10 +164,12 @@ export function triggerUseStepOf(
       },
     };
   }
+  // A row that acts on the personnel it names (#2600), Are You Brain Dead?!'s "stop that personnel".
+  const named = namesEventSubject(offer.row);
   return {
     step: 'orderCost',
-    task: 'Choose the personnel to prevent that for',
-    action: 'Prevent',
+    task: named ? `Choose the personnel for ${offer.name}` : 'Choose the personnel to prevent that for',
+    action: named ? 'Choose' : 'Prevent',
     count: 1,
     cards,
     onPay: ([subject]) => finish(pick.ids, subject),

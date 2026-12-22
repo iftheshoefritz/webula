@@ -681,6 +681,12 @@ export type TriggerExtra = Partial<
 /** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
 export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
+/** Whether a row's steps act on the personnel the use names (#2600, the selector `eventSubject`). */
+export const namesEventSubject = (row: TriggerRow): boolean => row.steps.some((s) => s.kind === 'stop' && s.of.kind === 'eventSubject');
+
+/** The most personnel a use of `row` names (#2600): those of a prevent for some personnel, or one an `eventSubject` reads. */
+export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) ? 1 : 0);
+
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(
   text: string,

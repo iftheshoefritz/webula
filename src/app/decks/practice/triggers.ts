@@ -9,11 +9,13 @@ import { missions, type TableView, type ViewCard } from '../../../lib/tableView'
 import {
   eventMissionIndex,
   eventSubjects,
+  namesEventSubject,
   onRevealedCard,
   responseOfRow,
   returnsRevealedDilemma,
   RULE_TRIGGER_ROWS,
   STEP_OF_EVENT,
+  openedWhile,
   triggerRowsAt,
   triggerRowsAtStep,
   triggerRowsOf,
@@ -309,7 +311,8 @@ function eventOffers(
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
       if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit))
         continue;
-      if (faced !== undefined && !abilityUsable(log, table.turn, key, ONCE_PER_DILEMMA, faced)) continue;
+      // A "While … facing a dilemma" row (#2600) is no response, and has no such limit (`openedWhile`).
+      if (faced !== undefined && !openedWhile(row) && !abilityUsable(log, table.turn, key, ONCE_PER_DILEMMA, faced)) continue;
       const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
       const context: TriggerContext = {
         view: viewOf(),
@@ -436,10 +439,16 @@ export const triggerCostCandidates = (
 /**
  * The personnel a `preventsOne`, `preventsUpTo` or `preventsEach` offer (#2082, #2083, #2499) may prevent its "about to" action for: each card of the action whose
  * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
- * personnel present with him. Empty for an offer of any other event.
+ * personnel present with him. For a row that acts on the personnel its use names (#2600, `namesEventSubject`), each
+ * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
+ * Dead?!'s "stop that personnel". Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
   const { event, row, source } = offer;
+  if (event.kind === 'facingDilemma' && namesEventSubject(row)) {
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return event.personnel.flatMap((c) => (c.id && eventPasses(row, { ...event, personnel: [c] }, context, source?.id) ? [c.id] : []));
+  }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);
   const slot = source

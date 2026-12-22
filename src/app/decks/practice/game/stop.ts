@@ -48,6 +48,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
     case 'commanded':
     case 'commandedNotOwned':
     case 'namedPersonnel':
+    case 'eventSubject':
       return 'stopUsers';
   }
 };

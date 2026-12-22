@@ -444,6 +444,30 @@ function valueOptionsOf(
     );
     return SKILLS.filter((k) => words.has(k.toLowerCase())).map(skill);
   }
+  // "Choose a dilemma an opponent owns that has been removed from the game" (#2600): each removed dilemma of the bot's,
+  // one option per skill its requirements name and one of its cost added to each attribute, named after it.
+  if (of.kind === 'removedDilemma') {
+    return removedBotDilemmasOf(table).flatMap((d) => {
+      const name = nameOf(d);
+      const runs = dilemmaRequirementsOf(d.card);
+      const named = new Set(skillsIn((runs ? runs.join(' ') : '').toLowerCase()));
+      const cost = Number(d.card?.cost) || 0;
+      const changes = { integrity: cost, cunning: cost, strength: cost };
+      return [
+        ...SKILLS.filter((k) => named.has(k)).map((k): GainOption => ({
+          key: `${d.id}:${k}`,
+          text: `gains ${k} (${name})`,
+          changes: {},
+          skills: [k],
+          keywords: [],
+          from: name,
+        })),
+        ...(cost > 0
+          ? [{ key: `${d.id}:attributes`, text: `is ${changesText(changes)} (${name})`, changes, skills: [], keywords: [], from: name }]
+          : []),
+      ];
+    });
+  }
   if (of.kind === 'everySkillItHas') {
     const has = gainSkillOptionsOf(table, targetId);
     return has.length ? [{ key: 'every', text: `gains ${has.join(', ')}`, changes: {}, skills: has, keywords: [] }] : [];
@@ -459,6 +483,13 @@ function valueOptionsOf(
       : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds, sourceId));
   return options.filter((o) => !seen.has(o.key) && !!seen.add(o.key));
 }
+
+/**
+ * The dilemmas an opponent owns that have been removed from the game (#2600): in a bot game, the dilemmas the table keeps
+ * in the discard pile flagged `removedFromGame`, every dilemma there being the bot's. None in a game by hand.
+ */
+export const removedBotDilemmasOf = (table: TableState): CardInstance[] =>
+  table.opponent === 'bot' ? table.discard.filter((c) => c.removedFromGame && String(c.card?.type ?? '').toLowerCase() === 'dilemma') : [];
 
 /** Whether a gain step gains at all on this table (#2398): its `condition` holds, or it has none. */
 export const gainStepActive = (table: TableState, step: GainStep): boolean => !step.condition || step.condition.holds(tableViewOf(table));
