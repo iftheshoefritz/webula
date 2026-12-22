@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import CardsInCommonTable from '../../components/CardsInCommonTable';
+import CardsInCommonTable, { aggregateCardsInCommon } from '../../components/CardsInCommonTable';
 
 const makeRow = (overrides = {}) => ({
   name: 'test card',
@@ -292,5 +292,67 @@ describe('CardsInCommonTable', () => {
     const rows = screen.getAllByRole('row').slice(1);
     const nameCells = rows.map((r) => within(r).getAllByRole('cell')[0].textContent);
     expect(nameCells).toEqual(['Riker', 'Picard']);
+  });
+
+  describe('card preview (#493)', () => {
+    const decks = [
+      {
+        id: 'a',
+        name: 'Deck A',
+        rows: [makeRow({ name: 'Riker', imagefile: 'riker-1' }), makeRow({ name: 'Riker', imagefile: 'riker-2' })],
+      },
+      { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker', imagefile: 'riker-3' })] },
+    ];
+
+    const renderTable = () => {
+      render(<CardsInCommonTable decks={decks} />);
+      decreaseThreshold();
+    };
+
+    it('keeps the first row met for each name, across merged versions', () => {
+      const [row] = aggregateCardsInCommon(decks);
+      expect(row.card.imagefile).toBe('riker-1');
+    });
+
+    it('opens the card image in a modal when the card name is clicked', () => {
+      renderTable();
+      expect(screen.queryByRole('img', { name: 'Riker' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Riker' }));
+
+      const image = screen.getByRole('img', { name: 'Riker' });
+      expect(image).toHaveAttribute('src', '/cardimages/riker-1.jpg');
+      expect(document.body).toContainElement(image);
+    });
+
+    it('closes the modal on Escape', () => {
+      renderTable();
+      fireEvent.click(screen.getByRole('button', { name: 'Riker' }));
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(screen.queryByRole('img', { name: 'Riker' })).not.toBeInTheDocument();
+    });
+
+    it('closes the modal on a click of the backdrop', () => {
+      renderTable();
+      fireEvent.click(screen.getByRole('button', { name: 'Riker' }));
+
+      const backdrop = screen.getByRole('img', { name: 'Riker' }).closest('.fixed')!;
+      fireEvent.click(backdrop);
+
+      expect(screen.queryByRole('img', { name: 'Riker' })).not.toBeInTheDocument();
+    });
+
+    it('opens no preview from a sort header or the threshold stepper', () => {
+      renderTable();
+
+      fireEvent.click(screen.getByRole('button', { name: /^Card/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Deck A/ }));
+      increaseThreshold();
+      decreaseThreshold();
+
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    });
   });
 });
