@@ -785,6 +785,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'lose':
+        if ('subtract' in s) return [`subtracted ${s.subtract} from the requirements of ${s.mission}`];
         return [
           s.cards.length
             ? `${cardsText(s.cards)} cannot use abilities, attributes and skills until the end of the turn`

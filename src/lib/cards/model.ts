@@ -50,6 +50,9 @@ export const TIMING_EVENTS = [
   // Rules › Damage (p. 14): "Any dilemma is returned face up to the bottom of its owner's dilemma pile."
   'dilemma.aboutToReturn',
   'dilemma.overcome', // 4.a: "if the Active Player has not been instructed to place it somewhere, it is overcome" (p. 16)
+  // 5.b, the stack empty: ""(When/While) . . . checking . . . mission requirements" triggers process and may be used until
+  // the end of the mission attempt." (p. 16), before 5.c shows the requirements (#2672)
+  'attempt.checkingRequirements',
   'attempt.aboutToFail', // 5.c, before the stop: "When … about to fail a mission attempt", and a prevent of the stop
   'attempt.failed', // 5.c
   'mission.aboutToComplete', // 5.d

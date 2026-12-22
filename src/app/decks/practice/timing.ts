@@ -23,7 +23,9 @@
 // - `facingDilemma`: a dilemma is faced, `facedDilemmaOf`: from the reveal of the top card of the stack in `'face'`
 //   (3.h) until it leaves the top of the stack, "until the end of step 4.a";
 // - `checkingRequirements`: the stack of an attempt in `'face'` is empty, "it is time to complete the mission" (5),
-//   and "(When/While) … checking … mission requirements" text may be used until the end of the attempt (5.b).
+//   and "(When/While) … checking … mission requirements" text may be used until the end of the attempt (5.b). Its
+//   responses answer `checkingRequirementsEventOf` (`gameEvents.ts`, #2672), at the step `attempt.checkingRequirements`,
+//   which no entry gives, so the step read here stays the last one an entry reached.
 // - `inCombat`: a combat a card's text began (#2649, Other Important Rules › Combat, pp. 13–14) is in progress, from its
 //   begin until its end stops the personnel involved, read from the records of the effect in progress
 //   (`combatInProgressOf`), with those personnel.
