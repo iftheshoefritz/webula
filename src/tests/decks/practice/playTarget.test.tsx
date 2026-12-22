@@ -73,7 +73,7 @@ const resolving = event('Draw two cards.');
 describe('playTargetEligible (#1729)', () => {
   const base = {
     resolveEvents: true,
-    table: { segment: 'playAndDraw' as const, attempt: undefined, resolving: null },
+    table: { segment: 'playAndDraw' as const, attempt: undefined, resolving: [] },
     group: [resolving],
     fromHand: true,
   };
@@ -90,7 +90,7 @@ describe('playTargetEligible (#1729)', () => {
     ['the setting is off', { resolveEvents: false }],
     ['the segment is orders', { table: { ...base.table, segment: 'orders' as const } }],
     ['an attempt is in progress', { table: { ...base.table, attempt: {} as any } }],
-    ['an event is resolving', { table: { ...base.table, resolving } }],
+    ['an event is resolving', { table: { ...base.table, resolving: [resolving] } }],
     ['the drag is not from the hand', { fromHand: false }],
     ['the drag carries two cards', { group: [resolving, resolving] }],
     ['the event plays in the core', { group: [event('Plays in your core.')] }],
@@ -187,7 +187,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     moveTo(id, 100);
     dropOn(id, 'resolving', 100);
     expect(screen.queryByTestId('play-target')).toBeNull();
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     // These Are The Voyages resolves in the prompt, with no panel (#1870).
     expect(screen.getByTestId('resolve-prompt')).toBeInTheDocument();
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
@@ -201,7 +201,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     startDrag(id);
     moveTo(id, 100);
     dropOn(id, 'resolving', 100);
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     expect(screen.queryByTestId('resolve-prompt')).toBeNull();
     expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
     expect(screen.getByTestId('resolving-discard')).toHaveTextContent('Resolved → Discard');
@@ -211,11 +211,11 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(card.querySelector('[data-card-id]')).toHaveAttribute('data-card-id', id);
     act(() => screen.getByTestId('resolving-discard').click());
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(saved().table.discard.map((c: any) => c.id)).toEqual([id]);
     act(() => screen.getByTestId('undo-button').click());
     expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
   });
 
   it('collapses the panel to the small card with View table and with Escape, and a tap on it brings it back (#1728)', async () => {
@@ -235,7 +235,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     });
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
     expect(screen.getByTestId('resolving-mini')).toBeInTheDocument();
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
   });
 
   it('leaves a drop on the discard pile uncharged', async () => {
@@ -246,7 +246,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(screen.queryByTestId('play-target')).toBeNull();
     dropOn(id, 'discard', LINE + 40);
     expect(saved().table.discard.map((c: any) => c.id)).toEqual([id]);
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(screen.getByTestId('turn-counters')).toHaveTextContent('0/7');
   });
 
@@ -257,7 +257,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     moveTo(id, 100);
     expect(screen.queryByTestId('play-target')).toBeNull();
     dropOn(id, 'resolving', 100);
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
   });
 
   it('never shows with the setting off', async () => {
@@ -314,16 +314,16 @@ describe('a core event with play text on ?fixture=costs (#1796)', () => {
     moveTo(id, 100);
     expect(screen.getByTestId('play-target')).toBeInTheDocument();
     dropOn(id, 'resolving', 100);
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     expect(screen.getByTestId('turn-counters')).toHaveTextContent('1/7');
     expect(screen.queryByTestId('resolving-discard')).toBeNull();
     act(() => screen.getByTestId('resolving-core').click());
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(saved().table.core.map((c: any) => c.id)).toContain(id);
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', 'Undo: Resolved Peak Performance, and it went to the core');
     act(() => screen.getByTestId('undo-button').click());
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
   });
 
@@ -333,7 +333,7 @@ describe('a core event with play text on ?fixture=costs (#1796)', () => {
     startDrag(id);
     moveTo(id, LINE + 40);
     dropOn(id, 'core', LINE + 40);
-    expect(saved().table.resolving.id).toBe(id);
+    expect(saved().table.resolving[0].id).toBe(id);
     expect(screen.getByTestId('resolving-core')).toBeInTheDocument();
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', 'Undo: Played Peak Performance (cost 1)');
     document.body.innerHTML = '';
@@ -348,7 +348,7 @@ describe('a core event with play text on ?fixture=costs (#1796)', () => {
     startDrag(id);
     moveTo(id, LINE + 40);
     dropOn(id, 'core', LINE + 40);
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(saved().table.core.map((c: any) => c.id)).toContain(id);
   });
 
@@ -358,7 +358,7 @@ describe('a core event with play text on ?fixture=costs (#1796)', () => {
     startDrag(id);
     moveTo(id, LINE + 40);
     dropOn(id, 'core', LINE + 40);
-    expect(saved().table.resolving).toBeNull();
+    expect(saved().table.resolving).toEqual([]);
     expect(saved().table.core.map((c: any) => c.id)).toContain(id);
   });
 });

@@ -97,7 +97,7 @@ describe("Quark's Advice (#2538)", () => {
     const done = step(start, { type: 'effectStep', ids: ['anyEvent'] });
     expect(ids(done.table.missions[1].underMission)).toEqual(['anyEvent']);
     expect(ids(done.table.drawDeck)).toEqual(['anyone']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     expect(lastText(done)).toContain('placed it beneath Ferenginar Test Hub');
     expect(downloaded(done)).toEqual([{ kind: 'downloaded', cards: [{ id: 'anyEvent', name: 'Some Event' }], to: 'beneathMission' }]);
@@ -107,7 +107,7 @@ describe("Quark's Advice (#2538)", () => {
     const start = resolving(table({ ferenginar: false, hand: [QUARK], drawDeck: deck }));
     expect(step(start, { type: 'effectStep', ids: ['anyEvent'] })).toBe(start);
     const done = step(start, { type: 'move', id: 'ev', to: 'discard' });
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.drawDeck)).toEqual(['anyEvent', 'anyone']);
   });
 });
@@ -134,7 +134,7 @@ describe('Call of the Nagus (#2538)', () => {
     expect(ids(done.table.missions[1].underMission)).toEqual(['rom', 'nog']);
     expect(ids(done.table.hand)).toEqual(['quark']);
     expect(ids(done.table.drawDeck)).toEqual(['odo']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     const text = lastText(done);
     expect(text).toContain('selected for the opponent');

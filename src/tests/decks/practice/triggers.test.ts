@@ -344,7 +344,7 @@ describe('the trigger offers (#1903)', () => {
 
   it('waits while an event resolves', () => {
     const done = complete(initialGameState(table({}, [{ mission: { ...HQ, placedOn: [DISTANT] } }])), 1);
-    expect(offered({ ...done, table: { ...done.table, resolving: event('ev', 'Some Event') } })).toEqual([]);
+    expect(offered({ ...done, table: { ...done.table, resolving: [event('ev', 'Some Event')] } })).toEqual([]);
   });
 
   it('offers Mission Accomplished only while its condition holds at the completed mission', () => {

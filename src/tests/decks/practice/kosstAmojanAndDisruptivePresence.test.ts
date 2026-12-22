@@ -113,7 +113,7 @@ describe('Invocation of Kosst Amojan (#2531)', () => {
     expect(step(chosen, { type: 'effectStep', ids: ['p1', 'p2', 'baj'] })).toBe(chosen);
     const done = step(chosen, { type: 'effectStep', ids: ['p1', 'p2'] });
     expect(ids(done.table.hand)).toEqual(['bajCommon', 'fed', 'p1', 'p2']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard).sort()).toEqual(['baj', 'e1', 'ev']);
   });
 
@@ -133,7 +133,7 @@ describe('Invocation of Kosst Amojan (#2531)', () => {
     const done = step(chosen, { type: 'effectStep', ids: ['d2'] });
     expect(ids(done.table.hand)).toEqual(['bajCommon', 'fed', 'd2']);
     expect(ids(done.table.drawDeck).sort()).toEqual(['d1', 'd3']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
   });
 });
 
@@ -158,7 +158,7 @@ describe('Disruptive Presence (#2531)', () => {
     const done = gameReducer(paid, withShuffleOrders(paid.table, { type: 'effectStep', ids: ['dKli'], roll: 0.9 }, paid.log));
     expect(ids(done.table.hand)).toEqual(['h2']);
     expect(ids(done.table.discard)).toEqual(['kli', 'dKli', 'ev']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(lastLog(done)).toContain('discarded Deck Klingon at random from hand');
     const entry = [...done.log].reverse().find((e) => e.kind === 'effectStep')!;
     expect(gameEventsOf(entry, done.table)).toEqual(
@@ -171,8 +171,8 @@ describe('Disruptive Presence (#2531)', () => {
     const fed = person('dFed', 'Deck Officer', 'federation');
     const paid = step(resolving(table(dual, [...deck, fed])), { type: 'effectStep', ids: ['envoy'] });
     expect(step(paid, { type: 'effectStep', ids: ['dRom'] })).toBe(paid);
-    expect(step(paid, { type: 'effectStep', ids: ['dKli'] }).table.resolving).toBeNull();
-    expect(step(paid, { type: 'effectStep', ids: ['dFed'] }).table.resolving).toBeNull();
+    expect(step(paid, { type: 'effectStep', ids: ['dKli'] }).table.resolving).toEqual([]);
+    expect(step(paid, { type: 'effectStep', ids: ['dFed'] }).table.resolving).toEqual([]);
   });
 
   it('replays the same random card on undo and redo', () => {

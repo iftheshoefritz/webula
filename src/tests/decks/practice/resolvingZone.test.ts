@@ -99,15 +99,15 @@ const run = (start: TableState | GameState, ...actions: GameAction[]): GameState
 const toResolving = (id: string) => ({ type: 'move', id, to: 'resolving' }) as const;
 
 describe('tableReducer: the resolving zone (#1727)', () => {
-  it('starts a new game and a reset at null', () => {
-    expect(initialTableState.resolving).toBeNull();
-    const reset = tableReducer(table({ resolving: inst('card-9', voyages) }), { type: 'reset', cards: [], missions: [], dilemmas: [] });
-    expect(reset.resolving).toBeNull();
+  it('starts a new game and a reset empty', () => {
+    expect(initialTableState.resolving).toEqual([]);
+    const reset = tableReducer(table({ resolving: [inst('card-9', voyages)] }), { type: 'reset', cards: [], missions: [], dilemmas: [] });
+    expect(reset.resolving).toEqual([]);
   });
 
   it('takes one card from the hand, face up', () => {
     const next = tableReducer(table(), toResolving('card-1'));
-    expect(next.resolving).toMatchObject({ id: 'card-1', face: 'up' });
+    expect(next.resolving).toMatchObject([{ id: 'card-1', face: 'up' }]);
     expect(next.hand.map((c) => c.id)).toEqual(['card-2']);
   });
 
@@ -120,10 +120,10 @@ describe('tableReducer: the resolving zone (#1727)', () => {
   it('is empty again once its card moves anywhere', () => {
     const first = tableReducer(table(), toResolving('card-1'));
     const discarded = tableReducer(first, { type: 'move', id: 'card-1', to: 'discard' });
-    expect(discarded.resolving).toBeNull();
+    expect(discarded.resolving).toEqual([]);
     expect(discarded.discard.map((c) => c.id)).toEqual(['card-1']);
     const back = tableReducer(first, { type: 'move', id: 'card-1', to: 'hand' });
-    expect(back.resolving).toBeNull();
+    expect(back.resolving).toEqual([]);
     expect(back.hand.map((c) => c.id)).toEqual(['card-2', 'card-1']);
   });
 
@@ -180,11 +180,11 @@ describe('gameReducer: the charge and the log of the resolving zone (#1727)', ()
   it('takes the play back with one undo, and redo plays it again', () => {
     const played = run(table(), toResolving('card-1'));
     const undone = gameReducer(played, { type: 'undo' });
-    expect(undone.table.resolving).toBeNull();
+    expect(undone.table.resolving).toEqual([]);
     expect(undone.table.hand.map((c) => c.id)).toEqual(['card-1', 'card-2']);
     expect(turnCounters(undone.log, 1).spent).toBe(0);
     const redone = gameReducer(undone, { type: 'redo' });
-    expect(redone.table.resolving?.id).toBe('card-1');
+    expect(redone.table.resolving[0]?.id).toBe('card-1');
     expect(turnCounters(redone.log, 1).spent).toBe(1);
   });
 });
@@ -199,16 +199,16 @@ describe('savedGame: the resolving zone (#1727)', () => {
     const game = run(table(), toResolving('card-1'));
     const json = JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log));
     const restored = fromSavedGame(json, deck, toSavedHistory(game, deck))!;
-    expect(restored.table.resolving).toMatchObject({ id: 'card-1', face: 'up', card: voyages });
+    expect(restored.table.resolving).toMatchObject([{ id: 'card-1', face: 'up', card: voyages }]);
     expect(restored.undo).toHaveLength(1);
-    expect(restored.undo[0].resolving).toBeNull();
+    expect(restored.undo[0].resolving).toEqual([]);
     expect(restored.undo[0].hand.map((c) => c.id)).toEqual(['card-1', 'card-2']);
   });
 
   it('restores a save from before #1727 with null', () => {
     const saved = toSavedGame(table(), deck, 'builder');
     delete (saved.table as Record<string, unknown>).resolving;
-    expect(fromSavedGame(JSON.stringify(saved), deck)!.table.resolving).toBeNull();
+    expect(fromSavedGame(JSON.stringify(saved), deck)!.table.resolving).toEqual([]);
   });
 
   it.each([
@@ -218,7 +218,7 @@ describe('savedGame: the resolving zone (#1727)', () => {
   ])('restores a malformed resolving card, %s, with null and keeps the rest of the save', (_, resolving) => {
     const saved = toSavedGame(table(), deck, 'builder');
     const restored = fromSavedGame(JSON.stringify({ ...saved, table: { ...saved.table, resolving } }), deck)!;
-    expect(restored.table.resolving).toBeNull();
+    expect(restored.table.resolving).toEqual([]);
     expect(restored.table.hand.map((c) => c.id)).toEqual(['card-1', 'card-2']);
   });
 });

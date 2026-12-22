@@ -42,7 +42,7 @@ import {
 } from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
-import { withOrderInProgress, withPlaySteps, withTriggerInProgress } from './effectInProgress';
+import { withOrderInProgress, withPlaySteps, withResolvingSteps, withTriggerInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, or one whose text removes it, #2530,
@@ -63,7 +63,8 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
     // A recalled event (#1764), or one whose text removes it (#2530, Tacking Into the Wind's "Remove this event from
     // the game."), ends removed from the game, as Resolved → Remove from game (#1730) leaves it.
     const removed = last && (resolvingRecalled(state) || removesItselfFromGame(subject.event.card));
-    const table = last ? finishResolving(ran.table, subject.event.id, removed) : ran.table;
+    // The stage goes on the card's own record (#2594); the finish takes the card out, and the record with it.
+    const table = last ? finishResolving(ran.table, subject.event.id, removed) : withResolvingSteps(ran.table, [ran.record]);
     if (last && table === ran.table) return state;
     const entry: RecordEntry = {
       kind: 'effectStep',
@@ -224,7 +225,7 @@ function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps
 // open again on a reload. The table does not change. A first stage that is no "may" (#1808, a discard from hand)
 // is not skipped while the hand holds a card; with an empty hand, Done records that it discarded no card.
 export function effectSkipState(state: GameState): GameState {
-  if (state.table.resolving) return state;
+  if (state.table.resolving.length) return state;
   // An order (#1866): every stage left is recorded as skipped. The player chose to use it, so no stage holds it.
   const order = pendingOrderOf(state);
   if (order) {

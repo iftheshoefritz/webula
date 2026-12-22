@@ -4,7 +4,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { tableLimits, turnCounters, entryCharges } from './game/record/facts';
 import { entryRuleWarnings, ChargeTarget } from './game/record/entries';
 import { costUseAvailable } from './game/costs';
-import { TableState } from './tableReducer';
+import { TableState, resolvingTop } from './tableReducer';
 import { GameAction } from './game/state';
 import type { GameState } from './game/state';
 import type { PendingOrder, PendingPlayEffect, PendingTrigger } from './game/pending';
@@ -48,8 +48,9 @@ export function useTurnControls({
   // unstops every stopped personnel card on the table (#718, #1605).
   // The turn waits while an event resolves (#1728): the reducer ignores the action then too.
   // A pending "when you play" effect holds it too (#1800).
-  const turnBlockedBy = table.resolving
-    ? `Resolve ${cardDisplayName(table.resolving.card)} first`
+  const resolving = resolvingTop(table);
+  const turnBlockedBy = resolving
+    ? `Resolve ${cardDisplayName(resolving.card)} first`
     : pendingPlay
       ? `Resolve ${pendingPlay.name} first`
       : pendingOrder

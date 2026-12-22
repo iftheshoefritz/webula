@@ -109,7 +109,7 @@ describe('Worth the Price (#2547)', () => {
     expect(ids(done.table.core)).toEqual([]);
     expect(ids(done.table.hand)).toEqual(['d1', 'd2', 'd3']);
     expect(ids(done.table.drawDeck)).toEqual(['d4']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard).sort()).toEqual(['costly', 'ev']);
     const text = lastText(done);
     expect(text).toMatch(/destroyed Invented Costly Event/i);
@@ -134,7 +134,7 @@ describe('Worth the Price (#2547)', () => {
     const done = step(start, { type: 'effectStep', ids: [] });
     expect(ids(done.table.hand)).toEqual([]);
     expect(ids(done.table.drawDeck)).toEqual(ids(deck));
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(lastText(done)).toMatch(/destroyed no event/i);
   });
 });
@@ -166,7 +166,7 @@ describe('Common Ground (#2547)', () => {
     const done = step(start, { type: 'effectStep', ids: ['tng'] });
     expect(ids(done.table.missions[0].awayTeam)).toEqual(['tng']);
     expect(ids(done.table.hand)).toEqual(['plain']);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ev']);
     expect(lastText(done)).toMatch(/placed Invented Ensign from hand at Earth Cradle of the Federation/i);
     const events = lastEvents(done);
@@ -184,7 +184,7 @@ describe('Common Ground (#2547)', () => {
     const done = step(start, { type: 'effectStep', ids: [] });
     expect(ids(done.table.hand)).toEqual(['tng']);
     expect(ids(done.table.missions[0].awayTeam)).toEqual([]);
-    expect(done.table.resolving).toBeNull();
+    expect(done.table.resolving).toEqual([]);
     expect(lastText(done)).toMatch(/placed no card from hand/i);
   });
 });

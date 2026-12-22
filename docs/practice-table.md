@@ -123,7 +123,12 @@ row is its ability's `response` and `mandatory` in the card definitions (`respon
 table still forces nothing: a mandatory offer keeps Skip.
 
 A new game deals no hand: the column shows Draw 7 until the opening hand is drawn. The resolving
-zone holds one card or none. While it holds one, the turn does not advance.
+zone holds a list of cards, latest last (#2594). The last is the top card: only its effect runs, and
+the panel, the small card and the prompt show it. Each card keeps its own play and progress, so a card
+beneath the top carries on where it stopped once it is the top again. With more than one card, the
+top card shows the zone's count in a count badge, in the panel and on the small card; there is no
+fanned stack. A move into the zone waits until it is empty, so today it holds one card at most.
+While it holds a card, the turn does not advance.
 
 The game menu's Settings hold settings of the device, each off by default: counters, apply card
 text to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a

@@ -494,7 +494,7 @@ const sameTarget = sameTriggerTarget;
  */
 export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
-  if (table.resolving || effectSubjectOf(state)) return [];
+  if (table.resolving.length || effectSubjectOf(state)) return [];
   const log = effectiveRecord(state.log);
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
@@ -686,7 +686,7 @@ export function botStartSplits(state: GameState, start: Extract<TableAction, { t
 export function botDrawWaiting(state: { table: TableState; log: RecordEntry[] }): boolean {
   const { attempt } = state.table;
   if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'choose' || attempt.drawn !== 0) return false;
-  if (state.table.resolving || effectSubjectOf(state)) return false;
+  if (state.table.resolving.length || effectSubjectOf(state)) return false;
   return !pendingTriggersOf(state).some((o) => o.event.kind === 'attemptStarted' || o.event.kind === 'aboutToDrawDilemmas');
 }
 
