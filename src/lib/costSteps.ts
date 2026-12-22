@@ -156,7 +156,13 @@ export type CostKillOf =
    * and Captives (p. 13): "When a card uses the phrase "your captive" … this refers to an opponent's personnel in your
    * brig".
    */
-  | { kind: 'captive' };
+  | { kind: 'captive' }
+  /**
+   * "kill your non-[Voy] personnel aboard your {U.S.S. Equinox}" (#2618, Left with No Choice): one personnel that passes
+   * `test` in the crew of a ship of the card title `shipTitled` the player commands, the player's pick; a stopped one
+   * too, since the kill names no unstopped one.
+   */
+  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string };
 
 /**
  * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the
@@ -207,7 +213,7 @@ export const stepNeedsPick = (step: CostStep): boolean =>
     !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
-  (step.kind === 'kill' && step.of.kind === 'captive') ||
+  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard')) ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -248,6 +254,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
+  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return { task: `Kill ${step.of.text}`, action: 'Kill' };
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';

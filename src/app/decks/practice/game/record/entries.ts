@@ -714,6 +714,9 @@ export interface AttemptAbilityFields {
   keywords?: string[];
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
+  // A lose of a named value (#2610, Reconfigure): the skills and keywords lost, by the words of the pick, until the use's
+  // end, by `target`, or by each of `changed` for an `involved` one.
+  lost?: string[];
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
   // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
   // met with `with`.
@@ -738,6 +741,10 @@ export interface AttemptAbilityFields {
   // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
   // by id alone.
   examinedTop?: true;
+  // An `examine` use of the bottom dilemma (#2618, Triquadric Algorithms): the face-down bottom card of the stack,
+  // `examinedId`, by id alone, while `dilemmaId` names the faced dilemma.
+  examinedBottom?: true;
+  examinedId?: string;
   // The play alone of an interrupt whose play a response answered (#2675): its change waits for the window of its
   // play, and an `attemptAbilityEffect` entry records it.
   awaiting?: true;
@@ -856,6 +863,8 @@ export interface OrderCostRecord {
   destroyed?: string[];
   // The captive a cost killed (#2557, Face Off's "Kill your captive").
   killed?: string[];
+  // The player's own personnel a cost killed (#2618, Left with No Choice).
+  killedPersonnel?: string[];
   // The count of the cards of the revealed hand that pass the reveal's test (#2555, Signs of Sentience's Androids).
   revealedCount?: number;
   revealedOf?: string;

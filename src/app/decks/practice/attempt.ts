@@ -45,7 +45,7 @@ import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tabl
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { REQUIREMENT_ATTRIBUTES, type RequirementAttribute } from '../../../lib/attemptAbilities';
+import { REQUIREMENT_ATTRIBUTES, skillLevelsOf, type RequirementAttribute } from '../../../lib/attemptAbilities';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -66,6 +66,7 @@ import {
   consumeChangeAt,
   skillsGainedOf,
   tableFactsOf,
+  timedLostSkillsOf,
   timedSkillLossOf,
   timedSkillsOf,
   type OwnGains,
@@ -834,10 +835,18 @@ function personnelRowOnTable(
   const printed = String(row.skills ?? '').trim();
   // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained.
   const lost = timedSkillLossOf(view, card.id);
+  // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained, listed or not.
+  const named = timedLostSkillsOf(view, card.id);
+  const kept = (text: string) =>
+    named.length
+      ? skillLevelsOf(text)
+          .filter((k) => !named.includes(k))
+          .join(' ')
+      : text;
   const skills = lost
     ? { skills: '', listedSkills: '' }
-    : gained.length
-      ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed }
+    : gained.length || named.length
+      ? { skills: kept([printed, ...gained].filter(Boolean).join(' ')), listedSkills: kept(printed) }
       : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
   // The gains of the core's events to each attempting personnel (#2565) join its own, so the bot

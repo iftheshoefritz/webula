@@ -194,7 +194,7 @@ export type ResolveStep =
   // The panel of the verb examine on a dilemma selector (#2307): the unchosen dilemmas (#2177, Cold Calculations), and a
   // button that ends it; with `stack`, the dilemma stack (#2187, Math is Just Another Language); with `top`, the
   // face-down top card an attempt ability examined (#2194), shown to the player alone and left face down on the stack.
-  | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; top?: true; onContinue: () => void }
+  | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; top?: true; bottom?: true; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   // `placeOf` (#2383): the line under a card in the carousel, "in your core" or the mission card it is on.
   | { step: 'destroyEvent'; events: CardInstance[]; placeOf?: (id: string) => string | undefined; onDestroy: (id?: string) => void }
@@ -1822,13 +1822,15 @@ function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'exa
       <p className="text-sm text-text-primary">
         {step.top
           ? 'Examine the top card of the dilemma stack'
-          : step.stack
-            ? step.cards.length
-              ? 'Examine the dilemma stack'
-              : 'No dilemma is left in the stack'
-            : step.cards.length
-              ? 'Examine the unchosen dilemmas'
-              : 'No unchosen dilemma is left to examine'}
+          : step.bottom
+            ? 'Examine the bottom card of the dilemma stack'
+            : step.stack
+              ? step.cards.length
+                ? 'Examine the dilemma stack'
+                : 'No dilemma is left in the stack'
+              : step.cards.length
+                ? 'Examine the unchosen dilemmas'
+                : 'No unchosen dilemma is left to examine'}
       </p>
       <div
         data-testid="resolve-examine-dilemmas-cards"

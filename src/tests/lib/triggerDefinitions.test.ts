@@ -387,8 +387,8 @@ const SELECT_AGAIN_SINCE = ['Change of Heart'];
 // Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
 const CHECKING_SINCE = ['Outlining the Stakes'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
-// joining the attempt (EM).
-const FACING_SINCE = ['Are You Brain Dead?!', 'Surprise Audit'];
+// joining the attempt (EM). Left with No Choice (#2618), a take from the discard pile (US).
+const FACING_SINCE = ['Are You Brain Dead?!', 'Left with No Choice', 'Surprise Audit'];
 // The interrupts of batch 13b-2 of #2361 (#2637): an answer to a dilemma's return (US) and two to a kill (R2, CA).
 const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
@@ -551,6 +551,8 @@ const FACING_BONUS_SINCE = [
 ];
 // The cards that change who makes a dilemma's selections (#2528, #2524, #2611, #2690).
 const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light', 'Lying in Wait'];
+// The interrupt of #2610 that loses a named skill or keyword.
+const NAMED_LOSE_SINCE = ['Reconfigure'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
@@ -675,9 +677,12 @@ describe('the registries hold the same rows after their move into the card defin
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
             'Untapped Influence',
+            // The interrupt of #2618: `equinoxInterrupts.test.ts`.
+            'Triquadric Algorithms',
             ...ATTRIBUTE_REQUIREMENT_SINCE,
             ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,
+            ...NAMED_LOSE_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',
           ].includes(a.title),

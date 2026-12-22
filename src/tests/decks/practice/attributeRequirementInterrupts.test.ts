@@ -97,7 +97,8 @@ describe('the rows (#2609)', () => {
     '%s quotes its game text, an interrupt of the hand when facing a dilemma',
     (title) => {
       const [row, ...more] = ATTEMPT_ABILITIES.filter((a) => a.title === title);
-      expect(more).toEqual([]);
+      // Deleted Subroutines' "choose one" is two rows of the one clause (#2610): its lose is the second.
+      for (const other of more) expect(other.text).toBe(row.text);
       // The card data is lower case.
       expect(gametextOf(title)).toBe(row.text.toLowerCase());
       expect(row).toMatchObject({ window: 'facingDilemma', source: 'hand' });

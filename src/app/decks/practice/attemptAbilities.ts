@@ -21,7 +21,8 @@
 // (`replaceOptionsOf`), the reducer's check of the player's pick.
 //
 // An `examine` row (#2194, #2307), of the top dilemma, is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`): before it
-// the top card is not yet the one about to be revealed, and after the flip it is face up. A row with `presentWith`
+// the top card is not yet the one about to be revealed, and after the flip it is face up. One of the bottom dilemma
+// (#2618) is offered while a dilemma is faced, and the bottom card is a face-down one below it. A row with `presentWith`
 // needs that many other unstopped personnel of the group whose printed cards pass its card test (#2312).
 
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -30,8 +31,10 @@ import {
   attemptAbilitiesOfTitle,
   changesText,
   examineStepOf,
+  examinesBottomDilemma,
   examinesTopDilemma,
-  gainStepsOf,
+  losesNamedFromAll,
+  valuePickStepsOf,
   replaceStepOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
@@ -46,17 +49,27 @@ import {
   type CopyFrom,
   type GainSource,
   type GainStep,
+  type LoseOf,
   type ModifyStep,
+  type ValuePickStep,
   type ReplaceStep,
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
 import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
 import { cannotUseOnTable } from './game/select';
-import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillLossOf, timedSkillsOf } from '../../../lib/modifiers';
+import {
+  attributeOf,
+  groupOf,
+  keywordsOf,
+  skillsGainedOf,
+  timedLostSkillsOf,
+  timedSkillLossOf,
+  timedSkillsOf,
+} from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { personnelCandidateGroups } from './personnelChoice';
-import { SKILLS } from '../../../lib/missionRequirements';
+import { KEYWORDS, SKILLS } from '../../../lib/missionRequirements';
 import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
@@ -67,6 +80,7 @@ import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
+import { examinableBottomDilemmaOf } from './game/examine';
 import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf } from './attempt';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
@@ -103,6 +117,8 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
       ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
+      // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
+      (s.kind === 'lose' && s.target === 'involved') ||
       (s.kind === 'changeSelection' && s.to === 'excludeChosen'),
   );
 
@@ -138,9 +154,16 @@ function skillTextOf(table: TableState, card: CardInstance): string {
   const { view } = tableReadOf(table);
   // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none.
   if (timedSkillLossOf(view, card.id)) return '';
-  return [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)]
-    .join(' ')
-    .toLowerCase();
+  const text = [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ');
+  // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained.
+  const lost = timedLostSkillsOf(view, card.id);
+  return (
+    lost.length
+      ? skillLevelsOf(text)
+          .filter((k) => !lost.includes(k))
+          .join(' ')
+      : text
+  ).toLowerCase();
 }
 
 const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(text));
@@ -166,7 +189,7 @@ export function gainSkillOptionsOf(
 
 /** The keys of the values the first gain step of an offer's ability may give its target (a skill's key is its name); none for no gain. */
 export const gainOptionsOfOffer = (table: TableState, o: AttemptAbilityOffer): string[] => {
-  const step = gainStepsOf(o.ability)[0];
+  const step = valuePickStepsOf(o.ability)[0];
   return step ? gainOptionsOf(table, step, o.targetId).map((g) => g.key) : [];
 };
 
@@ -191,6 +214,9 @@ export interface GainOption {
   skills: string[];
   keywords: string[];
   from?: string;
+  /** The skills and keywords a lose of a named value takes away (#2610): every level of each; absent: none. */
+  lostSkills?: string[];
+  lostKeywords?: string[];
 }
 
 const QUANTITY_NAME: Record<PersonnelQuantity, string> = { integrity: 'Integrity', cunning: 'Cunning', strength: 'Strength' };
@@ -283,7 +309,11 @@ function characteristicsOf(
   const place = groupOf(view, card.id);
   return {
     attributes,
-    skills: timedSkillLossOf(view, card.id) ? [] : [...printed, ...skillsGainedOf(view, target), ...timedSkillsOf(view, card.id)],
+    skills: timedSkillLossOf(view, card.id)
+      ? []
+      : [...printed, ...skillsGainedOf(view, target), ...timedSkillsOf(view, card.id)].filter(
+          (k) => !timedLostSkillsOf(view, card.id).includes(k),
+        ),
     keywords: place ? keywordsOf(view, place.card) : printedKeywordsOf(card),
   };
 }
@@ -376,7 +406,8 @@ export const EACH_SEPARATOR = ' + ';
  * Whether a gain step's value is read only once the use's cost is paid (#2563): a copy of the personnel on the ability's
  * card, which the cost may place there. The player picks it after the cost, and the reducer checks it on the paid table.
  */
-export const deferredGain = (step: GainStep): boolean => step.of.kind === 'copy' && step.of.from.some((f) => f.of.kind === 'onThisCard');
+export const deferredGain = (step: ValuePickStep): boolean =>
+  step.kind === 'gain' && step.of.kind === 'copy' && step.of.from.some((f) => f.of.kind === 'onThisCard');
 
 /** The words of what a copy takes (#2398): "skills and attributes", "skills, attributes and keywords". */
 function copyWords(from: CopyFrom): string {
@@ -396,13 +427,55 @@ function copyWords(from: CopyFrom): string {
  */
 export function gainOptionsOf(
   table: TableState,
-  step: GainStep,
+  step: ValuePickStep,
   targetId: string,
   costIds?: readonly string[],
   sourceId?: string,
 ): GainOption[] {
+  if (step.kind === 'lose') return loseOptionsOf(table, step.of, targetId);
   if (!gainStepActive(table, step)) return [];
   return valueOptionsOf(table, step.of, targetId, costIds, sourceId);
+}
+
+/**
+ * The values a lose of a named value may take from the personnel `targetId` (#2610), each once by its `key`: `skill`,
+ * any skill of `SKILLS` but the excluded; `skillItHas`, a skill it has on the table now (`gainSkillOptionsOf`);
+ * `keyword`, any keyword of `KEYWORDS`; `oneOf`, the options of each in one pick. A skill's key is its name, a
+ * keyword's its name and " (keyword)", so a skill and a keyword of the same word stay apart, and the pick reads either. The values that an unstopped
+ * personnel of the attempting group has, as the table reads it, come first, then the others, each list in its order.
+ */
+function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOption[] {
+  const group = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
+  const heldSkills = new Set(skillsIn(group.map((c) => skillTextOf(table, c)).join(' ')));
+  const { view } = tableReadOf(table);
+  const heldKeywords = new Set(
+    group.flatMap((c) => {
+      const place = groupOf(view, c.id);
+      return place ? keywordsOf(view, place.card) : printedKeywordsOf(c);
+    }),
+  );
+  const skill = (k: string): GainOption => ({ key: k, text: `loses ${k}`, changes: {}, skills: [], keywords: [], lostSkills: [k] });
+  const keyword = (k: string): GainOption => ({
+    key: `${k} (keyword)`,
+    text: `loses ${k} (keyword)`,
+    changes: {},
+    skills: [],
+    keywords: [],
+    lostKeywords: [k.toLowerCase()],
+  });
+  const held = (o: GainOption) =>
+    (o.lostSkills ?? []).some((k) => heldSkills.has(k)) || (o.lostKeywords ?? []).some((k) => heldKeywords.has(k));
+  const all = (v: LoseOf): GainOption[] =>
+    v.kind === 'skill'
+      ? SKILLS.filter((k) => !v.exclude.includes(k)).map(skill)
+      : v.kind === 'skillItHas'
+        ? gainSkillOptionsOf(table, targetId).map(skill)
+        : v.kind === 'keyword'
+          ? KEYWORDS.map(keyword)
+          : v.of.flatMap(all);
+  const seen = new Set<string>();
+  const options = all(of).filter((o) => !seen.has(o.key) && !!seen.add(o.key));
+  return [...options.filter(held), ...options.filter((o) => !held(o))];
 }
 
 /**
@@ -496,14 +569,15 @@ export const removedBotDilemmasOf = (table: TableState): CardInstance[] =>
   table.opponent === 'bot' ? table.discard.filter((c) => c.removedFromGame && String(c.card?.type ?? '').toLowerCase() === 'dilemma') : [];
 
 /** Whether a gain step gains at all on this table (#2398): its `condition` holds, or it has none. */
-export const gainStepActive = (table: TableState, step: GainStep): boolean => !step.condition || step.condition.holds(tableViewOf(table));
+export const gainStepActive = (table: TableState, step: ValuePickStep): boolean =>
+  step.kind === 'lose' || !step.condition || step.condition.holds(tableViewOf(table));
 
 /**
  * Whether each gain step of an ability that gains on this table has a value to give the target (#2398): Security
  * Drills' target a skill, The Promise's a [Kli] personnel in the discard pile. An ability with no gain passes.
  */
 export const gainPickable = (table: TableState, a: AttemptAbility, targetId: string): boolean =>
-  gainStepsOf(a).every((step) => !gainStepActive(table, step) || gainOptionsOf(table, step, targetId).length > 0);
+  valuePickStepsOf(a).every((step) => !gainStepActive(table, step) || gainOptionsOf(table, step, targetId).length > 0);
 
 /**
  * The skills of the faced dilemma's requirements a requirement replace may pick (#2400), each once, in `SKILLS` order:
@@ -659,8 +733,11 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     // An interrupt's play requirement (#2611), read at the attempted mission.
     (!a.condition || a.condition.holds((view ??= tableViewOf(table)), { missionIndex, id: source.id })) &&
     presentWithHolds(source, a) &&
-    // An examine is offered on the top dilemma alone, at 3.b (#2194, #2307).
-    (!examineStepOf(a) || (examinesTopDilemma(a) && !!aboutToRevealEventOf(table))) &&
+    // An examine is offered on the top dilemma at 3.b (#2194, #2307), or on the bottom one while a dilemma is faced and
+    // the stack holds a face-down card below it (#2618).
+    (!examineStepOf(a) ||
+      (examinesTopDilemma(a) && !!aboutToRevealEventOf(table)) ||
+      (examinesBottomDilemma(a) && !!examinableBottomDilemmaOf(table))) &&
     (!a.cost || costPayable(table, a.cost, source.id, { handPicks: true })) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const offers: AttemptAbilityOffer[] = [];
@@ -754,7 +831,10 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       }
       if (!targetsChosenPersonnel(ability)) {
         // A change of the faced dilemma's requirements (#2400) needs a skill there to replace, or an attribute (#2609).
-        if (involvedOf(table, ability).length && requirementPickable(table, ability)) offer(card, ability, card);
+        // "Your personnel present with three [Voy] Treachery personnel" (#2618, Triquadric Algorithms): one of the
+        // personnel it names with the others its `targetPresentWith` counts.
+        if (involvedOf(table, ability).some((t) => targetPresentWithHolds(t, ability)) && requirementPickable(table, ability))
+          offer(card, ability, card);
         continue;
       }
       // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398); a cost relative
@@ -762,8 +842,9 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // species").
       const payableFor = (target: CardInstance) =>
         !ability.cost || costPayable(table, ability.cost, card.id, { handPicks: true, targetId: target.id });
-      for (const target of personnel)
-        if (may(ability, target) && gainPickable(table, ability, target.id) && payableFor(target)) offer(card, ability, target);
+      const targets = personnel.filter((target) => may(ability, target) && gainPickable(table, ability, target.id) && payableFor(target));
+      // A named value every one of them loses (#2610, Reconfigure) is one offer: the first stands for "that personnel".
+      for (const target of losesNamedFromAll(ability) ? targets.slice(0, 1) : targets) offer(card, ability, target);
     }
   }
   return offers;

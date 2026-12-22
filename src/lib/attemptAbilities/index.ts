@@ -23,6 +23,8 @@
 //   a copy may read the personnel placed on the ability's own card (`onThisCard`), read after the cost, so a card the
 //   cost placed counts, and take one skill of each of them (`{ each: 'skill' }`), the player's pick per personnel.
 // - `lose` (#2399): the verb lose, all the skills of a chosen personnel until an end (`TimedChange.losesSkills`).
+//   Since #2610 it may lose one value the player names, a skill or a keyword (`LoseOf`), from the chosen personnel or
+//   each `involved` one (`TimedChange.lostSkills`, `lostKeywords`); the pick goes with the gains' (`valuePickStepsOf`).
 // - `modify` of `chosenPersonnelShip` (#2563, Helping Hand): the ship the chosen personnel is aboard, the attempting
 //   ship at a space mission; at a planet mission the away team is aboard no ship, so a row with it is not offered there.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
@@ -59,11 +61,13 @@
 //   once.
 // - `examine` (#2194, #2307): the verb examine of the effect steps, with their selector (`ExamineOf`). Julian Bashir
 //   Displaced Doctor's "you may examine the top card of the dilemma stack. If you do, cards you own cannot use their
-//   abilities when that dilemma is about to be revealed" is the `dilemmaStack` selector with `top`, the one selector an
-//   attempt ability offers today. Offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top
-//   card is face down and unrevealed. The use changes nothing on the table: its log entry records the card's id
-//   (`dilemmaId`, with `examinedTop`), never its name, and the page shows the card to the player alone (Glossary ›
-//   examine, p. 17: "that card is shown only to that player").
+//   abilities when that dilemma is about to be revealed" is the `dilemmaStack` selector with `top`. Offered only at
+//   step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top card is face down and unrevealed. The use changes
+//   nothing on the table: its log entry records the card's id (`dilemmaId`, with `examinedTop`), never its name, and
+//   the page shows the card to the player alone (Glossary › examine, p. 17: "that card is shown only to that player").
+//   Triquadric Algorithms' "examine the bottom dilemma in your opponent's dilemma stack" (#2618) is the selector with
+//   `bottom`: offered while a dilemma is faced and the bottom card of the stack is a face-down one other than it; its
+//   entry records the card's id as `examinedId`, with `examinedBottom`, so `dilemmaId` stays the faced dilemma's.
 // - `cannotUseAbilities` (#2312): "cards you own cannot use their abilities" for a scope, a step of its own the
 //   definition composes after the examine. Its scope `examinedAboutToBeRevealed`: when the dilemma the use examined is
 //   about to be revealed, the 3.b offers of the cards the player owns are not offered for that dilemma
@@ -360,10 +364,28 @@ export interface CannotUseAbilitiesStep {
  */
 export interface LoseStep {
   kind: 'lose';
-  target: 'chosenPersonnel';
-  of: 'allSkills';
+  /**
+   * The chosen personnel, or (#2610) `involved`: "that personnel and each [Bor] personnel present", each unstopped
+   * personnel of the attempting group that passes the row's `who`, read before the use. "That personnel" is one of
+   * them, so the offer still chooses the personnel facing the dilemma, and a `skillItHas` value reads its skills.
+   */
+  target: 'chosenPersonnel' | 'involved';
+  /** `allSkills`, every skill; or (#2610) one value the player names (`LoseOf`). */
+  of: 'allSkills' | LoseOf;
   until?: GainUntil;
 }
+
+/**
+ * The value the player names for a lose (#2610), with the shared "choose a value" (`ChooseValueOf`): `skill`, any
+ * skill of `SKILLS`; `skillItHas`, "a skill that Hologram has" (Deleted Subroutines); `keyword`, any keyword of
+ * `KEYWORDS`; `oneOf`, "a skill or keyword" in one pick (Reconfigure), each value's options in turn. The loss is of
+ * every level of it, printed and gained: Glossary › modifications (p. 18), "4) Lose: Any effects that completely
+ * remove an aspect of a card without regard to amount occur."
+ */
+export type LoseOf = Extract<ChooseValueOf, { kind: 'skill' | 'skillItHas' }> | { kind: 'keyword' } | { kind: 'oneOf'; of: LoseOf[] };
+
+/** A lose step of one named value (#2610): the player picks it as a gain's value. */
+export type NamedLoseStep = LoseStep & { of: LoseOf };
 
 /**
  * A change of who makes the selections of the faced dilemma (#2528, `SelectionChange`): "you may make each random
@@ -463,10 +485,11 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
   // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. A change of the faced
-  // dilemma's next random selection (#2690) goes to that dilemma.
+  // dilemma's next random selection (#2690) goes to that dilemma. An examine of the bottom dilemma (#2618) goes to no
+  // personnel either.
   if (sourceOf(a) === 'hand')
     return (
-      (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a)) &&
+      (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a) || examinesBottomDilemma(a)) &&
       targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
     );
   return sourceOf(a) === 'core'
@@ -492,14 +515,31 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain something (#1958, #2331, #2398, #2401): each gain step takes a pick of the player. */
-export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain');
+/** Whether an ability takes a pick of a value (#1958, #2331, #2398, #2401): each gain step, and (#2610) each named lose. */
+export const gainsSkill = (a: AttemptAbility): boolean => valuePickStepsOf(a).length > 0;
 
 /** The `gain` steps of an ability (#2331, #2398), in order. */
 export const gainStepsOf = (a: AttemptAbility): GainStep[] => a.steps.filter((s): s is GainStep => s.kind === 'gain');
 
+/**
+ * The steps of an ability that take a pick of the player's value (#2610): each gain, and each lose of a named value,
+ * in order. The page offers their values one after the other, and the use's `gains` holds one key per step.
+ */
+export type ValuePickStep = GainStep | NamedLoseStep;
+
+/**
+ * Whether an ability makes every personnel it names lose one value that is read from none of them (#2610, Reconfigure's
+ * "name a skill or keyword"): the use is the same whichever of them faces the dilemma, so it is one offer, not one each.
+ */
+export const losesNamedFromAll = (a: AttemptAbility): boolean =>
+  a.steps.some((s) => s.kind === 'lose' && s.target === 'involved' && s.of !== 'allSkills' && s.of.kind !== 'skillItHas');
+
+/** The pick steps of an ability (#2610), in order. */
+export const valuePickStepsOf = (a: AttemptAbility): ValuePickStep[] =>
+  a.steps.filter((s): s is ValuePickStep => s.kind === 'gain' || (s.kind === 'lose' && s.of !== 'allSkills'));
+
 /** How long a gain step lasts (#2398): its own `until`, else the end of its row's window. */
-export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil =>
+export const gainUntilOf = (a: AttemptAbility, step: ValuePickStep): GainUntil =>
   step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
 /**
@@ -559,6 +599,12 @@ export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined
 export const examinesTopDilemma = (a: AttemptAbility): boolean => {
   const of = examineStepOf(a)?.of;
   return of?.kind === 'dilemmaStack' && of.top === true;
+};
+
+/** Whether an ability examines the bottom card of the dilemma stack (#2618, Triquadric Algorithms), while a dilemma is faced. */
+export const examinesBottomDilemma = (a: AttemptAbility): boolean => {
+  const of = examineStepOf(a)?.of;
+  return of?.kind === 'dilemmaStack' && of.bottom === true;
 };
 
 /** Whether an ability bans the abilities of the player's cards while its examined dilemma is about to be revealed (#2312). */

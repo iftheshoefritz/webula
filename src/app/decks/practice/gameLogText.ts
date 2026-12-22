@@ -1101,6 +1101,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
     ...(isNames(cost.killed) && cost.killed.length ? [`killed ${cardsText(cost.killed)}`] : []),
+    ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.removed) && cost.removed.length ? [`removed ${cardsText(cost.removed)} from the game`] : []),
     ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length
@@ -1167,10 +1168,18 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
         : 'this mission attempt';
   const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
   // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
-  const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
+  // "Triquadric Algorithms: examined the bottom card of the dilemma stack" (#2618), never naming it either.
+  const examined =
+    entry.examinedTop === true
+      ? 'examined the top card of the dilemma stack'
+      : entry.examinedBottom === true
+        ? 'examined the bottom card of the dilemma stack'
+        : '';
   const who = (name: string) => (name === card ? 'itself' : name);
   // The verb lose (#2399): "made Data lose all skills".
-  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : ''].filter(Boolean).join(' and ');
+  // A named lose (#2610): "made Seven of Nine lose Navigation".
+  const lost = isNames(entry.lost) && entry.lost.length ? `lose ${cardsText(entry.lost)}` : '';
+  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
   // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
   const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);
@@ -1178,6 +1187,7 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     ? [
         gain ? `made ${gainedBy} ${gain}${from}` : '',
         changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '',
+        lost ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${lost}` : '',
       ]
         .filter(Boolean)
         .join(' and ')

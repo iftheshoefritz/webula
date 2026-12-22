@@ -19,9 +19,18 @@ import {
   requirementSkillOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementSkillReplaceOf } from '../../../lib/attemptAbilities';
+import {
+  examinesBottomDilemma,
+  examinesTopDilemma,
+  gainsSkill,
+  losesNamedFromAll,
+  replaceStepOf,
+  requirementSkillReplaceOf,
+  valuePickStepsOf,
+} from '../../../lib/attemptAbilities';
 import { costPaid } from './game/costs';
-import { effectiveRecord } from './game/record/facts';
+import { examinableBottomDilemmaOf } from './game/examine';
+import { attemptAbilityUsesOf, effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
 import type { TableState } from './tableReducer';
@@ -112,7 +121,17 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     abilityOffers.find((o) => o.id === use.id && o.ability.index === use.index && o.targetId === use.targetId);
   const choosingAbility = abilityChoice ? (offerOf(abilityChoice) ?? null) : null;
   const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
-  const dispatchAbility = (use: AbilityUse) => dispatch({ type: 'useAttemptAbility', ...use });
+  // The examine of the top card of the dilemma stack (#2194), or of its bottom card (#2618): page state, the card shown
+  // to the player once, read from the live table by the id its use recorded, until the player closes it. An undo of
+  // the use closes it too.
+  const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string; bottom?: true } | null>(null);
+  const dispatchAbility = (use: AbilityUse, payment: { ids?: string[]; picks?: string[][]; option?: number } = {}) => {
+    dispatch({ type: 'useAttemptAbility', ...use, ...payment });
+    // Triquadric Algorithms (#2618): its panel opens on the bottom card the use examines.
+    const o = offerOf(use);
+    const bottom = o && examinesBottomDilemma(o.ability) ? examinableBottomDilemmaOf(table) : undefined;
+    if (o && bottom) setExamining({ sourceId: o.id, dilemmaId: bottom.id, bottom: true });
+  };
   const startAbility = (o: AttemptAbilityOffer, use: AbilityUse) => {
     if (o.ability.cost && costNeedsPick(o.ability.cost)) {
       setAbilityChoice(use);
@@ -172,7 +191,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   /** The use of an ability once its cost is picked: a gain read after the cost asks for its pick first (#2563). */
   const payAbility = (use: AbilityUse, payment: { ids?: string[]; picks?: string[][]; option?: number }) => {
     const offer = offerOf(use);
-    const steps = offer ? gainStepsOf(offer.ability).filter((st) => gainStepActive(table, st)) : [];
+    const steps = offer ? valuePickStepsOf(offer.ability).filter((st) => gainStepActive(table, st)) : [];
     const at = steps.findIndex(deferredGain);
     if (offer && at >= 0) {
       const paid = costPaid(table, offer.ability.cost ?? [], offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, payment, {
@@ -186,7 +205,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       use = { ...use, gains };
     }
     setAbilityChoice(null);
-    dispatch({ type: 'useAttemptAbility', ...use, ...payment });
+    dispatchAbility(use, payment);
   };
   const abilityCostStep: ResolveStep | undefined =
     abilityDeferredStep ??
@@ -214,20 +233,28 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           },
         }
       : undefined);
-  // The examine of the top card of the dilemma stack (#2194): page state, the card shown to the player once, read from
-  // the live table by the id its use recorded, until the player closes it. An undo of the use closes it too.
-  const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string } | null>(null);
   const examinedUsed =
     !!examining &&
-    effectiveRecord(game.log).some(
-      (e) =>
-        e.kind === 'attemptAbilityUsed' && e.examinedTop === true && e.id === examining.sourceId && e.dilemmaId === examining.dilemmaId,
-    );
+    // A use while a dilemma is faced (#2618) nests in the dilemma's entry.
+    effectiveRecord(game.log)
+      .flatMap(attemptAbilityUsesOf)
+      .some(
+        (u) =>
+          u.id === examining.sourceId &&
+          (examining.bottom
+            ? u.examinedBottom === true && u.examinedId === examining.dilemmaId
+            : u.examinedTop === true && u.dilemmaId === examining.dilemmaId),
+      );
   const examinedCard = examining && examinedUsed ? findInstanceAnywhere(table, examining.dilemmaId)?.instance : undefined;
   const examineSource = examining && examinedCard ? findInstanceAnywhere(table, examining.sourceId)?.instance : undefined;
   const examineStep: ResolveStep | undefined =
     examinedCard && examineSource
-      ? { step: 'examineDilemmas', cards: [examinedCard], top: true, onContinue: () => setExamining(null) }
+      ? {
+          step: 'examineDilemmas',
+          cards: [examinedCard],
+          ...(examining?.bottom ? { bottom: true as const } : { top: true as const }),
+          onContinue: () => setExamining(null),
+        }
       : undefined;
   /** A use of an ability of the attempt strip: an examine of the top dilemma opens its panel on the card it examines. */
   const takeStripAbility = (o: AttemptAbilityOffer) => {
@@ -262,12 +289,13 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       const replace = replaceStepOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
       const requirement = requirementSkillReplaceOf(o.ability);
-      const steps = gainStepsOf(o.ability).filter((st) => gainStepActive(table, st));
+      const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
       const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length
         ? gainOptionsOf(table, steps[made.length], o.targetId).map((g) => ({
             use: { ...base, gains: [...made, g.key] },
-            text: `${o.targetName} ${g.text}`,
+            // Reconfigure (#2610): each of the personnel loses it, so the chip names none, "Lose Navigation".
+            text: losesNamedFromAll(o.ability) ? g.text.replace(/^loses/, 'Lose') : `${o.targetName} ${g.text}`,
             more: made.length + 1 < steps.length,
           }))
         : replace

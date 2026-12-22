@@ -27,7 +27,7 @@ import {
 import type { AttemptExamineStep } from '../../../../lib/attemptAbilities';
 import { costFactsOf } from '../costFacts';
 import { withCopyBeneathPlanetMission } from '../orders';
-import { tableReducer, type CardInstance, type TableState } from '../tableReducer';
+import { facedDilemmaOf, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
 import { shownCardsOf, showCards } from './show';
@@ -201,13 +201,24 @@ export function revealedThisWayOf(table: TableState, steps: readonly EffectStep[
   return { revealed, removed: removal ? removedThisWay(table, revealed, removal) : [] };
 }
 
-/** The card an attempt ability's examine shows (#2194): the top card of the dilemma stack, the one selector it offers. */
+/**
+ * The bottom card of the dilemma stack an examine of it may show while a dilemma is faced (#2618, Triquadric
+ * Algorithms): a face-down card other than the faced one, else none.
+ */
+export function examinableBottomDilemmaOf(table: TableState): CardInstance | undefined {
+  const faced = facedDilemmaOf(table);
+  const bottom = table.dilemmaStack[table.dilemmaStack.length - 1];
+  return faced && bottom && bottom.id !== faced.id && bottom.face === 'down' ? bottom : undefined;
+}
+
+/**
+ * The card an attempt ability's examine shows: the top card of the dilemma stack (#2194), or its bottom card while a
+ * dilemma is faced (#2618, `examinableBottomDilemmaOf`).
+ */
 export function examinedByAbility(table: TableState, step: AttemptExamineStep): CardInstance | undefined {
-  if (step.of.kind !== 'dilemmaStack' || !step.of.top) return undefined;
-  const ran = showCards(
-    table,
-    shownCardsOf(table, step.of).map((c) => c.id),
-    'player',
-  );
-  return ran?.shown.ids.length ? table.dilemmaStack[0] : undefined;
+  if (step.of.kind !== 'dilemmaStack' || (!step.of.top && !step.of.bottom)) return undefined;
+  const card = step.of.top ? table.dilemmaStack[0] : examinableBottomDilemmaOf(table);
+  if (!card) return undefined;
+  const ran = showCards(table, [card.id], 'player');
+  return ran?.shown.ids.length ? card : undefined;
 }

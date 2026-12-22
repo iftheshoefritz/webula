@@ -440,7 +440,9 @@ export interface DrawStep {
  * ability step alike:
  * - `drawDeckTop`: the top N of the draw deck, N the step's `count`; an `examine` step with no `of` reads it;
  * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
- *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor);
+ *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor), or
+ *   with `bottom` its bottom card alone (#2618, Triquadric Algorithms' "the bottom dilemma in your opponent's dilemma
+ *   stack");
  * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
  *   pile (#2177, Cold Calculations); a place of the unchosen dilemmas reads its candidates through it too;
  * - `hand`: the cards of the hand (#2175, Briori Sector);
@@ -449,7 +451,7 @@ export interface DrawStep {
  */
 export type ExamineOf =
   | { kind: 'drawDeckTop' }
-  | { kind: 'dilemmaStack'; top?: true }
+  | { kind: 'dilemmaStack'; top?: true; bottom?: true }
   | { kind: 'unchosenDilemmas' }
   | { kind: 'hand' }
   | { kind: 'dilemmaPileTop'; count: ShownCount };
