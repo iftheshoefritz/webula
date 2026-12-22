@@ -120,6 +120,7 @@ describe('the attempt ability registry (#1835)', () => {
       'The Founder is Wise',
       'The Promise',
       'Ties of Blood and Water',
+      'Untapped Influence',
       'Vulcan Mindmeld',
       'We Are Klingon',
       'We Require Your Expertise',
