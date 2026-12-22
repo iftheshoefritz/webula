@@ -18,26 +18,21 @@ The set is **done** when every issue in it is merged, closed, or waiting on the 
 
 Arguments: `$ARGUMENTS`
 
-## 0. Tools: the GitHub MCP, not `gh`
+## 0. Tools: `gh api` REST and the CCR routes
 
-This skill runs in a cloud session that the owner starts. A local session has no GitHub
-MCP and no `send_later`.
+This skill runs in a cloud session that the owner starts. A local session has no
+`send_later` and no `ccr/` routes.
 
-Do every GitHub read and write with the GitHub MCP tools (`mcp__github__*`). In a cloud
-session the `gh` CLI has no GitHub token, so the `gh` commands in AGENTS.md and in
-`scripts/` (such as `replace_pr_section.sh` and the `gh api` log recipe) work only inside
-the Actions workflows, not here. If the tools appear only as deferred names, load them with
-`ToolSearch` first, in one call, e.g.
-`select:mcp__github__get_me,mcp__github__list_issues,mcp__github__issue_read,mcp__github__issue_write,mcp__github__add_issue_comment,mcp__github__pull_request_read,mcp__github__search_pull_requests,mcp__github__actions_list,mcp__github__get_job_logs,mcp__github__update_pull_request_branch,mcp__github__merge_pull_request`.
-The check-in and PR-watch tools are `mcp__claude-code-remote__send_later` and
-`mcp__claude-code-remote__subscribe_pr_activity`.
+GraphQL and the GitHub MCP (`mcp__github__*`) are not available in a Claude Code session.
+Do every GitHub read and write with `gh api` and the REST paths of
+[`.claude/github-rest.md`](../../github-rest.md), which lists the call for each task, and
+never with the `gh` porcelain that uses GraphQL. The check-in and PR-watch tools are
+`mcp__claude-code-remote__send_later` and `mcp__claude-code-remote__subscribe_pr_activity`.
 
-Call `mcp__github__get_me` first. It should return `iftheshoefritz`: the MCP acts as the
+Run `gh api user --jq .login` first. It should print `iftheshoefritz`: `gh` acts as the
 owner's own account, and that is what lets a `ready-for-dev` label from this session count
-as a person's. If it returns any other login, apply no `ready-for-dev` and merge nothing;
+as a person's. If it prints any other login, apply no `ready-for-dev` and merge nothing;
 tell the owner.
-
-For the call that does each task, read [`.claude/github-mcp.md`](../../github-mcp.md).
 
 ## 1. Parse the arguments into an issue set
 
@@ -49,10 +44,9 @@ For the call that does each task, read [`.claude/github-mcp.md`](../../github-mc
 | `max 3` / `3 in flight` | at most 3 issues with an implementation run or open PR at once (default **4**) |
 | `no-merge` | do everything except merge; stop at the gate (§7) and report |
 
-List the set with `list_issues` (`state: OPEN`, `orderBy: CREATED_AT`, `direction: DESC`,
-`fields: [number, title, labels, assignees]`), paging until the numbers fall below the start
-of the range, then keep the numbers in the range. Don't use `search_issues` for this: it is
-a natural-language search, not GitHub's `is:open` query syntax. For an open-ended
+List the set with `GET repos/{owner}/{repo}/issues?state=open&per_page=100&page=N` (newest
+first; skip the rows that have `pull_request`), paging until the numbers fall below the start
+of the range, then keep the numbers in the range. For an open-ended
 range (`1114+`), take the set as it stands now, and add issues created later only if they
 are sub-issues or follow-ups you created for an issue in the set. Tell the owner the set
 you resolved before you label anything.
@@ -64,8 +58,8 @@ named it explicitly.
 ## 2. Read every issue before you order them
 
 For each issue read the body, all comments, labels, sub-issues, and linked PRs
-(`issue_read` with methods `get`, `get_comments`, `get_sub_issues`, `get_labels`;
-`closed_by_pull_requests` or `search_pull_requests` for the PR). Classify it:
+(`GET issues/{n}`, `issues/{n}/comments` and `issues/{n}/sub_issues`; for the PR, the
+`search/issues` query or the timeline of [`.claude/github-rest.md`](../../github-rest.md)). Classify it:
 
 | State | Signal | Next label |
 |---|---|---|
@@ -101,34 +95,23 @@ ready when an implementation slot frees up: a slot is one of the in-flight limit
 
 ## 4. Apply labels, and check that the run started
 
-Apply labels with `issue_write` (method `update`). A PR is labelled the same way, by its
-number: `update_pull_request` has no labels field. Before you use a label for the first
+Add a label with `POST issues/{n}/labels` and remove one with `DELETE issues/{n}/labels/<name>`.
+A PR is labelled the same way, by its number. Before you use a label for the first
 time in a session, read its workflow (`grep -rn "github.event.label.name" .github/workflows/`)
 and its row in the AGENTS.md table under "A label can start a workflow run": the table says
 which runs remove their own label.
 
-**Writing labels.** `issue_write` replaces the whole label list, and the workflows change
-labels while they run. A list you read minutes ago can undo their changes, and putting
-back a label that a run already removed starts that run again. So every label write is
-three calls:
-
-1. **Re-read** the labels with `issue_read` `get_labels` immediately before the write,
-   never from an earlier read, a check-in, or your notes.
-2. **Write** that fresh list plus the label you add, or minus the one you remove, and
-   nothing else. A label that is on the issue already starts nothing when you write it
-   again, since GitHub sends `labeled` only for a label the write adds. So the fresh list
-   is safe as it is, and a stale one is not.
-3. **Check** with `get_labels` again. If a label someone else added in the moment between
-   1 and 2 is now missing, add it back with the same three steps; if it is one of the
-   self-removing labels, leave it off and tell the owner.
-
-Change one label per write. To add two labels, write twice.
+**Writing labels.** The workflows change labels while they run, and putting back a label
+that a run already removed starts that run again. So never write a whole label list (no
+`PUT issues/{n}/labels`, no `PATCH issues/{n}` with `labels`): `POST` and `DELETE` touch
+only the label they name and leave the others as the workflows set them. Change one label
+per call, and read the labels again (`GET issues/{n}`) after the call to check it.
 
 **`ready-for-dev`.** AGENTS.md leaves the label to the owner, and a bot cannot apply it.
-The owner's invocation of this skill delegates the label to this session. The GitHub MCP
-acts as the owner's account (§0), so the label should count as a human's. Verify it on the first one:
-a few minutes after you label, list the runs of `claude-implement.yml` (`actions_list`,
-`list_workflow_runs`) and check that the newest run for that issue is running, not
+The owner's invocation of this skill delegates the label to this session. `gh` acts as the
+owner's account (§0), so the label should count as a human's. Verify it on the first one:
+a few minutes after you label, list the runs of `claude-implement.yml`
+(`GET actions/workflows/claude-implement.yml/runs?event=issues`) and check that the newest run for that issue is running, not
 failed in its first minute and not followed by an `agent-error:startup-failure` label. If
 it was refused, stop applying `ready-for-dev`, remove the `agent-error:` label, and tell
 the owner which issues are ready for them to label by hand.
@@ -156,14 +139,14 @@ Runs on issues do not wake this session, so check in. PR events do wake it.
 | `architecture-discussion` added `needs-human-input` | put the open question to the owner, with your recommendation, and wait |
 | PR still a draft with `needs-human-input` | read the visual-check report; fix it if small (§6), else ask the owner |
 | Unresolved review comments, or a Vercel preview check ❌/🟠 that names a real gap | add `agent-review` |
-| CI red | read the failing job log (`get_job_logs`); a failure this PR caused → a PR comment naming it plus `agent-review`, or fix it yourself (§6) |
-| PR conflicts with `main` (`mergeable_state: dirty`) | `update_pull_request_branch`; if GitHub can't merge it, merge `main` into the branch locally, resolve, validate, push |
+| CI red | read the failing job log (the run's log zip); a failure this PR caused → a PR comment naming it plus `agent-review`, or fix it yourself (§6) |
+| PR conflicts with `main` (`mergeable_state: dirty`) | `PUT pulls/{n}/update-branch`; if GitHub can't merge it, merge `main` into the branch locally, resolve, validate, push |
 | A label started no run | read `.github/workflows/README.md`: a PR with conflicts gets no run at all, and a PR branch with an old copy of a workflow file fails at startup. Bring the branch up to date with `main` before you add the label again |
 | `agent-error:max-turns` | read the failure comment, split the issue in two sub-issues (state change / UI change is the usual cut), plan each, then `ready-for-dev` each |
-| any other `agent-error:<reason>` | read the comment and the log (`get_job_logs`); re-run once by re-labelling if the run died before the agent did any work; otherwise report it |
+| any other `agent-error:<reason>` | read the comment and the log (the run's log zip); re-run once by re-labelling if the run died before the agent did any work; otherwise report it |
 
-**Splitting an issue.** Create the sub-issues with `issue_write` `method: create` and
-`parent_issue_number`, each with its own acceptance checks and the part of the parent's
+**Splitting an issue.** Create each sub-issue with `POST issues` and link it with
+`POST issues/{parent}/sub_issues` and its `id`, each with its own acceptance checks and the part of the parent's
 plan that applies to it. They join the issue set. Tell the owner about the split when you
 make it.
 
@@ -184,30 +167,30 @@ Merge a PR only when **all** of these hold on its current head commit:
 
 1. It is not a draft, and no `needs-human-input`, `visual-check` or `agent-review` label
    is pending.
-2. CI `test`, `typecheck` and `build` are green (`get_check_runs`), and the Vercel
-   deployment succeeded (`get_status`).
+2. CI `test`, `typecheck` and `build` are green (`GET commits/{sha}/check-runs`), and the
+   Vercel deployment succeeded (`GET commits/{sha}/status`).
 3. `## Visual Verification` holds a real report, not "Pending.", and it covers and passes
    each acceptance check of the issue. A `## Dev Server Issues` section stops the merge.
 4. The Vercel preview check comment is ✅, or its concern is one you checked and dismissed
    in a PR comment that says why.
-5. No review thread is unresolved (`get_review_comments`), and `mergeable_state` (`get`)
+5. No review thread is unresolved (`GET pulls/{n}/ccr/review_threads`), and `mergeable_state` (`GET pulls/{n}`)
    is `clean`.
-6. You read the diff yourself (`get_diff`). It does what the issue asks and nothing unrelated, new
+6. You read the diff yourself (`GET pulls/{n}/files`). It does what the issue asks and nothing unrelated, new
    behaviour has tests, and no test was skipped or deleted. Its change to AGENTS.md, if any,
    is one that "What goes in this file" at the top of AGENTS.md allows: no feature detail. If
    you would not approve it, don't merge it: say what is wrong in a PR comment and add
    `agent-review`.
 7. The body still has `Closes #<issue>`.
 
-Then call `merge_pull_request` with `merge_method: squash`, `expectedHeadSha` set to the
-head SHA you checked (so a later push can't merge unchecked), and a `commit_title` of the
+Then merge with `PUT pulls/{n}/merge`, `merge_method=squash`, `sha` set to the head SHA you
+checked (so a later push can't merge unchecked), and a `commit_title`, its own `-f` argument, of the
 form `<Area>: <summary> (#<pr>)`, in the style of `git log --oneline main` (for
 example `Practice table: a Load deck picker of its own (#1112)`). Confirm the issue
-closed, and close it with `issue_write` (`state: closed`, `state_reason: completed`) if
+closed, and close it with `PATCH issues/{n}` (`state=closed`, `state_reason=completed`) if
 not. Unsubscribe from the PR (`unsubscribe_pr_activity`).
 
 After a merge, every other open PR in the set is behind `main`: update its branch before
-its next gate check (`update_pull_request_branch`).
+its next gate check (`PUT pulls/{n}/update-branch`).
 
 With `no-merge`, stop at the gate and list the PRs that pass it.
 

@@ -3,9 +3,9 @@
 # Replace the text of one Markdown section in the body of a pull request, and
 # keep every other part of the body.
 #
-# `gh pr edit --body` replaces the complete body, so an agent that writes the
-# body again by hand drops parts of it. Two merged pull requests lost their
-# `Closes #<issue>` line this way, and the merge closed no issue.
+# An edit that sends a whole new body replaces the complete body, so an agent
+# that writes the body again by hand drops parts of it. Two merged pull requests
+# lost their `Closes #<issue>` line this way, and the merge closed no issue.
 #
 # Usage: scripts/replace_pr_section.sh [--add-if-missing] <pr-number> <heading> <report-file>
 #
@@ -27,6 +27,13 @@
 #     which section the caller means;
 #   - the body holds no such heading, and --add-if-missing is not given;
 #   - the new body drops a `Closes #<number>` line that the old body holds.
+#
+# The script reads and writes the body with the REST API, `gh api` on
+# repos/{owner}/{repo}/pulls/<n>, never with the `gh pr` porcelain: that uses
+# GraphQL, which a Claude Code session cannot reach (#2384). REST works in a
+# Claude Code session, in the Actions workflows and with a local `gh` login.
+# `gh` fills {owner}/{repo} from the git remote of the current directory, or
+# from GH_REPO.
 #
 # To test the script with no call to the GitHub API, set PR_BODY_FILE to a file
 # with the body. The script then writes the new body to stdout.
@@ -68,7 +75,7 @@ footer="$workdir/footer.md"
 if [ -n "${PR_BODY_FILE:-}" ]; then
   cat "$PR_BODY_FILE" > "$old"
 else
-  gh pr view "$PR" --json body --jq .body > "$old"
+  gh api "repos/{owner}/{repo}/pulls/$PR" --jq '.body // ""' > "$old"
 fi
 
 # Hold the attribution footer back, so a swap of the last section keeps it.
@@ -150,5 +157,5 @@ fi
 if [ -n "${PR_BODY_FILE:-}" ]; then
   cat "$new"
 else
-  gh pr edit "$PR" --body-file "$new"
+  gh api --method PATCH "repos/{owner}/{repo}/pulls/$PR" -F "body=@$new" --jq .html_url
 fi
