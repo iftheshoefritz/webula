@@ -477,9 +477,10 @@ export type ExamineOf =
 /**
  * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
  * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
- * missions").
+ * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
+ * of the discarded card").
  */
-export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' };
+export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' } | { kind: 'discardedCost' };
 
 /** "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log. */
 export interface RevealStep {
@@ -2077,10 +2078,13 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, orFrom: { kind: 'botBrig' }, test, testText },
   to: { kind: 'hand' },
 });
-/** "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. */
-export const fromDiscardToDeckTop = (): PlaceStep => ({
+/**
+ * "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. With
+ * a test (#2604, Diversionary Tactics' "a [Fed] card"), only a card that passes it.
+ */
+export const fromDiscardToDeckTop = (testText?: string, test?: DownloadTest[]): PlaceStep => ({
   kind: 'place',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1 },
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1, ...(test && testText ? { test, testText } : {}) },
   to: { kind: 'drawDeckTop' },
 });
 /**

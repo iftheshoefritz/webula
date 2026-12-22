@@ -296,6 +296,8 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
+    // Improved Scenery (#2604): an order's random discard needs a card of the hand other than the order's own.
+    if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return table.hand.some((c) => c.id !== sourceId);
     if (step.kind === 'stop' && step.of.kind === 'thisCard')
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
@@ -316,6 +318,13 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
   });
+
+/**
+ * The cards an order's random cost step may roll (#2604, Improved Scenery's "Discard a random card from hand"): the cards
+ * of the hand other than the order's own card. None for any other step.
+ */
+export const orderRandomCandidatesOf = (table: TableState, step: CostStep, sourceId: string): string[] =>
+  step.kind === 'discard' && step.of.kind === 'randomFromHand' ? table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : [])) : [];
 
 /**
  * Whether the player can pay the cost of an option of a `chooseOne` (#2567, Tampering With Time's "stop one of your

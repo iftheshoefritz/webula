@@ -18,6 +18,7 @@ import {
   effectSubjectOf,
   triggerUnstopCandidatesOf,
   costRecordBound,
+  costRecordDiscardedCost,
   eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
@@ -222,6 +223,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (!examinesDrawDeck(step)) {
           if (step.of.kind === 'dilemmaStack')
             return { step: 'examineDilemmas', cards: shownCardsOf(table, step.of), stack: true, onContinue: () => send({}) };
+          // Improved Scenery (#2604): the top of the bot's dilemma pile, as many as the cost of the card its cost discarded.
+          if (step.of.kind === 'dilemmaPileTop') {
+            const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
+            const discardedCost = used?.kind === 'orderUsed' ? costRecordDiscardedCost(used.cost) : 0;
+            return {
+              step: 'examineDilemmas',
+              cards: shownCardsOf(table, step.of, { discardedCost }),
+              pileTop: true,
+              onContinue: () => send({}),
+            };
+          }
           if (step.of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
           return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
         }

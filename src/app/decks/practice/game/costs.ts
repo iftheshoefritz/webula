@@ -312,6 +312,8 @@ export interface CostStepPaid {
   onThis?: number;
   /** The printed cost of the personnel a stop with `recordCost` stopped (#2558). */
   stoppedCost?: number;
+  /** The printed cost of the card a random discard from the hand discarded (#2604, Improved Scenery). */
+  discardedCost?: number;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -375,7 +377,11 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'discard') {
     return step.of.kind === 'drawDeckTop'
       ? { discardedTop: names }
-      : { discarded: names, ...(paid.option !== undefined ? { option: paid.option } : {}) };
+      : {
+          discarded: names,
+          ...(paid.option !== undefined ? { option: paid.option } : {}),
+          ...(paid.discardedCost !== undefined ? { discardedCost: paid.discardedCost } : {}),
+        };
   }
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
@@ -453,7 +459,11 @@ function costStepPaid(
     const id = Array.isArray(pick) && pick.length === 1 ? pick[0] : undefined;
     if (typeof id !== 'string' || !(payment.randomOf?.(start, step) ?? []).includes(id)) return null;
     const names = [cardName(start, id)];
-    if (step.kind === 'discard') return changed(tableReducer(start, { type: 'move', id, to: 'discard' }), { names });
+    if (step.kind === 'discard') {
+      // Improved Scenery (#2604): the printed cost of the discarded card, for "equal to the cost of the discarded card".
+      const discardedCost = Number(findInstanceAnywhere(start, id)?.instance.card?.cost) || 0;
+      return changed(tableReducer(start, { type: 'move', id, to: 'discard' }), { names, discardedCost });
+    }
     // Bridge Officer's Test (#2397): the verb kill's moves, to the discard pile.
     if (step.kind === 'kill') return changed(killMoves([id]).reduce(tableReducer, start), { names });
     return changed(tableReducer(start, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), { names });

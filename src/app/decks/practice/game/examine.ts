@@ -45,25 +45,33 @@ export const revealRecordName = (step: RevealStep): EffectRecordStepName =>
 
 /**
  * Runs an examine that moves nothing (`ExamineInPlaceStep`): the cards of its selector, shown to the player; the record
- * counts them. `used` is the trigger entry of a trigger's stage. Null for a selector with no record shape.
+ * counts them. `used` is the trigger entry of a trigger's stage. `discardedCost` is the count of a `discardedCost` top of
+ * the dilemma pile (#2604, Improved Scenery), whose record is Tampering With Time's examine of the pile (#2567), the
+ * cards put back on top as they were. Null for a selector with no record shape.
  */
 export function runExamineInPlace(
   table: TableState,
   used: RecordEntry | undefined,
   step: ExamineInPlaceStep,
+  discardedCost = 0,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind === 'unchosenDilemmas' && used?.kind !== 'triggerUsed') return null;
   if (step.of.kind === 'hand' || (step.of.kind === 'dilemmaStack' && step.of.top)) return null;
   const ran = showCards(
     table,
-    shownCardsOf(table, step.of, { used }).map((c) => c.id),
+    shownCardsOf(table, step.of, { used, discardedCost }).map((c) => c.id),
     'player',
   );
   if (!ran) return null;
   const count = ran.shown.ids.length;
   return {
     table: ran.table,
-    record: step.of.kind === 'unchosenDilemmas' ? { step: 'examineUnchosen', count } : { step: 'examineStack', count },
+    record:
+      step.of.kind === 'unchosenDilemmas'
+        ? { step: 'examineUnchosen', count }
+        : step.of.kind === 'dilemmaPileTop'
+          ? { step: 'examine', taken: [], bottom: 0, top: count, dilemmaPile: 'top' }
+          : { step: 'examineStack', count },
   };
 }
 

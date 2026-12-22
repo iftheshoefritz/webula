@@ -19,7 +19,7 @@ import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
-import { orderCardOf, triggerUnstopScopeOf } from '../orders';
+import { orderCardOf, orderRandomCandidatesOf, triggerUnstopScopeOf } from '../orders';
 import {
   EffectStage,
   destroyNeedsNoPick,
@@ -104,7 +104,10 @@ export function orderUseState(
   if (!order || orderCardOf(state.table, action.id, action.order) === null) return state;
   const { cost } = order.model;
   const start = state.table;
-  const paid = costPaid(start, cost, action.id, order.name, (t) => orderCardOf(t, action.id, action.order)?.group ?? order.group, action);
+  // A random discard from the hand (#2604, Improved Scenery) pays with the card the page rolled (`withShuffleOrders`).
+  const paid = costPaid(start, cost, action.id, order.name, (t) => orderCardOf(t, action.id, action.order)?.group ?? order.group, action, {
+    randomOf: (t, step) => orderRandomCandidatesOf(t, step, action.id),
+  });
   if (!paid) return state;
   const { record } = paid;
   let { table } = paid;
