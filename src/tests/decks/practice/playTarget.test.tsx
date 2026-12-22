@@ -135,13 +135,13 @@ const dropOn = (id: string, overId: string, y: number) =>
 describe('the Play target on ?fixture=costs (#1729)', () => {
   let rectSpy: jest.SpyInstance;
 
-  const renderTable = async (resolveEvents: boolean) => {
+  const renderTable = async (resolveEvents: boolean, fixture = 'costs') => {
     localStorage.clear();
     // These tests check the grid panels of the crews, the away teams and the choices (#2061).
     localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem('practice-resolve-events', String(resolveEvents));
-    mockSearchParamsValue = new URLSearchParams('fixture=costs&reset=1&menu=0');
+    mockSearchParamsValue = new URLSearchParams(`fixture=${fixture}&reset=1&menu=0`);
     await act(async () => {
       render(<PracticeDrawPage />);
     });
@@ -248,6 +248,34 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(saved().table.discard.map((c: any) => c.id)).toEqual([id]);
     expect(saved().table.resolving).toEqual([]);
     expect(screen.getByTestId('turn-counters')).toHaveTextContent('0/7');
+  });
+
+  // The drag hides the discard search, and it came back over the resolving panel (#1918).
+  it('a Recall play closes the discard search it came from, so the resolve is on top (#1918)', async () => {
+    await renderTable(true, 'recall');
+    const save = () => JSON.parse(localStorage.getItem('practiceGame:fixture=recall')!);
+    const id = save().table.discard.find((c: any) => save().dealtDeck[c.key].row.originalName === 'Miracle Working').id;
+    act(() => screen.getByAltText('Discard pile').parentElement!.click());
+    expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+    startDrag(id);
+    moveTo(id, 100);
+    dropOn(id, 'resolving', 100);
+    expect(save().table.resolving[0].id).toBe(id);
+    // The pile still holds cards, so any other drag out of the search keeps it open (#675).
+    expect(save().table.discard.length).toBeGreaterThan(0);
+    expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('pile-carousel')).toBeNull();
+    expect(screen.queryByTestId('card-list-panel-discard')).toBeNull();
+  });
+
+  it('any other drag out of the discard search keeps it open while the pile holds cards (#675)', async () => {
+    await renderTable(true, 'recall');
+    const id = JSON.parse(localStorage.getItem('practiceGame:fixture=recall')!).table.discard[0].id;
+    act(() => screen.getByAltText('Discard pile').parentElement!.click());
+    startDrag(id);
+    dropOn(id, 'hand', LINE + 40);
+    expect(JSON.parse(localStorage.getItem('practiceGame:fixture=recall')!).table.hand.map((c: any) => c.id)).toContain(id);
+    expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
   });
 
   it('never shows for Surprise Party, which plays in the core', async () => {
