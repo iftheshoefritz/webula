@@ -1043,25 +1043,32 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           ? pendingTrigger?.stage.index
           : undefined;
   const [resolveChoice, setResolveChoice] = useState<string[]>([]);
-  // The exchange's hand side, confirmed on the prompt (#2463): the panel then takes the table side.
+  // The exchange's hand side, confirmed on the prompt (#2463): the step then carries it as `handPick`, and its table
+  // side goes to the carousel with the setting on, to the panel with it off (#2464, `presentationOf`).
   const [exchangeHand, setExchangeHand] = useState<string | null>(null);
   const resolveChoiceKey = `${promptSubject?.kind ?? ''}:${promptSubject?.id ?? resolvingId}:${subjectStageIndex ?? ''}`;
-  const presentation = presentationOf(promptSubject?.model, promptSubject?.stage, pileCarouselOn);
-  const stage = promptSubject?.stage;
-  // A hand-arc step with no card to pick where the panel has a note and the event's own end (a discard to draw with an
-  // empty hand, an exchange with no side) keeps the panel.
+  const subjectStage = promptSubject?.stage;
+  const exchangeHanded = subjectStage?.step === 'exchange' && exchangeHand !== null && subjectStage.hand.some((c) => c.id === exchangeHand);
+  // The step with the exchange's hand side picked (#2463).
+  const withHandPick = (step: ResolveStep | undefined): ResolveStep | undefined =>
+    step?.step === 'exchange' && exchangeHanded && exchangeHand !== null ? { ...step, handPick: exchangeHand } : step;
+  const stage = withHandPick(subjectStage);
+  const presentation = presentationOf(promptSubject?.model, stage, pileCarouselOn);
+  // A step with no card to pick where the panel has a note and the event's own end (a discard to draw with an empty
+  // hand, an exchange with no side, a download with no personnel available) keeps the panel.
   const promptable =
     !!stage &&
     (stage.step === 'draw' ||
       stage.step === 'bottom' ||
       stage.step === 'discardFromHand' ||
       (stage.step === 'discardDraw' && stage.hand.length > 0) ||
-      (stage.step === 'exchange' && stage.hand.length > 0 && stage.groups.length > 0));
-  const exchangeHanded = stage?.step === 'exchange' && exchangeHand !== null && stage.hand.some((c) => c.id === exchangeHand);
-  const promptStep: PromptStep | undefined = presentation !== 'panel' && promptable && !exchangeHanded ? (stage as PromptStep) : undefined;
+      (stage.step === 'exchange' && stage.hand.length > 0 && stage.groups.length > 0) ||
+      (stage.step === 'download' && stage.groups.some((g) => g.cards.some((c) => stage.available(c.id)))));
+  const promptStep: PromptStep | undefined = presentation !== 'panel' && promptable ? (stage as PromptStep) : undefined;
   const promptKind = promptStep ? promptSubject?.kind : undefined;
   const promptInCarousel = !!promptStep && presentation === 'carousel';
-  const handPromptStep: HandPromptStep | undefined = promptStep && promptStep.step !== 'draw' ? promptStep : undefined;
+  const handPromptStep: HandPromptStep | undefined =
+    promptStep && !promptInCarousel && promptStep.step !== 'draw' && promptStep.step !== 'download' ? promptStep : undefined;
   const [prevResolveChoiceKey, setPrevResolveChoiceKey] = useState(resolveChoiceKey);
   if (resolveChoiceKey !== prevResolveChoiceKey) {
     setPrevResolveChoiceKey(resolveChoiceKey);
@@ -1069,9 +1076,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     setExchangeHand(null);
     if (handPromptStep) setOpenHand('hand');
   }
-  // The step with the exchange's hand side handed to the panel (#2463).
-  const withHandPick = (step: ResolveStep | undefined): ResolveStep | undefined =>
-    step?.step === 'exchange' && exchangeHanded && exchangeHand !== null ? { ...step, handPick: exchangeHand } : step;
   const resolvingStep = promptSubject?.kind === 'resolving' ? withHandPick(resolvingStage) : resolvingStage;
   const playedStep = promptSubject?.kind === 'played' ? withHandPick(playedStage) : playedStage;
   const triggerStep = promptSubject?.kind === 'trigger' ? withHandPick(triggerStage) : triggerStage;
@@ -1089,8 +1093,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       return live.length < max ? [...live, id] : live;
     });
   };
+  // The table pick of the carousel (#2464) is `resolveChoice` too, so it starts empty.
   const confirmExchangeHand = (id: string) => {
     setExchangeHand(id);
+    setResolveChoice([]);
     setOpenHand(null);
   };
   // Issue #1928: the discard segment asks for the cards over the hand limit in the hand arc, with the prompt of

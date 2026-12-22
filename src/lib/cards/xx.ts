@@ -17,12 +17,17 @@ const COMMANDS_FOUNDERS_HOMEWORLD = commands({ of: 'missions', titled: "Founders
 export const XX: CardDefinition[] = [
   defineCard('Second Edition', [
     // "Download a copy of a personnel you command. If that personnel is an [AU] personnel, draw a card.
-    // Destroy this event." A copy is a card of the same title; the brig is not commanded.
-    resolvedAs('Download a copy of a personnel you command. If that personnel is an [AU] personnel, draw a card. Destroy this event.', [
-      { kind: 'download', of: { kind: 'copyOfCommanded' }, upTo: 1, to: { kind: 'hand' } },
-      shuffle(),
-      drawIfPicked([{ icons: ['[au]'] }], 1),
-    ]),
+    // Destroy this event." A copy is a card of the same title; the brig is not commanded. The download chooses in the
+    // carousel with "Choose cards in a carousel" on, with no panel, and in the panel with it off (#2464).
+    resolvedAs(
+      'Download a copy of a personnel you command. If that personnel is an [AU] personnel, draw a card. Destroy this event.',
+      [
+        { kind: 'download', of: { kind: 'copyOfCommanded' }, upTo: 1, to: { kind: 'hand' } },
+        shuffle(),
+        drawIfPicked([{ icons: ['[au]'] }], 1),
+      ],
+      { prompt: 'inPlace' },
+    ),
   ]),
   defineCard('Henry Archer Trailblazing Engineer', [
     // "Order - Discard a [SF] ship from hand to draw up to two cards. You may do this only once each turn."

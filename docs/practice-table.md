@@ -691,16 +691,19 @@ templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared 
 `src/lib/playModels/rows.ts`, a leaf. A row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112; a field of
 a "when you play" row or a trigger row too, #2463) shows the effect's draws and the steps whose cards are in the hand
 arc in the thin prompt bar of `ResolvePrompt.tsx` instead of the resolving panel: the bottom, a discard from hand, a
-discard to draw, and the hand side of an exchange, whose "Next" hands the pick to the panel's table side. A fixed draw
+discard to draw, and the hand side of an exchange, whose "Next" hands the pick to the table side. A fixed draw
 is a bar with only a confirm; a card of the hand the step does not offer is dimmed and takes no tap. An event's
 prompt has Cancel where its panel has it (not on the bottom step); a played card's or a trigger's has Skip on a
 "may" stage and no Cancel. A hand-arc step with nothing to pick that the panel explains (a discard to draw with an
-empty hand, an exchange with no side) keeps the panel. An order keeps the panel. With no `prompt` every step uses the
+empty hand, an exchange with no side, a download with no personnel available) keeps the panel. An order keeps the panel. With no `prompt` every step uses the
 panel. With "Choose
 cards in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
 (#2380): its top bar holds the task, the count, "Draw N" and Cancel, the label under the middle card its place and
-cost, and Close or Escape collapse it to the small card with the pick kept. The bottom step keeps the prompt bar and
-the hand arc. `presentationOf` decides between the three.
+cost, and Close or Escape collapse it to the small card with the pick kept. The download (Second Edition) and the
+exchange's table side after "Next" choose in that carousel too (#2464), with no panel: a personnel with no copy, or one
+that does not match The Crossing's hand pick, is dimmed and takes no tap, and the small card reopens the carousel with
+both picks kept. With the setting off, the download and the exchange's table side keep the panel, the exchange with its
+hand pick fixed. The bottom step keeps the prompt bar and the hand arc. `presentationOf` decides between the three.
 
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 

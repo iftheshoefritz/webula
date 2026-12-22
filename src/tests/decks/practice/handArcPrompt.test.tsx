@@ -63,7 +63,7 @@ const resolving = (t: TableState, id: string) => run(initialGameState(t), { type
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 
 // The hook on `game`, with a dispatch that records the actions the prompt's confirm sends.
-function stagesOf(game: GameState) {
+function stagesOf(game: GameState, pileCarouselOn = false) {
   const sent: GameAction[] = [];
   const setOpenHand = jest.fn();
   const hook = renderHook(
@@ -75,6 +75,7 @@ function stagesOf(game: GameState) {
         dispatch: (action: GameAction) => sent.push(action),
         nameCardOptionsOf: () => ({ what: '', titles: [] }),
         setOpenHand,
+        pileCarouselOn,
       }),
     { initialProps: { game } },
   );
@@ -168,7 +169,7 @@ describe("Vidiian Organ Bank's hand side on the prompt (#2463)", () => {
   const HAND_VID = personnel('hv', 'Invented Hand Vidiian', 'vidiian');
   const TABLE_VID = personnel('tv', 'Invented Table Vidiian', 'vidiian');
 
-  it('offers only the [Vid] personnel of the hand, then hands the pick to the panel', () => {
+  it('offers only the [Vid] personnel of the hand, then, with the carousel off, hands the pick to the panel', () => {
     const start = resolving(table({ hand: [TRICORDER, HAND_VID, BANK], awayTeam: [TABLE_VID] }), 'ev');
     const { result, setOpenHand } = stagesOf(start);
     expect(result.current.promptStep).toMatchObject({ step: 'exchange' });
@@ -181,6 +182,66 @@ describe("Vidiian Organ Bank's hand side on the prompt (#2463)", () => {
     expect(setOpenHand).toHaveBeenLastCalledWith(null);
     expect(result.current.promptStep).toBeUndefined();
     expect(result.current.resolvingStep).toMatchObject({ step: 'exchange', handPick: 'hv' });
+  });
+
+  it('with the carousel on, keeps the table side in place, in the carousel, and its confirm is one entry and one undo (#2464)', () => {
+    const start = resolving(table({ hand: [TRICORDER, HAND_VID, BANK], awayTeam: [TABLE_VID] }), 'ev');
+    const { result, sent } = stagesOf(start, true);
+    // The hand side is on the prompt in both settings.
+    expect(result.current.promptStep).toMatchObject({ step: 'exchange' });
+    expect(result.current.promptInCarousel).toBe(false);
+    act(() => result.current.toggleHandPick('hv'));
+    act(() => result.current.confirmExchangeHand('hv'));
+    expect(result.current.promptKind).toBe('resolving');
+    expect(result.current.promptStep).toMatchObject({ step: 'exchange', handPick: 'hv' });
+    expect(result.current.promptInCarousel).toBe(true);
+    // No hand arc for the table side, and its pick starts empty.
+    expect(result.current.handPromptStep).toBeUndefined();
+    expect(result.current.resolveChoice).toEqual([]);
+    act(() => result.current.setResolveChoice(['tv']));
+    expect(result.current.resolveChoice).toEqual(['tv']);
+    const step = result.current.promptStep as Extract<typeof result.current.promptStep, { step: 'exchange' }>;
+    step.onExchange('hv', 'tv');
+    const done = sent.reduce(run, start);
+    expect(done.table.hand.map((c) => c.id)).toContain('tv');
+    expect(done.log.length).toBe(start.log.length + 1);
+    expect(gameReducer(done, { type: 'undo' }).table).toEqual(start.table);
+  });
+});
+
+describe("Second Edition's download in the carousel (#2464)", () => {
+  const SECOND_EDITION = event('ev', 'Second Edition');
+  const ANN = personnel('ann', 'Ann Invented');
+  const BO = personnel('bo', 'Bo Invented');
+  const withCopy = (t: TableState): TableState => ({
+    ...t,
+    drawDeck: [...t.drawDeck, { ...personnel('ann2', 'Ann Invented'), face: 'down' }],
+  });
+
+  it('chooses in the carousel with the setting on, a personnel with no copy unavailable, in one entry and one undo', () => {
+    const start = resolving(withCopy(table({ hand: [SECOND_EDITION], awayTeam: [ANN, BO] })), 'ev');
+    const { result, sent } = stagesOf(start, true);
+    expect(result.current.promptKind).toBe('resolving');
+    expect(result.current.promptInCarousel).toBe(true);
+    expect(result.current.handPromptStep).toBeUndefined();
+    const step = result.current.promptStep as Extract<typeof result.current.promptStep, { step: 'download' }>;
+    expect(step.step).toBe('download');
+    expect(step.available('ann')).toBe(true);
+    expect(step.available('bo')).toBe(false);
+    step.onDownload('ann');
+    const done = sent.reduce(run, start);
+    expect(done.table.hand.map((c) => c.id)).toContain('ann2');
+    expect(done.log.length).toBe(start.log.length + 1);
+    expect(gameReducer(done, { type: 'undo' }).table).toEqual(start.table);
+  });
+
+  it('keeps the panel with the setting off, and with no personnel available', () => {
+    const off = stagesOf(resolving(withCopy(table({ hand: [SECOND_EDITION], awayTeam: [ANN] })), 'ev')).result;
+    expect(off.current.promptStep).toBeUndefined();
+    expect(off.current.resolvingStep).toMatchObject({ step: 'download' });
+    const none = stagesOf(resolving(table({ hand: [SECOND_EDITION], awayTeam: [BO] }), 'ev'), true).result;
+    expect(none.current.promptStep).toBeUndefined();
+    expect(none.current.resolvingStep).toMatchObject({ step: 'download' });
   });
 });
 

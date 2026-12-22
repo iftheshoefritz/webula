@@ -625,6 +625,60 @@ export const affiliationIconText = (affiliation: string): string => {
 const candidateOf = (groups: PersonnelCandidateGroup[], id: string | null): PersonnelCandidate | undefined =>
   id === null ? undefined : groups.flatMap((g) => g.cards).find((c) => c.id === id);
 
+// The props of a step's choice in the carousel that do not depend on where it shows (#2464): the panel's step and the
+// in-place carousel (`ResolveChoiceCarousel`) share them, so the two cannot drift.
+type CarouselStepProps = Pick<
+  React.ComponentProps<typeof PersonnelChoiceCarousel>,
+  'task' | 'min' | 'confirm' | 'onConfirm' | 'note' | 'unavailable'
+>;
+
+export const DRAW_TASK = 'Choose one of your personnel: draw its cost';
+
+export function drawCarouselProps(step: Extract<ResolveStep, { step: 'draw' }>): CarouselStepProps {
+  return {
+    task: DRAW_TASK,
+    // "Choose none" (#2365) for the step of a definition that says "may".
+    min: step.may ? 0 : 1,
+    confirm: (ids) => {
+      const c = candidateOf(step.groups, ids[0] ?? null);
+      return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';
+    },
+    onConfirm: (ids) => step.onDraw(ids[0]),
+    note: (c) => `cost ${printedCost(c.card.card)}`,
+  };
+}
+
+export const DOWNLOAD_TASK = 'Choose one of your personnel: download a copy from the draw deck';
+const downloadNoteOf = (step: Extract<ResolveStep, { step: 'download' }>, id: string) =>
+  step.available(id) ? 'copy in deck' : 'no copy in the draw deck';
+
+export function downloadCarouselProps(step: Extract<ResolveStep, { step: 'download' }>): CarouselStepProps {
+  return {
+    task: DOWNLOAD_TASK,
+    confirm: () => 'Download',
+    onConfirm: (ids) => ids[0] && step.onDownload(ids[0]),
+    note: (c) => downloadNoteOf(step, c.id),
+    unavailable: (c) => !step.available(c.id),
+  };
+}
+
+// Whether the exchange replaces (The Crossing, Alternate Identity) rather than exchanges (Vidiian Organ Bank).
+const exchangeReplaces = (step: Extract<ResolveStep, { step: 'exchange' }>) => !!step.replace || !!step.toDiscard;
+const exchangeTableNote = (step: Extract<ResolveStep, { step: 'exchange' }>) =>
+  exchangeReplaces(step) ? 'to the discard pile' : 'to the hand';
+
+// The exchange's table side, once `handPick` is the hand side: a personnel that does not match it is dimmed.
+export function exchangeCarouselProps(step: Extract<ResolveStep, { step: 'exchange' }>, handPick: string): CarouselStepProps {
+  const replacing = exchangeReplaces(step);
+  return {
+    task: `Choose the personnel to ${replacing ? 'replace' : 'exchange'}`,
+    confirm: () => (replacing ? 'Replace' : 'Exchange'),
+    onConfirm: (ids) => ids[0] && step.onExchange(handPick, ids[0]),
+    note: () => exchangeTableNote(step),
+    unavailable: (c) => !!step.replace && !step.replace.matches(handPick, c.id),
+  };
+}
+
 // The draw step (#1739): the personnel to choose from, or the fixed number, and Draw N. Its selection is
 // its own state, so a new step or a new resolving card, which remount it, start empty.
 function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw' }>; carousel?: StepCarousel }) {
@@ -632,7 +686,7 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
   const candidates = step.groups.flatMap((g) => g.cards);
   const chosen = candidates.find((c) => c.id === selected) ?? null;
   const n = step.fixed ?? (chosen ? printedCost(chosen.card.card) : null);
-  const task = 'Choose one of your personnel: draw its cost';
+  const task = DRAW_TASK;
   const inCarousel = !!carousel && step.fixed === undefined;
   return (
     <div data-testid="resolve-step-draw" className="flex min-h-0 flex-col gap-2">
@@ -652,17 +706,9 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
             groups={step.groups}
             picks={chosen ? [chosen.id] : []}
             onPicks={(ids) => setSelected(ids[0] ?? null)}
-            task={task}
-            // "Choose none" (#2365) for the step of a definition that says "may".
-            min={step.may ? 0 : 1}
-            confirm={(ids) => {
-              const c = candidateOf(step.groups, ids[0] ?? null);
-              return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';
-            }}
-            onConfirm={(ids) => step.onDraw(ids[0])}
+            {...drawCarouselProps(step)}
             onCancel={carousel.onCancel}
             onClose={() => carousel.setOpen(false)}
-            note={(c) => `cost ${printedCost(c.card.card)}`}
             hidden={carousel.hidden}
             escapeActive={carousel.escapeActive}
           />,
@@ -788,8 +834,7 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
   const candidates = step.groups.flatMap((g) => g.cards);
   const chosen = selected !== null && candidates.some((c) => c.id === selected) && step.available(selected) ? selected : null;
   const anyAvailable = candidates.some((c) => step.available(c.id));
-  const task = 'Choose one of your personnel: download a copy from the draw deck';
-  const noteOf = (id: string) => (step.available(id) ? 'copy in deck' : 'no copy in the draw deck');
+  const task = DOWNLOAD_TASK;
   const chosenCandidate = candidateOf(step.groups, chosen);
   return (
     <div data-testid="resolve-step-download" className="flex min-h-0 flex-col gap-2">
@@ -816,13 +861,9 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
               groups={step.groups}
               picks={chosen ? [chosen] : []}
               onPicks={(ids) => setSelected(ids[0] ?? null)}
-              task={task}
-              confirm={() => 'Download'}
-              onConfirm={(ids) => ids[0] && step.onDownload(ids[0])}
+              {...downloadCarouselProps(step)}
               onCancel={carousel.onCancel}
               onClose={() => carousel.setOpen(false)}
-              note={(c) => noteOf(c.id)}
-              unavailable={(c) => !step.available(c.id)}
               hidden={carousel.hidden}
               escapeActive={carousel.escapeActive}
             />,
@@ -840,7 +881,7 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
                     selected={c.id === chosen}
                     onSelect={() => setSelected(c.id)}
                     disabled={!available}
-                    note={available ? 'copy in deck' : 'no copy in the draw deck'}
+                    note={downloadNoteOf(step, c.id)}
                   />
                 );
               })}
@@ -874,9 +915,9 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
   const handFixed = step.handPick !== undefined ? step.hand.find((c) => c.id === step.handPick) : undefined;
   const tableChosen = step.groups.some((g) => g.cards.some((c) => c.id === tablePick)) ? tablePick : null;
   const replace = step.replace;
-  const replacing = !!replace || !!step.toDiscard;
+  const replacing = exchangeReplaces(step);
   const tableCandidate = candidateOf(step.groups, tableChosen);
-  const tableNote = replacing ? 'to the discard pile' : 'to the hand';
+  const tableNote = exchangeTableNote(step);
   const personnel = step.affiliation ? `${affiliationIconText(step.affiliation)} personnel` : 'personnel';
   const verb = replacing ? 'replace' : 'exchange';
   const empty = replace
@@ -945,13 +986,9 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
                 groups={step.groups}
                 picks={tableChosen ? [tableChosen] : []}
                 onPicks={(ids) => setTablePick(ids[0] ?? null)}
-                task={`Choose the personnel to ${verb}`}
-                confirm={() => (replacing ? 'Replace' : 'Exchange')}
-                onConfirm={(ids) => ids[0] && step.onExchange(handChosen, ids[0])}
+                {...exchangeCarouselProps(step, handChosen)}
                 onCancel={carousel.onCancel}
                 onClose={() => carousel.setOpen(false)}
-                note={() => tableNote}
-                unavailable={(c) => !!replace && !replace.matches(handChosen, c.id)}
                 hidden={carousel.hidden}
                 escapeActive={carousel.escapeActive}
               />,
