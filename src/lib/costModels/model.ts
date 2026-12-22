@@ -135,6 +135,8 @@ export interface CostFacts {
    * instance id, its type and its species, lowercased. The player's deck in every game. Absent is empty.
    */
   drawDeckTop?: CostDeckCard[];
+  /** The number of personnel in the player's brig, their captives (#2637), for "you have a captive". Absent is none. */
+  captives?: number;
 }
 
 /** The most cards of the draw deck's top that `CostFacts.drawDeckTop` holds (#1744). */

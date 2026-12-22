@@ -684,7 +684,12 @@ export type TriggerExtra = Partial<
 export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
 /** Whether a row's steps act on the personnel the use names (#2600, the selector `eventSubject`). */
-export const namesEventSubject = (row: TriggerRow): boolean => row.steps.some((s) => s.kind === 'stop' && s.of.kind === 'eventSubject');
+export const namesEventSubject = (row: TriggerRow): boolean =>
+  row.steps.some(
+    (s) =>
+      (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
+      (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
+  );
 
 /** The most personnel a use of `row` names (#2600): those of a prevent for some personnel, or one an `eventSubject` reads. */
 export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) ? 1 : 0);

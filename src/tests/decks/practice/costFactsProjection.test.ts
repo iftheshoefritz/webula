@@ -224,6 +224,7 @@ function legacyCostFactsOf(table: TableState, pending: PendingDiscount[] = [], p
     plays,
     events: eventsOf(table),
     commandedCosts: commandedCostsOf(table),
+    captives: table.brig.filter((c) => text(c.card?.type) === 'personnel').length,
     drawDeckTop: table.drawDeck.slice(0, DECK_TOP_FACTS).map((c) => ({ id: c.id, type: text(c.card?.type), species: speciesOf(c.card) })),
     // The bot's dilemma pile is the opponent's (#1738); in a game with no bot the pile is the player's own.
     ...(table.opponent === 'bot'

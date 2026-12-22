@@ -155,6 +155,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'lose' ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'dilemmaPileTop') ||
+  // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
+  (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'eventDilemma') ||
   // The trigger's own card removed from the game (#2457, Annexation Drone).
   (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'sourceCard') ||
   // The trigger's own card destroyed (#2190, Sickbay).
@@ -177,7 +179,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
     (stage.lead.count.kind === 'fixed' ||
       stage.lead.count.kind === 'perMission' ||
       stage.lead.count.kind === 'perUser' ||
-      stage.lead.count.kind === 'perAffiliation'));
+      stage.lead.count.kind === 'perAffiliation' ||
+      stage.lead.count.kind === 'selectedCost'));
 
 // The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
 // before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card

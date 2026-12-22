@@ -1,6 +1,16 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, facedDilemmaOvercome, nameCard } from '../effectSteps';
+import {
+  changeDraw,
+  download,
+  draw,
+  drawPerUser,
+  drawToSpend,
+  exchangeWithPileTop,
+  facedDilemmaOvercome,
+  nameCard,
+  shuffle,
+} from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { commands, type Condition } from '../tableView';
 import { attributes, completedCount, others, rowAt, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
@@ -26,6 +36,7 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
 import { preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { copyOvercomeAtYourMission, facingPasses } from '../triggers/titles/reveal';
+import { killedPersonnelPasses } from '../triggers/titles/killed';
 
 // "When you are about to play a [Bor] personnel at your Unicomplex, …" (Regeneration Alcoves): its place and its cost.
 const ALCOVES =
@@ -429,6 +440,22 @@ export const CA: CardDefinition[] = [
       withRows(
         { title: 'Acclimation Drone', family: 'ownCost' },
         minusPerCommanded(commandedPersonnel({ where: (p) => !!p.notOwned }), 'personnel you command but do not own'),
+      ),
+    ),
+  ]),
+  defineCard("We're Everywhere", [
+    // An interrupt (#2637, batch 13b-2 of #2361), offered from the hand when a personnel with the keyword Shape-shifter
+    // is killed, read from its printed card in the discard pile. Only a dilemma Resolve's `kill` is a kill on this
+    // table. The download goes to the hand and shuffles the deck (Play and Draw Cards › Download, p. 9). "All interrupt
+    // response actions are optional." (Glossary › actions › Response actions, p. 15)
+    triggered(
+      { when: 'killed' },
+      triggerRow(
+        'When your Shape-shifter is killed, download a Shape-shifter.',
+        'hand',
+        { kind: 'killed', where: killedPersonnelPasses([{ keywords: ['shape-shifter'] }]) },
+        [download(1, 'a Shape-shifter', [{ keywords: ['shape-shifter'] }]), shuffle()],
+        { may: true },
       ),
     ),
   ]),

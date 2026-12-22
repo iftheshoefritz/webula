@@ -53,6 +53,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Mitena Haro Planted Observer 0': '#2025',
   // The interrupts' orders (#2402), used from the hand: `interruptOrders.test.ts` tests them.
   'Alternate Identity 0': '#2402',
+  'Ambitious Intellect 0': '#2637',
   'Defend It and Hope 0': '#2402',
   'Homeward Bound 0': '#2402',
   'Old Feelings 0': '#2402',

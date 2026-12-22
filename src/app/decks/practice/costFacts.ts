@@ -10,7 +10,7 @@ import { DECK_TOP_FACTS } from '../../../lib/costModels/model';
 import type { CommandedTraits, CostFacts, CostMission, CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { skillWordsOf } from '../../../lib/playCost';
-import { personnel, ships, viewCardTitleOf } from '../../../lib/tableView';
+import { personnel, ships, sourceOf, viewCardTitleOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewMission, ViewPileCard, ViewRow, ViewTableCard } from '../../../lib/tableView';
 import type { CardInstance, TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -143,6 +143,7 @@ export function costFactsOfView(view: TableView): CostFacts {
     plays: view.plays,
     events: view.events.map((e) => ({ title: e.title, keywords: e.keywords })),
     commandedCosts: commandedCostsOf(view),
+    captives: sourceOf(view).captivesOf(),
     drawDeckTop: view.drawDeck.slice(0, DECK_TOP_FACTS).map((c) => ({ id: c.id, type: c.type, species: speciesOf(c.row) })),
     // The bot's dilemma pile is the opponent's (#1738); in a game with no bot the pile is the player's own.
     ...(view.dilemmaPileIsBot

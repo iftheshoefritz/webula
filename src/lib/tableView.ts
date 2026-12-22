@@ -257,6 +257,8 @@ export interface TableSource {
   coreOf: () => SourceCoreCard[];
   /** The plays of the turn so far, oldest first. */
   playsOf: () => CostTurnPlay[];
+  /** The number of personnel in the player's brig, their captives (#2637). */
+  captivesOf: () => number;
   /** The player's score (#2638, #2457); undefined when a `CostFacts` gives none. */
   scoreOf: () => number | undefined;
 }
@@ -288,6 +290,7 @@ export const viewSource = (view: TableView): TableSource => ({
       placed: c.placedOn.length,
     })),
   playsOf: () => view.plays,
+  captivesOf: () => view.brig.filter((c) => c.type === 'personnel').length,
   scoreOf: () => view.score,
 });
 
@@ -704,13 +707,26 @@ export function noCardsInHand(options: ConditionOptions = {}): Condition {
 }
 
 /**
+ * "You have <a card> in hand" (#2637, Ambitious Intellect's "discard a Genetically Enhanced personnel from hand"): holds
+ * while a card of the view's hand passes `where`. A `CostFacts` source has no hand and never holds it.
+ */
+export function holdsInHand(where: (card: ViewPileCard) => boolean, options: Required<ConditionOptions>): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.hand.some(where),
+    () => options.text,
+    options,
+  );
+}
+
+/**
  * "You have a captive" (#2642, Means of Control): holds while the view's brig holds a personnel. A captive is "an
  * opponent's personnel in your brig" (Other Important Rules › Brig and Captives, p. 13); the table does not know whose
- * card the brig holds, so any personnel there counts. A `CostFacts` source has no brig and never holds it.
+ * card the brig holds, so any personnel there counts. An order's condition reads it from
+ * `CostFacts.captives` (#2637).
  */
 export function hasCaptive(options: ConditionOptions = {}): Condition {
   return condition(
-    (reader) => !isSource(reader) && reader.brig.some((c) => c.type === 'personnel'),
+    (reader) => sourceOf(reader).captivesOf() > 0,
     () => 'you have a captive',
     options,
   );
