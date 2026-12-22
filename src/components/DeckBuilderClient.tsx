@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import useFilterData from '../hooks/useFilterData';
 import useLocalStorage from '../hooks/useLocalStorage';
 import useSearchViewMode from '../hooks/useSearchViewMode';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import DeckUploader from './DeckUploader';
 import DeckListPile from './DeckListPile';
 import { DrivePickerModal } from './DrivePickerModal';
@@ -511,6 +512,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   const [activeView, setActiveView] = useState<'search' | 'deck'>('deck');
   // mobileView controls which full-page view is shown on mobile
   const [mobileView, setMobileView] = useState<'analysis' | 'search' | 'deck'>('deck');
+  // Each layout mounts only at its own width, so the search panel and the deck panel exist once in
+  // the DOM and the shared searchInputRef focuses the visible input (#1305). Null on the server and
+  // through hydration: both layouts mount then, and their CSS classes hide one.
+  const isDesktop = useMediaQuery('(min-width: 1024px)', null);
+  const showDesktop = isDesktop !== false;
+  const showMobile = isDesktop !== true;
   // previousMobileView tracks where the user came from before entering search
   const [previousMobileView, setPreviousMobileView] = useState<'analysis' | 'deck'>('deck');
   // activePile controls which pile tab is shown in the deck panel
@@ -1071,31 +1078,33 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     <div className="bg-gradient-page font-body text-text-primary">
       <div className="flex flex-col lg:flex-row h-[100dvh] overflow-hidden">
         {/* Desktop left panel - always visible on lg+ */}
-        <div className="hidden lg:flex flex-col lg:w-1/4 bg-[#131713] border-r border-white/[0.06] overflow-hidden">
-          {/* Desktop tab bar */}
-          <div className="flex shrink-0 border-b border-white/[0.06]">
-            <button
-              onClick={() => setActiveView('search')}
-              className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
-                activeView === 'search' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
-              }`}
-            >
-              <FaSearch className="text-xs" />
-              Search
-            </button>
-            <button
-              onClick={() => setActiveView('deck')}
-              className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
-                activeView === 'deck' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
-              }`}
-            >
-              <FaList className="text-xs" />
-              Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}
-            </button>
-          </div>
+        {showDesktop && (
+          <div className="hidden lg:flex flex-col lg:w-1/4 bg-[#131713] border-r border-white/[0.06] overflow-hidden">
+            {/* Desktop tab bar */}
+            <div className="flex shrink-0 border-b border-white/[0.06]">
+              <button
+                onClick={() => setActiveView('search')}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
+                  activeView === 'search' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
+                }`}
+              >
+                <FaSearch className="text-xs" />
+                Search
+              </button>
+              <button
+                onClick={() => setActiveView('deck')}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
+                  activeView === 'deck' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
+                }`}
+              >
+                <FaList className="text-xs" />
+                Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}
+              </button>
+            </div>
 
-          {activeView === 'search' ? searchPanel : deckPanel}
-        </div>
+            {activeView === 'search' ? searchPanel : deckPanel}
+          </div>
+        )}
 
         {/* Main content area */}
         <div className={`grow lg:w-3/4 overflow-y-scroll pb-16 lg:pb-0 ${mobileView !== 'analysis' ? 'hidden lg:block' : ''}`}>
@@ -1536,7 +1545,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       </div>
 
       {/* Mobile: Full-page search view */}
-      {mobileView === 'search' && (
+      {showMobile && mobileView === 'search' && (
         <div className="lg:hidden fixed inset-x-0 top-0 bottom-14 z-20 bg-[#131713] flex flex-col">
           <div className="shrink-0 flex items-center px-2 pt-2">
             <button
@@ -1552,40 +1561,42 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       )}
 
       {/* Mobile: Full-page deck view */}
-      {mobileView === 'deck' && (
+      {showMobile && mobileView === 'deck' && (
         <div className="lg:hidden fixed inset-x-0 top-0 bottom-14 z-20 bg-[#131713] flex flex-col">{deckPanel}</div>
       )}
 
       {/* Mobile: Persistent tab bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex bg-[#131713] border-t border-white/[0.06]">
-        <button
-          onClick={() => setMobileView('analysis')}
-          className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
-            mobileView === 'analysis' ? 'text-accent' : 'text-text-muted'
-          }`}
-        >
-          <FaChartBar className="text-base" />
-          <span>Analysis</span>
-        </button>
-        <button
-          onClick={() => setMobileView('search')}
-          className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
-            mobileView === 'search' ? 'text-accent' : 'text-text-muted'
-          }`}
-        >
-          <FaSearch className="text-base" />
-          <span>Search</span>
-        </button>
-        <button
-          onClick={() => setMobileView('deck')}
-          className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
-            mobileView === 'deck' ? 'text-accent' : 'text-text-muted'
-          }`}
-        >
-          <FaList className="text-base" />
-          <span>Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}</span>
-        </button>
-      </div>
+      {showMobile && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex bg-[#131713] border-t border-white/[0.06]">
+          <button
+            onClick={() => setMobileView('analysis')}
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+              mobileView === 'analysis' ? 'text-accent' : 'text-text-muted'
+            }`}
+          >
+            <FaChartBar className="text-base" />
+            <span>Analysis</span>
+          </button>
+          <button
+            onClick={() => setMobileView('search')}
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+              mobileView === 'search' ? 'text-accent' : 'text-text-muted'
+            }`}
+          >
+            <FaSearch className="text-base" />
+            <span>Search</span>
+          </button>
+          <button
+            onClick={() => setMobileView('deck')}
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+              mobileView === 'deck' ? 'text-accent' : 'text-text-muted'
+            }`}
+          >
+            <FaList className="text-base" />
+            <span>Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}</span>
+          </button>
+        </div>
+      )}
 
       {shareLoadError && (
         <div className="fixed top-2 inset-x-0 z-50 flex justify-center px-4">
