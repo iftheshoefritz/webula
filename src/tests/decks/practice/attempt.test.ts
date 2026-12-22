@@ -89,6 +89,8 @@ describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
       spend: 5,
       phase: 'choose',
       drawn: 0,
+      // The unstopped personnel of the crew as it began (#2643), not the number given.
+      began: 2,
     });
     const ended = tableReducer(started, { type: 'endAttempt' });
     expect(ended.attempt).toBeUndefined();
@@ -282,6 +284,7 @@ describe('the save of an attempt (#1163)', () => {
       spend: 0,
       phase: 'choose',
       drawn: 0,
+      began: 0,
     });
   });
 
@@ -371,6 +374,7 @@ describe('the attempt of ?fixture=attempt (#1169)', () => {
       spend: 9,
       phase: 'choose',
       drawn: 0,
+      began: 12,
     });
     expect(drawSpend(attempt!.personnel, attempt!.subtract)).toBe(FIXTURE_CREW - 3);
   });

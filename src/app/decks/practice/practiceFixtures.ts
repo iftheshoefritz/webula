@@ -761,7 +761,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-space-seed-drone` (#2457): Annexation Drone at the end of the hand, which joins Moab IV's away team.
-    // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
+    // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew, and (#2643)
+    // The First of Many and Data Laughing at the end of the hand.
     // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
     // `?fixture=bot-change-of-heart` (#2611): Change of Heart at the end of the hand, three [Rom] personnel at the end of the crew.
     // `?fixture=bot-ambassadors` (#2609): Team of Ambassadors at the end of the hand, five Diplomacy personnel at the end of the crew.

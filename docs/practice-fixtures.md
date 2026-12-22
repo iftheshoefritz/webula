@@ -56,7 +56,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
 - `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew.
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
-- `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew. Use it for a random selection made the player's choice.
+- `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew, and The First of Many and Data Laughing at the end of the hand. Use it for a random selection made the player's choice, or for a stop of a Borg during an attempt and the end of an attempt that began with six or more personnel.
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.
 - `?fixture=bot-ambassadors`: Financial Pitfall revealed at Bilana System, five Diplomacy personnel the only ones unstopped, and Team of Ambassadors in the hand. Use it for an attribute requirement met with another attribute.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.

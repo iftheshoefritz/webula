@@ -311,7 +311,9 @@ export const PRACTICE_BOT_DRONE_TSV = `1\tAnnexation Drone`;
 
 // The cards `?fixture=bot-overrun` (#2529) adds to the `?fixture=bot` table: Overrun at the end of the core, and ten
 // [Bor] Drones with no game text at the end of the crew at Bilana System, so ten [Bor] personnel face the revealed
-// Becalmed and Overrun is offered on it.
+// Becalmed and Overrun is offered on it. Then (#2643) The First of Many and Data Laughing at the end of the hand: the
+// first on a stop of a Drone while another is stopped, the second at the end of the attempt, which began with ten or
+// more personnel.
 export const OVERRUN_TITLE = 'Overrun';
 export const BOT_OVERRUN_CREW = [
   'Allocation Drone',
@@ -325,7 +327,8 @@ export const BOT_OVERRUN_CREW = [
   'Preservation Drone',
   'Research Drone',
 ];
-export const PRACTICE_BOT_OVERRUN_TSV = [OVERRUN_TITLE, ...BOT_OVERRUN_CREW].map((title) => `1\t${title}`).join('\n');
+export const BOT_OVERRUN_HAND = ['The First of Many', 'Data Laughing'];
+export const PRACTICE_BOT_OVERRUN_TSV = [OVERRUN_TITLE, ...BOT_OVERRUN_CREW, ...BOT_OVERRUN_HAND].map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-rousing` (#2524) adds to the `?fixture=bot` table: Rousing Reminiscence at the end of the core,
 // and three Dissidents at the end of the crew at Bilana System, Damar Cardassian Liberator with 2 Leadership first, so
