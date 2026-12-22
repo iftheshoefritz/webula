@@ -170,6 +170,11 @@ export type PileResolve =
       modifiers?: PileModifiers;
       /** The clause that names what `modifiers` adds (#1598), "abilities off for the rest of the attempt", for the log. */
       modifiersClause?: string;
+      /**
+       * The bot's label of the play after the player's exclusion (#2690, Lying in Wait), "Chose …" from the rest: the
+       * label of the reveal guessed the exclusion. Absent on a pending Resolve and on a play with no exclusion.
+       */
+      label?: string;
       /** Where the dilemma goes once resolved (#1599). Absent on a pending Resolve: nothing moves until the choice is made. */
       destination?: PileDestination;
       /** The dilemma a fetch puts on top of the stack (#1600), by title, and where it takes it from. */
@@ -394,14 +399,15 @@ function recordPlay(
 ) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
-  playPileStack(attempt, [model, ...rest], seededRandom(LABEL_SEED), undefined, 0, {
+  const { labels } = playPileStack(attempt, [model, ...rest], seededRandom(LABEL_SEED), undefined, 0, {
     effects: (e) => all.push(e),
     modifiers: (m) => (modifiers = m),
     ...options,
   });
   const end = all.findIndex((e) => e.title !== model.title);
   const own = end === -1 ? all : all.slice(0, end);
-  return { own, kept: own.filter((e) => !e.why || e.modifier), modifiers };
+  const label = labels.filter((l) => l.title === model.title).map((l) => l.label);
+  return { own, kept: own.filter((e) => !e.why || e.modifier), modifiers, label: label.length ? label.join('; ') : null };
 }
 
 type ChoiceEffect = Extract<PlayEffect, { op: 'playerChooses' }>;
@@ -1048,5 +1054,6 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...(branch.length ? { branchPicks: [...(input.revealPicks ?? []).map((p) => [...p]), ...branch] } : {}),
     ...(previewModifiers ? { modifiers: previewModifiers } : {}),
     ...(previewClause ? { modifiersClause: previewClause } : {}),
+    ...(choice && preview.label && modelPlay.kept.some((e) => isChoice(e) && e.exclude) ? { label: preview.label } : {}),
   };
 }

@@ -126,6 +126,11 @@ describe('Lying in Wait (#2690)', () => {
     const resolved = botResolveOf(used.table, undefined, [out]);
     expect(resolved.resolvable && resolved.pending).toBeFalsy();
     expect(resolved.resolvable && resolved.changes.flatMap((c) => c.ids)).not.toContain(out);
+    // The bot's label is the choice from the rest of the player's exclusion, not the reveal's guess of it.
+    expect(pending.resolvable && pending.label).toBeFalsy();
+    const label = resolved.resolvable ? resolved.label : undefined;
+    expect(label).toMatch(/^Chose /);
+    expect(label).not.toContain(facingOf(used.table)[0].card!.originalName);
 
     const undone = gameReducer(used, { type: 'undo' });
     expect(undone.table.attempt!.timed).toBeUndefined();
