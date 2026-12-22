@@ -508,6 +508,15 @@ const NAMED_GAIN_SINCE = [
 ];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
+// The interrupts of #2599: attribute bonuses and replaced requirements while facing a dilemma.
+const FACING_BONUS_SINCE = [
+  'Advanced Tactical Training',
+  'He Speaks in Shale',
+  'Relentless Attacks',
+  'Dark Secrets',
+  'Perilous Proposal',
+  'The Big Picture',
+];
 // The core events that change who makes a dilemma's selections (#2528, #2524).
 const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence'];
 
@@ -617,8 +626,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400 and #2401 and Overrun
-    // (#2528) came after the move.
+    // Cavit's ability (#2197), Bashir's examine (#2194), the interrupts of #2398, #2399, #2400, #2401 and #2599 and
+    // Overrun (#2528) came after the move.
     expectSameRegistry(
       OLD_ATTEMPT_ABILITIES,
       ATTEMPT_ABILITIES.filter(
@@ -628,6 +637,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COPY_SINCE,
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
+            ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,
             ...HAND_INTERRUPTS_SINCE,
             'Julian Bashir Displaced Doctor',

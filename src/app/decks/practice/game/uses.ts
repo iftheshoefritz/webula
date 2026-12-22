@@ -530,7 +530,7 @@ export function triggersPassState(state: GameState): GameState {
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
 // `gain` use (#1958, #2331) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
 // A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
-// from the hand to the discard pile. A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
+// to the discard pile, from the hand or from in play (#2599). A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
 // changes the table with `replacedTable`, after the cost. An `examine` use (#2194, #2307) changes nothing on the
 // table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
 export function attemptAbilityUseState(
@@ -766,7 +766,9 @@ function resolvedChanges(step: ModifyStep, before: TableState, after: TableState
       ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
       : 'differentAffiliations' in by
         ? [differentAffiliationsPresent(before), by.max]
-        : [shipAttributeOf(before, by.shipAttribute), undefined];
+        : 'facedDilemma' in by
+          ? [facedDilemmaCostOf(before), undefined]
+          : [shipAttributeOf(before, by.shipAttribute), undefined];
   const times = max === undefined ? n : Math.min(n, max);
   return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
 }
@@ -795,16 +797,25 @@ function shipAttributeOf(table: TableState, q: 'range' | 'weapons' | 'shields'):
   return q === 'range' ? shipRangeOnTable(table, ship, true) : shipAttributesOnTable(table, ship, true)[q];
 }
 
-// The numbers of `changes` times the printed cost of the cards that went from the hand of `before` to the discard pile
-// of `after` (#2085): Mardel Overseer's "discard a personnel from hand to add his or her cost". The printed cost, with
-// no modifier: none applies to a card in hand.
+// The printed cost of the faced dilemma (#2599, He Speaks in Shale's "add that dilemma's cost to each of that
+// personnel's attributes"); 0 with none faced. Glossary › attempting missions, 3.e–3.f (p. 16) deducts "the dilemma's
+// cost" after the cost-modifying gametext, and the bot models no change to a dilemma's cost, so it is the printed one.
+function facedDilemmaCostOf(table: TableState): number {
+  const faced = facedDilemmaOf(table);
+  return faced ? printedCostOf(faced) : 0;
+}
+
+// The numbers of `changes` times the printed cost of the cards that went to the discard pile of `after` from anywhere
+// else of `before` (#2085): Mardel Overseer's "discard a personnel from hand to add his or her cost", from the hand, and
+// Advanced Tactical Training's "destroy one of your events to add that event's cost" (#2599), from in play. The printed
+// cost, with no modifier: "a cost modifier changes the cost of a play, not a card in play" (`PresentWith`).
 function timesDiscardedCost(
   changes: Partial<Record<AmountQuantity, number>>,
   before: TableState,
   after: TableState,
 ): Partial<Record<AmountQuantity, number>> {
-  const discarded = new Set(after.discard.map((c) => c.id));
-  const cost = before.hand.filter((c) => discarded.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
+  const already = new Set(before.discard.map((c) => c.id));
+  const cost = after.discard.filter((c) => !already.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
   return Object.fromEntries(Object.entries(changes).map(([q, d]) => [q, (d ?? 0) * cost]));
 }
 

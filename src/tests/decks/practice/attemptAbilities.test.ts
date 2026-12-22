@@ -64,9 +64,11 @@ describe('the attempt ability registry (#1835)', () => {
     // The core events of #2564: Confessions in the Pale Moonlight, Interlink Module. Of #2565: Power Shift.
     // The interrupts of #2598: Dominion Hierarchy, I'm a Doctor, Not a Bricklayer, Interspatial Fissures, Long-Distance
     // Assistance, Mission Briefing, Protection of the Tal Shiar, Rise to the Occasion, Secret Agenda, Shady Resources, The
-    // Founder is Wise, Ties of Blood and Water.
+    // Founder is Wise, Ties of Blood and Water. The interrupts of #2599: Advanced Tactical Training, Dark Secrets, He Speaks
+    // in Shale, Perilous Proposal, Relentless Attacks, The Big Picture.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
+      'Advanced Tactical Training',
       'Ascertain',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
@@ -75,9 +77,11 @@ describe('the attempt ability registry (#1835)', () => {
       'Common Enemy',
       'Confessions in the Pale Moonlight',
       'Covenant',
+      'Dark Secrets',
       'Dominion Hierarchy',
       'Driven',
       'Fitting In',
+      'He Speaks in Shale',
       'Helping Hand',
       'Honatta',
       'I Need A Little Counseling',
@@ -94,9 +98,11 @@ describe('the attempt ability registry (#1835)', () => {
       'Natural Instincts',
       'Neural Transceiver',
       'Overrun',
+      'Perilous Proposal',
       'Power Shift',
       'Protection of the Tal Shiar',
       'Relative Dimensions',
+      'Relentless Attacks',
       'Rise to the Occasion',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
@@ -107,6 +113,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Storil Courageous Captain',
       'Strength for Our Struggle',
       'Stricken Dumb',
+      'The Big Picture',
       'The Enemy of My Enemy',
       'The Founder is Wise',
       'The Promise',
