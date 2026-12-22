@@ -55,6 +55,15 @@ export const cannotBeStoppedFacingDilemma = (clause: string): AbilityInput =>
   modifier(clause, FACING_DILEMMA, rowAt('self', 'self', { stop: 'forbid' }));
 
 /**
+ * "While this personnel is facing a dilemma, each personnel you command but do not own cannot be stopped." (#2462): a
+ * `stop` permission from the unstopped personnel to each attempting personnel the player commands but does not own,
+ * which the dilemma bot reads (`grantsStopImmunityOf`) over the whole attempting group as it builds its attempt
+ * (`pileAttemptOf`). As for `cannotBeStoppedFacingDilemma`, a kill, a brig and the stop of a failed attempt still apply.
+ */
+export const notOwnedCannotBeStoppedFacingDilemma = (clause: string): AbilityInput =>
+  modifier(clause, FACING_DILEMMA, rowAt('unstopped', 'notOwned', { stop: 'forbid' }));
+
+/**
  * "While …, each {Drone} you own gains Dissident and loses Drone." (#2111): a ship's change of the keywords of every
  * personnel the player commands, as plain data the dilemma bot's table facts and the dilemma lab read.
  */
