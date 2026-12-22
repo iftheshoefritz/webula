@@ -771,14 +771,15 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         const n = Math.abs(s.points);
         return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
       }
-      // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza".
+      // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza". A win
+      // with a part done by hand (#2676): "won the combat, 12 to 9: by hand, randomly kill an opponent's personnel involved".
       case 'combat':
         return [`began combat at ${s.mission}${s.ship ? ` with the crew of ${s.ship}` : ''}, involving ${cardsText(s.cards)}`];
       case 'combatResult':
         return [
           s.result === 'tied'
             ? `tied the combat, ${s.total} to ${s.opponent}: no winner`
-            : `${s.result === 'won' ? 'won' : 'lost'} the combat, ${s.total} to ${s.opponent}`,
+            : `${s.result === 'won' ? 'won' : 'lost'} the combat, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
         ];
       case 'combatEnd':
         return [s.cards.length ? `combat ended: stopped ${cardsText(s.cards)}` : 'combat ended: stopped no one'];

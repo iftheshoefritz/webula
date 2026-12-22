@@ -520,9 +520,6 @@ const ALLOWED = new Map<string, string>([
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
-  // The verb begin combat (#2649, Other Important Rules › Combat, pp. 13–14), an action the rulebook defines and not one
-  // card's wording, with one user today and cards of the data whose text needs it too.
-  ['effectStep combat', '"begin combat involving your personnel", resolved by hand against a total the player enters'], // Just Like Old Times; Brutal Struggle, Let Honor Guide You
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
   // card's wording, with one user today and a card of the data whose text needs it too.

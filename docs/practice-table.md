@@ -512,7 +512,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place sourceCard` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
-| `effectStep combat` | Just Like Old Times | Brutal Struggle, Let Honor Guide You |
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
@@ -974,7 +973,10 @@ hand (#2648), in stages, each with its own log entry and undo:
 2. The result. The player's total is the Strength of the involved personnel, with every change in
    effect. The opponent's total comes in only through the action's `opponentTotal`: the player types it
    today, and a modelled opponent (#2242) can supply it later. A higher total wins; a tie has no winner.
-3. The steps of "If you win, …", on a win only.
+3. The steps of "If you win, …", on a win only. A part with nothing on the table to act on, such as
+   Brutal Struggle's "randomly kill an opponent's personnel involved" (#2676), is the step's
+   `ifWinByHand`: on a win the result's log entry and the panel of the end tell the player to do it by
+   hand.
 4. The end. Every involved personnel is stopped, on a win, a loss and a tie.
 
 The span `inCombat` holds from the begin until the end. The begin, the result and the end are game

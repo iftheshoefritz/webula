@@ -341,7 +341,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'combat'; missionIndex: number; mission: string; ship?: string; involved: string[]; cards: string[] }
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
-    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult }
+    // `byHand`, on a win only: the part of "If you win, …" the player does by hand (#2676).
+    | { step: 'combatResult'; missionIndex: number; total: number; opponent: number; result: CombatResult; byHand?: string }
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
     | { step: 'combatEnd'; missionIndex: number; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
@@ -1122,7 +1123,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.total) &&
       typeof s.opponent === 'number' &&
       Number.isFinite(s.opponent) &&
-      (s.result === 'won' || s.result === 'lost' || s.result === 'tied')
+      (s.result === 'won' || s.result === 'lost' || s.result === 'tied') &&
+      (s.byHand === undefined || typeof s.byHand === 'string')
     );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';

@@ -33,7 +33,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=triggers`: the piles table with cards that trigger on a play or a completion. Use it for trigger offers.
 - `?fixture=replacements`: the piles table with Cardassian Protectorate and Emanations in the core. Use it for a replaced counter draw or a prevented take from the discard pile.
 - `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
-- `?fixture=combat`: the piles table with Just Like Old Times in the core and a Bajoran Resistance personnel aboard the ship at Bilana System. Use it for combat begun by a card, in the orders step.
+- `?fixture=combat`: the piles table with Just Like Old Times and Brutal Struggle (#2676) in the core and a Bajoran Resistance personnel aboard the ship at Bilana System. Use it for combat begun by a card, in the orders step.
 - `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
 - `?fixture=attempt-trial`: the attempt with The Trial Never Ended in the core. Use it for "about to be overcome".
