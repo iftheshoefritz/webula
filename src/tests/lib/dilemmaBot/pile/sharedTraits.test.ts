@@ -73,6 +73,7 @@ const sourceOf = (p: SourcePersonnel): TableSource => ({
   missionsOf: () => [],
   coreOf: () => [],
   playsOf: () => [],
+  scoreOf: () => 0,
 });
 
 describe('the shared trait predicate (#1868)', () => {

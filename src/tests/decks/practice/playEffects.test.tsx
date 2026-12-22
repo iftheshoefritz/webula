@@ -254,13 +254,12 @@ describe('the panel of a played card (#1800)', () => {
       </DndContext>,
     );
 
-  it('shows the text, the condition, the draw-up-to stepper and Skip, and no Discard, Remove from game or Cancel', () => {
+  it('shows the condition, the draw-up-to stepper and Skip, and no game text, Discard, Remove from game or Cancel', () => {
     const onDraw = jest.fn();
     const onEnd = jest.fn();
     panel({
       step: { step: 'drawUpTo', max: 7, deck: 5, onDraw },
       played: {
-        text: 'You may draw up to seven cards.',
         condition: 'Condition met: x',
         started: false,
         endable: true,
@@ -268,7 +267,10 @@ describe('the panel of a played card (#1800)', () => {
         onEnd,
       },
     });
-    expect(screen.getByTestId('resolve-play-text')).toHaveTextContent('You may draw up to seven cards.');
+    // #2660: the step's prompt, never the card's clause.
+    expect(screen.queryByTestId('resolve-play-text')).toBeNull();
+    expect(screen.queryByText('You may draw up to seven cards.')).toBeNull();
+    expect(screen.queryByTestId('resolve-by-hand')).toBeNull();
     expect(screen.getByTestId('resolve-condition')).toHaveTextContent('Condition met: x');
     expect(screen.getByTestId('resolve-draw-count')).toHaveTextContent('5');
     expect(screen.getByTestId('resolve-draw-plus')).toBeDisabled();
@@ -287,7 +289,7 @@ describe('the panel of a played card (#1800)', () => {
     const onDiscard = jest.fn();
     panel({
       step: { step: 'discardFromHand', count: 2, hand: [TRICORDER, PHASER, OTHER], onDiscard },
-      played: { text: 't', condition: null, started: true, endable: true, skippable: false, onEnd: jest.fn() },
+      played: { condition: null, started: true, endable: true, skippable: false, onEnd: jest.fn() },
     });
     const button = screen.getByTestId('resolve-discard');
     expect(button).toBeDisabled();
@@ -367,7 +369,6 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'discardFromHand', count: 1, hand: [TRICORDER], onDiscard: jest.fn() }}
           played={{
-            text: 'Discard a card from hand.',
             condition: null,
             started: false,
             endable: false,
@@ -390,7 +391,7 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
           escapeActive={false}
           onViewTable={jest.fn()}
           step={{ step: 'discardFromHand', count: 0, hand: [], onDiscard: jest.fn() }}
-          played={{ text: 'Discard a card from hand.', condition: null, started: false, endable: true, skippable: false, onEnd }}
+          played={{ condition: null, started: false, endable: true, skippable: false, onEnd }}
         />
       </DndContext>,
     );

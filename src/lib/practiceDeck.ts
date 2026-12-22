@@ -604,7 +604,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tBiological Distinctiveness
 1\tWatch Dog
 1	Quantum Slipstream Drive
-1	If Wishes Were Horses`;
+1	If Wishes Were Horses
+1	Quick Trip`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -667,6 +668,8 @@ export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 // If Wishes Were Horses (#2603) ends the hand, last in the deck so every other id stays: its order discards a card of
 // the hand, downloads an event, then discards a random card of the hand. The draw deck of this deal holds no event: move
 // one of the two Surprise Party of the hand into it first to see the download.
+// Quick Trip (#2640) follows it, last in the deck so every other id stays: its orders begin the Discard Excess Cards
+// segment with no hand limit, flip the dilemma pile over, and shuffle the draw deck.
 export const PRACTICE_ORDERS_HAND = [
   'Galor',
   'Leeta Rebel Supporter',
@@ -677,6 +680,7 @@ export const PRACTICE_ORDERS_HAND = [
   'Grav-Plating Trap',
   'Quantum Slipstream Drive',
   'If Wishes Were Horses',
+  'Quick Trip',
 ];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of

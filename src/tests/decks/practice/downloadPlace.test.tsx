@@ -263,7 +263,6 @@ describe('the download-to-a-place panel (#1811)', () => {
             onDownload,
           }}
           played={{
-            text: "You may download a Jem'Hadar and place it aboard your [Dom] ship.",
             condition: 'Condition met: …',
             started: false,
             endable: true,

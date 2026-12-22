@@ -208,7 +208,6 @@ describe('the download panel (#1810)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'downloadCards', cards, max, testText: max > 1 ? 'up to three [TNG] personnel' : 'a [Baj] personnel', onDownload }}
           played={{
-            text: 'You may download up to three [TNG] personnel.',
             condition: 'Condition met: …',
             started: false,
             endable: true,

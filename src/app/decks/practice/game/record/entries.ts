@@ -105,6 +105,8 @@ export type EffectRecordStepName =
   | 'revealHand'
   | 'exchangeDilemma'
   | 'flipMission'
+  | 'beginSegment'
+  | 'flipPile'
   | 'killRandom'
   | 'topOnThis'
   | 'handOnThis'
@@ -168,7 +170,17 @@ export type EffectStepRecord = EffectStepTail &
     // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
     // has none.
     // `dilemmaPile` (#2567): the end of the dilemma pile examined instead of the top of the draw deck; no card taken.
-    | { step: 'examine'; taken: string[]; bottom: number; top?: number; dilemmaPile?: 'top' | 'bottom' }
+    // `removed` (#2619, Cryptic Revelation): the cards it removed from the game, by name. `revealed` (#2619, You Could Be
+    // Invaluable): a reveal instead of an examine, every card shown named, the top first.
+    | {
+        step: 'examine';
+        taken: string[];
+        bottom: number;
+        top?: number;
+        dilemmaPile?: 'top' | 'bottom';
+        removed?: string[];
+        revealed?: string[];
+      }
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
@@ -194,6 +206,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'score'; points: number }
     // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
     | { step: 'flipMission'; mission: string; flipped: boolean }
+    // The segment a `beginSegment` step began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
+    | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
+    // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
+    | { step: 'flipPile'; count: number }
     // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
@@ -1012,6 +1028,8 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'revealHand',
   'exchangeDilemma',
   'flipMission',
+  'beginSegment',
+  'flipPile',
   'killRandom',
   'topOnThis',
   'handOnThis',
@@ -1075,6 +1093,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.cards) && (s.mission === undefined || typeof s.mission === 'string') && (s.ship === undefined || typeof s.ship === 'string')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
+  if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
+  if (s.step === 'flipPile') return isIndex(s.count);
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine')
@@ -1082,7 +1102,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.bottom) &&
       isNames(s.taken) &&
       (s.top === undefined || isIndex(s.top)) &&
-      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom')
+      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom') &&
+      (s.removed === undefined || isNames(s.removed)) &&
+      (s.revealed === undefined || isNames(s.revealed))
     );
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
