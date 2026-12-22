@@ -722,9 +722,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ...(s.top ? [`put ${s.top} on top`] : []),
             ...(s.bottom ? [`placed ${s.bottom} on the bottom`] : []),
           ];
-        return isIndex(s.top)
-          ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken)
-          : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
+        if (isIndex(s.top)) return examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken);
+        // You Could Be Invaluable (#2619): "revealed A, B, C and D", then the take. Cryptic Revelation (#2619): "removed C
+        // from the game".
+        return [
+          ...(isNames(s.revealed) ? [`revealed ${s.revealed.length ? cardsText(s.revealed) : 'no card'}`] : []),
+          `took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`,
+          ...(isNames(s.removed) && s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
+        ];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
         // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
@@ -811,6 +816,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             s.cards.length ? `returned ${cardsText(s.cards)} to the bottom of the dilemma pile` : 'returned no dilemma to the dilemma pile',
           ];
         // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
+        // Symbol of Devotion (#2619): a personnel from play on the bottom of the draw deck.
+        if (s.fromPlay && s.to === 'deckBottom')
+          return [s.cards.length ? `placed ${cardsText(s.cards)} from play on the bottom of the draw deck` : 'placed no card from play'];
         if (s.fromPlay)
           return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
         return [

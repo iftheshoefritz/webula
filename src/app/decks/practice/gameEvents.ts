@@ -709,6 +709,9 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
       case 'examine': {
         // The top of the draw deck: the cards taken, and those placed on the bottom or the top.
         const count = names(s.taken).length + (typeof s.bottom === 'number' ? s.bottom : 0) + (typeof s.top === 'number' ? s.top : 0);
+        // A reveal of the top of the draw deck (#2619, You Could Be Invaluable): its cards named, wherever they went.
+        if (s.revealed !== undefined)
+          return [{ kind: 'cardsRevealed', from: 'drawDeckTop', cards: names(s.revealed).map((name): GameEventCard => ({ name })) }];
         // The dilemma pile (#2567): `ExamineOf` has no selector of its bottom, so either end reads as an examine of the pile.
         return [{ kind: 'cardsExamined', from: s.dilemmaPile ? 'dilemmaPileTop' : 'drawDeckTop', count }];
       }

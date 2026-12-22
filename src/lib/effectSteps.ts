@@ -178,6 +178,8 @@ export interface DownloadTest {
   icons?: string[];
   /** Icons the card must have each of (#2401): "[AU][Pa] personnel". */
   allIcons?: string[];
+  /** Icons the card must not have (#2619): "a non-[Maq] personnel". */
+  notIcons?: string[];
   keywords?: string[];
   species?: string[];
   skills?: string[];
@@ -477,6 +479,19 @@ export interface ExamineDrawDeckStep {
    * "place it on the top or bottom of your deck").
    */
   rest: ExamineRest;
+  /**
+   * The places of the cards not taken, one card each, in the card's order (#2619, Cryptic Revelation): "Take one card
+   * into hand, place one card on the bottom of your deck, and remove one card from the game", `['bottom', 'removed']`
+   * with `rest: 'bottomOrdered'`. The player assigns them (`input.bottom`, `input.removed`); with fewer cards the first
+   * places get them, "as much as you can" (Glossary › actions › Effects, p. 15). A card removed from the game stays in
+   * the discard pile, flagged (`removeFromGame.ts`).
+   */
+  restEach?: ('bottom' | 'removed')[];
+  /**
+   * "Reveal the top four cards of your deck" (#2619, You Could Be Invaluable): the cards are shown to all players, not
+   * the player alone (Glossary › reveal, p. 19), so the record names every one of them and the event is `cardsRevealed`.
+   */
+  reveal?: true;
   may?: boolean;
   /**
    * The end of the dilemma pile it examines instead of the top of the draw deck (#2567, Tampering With Time's "examine
@@ -1171,12 +1186,21 @@ export interface SearchDilemmaPileStep {
  * - `eventsInPlay` (#2403): the events in play, those of the core first and then those placed on each mission card
  *   (`destroyEventCandidates`), the cards a destroy of an event picks too. Lustful Distraction's "Choose an event. The
  *   owner of that event shuffles it into his or her deck."; a game by hand holds only the player's own events.
+ * - `commandedPersonnel` (#2619): the personnel the player commands, stopped ones too (`commandedCardsOf`), as the
+ *   cost's `commandedNotOwned` reads them: "When your card is stopped, you do not "lose command" of that card"
+ *   (Glossary › stopped, p. 19). Symbol of Devotion's "then place the Kai, Prylar, or Vedek you command on the bottom of
+ *   your deck", a `pickedFromSource` with a test and `exactly`.
  * - `drawnDilemmas` (#2657): the dilemmas drawn for the attempt in progress, the cards of the dilemma hand while a solo
  *   attempt is in its choice, "those dilemmas" of a "When you have drawn dilemmas" row (step 2.c). None in a bot game,
  *   whose draw is the bot's, and none once the choice is over. Second Breakfast's return and Frantic Probe's removal.
  */
 export type CardSource =
-  { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' } | { kind: 'eventsInPlay' } | { kind: 'drawnDilemmas' };
+  | { kind: 'botBrig' }
+  | { kind: 'discardPile' }
+  | { kind: 'removedFromGame' }
+  | { kind: 'eventsInPlay' }
+  | { kind: 'drawnDilemmas' }
+  | { kind: 'commandedPersonnel' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1189,6 +1213,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the cards removed from the game';
     case 'eventsInPlay':
       return 'play';
+    case 'commandedPersonnel':
+      return 'the personnel you command';
     case 'drawnDilemmas':
       return 'the dilemmas you drew';
   }
@@ -1312,6 +1338,8 @@ export interface PickedFromSourceOf {
   test?: DownloadTest[];
   /** Its words for the panel: "a [Baj] personnel you do not command". */
   testText?: string;
+  /** Exactly `upTo`, or each candidate when fewer (#2619): "place the Kai, Prylar, or Vedek you command", no "may". */
+  exactly?: true;
   /**
    * "You do not command" (#2401): never a card of the card title of a personnel the player commands on the table, so
    * the place gives no second copy of a unique personnel ("When you name a card, you do so by card title only",
@@ -2209,6 +2237,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.notAffiliations || !t.notAffiliations.some((a) => affiliation.includes(a))) &&
     (!t.icons || t.icons.some((i) => icons.includes(i))) &&
     (!t.allIcons || t.allIcons.every((i) => icons.includes(i))) &&
+    (!t.notIcons || !t.notIcons.some((i) => icons.includes(i))) &&
     (!t.keywords || t.keywords.some((k) => keywords.includes(k))) &&
     (!t.species || t.species.some((sp) => species.includes(sp))) &&
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&
