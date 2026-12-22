@@ -524,6 +524,8 @@ function repairTable(table: TableState): TableState {
   if (!isValidRangeUsed(table.rangeUsed)) delete table.rangeUsed;
   // Malformed changes until the end of the turn (#2398) drop alone.
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
+  // The hand limit of the turn (#2640) loads only as `'any'`; absent means the limit of seven.
+  if (table.handLimit !== 'any') delete table.handLimit;
   // The dilemma stack holds cards only during an attempt (#1170). A save with stack cards and no
   // attempt, such as one from before #1170, sends them to the bottom of the dilemma pile, face down.
   if (!table.attempt && table.dilemmaStack.length) {

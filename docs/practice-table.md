@@ -537,6 +537,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep lose` | Deal With the Count Man (#2483) | Upstaged |
 | `card.selector namedPersonnel` | Deal With the Count Man (#2483) | Holding Cell |
+| `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
+| `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity

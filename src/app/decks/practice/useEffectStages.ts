@@ -47,7 +47,7 @@ import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
-import { CardInstance, findInstanceAnywhere, HAND_LIMIT, resolvingTop } from './tableReducer';
+import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -875,7 +875,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // Cancel or Escape closes it for the rest of the segment. Discard moves the picks to the discard pile in one
   // `batch`, one entry and one undo, and never advances the turn: with no excess left the prompt hides, and an undo
   // of the discard brings it back. It waits while an event resolves in its own prompt.
-  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - HAND_LIMIT) : 0;
+  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - handLimitOf(table)) : 0;
   const discardKey = `${table.turn}:${table.segment}`;
   const [prevDiscardKey, setPrevDiscardKey] = useState(discardKey);
   const [discardChoice, setDiscardChoice] = useState<string[]>([]);

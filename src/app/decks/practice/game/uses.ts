@@ -141,6 +141,9 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'place' && placeNeedsNoPick(stage.lead)) ||
   (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'flipMission' ||
+  // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
+  stage.lead.kind === 'beginSegment' ||
+  stage.lead.kind === 'flipPile' ||
   stage.lead.kind === 'stop' ||
   // The named personnel marked (#2483, Deal With the Count Man).
   stage.lead.kind === 'lose' ||

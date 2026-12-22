@@ -770,6 +770,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'flipMission':
         return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
+      case 'beginSegment':
+        return [`began the Discard Excess Cards segment${s.handLimit === 'any' ? ', keeping any number of cards in hand' : ''}`];
+      case 'flipPile':
+        return [`flipped the dilemma pile over (${cardsCountText(s.count)})`];
       case 'exchange':
         // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
         return s.replaced === true

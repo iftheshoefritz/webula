@@ -587,6 +587,11 @@ const ALLOWED = new Map<string, string>([
   // The personnel of a named title (#2483, Glossary › naming cards, p. 18). Holding Cell ("name a personnel, then each
   // player places each copy of that personnel …") is its second candidate.
   ['card.selector namedPersonnel', 'the personnel you command with the title the source named (p. 18, naming cards)'], // Deal With the Count Man; Holding Cell
+  // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard
+  // Excess Cards segment", the bot's pile model today) and Damar Resourceful Supervisor ("flip any player's dilemma pile
+  // over") are their second candidates.
+  ['effectStep beginSegment', 'a segment of the turn begun, with a hand limit for the rest of the turn (Discard Excess Cards, p. 13)'], // Quick Trip; The Clown: Celebration
+  ['effectStep flipPile', 'a dilemma pile turned over, its bottom card on top'], // Quick Trip; Damar Resourceful Supervisor
 ]);
 
 /**

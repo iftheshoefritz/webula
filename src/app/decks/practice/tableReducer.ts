@@ -235,6 +235,9 @@ export interface TableState {
   // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
   // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
   turnTimed?: TimedChange[];
+  // The hand limit of this turn (#2640), when an ability changed it: `'any'`, "you may keep any number of cards in hand"
+  // (Quick Trip). `handLimitOf` reads it, and `nextTurn` clears it. Absent: `HAND_LIMIT`.
+  handLimit?: 'any';
   // A new game waits for its opening hand (#1736): the turn controls show only "Draw 7" until
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
@@ -324,15 +327,18 @@ export const TURN_SEGMENTS: readonly TurnSegment[] = ['playAndDraw', 'orders', '
 // The most cards the hand holds at the end of the turn before the discard segment (#1605).
 export const HAND_LIMIT = 7;
 
+// The hand limit of the turn (#2640): `HAND_LIMIT`, or none for the rest of the turn once an ability lifted it.
+export const handLimitOf = (state: Pick<TableState, 'handLimit'>): number => (state.handLimit === 'any' ? Infinity : HAND_LIMIT);
+
 // The cards the "Draw 7" button draws at the start of a game (#1736), at no cost.
 export const OPENING_HAND = 7;
 
 // Where a tap of the next-turn button goes from `state` (#1605): orders after play and draw, then
-// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an offer at the end of this
+// discard only when the hand holds more than the turn's hand limit (`handLimitOf`) or `endOfTurn`, an offer at the end of this
 // turn (#1946, #2188, `endOfTurnOffered`), waits for it, then the next turn.
-export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand'>, endOfTurn = false): TurnSegment | 'nextTurn' {
+export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand' | 'handLimit'>, endOfTurn = false): TurnSegment | 'nextTurn' {
   if (state.segment === 'playAndDraw') return 'orders';
-  if (state.segment === 'orders' && (state.hand.length > HAND_LIMIT || endOfTurn)) return 'discard';
+  if (state.segment === 'orders' && (state.hand.length > handLimitOf(state) || endOfTurn)) return 'discard';
   return 'nextTurn';
 }
 
@@ -1750,6 +1756,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       delete nextTurn.rangeUsed;
       // A change "until the end of the turn" ends with it (#2398).
       delete nextTurn.turnTimed;
+      // So does a hand limit of the turn (#2640).
+      delete nextTurn.handLimit;
       // The first turn is over, so its opening hand is no longer offered (#1736).
       delete nextTurn.openingHand;
       return nextTurn;
