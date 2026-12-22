@@ -2,6 +2,7 @@ import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirem
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
 import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
+import { cardTitleOf } from '../../cardTitle';
 import {
   DilemmaModel,
   DilemmaPlacement,
@@ -137,6 +138,8 @@ export class PlayState {
   private pastFirst = false;
   /** The title of the dilemma being faced. */
   current = '';
+  /** The personnel the bot took command of in this play (#2460), in order: a later dilemma of the stack reads them as commanded. */
+  private commandTaken: number[] = [];
   /** The personnel the dilemma being faced killed and stopped in its own play (#2087), for the `dilemma.overcome` hooks. */
   private facedKilled: number[] = [];
   private facedStopped: number[] = [];
@@ -592,6 +595,7 @@ export class PlayState {
       this.result[what]++;
       this.dirty = true;
       done.push(k);
+      if (op === 'takeCommand') this.commandTaken.push(k);
       if (op === 'kill') this.facedKilled.push(k);
       else if (op === 'stop') this.facedStopped.push(k);
     }
@@ -730,6 +734,7 @@ export class PlayState {
     own.faced = this.faced.slice();
     own.facedKilled = this.facedKilled.slice();
     own.facedStopped = this.facedStopped.slice();
+    own.commandTaken = this.commandTaken.slice();
     own.onTop = [];
     own.queue = this.queue.slice();
     own.trace = undefined;
@@ -1004,6 +1009,17 @@ export class PlayState {
   /** The label of the personnel the bot chose: "Chose <name>[, <name>]", or none when it chose nobody. */
   labelChosen(chosen: number[]) {
     if (chosen.length) this.label(`Chose ${chosen.map((k) => this.name(k)).join(', ')}`);
+  }
+
+  /**
+   * The personnel the bot commands but does not own (#2460): those of the table, then those this play took command of,
+   * each by its title and its printed skill levels.
+   */
+  botCommanded(): { title: string; skills: number[] }[] {
+    return [
+      ...(this.attempt.botCommanded ?? []),
+      ...this.commandTaken.map((k) => ({ title: cardTitleOf(this.group[k].name), skills: this.group[k].printed.skills })),
+    ];
   }
 
   /** A rough worth of a personnel to the mission: its skill levels the requirements name, then its attributes. */

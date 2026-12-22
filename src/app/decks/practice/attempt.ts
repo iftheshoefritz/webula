@@ -55,6 +55,7 @@ import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
 import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
+import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import {
   PERSONNEL_QUANTITIES,
@@ -852,6 +853,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   const instanceOf = (id: string) => instances.find((c) => c.id === id);
   const shipInstance = cardText && ship ? table.missions[missionIndex]?.ships.find((s) => s.id === ship.id) : undefined;
   const attempting = attemptingViewCards(mission, shipId).filter((c) => c.type === 'personnel' && !c.stopped);
+  const botCommanded = (table.botCommanded ?? []).filter((c) => ownerOf(c) !== 'bot').map((c) => c.card);
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
@@ -891,6 +893,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     // The bot deck's missions and Song cards (#1846): absent for the Chula pile and a save from before.
     ...(view.botPile?.missions ? { botMissions: view.botPile.missions } : {}),
     ...(view.botPile?.songCards ? { botSongCards: view.botPile.songCards } : {}),
+    // The cards the bot commands but does not own (#2460), read beside the view, which does not show the bot's hidden zone.
+    ...(botCommanded.length ? { botCommanded } : {}),
   };
 }
 

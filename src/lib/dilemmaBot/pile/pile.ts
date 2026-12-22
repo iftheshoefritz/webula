@@ -136,6 +136,9 @@ function printedSkillsOf(text: string | number | undefined): { skills: number[];
   return { skills, dots, first };
 }
 
+/** The printed skill levels of a row, indexed as `BOT_SKILLS` (#2460): a personnel the bot commands, as Compromised Tactics reads it. */
+export const pilePrintedSkillsOf = (row: { skills?: string | number }): number[] => printedSkillsOf(row.skills).skills;
+
 /** A personnel of the player's hand as a dilemma that reveals the hand reads it (#1525): its printed skills, as indexes of `BOT_SKILLS`, and its Strength. */
 export function pileHandPersonnelOf(row: { skills?: string | number; strength?: string | number }): PileHandPersonnel {
   const { skills } = printedSkillsOf(row.skills);
