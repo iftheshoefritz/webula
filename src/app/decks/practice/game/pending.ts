@@ -199,12 +199,15 @@ export function playedCardOnTable(table: TableState, name: string, to: RecordPla
       (ship.crew ?? []).filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'crew' && to.ship === shipName }));
     });
   });
+  // An event that plays in the core (#2696, Holding Cell's "When you play this event, name a personnel").
+  const named = (c: CardInstance) => !!c.card && cardDisplayName(c.card) === name;
+  table.core.filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'core' }));
   return (found.find((f) => f.here) ?? found[0])?.instance ?? null;
 }
 
 // The pending "when you play" effect (#1800), read from `table.effect.plays` (#2220): the latest play of the current
 // turn's play and draw, when its card has a model, its record does not hold every step yet, and the card still stands
-// in an away team, a crew or a ship row, or on a mission card. `withPlaysRecorded` adds each play and takes out a
+// in an away team, a crew or a ship row, on a mission card, or in the core (#2696). `withPlaysRecorded` adds each play and takes out a
 // cancelled one (`playCancelled`), `withPlayEffectSteps` advances it, and the end of the segment clears the plays
 // (`withEffectEnds`), so a later play and a Cancel of the play end it, and a Cancel of a later play brings it back.
 // The Enterprise's choice (#1811) is a counted fact of the charge, read from the record. Null otherwise.

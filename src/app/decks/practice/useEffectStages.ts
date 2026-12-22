@@ -6,6 +6,7 @@ import { coreExchangeCandidatesOf } from './game/exchange';
 import { handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
 import { sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
+import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -845,6 +846,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 },
               }
             : {}),
+        };
+      }
+      case 'kill': {
+        // Flaw in the Plan's order (#2696): exactly `upTo` of the candidates, or each when fewer; a confirm with none.
+        if (step.of.kind !== 'picked' || !pendingOrder) return undefined;
+        const of = step.of;
+        const cards = orderKillCandidatesOf(table, of);
+        const wanted = killPickCount(of, cards.length);
+        return {
+          step: 'orderCost',
+          task: `Kill ${of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText}`,
+          action: 'Kill',
+          count: wanted ?? of.upTo,
+          ...(wanted === undefined ? { upTo: true as const } : {}),
+          ...(cards.length ? {} : { noPick: true as const }),
+          cards,
+          onPay: (ids) => send({ ids }),
         };
       }
       case 'unstop': {

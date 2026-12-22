@@ -110,6 +110,7 @@ export type EffectRecordStepName =
   | 'killRandom'
   | 'topOnThis'
   | 'handOnThis'
+  | 'inPlayOnThis'
   | 'beneath'
   | 'unrevealedDilemma'
   | 'examineStack'
@@ -238,6 +239,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'unstop'; cards: string[] }
     // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
     | { step: 'killRandom'; cards: string[] }
+    // The personnel an order's picked kill killed (#2696, Flaw in the Plan), by name, in the order picked.
+    | { step: 'kill'; cards: string[] }
     // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled; `to: 'deckBottom'` (#2402): on its bottom.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
@@ -263,6 +266,9 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
     // name, `on`; none of either when nothing was placed.
     | { step: 'handOnThis'; cards: string[]; on?: string }
+    // The cards in play a place of a selector put on the ability's own card (#2696, Holding Cell's copies of the named
+    // personnel), by name, and that card's name, `on`; none of either when nothing was placed.
+    | { step: 'inPlayOnThis'; cards: string[]; on?: string }
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
     // or the ship's they boarded; neither when nothing was placed.
     | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string }
@@ -1042,6 +1048,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'shuffle',
   'score',
   'exchange',
+  'kill',
   'choose',
   'affiliation',
   'name',
@@ -1070,6 +1077,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'killRandom',
   'topOnThis',
   'handOnThis',
+  'inPlayOnThis',
   'beneath',
   'unrevealedDilemma',
   'examineStack',
@@ -1146,7 +1154,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
-  if (s.step === 'handOnThis') return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
+  if (s.step === 'kill') return isNames(s.cards);
+  if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
+    return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
     return (
       isNames(s.cards) && (s.mission === undefined || typeof s.mission === 'string') && (s.ship === undefined || typeof s.ship === 'string')
