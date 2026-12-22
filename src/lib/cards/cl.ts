@@ -255,7 +255,8 @@ export const CL: CardDefinition[] = [
     // bot's card, so the row does not listen there.
     // An interrupt: "All interrupt response actions are optional" (Glossary › actions › Response actions, p. 15), so
     // it is an optional offer from the hand; once played its effect is mandatory. Its play requirement, "To play this
-    // interrupt, you must discard the top three cards of your deck.", is the use cost: the top three go with it.
+    // interrupt, you must discard the top three cards of your deck.", is the use cost: the top three go
+    // to the discard pile, and the use plays the interrupt (#2520).
     triggered(
       { when: 'attempt.aboutToDrawDilemmas' },
       triggerRow(
@@ -265,10 +266,7 @@ export const CL: CardDefinition[] = [
         [changeDraw(1), changeSpend(1)],
         {
           may: true,
-          useCost: [
-            { kind: 'discard', of: { kind: 'thisCard' } },
-            { kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } },
-          ],
+          useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
         },
       ),
     ),

@@ -174,7 +174,8 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'hand',
     { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
     [{ kind: 'replacePick' }],
-    { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+    // An interrupt has no cost (#2520): the row lost its discard of itself.
+    { may: true },
   ),
   trigger(
     'Unexpected Difficulties',

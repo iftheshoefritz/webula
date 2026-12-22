@@ -266,9 +266,10 @@ describe('the reveal trigger rows (#1905)', () => {
     expect(replace[0]).toMatchObject({
       source: 'hand',
       may: true,
-      useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
       event: { kind: 'dilemmaRevealed' },
     });
+    // An interrupt has no cost (#2520): the button moves it to the discard pile.
+    expect(replace[0].useCost).toBeUndefined();
     expect(onRevealedCard(select[0])).toBe(true);
     expect(onRevealedCard(replace[0])).toBe(true);
     expect(TRIGGER_TITLES).toEqual(expect.arrayContaining([SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]));
