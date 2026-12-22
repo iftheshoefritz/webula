@@ -299,6 +299,20 @@ export const ROUSING_REMINISCENCE_TITLE = 'Rousing Reminiscence';
 export const BOT_ROUSING_CREW = ['Damar Cardassian Liberator', 'Noram', 'Talvin'];
 export const PRACTICE_BOT_ROUSING_TSV = [ROUSING_REMINISCENCE_TITLE, ...BOT_ROUSING_CREW].map((title) => `1\t${title}`).join('\n');
 
+// The cards `?fixture=bot-ambassadors` (#2609) adds to the `?fixture=bot` table: Team of Ambassadors at the end of the
+// hand, and five Diplomacy personnel at the end of the crew at Bilana System, Integrity 43 and Cunning 31 together, the
+// only ones unstopped there (`BOT_AMBASSADORS_STOPPED`), so the revealed Financial Pitfall, "Unless you have 3
+// Acquisition or Cunning>35, …", stops them all until Team of Ambassadors meets its Cunning requirement with Integrity.
+export const TEAM_OF_AMBASSADORS_TITLE = 'Team of Ambassadors';
+export const BOT_AMBASSADORS_CREW = [
+  'Opaka Healer',
+  "Bareil Antos Opaka's Protector",
+  'Maques Cairn Delegate',
+  'Benjamin Sisko The Emissary of the Prophets',
+  'Aaron Conor Born Leader',
+];
+export const PRACTICE_BOT_AMBASSADORS_TSV = [TEAM_OF_AMBASSADORS_TITLE, ...BOT_AMBASSADORS_CREW].map((title) => `1\t${title}`).join('\n');
+
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
@@ -595,7 +609,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tBiological Distinctiveness
 1\tWatch Dog
 1	Quantum Slipstream Drive
-1	If Wishes Were Horses`;
+1	If Wishes Were Horses
+1	Quick Trip`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -658,6 +673,8 @@ export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 // If Wishes Were Horses (#2603) ends the hand, last in the deck so every other id stays: its order discards a card of
 // the hand, downloads an event, then discards a random card of the hand. The draw deck of this deal holds no event: move
 // one of the two Surprise Party of the hand into it first to see the download.
+// Quick Trip (#2640) follows it, last in the deck so every other id stays: its orders begin the Discard Excess Cards
+// segment with no hand limit, flip the dilemma pile over, and shuffle the draw deck.
 export const PRACTICE_ORDERS_HAND = [
   'Galor',
   'Leeta Rebel Supporter',
@@ -668,6 +685,7 @@ export const PRACTICE_ORDERS_HAND = [
   'Grav-Plating Trap',
   'Quantum Slipstream Drive',
   'If Wishes Were Horses',
+  'Quick Trip',
 ];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of

@@ -129,6 +129,12 @@
 //   the step has no effect. An `upTo` change of the draw is the player's pick of up to N subtracted, and a
 //   `perDrawLost` change of the spend after it adds "that same number" (#2152, #2333, I Don't Like to Lose,
 //   `drawToSpend`).
+// - `beginSegment` (#2640): the turn moves to a segment of the turn, "Begin your Discard Excess Cards segment", with a
+//   hand limit for the rest of the turn when the card names one: "(you may keep any number of cards in hand)". Quick
+//   Trip's order, and The Clown: Celebration's "begin your Discard Excess Cards segment" (the bot's pile model today).
+// - `flipPile` (#2640): a dilemma pile turned over, its order reversed: "flip your dilemma pile over … (Cards that were
+//   face up on the bottom of your dilemma pile become face down on the top.)" (Temporal Incursion). Quick Trip's order,
+//   and Damar Resourceful Supervisor's "flip any player's dilemma pile over".
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -178,6 +184,8 @@ export interface DownloadTest {
   icons?: string[];
   /** Icons the card must have each of (#2401): "[AU][Pa] personnel". */
   allIcons?: string[];
+  /** Icons the card must not have (#2619): "a non-[Maq] personnel". */
+  notIcons?: string[];
   keywords?: string[];
   species?: string[];
   skills?: string[];
@@ -477,6 +485,19 @@ export interface ExamineDrawDeckStep {
    * "place it on the top or bottom of your deck").
    */
   rest: ExamineRest;
+  /**
+   * The places of the cards not taken, one card each, in the card's order (#2619, Cryptic Revelation): "Take one card
+   * into hand, place one card on the bottom of your deck, and remove one card from the game", `['bottom', 'removed']`
+   * with `rest: 'bottomOrdered'`. The player assigns them (`input.bottom`, `input.removed`); with fewer cards the first
+   * places get them, "as much as you can" (Glossary › actions › Effects, p. 15). A card removed from the game stays in
+   * the discard pile, flagged (`removeFromGame.ts`).
+   */
+  restEach?: ('bottom' | 'removed')[];
+  /**
+   * "Reveal the top four cards of your deck" (#2619, You Could Be Invaluable): the cards are shown to all players, not
+   * the player alone (Glossary › reveal, p. 19), so the record names every one of them and the event is `cardsRevealed`.
+   */
+  reveal?: true;
   may?: boolean;
   /**
    * The end of the dilemma pile it examines instead of the top of the draw deck (#2567, Tampering With Time's "examine
@@ -568,8 +589,6 @@ export interface ShuffleStep {
   may?: true;
   /** The type of card whose presence in the hand refuses the shuffle (#2175): "If you do not reveal an interrupt". */
   unlessHandHolds?: string;
-  /** The words of the stage's panel: "Shuffle your hand into your deck, then draw seven cards". */
-  text?: string;
 }
 
 /**
@@ -861,6 +880,30 @@ export interface FlipMissionStep {
 }
 
 /**
+ * "Begin your Discard Excess Cards segment (you may keep any number of cards in hand)." (#2640, Quick Trip): the turn
+ * moves to `segment`, as the next-segment button moves it. With `handLimit: 'any'` no card of the hand is over the limit
+ * until the end of the turn (the table's `handLimit`, which `nextTurn` clears), so the segment asks for no discard:
+ * "If you have more than seven cards in your hand, you must choose and discard cards until you have only seven."
+ * (Discard Excess Cards, p. 13). It needs no input, so a take runs it at once.
+ */
+export interface BeginSegmentStep {
+  kind: 'beginSegment';
+  segment: 'discard';
+  handLimit?: 'any';
+}
+
+/**
+ * "Flip a dilemma pile." (#2640, Quick Trip): the table's dilemma pile turned over, its order reversed, the bottom card
+ * on top. Temporal Incursion defines the flip: "(Cards that were face up on the bottom of your dilemma pile become face
+ * down on the top.)", so the pile stays face down as the zone keeps it. In a bot game the pile is the bot's, in a game
+ * of one player the player's own: "a dilemma pile" is either. It needs no input, so a take runs it at once.
+ */
+export interface FlipPileStep {
+  kind: 'flipPile';
+  pile: 'dilemmaPile';
+}
+
+/**
  * The verb stop (#2315, Glossary › stopped, p. 19): the cards of the selector `of` that are still on the table and
  * unstopped, stopped. "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover) names
  * the users of the cover. It needs no input, so a take runs it at once.
@@ -1139,14 +1182,13 @@ export interface ChangeDrawStep {
  * A change of the dilemma spend of the attempt in progress (#2099), `n` signed. A "may" one (#2152) is a stage of its
  * own, and with `ifCommands` it applies only while the player commands a personnel that passes the test, stopped or
  * not, never the brig: Temporal Delineation's "If you command a [Fut] or [Pa] personnel, you may also spend one extra
- * in total cost on dilemmas." `text` is the clause, for the panel.
+ * in total cost on dilemmas." The panel derives its prompt from `n` (#2660).
  */
 export interface ChangeSpendStep {
   kind: 'changeSpend';
   n: number;
   may?: true;
   ifCommands?: DownloadTest[];
-  text?: string;
   /**
    * "and add that same number to the total cost you may spend on dilemmas" (#2152, #2333): the spend changes by `n` for
    * each dilemma the draw lost earlier in the stage, so it gains only what the draw lost.
@@ -1178,12 +1220,21 @@ export interface SearchDilemmaPileStep {
  * - `eventsInPlay` (#2403): the events in play, those of the core first and then those placed on each mission card
  *   (`destroyEventCandidates`), the cards a destroy of an event picks too. Lustful Distraction's "Choose an event. The
  *   owner of that event shuffles it into his or her deck."; a game by hand holds only the player's own events.
+ * - `commandedPersonnel` (#2619): the personnel the player commands, stopped ones too (`commandedCardsOf`), as the
+ *   cost's `commandedNotOwned` reads them: "When your card is stopped, you do not "lose command" of that card"
+ *   (Glossary › stopped, p. 19). Symbol of Devotion's "then place the Kai, Prylar, or Vedek you command on the bottom of
+ *   your deck", a `pickedFromSource` with a test and `exactly`.
  * - `drawnDilemmas` (#2657): the dilemmas drawn for the attempt in progress, the cards of the dilemma hand while a solo
  *   attempt is in its choice, "those dilemmas" of a "When you have drawn dilemmas" row (step 2.c). None in a bot game,
  *   whose draw is the bot's, and none once the choice is over. Second Breakfast's return and Frantic Probe's removal.
  */
 export type CardSource =
-  { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' } | { kind: 'eventsInPlay' } | { kind: 'drawnDilemmas' };
+  | { kind: 'botBrig' }
+  | { kind: 'discardPile' }
+  | { kind: 'removedFromGame' }
+  | { kind: 'eventsInPlay' }
+  | { kind: 'drawnDilemmas' }
+  | { kind: 'commandedPersonnel' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1196,6 +1247,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the cards removed from the game';
     case 'eventsInPlay':
       return 'play';
+    case 'commandedPersonnel':
+      return 'the personnel you command';
     case 'drawnDilemmas':
       return 'the dilemmas you drew';
   }
@@ -1319,6 +1372,8 @@ export interface PickedFromSourceOf {
   test?: DownloadTest[];
   /** Its words for the panel: "a [Baj] personnel you do not command". */
   testText?: string;
+  /** Exactly `upTo`, or each candidate when fewer (#2619): "place the Kai, Prylar, or Vedek you command", no "may". */
+  exactly?: true;
   /**
    * "You do not command" (#2401): never a card of the card title of a personnel the player commands on the table, so
    * the place gives no second copy of a unique personnel ("When you name a card, you do so by card title only",
@@ -1493,6 +1548,8 @@ export type EffectStep =
   | DestroyStep
   | ReturnStep
   | FlipMissionStep
+  | BeginSegmentStep
+  | FlipPileStep
   | StopStep
   | LoseStep
   | RemoveFromGameStep
@@ -1586,12 +1643,11 @@ export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', cou
 export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep => ({ kind: 'examine', of });
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
 export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
-export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({
+export const mayShuffleHandIntoDeckUnless = (type: string): ShuffleStep => ({
   kind: 'shuffle',
   withHand: true,
   may: true,
   unlessHandHolds: type,
-  text,
 });
 /** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
 export const downloadEach = (
@@ -1667,12 +1723,11 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
-export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({
+export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendStep => ({
   kind: 'changeSpend',
   n,
   may: true,
   ifCommands,
-  text,
 });
 /**
  * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
@@ -1694,6 +1749,8 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
+export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
+export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
@@ -2030,6 +2087,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'place' && placeNeedsNoPick(step)) ||
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
+  step.kind === 'beginSegment' ||
+  step.kind === 'flipPile' ||
   step.kind === 'stop' ||
   step.kind === 'lose' ||
   (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource') ||
@@ -2220,6 +2279,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.notAffiliations || !t.notAffiliations.some((a) => affiliation.includes(a))) &&
     (!t.icons || t.icons.some((i) => icons.includes(i))) &&
     (!t.allIcons || t.allIcons.every((i) => icons.includes(i))) &&
+    (!t.notIcons || !t.notIcons.some((i) => icons.includes(i))) &&
     (!t.keywords || t.keywords.some((k) => keywords.includes(k))) &&
     (!t.species || t.species.some((sp) => species.includes(sp))) &&
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&

@@ -857,6 +857,22 @@ export function runStage(
       record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
       continue;
     }
+    if (step.kind === 'beginSegment') {
+      // Quick Trip (#2640): the turn moves to the segment, as the next-segment button moves it, and "(you may keep any
+      // number of cards in hand)" lifts the hand limit until the end of the turn, so the segment asks for no discard.
+      table = { ...table, segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
+      if (lead) record = { step: 'beginSegment', segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
+      continue;
+    }
+    if (step.kind === 'flipPile') {
+      // Quick Trip (#2640): the dilemma pile turned over, the bottom card on top, face down as the zone keeps it (the
+      // table's shuffle in the reversed order). The bot draws from the top of the table's pile, so in a bot game its
+      // next dilemma is the one that was on the bottom.
+      const order = [...table.dilemmaPile].reverse().map((c) => c.id);
+      table = tableReducer(table, { type: 'shuffle', location: step.pile, order });
+      if (lead) record = { step: 'flipPile', count: order.length };
+      continue;
+    }
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
       const ran = runStop(table, triggerEntry, step);

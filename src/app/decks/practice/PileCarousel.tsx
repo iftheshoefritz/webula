@@ -71,6 +71,7 @@ import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
+import { TableCardUseBadge } from './TableCardUseContext';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
 // discard pile (#1901); a ship's crew and a mission's away team (#2249); and the personnel a faced
@@ -308,6 +309,7 @@ function CarouselCard({
   choosing = false,
   unavailable = false,
   choiceLabel,
+  uses = false,
 }: {
   instance: CardInstance;
   slot: CarouselSlot;
@@ -320,6 +322,9 @@ function CarouselCard({
   choosing?: boolean;
   unavailable?: boolean;
   choiceLabel?: string;
+  // A crew or an away team (#2684): the middle card shows the uses of the table, its orders among them, as in the
+  // grid. The badge stops its own press, so a tap on it neither selects the card nor drags it.
+  uses?: boolean;
 }) {
   const middle = slot.distance === 0;
   const draggable = middle && !choosing;
@@ -378,6 +383,7 @@ function CarouselCard({
         />
         {instance.removedFromGame && <RemovedFromGameLabel />}
       </button>
+      {middle && uses && <TableCardUseBadge id={instance.id} />}
       {selected && (
         <span
           aria-hidden="true"
@@ -813,6 +819,7 @@ export default function PileCarousel({
                   choosing={!!choice}
                   unavailable={choice?.unavailable?.(instance) ?? false}
                   choiceLabel={choice?.labelOf?.(instance)}
+                  uses={pile === 'crew' || pile === 'awayTeam'}
                 />
               );
             })}

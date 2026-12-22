@@ -235,6 +235,9 @@ export interface TableState {
   // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
   // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
   turnTimed?: TimedChange[];
+  // The hand limit of this turn (#2640), when an ability changed it: `'any'`, "you may keep any number of cards in hand"
+  // (Quick Trip). `handLimitOf` reads it, and `nextTurn` clears it. Absent: `HAND_LIMIT`.
+  handLimit?: 'any';
   // A new game waits for its opening hand (#1736): the turn controls show only "Draw 7" until
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
@@ -271,14 +274,24 @@ export interface EffectInProgress {
 // out when it ends. A save from before #2595 holds no driver. An interrupt a use played names that `use` too (#2596): the
 // entry of the use, whose `played` event opens the card's response window, and whether it leaves removed from the game.
 // One with no driver leaves when its window closes. The window of an event is that of its `play`'s entry. A save from
-// before #2596 holds no use, and its interrupt has no window.
+// before #2596 holds no use, and its interrupt has no window. While a response's card is on top of it, the order or
+// trigger in progress that drives it waits in `held` (#2675), so each card keeps its own effect in progress; it goes
+// back to `EffectInProgress` when the card is the top again.
 export interface ResolvingInProgress {
   id: string;
   play?: Required<ChargeTarget>;
   fromDiscard?: true;
   driver?: ResolvingDriver;
   use?: ResolvingUse;
+  held?: ResolvingHeld;
   steps: EffectStepRecord[];
+}
+
+// The effect in progress of a card beneath the top of the resolving zone (#2675): the order or trigger that drives it,
+// held there while a response resolves on top of it. `EffectInProgress` holds the top card's alone.
+export interface ResolvingHeld {
+  order?: OrderInProgress;
+  trigger?: TriggerInProgress;
 }
 
 // The use that played an interrupt into the resolving zone (#2596): the index of its `orderUsed` or `triggerUsed` entry,
@@ -289,8 +302,27 @@ export interface ResolvingUse {
 }
 
 // The effect in progress that resolves an interrupt's text (#2595): an order, by its `orderUsed` entry, or a trigger,
-// by its offer's address.
-export type ResolvingDriver = { kind: 'order'; entry: number } | { kind: 'trigger'; target: TriggerTarget };
+// by its offer's address; or an attempt ability played from the hand (#2675), with the player's choices of its use,
+// whose change applies when the window of its play closes (`withAttemptAbilityResolved`).
+export type ResolvingDriver =
+  | { kind: 'order'; entry: number }
+  | { kind: 'trigger'; target: TriggerTarget }
+  | { kind: 'attemptAbility'; choices: AttemptAbilityChoices };
+
+// The choices of an attempt ability's use (#2675) that its change reads: the ability's index, its target, the key of
+// each gain, the cards its cost took, the printed cost its cost discarded, the replacement, the requirement's skill and
+// the kept roll of a selection change. A save keeps them on the card's record while the window of its play stands.
+export interface AttemptAbilityChoices {
+  index: number;
+  targetId: string;
+  targetName: string;
+  gains: string[];
+  costIds: string[];
+  discardedCost: number;
+  replacementId?: string;
+  requirementSkill?: string;
+  revealPicks?: string[][];
+}
 
 export interface PlayInProgress {
   target: Required<ChargeTarget>;
@@ -324,15 +356,18 @@ export const TURN_SEGMENTS: readonly TurnSegment[] = ['playAndDraw', 'orders', '
 // The most cards the hand holds at the end of the turn before the discard segment (#1605).
 export const HAND_LIMIT = 7;
 
+// The hand limit of the turn (#2640): `HAND_LIMIT`, or none for the rest of the turn once an ability lifted it.
+export const handLimitOf = (state: Pick<TableState, 'handLimit'>): number => (state.handLimit === 'any' ? Infinity : HAND_LIMIT);
+
 // The cards the "Draw 7" button draws at the start of a game (#1736), at no cost.
 export const OPENING_HAND = 7;
 
 // Where a tap of the next-turn button goes from `state` (#1605): orders after play and draw, then
-// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an offer at the end of this
+// discard only when the hand holds more than the turn's hand limit (`handLimitOf`) or `endOfTurn`, an offer at the end of this
 // turn (#1946, #2188, `endOfTurnOffered`), waits for it, then the next turn.
-export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand'>, endOfTurn = false): TurnSegment | 'nextTurn' {
+export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand' | 'handLimit'>, endOfTurn = false): TurnSegment | 'nextTurn' {
   if (state.segment === 'playAndDraw') return 'orders';
-  if (state.segment === 'orders' && (state.hand.length > HAND_LIMIT || endOfTurn)) return 'discard';
+  if (state.segment === 'orders' && (state.hand.length > handLimitOf(state) || endOfTurn)) return 'discard';
   return 'nextTurn';
 }
 
@@ -1750,6 +1785,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       delete nextTurn.rangeUsed;
       // A change "until the end of the turn" ends with it (#2398).
       delete nextTurn.turnTimed;
+      // So does a hand limit of the turn (#2640).
+      delete nextTurn.handLimit;
       // The first turn is over, so its opening hand is no longer offered (#1736).
       delete nextTurn.openingHand;
       return nextTurn;

@@ -212,11 +212,10 @@ describe("an interrupt's play: the responses before its text (#2596)", () => {
     expect(offered(played)).toEqual(['Invented Answer']);
     const answered = use(played, 'Invented Answer');
     expect(ids(answered.table.resolving)).toEqual(['ans']);
-    // Invented Counter's stage would need a second trigger in progress (#2675): it is not offered over a trigger's
-    // interrupt yet.
-    expect(offered(answered)).toEqual(['Invented Echo']);
+    // Invented Counter plays an interrupt on top, so its trigger in progress may join the one beneath (#2675).
+    expect(offered(answered)).toEqual(['Invented Counter', 'Invented Echo']);
     expect(answered.table.score).toBe(start.table.score);
-    const done = skip(answered, 'Invented Echo');
+    const done = run(answered, { type: 'passTriggers' });
     expect(done.table.score).toBe(start.table.score + 1);
     expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['ans']);
@@ -304,5 +303,53 @@ describe("an event's play: the responses before its first stage (#2596)", () => 
     expect(prevented.log[0]).toEqual(played.log[0]);
     expect(prevented.log).toHaveLength(2);
     expect(offered(prevented)).toEqual([]);
+  });
+});
+
+describe('two triggers in progress, one answering the other (#2675)', () => {
+  const answered = () => {
+    const start = initialGameState(table('playAndDraw', [card('f1', FILLER), card('ans', ANSWER), card('cnt', COUNTER)], [echo]));
+    const played = run(start, { type: 'move', id: 'f1', to: 'core' });
+    return { start, answered: run(played, { type: 'useTrigger', target: offerOf(played, 'Invented Answer') }) };
+  };
+
+  it('each keeps its own trigger in progress, and they resolve from the top down', () => {
+    const { start, answered: game } = answered();
+    expect(game.table.effect?.trigger?.card).toBe('Invented Answer');
+    const countered = use(game, 'Invented Counter');
+    expect(ids(countered.table.resolving)).toEqual(['ans', 'cnt']);
+    // The top card's trigger is the one in progress; the one beneath waits on its card's record.
+    expect(countered.table.effect?.trigger?.card).toBe('Invented Counter');
+    const beneath = countered.table.effect?.resolving?.find((r) => r.id === 'ans');
+    expect(beneath?.held?.trigger?.card).toBe('Invented Answer');
+    expect(countered.table.score).toBe(start.table.score);
+    // Invented Counter's window first: its score, then it leaves, and Invented Answer's trigger is back.
+    const top = skip(countered, 'Invented Echo');
+    expect(top.table.score).toBe(start.table.score + 5);
+    expect(ids(top.table.resolving)).toEqual(['ans']);
+    expect(top.table.effect?.trigger?.card).toBe('Invented Answer');
+    expect(top.table.effect?.resolving?.[0].held).toBeUndefined();
+    // Invented Answer's window carries on: Invented Echo still stands there, then its score.
+    expect(offered(top)).toEqual(['Invented Echo']);
+    const done = skip(top, 'Invented Echo');
+    expect(done.table.score).toBe(start.table.score + 6);
+    expect(done.table.resolving).toEqual([]);
+    expect(ids(done.table.discard)).toEqual(['cnt', 'ans']);
+    expect(done.table.effect?.trigger).toBeUndefined();
+    expect(done.table.effect?.resolving).toBeUndefined();
+  });
+
+  it('undo takes back each step, and a save with both in progress loads the same', () => {
+    const { answered: game } = answered();
+    const countered = use(game, 'Invented Counter');
+    const json = JSON.stringify(toSavedGame(countered.table, deck, 'builder', undefined, undefined, countered.log));
+    const restored = fromSavedGame(json, deck)!;
+    expect(restored.table.effect).toEqual(countered.table.effect);
+    const top = skip(restored, 'Invented Echo');
+    expect(top.table.effect?.trigger?.card).toBe('Invented Answer');
+    const back = gameReducer(skip(countered, 'Invented Echo'), { type: 'undo' });
+    expect(back.table.effect?.trigger?.card).toBe('Invented Counter');
+    expect(ids(gameReducer(countered, { type: 'undo' }).table.resolving)).toEqual(['ans']);
+    expect(gameReducer(countered, { type: 'undo' }).table.effect?.trigger?.card).toBe('Invented Answer');
   });
 });

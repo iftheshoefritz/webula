@@ -44,6 +44,8 @@ import {
   PRACTICE_BOT_OVERRUN_TSV,
   OVERRUN_TITLE,
   BOT_OVERRUN_CREW,
+  PRACTICE_BOT_AMBASSADORS_TSV,
+  BOT_AMBASSADORS_CREW,
   PRACTICE_BOT_ROUSING_TSV,
   ROUSING_REMINISCENCE_TITLE,
   BOT_ROUSING_CREW,
@@ -383,7 +385,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                             ? PRACTICE_BOT_OVERRUN_TSV
                             : fixture === 'bot-rousing'
                               ? PRACTICE_BOT_ROUSING_TSV
-                              : null;
+                              : fixture === 'bot-ambassadors'
+                                ? PRACTICE_BOT_AMBASSADORS_TSV
+                                : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -712,6 +716,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-space-seed-drone` (#2457): Annexation Drone at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-overrun` (#2529): Overrun at the end of the core, ten [Bor] Drones at the end of the crew.
     // `?fixture=bot-rousing` (#2524): Rousing Reminiscence at the end of the core, three Dissidents at the end of the crew.
+    // `?fixture=bot-ambassadors` (#2609): Team of Ambassadors at the end of the hand, five Diplomacy personnel at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -735,7 +740,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-resolve-return' && BOT_RETURN_CREW.includes(r.originalName)) ||
         (fixture === 'bot-drills' && BOT_DRILLS_CREW.includes(r.originalName)) ||
         (fixture === 'bot-overrun' && BOT_OVERRUN_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName));
+        (fixture === 'bot-rousing' && BOT_ROUSING_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-ambassadors' && BOT_AMBASSADORS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],

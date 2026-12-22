@@ -43,6 +43,7 @@ import type { PileModifiers, RequirementChange, SelectionChange } from '../../..
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
+import { REQUIREMENT_ATTRIBUTES, type RequirementAttribute } from '../../../lib/attemptAbilities';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -152,9 +153,15 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
 
 // The changes of the requirements of the dilemma `dilemmaId` the player's abilities made (#2400), in the order of use:
 // the `requirement` of each timed change keyed to it, as `BOT_SKILLS` indexes. A skill the bot does not know is left out.
+// An attribute change (#2609) maps to `Attr` indexes, the order of `REQUIREMENT_ATTRIBUTES`.
 export function faceRequirementChangesOf(table: TableState, dilemmaId: string): RequirementChange[] {
-  return (table.attempt?.timed ?? []).flatMap((t) => {
+  return (table.attempt?.timed ?? []).flatMap((t): RequirementChange[] => {
     const r = t.targetId === dilemmaId ? t.requirement : undefined;
+    if (r && 'attributes' in r) {
+      const index = (a: string) => REQUIREMENT_ATTRIBUTES.indexOf(a as RequirementAttribute);
+      const attributes = r.attributes.map(index).filter((a) => a !== -1);
+      return attributes.length && index(r.with) !== -1 ? [{ attributes, with: index(r.with) }] : [];
+    }
     const skill = r ? BOT_SKILLS.indexOf(r.skill.toLowerCase()) : -1;
     const by = r ? BOT_SKILLS.indexOf(r.with.toLowerCase()) : -1;
     return r && skill !== -1 && by !== -1 ? [{ skill, with: by, level: r.level }] : [];
@@ -1290,6 +1297,27 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // the revealed dilemma; its use reveals the three and makes the choice a random selection of two, which it rolls and
   // keeps, and the preview names the two stopped. One undo restores the bot's choice.
   'bot-rousing': { title: "The Oracle's Punishment", collectorsInfo: '24V011' },
+  // Financial Pitfall, "Unless you have 3 Acquisition or Cunning>35, all your personnel are stopped and this dilemma
+  // returns to its owner's dilemma pile.", at Bilana System's crew, with its first ten personnel stopped and five
+  // Diplomacy personnel at the end of the crew, and Team of Ambassadors at the end of the hand (#2609,
+  // `PRACTICE_BOT_AMBASSADORS_TSV`). The preview stops all five, Cunning 31; once Team of Ambassadors meets the Cunning
+  // requirement with Integrity, 43, it reads "No effect".
+  'bot-ambassadors': {
+    title: 'Financial Pitfall',
+    collectorsInfo: '7U005',
+    stopped: [
+      'Janeway',
+      'Seven of Nine',
+      'Simmons',
+      'Tessa Omond',
+      'William T. Riker',
+      'Anthony Braxton',
+      'Beverly Crusher',
+      'Chakotay',
+      'Daniels',
+      'Data Lucasian Chair',
+    ],
+  },
   // Bio-neural Computer Core, a dual dilemma of cost 4, at Bilana System's crew (#2459). The crew leaves nine or more
   // unstopped personnel once the first selected leaves, so the preview names the two personnel taken, and Resolve takes
   // command of both into the bot's commanded zone, which logs "taken command of by the bot" and gives one `commandLost`.

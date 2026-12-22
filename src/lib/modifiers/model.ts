@@ -449,9 +449,11 @@ export interface TimedChange {
   /**
    * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
    * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
-   * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Absent: none.
+   * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Its attribute form
+   * (#2609): the attribute requirements on `attributes` met with `with`, each spelled Integrity, Cunning or Strength.
+   * Absent: none.
    */
-  requirement?: { skill: string; with: string; level: number };
+  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string };
   /**
    * A change of who makes the selections of the dilemma `targetId` (#2435, `SelectionChange`): Overrun's "each random
    * selection made by that dilemma your choice", to the end of the attempt, or Rousing Reminiscence's "make the selection

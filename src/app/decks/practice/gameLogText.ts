@@ -540,6 +540,12 @@ export function logEntryText(entry: RecordEntry): string {
     }
     case 'attemptAbilityUsed':
       return attemptAbilityUsedText(entry);
+    case 'attemptAbilityEffect':
+      // The change of an attempt ability from the hand after the window of its play (#2675), as its use's text without
+      // the play: "Relative Dimensions: made Data Integrity +4 … until the end of this mission attempt".
+      return entry.noChange === true
+        ? `${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}: no change, its target had left`
+        : attemptAbilityUsedText(entry);
     case 'triggerSkipped':
       return `Skipped ${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}`;
     case 'triggersPassed': {
@@ -722,9 +728,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ...(s.top ? [`put ${s.top} on top`] : []),
             ...(s.bottom ? [`placed ${s.bottom} on the bottom`] : []),
           ];
-        return isIndex(s.top)
-          ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken)
-          : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
+        if (isIndex(s.top)) return examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken);
+        // You Could Be Invaluable (#2619): "revealed A, B, C and D", then the take. Cryptic Revelation (#2619): "removed C
+        // from the game".
+        return [
+          ...(isNames(s.revealed) ? [`revealed ${s.revealed.length ? cardsText(s.revealed) : 'no card'}`] : []),
+          `took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`,
+          ...(isNames(s.removed) && s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
+        ];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
         // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
@@ -770,6 +781,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'flipMission':
         return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
+      case 'beginSegment':
+        return [`began the Discard Excess Cards segment${s.handLimit === 'any' ? ', keeping any number of cards in hand' : ''}`];
+      case 'flipPile':
+        return [`flipped the dilemma pile over (${cardsCountText(s.count)})`];
       case 'exchange':
         // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
         return s.replaced === true
@@ -811,6 +826,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             s.cards.length ? `returned ${cardsText(s.cards)} to the bottom of the dilemma pile` : 'returned no dilemma to the dilemma pile',
           ];
         // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
+        // Symbol of Devotion (#2619): a personnel from play on the bottom of the draw deck.
+        if (s.fromPlay && s.to === 'deckBottom')
+          return [s.cards.length ? `placed ${cardsText(s.cards)} from play on the bottom of the draw deck` : 'placed no card from play'];
         if (s.fromPlay)
           return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
         return [
@@ -1143,10 +1161,18 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : '';
   // "replaced Engineer in the requirements of Bynars' Password with 2 Programming" (#2400).
   const r = entry.requirement;
+  // "met the Cunning and Strength requirements of Financial Pitfall with Integrity" (#2609).
   const requirement =
-    r && typeof r === 'object' && typeof r.skill === 'string' && typeof r.with === 'string' && typeof r.level === 'number'
-      ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
-      : '';
+    r && typeof r === 'object' && 'attributes' in r && isNames(r.attributes) && typeof r.with === 'string'
+      ? `met the ${cardsText(r.attributes)} requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.with}`
+      : r &&
+          typeof r === 'object' &&
+          'skill' in r &&
+          typeof r.skill === 'string' &&
+          typeof r.with === 'string' &&
+          typeof r.level === 'number'
+        ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
+        : '';
   // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
   const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
   const selection =
@@ -1155,7 +1181,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : entry.selection === 'botChoiceIsRandom'
         ? `made the opponent's selection of ${dilemma} random`
         : '';
-  const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || selection || 'used';
+  // The play alone of an interrupt whose play a response answered (#2675): its change comes after the window.
+  const what = made
+    ? `${made} until the end of ${until}`
+    : replaced || examined || requirement || selection || (entry.awaiting === true ? '' : 'used');
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   // From on a card (#2517): "played it from on Watch Dog".
   const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';
@@ -1164,7 +1193,8 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const paid = [...(entry.played === 'discarded' ? [`played it${playedFrom}`] : []), ...costRecordParts(entry.cost), ...revealed].join(
     ', ',
   );
-  return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
+  const done = [paid, what].filter(Boolean).join(', ');
+  return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
