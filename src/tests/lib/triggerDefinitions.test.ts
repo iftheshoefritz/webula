@@ -354,6 +354,9 @@ const ADDED_SINCE = [
   // Running a Tight Ship (a core row) and Disinterested Visitant (an interrupt of the hand) on step 2.a (#2561).
   'Running a Tight Ship',
   'Disinterested Visitant',
+  // The interrupts of the hand on a solo game's step 2.c (#2657).
+  'Frantic Probe',
+  'Second Breakfast',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -376,6 +379,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
 // dilemma's return (50, CA).
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
+// The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
+const INTERRUPTS_12A_SINCE = ['Emergency Treatment', 'Genetronic Treatment', 'Superior Position', 'Slithering Escape'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
@@ -625,6 +630,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
+            ...INTERRUPTS_12A_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -774,7 +780,8 @@ describe('the order of the trigger chips (#1999)', () => {
         REPLACE_PICK_TITLE,
       ],
     ],
-    ['dilemmasDrawn', ['Unexpected Difficulties']],
+    // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.
+    ['dilemmasDrawn', ['Frantic Probe', 'Unexpected Difficulties', 'Second Breakfast']],
     // The rule of the table last (#2188): the removal of damage at a headquarters.
     [
       'turnEnding',
@@ -799,24 +806,28 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621): ATtS, En, FT, IMD, In, PP, RTS,
-    // SB, SE.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616): 60S, ATtS, En, FT, IMD,
+    // In, PP, RTS, SB, SE, Alg.
     [
       'aboutTo',
       [
         'Relam',
+        'Slithering Escape',
         'Accumulated Knowledge',
         'Relentless',
         'Precautionary Measures',
+        'Emergency Treatment',
         'Unyielding',
         'Medical Teams',
         'Revised Chakotay Imposturous First Officer',
         'Borg Nanoprobes',
         'Vorta Discipline',
+        'Superior Position',
         "Bridge Officer's Test",
         'The Die Is Cast',
         'Escape',
         'The Central Command',
+        'Genetronic Treatment',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],

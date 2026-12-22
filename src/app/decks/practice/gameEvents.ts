@@ -467,6 +467,35 @@ export function aboutToDrawEventOf(table: TableState): GameEvent | null {
 }
 
 /**
+ * Step 2.c of a solo attempt (#2657), or null: "b. Opponent draws dilemmas from his or her dilemma pile equal to the
+ * number announced … c. "When . . . drawn dilemmas" triggers process. d. Opponent selects any number (0 or more) of
+ * dilemmas from those drawn, uses them to form the dilemma stack" (Rulebook v4, Glossary › attempting missions, p. 16).
+ * In a game with no bot the player draws for the attempt, one tap at a time, so the step holds once the draw is done:
+ * the attempt is in its choice, its `drawn` has reached its `draw` or the dilemma pile is empty, and no `move` since the
+ * attempt began took a card out of the dilemma hand, which begins 2.d. "You may use game text that works when you have
+ * "drawn dilemmas" even if you drew 0 dilemmas or 1 dilemma." (Glossary › dilemmas, p. 17), so a draw of 0 opens it too.
+ * A bot game's draw gives its own event (`botAttempt`, `botDrew`). The event carries the count and the dilemmas of the
+ * dilemma hand, "those dilemmas". Derived, never stored, so an undo and a reload restore an attempt waiting in it.
+ */
+export function drawnDilemmasEventOf(table: TableState, log: RecordEntry[]): GameEventOf<'dilemmasDrawn'> | null {
+  const attempt = table.attempt;
+  if (!attempt || attempt.botSpend !== undefined || attempt.phase !== 'choose') return null;
+  if (attempt.drawn < attempt.draw && table.dilemmaPile.length > 0) return null;
+  const start = log.findLastIndex((e) => e.kind === 'attemptStarted' || e.kind === 'botAttempt');
+  const chose = log
+    .slice(start + 1)
+    .some((e) => e.kind === 'move' && Array.isArray(e.moves) && e.moves.some((m) => m?.from?.kind === 'dilemmaHand'));
+  if (chose) return null;
+  return {
+    kind: 'dilemmasDrawn',
+    count: attempt.drawn,
+    missionIndex: attempt.missionIndex,
+    dilemmas: table.dilemmaHand.map((c) => ({ id: c.id, name: nameOf(c) })),
+    step: STEP_OF_EVENT.dilemmasDrawn,
+  };
+}
+
+/**
  * The pending action of the revealed dilemma as an "about to" event (#2076), or null: the next action of its list after
  * the progress (`pendingDilemmaActionOf`), with its op, its personnel and its index, at step `'dilemma.action'`. It is
  * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
@@ -1366,7 +1395,9 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       ];
     }
     case 'draw':
-      if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
+      // A solo draw of the choice gives no event of its own (#2657): step 2.c holds once the whole draw is done
+      // (`drawnDilemmasEventOf`).
+      if (entry.from === 'dilemmaPile') return [];
       // A held counter draw (#2439) has not drawn yet: its responses answer it first.
       if (entry.held === true) return [{ kind: 'aboutToDrawCard', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
