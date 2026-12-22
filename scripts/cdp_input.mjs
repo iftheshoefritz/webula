@@ -347,7 +347,11 @@ async function main() {
       const answer = String(await evaluate(toEval));
       const m = /^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)(?: (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?))?$/.exec(answer);
       if (!m) {
-        // Release at the press point: a release there cancels the drag (#774).
+        // Release at the press point: a release there cancels the drag (#774). dnd-kit reads the
+        // last move, not the release, so move back first: after a `--via-eval` glide the pointer
+        // is past the cancel radius, and a bare release dropped the card there (#1832).
+        await move(from);
+        await sleep(50);
         await release(from);
         console.log(answer);
         ws.close();
