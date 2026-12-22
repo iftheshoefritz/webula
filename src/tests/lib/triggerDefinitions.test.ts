@@ -379,6 +379,9 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
 // dilemma's return (50, CA).
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
+// The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
+// joining the attempt (EM).
+const FACING_SINCE = ['Are You Brain Dead?!', 'Surprise Audit'];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
 const INTERRUPTS_12A_SINCE = ['Emergency Treatment', 'Genetronic Treatment', 'Superior Position', 'Slithering Escape'];
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
@@ -632,6 +635,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
+            ...FACING_SINCE,
             ...INTERRUPTS_12A_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
@@ -658,6 +662,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COPY_SINCE,
             ...NAMED_GAIN_SINCE,
             ...REQUIREMENT_SINCE,
+            'Untapped Influence',
             ...ATTRIBUTE_REQUIREMENT_SINCE,
             ...FACING_BONUS_SINCE,
             ...SELECTION_SINCE,

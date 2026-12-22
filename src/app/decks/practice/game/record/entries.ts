@@ -246,6 +246,9 @@ export type EffectStepRecord = EffectStepTail &
         fromDeck?: string[];
         fromBotBrig?: string[];
         fromPlay?: true;
+        // `fromBeneath` (#2600, Surprise Audit): the title of the mission the cards were taken from beneath, not the
+        // discard pile.
+        fromBeneath?: string;
         // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
         // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
         prevented?: { by: string; cards: string[] };
@@ -639,6 +642,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         eventDilemma?: string;
         eventUnchosen?: string[];
         eventUsers?: string[];
+        // `eventSubjects` (#2600): the personnel of the event the use named, which the selector `eventSubject` reads.
+        eventSubjects?: string[];
         eventSkills?: string[];
         eventPlayed?: string;
         unstopScope?: string[];

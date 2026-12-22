@@ -474,7 +474,9 @@ export function runPlace(
     const picked = zone ? (ids as string[]) : [];
     const moved = picked.length ? moveCards(table, picked, { to: zone! }) : table;
     if (!moved) return null;
-    return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt' } };
+    // Surprise Audit (#2600): from beneath a mission of a title, which the record names for the log.
+    const beneath = step.of.source.kind === 'beneathMission' ? { fromBeneath: step.of.source.title } : {};
+    return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt', ...beneath } };
   }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's

@@ -817,8 +817,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         if (s.to === 'attempt')
           return [
             s.cards.length
-              ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt`
-              : 'placed no card from the discard pile',
+              ? `placed ${cardsText(s.cards)} from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'} in the mission attempt`
+              : `placed no card from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'}`,
           ];
         // Second Breakfast (#2657): drawn dilemmas back to the bottom of the dilemma pile.
         if (s.to === 'dilemmaPileBottom')

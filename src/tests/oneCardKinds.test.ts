@@ -381,7 +381,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       of.kind === 'attributes' ||
       of.kind === 'oneOf' ||
       of.kind === 'namedSkill' ||
-      of.kind === 'skillRequiredByCompletedMission'
+      of.kind === 'skillRequiredByCompletedMission' ||
+      of.kind === 'removedDilemma'
     ) {
       add('gain.of', of.kind, user);
       if (of.kind === 'oneOf') for (const value of of.of) gainOf(value, user);
@@ -485,13 +486,18 @@ const ALLOWED = new Map<string, string>([
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
-  ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
   ['place.of revealedThisWay', 'the cards a reveal revealed that could be faced at the mission (#2548)'], // Field Studies; Lauren Seductress, Malcolm Reed Weapons Expert
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
+  // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
+  ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
+  // Are You Brain Dead?! (#2600): the personnel of the trigger's event the use names, a selector of the verb stop.
+  ['card.selector eventSubject', 'the personnel of the event the use names, "that personnel" (#2600)'], // Are You Brain Dead?!: no second card in the data yet
+  // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
+  ['gain.of removedDilemma', "a skill required by, or the cost of, an opponent's dilemma removed from the game (#2600)"], // Untapped Influence; Dukat Dominion Puppet
   // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
   // the issue chose a source of the existing place over a new selector.
   ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
