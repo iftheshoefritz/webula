@@ -349,7 +349,8 @@ export const R2: CardDefinition[] = [
   // actions, p. 15). The name is by card title only (Glossary › naming cards, p. 18), and the first copy found in the
   // bot's dilemma pile is removed from the game (Glossary › remove from the game, p. 19), then the pile is shuffled. In
   // a bot game only (`dilemmaPileIsBot`): in a game by hand the table's dilemma pile is the player's own.
-  // Not modelled: an interrupt played as an order records no `played` event, so a Temporal interrupt does not trigger it.
+  // An interrupt played by an order or a response gives its `played` event too (#2596), in the resolving zone; one played
+  // as an attempt ability gives none yet (#2675). The tests with real Temporal interrupts are #2520's.
   defineCard('Ohhhh! Nothing Happened!', [
     triggered(
       { when: 'play.played' },
