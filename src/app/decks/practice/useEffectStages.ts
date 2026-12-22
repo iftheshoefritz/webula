@@ -471,6 +471,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
+          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
+          if (to.kind === 'dilemmaPileBottom')
+            return {
+              step: 'orderCost',
+              task: `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`,
+              action: 'Return',
+              count: from.upTo,
+              upTo: true,
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.
           const end = to.kind === 'drawDeckBottom' ? 'on the bottom of' : 'on top of';
           return {
@@ -651,12 +662,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'pickedFromSource') {
           const cards = sourceCardsOf(table, step.of.source);
           const most = Math.min(step.of.upTo, cards.length);
+          // Frantic Probe (#2657): "one or more of those dilemmas", at least `atLeast` of the drawn dilemmas.
+          const least = step.of.atLeast ?? 0;
           return {
             step: 'orderCost',
-            task: `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
+            task:
+              step.of.source.kind === 'drawnDilemmas'
+                ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
+                : `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
             action: 'Remove',
             count: most,
             upTo: true,
+            ...(least ? { accepts: (ids: string[]) => ids.length >= least } : {}),
             cards,
             onPay: (ids) => send({ ids }),
           };

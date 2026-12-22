@@ -448,6 +448,19 @@ export function runPlace(
       },
     };
   }
+  if (pair === 'pickedFromSource>dilemmaPileBottom' && step.of.kind === 'pickedFromSource') {
+    // Second Breakfast (#2657): 0 to `upTo` of the drawn dilemmas back to the bottom of the dilemma pile, face up, where
+    // 2.d puts the dilemmas not chosen ("places the rest face up on the bottom of the dilemma pile", Glossary ›
+    // attempting missions, p. 16), in the order picked. A pick of 0 places none.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
+    const picked = ids as string[];
+    const moved = picked.length ? moveCards(table, picked, { to: 'dilemmaPile', position: 'bottom' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'dilemmaPileBottom' } };
+  }
   if (pair === 'pickedFromSource>joinsAttempt' && step.of.kind === 'pickedFromSource') {
     // Accession (#2401): 0 to `upTo` picked cards of the discard pile into the attempting group, so they join the
     // attempt in progress. With no attempt nothing moves. A pick of 0 places none.
