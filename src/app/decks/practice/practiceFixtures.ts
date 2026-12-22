@@ -678,7 +678,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
     // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
     // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
-    // Counseling (#2401) and Fitting In (#2398) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
+    // Counseling (#2401), Fitting In (#2398), Common Enemy (#2399) and Shady Resources (#2598) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
     // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`).
     // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
     // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397, then

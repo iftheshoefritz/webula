@@ -68,7 +68,11 @@
 // A row may need its card to be present with others (#2194, #2312, `presentWith`): "if he is present with three of your
 // personnel who each have a cost of 2", `count` unstopped personnel of the attempting group other than the card itself
 // that pass a card test (`DownloadTest`, OR-ed across the list by `downloadTakes`). Its costs are printed costs: a cost
-// modifier changes the cost of a play, not a card in play.
+// modifier changes the cost of a play, not a card in play. A hand or core row's card is not in the group, so its count
+// takes in every personnel there, the target too (Overrun's "ten or more of your [Bor] personnel"). A requirement of the
+// chosen target's own company is `targetPresentWith` (#2598): "your personnel present with three [Voy] Treachery
+// personnel", "if he or she is present with a Changeling and a Jem'Hadar", each entry counted among the others of the
+// group than the target, all of them to hold.
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
@@ -207,7 +211,8 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  *   with no pick (Infinite Combinations, Strength for Our Struggle; Naomi Wildman Obliging Assistant).
  * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
  *   Melora Pazlar Independent Personality).
- * - `namedSkill` (#2563): one skill the card names, with no pick, "gain Telepathy" (Vulcan Mindmeld).
+ * - `namedSkill` (#2563): one skill the card names, with no pick, "gain Telepathy" (Vulcan Mindmeld); `level` levels of
+ *   it (#2598), "he or she gains 2 Geology" (I'm a Doctor, Not a Bricklayer), absent one.
  * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
  *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
  *   with no completed mission that names a skill.
@@ -217,7 +222,7 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  */
 export type GainValue =
   | { kind: 'everySkillItHas' }
-  | { kind: 'namedSkill'; skill: string }
+  | { kind: 'namedSkill'; skill: string; level?: number }
   | { kind: 'skillRequiredByCompletedMission' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
   | { kind: 'oneOf'; of: GainOf[] };
@@ -253,20 +258,23 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
  * - `present`: an unstopped personnel of the attempting group, present with the target (Other Important Rules ›
  *   Present, p. 13), as the table reads it;
  * - `atMission` (#2401): an unstopped personnel of any away team or crew at the attempted mission, "your personnel at
- *   that mission", as the table reads it;
+ *   that mission", as the table reads it; with `stopped` (#2598), a stopped one there instead and never an unstopped one,
+ *   "one of your stopped [Fed] personnel at the same mission" (Mission Briefing), read as the table reads it;
  * - `commanded`: an unstopped personnel the player commands anywhere in play, "one of your personnel", as the table
- *   reads it;
+ *   reads it; with `on` (#2598) `headquartersInOtherQuadrant`, only one of an away team or crew at one of the player's
+ *   headquarters missions (`MissionView.type` `h`) whose quadrant is not the attempted mission's, "one of your personnel
+ *   on a [HQ] mission in a different quadrant" (Long-Distance Assistance);
  * - `costCard`: the card the use's cost took ("that [Baj] personnel removed from the game"), read on its printed card.
  * - `onThisCard` (#2563): each personnel placed on the ability's own card, "each personnel on this event", read on its
  *   printed card after the cost is paid, so one the cost placed counts.
  * A stopped personnel is never a source: "Stopped personnel … cannot use their skills or attributes" (Glossary ›
- * stopped, p. 19).
+ * stopped, p. 19), save the one a card names, `atMission` with `stopped`.
  */
 export type GainSource =
   | { kind: 'discardPile'; test: DownloadTest[]; text: string }
   | { kind: 'present'; test: DownloadTest[]; text: string }
-  | { kind: 'atMission'; test: DownloadTest[]; text: string }
-  | { kind: 'commanded'; test: DownloadTest[]; text: string }
+  | { kind: 'atMission'; test: DownloadTest[]; text: string; stopped?: true }
+  | { kind: 'commanded'; test: DownloadTest[]; text: string; on?: 'headquartersInOtherQuadrant' }
   | { kind: 'costCard'; text: string }
   | { kind: 'onThisCard'; text: string };
 
@@ -360,6 +368,11 @@ export interface AttemptAbility {
   mission?: MissionQuery;
   /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
   presentWith?: PresentWith;
+  /**
+   * The unstopped personnel of the attempting group other than the chosen target that the target must be present with
+   * (#2598), each entry to hold, read on their printed cards when the ability is offered; absent: none.
+   */
+  targetPresentWith?: PresentWith[];
   /** When the ability may be used (#1956); absent: `attempting`. */
   window?: AttemptAbilityWindow;
   /** Where its card must be (#1956); absent: `self`, the card is an attempting personnel. */

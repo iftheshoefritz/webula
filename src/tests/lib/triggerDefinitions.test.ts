@@ -463,7 +463,25 @@ const ABOUT_TO_REVEAL_SINCE = [
 ];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
 // The interrupts of the hand that copy another personnel while facing a dilemma (#2398).
-const COPY_SINCE = ['The Promise', 'Covenant', 'The Enemy of My Enemy', 'Fitting In', 'Honatta', 'Neural Transceiver'];
+const COPY_SINCE = [
+  'The Promise',
+  'Covenant',
+  'The Enemy of My Enemy',
+  'Fitting In',
+  'Honatta',
+  'Neural Transceiver', // The interrupts of #2598, the skills of another personnel or card while facing a dilemma.
+  'Interspatial Fissures',
+  'Shady Resources',
+  'Rise to the Occasion',
+  'Mission Briefing',
+  'Protection of the Tal Shiar',
+  'The Founder is Wise',
+  'Ties of Blood and Water',
+  'Long-Distance Assistance',
+  'Dominion Hierarchy',
+  "I'm a Doctor, Not a Bricklayer",
+  'Secret Agenda',
+];
 // The interrupts of #2399, a named skill, a counted change or a loss while facing a dilemma.
 const NAMED_GAIN_SINCE = [
   'Natural Instincts',
