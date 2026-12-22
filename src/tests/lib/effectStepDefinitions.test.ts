@@ -136,6 +136,13 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Cultist Attack and Rebuilding the Fleet (#2639): `interruptOrderDiscardPile.test.ts` tests them.
   'Cultist Attack 0': '#2639',
   'Rebuilding the Fleet 0': '#2639',
+  // The orders on the top or bottom of a pile, and on the dilemma pile (#2604): `interruptOrderPiles.test.ts` tests them.
+  'Souls of the Dead 0': '#2604',
+  "The Prophets' Guidance 0": '#2604',
+  'Pooling Resources 0': '#2604',
+  'Curious Companion 0': '#2604',
+  'Diversionary Tactics 0': '#2604',
+  'Improved Scenery 0': '#2604',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

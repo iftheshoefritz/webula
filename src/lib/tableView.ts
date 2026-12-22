@@ -708,11 +708,12 @@ export function noCardsInHand(options: ConditionOptions = {}): Condition {
 
 /**
  * "You have <a card> in hand" (#2637, Ambitious Intellect's "discard a Genetically Enhanced personnel from hand"): holds
- * while a card of the view's hand passes `where`. A `CostFacts` source has no hand and never holds it.
+ * while a card of the view's hand passes `where`, or with `min` that many (#2604, Diversionary Tactics' "two [Fed]
+ * cards"). A `CostFacts` source has no hand and never holds it.
  */
-export function holdsInHand(where: (card: ViewPileCard) => boolean, options: Required<ConditionOptions>): Condition {
+export function holdsInHand(where: (card: ViewPileCard) => boolean, options: Required<ConditionOptions> & { min?: number }): Condition {
   return condition(
-    (reader) => !isSource(reader) && reader.hand.some(where),
+    (reader) => !isSource(reader) && reader.hand.filter(where).length >= (options.min ?? 1),
     () => options.text,
     options,
   );

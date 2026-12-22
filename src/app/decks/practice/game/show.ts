@@ -27,7 +27,11 @@ export interface Shown {
  * `botAttempt` entry records them); those still on the dilemma pile are the `unchosenDilemmas`. The top of the dilemma
  * pile reads its own count (`shownCountOf`).
  */
-export function shownCardsOf(table: TableState, of: ExamineOf, context: { count?: number; used?: RecordEntry } = {}): CardInstance[] {
+export function shownCardsOf(
+  table: TableState,
+  of: ExamineOf,
+  context: { count?: number; used?: RecordEntry; discardedCost?: number } = {},
+): CardInstance[] {
   switch (of.kind) {
     case 'drawDeckTop':
       return table.drawDeck.slice(0, Math.max(0, context.count ?? 0));
@@ -41,13 +45,20 @@ export function shownCardsOf(table: TableState, of: ExamineOf, context: { count?
     case 'hand':
       return table.hand;
     case 'dilemmaPileTop':
-      return table.dilemmaPile.slice(0, shownCountOf(table, of.count));
+      return table.dilemmaPile.slice(0, shownCountOf(table, of.count, context.discardedCost));
   }
 }
 
-/** The cards a `ShownCount` shows on `table` (#2308): its number, or the player's completed missions of its type. */
-export const shownCountOf = (table: TableState, count: ShownCount): number =>
-  typeof count === 'number' ? Math.max(0, count) : completedPlanetMissionCount(table);
+/**
+ * The cards a `ShownCount` shows on `table` (#2308): its number, the player's completed missions of its type, or
+ * `discardedCost`, the printed cost of the card the order's cost discarded (#2604).
+ */
+export const shownCountOf = (table: TableState, count: ShownCount, discardedCost = 0): number =>
+  typeof count === 'number'
+    ? Math.max(0, count)
+    : count.kind === 'discardedCost'
+      ? Math.max(0, discardedCost)
+      : completedPlanetMissionCount(table);
 
 /**
  * Shows the cards `ids` to `to`, then, with `afterwards`, moves them there (`moveCards`); with none they stay where they
