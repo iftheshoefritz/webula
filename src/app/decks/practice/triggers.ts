@@ -19,7 +19,7 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import type { CostStep } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, type CostStep } from '../../../lib/costSteps';
 import {
   aboutToDrawEventOf,
   aboutToEventOf,
@@ -364,9 +364,16 @@ export function randomInvolvedOf(table: TableState, event: GameEvent): string[] 
 
 /**
  * The group a trigger's cost reads as present (#2153): the crew of the moved ship of a `shipMoved` event, Donatu
- * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". None for any other event.
+ * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard"; the personnel facing the dilemma of an
+ * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel". None
+ * for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent): CardInstance[] | undefined {
+  if (event.kind === 'aboutToReturn')
+    return event.personnel.flatMap((c) => {
+      const found = c.id ? findInstanceAnywhere(table, c.id)?.instance : undefined;
+      return found ? [found] : [];
+    });
   if (event.kind !== 'shipMoved' || !event.ship.id) return undefined;
   const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
   return ship ? (ship.crew ?? []) : undefined;
@@ -386,14 +393,24 @@ export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sou
   return [];
 }
 
-/** Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). */
-export const triggerCostPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): boolean =>
-  costPayable(table, offer.row.useCost ?? [], offer.source?.id, {
-    counts: {
-      group: triggerCostGroupOf(table, offer.event),
-      randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
-    },
-  }) && leadingChoicePayable(offer.row, table, offer.source?.id ?? '');
+/**
+ * Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). A cost read
+ * from the personnel the use is for (#2621, `costAnchoredOnSubject`) is read for `subject`; with none named, it is
+ * payable while some personnel the prevent may be for has the candidates (`preventableSubjectsOf`).
+ */
+export function triggerCostPayable(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState, subject?: string): boolean {
+  const cost = offer.row.useCost ?? [];
+  if (subject === undefined && costAnchoredOnSubject(cost)) return preventableSubjectsOf(offer, table).length > 0;
+  return (
+    costPayable(table, cost, offer.source?.id, {
+      counts: {
+        group: triggerCostGroupOf(table, offer.event),
+        randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
+      },
+      ...(subject !== undefined ? { targetId: subject } : {}),
+    }) && leadingChoicePayable(offer.row, table, offer.source?.id ?? '')
+  );
+}
 
 // A row that leads with a `chooseOne` whose options have costs (#2567) offers only while one of its options is payable:
 // with no option to choose, the use would do nothing.
@@ -405,21 +422,23 @@ const leadingChoicePayable = (row: TriggerRow, table: TableState, sourceId: stri
 
 /**
  * The cards the pick step `step` of a trigger's cost may take: its candidates (`costCandidates`), with the group of
- * `triggerCostGroupOf`. For a step with options (#2152), those of the option `option`.
+ * `triggerCostGroupOf`. For a step with options (#2152), those of the option `option`; for a step read from the
+ * personnel the use is for (#2621), those of `subject`.
  */
 export const triggerCostCandidates = (
   offer: Pick<TriggerOffer, 'event' | 'source'>,
   table: TableState,
   step: CostStep,
   option?: number,
-): CardInstance[] => costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option);
+  subject?: string,
+): CardInstance[] => costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option, subject);
 
 /**
  * The personnel a `preventsOne`, `preventsUpTo` or `preventsEach` offer (#2082, #2083, #2499) may prevent its "about to" action for: each card of the action whose
  * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
  * personnel present with him. Empty for an offer of any other event.
  */
-export function preventableSubjectsOf(offer: TriggerOffer, table: TableState): string[] {
+export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
   const { event, row, source } = offer;
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);
@@ -431,7 +450,15 @@ export function preventableSubjectsOf(offer: TriggerOffer, table: TableState): s
     source: source ? viewCardOf(source) : null,
     ...(slot >= 0 ? { sourceSlot: view.missions[slot] } : {}),
   };
-  return event.cards.flatMap((c) => (c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) ? [c.id] : []));
+  const anchored = costAnchoredOnSubject(row.useCost ?? []);
+  // A cost read from the personnel the use is for (#2621, Precautionary Measures' "stop one of your [E] personnel
+  // present"): only a personnel whom the cost can be paid for. "If you meet all the requirements and pay all the costs
+  // for taking an action, you may take that action" (Glossary › actions › Effects, p. 15).
+  return event.cards.flatMap((c) =>
+    c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) && (!anchored || triggerCostPayable(offer, table, c.id))
+      ? [c.id]
+      : [],
+  );
 }
 
 // The records of the offers taken, skipped or passed in `after`.

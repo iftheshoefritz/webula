@@ -1,7 +1,7 @@
 // The card definitions of En, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { rowAt } from '../modifiers/builders';
-import { hasAffiliation, hasSkill } from '../modifiers/words';
+import { hasAffiliation, hasSkill, hasWholeIcon } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
@@ -31,6 +31,9 @@ const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
     text: 'you must command three [Kli] Officer personnel',
   },
 );
+
+// "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
+const COMMANDS_KAHLESS: Condition = commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless');
 
 export const En: CardDefinition[] = [
   defineCard('Common Ground', [
@@ -67,6 +70,38 @@ export const En: CardDefinition[] = [
           return !!p && hasTrait(p, 'klingon') && hasSkill(p, 'honor');
         }),
       [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['interrupt'] }], text: 'an interrupt' } }],
+      { preventsOne: true },
+    ),
+  ]),
+  defineCard('Precautionary Measures', [
+    // An interrupt (#2621, batch 13a of #2361), offered from the hand on a dilemma's pending stop of an unstopped
+    // personnel with the whole icon [DS9]. It prevents that one personnel's stop (`preventsOne`). The cost stops one of
+    // the player's unstopped [E] personnel in the same away team or crew as that personnel, never him, and one who can
+    // be stopped (`presentWithSubject`): with two [DS9] personnel in the action, the player names the one first, and the
+    // cost's candidates follow from him. "In the case of dilemmas, "prevent" response actions can be taken before or
+    // after any action of the dilemma. … All interrupt response actions are optional." (Glossary › actions › Response
+    // actions, p. 15) "If you meet all the requirements and pay all the costs for taking an action, you may take that
+    // action" (Glossary › actions › Effects, p. 15): with no [E] personnel present, it is not offered.
+    preventAboutTo(
+      'When your [DS9] personnel is about to be stopped by a dilemma, stop one of your [E] personnel present to prevent that.',
+      'hand',
+      ['stop'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasWholeIcon(p, '[ds9]');
+        }),
+      [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], icons: ['[e]'] }],
+            text: 'one of your [E] personnel present',
+            presentWithSubject: true,
+          },
+        },
+      ],
       { preventsOne: true },
     ),
   ]),
@@ -190,10 +225,7 @@ export const En: CardDefinition[] = [
     // "When you play this personnel, if you command {Kahless}, this personnel's cost is -1." (#1737)
     costAction(
       "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
-      withRows(
-        { title: 'Khar', family: 'ownCost' },
-        ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1),
-      ),
+      withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(COMMANDS_KAHLESS, 1)),
     ),
   ]),
   defineCard('Athos IV Maquis Base', [
@@ -288,6 +320,18 @@ export const En: CardDefinition[] = [
       who: [{ types: ['personnel'], affiliations: ['federation'], icons: ['[ds9]'], skills: ['treachery'] }],
       cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'turn' }],
+    }),
+  ]),
+  defineCard('We Are Klingon', [
+    // An interrupt of the hand (#2642), offered for the whole attempt as Standard Punishment is (Glossary › attempting
+    // missions, p. 16). "+3 if you command {Kahless}" is the +1 times 3 while Kahless, any subtitle, is in play (Glossary
+    // › naming cards, p. 18), read when it is used.
+    usedInAttempt({
+      text: 'When your [Kli] personnel is attempting a mission, he or she is Strength +1 until the end of that mission attempt (or +3 if you command {Kahless}).',
+      label: 'Strength +1 (+3 with Kahless)',
+      source: 'hand',
+      who: [{ types: ['personnel'], affiliations: ['klingon'] }],
+      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { strength: 1 }, by: { when: COMMANDS_KAHLESS, times: 3 } }],
     }),
   ]),
 ];

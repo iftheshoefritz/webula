@@ -1,13 +1,13 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
-import { attributes, rowAt } from '../modifiers/builders';
+import { attributes, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
-import { distinctTitleCount } from '../tableView';
+import { distinctTitleCount, hasCaptive } from '../tableView';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -290,6 +290,29 @@ export const SW: CardDefinition[] = [
       steps: [
         { kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'dilemma' },
         { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2) },
+      ],
+    }),
+  ]),
+  defineCard('Means of Control', [
+    // The play requirement (#2642): the rule check warns on a play without a captive, as Coordinated Attack's does.
+    modifier('To play this interrupt, you must have a captive.', PLAYED, toPlay(hasCaptive())),
+    // An interrupt of the hand, offered for the whole attempt as Standard Punishment is (Glossary › attempting missions,
+    // p. 16). "That captive" is a personnel of the brig, read on its printed card (`captive`, Other Important Rules ›
+    // Brig and Captives, p. 13); with none there the copy has no option, so the row is not offered. Both changes last
+    // until the end of the turn.
+    usedInAttempt({
+      text: 'When your [Car] personnel is attempting a mission, he or she is attributes +2 and gains all skills from that captive until the end of this turn.',
+      label: "Attributes +2 and a captive's skills",
+      source: 'hand',
+      who: [{ types: ['personnel'], affiliations: ['cardassian'] }],
+      steps: [
+        { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2), until: 'turn' },
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: { kind: 'copy', from: [{ of: { kind: 'captive', text: 'that captive' }, take: { all: ['skills'] } }] },
+          until: 'turn',
+        },
       ],
     }),
   ]),

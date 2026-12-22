@@ -319,7 +319,10 @@ export interface CostStepPaid {
 export interface CostPayment {
   randomOf?: (table: TableState, step: CostStep) => string[];
   loseAtZero?: true;
-  /** The personnel an attempt ability's use changes (#2399), for a pick relative to it (`HandPick.notSpeciesOfTarget`). */
+  /**
+   * The personnel an attempt ability's use changes (#2399), for a pick relative to it (`HandPick.notSpeciesOfTarget`), or
+   * the personnel a trigger's prevent is for (#2621), for a stop present with him (`presentWithSubject`).
+   */
   targetId?: string;
 }
 

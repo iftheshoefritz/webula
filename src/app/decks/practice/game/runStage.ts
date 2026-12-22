@@ -322,7 +322,10 @@ export function runStage(
       } else if (beneathPickedMission(step.to)) {
         // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
         if (!lead || subject.kind !== 'trigger') return null;
-        pick = { beneath: placeBeneathMissionsOf(table, step.to), missionIndex: input.missionIndex };
+        const beneath = placeBeneathMissionsOf(table, step.to);
+        // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick.
+        const missionIndex = step.to.attempted && input.missionIndex === undefined ? beneath[0] : input.missionIndex;
+        pick = { beneath, missionIndex };
       } else if (step.of.kind === 'pickedFromSource') {
         if (!lead) return null;
         pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };

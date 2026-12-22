@@ -558,11 +558,13 @@ export function aboutToReturnEventOf(table: TableState, prevented: string | null
   if (!attempt || attempt.phase !== 'face' || attempt.botSpend === undefined || !top || top.face !== 'up') return null;
   const action = pendingReturnIndexOf(table, prevented);
   if (action === null) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
   return {
     kind: 'aboutToReturn',
     dilemma: { id: top.id, name: nameOf(top) },
     missionIndex: attempt.missionIndex,
     action,
+    personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) })),
     step: STEP_OF_EVENT.aboutToReturn,
   };
 }

@@ -92,14 +92,34 @@ export type CostDiscardOf =
 
 /**
  * Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`; with `present`, of the
- * source's own group; with `aboardShip` (#2557, Preeminent Precision's "your [SF] Engineer aboard your ship"), only one
+ * source's own group (for a trigger of a ship's move the moved ship's crew, and for a trigger of a dilemma's pending
+ * return the personnel facing it, `triggerCostGroupOf`); with `count` (#2621), that many, one by default; with
+ * `presentWithSubject` (#2621, Precautionary Measures' "stop one of your [E] personnel present to prevent that"), only
+ * one in the same away team or crew as the personnel the use is for, the subject of a prevent (`targetId` of
+ * `costCandidates`), never that personnel itself, and never one who cannot be stopped while facing a dilemma
+ * (`stoppableFacingDilemma`); with `attributeAbove` (#2621, Essential Regrets' "your personnel with Integrity>6"), only
+ * one whose current attribute (`attributeOf`, the attempt's gains counted) is above the value; with `aboardShip` (#2557, Preeminent Precision's "your [SF] Engineer aboard your ship"), only one
  * aboard a ship, which the payment records (`aboard`) for "that ship"; with `recordCost` (#2558, Moment of Triumph's "an
  * event with a cost less than that personnel's"), the payment records the printed cost of the personnel it stopped
  * (`OrderCostRecord.stoppedCost`), which a later step reads.
  */
 export type CostStopOf =
   | { kind: 'thisCard' }
-  | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; aboardShip?: true; recordCost?: true };
+  | {
+      kind: 'yourPersonnel';
+      test: DownloadTest[];
+      text: string;
+      count?: number;
+      present?: true;
+      presentWithSubject?: true;
+      attributeAbove?: { quantity: 'integrity' | 'cunning' | 'strength'; value: number };
+      aboardShip?: true;
+      recordCost?: true;
+    };
+
+/** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`). */
+export const costAnchoredOnSubject = (cost: Cost): boolean =>
+  cost.some((st) => st.kind === 'stop' && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
@@ -198,6 +218,7 @@ export function costPickCount(step: CostStep, option?: number): number {
   if ((step.kind === 'discard' || step.kind === 'place') && step.of.kind === 'fromHand') return step.of.count;
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
+  if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
   return 1;
 }
 

@@ -98,8 +98,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `aboutToReturn`: the return of the faced dilemma to the dilemma pile, pending (#2491): "When a dilemma is about to be
  *   returned to a dilemma pile during a mission attempt in which it was faced", and a response may place it elsewhere
  *   instead. Only in a bot game, while the next action of the dilemma's Resolve is its own `return`: in a solo game the
- *   player moves the dilemma by hand. The dilemma, the mission slot and `action`, the index of the return in the
- *   dilemma's list. No entry gives it (`aboutToReturnEventOf`);
+ *   player moves the dilemma by hand. The dilemma, the mission slot, `action`, the index of the return in the
+ *   dilemma's list, and `personnel`, the unstopped personnel facing it (#2621), as `facingDilemma` lists them. No entry
+ *   gives it (`aboutToReturnEventOf`);
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
@@ -248,7 +249,7 @@ type GameEventBody =
       stopped?: string[];
     }
   | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
-  | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number }
+  | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number; personnel: GameEventCard[] }
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>

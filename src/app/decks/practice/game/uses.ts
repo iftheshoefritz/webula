@@ -2,9 +2,10 @@
 // attempt ability. Each is one entry of the record that one undo takes back.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
+import { costAnchoredOnSubject } from '../../../../lib/costSteps';
 import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
 import { stillPlayedFrom } from '../playFrom';
-import { printedCostOf } from '../tableView';
+import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
@@ -253,7 +254,12 @@ export function triggerUseState(
       offer.source ? cardName(start, sourceId) : '',
       (t) => triggerCostGroupOf(t, offer.event),
       { ...(action.ids !== undefined ? { ids: action.ids } : {}), ...(action.option !== undefined ? { option: action.option } : {}) },
-      { randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event), loseAtZero: true },
+      {
+        randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event),
+        loseAtZero: true,
+        // A cost read from the personnel the prevent is for (#2621, `costAnchoredOnSubject`).
+        ...(costAnchoredOnSubject(useCost) && subjects?.length === 1 ? { targetId: subjects[0] } : {}),
+      },
     );
     if (!paid) return state;
     table = paid.table;
@@ -750,17 +756,20 @@ export function attemptAbilityUseState(
 }
 
 // The numbers of a `modify` step as the use applies them: as written, times the cost the use's cost discarded (#2085),
-// or times the cards of the core that pass its test, at most its `max` (#2401), read on the table before the use.
+// or times the cards of the core that pass its test, at most its `max` (#2401), read on the table before the use; a
+// `ModifyWhen` (#2642) multiplies it by its `times` while its condition holds there.
 function resolvedChanges(step: ModifyStep, before: TableState, after: TableState): Partial<Record<AmountQuantity, number>> {
   const by = step.by;
   if (by === undefined) return { ...step.changes };
   if (by === 'discardedCost') return timesDiscardedCost(step.changes, before, after);
   const [n, max] =
-    'perCoreCard' in by
-      ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
-      : 'differentAffiliations' in by
-        ? [differentAffiliationsPresent(before), by.max]
-        : [shipAttributeOf(before, by.shipAttribute), undefined];
+    'when' in by
+      ? [by.when.holds(tableViewOf(before)) ? by.times : 1, undefined]
+      : 'perCoreCard' in by
+        ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
+        : 'differentAffiliations' in by
+          ? [differentAffiliationsPresent(before), by.max]
+          : [shipAttributeOf(before, by.shipAttribute), undefined];
   const times = max === undefined ? n : Math.min(n, max);
   return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
 }
