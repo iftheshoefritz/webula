@@ -19,7 +19,7 @@ import {
   requirementSkillOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementReplaceOf } from '../../../lib/attemptAbilities';
+import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf, requirementSkillReplaceOf } from '../../../lib/attemptAbilities';
 import { costPaid } from './game/costs';
 import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -261,7 +261,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
-      const requirement = requirementReplaceOf(o.ability);
+      const requirement = requirementSkillReplaceOf(o.ability);
       const steps = gainStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
       const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length

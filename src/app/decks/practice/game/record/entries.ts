@@ -654,8 +654,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
         lostSkills?: true;
         // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
-        // `with`, in the requirements of `dilemma`, until its end.
-        requirement?: { skill: string; with: string; level: number };
+        // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
+        // met with `with`.
+        requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string };
         // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
         // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
         selection?: SelectionChange;

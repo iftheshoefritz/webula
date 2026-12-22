@@ -5,7 +5,7 @@ import { allConditions, commands, commandsNone, thisMissionShowsFront } from '..
 import { changeDraw, changeSpend, chooseOne, download, draw, fromDiscardToDeckBottom, shuffle } from '../effectSteps';
 import type { Cost } from '../costSteps';
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { titled } from '../playModels/rows';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -183,5 +183,22 @@ export const US: CardDefinition[] = [
         ),
       ],
     ),
+  ]),
+  defineCard('Deleted Subroutines', [
+    // An interrupt of the hand (#2609), its first option only: the cost discards a card of the hand, and "you may meet
+    // Integrity requirements of that dilemma with Cunning" is the use itself, each Integrity requirement met by the
+    // Cunning total until the end of that dilemma (Execute Orders › Checking Mission Requirements, p. 12). "Your
+    // Hologram" is a species of the card data. The second option, "name a skill that Hologram has to make that Hologram
+    // and each Hologram present lose that skill until the end of the dilemma", is not modelled: it belongs to the concept
+    // issue of Reconfigure.
+    usedInAttempt({
+      text: 'When your Hologram is facing a dilemma, discard a card from hand to choose one: you may meet Integrity requirements of that dilemma with Cunning; or name a skill that Hologram has to make that Hologram and each Hologram present lose that skill until the end of the dilemma.',
+      label: 'Meet Integrity with Cunning',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ species: ['hologram'] }],
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementAttributes', attributes: ['Integrity'] }, with: { attribute: 'Cunning' } }],
+    }),
   ]),
 ];

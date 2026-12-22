@@ -280,7 +280,7 @@ dilemma(
   1,
   'bot-consumes',
   (s) => {
-    const cunning = s.totalAttr(1);
+    const cunning = s.requirementTotal(1);
     const needed = Math.max(0, Math.ceil((cunning - 15) / 10));
     const available = s.attempt.botPile?.length ?? Infinity;
     if (needed > available) {
