@@ -1489,10 +1489,14 @@ export type FromSourceOf =
   | { kind: 'fromSource'; source: CardSource; onePer: CardSelector; perPick?: never }
   | { kind: 'fromSource'; source: CardSource; perPick: true; onePer?: never };
 
-/** The cards revealed this way a place takes (#2548, `PlaceOf`), only those that could be faced at the mission. */
+/**
+ * The cards revealed this way a place takes (#2548, `PlaceOf`): with `couldBeFacedThere`, only those that could be faced
+ * at the mission. An attempt ability's place (#2665, `AttemptPlaceStep`) takes the cards its cost's reveal picked from
+ * the hand, all of them: Discreet Inquiry's "Place the revealed personnel on top of your deck".
+ */
 export interface RevealedThisWayOf {
   kind: 'revealedThisWay';
-  couldBeFacedThere: true;
+  couldBeFacedThere?: true;
 }
 
 /** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards" (#2340, #2354). */

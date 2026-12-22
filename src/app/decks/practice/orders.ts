@@ -214,6 +214,8 @@ export function costCandidates(
           (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)),
       );
   }
+  // Discreet Inquiry (#2665): "reveal a personnel from hand", the cards of the hand that pass the test.
+  if (step.kind === 'reveal' && step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
   // Face Off (#2557): "your captive", a personnel in the player's brig.
   if (step.kind === 'kill' && step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
   // Left with No Choice (#2618): a personnel that passes the test in the crew of the player's ship of the card title.

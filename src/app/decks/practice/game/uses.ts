@@ -63,6 +63,7 @@ import {
   gainUntilOf,
   killsAtEndOfTurn,
   loseStepOf,
+  placeStepOf,
   replaceStepOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
@@ -973,8 +974,16 @@ function attemptAbilityChange(
   ]);
   const replacement = choices.replacementId !== undefined ? base.discard.find((c) => c.id === choices.replacementId) : undefined;
   if (choices.replacementId !== undefined && !replacement) return null;
-  const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
-  if (!table) return null;
+  const afterReplace = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
+  if (!afterReplace) return null;
+  // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
+  // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
+  // that has left the hand since stays where it is.
+  const place = placeStepOf(offer.ability);
+  const placed = place ? choices.costIds.filter((id) => afterReplace.hand.some((c) => c.id === id)) : [];
+  const table = [...placed]
+    .reverse()
+    .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), afterReplace);
   return {
     table,
     fields: {
@@ -999,6 +1008,7 @@ function attemptAbilityChange(
           ? { dilemmaId: examined.id, examinedTop: true as const }
           : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
+      ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
     },
   };
 }

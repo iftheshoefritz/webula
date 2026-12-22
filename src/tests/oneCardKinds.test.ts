@@ -41,11 +41,15 @@ const VOCABULARIES = {
     file: 'src/lib/triggers/model.ts',
     type: 'TriggerStep',
     read: 'kinds',
-    also: [{ file: 'src/lib/costSteps.ts', type: 'CostStep' }],
+    also: [
+      { file: 'src/lib/costSteps.ts', type: 'CostStep' },
+      { file: 'src/lib/attemptAbilities/index.ts', type: 'AttemptPlaceStep' },
+    ],
   },
+  // The kinds only an attempt ability has; its verbs of the effect steps (#2665, place) count with those.
   attemptAbilityStep: {
     file: 'src/lib/attemptAbilities/index.ts',
-    type: 'AttemptAbilityStep',
+    type: 'AttemptAbilityOwnStep',
     read: 'kinds',
   },
   attemptAbilityField: {
@@ -397,6 +401,13 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
   };
   const attemptAbility = (row: AttemptAbility, user: string) => {
     for (const step of row.steps) {
+      // A verb of the effect steps (#2665): the place, its selector and its destination, as an effect step's.
+      if (step.kind === 'place') {
+        add('effectStep', step.kind, user);
+        add('place.of', step.of.kind, user);
+        add('place.to', step.to.kind, user);
+        continue;
+      }
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
       if (step.kind === 'gain') gainOf(step.of, user);
@@ -489,7 +500,6 @@ const ALLOWED = new Map<string, string>([
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
-  ['place.of revealedThisWay', 'the cards a reveal revealed that could be faced at the mission (#2548)'], // Field Studies; Lauren Seductress, Malcolm Reed Weapons Expert
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm

@@ -251,8 +251,12 @@ function gainSourceCards(
       .filter(passes)
       .map((card) => ({ card, inPlay: false }));
   if (of.kind === 'captive') return table.brig.filter(passes).map((card) => ({ card, inPlay: false }));
+  // The cost's cards where it left them (#2665): the discard pile for a discard or a removal, the hand for a reveal ("after
+  // you reveal a card, it returns to the location it was revealed from", Glossary › reveal, p. 19); none is in play.
   if (of.kind === 'costCard')
-    return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
+    return [...table.discard, ...table.hand]
+      .filter((c) => costIds.includes(c.id) && isPersonnelCard(c))
+      .map((card) => ({ card, inPlay: false }));
   // "Each personnel on this event" (#2563): the personnel placed on the ability's own card, read on the printed card.
   if (of.kind === 'onThisCard') {
     const host = sourceId !== undefined ? findInstanceAnywhere(table, sourceId)?.instance : undefined;
@@ -407,10 +411,14 @@ export const EACH_SEPARATOR = ' + ';
 
 /**
  * Whether a gain step's value is read only once the use's cost is paid (#2563): a copy of the personnel on the ability's
- * card, which the cost may place there. The player picks it after the cost, and the reducer checks it on the paid table.
+ * card, which the cost may place there; or (#2665) one skill or attribute of the cost's card, Discreet Inquiry's "one of
+ * the revealed personnel's skills", whose options are the card the cost took. The player picks it after the cost, and
+ * the reducer checks it on the paid table.
  */
 export const deferredGain = (step: ValuePickStep): boolean =>
-  step.kind === 'gain' && step.of.kind === 'copy' && step.of.from.some((f) => f.of.kind === 'onThisCard');
+  step.kind === 'gain' &&
+  step.of.kind === 'copy' &&
+  step.of.from.some((f) => f.of.kind === 'onThisCard' || (f.of.kind === 'costCard' && !('all' in f.take)));
 
 /** The words of what a copy takes (#2398): "skills and attributes", "skills, attributes and keywords". */
 function copyWords(from: CopyFrom): string {

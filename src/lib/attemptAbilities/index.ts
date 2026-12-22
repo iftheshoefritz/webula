@@ -109,7 +109,7 @@ import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
-import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
+import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, RevealedThisWayOf } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
@@ -412,7 +412,22 @@ export interface ChangeSelectionStep {
   until?: 'dilemma';
 }
 
-export type AttemptAbilityStep =
+/**
+ * The verb place of the effect steps (#2665, `PlaceOf`, `PlaceTo`) after the ability's change: the cards the cost's
+ * reveal picked from the hand (`revealedThisWay`), on top of the draw deck, the first picked on top. Discreet Inquiry's
+ * "Place the revealed personnel on top of your deck." It counts with the effect steps' place (`oneCardKinds.test.ts`).
+ */
+export interface AttemptPlaceStep {
+  kind: 'place';
+  of: RevealedThisWayOf;
+  to: Extract<PlaceTo, { kind: 'drawDeckTop' }>;
+}
+
+/** The steps of an attempt ability: its own kinds (`AttemptAbilityOwnStep`), and the verbs of the effect steps. */
+export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep;
+
+/** The kinds of step that only an attempt ability has. */
+export type AttemptAbilityOwnStep =
   | ModifyStep
   | ChangeSelectionStep
   | GainStep
@@ -558,6 +573,9 @@ export function skillLevelsOf(cell: string | number | undefined): string[] {
 }
 
 /** The `lose` step of an ability (#2399), if any. */
+/** The place step of an ability (#2665), if any. */
+export const placeStepOf = (a: AttemptAbility): AttemptPlaceStep | undefined => a.steps.find((s): s is AttemptPlaceStep => s.kind === 'place');
+
 export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.find((s): s is LoseStep => s.kind === 'lose');
 
 /** How long a modify or lose step lasts (#2399): its own `until`, else the end of its row's window. */
