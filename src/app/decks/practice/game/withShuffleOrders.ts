@@ -329,11 +329,13 @@ export function withShuffleOrders(
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
         (takesNamed
-          ? takesNamed.removeOne
-            ? namedDilemmaCopies(table, name).slice(0, 1)
-            : completedMissionSlots(table).length
-              ? namedDilemmaCopies(table, name)
-              : []
+          ? takesNamed.removeChosen
+            ? namedDilemmaCopies(table, name).slice(0, action.remove === 'each' ? undefined : action.remove === 'one' ? 1 : 0)
+            : takesNamed.removeOne
+              ? namedDilemmaCopies(table, name).slice(0, 1)
+              : completedMissionSlots(table).length
+                ? namedDilemmaCopies(table, name)
+                : []
           : revealedThisWayOf(table, steps).removed
         ).map((c) => c.id),
       );

@@ -178,6 +178,14 @@ export type ResolveStep =
       step: 'takeDilemmas';
       titles: string[];
       removeOne?: true;
+      // My Patience Has Limits (#2620): the name is kept first, then the count of the copies revealed, and the removal of
+      // none, one, or each for `losePoints` more points, offered only with points to lose.
+      removeChosen?: {
+        losePoints: number;
+        canLosePoints: boolean;
+        copiesOf: (name: string) => number;
+        onRemove: (name: string, remove: 'none' | 'one' | 'each') => void;
+      };
       missions: { index: number; mission: CardInstance }[];
       onTake: (name: string, missionIndex?: number) => void;
     }
@@ -1682,6 +1690,70 @@ function NameChips({
 // Krim's take (#2026): a dilemma named with the chips of `NameChips`, and with more than one completed mission the
 // mission the copies go beneath; the button takes them and shuffles the bot's dilemma pile.
 function TakeDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDilemmas' }> }) {
+  if (step.removeChosen) return <RevealNamedDilemmasStep titles={step.titles} chosen={step.removeChosen} />;
+  return <TakeNamedDilemmasStep step={step} />;
+}
+
+// My Patience Has Limits (#2620): a dilemma named and kept, so the revealed count cannot be read for another name; then
+// one button for each choice of the removal.
+function RevealNamedDilemmasStep({
+  titles,
+  chosen: options,
+}: {
+  titles: string[];
+  chosen: NonNullable<Extract<ResolveStep, { step: 'takeDilemmas' }>['removeChosen']>;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [named, setNamed] = useState<string | null>(null);
+  const chosen = picked && titles.includes(picked) ? picked : null;
+  if (!named)
+    return (
+      <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">Name a dilemma: the bot reveals each copy of it in its dilemma pile</p>
+        <NameChips titles={titles} what="a dilemma" chosen={chosen} onPick={setPicked} />
+        <button
+          type="button"
+          data-testid="resolve-take-dilemmas"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          disabled={!chosen}
+          onClick={() => chosen && setNamed(chosen)}
+        >
+          {chosen ? `Name ${chosen}` : 'Name a dilemma'}
+        </button>
+      </div>
+    );
+  const copies = options.copiesOf(named);
+  const choices: { remove: 'none' | 'one' | 'each'; label: string; disabled: boolean }[] = [
+    { remove: 'none', label: 'Remove none', disabled: false },
+    { remove: 'one', label: 'Remove a copy', disabled: copies < 1 },
+    {
+      remove: 'each',
+      label: `Lose ${options.losePoints} points: remove each copy`,
+      disabled: copies < 1 || !options.canLosePoints,
+    },
+  ];
+  return (
+    <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {`The bot reveals ${copies === 1 ? '1 copy' : `${copies} copies`} of ${named} in its dilemma pile. Remove them from the game, then the pile is shuffled`}
+      </p>
+      {choices.map((c) => (
+        <button
+          key={c.remove}
+          type="button"
+          data-testid={`resolve-remove-${c.remove}`}
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          disabled={c.disabled}
+          onClick={() => options.onRemove(named, c.remove)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TakeNamedDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDilemmas' }> }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [mission, setMission] = useState<number | null>(null);
   const chosen = picked && step.titles.includes(picked) ? picked : null;

@@ -314,7 +314,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'remove'; ownCard: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
-    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true }
+    // `revealed` and `points` (#2620, My Patience Has Limits): the count of the copies revealed, and the points the
+    // removal of each copy lost; the record names only the removed copies.
+    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true; revealed?: number; points?: number }
     // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
     // Field Studies (#2548): `beneath`, the revealed cards a place put beneath `mission`; with it the pile is not shuffled.
     | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string }
@@ -1285,7 +1287,13 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       s.named !== '' &&
       isNames(s.cards) &&
       (s.removed === true
-        ? s.mission === undefined && s.cards.length <= 1
+        ? s.mission === undefined &&
+          (s.revealed === undefined
+            ? s.cards.length <= 1 && s.points === undefined
+            : typeof s.revealed === 'number' &&
+              Number.isInteger(s.revealed) &&
+              s.revealed >= s.cards.length &&
+              (s.points === undefined || (typeof s.points === 'number' && Number.isInteger(s.points) && s.points <= 0)))
         : s.removed === undefined && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== ''))
     );
   if (s.step === 'revealDilemmas')

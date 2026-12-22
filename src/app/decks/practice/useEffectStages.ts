@@ -60,6 +60,7 @@ import {
   removeDamageShipsOf,
   removeDamageCandidates,
   completedMissionSlots,
+  namedDilemmaCopies,
   discardPileCards,
   destroyEventCandidates,
   removableDilemmasOf,
@@ -440,11 +441,25 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'takeNamedDilemmas':
         // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
         // `removeOne` (#2513), no mission: the first copy is removed from the game.
+        // `removeChosen` (#2620): no mission; once named, the count of the copies revealed and the choice of the removal.
         return {
           step: 'takeDilemmas',
           titles: nameableDilemmaTitles(table, data),
           ...(step.removeOne ? { removeOne: true as const } : {}),
-          missions: step.removeOne ? [] : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
+          ...(step.removeChosen
+            ? {
+                removeChosen: {
+                  losePoints: step.removeChosen.losePoints,
+                  canLosePoints: table.score > 0,
+                  copiesOf: (name: string) => namedDilemmaCopies(table, name).length,
+                  onRemove: (name: string, remove: 'none' | 'one' | 'each') => send({ name, remove }),
+                },
+              }
+            : {}),
+          missions:
+            step.removeOne || step.removeChosen
+              ? []
+              : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
       case 'place': {

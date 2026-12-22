@@ -115,7 +115,8 @@
 //   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
 //   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down; with `removeOne`
-//   (#2513, Ohhhh! Nothing Happened!), the first copy removed from the game instead.
+//   (#2513, Ohhhh! Nothing Happened!), the first copy removed from the game instead; with `removeChosen` (#2620, My
+//   Patience Has Limits), every copy revealed, and none, one or each removed from the game, the player's choice.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
@@ -1316,6 +1317,16 @@ export interface TakeNamedDilemmasStep {
    * shuffled. It runs in an order or in a trigger's use.
    */
   removeOne?: true;
+  /**
+   * "Choose an opponent to reveal all copies of that dilemma from his or her dilemma pile. You may remove a copy of that
+   * dilemma from the game (or lose 5 points to remove each copy of that dilemma from the game). That opponent shuffles
+   * and replaces his or her dilemma pile." (#2620, My Patience Has Limits): every copy in the bot's pile revealed, then
+   * the player's choice, none, one copy, or each copy for `losePoints` more points, lost once for every copy. Each copy
+   * removed goes out of the game (Glossary › remove from the game, p. 19), and the pile is shuffled. The choice of each
+   * copy is refused at a score of 0: "If the cost … requires the player to lose points and that player does not have any
+   * points, … that action cannot be taken." (Glossary › lose points, p. 17)
+   */
+  removeChosen?: { losePoints: number };
 }
 
 /** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
@@ -2217,7 +2228,10 @@ export const downloadToDiscard = (testText: string, test: DownloadTest[]): Downl
   ...download(1, testText, test),
   to: { kind: 'discardPile' },
 });
-export const takeNamedDilemmas = (options: { removeOne?: true } = {}): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas', ...options });
+export const takeNamedDilemmas = (options: Pick<TakeNamedDilemmasStep, 'removeOne' | 'removeChosen'> = {}): TakeNamedDilemmasStep => ({
+  kind: 'takeNamedDilemmas',
+  ...options,
+});
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
 export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceStep => ({
   kind: 'place',

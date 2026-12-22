@@ -953,6 +953,15 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ? [`placed ${s.ship} at ${s.mission}`, ...(s.eventOnShip ? [`placed ${s.eventOnShip} on ${s.ship}`] : [])]
           : ['placed no ship'];
       case 'takeDilemmas':
+        // My Patience Has Limits (#2620): the count of the copies revealed, then the removed ones and the points lost.
+        if (s.revealed !== undefined)
+          return [
+            `named ${s.named}`,
+            `revealed ${s.revealed === 1 ? '1 copy' : `${s.revealed} copies`} in the bot's dilemma pile`,
+            s.cards.length ? `removed ${cardsText(s.cards)} from the game` : 'removed no copy',
+            ...(s.points !== undefined ? [`lost ${-s.points} ${s.points === -1 ? 'point' : 'points'}`] : []),
+            "shuffled the bot's dilemma pile",
+          ];
         return [
           `named ${s.named}`,
           s.cards.length

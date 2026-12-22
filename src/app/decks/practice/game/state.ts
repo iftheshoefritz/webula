@@ -174,6 +174,8 @@ export interface EffectStepInput {
   missionIndex?: number;
   /** The card title a `nameCard` step records (#2024). */
   name?: string;
+  /** The copies of the named dilemma a `takeNamedDilemmas` of `removeChosen` removes (#2620): none, one, or each. */
+  remove?: 'none' | 'one' | 'each';
   /** The place of the option a `chooseOne` step picks (#2018). */
   option?: number;
   /**

@@ -1,0 +1,158 @@
+import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
+import { cardDefinitionOf } from '../../../lib/cards';
+import type { DeckList } from '../../../types';
+import { MODIFIER_ROWS } from '../../../lib/modifiers';
+import { costFactsSource } from '../../../lib/costModels/factsSource';
+import { costFactsOf } from '../../../app/decks/practice/costFacts';
+
+// Issue #2620 (batch 15b of #2361): My Patience Has Limits, Rule of Acquisition #239 and Lasting Peace. An interrupt's
+// order is used from the hand, and its use plays it: "You may execute only one order at a time. This includes playing
+// interrupts" (Rulebook v4, 2. Execute Orders, p. 10). The interrupts are the real cards; the other cards are invented.
+
+const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', ...row } as CardInstance['card'],
+  face: 'up',
+  ...extra,
+});
+const interrupt = (id: string, name: string) => card(id, { type: 'interrupt', name: name.toLowerCase(), originalName: name });
+const person = (id: string, name: string, row: Record<string, unknown> = {}) =>
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'federation',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...row,
+  });
+const event = (id: string, name: string, row: Record<string, unknown> = {}) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, ...row });
+const dilemma = (id: string, name: string) => card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name }, { face: 'down' });
+const mission = (id: string, name: string) =>
+  card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype: 'P', quadrant: 'A' });
+
+function table(
+  over: Partial<TableState> = {},
+  awayTeam: CardInstance[] = [],
+  under: CardInstance[] = [],
+  title = 'Invented Planet',
+): TableState {
+  return {
+    ...initialTableState,
+    segment: 'orders',
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? mission('m0', title) : null,
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: i === 0 ? under : [],
+    })),
+    ...over,
+  };
+}
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
+const dispatch = (state: GameState, action: GameAction): GameState => gameReducer(state, withShuffleOrders(state.table, action, state.log));
+const offered = (state: GameState) => availableOrdersOf(state).map((o) => [o.instance.id, o.model.index]);
+const ids = (cards: readonly CardInstance[]) => cards.map((c) => c.id);
+const sorted = (list: string[]) => [...list].sort();
+const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
+const requirementOf = (title: string) => {
+  const [row] = MODIFIER_ROWS.filter((r) => r.title === title);
+  expect(row.changes.play).toBe('forbid');
+  return (t: TableState) => row.condition!.holds(costFactsSource(costFactsOf(t, [])));
+};
+
+describe('My Patience Has Limits (#2620): "To play this interrupt, you must command three [Rom] personnel. Order - Lose 5 points to name a dilemma. …"', () => {
+  const rom = (id: string) => person(id, `Invented Romulan ${id}`, { affiliation: 'romulan' });
+  // The bot's pile: two Echoes, a Trap and a Riddle.
+  const pile = () => [
+    dilemma('e1', 'Invented Echoes'),
+    dilemma('t1', 'Invented Trap'),
+    dilemma('e2', 'Invented Echoes'),
+    dilemma('r1', 'Invented Riddle'),
+  ];
+  const start = (opts: { score?: number; bot?: boolean; crew?: CardInstance[] } = {}) =>
+    initialGameState(
+      table(
+        {
+          hand: [interrupt('mp', 'My Patience Has Limits')],
+          dilemmaPile: pile(),
+          score: opts.score ?? 15,
+          ...(opts.bot === false ? {} : { opponent: 'bot' as const }),
+        },
+        opts.crew ?? [rom('r1p'), rom('r2p'), rom('r3p')],
+      ),
+    );
+  const used = (opts: Parameters<typeof start>[0] = {}) => dispatch(start(opts), { type: 'useOrder', id: 'mp', order: 0 });
+
+  it('models the play requirement and the order', () => {
+    expect(cardDefinitionOf('My Patience Has Limits')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order']);
+    const holds = requirementOf('My Patience Has Limits');
+    expect([holds(start().table), holds(start({ crew: [rom('a'), rom('b'), person('f', 'Invented Fed')] }).table)]).toEqual([true, false]);
+    const s = used({ crew: [rom('a'), rom('b')] });
+    expect(pendingOrderOf(s)?.condition?.status).toBe('notMet');
+  });
+
+  it('is offered in a bot game only, and not with no points to lose', () => {
+    expect(offered(start())).toEqual([['mp', 0]]);
+    expect(offered(start({ bot: false }))).toEqual([]);
+    expect(offered(start({ score: 0 }))).toEqual([]);
+  });
+
+  it('loses 5 points and plays the interrupt, then asks for the name and the removal', () => {
+    const s = used();
+    expect(s.table.score).toBe(10);
+    expect(pendingOrderOf(s)?.stage.lead.kind).toBe('takeNamedDilemmas');
+    expect(run(s, { type: 'effectStep', name: 'Invented Echoes' })).toBe(s);
+  });
+
+  it('removes no copy, and shuffles the pile', () => {
+    const done = dispatch(used(), { type: 'effectStep', name: 'Invented Echoes', remove: 'none' });
+    expect(sorted(ids(done.table.dilemmaPile))).toEqual(['e1', 'e2', 'r1', 't1']);
+    expect(done.table.score).toBe(10);
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(lastText(done)).toContain("named Invented Echoes, revealed 2 copies in the bot's dilemma pile, removed no copy");
+  });
+
+  it('removes one copy for no more points', () => {
+    const done = dispatch(used(), { type: 'effectStep', name: 'Invented Echoes', remove: 'one' });
+    expect(sorted(ids(done.table.dilemmaPile))).toEqual(['e2', 'r1', 't1']);
+    expect(done.table.discard.find((c) => c.id === 'e1')?.removedFromGame).toBe(true);
+    expect(done.table.score).toBe(10);
+  });
+
+  it('removes each copy for 5 more points, once', () => {
+    const done = dispatch(used(), { type: 'effectStep', name: 'Invented Echoes', remove: 'each' });
+    expect(sorted(ids(done.table.dilemmaPile))).toEqual(['r1', 't1']);
+    expect(done.table.discard.filter((c) => c.removedFromGame).map((c) => c.id)).toEqual(['e1', 'e2']);
+    expect(done.table.score).toBe(5);
+    expect(lastText(done)).toContain('removed Invented Echoes and Invented Echoes from the game, lost 5 points');
+  });
+
+  it('refuses each copy with no points left to lose', () => {
+    const s = used({ score: 5 });
+    expect(s.table.score).toBe(0);
+    expect(run(s, { type: 'effectStep', name: 'Invented Echoes', remove: 'each' })).toBe(s);
+  });
+
+  it('names no unrevealed dilemma in the log or the save', () => {
+    const done = dispatch(used(), { type: 'effectStep', name: 'Invented Echoes', remove: 'one' });
+    const text = done.log.map((e) => logEntryText(e)).join('\n');
+    expect(text).not.toMatch(/Trap|Riddle/);
+    const saved = JSON.stringify(done.log);
+    expect(saved).not.toMatch(/Trap|Riddle/);
+    const cards = [...done.table.hand, ...done.table.discard, ...done.table.dilemmaPile, ...done.table.missions[0].awayTeam];
+    const deck: DeckList = Object.fromEntries([...cards, mission('m0', 'Invented Planet')].map((c) => [c.id, { count: 1, row: c.card }]));
+    const restored = fromSavedGame(JSON.stringify(toSavedGame(done.table, deck, 'builder', undefined, undefined, done.log)), deck)!;
+    expect(restored.log.map((e) => logEntryText(e))).toEqual(done.log.map((e) => logEntryText(e)));
+    expect(ids(restored.table.dilemmaPile)).toEqual(ids(done.table.dilemmaPile));
+  });
+});
