@@ -420,6 +420,17 @@ export const deferredGain = (step: ValuePickStep): boolean =>
   step.of.kind === 'copy' &&
   step.of.from.some((f) => f.of.kind === 'onThisCard' || (f.of.kind === 'costCard' && !('all' in f.take)));
 
+/** What the player reads on the button of a gain option (#2665): its skills, or its words when it gives none. */
+export const gainOptionLabel = (o: GainOption): string => (o.skills.length ? o.skills.join(EACH_SEPARATOR) : o.text);
+
+/** The task of a gain picked after the cost (`deferredGain`): of the personnel on the card, or of the cost's card (#2665). */
+export function deferredGainPrompt(step: ValuePickStep, name: string, targetName: string): string {
+  const from = step.kind === 'gain' && step.of.kind === 'copy' ? step.of.from.find((f) => f.of.kind === 'costCard') : undefined;
+  return from?.of.kind === 'costCard'
+    ? `Choose a skill of ${from.of.text} for ${targetName}`
+    : `Choose a skill of each personnel on ${name} for ${targetName}`;
+}
+
 /** The words of what a copy takes (#2398): "skills and attributes", "skills, attributes and keywords". */
 function copyWords(from: CopyFrom): string {
   const take = from.take;

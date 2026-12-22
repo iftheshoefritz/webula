@@ -11,6 +11,8 @@ import {
   type AttemptAbilityOffer,
   attemptingGroupOf,
   facingDilemmaOffersOf,
+  deferredGainPrompt,
+  gainOptionLabel,
   gainOptionsOf,
   deferredGain,
   gainOptionsOfOffer,
@@ -188,14 +190,17 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     payment: { ids?: string[]; picks?: string[][]; option?: number };
     at: number;
     options: string[];
+    labels: string[];
+    prompt: string;
   } | null>(null);
   const deferredFor = abilityDeferred && abilityChoice && sameAbilityUse(abilityDeferred.use, abilityChoice) ? abilityDeferred : null;
   const abilityDeferredStep: ResolveStep | undefined =
     deferredFor && choosingAbility
       ? {
           step: 'chooseSkill',
-          prompt: `Choose a skill of each personnel on ${choosingAbility.name} for ${choosingAbility.targetName}`,
+          prompt: deferredFor.prompt,
           skills: deferredFor.options,
+          labels: deferredFor.labels,
           onChoose: (key) => {
             const gains = [...(deferredFor.use.gains ?? [])];
             gains[deferredFor.at] = key;
@@ -215,10 +220,19 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
         targetId: offer.targetId,
       });
       const costIds = payment.picks ? payment.picks.flat() : (payment.ids ?? []);
-      const options = paid ? gainOptionsOf(paid.table, steps[at], offer.targetId, costIds, offer.id).map((o) => o.key) : [];
-      if (options.length > 1) return setAbilityDeferred({ use, payment, at, options });
+      const options = paid ? gainOptionsOf(paid.table, steps[at], offer.targetId, costIds, offer.id) : [];
+      if (options.length > 1) {
+        return setAbilityDeferred({
+          use,
+          payment,
+          at,
+          options: options.map((o) => o.key),
+          labels: options.map(gainOptionLabel),
+          prompt: deferredGainPrompt(steps[at], offer.name, offer.targetName),
+        });
+      }
       const gains = [...(use.gains ?? [])];
-      gains[at] = options[0] ?? '';
+      gains[at] = options[0]?.key ?? '';
       use = { ...use, gains };
     }
     setAbilityChoice(null);

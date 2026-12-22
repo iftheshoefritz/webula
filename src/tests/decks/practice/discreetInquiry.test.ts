@@ -4,7 +4,13 @@
 // "after you reveal a card, it returns to the location it was revealed from" (Glossary › reveal, p. 19). The cards are
 // read from the card data, on `?fixture=bot-drills` (an attempt at Bilana System, with Bynars' Password revealed).
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { attemptAbilitiesOf, deferredGain, gainOptionsOf } from '../../../app/decks/practice/attemptAbilities';
+import {
+  attemptAbilitiesOf,
+  deferredGain,
+  deferredGainPrompt,
+  gainOptionLabel,
+  gainOptionsOf,
+} from '../../../app/decks/practice/attemptAbilities';
 import { costCandidates } from '../../../app/decks/practice/orders';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -71,8 +77,11 @@ describe('Discreet Inquiry (#2665)', () => {
   it("offers the revealed personnel's skills once the cost is paid", () => {
     const gain = gainStepsOf(row())[0];
     expect(deferredGain(gain)).toBe(true);
-    const keys = gainOptionsOf(s.table, gain, eddington, [revealed], inquiry).map((o) => o.key);
-    expect(keys).toEqual(['skill:Law', 'skill:Leadership', 'skill:Navigation', 'skill:Officer']);
+    const options = gainOptionsOf(s.table, gain, eddington, [revealed], inquiry);
+    expect(options.map((o) => o.key)).toEqual(['skill:Law', 'skill:Leadership', 'skill:Navigation', 'skill:Officer']);
+    // What the panel reads out: the skill by name, not its key, and the revealed personnel.
+    expect(options.map(gainOptionLabel)).toEqual(['Law', 'Leadership', 'Navigation', 'Officer']);
+    expect(deferredGainPrompt(gain, TITLE, 'Michael Eddington')).toBe('Choose a skill of the revealed personnel for Michael Eddington');
   });
 
   it('gives the picked skill until the end of the attempt and places the revealed personnel on top of the deck', () => {
