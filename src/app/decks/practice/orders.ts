@@ -230,15 +230,20 @@ export function costCandidates(
   // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
   // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.
   if (step.kind === 'kill' && step.of.kind === 'yourPersonnel') {
-    const { test, presentWithSubject, onPlanet } = step.of;
-    const withSubject = presentWithSubject
-      ? personnelCandidateGroups(table).find((g) => g.cards.some((c) => c.card.id === targetId))
-      : undefined;
-    if (presentWithSubject && !withSubject) return [];
-    const mine = (c: CardInstance) => typeOf(c) === 'personnel' && commanderInPlayOf(c) === 'player' && downloadTakes({ test }, c.card);
-    if (withSubject) return withSubject.cards.map((c) => c.card).filter((c) => c.id !== targetId && mine(c));
-    if (onPlanet) return table.missions.filter(isPlanetSlot).flatMap((slot) => slot.awayTeam.filter(mine));
-    return commandedCardsOf(table, { stopped: true }).filter(mine);
+    const { test, presentWithSubject, onPlanet, presentWith } = step.of;
+    // Vorta Discipline (#2646): an unstopped one in an away team or crew with another unstopped personnel of the
+    // player's that passes `presentWith`; a personnel is never his own partner.
+    const partnered = presentWith
+      ? new Set(
+          personnelCandidateGroups(table).flatMap((g) => {
+            const own = g.cards.map((c) => c.card).filter((c) => commanderInPlayOf(c) === 'player');
+            return own.filter((c) => own.some((o) => o.id !== c.id && downloadTakes({ test: presentWith }, o.card))).map((c) => c.id);
+          }),
+        )
+      : null;
+    return killYourPersonnelCandidates(table, test, presentWithSubject, onPlanet, targetId).filter(
+      (c) => !partnered || partnered.has(c.id),
+    );
   }
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
   // with `present` (#2617, Brutal Experiments), only one of the source's group.
@@ -261,6 +266,25 @@ export function costCandidates(
   // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.
   if (of.kind === 'commandedNotOwned') return commandedNotOwnedOf(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   return [];
+}
+
+// The kill of one of the player's personnel that passes `test` (#2617): present with the personnel `targetId` the use is
+// for (unstopped, in his away team or crew, never him), in an away team at a planet mission, or any in play.
+function killYourPersonnelCandidates(
+  table: TableState,
+  test: DownloadTest[],
+  presentWithSubject: true | undefined,
+  onPlanet: true | undefined,
+  targetId: string | undefined,
+): CardInstance[] {
+  const withSubject = presentWithSubject
+    ? personnelCandidateGroups(table).find((g) => g.cards.some((c) => c.card.id === targetId))
+    : undefined;
+  if (presentWithSubject && !withSubject) return [];
+  const mine = (c: CardInstance) => typeOf(c) === 'personnel' && commanderInPlayOf(c) === 'player' && downloadTakes({ test }, c.card);
+  if (withSubject) return withSubject.cards.map((c) => c.card).filter((c) => c.id !== targetId && mine(c));
+  if (onPlanet) return table.missions.filter(isPlanetSlot).flatMap((slot) => slot.awayTeam.filter(mine));
+  return commandedCardsOf(table, { stopped: true }).filter(mine);
 }
 
 /**
