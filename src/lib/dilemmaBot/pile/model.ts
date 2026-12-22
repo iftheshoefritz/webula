@@ -174,6 +174,12 @@ export interface PileAttempt {
   /** The different Song cards of the bot deck's `Deck:` section, taken as in its core or discard pile (Status Report, #1846). Absent: 0. */
   botSongCards?: number;
   /**
+   * The bot's side (#2460): each personnel the bot commands but does not own, by its title, with its printed skill levels
+   * indexed as `BOT_SKILLS` (Compromised Tactics). Those personnel are not at the mission, so no gain applies. Absent: the
+   * bot commands none, as in the dilemma lab, the pilots' scenarios and the Chula pile.
+   */
+  botCommanded?: { title: string; skills: number[] }[];
+  /**
    * The equipment of the attempt, each with its keywords lowercased, for example `['hand weapon']`
    * (Center of Attention, Rogue Borg Ambush). Absent: none.
    */

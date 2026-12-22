@@ -2,7 +2,7 @@ import { AttemptedMission, BotTableFacts, attemptedMissionOf } from '../gains';
 import { RequirementBranch, parseRequirementBranches } from '../requirements';
 import { partnerGroupOf } from '../simulator';
 import { PileAttempt, PileShip } from './model';
-import { pileHandPersonnelOf, pilePersonnelOf } from './pile';
+import { pileHandPersonnelOf, pilePersonnelOf, pilePrintedSkillsOf } from './pile';
 import { pileTitleOf } from './registry';
 
 // The `PileAttempt` of a bot attempt on the practice table (#1508). It
@@ -63,6 +63,8 @@ export interface PileTableInput {
   botMissions?: { planet: number; space: number };
   /** The different Song cards of the bot deck's `Deck:` section (#1846). Absent: none. */
   botSongCards?: number;
+  /** The cards the bot commands but does not own (#2460): only the personnel are read. Absent: none. */
+  botCommanded?: ReadonlyArray<Row>;
   /** The events in the player's core (Compromised Experiment reads their Decay and the title of the one it chooses, Zero Hour counts them). Absent: none. */
   core?: ReadonlyArray<Row>;
   /** Every card the player commands on the table, away teams and crews, equipment too (Trellium-D). Absent: none. */
@@ -140,6 +142,9 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   const attempting = input.cards.filter(
     (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string } => c.card?.type === 'personnel' && !c.stopped,
   );
+  const botCommanded = (input.botCommanded ?? [])
+    .filter((row): row is PileCardRow => row?.type === 'personnel' && titleOf(row) !== null)
+    .map((row) => ({ title: titleOf(row)!, skills: pilePrintedSkillsOf(row) }));
   const attempt: PileAttempt = {
     // `partnerGroupOf` keeps the order, so `personnelIds` lines up with `attempt.personnel`.
     ...partnerGroupOf(attempting.map((c) => pilePersonnelOf(c.card, attempted, input.facts))),
@@ -222,6 +227,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
     ...(input.botAffiliations ? { botAffiliations: [...input.botAffiliations] } : {}),
     ...(input.botMissions ? { botMissions: { ...input.botMissions } } : {}),
     ...(input.botSongCards ? { botSongCards: input.botSongCards } : {}),
+    ...(botCommanded.length ? { botCommanded } : {}),
     ...(input.dilemmaPile ? { botPile: drawnPileTitles(input.dilemmaPile) } : {}),
   };
   return { attempt, random: !requirements, personnelIds: attempting.map((c) => c.id) };
