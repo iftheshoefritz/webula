@@ -217,6 +217,7 @@ function gainSourceCards(
     return discardPileCards(table)
       .filter(passes)
       .map((card) => ({ card, inPlay: false }));
+  if (of.kind === 'captive') return table.brig.filter(passes).map((card) => ({ card, inPlay: false }));
   if (of.kind === 'costCard')
     return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
   // "Each personnel on this event" (#2563): the personnel placed on the ability's own card, read on the printed card.

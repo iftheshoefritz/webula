@@ -5,7 +5,7 @@ import { cardDisplayName } from '../../../../lib/cardCount';
 import { costAnchoredOnSubject } from '../../../../lib/costSteps';
 import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableState, tableReducer } from '../tableReducer';
 import { stillPlayedFrom } from '../playFrom';
-import { printedCostOf } from '../tableView';
+import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
@@ -756,19 +756,22 @@ export function attemptAbilityUseState(
 }
 
 // The numbers of a `modify` step as the use applies them: as written, times the cost the use's cost discarded (#2085),
-// or times the cards of the core that pass its test, at most its `max` (#2401), read on the table before the use.
+// or times the cards of the core that pass its test, at most its `max` (#2401), read on the table before the use; a
+// `ModifyWhen` (#2642) multiplies it by its `times` while its condition holds there.
 function resolvedChanges(step: ModifyStep, before: TableState, after: TableState): Partial<Record<AmountQuantity, number>> {
   const by = step.by;
   if (by === undefined) return { ...step.changes };
   if (by === 'discardedCost') return timesDiscardedCost(step.changes, before, after);
   const [n, max] =
-    'perCoreCard' in by
-      ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
-      : 'differentAffiliations' in by
-        ? [differentAffiliationsPresent(before), by.max]
-        : 'facedDilemma' in by
-          ? [facedDilemmaCostOf(before), undefined]
-          : [shipAttributeOf(before, by.shipAttribute), undefined];
+    'when' in by
+      ? [by.when.holds(tableViewOf(before)) ? by.times : 1, undefined]
+      : 'perCoreCard' in by
+        ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
+        : 'differentAffiliations' in by
+          ? [differentAffiliationsPresent(before), by.max]
+          : 'facedDilemma' in by
+            ? [facedDilemmaCostOf(before), undefined]
+            : [shipAttributeOf(before, by.shipAttribute), undefined];
   const times = max === undefined ? n : Math.min(n, max);
   return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
 }

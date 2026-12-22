@@ -697,6 +697,19 @@ export function noCardsInHand(options: ConditionOptions = {}): Condition {
 }
 
 /**
+ * "You have a captive" (#2642, Means of Control): holds while the view's brig holds a personnel. A captive is "an
+ * opponent's personnel in your brig" (Other Important Rules › Brig and Captives, p. 13); the table does not know whose
+ * card the brig holds, so any personnel there counts. A `CostFacts` source has no brig and never holds it.
+ */
+export function hasCaptive(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.brig.some((c) => c.type === 'personnel'),
+    () => 'you have a captive',
+    options,
+  );
+}
+
+/**
  * "You must command {<name>}" (#1916, They're Still Coming Through!'s {To Rule in Hell}): a card of that card title,
  * any subtitle, in play (`inPlay`). "When you name a card, you do so by card title only, not subtitle." (Glossary ›
  * naming cards, p. 18) It reads a table view; a `CostFacts` source never holds it.

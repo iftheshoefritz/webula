@@ -141,7 +141,19 @@ export interface ModifyStep {
  *   of that personnel's attributes".
  */
 export type ModifyCount =
-  { differentAffiliations: 'present'; max?: number } | { shipAttribute: 'range' | 'weapons' | 'shields' } | { facedDilemma: 'cost' };
+  | { differentAffiliations: 'present'; max?: number }
+  | { shipAttribute: 'range' | 'weapons' | 'shields' }
+  | { facedDilemma: 'cost' }
+  | ModifyWhen;
+
+/**
+ * A larger change while a condition holds when the ability is used: `times` times the change, else the change as
+ * written. We Are Klingon's "Strength +1 … (or +3 if you command {Kahless})" is `{ strength: 1 }` times 3.
+ */
+export interface ModifyWhen {
+  when: Condition;
+  times: number;
+}
 
 /** "For each Assault or Maneuver event in your core (limit +5)" (#2401): the cards of the core that pass `test`, at most `max`. */
 export interface PerCoreCard {
@@ -270,6 +282,9 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
  * - `costCard`: the card the use's cost took ("that [Baj] personnel removed from the game"), read on its printed card.
  * - `onThisCard` (#2563): each personnel placed on the ability's own card, "each personnel on this event", read on its
  *   printed card after the cost is paid, so one the cost placed counts.
+ * - `captive`: a personnel in the player's brig, "your captive", read on its printed card. A captive is "an opponent's
+ *   personnel in your brig" (Other Important Rules › Brig and Captives, p. 13); the table does not know whose card the
+ *   brig holds, so any personnel there counts, as for Face Off's `captive` cost.
  * A stopped personnel is never a source: "Stopped personnel … cannot use their skills or attributes" (Glossary ›
  * stopped, p. 19), save the one a card names, `atMission` with `stopped`.
  */
@@ -279,7 +294,8 @@ export type GainSource =
   | { kind: 'atMission'; test: DownloadTest[]; text: string; stopped?: true }
   | { kind: 'commanded'; test: DownloadTest[]; text: string; on?: 'headquartersInOtherQuadrant' }
   | { kind: 'costCard'; text: string }
-  | { kind: 'onThisCard'; text: string };
+  | { kind: 'onThisCard'; text: string }
+  | { kind: 'captive'; text: string };
 
 /** "He is killed at the end of this turn": a delayed trigger the use sets up. */
 export interface KillAtEndOfTurnStep {
