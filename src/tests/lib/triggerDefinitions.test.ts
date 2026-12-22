@@ -384,6 +384,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
 // The interrupt of batch 13b-1 of #2361 (#2636): an "about to be stopped" prevent with a change of its personnel (SW).
 const INTERRUPTS_13B1_SINCE = ['Delegated Assignment'];
+// The interrupt of batch 13b-1b of #2361 (#2685): a dilemma's random selection of a Kai, Prylar or Vedek (RtG).
+const INTERRUPTS_13B1B_SINCE = ['Leap of Faith'];
 // Change of Heart (#2611), the interrupt of the hand that selects again (R2).
 const SELECT_AGAIN_SINCE = ['Change of Heart'];
 // Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
@@ -649,6 +651,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
             ...INTERRUPTS_13B1_SINCE,
+            ...INTERRUPTS_13B1B_SINCE,
             ...SELECT_AGAIN_SINCE,
             ...CHECKING_SINCE,
             ...FACING_SINCE,
@@ -810,6 +813,8 @@ describe('the order of the trigger chips (#1999)', () => {
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,
         ...SELECT_AGAIN_SINCE,
+        // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
+        ...INTERRUPTS_13B1B_SINCE,
       ],
     ],
     // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.

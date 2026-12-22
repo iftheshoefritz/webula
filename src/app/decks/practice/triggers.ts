@@ -473,7 +473,8 @@ export const triggerCostCandidates = (
  * personnel present with him. For a row that acts on the personnel its use names (#2600, `namesEventSubject`), each
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
  * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
- * "that personnel's cost". Empty for an offer of any other event.
+ * "that personnel's cost"; and each personnel a `dilemmaRevealed` event's random selections took that passes it alone (#2685),
+ * Leap of Faith's "he or she". Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
   const { event, row, source } = offer;
@@ -484,6 +485,12 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
   if (event.kind === 'killed' && namesEventSubject(row)) {
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return event.cards.flatMap((c) => (c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) ? [c.id] : []));
+  }
+  if (event.kind === 'dilemmaRevealed' && namesEventSubject(row)) {
+    // Leap of Faith (#2685): each personnel the dilemma randomly selected (`picks`, by instance id) whose event, with
+    // that pick alone, passes the row's filter: "When your Kai, Prylar, or Vedek is randomly selected by a dilemma".
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return [...new Set(event.picks.flat())].filter((id) => eventPasses(row, { ...event, picks: [[id]] }, context, source?.id));
   }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);

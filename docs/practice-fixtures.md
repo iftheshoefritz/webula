@@ -46,8 +46,8 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
 - `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect.
 - `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection. Weyoun Hologram Inquisitor's Tool, a unique [DS9] personnel, ends the crew and Delegated Assignment the hand: choosing him for the stop offers the interrupt (#2636).
+- `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal. Winn Adami Religious Opportunist, a Vedek of cost 3 (A Pattern of Lies costs 2), ends the crew and Leap of Faith the hand: when the roll takes that Vedek, the interrupt is offered, and after its use that Vedek cannot be the one the player chooses to be stopped (#2685). The roll is random, so open with `reset=1` until it takes that Vedek.
 - `?fixture=bot-rite`: `bot-resolve-noeffect` with The Rite of Emergence at the end of the hand and Jadzia Dax, a Host, at the end of the crew. Use it for an attempt interrupt whose cost is random.
-- `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal.
 - `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check.
 - `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes the skills for the attempt.
 - `?fixture=bot-resolve-overcome`: a bot attempt where the mission raises a cost past the spend.

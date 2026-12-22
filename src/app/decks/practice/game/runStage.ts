@@ -49,7 +49,7 @@ import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
-import { runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
+import { runForbid, runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
@@ -973,6 +973,15 @@ export function runStage(
       if (subject.kind !== 'trigger') return null;
       const id = subject.pending.target.source;
       const ran = runLose(table, triggerEntry, step, { id, title: cardName(table, id) });
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'forbid') {
+      // The verb stop, forbidden for a time (#2685, `game/stop.ts`): Leap of Faith's personnel the use named.
+      if (subject.kind !== 'trigger') return null;
+      const id = subject.pending.target.source;
+      const ran = runForbid(table, triggerEntry, step, { id, title: cardName(table, id) });
       table = ran.table;
       record = ran.record;
       continue;

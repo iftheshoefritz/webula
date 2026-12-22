@@ -455,6 +455,12 @@ export interface TimedChange {
    */
   cannotUse?: true;
   /**
+   * The target cannot be stopped by dilemmas while it lasts (#2685, Leap of Faith, a `forbid` step): the dilemma bot's
+   * `PilePersonnel.cannotBeStopped` and `stoppableFacingDilemma` read it, as they read Lore The One's own permission.
+   * Absent: none.
+   */
+  cannotBeStoppedByDilemmas?: true;
+  /**
    * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
    * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Its attribute form

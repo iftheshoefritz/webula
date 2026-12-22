@@ -807,6 +807,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `${cardsText(s.cards)} cannot use abilities, attributes and skills until the end of the turn`
             : 'named no personnel in play',
         ];
+      case 'forbid':
+        return [
+          s.cards.length ? `${cardsText(s.cards)} cannot be stopped by dilemmas until the end of the turn` : 'named no personnel in play',
+        ];
       case 'fromBotBrig':
         return [
           s.cards.length && s.ship
