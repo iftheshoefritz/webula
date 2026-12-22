@@ -501,6 +501,16 @@ export const timedSkillsOf = (view: TableView, id: string): string[] =>
 export const timedSkillLossOf = (view: TableView, id: string): boolean =>
   (view.timed ?? []).some((t) => t.targetId === id && (t.losesSkills === true || t.cannotUse === true));
 
+/** The skills a timed change made the card `id` lose (#2610), every level of each, each once. */
+export const timedLostSkillsOf = (view: Pick<TableView, 'timed'>, id: string): string[] => [
+  ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.lostSkills ?? []) : []))),
+];
+
+/** The keywords a timed change made the card `id` lose (#2610), lowercased, each once. */
+export const timedLostKeywordsOf = (view: Pick<TableView, 'timed'>, id: string): string[] => [
+  ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.lostKeywords ?? []) : []))),
+];
+
 /**
  * Whether the card `id` cannot use its abilities, attributes and skills for a time (#2483, `TimedChange.cannotUse`,
  * Deal With the Count Man). It implies the loss of its skills (`timedSkillLossOf`).
@@ -566,6 +576,8 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
   const missions = missionsOfView(view);
   // The keywords a timed change gave it (#2398, The Enemy of My Enemy) follow the rows' changes.
   const timed = timedKeywordsOf(view, target.id);
+  // The keywords a timed change made it lose (#2610, Reconfigure) follow, so the loss is applied last.
+  const lost = timedLostKeywordsOf(view, target.id);
   return [
     ...view.missions.flatMap((slot) =>
       slot.ships.flatMap((ship) =>
@@ -576,6 +588,7 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
       ),
     ),
     ...(timed.length ? [{ who: {}, gain: timed }] : []),
+    ...(lost.length ? [{ who: {}, lose: lost }] : []),
   ];
 }
 
