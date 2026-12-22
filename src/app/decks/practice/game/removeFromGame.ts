@@ -15,6 +15,7 @@ import type { RemoveFromGameStep } from '../../../../lib/effectSteps';
 import { removableDilemmasOf } from '../orders';
 import { type CardInstance, findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
 import { removedThisWay } from './examine';
+import { finishResolving } from './resolve';
 import { moveCards } from './move';
 import type { EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
@@ -29,6 +30,22 @@ export function removeFromGame(table: TableState, ids: readonly string[]): Table
   const moved = moveCards(table, ids, { to: 'discard' });
   if (!moved || !ids.length) return moved;
   return tableReducer(moved, { type: 'setRemovedFromGame', ids: [...ids], removedFromGame: true });
+}
+
+/**
+ * The interrupt an order played, out of the game (#2697, Historical Monitor's "remove this interrupt from the game"): it
+ * leaves the resolving zone removed (`finishResolving`), or, in the discard pile already, is flagged there. The table
+ * and its name, none when it is gone or removed already. Null when the move does not happen.
+ */
+export function removeOrderCard(table: TableState, id: string): { table: TableState; removed: string[] } | null {
+  const name = cardName(table, id);
+  if (table.resolving.some((c) => c.id === id)) {
+    const next = finishResolving(table, id, true);
+    return next === table ? null : { table: next, removed: [name] };
+  }
+  if (!table.discard.some((c) => c.id === id && !c.removedFromGame)) return { table, removed: [] };
+  const next = removeFromGame(table, [id]);
+  return next ? { table: next, removed: [name] } : null;
 }
 
 /**
