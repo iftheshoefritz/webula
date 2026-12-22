@@ -462,6 +462,11 @@ export interface TimedChange {
    */
   selection?: SelectionChange;
   /**
+   * The personnel an `excludeChosen` change leaves out of the random selections of the dilemma `targetId` (#2611,
+   * Shrouded in Light), by instance id. Absent: none.
+   */
+  excluded?: string;
+  /**
    * The card id of the dilemma it lasts for (#1956), "until the end of that dilemma": the table drops the change as
    * soon as that dilemma is no longer the one being faced (`pruneDilemmaTimed`), before `endAttempt`, and it does not
    * come back when the card returns to the top. Absent: until the end of the attempt, as in a save from before #1956.

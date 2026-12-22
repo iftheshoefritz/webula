@@ -326,6 +326,7 @@ const isValidTimed = (value: unknown): boolean =>
           t.requirement.attributes.every((a: unknown) => REQUIREMENT_ATTRIBUTES.includes(a as RequirementAttribute)) &&
           REQUIREMENT_ATTRIBUTES.includes(t.requirement.with as RequirementAttribute))) &&
       (t.selection === undefined || SELECTION_CHANGES.includes(t.selection as SelectionChange)) &&
+      (t.excluded === undefined || (typeof t.excluded === 'string' && t.excluded !== '')) &&
       isObject(t.changes) &&
       Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n)),
   );

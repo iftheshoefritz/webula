@@ -1298,10 +1298,13 @@ function revealTriggerSourceOf(table: TableState, step: 'selectAgain' | 'replace
     const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : [];
     const source = place.find((c) => titled(c, row.title));
     if (!source) continue;
+    const view = tableViewOf(table);
+    // The row's condition (#2611): Change of Heart's play requirement, three [Rom] personnel.
+    if (row.condition && !row.condition.holds(view, { missionIndex: table.attempt?.missionIndex, id: source.id })) continue;
     const passes =
       !row.event.where ||
       (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, {
-        view: tableViewOf(table),
+        view,
         source: viewCardOf(source),
       });
     if (passes) return source;

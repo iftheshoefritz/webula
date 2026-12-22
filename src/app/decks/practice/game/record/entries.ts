@@ -696,7 +696,8 @@ export interface AttemptAbilityFields {
   // met with `with`.
   requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string };
   // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
-  // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends.
+  // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends; or the target left out of
+  // its random selections (#2611, Shrouded in Light), until that dilemma ends.
   selection?: SelectionChange;
   // The names of the personnel the use's cost revealed (#2524): "reveal three Dissidents".
   revealed?: string[];

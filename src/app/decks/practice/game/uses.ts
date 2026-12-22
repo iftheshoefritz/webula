@@ -880,6 +880,8 @@ function attemptAbilityChange(
       targetId: facedNow.id,
       changes: {},
       selection: selection.to,
+      // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
+      ...(selection.to === 'excludeChosen' ? { excluded: offer.targetId } : {}),
       ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
     });
     const kept = changed.attempt?.revealSnapshot;

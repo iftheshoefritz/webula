@@ -379,6 +379,8 @@ const INTERRUPTS_SINCE = ['Relentless', "Bridge Officer's Test", 'Adapt', 'Knowl
 // The interrupts of batch 13a of #2361 (#2621): two "about to be stopped" prevents (En, PP) and two answers to a
 // dilemma's return (50, CA).
 const INTERRUPTS_13A_SINCE = ['Precautionary Measures', 'Vorta Discipline', 'Essential Regrets', 'Analyze'];
+// Change of Heart (#2611), the interrupt of the hand that selects again (R2).
+const SELECT_AGAIN_SINCE = ['Change of Heart'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
 // joining the attempt (EM).
 const FACING_SINCE = ['Are You Brain Dead?!', 'Surprise Audit'];
@@ -543,7 +545,7 @@ const FACING_BONUS_SINCE = [
   'The Big Picture',
 ];
 // The core events that change who makes a dilemma's selections (#2528, #2524).
-const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence'];
+const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
@@ -637,6 +639,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COVER_SINCE,
             ...INTERRUPTS_SINCE,
             ...INTERRUPTS_13A_SINCE,
+            ...SELECT_AGAIN_SINCE,
             ...FACING_SINCE,
             ...INTERRUPTS_13B_SINCE,
             ...INTERRUPTS_12A_SINCE,
@@ -789,6 +792,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,
+        ...SELECT_AGAIN_SINCE,
       ],
     ],
     // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.

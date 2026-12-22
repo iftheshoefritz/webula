@@ -57,6 +57,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.
 - `?fixture=bot-ambassadors`: Financial Pitfall revealed at Bilana System, five Diplomacy personnel the only ones unstopped, and Team of Ambassadors in the hand. Use it for an attribute requirement met with another attribute.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that reroll a kept roll.
+- `?fixture=bot-change-of-heart`: `bot-select-again` with Change of Heart in the hand and three [Rom] personnel in the crew, in place of the two cards. Use it for Change of Heart's select again.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand, He Speaks in Shale (#2599) the last, for Cunningham at the end of the crew. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew and Watch Dog at the end of the core.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
