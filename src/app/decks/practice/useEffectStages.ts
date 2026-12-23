@@ -46,6 +46,7 @@ import {
   isAutomaticStep,
   type NameCardOf,
   type PlaceStep,
+  equallySplit,
 } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
@@ -61,6 +62,7 @@ import {
   removeDamageShipsOf,
   removeDamageCandidates,
   completedMissionSlots,
+  namedDilemmaCopies,
   discardPileCards,
   destroyEventCandidates,
   removableDilemmasOf,
@@ -460,11 +462,25 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'takeNamedDilemmas':
         // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
         // `removeOne` (#2513), no mission: the first copy is removed from the game.
+        // `removeChosen` (#2620): no mission; once named, the count of the copies revealed and the choice of the removal.
         return {
           step: 'takeDilemmas',
           titles: nameableDilemmaTitles(table, data),
           ...(step.removeOne ? { removeOne: true as const } : {}),
-          missions: step.removeOne ? [] : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
+          ...(step.removeChosen
+            ? {
+                removeChosen: {
+                  losePoints: step.removeChosen.losePoints,
+                  canLosePoints: table.score > 0,
+                  copiesOf: (name: string) => namedDilemmaCopies(table, name).length,
+                  onRemove: (name: string, remove: 'none' | 'one' | 'each') => send({ name, remove }),
+                },
+              }
+            : {}),
+          missions:
+            step.removeOne || step.removeChosen
+              ? []
+              : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
       case 'place': {
@@ -621,6 +637,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               count: from.upTo,
               upTo: true,
               cards,
+              onPay: (ids) => send({ ids }),
+            };
+          // Lasting Peace (#2620): any number, as many of the one kind as of the other, in the order picked.
+          if (from.equallyOf)
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'cards'} from ${cardSourceText(from.source)} on top of your deck, in the order you pick them: the last one is the top card`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              upTo: true,
+              numbered: true,
+              cards,
+              accepts: (ids) =>
+                equallySplit(
+                  from,
+                  cards.filter((c) => ids.includes(c.id)),
+                ),
               onPay: (ids) => send({ ids }),
             };
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.

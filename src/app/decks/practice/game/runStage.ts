@@ -890,6 +890,33 @@ export function runStage(
       const named = input.name.trim();
       // Any title is a name, as for `nameCard`'s dilemma: one with no copy in the pile takes none.
       if (!named) return null;
+      if (step.removeChosen) {
+        // My Patience Has Limits (#2620): every copy revealed, then none, one or each removed from the game; each for
+        // `losePoints` more points, lost once, refused with no points to lose.
+        if (subject.kind !== 'order' || input.missionIndex !== undefined) return null;
+        const choice = input.remove;
+        if (choice !== 'none' && choice !== 'one' && choice !== 'each') return null;
+        if (choice === 'each' && table.score <= 0) return null;
+        const copies = namedDilemmaCopies(table, named);
+        const leaving = choice === 'each' ? copies : choice === 'one' ? copies.slice(0, 1) : [];
+        const removed = removeFromGame(
+          table,
+          leaving.map((c) => c.id),
+        );
+        if (!removed) return null;
+        const scored = choice === 'each' ? tableReducer(removed, { type: 'adjustScore', delta: -step.removeChosen.losePoints }) : removed;
+        const points = scored.score - removed.score;
+        table = tableReducer(scored, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
+        record = {
+          step: 'takeDilemmas',
+          named,
+          cards: leaving.map((c) => cardName(start, c.id)),
+          removed: true,
+          revealed: copies.length,
+          ...(choice === 'each' ? { points } : {}),
+        };
+        continue;
+      }
       if (step.removeOne) {
         // Ohhhh! Nothing Happened! (#2513): the first copy found leaves the pile, removed from the game, with no mission.
         if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
