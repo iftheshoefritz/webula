@@ -116,6 +116,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Point Blank Strike and Precise Attack (#2653), engagements with an "Otherwise": `leadershipEngagement.test.ts`.
   'Point Blank Strike 0': '#2653',
   'Precise Attack 0': '#2653',
+  // Bar Brawl (#2736), a combat of cost the opponent may prevent: `barBrawl.test.ts`.
+  'Bar Brawl 0': '#2736',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',

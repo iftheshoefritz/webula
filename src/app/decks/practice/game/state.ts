@@ -184,6 +184,11 @@ export interface EffectStepInput {
    */
   opponentTotal?: number;
   /**
+   * Whether the opponent prevents the combat the player is about to win (#2736, `CombatStep.preventable`): typed by the
+   * player today, supplied by a modelled opponent later, as `opponentTotal`.
+   */
+  opponentPrevents?: boolean;
+  /**
    * The page's roll, from 0 to 1, of a `randomFromHand` discard of the stage (#2531, `withShuffleOrders`), or of a
    * `randomFromSource` removal (#2689).
    */

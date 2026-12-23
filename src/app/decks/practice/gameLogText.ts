@@ -811,9 +811,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'combatResult': {
         const what = s.engagement ? 'engagement' : 'combat';
         return [
-          s.result === 'tied'
-            ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
-            : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
+          s.result === 'prevented'
+            ? `the opponent prevented the ${what}, ${s.total} to ${s.opponent}: no winner${
+                s.returned?.length ? `; returned ${cardsText(s.returned)} to hand` : ''
+              }`
+            : s.result === 'tied'
+              ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
+              : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
         ];
       }
       case 'combatEnd': {

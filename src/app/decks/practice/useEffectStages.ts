@@ -435,15 +435,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             mission: begin?.mission ?? '',
             involved: engagement ? ships : personnel,
             total: begin ? beginTotalOf(table, begin) : 0,
-            onResult: (opponentTotal) => send({ opponentTotal }),
+            ...(begin?.compare ? { compare: begin.compare } : {}),
+            ...(step.preventable ? { prevent: step.preventable.text } : {}),
+            onResult: (opponentTotal, opponentPrevents) => send({ opponentTotal, ...(opponentPrevents ? { opponentPrevents } : {}) }),
           };
         const result = [...records].reverse().find((r) => r.step === 'combatResult' && 'result' in r);
         const outcome =
           result && 'result' in result
-            ? result.result === 'tied'
-              ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
-              : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
-                (result.byHand ? `By hand: ${result.byHand}. ` : '')
+            ? result.result === 'prevented'
+              ? `Your opponent prevented the ${what}, ${result.total} to ${result.opponent}: no winner. `
+              : result.result === 'tied'
+                ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
+                : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
+                  (result.byHand ? `By hand: ${result.byHand}. ` : '')
             : '';
         return {
           step: 'orderCost',

@@ -158,14 +158,17 @@ export type ResolveStep =
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // The result of combat (#2649): the mission, the `involved` personnel and the player's `total`, their Strength now;
   // `onResult` takes the opponent's total. With `engagement` (#2650): the involved ships and their Weapons, against the
-  // opponent's Shields.
+  // opponent's Shields. `compare` (#2736): the total is the cost of the personnel, not their Strength. `prevent`: the
+  // words of the opponent's prevent of a combat the player is about to win, which `onResult` takes as its second input.
   | {
       step: 'combatResult';
       engagement?: true;
       mission: string;
       involved: CardInstance[];
       total: number;
-      onResult: (opponentTotal: number) => void;
+      compare?: 'cost';
+      prevent?: string;
+      onResult: (opponentTotal: number, opponentPrevents?: boolean) => void;
     }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
@@ -1599,6 +1602,8 @@ const NAMES_SHOWN = 50;
 function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combatResult' }> }) {
   const [typed, setTyped] = useState('');
   const opponent = /^\d+$/.test(typed.trim()) ? Number(typed.trim()) : null;
+  // A preventable combat the player is about to win (#2736): the panel asks whether the opponent prevents it.
+  const asks = !!step.prevent && opponent !== null && step.total > opponent;
   return (
     <div data-testid="resolve-step-combat-result" className="flex min-h-0 min-w-0 flex-col gap-2">
       {step.engagement ? (
@@ -1608,8 +1613,8 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
         </p>
       ) : (
         <p className="text-sm text-text-primary">
-          Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Strength of your personnel
-          involved. Enter your opponent&apos;s total.
+          Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the{' '}
+          {step.compare === 'cost' ? 'cost' : 'Strength'} of your personnel involved. Enter your opponent&apos;s total.
         </p>
       )}
       <div data-testid="combat-involved" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -1629,6 +1634,11 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
           onChange={(e) => setTyped(e.target.value)}
         />
       </label>
+      {asks && (
+        <p data-testid="combat-prevent-text" className="text-sm text-text-primary">
+          You are about to win. {step.prevent}
+        </p>
+      )}
       <button
         type="button"
         data-testid="combat-enter"
@@ -1636,8 +1646,18 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
         disabled={opponent === null}
         onClick={() => opponent !== null && step.onResult(opponent)}
       >
-        Enter
+        {asks ? 'Opponent does not prevent' : 'Enter'}
       </button>
+      {asks && (
+        <button
+          type="button"
+          data-testid="combat-prevented"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          onClick={() => opponent !== null && step.onResult(opponent, true)}
+        >
+          Opponent prevents
+        </button>
+      )}
     </div>
   );
 }
