@@ -775,7 +775,10 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // All-Out War and Born for Conquest (#2652) follow them in the core: All-Out War offers combat or an engagement with
 // the Lukara, and Born for Conquest combat with its crew, Dokar the [Kli] Officer among them. Precise Attack (#2653)
 // follows them, and Kahmis, a Leadership personnel with [Stf], ends the Lukara's crew: its order begins an engagement
-// with the Lukara, Weapons +2, and stays in the core until the result.
+// with the Lukara, Weapons +2, and stays in the core until the result. The Killers Are Here (#2737) ends the core, and
+// U.S.S. Constitution, a [TOS] ship ([Cmd][Stf]), follows the Klingon ships, staffed by three [TOS] Assassins: Patrick
+// West with [Cmd], Burke and Samno with [Stf]. Its order kills Burke or Samno, never West, whose kill would leave the
+// ship unstaffed, and begins an engagement with the Constitution alone.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
@@ -787,12 +790,25 @@ export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tDokar
 1\tKroval
 1\tVorax
-1\tKahmis`;
-export const PRACTICE_ENGAGEMENT_CORE = ['BaH!', 'We Will Not Surrender', 'All-Out War', 'Born for Conquest', 'Precise Attack'];
+1\tKahmis
+1\tThe Killers Are Here
+1\tU.S.S. Constitution
+1\tPatrick West Co-Conspirator
+1\tBurke Xenophobic Yeoman
+1\tSamno Petty Officer`;
+export const PRACTICE_ENGAGEMENT_CORE = [
+  'BaH!',
+  'We Will Not Surrender',
+  'All-Out War',
+  'Born for Conquest',
+  'Precise Attack',
+  'The Killers Are Here',
+];
 export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax', 'Kahmis'] },
   { ship: 'I.K.S. Pagh', crew: [] },
+  { ship: 'U.S.S. Constitution', crew: ['Patrick West Co-Conspirator', 'Burke Xenophobic Yeoman', 'Samno Petty Officer'] },
 ];
 // The cards `?fixture=vorta-discipline` (#2646) adds to the `?fixture=piles` table: Gelnon Aloof Tactician, a Treachery
 // Vorta, and Ixtana'Rax Honored Elder, a Jem'Hadar of cost 2, at the end of the crew of the ship at Bilana System;
