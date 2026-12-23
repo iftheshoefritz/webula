@@ -67,7 +67,7 @@ const offered = (state: GameState) => availableOrdersOf(state).map((o) => [o.ins
 const ids = (cards: readonly CardInstance[]) => cards.map((c) => c.id);
 
 describe('Coordinated Attack (#2403): "To play this interrupt, you must command three [Kli] Officer personnel. Order - Download an Assault or Maneuver card."', () => {
-  const kli = (id: string, skills = 'Officer') => person(id, `Invented Klingon ${id}`, { affiliation: 'klingon', icons: '[Kli]', skills });
+  const kli = (id: string, skills = 'Officer') => person(id, `Invented Klingon ${id}`, { affiliation: 'klingon', icons: '[Stf]', skills });
   const deck = [
     event('ev', 'Invented Assault', 'Assault.'),
     event('ot', 'Invented Other Event'),
@@ -239,7 +239,7 @@ describe('Lustful Distraction (#2403): "Order - Choose an event. The owner of th
         [
           {
             mission: { ...mission('m0', 'Invented Planet'), placedOn: [event('me', 'Invented Mission Event')] },
-            awayTeam: [ausf('t1'), ausf('t2'), person('fd', 'Invented Fed', { icons: '[SF]' })],
+            awayTeam: [ausf('t1'), ausf('t2'), person('fd', 'Invented Fed', { affiliation: 'starfleet' })],
           },
         ],
       ),

@@ -107,7 +107,7 @@ export const HaD: CardDefinition[] = [
           kind: 'kill',
           of: {
             kind: 'yourPersonnel',
-            test: [{ types: ['personnel'], icons: ['[na]'], skills: ['honor'] }],
+            test: [{ types: ['personnel'], affiliations: ['non-aligned'], skills: ['honor'] }],
             text: 'one of your [NA] Honor personnel on a planet',
             onPlanet: true,
           },

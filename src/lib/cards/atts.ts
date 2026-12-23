@@ -147,7 +147,7 @@ export const ATtS: CardDefinition[] = [
         'core',
         { kind: 'missionCompleted' },
         [
-          unstop(0, 'stopped [SF] personnel at that mission', [{ types: ['personnel'], icons: ['[sf]'] }], {
+          unstop(0, 'stopped [SF] personnel at that mission', [{ types: ['personnel'], affiliations: ['starfleet'] }], {
             at: 'eventMission',
             anyNumber: true,
             differentSpecies: true,
