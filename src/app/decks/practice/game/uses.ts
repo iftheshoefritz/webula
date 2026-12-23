@@ -531,8 +531,10 @@ export function triggerUseState(
     e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
   // The played card (#2512), for a row whose steps read it.
   const eventPlayed = e.kind === 'played' && readsPlayedCard(offer.row.steps) ? e.card.id : undefined;
-  // The event's mission (#2671), for a step that forbids its attempt.
-  const eventMission = triggerPlayerSteps(offer.row).some((st) => st.kind === 'forbid' && st.verb === 'attempt')
+  // The event's mission (#2671), for a step that forbids its attempt, or places beneath it (#2644).
+  const eventMission = triggerPlayerSteps(offer.row).some(
+    (st) => (st.kind === 'forbid' && st.verb === 'attempt') || (st.kind === 'place' && st.to.kind === 'beneathEventMission'),
+  )
     ? eventMissionIndex(e)
     : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {

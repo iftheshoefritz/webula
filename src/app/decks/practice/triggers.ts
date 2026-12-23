@@ -310,7 +310,7 @@ function eventOffers(
       const rule = isRuleRow(row) ? { rule: true as const } : {};
       const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}), ...rule };
       if (records.some((r) => r && sameTarget(r, target))) continue;
-      const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule };
+      const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule, ...(row.limit?.allCopies ? { title: row.title } : {}) };
       if (!abilityUsable(log, table.turn, key, row.limit, limitDilemma)) continue;
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
       if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit))
