@@ -23,6 +23,7 @@ import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE, PLAYED } from '.
 import { downloadSteps } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import {
+  beginEngagement,
   discardFromHand,
   discardRandomFromHand,
   download,
@@ -34,7 +35,7 @@ import {
 } from '../effectSteps';
 import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { commands, commandsEvents } from '../tableView';
+import { commands, commandsEvents, staffedShipOnCoreCard, type Condition } from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -45,6 +46,11 @@ const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.
 
 const RULE_OF_ACQUISITION_33 =
   'When your [Fer] personnel is facing a dilemma, say "It never hurts to suck up to the boss" to choose one - make that personnel attributes +2 until the end of the turn; or replace all levels of any one skill in that dilemma\'s requirements with 3 Acquisition.';
+
+// Silent Strike's play requirement (#2738): a staffed ship on {Engage Cloak} since an earlier turn.
+const SILENT_STRIKE_REQUIREMENT: Condition = staffedShipOnCoreCard('Engage Cloak', {
+  text: 'you must command a staffed ship that has been on Engage Cloak since the start of your turn',
+});
 
 export const WYLB: CardDefinition[] = [
   defineCard('Ceti Alpha V Find Lifeless World', [
@@ -367,5 +373,37 @@ export const WYLB: CardDefinition[] = [
       [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], icons: ['[e]'] }], text: 'an [E] personnel' } }],
       { preventsOne: true },
     ),
+  ]),
+  // Silent Strike (#2738): Engage Cloak has no model, so the player puts a ship on it by hand, a drop on the core event,
+  // and it keeps its crew there (Glossary › play and place, p. 18). An interrupt's order, used from the hand: its use
+  // plays it (Execute Orders, p. 10). "Take your staffed ship off Engage Cloak" and "place it" are one move on the table,
+  // the verb place of that ship to the ship row of a mission the player picks, never a headquarters mission: a place
+  // uses no Range (Execute Orders › Move a Ship, p. 10). "where an opponent's ship is at": the opponent's ships are not on
+  // the table (#2242), so the player's pick says so, as the begin of every engagement does. The engagement involves that
+  // ship alone (`placedShip`) and "your personnel aboard" it (Other Important Rules › Engagements, p. 14). "randomly kill
+  // two opponent's personnel involved": the log and the panel tell the player to do it by hand. The ship and its crew
+  // are then stopped.
+  defineCard('Silent Strike', [
+    modifier(
+      'To play this interrupt, you must command a staffed ship that has been on {Engage Cloak} since the start of your turn.',
+      PLAYED,
+      toPlay(SILENT_STRIKE_REQUIREMENT),
+    ),
+    ordered({
+      text: "Take your staffed ship off Engage Cloak to place it at a non-headquarters mission where an opponent's ship is at and begin an engagement involving your personnel aboard that ship. If you win, randomly kill two opponent's personnel involved.",
+      cost: [],
+      condition: { kind: 'table', ...SILENT_STRIKE_REQUIREMENT },
+      steps: [
+        {
+          kind: 'place',
+          of: { kind: 'yourShip', onCoreCardTitled: 'engage cloak', text: 'your staffed ship on Engage Cloak' },
+          to: { kind: 'shipRow', atText: 'a non-headquarters mission', notHeadquarters: true },
+        },
+        beginEngagement('personnel aboard that ship', [{ types: ['personnel'] }], [], {
+          placedShip: true,
+          byHand: "randomly kill two opponent's personnel involved",
+        }),
+      ],
+    }),
   ]),
 ];

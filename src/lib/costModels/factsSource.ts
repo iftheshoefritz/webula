@@ -35,6 +35,7 @@ const coreOf = (facts: CostFacts): SourceCoreCard[] =>
       keywords: card?.keywords ?? [],
       cost: card?.cost ?? 0,
       placed: facts.corePlaced?.[i] ?? 0,
+      ...(card?.earlierStaffedShips ? { earlierStaffedShips: card.earlierStaffedShips } : {}),
     };
   });
 

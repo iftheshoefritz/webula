@@ -113,6 +113,11 @@ export interface CardInstance {
   // it while it is in play. A card that leaves play loses it (`pruneOutOfPlay`), so it comes back under its owner's
   // command. Read it only through `commanderOf` (`playRules.ts`).
   commander?: Side;
+  // The turn the card was placed on the core card it is on (#2738), Silent Strike's "a staffed ship that has been on
+  // {Engage Cloak} since the start of your turn". A move onto a core card from another place sets it, and any other
+  // move clears it. Absent: not on a core card, or placed there in a save from before #2738, which counts as an earlier
+  // turn, so a ship placed on the event and saved still qualifies.
+  placedTurn?: number;
 }
 
 // A mission slot holds the mission card dealt into that position (#597), the ships placed on
@@ -1574,7 +1579,10 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // into that destination too: each crew member becomes its own independent card there,
       // taking the destination's face, and the ship's own `crew` field clears. A ship moving
       // between two ship rows (#601) keeps its crew attached unchanged instead.
-      const releasesCrew = isShipRowLocation(from) && !isShipRowLocation(action.to) && !!card.crew?.length;
+      // A ship placed on a core card (#2738) keeps its crew too: "place your staffed ship that has a Cloaking Device on
+      // this event … The ship and the personnel aboard it remain under your command" (Glossary › play and place, p. 18).
+      const onCoreCard = isPlacedOnLocation(action.to) && state.core.some((c) => c.id === (action.to as PlacedOnLocation).targetId);
+      const releasesCrew = isShipRowLocation(from) && !isShipRowLocation(action.to) && !onCoreCard && !!card.crew?.length;
       // The `placedOn` cards (#809) do not travel with the card they sit on. Any move of that card
       // sends them to the discard pile, whatever the destination, and a move to the discard pile is
       // the plain case of the same rule. Two moves keep the stack:
@@ -1599,6 +1607,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           ? { named: undefined, namedTurn: undefined }
           : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
+        // The turn it went onto a core card (#2738); a drop back where it was keeps the turn it had.
+        ...(onCoreCard && !toSameLocation
+          ? { placedTurn: state.turn }
+          : !toSameLocation && card.placedTurn !== undefined
+            ? { placedTurn: undefined }
+            : {}),
       };
       const releasedCrew = releasesCrew ? card.crew!.map((c) => ({ ...unstopFor(action.to, c), face: entryFace(state, action.to) })) : [];
       const discardedOn = discardsOn

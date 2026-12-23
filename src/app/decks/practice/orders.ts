@@ -645,8 +645,16 @@ const lower = (value: unknown): string =>
  * (#2624, Full Throttle's "your ship with its corresponding Commander aboard") its Commander in its crew, stopped or
  * not, and with `atMissionTitled` (#2612, Transwarp Conduit) only at a mission of one of those card titles, and with
  * `notAtAttemptedMission` (#2674, Warp Speed Transfer) only at a mission other than the attempted one, in slot order.
+ * With `onCoreCardTitled` (#2738, Silent Strike) the staffed ships placed on the core's cards of that title instead.
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
+  of.onCoreCardTitled !== undefined ? shipsOnCoreCards(table, of.onCoreCardTitled).filter(isStaffed) : shipRowCandidates(table, of);
+
+/** The ships placed on the core's cards of the card title `title`, lower case (#2738), in core order. */
+const shipsOnCoreCards = (table: TableState, title: string): CardInstance[] =>
+  table.core.flatMap((c) => (c.card && rowCardTitleOf(c.card) === title ? (c.placedOn ?? []).filter((p) => typeOf(p) === 'ship') : []));
+
+const shipRowCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
   table.missions.flatMap((slot, i) =>
     !yourShipMissionTakes(slot.mission?.card, of) || (of.notAtAttemptedMission && (!table.attempt || table.attempt.missionIndex === i))
       ? []
@@ -687,12 +695,20 @@ export const beneathMissionCards = (table: TableState, title: string): CardInsta
 
 export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: string | undefined): number[] {
   const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
-  if (at === -1) return [];
+  // A ship on a core card (#2738, Silent Strike's "Take your staffed ship off Engage Cloak to place it") is at no mission.
+  const onCore = at === -1 && table.core.some((c) => (c.placedOn ?? []).some((p) => p.id === shipId && typeOf(p) === 'ship'));
+  if (at === -1 && !onCore) return [];
   // Warp Speed Transfer (#2674): the attempted mission alone, none with no attempt.
   const attempted = to.attempted ? table.attempt?.missionIndex : undefined;
   if (to.attempted && attempted === undefined) return [];
   return table.missions.flatMap((slot, i) =>
-    i !== at && slot.mission && (attempted === undefined || i === attempted) && missionPasses(slot.mission.card, to.at ?? {}) ? [i] : [],
+    i !== at &&
+    slot.mission &&
+    (attempted === undefined || i === attempted) &&
+    !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
+    missionPasses(slot.mission.card, to.at ?? {})
+      ? [i]
+      : [],
   );
 }
 

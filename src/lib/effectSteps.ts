@@ -1322,9 +1322,11 @@ export interface CombatStep {
    * An engagement between ships (#2650), not a combat. `weapons`: the begun ship's change for the engagement only,
    * "That ship is Weapons +1", from the begin until the end. `costShip` (#2737, The Killers Are Here's "Kill your [TOS]
    * Assassin aboard your [TOS] ship to begin an engagement involving that ship"): only the ship the order's cost
-   * recorded (`aboard`) may begin it.
+   * recorded (`aboard`) may begin it. `placedShip` (#2738, Silent Strike's "place it at a non-headquarters mission … and
+   * begin an engagement involving your personnel aboard that ship"): only the ship an earlier place of the same effect
+   * put on a ship row (`yourShip`, its record's `shipId`); none with no ship placed.
    */
-  engagement?: { weapons?: number; costShip?: true };
+  engagement?: { weapons?: number; costShip?: true; placedShip?: true };
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
@@ -1652,6 +1654,12 @@ export interface YourShipOf {
   atMissionType?: 'planet' | 'space';
   /** Only a ship at a mission of this printed span or more (#2623, Emergency Repairs' "a mission with span 4 or more"). */
   atMissionMinSpan?: number;
+  /**
+   * Only a staffed ship (`isStaffed`, #2738, Silent Strike's "your staffed ship") placed on a core card of this card
+   * title, lower case, never one on a ship row: "Take your staffed ship off Engage Cloak". "When you name a card, you do
+   * so by card title only" (Glossary › naming cards, p. 18).
+   */
+  onCoreCardTitled?: string;
   text: string;
 }
 
@@ -1852,6 +1860,8 @@ export interface ShipRowTo {
   // `headquarters` (#2623): Enduring Love's "placed at your [HQ] mission".
   at?: { quadrant?: string; missionType?: 'space' | 'planet' | 'headquarters' };
   attempted?: true;
+  /** Never a headquarters mission (#2738, Silent Strike's "a non-headquarters mission"). */
+  notHeadquarters?: true;
 }
 
 /**
@@ -2416,10 +2426,14 @@ export const beginEngagement = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise']; costShip?: true } = {},
+  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise']; costShip?: true; placedShip?: true } = {},
 ): CombatStep => ({
   ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise }),
-  engagement: { ...(opts.weapons ? { weapons: opts.weapons } : {}), ...(opts.costShip ? { costShip: true as const } : {}) },
+  engagement: {
+    ...(opts.weapons ? { weapons: opts.weapons } : {}),
+    ...(opts.costShip ? { costShip: true as const } : {}),
+    ...(opts.placedShip ? { placedShip: true as const } : {}),
+  },
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
