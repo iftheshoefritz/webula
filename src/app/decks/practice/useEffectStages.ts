@@ -54,7 +54,7 @@ import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchang
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
-import { combatGroupText, combatGroupsOf, combatInProgressOf, combatTotalOf } from './game/combat';
+import { beginGroupsOf, beginTotalOf, combatGroupText, combatInProgressOf, engagementShipText } from './game/combat';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -368,22 +368,35 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
       }
       case 'combat': {
-        // The verb begin combat (#2649, `game/combat.ts`): the records of the effect so far hold its begin.
+        // The verb begin combat (#2649, `game/combat.ts`): the records of the effect so far hold its begin. An engagement
+        // (#2650) offers the player's staffed ships, totals their Weapons against the opponent's Shields, and stops the
+        // ships with their personnel at the end.
         const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? resolvingTopRecord(table)?.steps ?? [];
+        const engagement = !!step.engagement;
+        const what = engagement ? 'engagement' : 'combat';
         if (!step.stage) {
           // The groups as chips, the first chosen at first, and the personnel the chosen one involves.
-          const groups = combatGroupsOf(table, step);
+          const groups = beginGroupsOf(table, step);
           const chosen = optionPick !== undefined && groups[optionPick] ? optionPick : 0;
           const group = groups[chosen];
+          const ship = engagement && group?.shipId ? findInstanceAnywhere(table, group.shipId)?.instance : undefined;
           return {
             step: 'orderCost',
-            task: `Begin combat involving your ${step.involving.testText}, where an opponent's personnel are present with them`,
-            action: 'Begin combat',
+            task: engagement
+              ? `Begin an engagement involving your ${step.involving.testText}, at a mission where an opponent's ship is${
+                  step.engagement?.weapons ? `. That ship is Weapons +${step.engagement.weapons}` : ''
+                }`
+              : `Begin combat involving your ${step.involving.testText}, where an opponent's personnel are present with them`,
+            action: engagement ? 'Begin engagement' : 'Begin combat',
             count: 0,
             noPick: true,
             each: true,
-            cards: group?.involved ?? [],
-            options: groups.map((g, i) => ({ text: combatGroupText(table, g), chosen: i === chosen, onChoose: () => setOptionPick(i) })),
+            cards: [...(ship ? [ship] : []), ...(group?.involved ?? [])],
+            options: groups.map((g, i) => ({
+              text: engagement ? engagementShipText(table, g) : combatGroupText(table, g),
+              chosen: i === chosen,
+              onChoose: () => setOptionPick(i),
+            })),
             onPay: () => {
               if (!group) return;
               setOptionPick(undefined);
@@ -392,34 +405,40 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         const begin = combatInProgressOf(records);
-        const involved = (begin?.involved ?? []).flatMap((id) => {
+        // An engagement's ships first, then the personnel the begin involved and any aboard its ships since.
+        const ships = (begin?.ships ?? []).flatMap((id) => findInstanceAnywhere(table, id)?.instance ?? []);
+        const ids = [...new Set([...(begin?.involved ?? []), ...ships.flatMap((s) => (s.crew ?? []).map((c) => c.id))])];
+        const personnel = ids.flatMap((id) => {
           const found = findInstanceAnywhere(table, id)?.instance;
-          return found ? [found] : [];
+          return found && found.card?.type === 'personnel' ? [found] : [];
         });
         if (step.stage === 'result')
           return {
             step: 'combatResult',
+            ...(engagement ? { engagement: true as const } : {}),
             mission: begin?.mission ?? '',
-            involved,
-            total: combatTotalOf(table, begin?.involved ?? []),
+            involved: engagement ? ships : personnel,
+            total: begin ? beginTotalOf(table, begin) : 0,
             onResult: (opponentTotal) => send({ opponentTotal }),
           };
         const result = [...records].reverse().find((r) => r.step === 'combatResult' && 'result' in r);
         const outcome =
           result && 'result' in result
             ? result.result === 'tied'
-              ? `The combat is tied, ${result.total} to ${result.opponent}: no winner. `
-              : `You ${result.result === 'won' ? 'won' : 'lost'} the combat, ${result.total} to ${result.opponent}. ` +
+              ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
+              : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
                 (result.byHand ? `By hand: ${result.byHand}. ` : '')
             : '';
         return {
           step: 'orderCost',
-          task: `${outcome}Combat ends: all your personnel who were involved are stopped`,
-          action: 'End combat',
+          task: engagement
+            ? `${outcome}The engagement ends: all your ships and all your personnel that were involved are stopped`
+            : `${outcome}Combat ends: all your personnel who were involved are stopped`,
+          action: engagement ? 'End engagement' : 'End combat',
           count: 0,
           noPick: true,
           each: true,
-          cards: involved.filter((c) => !c.stopped),
+          cards: [...ships, ...personnel].filter((c) => !c.stopped),
           onPay: () => send({}),
         };
       }

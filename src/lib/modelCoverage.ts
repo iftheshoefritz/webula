@@ -114,14 +114,15 @@ export function abilityOfClause(definition: CardDefinition | undefined, clause: 
   return each.every(Boolean) ? each[0] : undefined;
 }
 
-/** The span a "While" names: facing a dilemma, attempting a mission, checking mission requirements, in combat. */
+/** The span a "While" names: facing a dilemma, attempting a mission, checking mission requirements, in combat, in an engagement. */
 export function spanOf(clause: string): Span | undefined {
   if (/\bfacing an? (\S+ )?dilemma\b/i.test(clause)) return 'facingDilemma';
   if (/\battempting (an? |this |that )?missions?\b/i.test(clause)) return 'attemptingMission';
   // "checking if your personnel can meet a mission's requirements" (#2672, Outlining the Stakes) is the same span.
   if (/\bchecking (the )?(mission )?requirements\b|\bchecking if .* can meet an? mission's requirements\b/i.test(clause))
     return 'checkingRequirements';
-  if (/\b(in|involved in) combat\b|\bengagement\b/i.test(clause)) return 'inCombat';
+  if (/\b(in|involved in) combat\b/i.test(clause)) return 'inCombat';
+  if (/\bengagement\b/i.test(clause)) return 'inEngagement';
   return undefined;
 }
 

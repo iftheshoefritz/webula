@@ -963,8 +963,10 @@ export function runStage(
     if (step.kind === 'combat') {
       // The verb begin combat (#2649, `game/combat.ts`): each of its stages leads its own, and reads the begin from the
       // effect's records so far.
+      // An engagement's change for the engagement only (#2650) is the order's, by its card.
       if (!lead) return null;
-      const ran = runCombat(table, step, input, recordsSoFar(start, subject));
+      const by = subject.kind === 'order' ? { title: subject.pending.name, sourceId: subject.pending.id } : undefined;
+      const ran = runCombat(table, step, input, recordsSoFar(start, subject), by);
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

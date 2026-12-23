@@ -113,6 +113,10 @@ import {
   PRACTICE_COMBAT_TSV,
   PRACTICE_COMBAT_CORE,
   PRACTICE_COMBAT_CREW,
+  PRACTICE_ENGAGEMENT_CORE,
+  PRACTICE_ENGAGEMENT_HAND,
+  PRACTICE_ENGAGEMENT_SHIPS,
+  PRACTICE_ENGAGEMENT_TSV,
   PRACTICE_VORTA_DISCIPLINE_TSV,
   PRACTICE_VORTA_DISCIPLINE_CORE,
   PRACTICE_VORTA_DISCIPLINE_CREW,
@@ -166,7 +170,8 @@ export interface FixtureExtras {
   lateHand: any[];
   drawTop?: any[];
   discard?: any[];
-  ships?: { slot: number; row: any; placedOn?: any[] }[];
+  // `crew` (#2650): the personnel aboard the ship, face up.
+  ships?: { slot: number; row: any; placedOn?: any[]; crew?: any[] }[];
   placedOnShip?: any[];
   placedOnMission?: { slot: number; rows: any[] }[];
   // The cards placed on the last card of `core` (#2518), face up.
@@ -347,6 +352,11 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // the core and Lupaza Resistance Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the
   // orders segment each event's order begins combat with that crew; Enter takes the opponent's total.
   const isCombatFixture = fixture === 'combat';
+  // `?fixture=engagement` (#2650) deals the piles table with BaH! and We Will Not Surrender at the end of the core, Render
+  // Assistance at the end of the hand, and at Bilana System I.K.S. Lukara, staffed by three Klingons, and I.K.S. Pagh,
+  // with no crew (`PRACTICE_ENGAGEMENT_TSV`). In the orders segment each event's order begins an engagement with
+  // I.K.S. Lukara; Enter takes the opponent's Shields.
+  const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
   // (`PRACTICE_VORTA_DISCIPLINE_TSV`), for its Order in the orders segment.
@@ -452,6 +462,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isWatchDogFixture ||
     isBorgOwnersFixture ||
     isCombatFixture ||
+    isEngagementFixture ||
     isVortaDisciplineFixture ||
     isAttemptFixture ||
     isBotFixture;
@@ -479,6 +490,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isWatchDogFixture ||
     isBorgOwnersFixture ||
     isCombatFixture ||
+    isEngagementFixture ||
     isVortaDisciplineFixture ||
     isAttemptFixture ||
     isBotFixture;
@@ -600,6 +612,21 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_COMBAT_CREW), core: named(PRACTICE_COMBAT_CORE), lateHand: [] as any[] };
+    };
+    // The cards `?fixture=engagement` adds (#2650): the two events to the core, Render Assistance to the end of the hand,
+    // and the two Klingon ships, one with its crew, to Bilana System.
+    const engagementFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_ENGAGEMENT_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: [] as any[],
+        core: named(PRACTICE_ENGAGEMENT_CORE),
+        lateHand: named(PRACTICE_ENGAGEMENT_HAND),
+        ships: PRACTICE_ENGAGEMENT_SHIPS.flatMap(({ ship, crew }) =>
+          named([ship]).map((row) => ({ slot: FIXTURE_SHIP_SLOT, row, crew: named(crew) })),
+        ),
+      };
     };
     // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
     // the core, Vorta Discipline to the end of the hand.
@@ -863,6 +890,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isWatchDogFixture) return { ...deck, ...deckFromTsv(PRACTICE_WATCH_DOG_TSV, data) };
       if (isBorgOwnersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BORG_OWNERS_TSV, data) };
       if (isCombatFixture) return { ...deck, ...deckFromTsv(PRACTICE_COMBAT_TSV, data) };
+      if (isEngagementFixture) return { ...deck, ...deckFromTsv(PRACTICE_ENGAGEMENT_TSV, data) };
       if (isVortaDisciplineFixture) return { ...deck, ...deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
@@ -953,13 +981,15 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                 ? borgOwnersFixtureExtras()
                                                 : isCombatFixture
                                                   ? combatFixtureExtras()
-                                                  : isVortaDisciplineFixture
-                                                    ? vortaDisciplineFixtureExtras()
-                                                    : isAttemptTrialFixture
-                                                      ? attemptTrialFixtureExtras()
-                                                      : isAboutToFailFixture
-                                                        ? aboutToFailFixtureExtras()
-                                                        : null
+                                                  : isEngagementFixture
+                                                    ? engagementFixtureExtras()
+                                                    : isVortaDisciplineFixture
+                                                      ? vortaDisciplineFixtureExtras()
+                                                      : isAttemptTrialFixture
+                                                        ? attemptTrialFixtureExtras()
+                                                        : isAboutToFailFixture
+                                                          ? aboutToFailFixtureExtras()
+                                                          : null
         : null;
     return { fixtureDeck, extras };
   };

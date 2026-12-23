@@ -29,6 +29,8 @@
 // - `inCombat`: a combat a card's text began (#2649, Other Important Rules › Combat, pp. 13–14) is in progress, from its
 //   begin until its end stops the personnel involved, read from the records of the effect in progress
 //   (`combatInProgressOf`), with those personnel.
+// - `inEngagement`: an engagement between ships a card's text began (#2650, Other Important Rules › Engagements, p. 14)
+//   is in progress, read the same way, with its ships and the personnel aboard them.
 //
 // It imports no React.
 
@@ -46,7 +48,8 @@ export type SpanHold =
   | { span: 'attemptingMission'; missionIndex: number; shipId?: string; personnel: string[] }
   | { span: 'facingDilemma'; missionIndex: number; dilemmaId: string }
   | { span: 'checkingRequirements'; missionIndex: number }
-  | { span: 'inCombat'; missionIndex: number; shipId?: string; personnel: string[] };
+  | { span: 'inCombat'; missionIndex: number; shipId?: string; personnel: string[] }
+  | { span: 'inEngagement'; missionIndex: number; ships: string[]; personnel: string[] };
 
 export interface Timing {
   turn: number;
@@ -56,7 +59,10 @@ export interface Timing {
   spans: SpanHold[];
 }
 
-/** The combats in progress on `table` (#2649), one for each effect in progress whose records hold a begin and no end. */
+/**
+ * The combats and engagements in progress on `table` (#2649, #2650), one for each effect in progress whose records hold
+ * a begin and no end.
+ */
 function combatSpansOf(table: TableState): SpanHold[] {
   const effect = table.effect;
   const records = [
@@ -68,6 +74,13 @@ function combatSpansOf(table: TableState): SpanHold[] {
   return records.flatMap((steps): SpanHold[] => {
     const begin = steps ? combatInProgressOf(steps) : null;
     if (!begin) return [];
+    if (begin.ships) {
+      // The personnel aboard the involved ships now, those of the begin first.
+      const crews = table.missions[begin.missionIndex]?.ships.filter((s) => begin.ships!.includes(s.id)) ?? [];
+      const aboard = crews.flatMap((s) => (s.crew ?? []).filter((c) => c.card?.type === 'personnel').map((c) => c.id));
+      const personnel = [...new Set([...begin.involved, ...aboard])];
+      return [{ span: 'inEngagement', missionIndex: begin.missionIndex, ships: begin.ships, personnel }];
+    }
     const ship = table.missions[begin.missionIndex]?.ships.find((s) => (s.crew ?? []).some((c) => begin.involved.includes(c.id)));
     return [{ span: 'inCombat', missionIndex: begin.missionIndex, ...(ship ? { shipId: ship.id } : {}), personnel: begin.involved }];
   });

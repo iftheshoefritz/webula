@@ -1273,11 +1273,27 @@ export interface ChooseOneStep {
  *   Struggle's "randomly kill an opponent's personnel involved" (#2676), is `ifWinByHand`: on a win the result's record
  *   keeps it, and the log and the panel tell the player to do it by hand;
  * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
+ *
+ * With `engagement` it begins an engagement between ships instead (#2650, Other Important Rules › Engagements, p. 14),
+ * on the same stages: "The engagement involves one of your ships (which must be staffed)", at a mission that is not a
+ * headquarters mission, picked among those where `involving.test` passes the ship itself ("your [Kli] ship") or at
+ * least `involving.count` of its unstopped personnel aboard ("your [Kli] Officer personnel": "You must have at least one
+ * [Kli] personnel who has Treachery aboard a ship involved in the engagement."). The player's total is "the Weapons of
+ * all your ships involved", the opponent's their Shields, and "When an engagement ends, all your ships and all your
+ * personnel that were involved are stopped."
  */
 export interface CombatStep {
   kind: 'combat';
-  /** The personnel the text requires among those involved, "your Bajoran Resistance personnel", and how many. */
+  /**
+   * The cards the text requires among those involved, "your Bajoran Resistance personnel", and how many. In an
+   * engagement the test reads the ship and its unstopped personnel aboard.
+   */
   involving: { testText: string; test: DownloadTest[]; count: number };
+  /**
+   * An engagement between ships (#2650), not a combat. `weapons`: the begun ship's change for the engagement only,
+   * "That ship is Weapons +1", from the begin until the end.
+   */
+  engagement?: { weapons?: number };
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
@@ -2190,6 +2206,15 @@ export const beginCombat = (
   involving: { testText, test, count: opts.count ?? 1 },
   ifWin,
   ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
+});
+export const beginEngagement = (
+  testText: string,
+  test: DownloadTest[],
+  ifWin: CombatStep['ifWin'],
+  opts: { weapons?: number; byHand?: string } = {},
+): CombatStep => ({
+  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand }),
+  engagement: opts.weapons ? { weapons: opts.weapons } : {},
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
