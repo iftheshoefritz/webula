@@ -272,6 +272,8 @@ export type EffectStepRecord = EffectStepTail &
         // `fromBeneath` (#2600, Surprise Audit): the title of the mission the cards were taken from beneath, not the
         // discard pile.
         fromBeneath?: string;
+        // `fromShip` (#2674, Warp Speed Transfer): the name of the ship the personnel left for the attempt, "" with none.
+        fromShip?: string;
         // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
         // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
         prevented?: { by: string; cards: string[] };
@@ -329,7 +331,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string; inPlace?: true }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
-    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string }
+    // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
+    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
@@ -1368,8 +1371,11 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'place')
     return s.ship === undefined
-      ? s.mission === undefined && s.eventOnShip === undefined
-      : typeof s.ship === 'string' && typeof s.mission === 'string' && (s.eventOnShip === undefined || typeof s.eventOnShip === 'string');
+      ? s.mission === undefined && s.eventOnShip === undefined && s.shipId === undefined
+      : typeof s.ship === 'string' &&
+          typeof s.mission === 'string' &&
+          (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
+          (s.shipId === undefined || typeof s.shipId === 'string');
   if (s.step === 'option')
     return isIndex(s.option) && typeof s.text === 'string' && s.text !== '' && (s.stopped === undefined || isNames(s.stopped));
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');

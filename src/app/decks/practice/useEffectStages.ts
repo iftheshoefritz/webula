@@ -4,7 +4,14 @@ import { affiliationsCounted, perUserCount } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
-import { downloadHeadquartersTakes, handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
+import {
+  downloadHeadquartersTakes,
+  handPlaceCandidates,
+  pickedFromSourceCandidates,
+  placedShipCrewCandidates,
+  placedShipIdOf,
+  revealedBeneathCandidates,
+} from './game/place';
 import { gainsSkillsCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
@@ -603,6 +610,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         const from = step.of;
+        if (from.kind === 'placedShipCrew') {
+          // Warp Speed Transfer (#2674): one unstopped personnel aboard the ship the effect placed, to join the attempt.
+          const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? [];
+          const cards = placedShipCrewCandidates(table, placedShipIdOf(records));
+          return {
+            step: 'orderCost',
+            task: 'Choose one of your personnel aboard that ship to place aboard the ship attempting the mission',
+            action: 'Place',
+            count: Math.min(1, cards.length),
+            cards,
+            ...(cards.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         if (from.kind === 'pickedFromSource') {
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
           // Tactician Drone's (#2015) up to four, shuffled into the draw deck, and Duranja's (#2190) "you may take a card
