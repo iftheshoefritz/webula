@@ -493,7 +493,6 @@ const ALLOWED = new Map<string, string>([
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
-  ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
   ['draw.count selectedCost', 'the cost of the card a selector names (#2637)'], // Shri-tal; Ru'afo Once Called Ro'tin
@@ -529,7 +528,6 @@ const ALLOWED = new Map<string, string>([
   ['remove.of eventDilemma', 'the dilemma a trigger is about, "that dilemma" (#2637)'], // Ambitious Intellect; Sybok Fanatical Missionary
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
-  ['remove.of eachFromSource', 'each card of a source that passes a test, with no pick (#2639)'], // Cultist Attack; Gorvil, Political Putsch, B'tanay
   ['remove.of randomFromSource', 'one card of a source at random, rolled by the page, with no pick (#2689)'], // Warrior's Resolve; none in the data yet
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one

@@ -142,6 +142,28 @@ describe('searchDilemmaPile in the carousel (#2382)', () => {
   });
 });
 
+describe('searchDilemmaPile with a cost limit (#2664, Machinations)', () => {
+  it('shows every dilemma, lets only those that qualify be picked, and places the pick on the stack', () => {
+    const onChoose = jest.fn();
+    const { unmount } = panel({ step: 'searchDilemmaPile', cards: [A, B, C], choosable: ['b'], toStack: true, onChoose }, false);
+    expect(document.querySelector('[data-card-choice="a"]')).toBeDisabled();
+    expect(screen.getByTestId('resolve-search-dilemma-pile')).toBeDisabled();
+    panelPick('b');
+    expect(screen.getByTestId('resolve-search-dilemma-pile')).toHaveTextContent('Shuffle and place on the stack');
+    fireEvent.click(screen.getByTestId('resolve-search-dilemma-pile'));
+    expect(onChoose).toHaveBeenCalledWith('b');
+    unmount();
+  });
+
+  it('only shuffles with no dilemma that qualifies', () => {
+    const onChoose = jest.fn();
+    panel({ step: 'searchDilemmaPile', cards: [A, B], choosable: [], toStack: true, onChoose }, false);
+    expect(screen.getByText('No dilemma in your dilemma pile costs little enough: nothing to choose.')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('resolve-search-dilemma-pile'));
+    expect(onChoose).toHaveBeenCalledWith(undefined);
+  });
+});
+
 describe('downloadCards in the carousel (#2382)', () => {
   const step = (onDownload: jest.Mock, ships?: CardInstance[]): ResolveStep => ({
     step: 'downloadCards',

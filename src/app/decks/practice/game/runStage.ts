@@ -69,6 +69,7 @@ import { runCombat } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
+import { runSearchDilemmaPile } from './searchDilemmaPile';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
 import {
@@ -544,21 +545,12 @@ export function runStage(
     if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
-      // then the chosen one on top. An empty pile takes no pick.
-      const ids = Array.isArray(input.ids) ? input.ids : [];
-      const chosen = ids.length === 1 ? table.dilemmaPile.find((c) => c.id === ids[0]) : undefined;
-      if (table.dilemmaPile.length ? !chosen : ids.length) return null;
-      const order = input.order?.filter((id) => id !== chosen?.id);
-      table = tableReducer(table, {
-        type: 'shuffle',
-        location: 'dilemmaPile',
-        ...(order ? { order: chosen ? [chosen.id, ...order] : order } : {}),
-      });
-      if (chosen && table.dilemmaPile[0]?.id !== chosen.id) {
-        const rest = table.dilemmaPile.filter((c) => c.id !== chosen.id);
-        table = { ...table, dilemmaPile: [table.dilemmaPile.find((c) => c.id === chosen.id)!, ...rest] };
-      }
-      record = { step: 'searchDilemmas', ...(chosen ? { card: cardName(start, chosen.id) } : {}) };
+      // then the chosen one on top; Machinations (#2664) of a cost read from the effect's records, to the dilemma stack.
+      // An empty pile, or one with no dilemma that qualifies, takes no pick.
+      const ran = runSearchDilemmaPile(table, step, Array.isArray(input.ids) ? input.ids : [], input.order, recordsSoFar(start, subject));
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'examine') {
