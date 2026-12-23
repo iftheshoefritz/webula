@@ -255,6 +255,8 @@ export type ResolveStep =
       accepts?: (ids: string[]) => boolean;
       // Every card is taken, with no pick (#2402, "Unstop each of …"): the cards are shown chosen, and a tap changes nothing.
       each?: true;
+      // The picks show their numbers, where the order matters (#2620, Lasting Peace).
+      numbered?: true;
       // The chosen option takes no card to pick (#2504, the top of the draw deck): the button pays with none.
       noPick?: true;
       onPay: (ids: string[]) => void;
@@ -1219,7 +1221,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
             key={c.id}
             instance={c}
             order={picked.includes(c.id) ? picked.indexOf(c.id) : null}
-            badge={false}
+            badge={step.numbered ?? false}
             pickedLabel="chosen"
             testId="resolve-order-cost-card"
             onToggle={() => toggle(c.id)}

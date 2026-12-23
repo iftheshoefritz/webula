@@ -140,6 +140,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Curious Companion 0': '#2604',
   'Diversionary Tactics 0': '#2604',
   'Improved Scenery 0': '#2604',
+  // The second part of those orders (#2620): `interruptOrderPilesB.test.ts`.
+  'My Patience Has Limits 0': '#2620',
+  'Rule of Acquisition #239 0': '#2620',
+  'Lasting Peace 0': '#2620',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

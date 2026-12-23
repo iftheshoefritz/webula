@@ -33,6 +33,7 @@ import {
   type PlaceStep,
   type DownloadTo,
   type PlaceTo,
+  equallySplit,
 } from '../../../../lib/effectSteps';
 import { headquartersPlacementsOf } from '../../../../lib/modifiers';
 import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
@@ -458,6 +459,14 @@ export function runPlace(
     // Symbol of Devotion (#2619): exactly `upTo`, or each candidate when fewer; with none the place has no effect.
     if (step.of.exactly && ids.length !== Math.min(step.of.upTo, pick.candidates.length)) return null;
     const picked = ids as string[];
+    // Lasting Peace (#2620): as many of the one kind as of the other.
+    if (
+      !equallySplit(
+        step.of,
+        pick.candidates.filter((c) => picked.includes(c.id)),
+      )
+    )
+      return null;
     // Old Feelings, Signs of Sentience (#2402): on the bottom of the draw deck.
     const position =
       step.to.kind === 'drawDeckTop'

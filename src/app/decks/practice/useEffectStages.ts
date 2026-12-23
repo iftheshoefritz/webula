@@ -45,6 +45,7 @@ import {
   isAutomaticStep,
   type NameCardOf,
   type PlaceStep,
+  equallySplit,
 } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
@@ -616,6 +617,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               count: from.upTo,
               upTo: true,
               cards,
+              onPay: (ids) => send({ ids }),
+            };
+          // Lasting Peace (#2620): any number, as many of the one kind as of the other, in the order picked.
+          if (from.equallyOf)
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'cards'} from ${cardSourceText(from.source)} on top of your deck, in the order you pick them: the last one is the top card`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              upTo: true,
+              numbered: true,
+              cards,
+              accepts: (ids) =>
+                equallySplit(
+                  from,
+                  cards.filter((c) => ids.includes(c.id)),
+                ),
               onPay: (ids) => send({ ids }),
             };
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.

@@ -208,3 +208,58 @@ describe('Rule of Acquisition #239 (#2620): "Order - Discard a card from hand an
     expect(pendingOrderOf(done)).toBeNull();
   });
 });
+
+describe('Lasting Peace (#2620): "To play this interrupt, you must command a [Baj] Diplomacy personnel. Order - Place an equal number of [Baj] personnel and non-[Baj] personnel from your discard pile on top of your deck in any order."', () => {
+  const bajoran = (id: string) => person(id, `Invented Bajoran ${id}`, { affiliation: 'bajoran' });
+  const diplomat = (over: Partial<CardInstance> = {}) =>
+    card(
+      'dip',
+      { type: 'personnel', name: 'invented diplomat', originalName: 'Invented Diplomat', affiliation: 'bajoran', skills: 'Diplomacy' },
+      over,
+    );
+  const start = (awayTeam: CardInstance[] = [diplomat()]): GameState =>
+    initialGameState(
+      table(
+        {
+          hand: [interrupt('lp', 'Lasting Peace')],
+          drawDeck: [event('t1', 'Invented Top')],
+          discard: [
+            bajoran('b1'),
+            bajoran('b2'),
+            person('f1', 'Invented Fed One'),
+            person('f2', 'Invented Fed Two'),
+            event('e1', 'Invented Event'),
+          ],
+        },
+        awayTeam,
+      ),
+    );
+  const used = (s = start()) => dispatch(s, { type: 'useOrder', id: 'lp', order: 0 });
+
+  it('requires an unstopped [Baj] personnel with Diplomacy', () => {
+    const holds = requirementOf('Lasting Peace');
+    expect(holds(start().table)).toBe(true);
+    expect(holds(start([diplomat({ stopped: true })]).table)).toBe(false);
+    expect(holds(start([bajoran('b9')]).table)).toBe(false);
+    expect(offered(start())).toEqual([['lp', 0]]);
+  });
+
+  it('puts the picked cards on top of the deck, the last one picked on the very top, with no shuffle', () => {
+    const done = dispatch(used(), { type: 'effectStep', ids: ['f2', 'b1'] });
+    expect(ids(done.table.drawDeck)).toEqual(['b1', 'f2', 't1']);
+    expect(ids(done.table.discard)).toEqual(['b2', 'f1', 'e1', 'lp']);
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(lastText(done)).toContain('from the discard pile onto the top of the draw deck');
+  });
+
+  it('refuses an unequal pick and a card that is no personnel, and allows two of each or none', () => {
+    const s = used();
+    expect(dispatch(s, { type: 'effectStep', ids: ['b1'] })).toBe(s);
+    expect(dispatch(s, { type: 'effectStep', ids: ['b1', 'b2', 'f1'] })).toBe(s);
+    expect(dispatch(s, { type: 'effectStep', ids: ['b1', 'e1'] })).toBe(s);
+    expect(ids(dispatch(s, { type: 'effectStep', ids: ['b1', 'b2', 'f1', 'f2'] }).table.drawDeck)).toEqual(['f2', 'f1', 'b2', 'b1', 't1']);
+    const none = dispatch(s, { type: 'effectStep', ids: [] });
+    expect(ids(none.table.drawDeck)).toEqual(['t1']);
+    expect(pendingOrderOf(none)).toBeNull();
+  });
+});

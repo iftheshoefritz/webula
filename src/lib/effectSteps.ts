@@ -1571,7 +1571,16 @@ export interface PickedFromSourceOf {
    * Glossary › naming cards, p. 18).
    */
   notCommanded?: true;
+  /**
+   * As many cards of the pick must pass this test as do not (#2620, Lasting Peace's "an equal number of [Baj] personnel
+   * and non-[Baj] personnel"), with none of each allowed. With `upTo` of `Infinity` the count is the player's.
+   */
+  equallyOf?: DownloadTest[];
 }
+
+/** Whether a pick keeps the balance of `equallyOf` (#2620): as many of its cards pass the test as do not. */
+export const equallySplit = (of: Pick<PickedFromSourceOf, 'equallyOf'>, cards: readonly { card?: DownloadedCard | null }[]): boolean =>
+  !of.equallyOf || cards.filter((c) => downloadTakes({ test: of.equallyOf! }, c.card)).length * 2 === cards.length;
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
 export interface UnchosenDilemmasOf {
@@ -2133,6 +2142,16 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
 export const fromDiscardToDeckTop = (testText?: string, test?: DownloadTest[]): PlaceStep => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1, ...(test && testText ? { test, testText } : {}) },
+  to: { kind: 'drawDeckTop' },
+});
+/**
+ * "Place an equal number of [Baj] personnel and non-[Baj] personnel from your discard pile on top of your deck in any
+ * order." (#2620, Lasting Peace): any number of cards of the discard pile that pass `test`, as many that pass `equallyOf`
+ * as do not, in the order picked, the last one on top.
+ */
+export const equallyFromDiscardToDeckTop = (testText: string, test: DownloadTest[], equallyOf: DownloadTest[]): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: Infinity, test, testText, equallyOf },
   to: { kind: 'drawDeckTop' },
 });
 /**
