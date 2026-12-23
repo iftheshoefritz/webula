@@ -1549,7 +1549,18 @@ export type PlaceOf =
   | RevealedThisWayOf
   | HandPick
   | PickedFromSourceOf
-  | SelectedOf;
+  | SelectedOf
+  | PlacedShipCrewOf;
+
+/**
+ * "place one of your personnel aboard that ship aboard the ship attempting the mission" (#2674, Warp Speed Transfer,
+ * `PlaceOf`): one unstopped personnel the player picks from the crew of the ship an earlier place of the same effect put
+ * on a ship row (`yourShip`), the ship its record names. With no ship placed, or no unstopped personnel aboard it, the
+ * place has no effect.
+ */
+export interface PlacedShipCrewOf {
+  kind: 'placedShipCrew';
+}
 
 /**
  * Each card a selector names (#2696, `PlaceOf`), read when the stage runs, with no pick: Holding Cell's "each player
@@ -1567,7 +1578,9 @@ export interface SelectedOf {
  * `commanderAboard` only a ship whose crew holds its Commander, Full Throttle's "your ship with its corresponding
  * Commander aboard". With `atMissionTitled` (#2612) only a ship on the ship row of a mission of one of those card titles,
  * lower case, Transwarp Conduit's "your ship at {Grid 986} or {Unicomplex}": "When you name a card, you do so by card
- * title only" (Glossary › naming cards, p. 18). With none of them, any ship of the player's.
+ * title only" (Glossary › naming cards, p. 18). With `notAtAttemptedMission` (#2674) only a ship at a mission other
+ * than the one an attempt in progress is at, Warp Speed Transfer's "from a different mission"; with no attempt, none.
+ * With none of them, any ship of the player's.
  */
 export interface YourShipOf {
   kind: 'yourShip';
@@ -1575,6 +1588,7 @@ export interface YourShipOf {
   test?: DownloadTest[];
   commanderAboard?: true;
   atMissionTitled?: string[];
+  notAtAttemptedMission?: true;
   text: string;
 }
 
@@ -1761,11 +1775,16 @@ export interface BeneathPickedMissionTo {
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */
 export const beneathPickedMission = (to: PlaceTo): to is BeneathPickedMissionTo => to.kind === 'beneathMission' && !('title' in to);
 
-/** The ship row of a mission a place picks (#2021, #2347, `PlaceTo`). */
+/**
+ * The ship row of a mission a place picks (#2021, #2347, `PlaceTo`). With `attempted` (#2674, Warp Speed Transfer's
+ * "move your staffed ship to that mission"), only the mission of the attempt in progress, with no pick; with no attempt,
+ * none, so the place has no effect.
+ */
 export interface ShipRowTo {
   kind: 'shipRow';
   atText: string;
   at?: { quadrant?: string; missionType?: 'space' | 'planet' };
+  attempted?: true;
 }
 
 /**
@@ -2473,6 +2492,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'yourShip':
     case 'fromHand':
     case 'pickedFromSource':
+    case 'placedShipCrew':
       return false;
   }
 };
