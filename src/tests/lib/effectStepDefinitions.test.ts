@@ -110,6 +110,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // BaH! and We Will Not Surrender (#2650), the orders that begin an engagement: `engagement.test.ts`.
   'BaH! 0': '#2650',
   'We Will Not Surrender 0': '#2650',
+  // All-Out War and Born for Conquest (#2652), combat or an engagement: `klingonCombatEvents.test.ts`.
+  'All-Out War 0': '#2652',
+  'Born for Conquest 0': '#2652',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',
@@ -159,6 +162,8 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Homeward Bound': '#2507',
+  // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
+  'All-Out War': '#2652',
   'Holding Cell': '#2696',
   'Deal With the Count Man': '#2483',
   // `removedOnCommandLost.test.tsx` tests it.

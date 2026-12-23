@@ -372,8 +372,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             },
           };
         }
-        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
-        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage. An option
+        // whose combat no group may begin (#2652, All-Out War's engagement with no staffed [Kli] ship) is not offered.
+        const offered = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
+        return {
+          step: 'chooseOne',
+          options: offered.map((i) => step.options[i].text),
+          onChoose: (option) => send({ option: offered[option] }),
+        };
       }
       case 'combat': {
         // The verb begin combat (#2649, `game/combat.ts`): the records of the effect so far hold its begin. An engagement

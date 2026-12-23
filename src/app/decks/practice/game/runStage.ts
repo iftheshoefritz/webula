@@ -68,7 +68,7 @@ import {
   type PlacePick,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { runCombat } from './combat';
+import { beginGroupsOf, runCombat } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
@@ -779,6 +779,8 @@ export function runStage(
       if ((subject.kind !== 'order' && subject.kind !== 'resolving' && subject.kind !== 'trigger') || !isIndex(input.option)) return null;
       const option = step.options[input.option];
       if (!option) return null;
+      // An option that begins combat (#2652, All-Out War) only while a group may begin it.
+      if (option.steps.some((s) => s.kind === 'combat' && beginGroupsOf(table, s).length === 0)) return null;
       let stopped: string[] | undefined;
       if (option.cost?.length) {
         const sourceId =

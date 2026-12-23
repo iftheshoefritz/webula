@@ -45,6 +45,7 @@ import { findInstanceAnywhere, type CardInstance, type TableState } from './tabl
 import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
+import { beginGroupsOf } from './game/combat';
 import { commanderInPlayOf, ownerOf } from './playRules';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
@@ -380,10 +381,13 @@ export const orderRandomCandidatesOf = (table: TableState, step: CostStep, sourc
 
 /**
  * Whether the player can pay the cost of an option of a `chooseOne` (#2567, Tampering With Time's "stop one of your
- * [Fut] personnel"): the counts of its steps, as a trigger's offer reads them. An option with no cost always can.
+ * [Fut] personnel"): the counts of its steps, as a trigger's offer reads them. An option with no cost always can. An
+ * option that begins combat or an engagement (#2652, All-Out War's "begin combat or an engagement") can only while a
+ * group may begin it, as an order's own combat (`pendingOrders`).
  */
 export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sourceId: string): boolean =>
-  costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } });
+  costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } }) &&
+  option.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0);
 
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped

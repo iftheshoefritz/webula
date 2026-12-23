@@ -358,7 +358,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=engagement` (#2650) deals the piles table with BaH! and We Will Not Surrender at the end of the core, Render
   // Assistance at the end of the hand, and at Bilana System I.K.S. Lukara, staffed by three Klingons, and I.K.S. Pagh,
   // with no crew (`PRACTICE_ENGAGEMENT_TSV`). In the orders segment each event's order begins an engagement with
-  // I.K.S. Lukara; Enter takes the opponent's Shields.
+  // I.K.S. Lukara; Enter takes the opponent's Shields. All-Out War and Born for Conquest (#2652) follow them in the core,
+  // for combat or an engagement with the Lukara and its crew.
   const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
@@ -623,7 +624,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         discard: named(PRACTICE_COMBAT_DISCARD),
       };
     };
-    // The cards `?fixture=engagement` adds (#2650): the two events to the core, Render Assistance to the end of the hand,
+    // The cards `?fixture=engagement` adds (#2650, #2652): the four events to the core, Render Assistance to the end of the hand,
     // and the two Klingon ships, one with its crew, to Bilana System.
     const engagementFixtureExtras = (): FixtureExtras => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_ENGAGEMENT_TSV, data));
