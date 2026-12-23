@@ -892,7 +892,8 @@ export function runStage(
         record = { step: 'destroy', thisEvent: true };
         continue;
       }
-      if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
+      // An order's event in the core (#2653): Point Blank Strike's "Otherwise, destroy this event." after its engagement.
+      if (step.of.kind === 'thisCard' && subject.kind !== 'trigger' && subject.kind !== 'order') return null;
       // Signs of Sentience (#2555), Moment of Triumph (#2558): an event of a cost below a number the order's cost
       // recorded, the count of its reveal or the cost of the personnel it stopped; Vorta Discipline (#2646): one of a cost
       // equal to or less than the cost of the personnel it killed.
@@ -903,7 +904,8 @@ export function runStage(
         step.of.kind === 'eventsInPlay'
           ? { ids: input.ids, candidates: destroyEventCandidates(table, eventsInPlayTest(step.of, bound)) }
           : undefined;
-      const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runDestroy(table, step, source, pick);
       if (!ran) return null;
       // The event destroyed, for a draw of its cost after it (#2547, Worth the Price): one picked event.
       if (pick && Array.isArray(pick.ids) && pick.ids.length === 1) picked = findInstanceAnywhere(table, pick.ids[0])?.instance;

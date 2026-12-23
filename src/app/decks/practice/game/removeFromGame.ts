@@ -36,8 +36,10 @@ export function removeFromGame(table: TableState, ids: readonly string[]): Table
 
 /**
  * The interrupt an order played, out of the game (#2697, Historical Monitor's "remove this interrupt from the game"): it
- * leaves the resolving zone removed (`finishResolving`), or, in the discard pile already, is flagged there. The table
- * and its name, none when it is gone or removed already. Null when the move does not happen.
+ * leaves the resolving zone removed (`finishResolving`), or, in the discard pile already, is flagged there. An event an
+ * order used in the core (#2653, Point Blank Strike's "If you win, place this event on an opponent's ship involved")
+ * leaves the core removed. The table and its name, none when it is gone or removed already. Null when the move does not
+ * happen.
  */
 export function removeOrderCard(table: TableState, id: string): { table: TableState; removed: string[] } | null {
   const name = cardName(table, id);
@@ -45,7 +47,7 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
     const next = finishResolving(table, id, true);
     return next === table ? null : { table: next, removed: [name] };
   }
-  if (!table.discard.some((c) => c.id === id && !c.removedFromGame)) return { table, removed: [] };
+  if (!table.core.some((c) => c.id === id) && !table.discard.some((c) => c.id === id && !c.removedFromGame)) return { table, removed: [] };
   const next = removeFromGame(table, [id]);
   return next ? { table: next, removed: [name] } : null;
 }

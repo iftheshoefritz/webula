@@ -356,10 +356,11 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // begins combat with that crew; Enter takes the opponent's total; a win of Just Like Old Times offers the interrupt.
   const isCombatFixture = fixture === 'combat';
   // `?fixture=engagement` (#2650) deals the piles table with BaH! and We Will Not Surrender at the end of the core, Render
-  // Assistance at the end of the hand, and at Bilana System I.K.S. Lukara, staffed by three Klingons, and I.K.S. Pagh,
+  // Assistance at the end of the hand, and at Bilana System I.K.S. Lukara, staffed by four Klingons, and I.K.S. Pagh,
   // with no crew (`PRACTICE_ENGAGEMENT_TSV`). In the orders segment each event's order begins an engagement with
   // I.K.S. Lukara; Enter takes the opponent's Shields. All-Out War and Born for Conquest (#2652) follow them in the core,
-  // for combat or an engagement with the Lukara and its crew.
+  // for combat or an engagement with the Lukara and its crew, and Precise Attack (#2653), for the Lukara with Kahmis's
+  // Leadership aboard.
   const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
