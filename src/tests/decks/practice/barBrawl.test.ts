@@ -1,4 +1,14 @@
-import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
+import {
+  createCardInstances,
+  initialTableState,
+  CardInstance,
+  TableState,
+  MISSION_SLOTS,
+  tableReducer,
+} from '../../../app/decks/practice/tableReducer';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
+import { extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
+import { cardData } from '../../fixtures/botFixtureTables';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
@@ -174,5 +184,38 @@ describe('Bar Brawl (#2736): "Order - ' + TEXT + '"', () => {
     const undone = run(begun, result(3, true), { type: 'undo' } as GameAction);
     expect(undone.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['k1', 'k2', 'k3', 'x']);
     expect(undone.table.hand).toEqual([]);
+  });
+});
+
+// `?fixture=bar-brawl`, dealt as `useDeckLoad` deals a piles fixture: the three [Pa] Klingons at the end of the crew at
+// Bilana System, Bar Brawl at the end of the hand.
+describe('`?fixture=bar-brawl`', () => {
+  const fixture = practiceFixtureOf('bar-brawl')!;
+  const deck = fixture.deck(cardData);
+  const extras = fixture.extras(cardData)!;
+  const extraKeys = new Set([...extras.crew, ...extras.core, ...extras.lateHand].map((r: any) => r.collectorsinfo));
+  const cards = extractDrawDeck(deck).filter((r: any) => !extraKeys.has(r.collectorsinfo));
+  const dealt = tableReducer(initialTableState, {
+    type: 'resetWithPiles',
+    cards: createCardInstances([...cards, ...cards.filter((r: any) => r.type === 'personnel')]),
+    missions: createCardInstances(extractMissions(deck), 'up'),
+    dilemmas: createCardInstances(extractDilemmas(deck)),
+    extraCrew: createCardInstances(extras.crew),
+    extraCore: createCardInstances(extras.core),
+    extraHand: createCardInstances(extras.lateHand),
+  });
+
+  it('offers Bar Brawl in the orders segment, and begins combat with the crew of the three [Pa] Klingons', () => {
+    const s = initialGameState({ ...dealt, segment: 'orders' });
+    const brawl = s.table.hand.find((c) => c.card.originalName === 'Bar Brawl')!;
+    expect(availableOrdersOf(s).some((o) => o.instance.id === brawl.id)).toBe(true);
+    const slot = s.table.missions.findIndex((m) => m.ships.some((sh) => (sh.crew ?? []).some((c) => c.card.originalName === "Ro'suv")));
+    const ship = s.table.missions[slot].ships.find((sh) => (sh.crew ?? []).some((c) => c.card.originalName === "Ro'suv"))!;
+    const begun = run(s, { type: 'useOrder', id: brawl.id, order: 0 }, { type: 'effectStep', missionIndex: slot, shipId: ship.id });
+    const record = begun.table.effect?.order?.steps.at(-1);
+    expect(record).toMatchObject({ step: 'combat', compare: 'cost' });
+    expect(record && 'involved' in record ? (record.involved?.length ?? 0) : 0).toBe(
+      (ship.crew ?? []).filter((c) => !c.stopped && c.card.type === 'personnel').length,
+    );
   });
 });
