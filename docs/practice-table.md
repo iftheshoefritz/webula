@@ -585,7 +585,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
-| `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
@@ -699,6 +698,13 @@ of one personnel (`whoHas`, `PlayState.meetsAlone`, #2413). A model that reads a
 before such a check gets no Resolve (`REQUIREMENTS_UNREAD`), and the player resolves it by hand: only the models listed
 by the sweep test of `faceRequirementChanges.test.ts` (`UNREAD`) still do.
 A "choose one" between two verbs is two rows of the same clause (Rule of Acquisition #33): the use of one plays the card.
+Since #2788 the ability may come from a card that is not the one that gains. A `self` row's change may go to a
+`chosenPersonnel`, one offer per unstopped personnel of the group that passes `who`, the card itself among them (D'Vela's
+"a personnel present", Naomi Wildman Obliging Assistant, Deanna Troi Par'Mach'kai). A `group` row's card is the attempting
+ship ("a personnel aboard this ship", Columbia The Second Warp Five Ship) or an equipment of the away team or the crew
+(Vulcan Tricorder's "your [SF] Leadership personnel present"), and its change goes to a chosen personnel of the group.
+"Present" is Other Important Rules › Present, p. 13. The offer of a cost of a card `present` (Hugh Rogue Borg's "destroy
+your equipment present") reads the attempting group, as its payment does.
 A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
 dilemma" prevent with a use cost that discards from hand (`fromHand`) whose `test` filters the hand, and `preventsOne` makes it
