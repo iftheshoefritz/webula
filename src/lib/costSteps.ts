@@ -177,8 +177,21 @@ export type CostKillOf =
    * `onPlanet`, only one in an away team at a planet mission, not aboard a ship, Immoral Choice's "kill one of your [NA]
    * Honor personnel on a planet". "If a card is on a planet, it is present with any other personnel and equipment on the
    * same planet." (Other Important Rules › Present, p. 13) With neither, any of the player's personnel in play.
+   * With `presentWith` (#2646), only an unstopped one whose away team or crew holds another unstopped personnel of the
+   * player that passes that test, Vorta Discipline's "Kill your Jem'Hadar present with a Treachery Vorta"; a stopped
+   * personnel is present with no one (Glossary › stopped, p. 19). With `recordCost` (#2646), the payment records the
+   * printed cost of the personnel killed (`OrderCostRecord.killedCost`), which a later step reads ("that Jem'Hadar's
+   * cost").
    */
-  | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; presentWithSubject?: true; onPlanet?: true };
+  | {
+      kind: 'yourPersonnel';
+      test: DownloadTest[];
+      text: string;
+      presentWithSubject?: true;
+      onPlanet?: true;
+      presentWith?: DownloadTest[];
+      recordCost?: true;
+    };
 
 /**
  * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the

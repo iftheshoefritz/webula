@@ -4,7 +4,7 @@
 // Precautionary Measures: "When your [DS9] personnel is about to be stopped by a dilemma, stop one of your [E] personnel
 // present to prevent that."
 // Vorta Discipline: "When your Founder or Vorta is about to be stopped, stop your Jem'Hadar present with him or her to
-// prevent that. Order - …" (the Order is #2646, not modelled yet)
+// prevent that. Order - …" (the Order is #2646, vortaDisciplineOrder.test.ts)
 // Essential Regrets: "When your personnel with Integrity>6 is facing a dilemma that is about to return to its owner's
 // dilemma pile, stop that personnel to overcome that dilemma."
 // Analyze: "When an opponent's dilemma that your [Bor] personnel is facing is about to be returned to its owner's

@@ -1062,6 +1062,13 @@ export interface EventsInPlayOf {
    */
   costLessThan?: CostBound;
   /**
+   * Only an event of a printed cost equal to or less than a number the order's cost recorded, the inclusive bound beside
+   * `costLessThan`; none recorded is 0, so only an event of cost 0 qualifies.
+   * - `killedCost`: "an event that has a cost equal to or less than that Jem'Hadar's cost" (#2646, Vorta Discipline), the
+   *   printed cost of the personnel the cost killed (`OrderCostRecord.killedCost`).
+   */
+  costAtMost?: CostBound;
+  /**
    * "choose two events he or she commands, then destroy each other event he or she commands" (#2558, Desperate
    * Sacrifice): the player picks the `keep` events to keep, every one with no more than `keep`, and the destroy takes
    * every other event the player commands. Only the player's own events: the other players' half is not modelled.
@@ -1070,12 +1077,20 @@ export interface EventsInPlayOf {
 }
 
 /** The number of an order's cost record that bounds the cost of the events a destroy takes (#2555, #2558). */
-export type CostBound = 'revealed' | 'stoppedCost';
+export type CostBound = 'revealed' | 'stoppedCost' | 'killedCost';
 
-/** The test of the events in play a step takes (#2555): its `exactly` test, and with a bound, a cost below `bound`. */
+/** The number of the cost record that bounds the events a destroy takes, strictly or inclusively; none for no bound. */
+export const eventsCostBoundOf = (of: EventsInPlayOf): CostBound | undefined => of.costLessThan ?? of.costAtMost;
+
+/**
+ * The test of the events in play a step takes (#2555): its `exactly` test, and with a bound, a cost below `bound`, or
+ * with `costAtMost` (#2646) a cost equal to or less than it. Printed costs are whole numbers, so "at most n" is "below
+ * n + 1".
+ */
 export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTest[] | undefined {
-  if (!of.costLessThan) return of.exactly?.test;
-  return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow: bound }));
+  if (!eventsCostBoundOf(of)) return of.exactly?.test;
+  const costBelow = of.costLessThan ? bound : bound + 1;
+  return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow }));
 }
 
 /**

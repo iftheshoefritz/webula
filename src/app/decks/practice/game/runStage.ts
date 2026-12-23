@@ -35,6 +35,7 @@ import {
   coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
+  eventsCostBoundOf,
   eventsInPlayTest,
   type CombatStep,
   fromHandWithCount,
@@ -855,12 +856,11 @@ export function runStage(
       }
       if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
       // Signs of Sentience (#2555), Moment of Triumph (#2558): an event of a cost below a number the order's cost
-      // recorded, the count of its reveal or the cost of the personnel it stopped.
+      // recorded, the count of its reveal or the cost of the personnel it stopped; Vorta Discipline (#2646): one of a cost
+      // equal to or less than the cost of the personnel it killed.
       const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
-      const bound =
-        step.of.kind === 'eventsInPlay' && step.of.costLessThan && orderUsed?.kind === 'orderUsed'
-          ? costRecordBound(orderUsed.cost, step.of.costLessThan)
-          : 0;
+      const costBound = step.of.kind === 'eventsInPlay' ? eventsCostBoundOf(step.of) : undefined;
+      const bound = costBound && orderUsed?.kind === 'orderUsed' ? costRecordBound(orderUsed.cost, costBound) : 0;
       const pick =
         step.of.kind === 'eventsInPlay'
           ? { ids: input.ids, candidates: destroyEventCandidates(table, eventsInPlayTest(step.of, bound)) }
