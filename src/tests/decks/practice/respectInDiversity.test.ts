@@ -40,8 +40,8 @@ const card = (id: string, type: string, extra: Record<string, unknown> = {}): Ca
   } as CardInstance['card'],
   face: 'up',
 });
-const person = (id: string, species: string, icons = '[SF]', skills = ''): CardInstance =>
-  card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills, affiliation: 'Federation', species, icons });
+const person = (id: string, species: string, affiliation = 'starfleet', skills = ''): CardInstance =>
+  card(id, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills, affiliation, species, icons: '[Stf]' });
 const real = (id: string, name: string): CardInstance => {
   const row = cardData.find((r) => r.originalName === name);
   if (!row) throw new Error(`no row ${name}`);
@@ -56,11 +56,11 @@ const run = (game: GameState, ...actions: GameAction[]): GameState => actions.re
 // Humans and a Vulcan of [SF], a Klingon of no [SF], and a Bolian of [SF] at another mission.
 function completed(inCore = true): GameState {
   const team = [
-    person('ann', 'Human', '[SF]', 'Geology'),
+    person('ann', 'Human', 'starfleet', 'Geology'),
     person('h1', 'Human'),
     person('h2', 'Human'),
     person('vul', 'Vulcan'),
-    person('kli', 'Klingon', '[Stf]'),
+    person('kli', 'Klingon', 'klingon'),
   ];
   const slots: Partial<MissionSlot>[] = [
     { mission: planet('rock', 'Geology'), awayTeam: team },

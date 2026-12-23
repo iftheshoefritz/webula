@@ -33,7 +33,7 @@ import { hasTrait, toPlay } from '../modifiers/builders';
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
 const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
-  commandedPersonnel({ icon: '[kli]', skill: 'officer' }),
+  commandedPersonnel({ affiliation: 'klingon', skill: 'officer' }),
   '[Kli] Officer personnel',
   {
     min: 3,

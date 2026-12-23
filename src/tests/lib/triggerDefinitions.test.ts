@@ -123,14 +123,14 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
   ),
   trigger(
     'Quintessence',
-    // Its text quotes the discard after the download too (#2568).
+    // Its text quotes the discard after the download too (#2568), and its tests read the affiliation (#2739).
     'At the start of your turn, you may download a [Bor] personnel or [Bor] ship. When you do this, discard cards from the top of your deck equal to the cost of that card.',
     'core',
     { kind: 'turnStarted' },
     [
       download(1, 'a [Bor] personnel or [Bor] ship', [
-        { types: ['personnel'], icons: ['[bor]'] },
-        { types: ['ship'], icons: ['[bor]'] },
+        { types: ['personnel'], affiliations: ['borg'] },
+        { types: ['ship'], affiliations: ['borg'] },
       ]),
       shuffle(),
       discardTopByDownloadedCost(),

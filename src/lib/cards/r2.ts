@@ -121,8 +121,8 @@ export const R2: CardDefinition[] = [
           { kind: 'turnStarted' },
           [
             download(1, 'a [Bor] personnel or [Bor] ship', [
-              { types: ['personnel'], icons: ['[bor]'] },
-              { types: ['ship'], icons: ['[bor]'] },
+              { types: ['personnel'], affiliations: ['borg'] },
+              { types: ['ship'], affiliations: ['borg'] },
             ]),
             shuffle(),
             discardTopByDownloadedCost(),

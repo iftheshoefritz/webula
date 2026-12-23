@@ -133,7 +133,7 @@ export const WYLB: CardDefinition[] = [
           cover: 'any',
           where: (event, { view }) =>
             (view.missions[event.missionIndex]?.points ?? 0) >= 40 &&
-            coverUsersOf(event, view).some(({ ship }) => !!ship?.icons.includes('[sf]')),
+            coverUsersOf(event, view).some(({ ship }) => !!ship?.affiliation.includes('starfleet')),
         },
         [],
         { may: true, useCost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }] },
