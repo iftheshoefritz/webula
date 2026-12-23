@@ -869,6 +869,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : 'exchanged no card',
           ];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
+        // Warp Speed Transfer (#2674): a personnel from aboard a ship.
+        if (s.to === 'attempt' && s.fromShip !== undefined)
+          return [
+            s.cards.length
+              ? `placed ${cardsText(s.cards)} from ${s.fromShip} in the mission attempt`
+              : 'placed no personnel in the mission attempt',
+          ];
         if (s.to === 'attempt')
           return [
             s.cards.length

@@ -61,6 +61,8 @@ import {
   placeRecordName,
   placeRevealedBeneath,
   placeOnDrawDeckTop,
+  placedShipCrewCandidates,
+  placedShipIdOf,
   runPlace,
   type PlacePick,
 } from './place';
@@ -351,8 +353,9 @@ export function runStage(
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };
       } else if (step.to.kind === 'shipRow') {
-        if (subject.kind !== 'order') return null;
-        let ship = subject.pending.ship;
+        // Warp Speed Transfer (#2674): a trigger's place of the player's ship, which comes from `yourShip`, never a cost.
+        if (subject.kind !== 'order' && !(subject.kind === 'trigger' && step.of.kind === 'yourShip')) return null;
+        let ship = subject.kind === 'order' ? subject.pending.ship : undefined;
         if (step.of.kind === 'yourShip') {
           // Exceed Engine Output (#2559): the ship the player picks among their ships with a personnel of the test
           // aboard; with none, the place has no effect.
@@ -360,7 +363,10 @@ export function runStage(
           if (ships.length && (typeof input.shipId !== 'string' || !ships.includes(input.shipId))) return null;
           ship = ships.length ? (input.shipId as string) : undefined;
         }
-        pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
+        const missions = placeShipMissionsOf(table, step.to, ship);
+        // The attempted mission (#2674) is the one candidate, with no pick.
+        const missionIndex = step.to.attempted && input.missionIndex === undefined ? missions[0] : input.missionIndex;
+        pick = { ship, missions, missionIndex };
       } else if (beneathPickedMission(step.to)) {
         // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
         if (!lead || subject.kind !== 'trigger') return null;
@@ -368,6 +374,12 @@ export function runStage(
         // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick.
         const missionIndex = step.to.attempted && input.missionIndex === undefined ? beneath[0] : input.missionIndex;
         pick = { beneath, missionIndex };
+      } else if (step.of.kind === 'placedShipCrew') {
+        // Warp Speed Transfer (#2674): one unstopped personnel the player picks from the crew of the ship the effect's
+        // place to a ship row placed, in this stage or an earlier one (its record's `shipId`).
+        if (!lead) return null;
+        const shipId = placedShip ?? placedShipIdOf(recordsSoFar(start, subject));
+        pick = { ids: input.ids, candidates: placedShipCrewCandidates(table, shipId), ...(shipId ? { fromShip: shipId } : {}) };
       } else if (step.of.kind === 'pickedFromSource') {
         if (!lead) return null;
         pick = {

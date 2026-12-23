@@ -515,6 +515,7 @@ const ALLOWED = new Map<string, string>([
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   // Holding Cell (#2696): "each player places each copy of that personnel they command on this event", each card of a
   // selector placed with no pick.
+  ['place.of placedShipCrew', 'one personnel picked from the crew of the ship the effect placed (#2674)'], // Warp Speed Transfer; none in the data yet
   ['place.of selected', 'each card a selector names, placed with no pick (#2696)'], // Holding Cell; Sent Back
   // Exceed Engine Output (#2559): its "then place this event on that ship".
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields

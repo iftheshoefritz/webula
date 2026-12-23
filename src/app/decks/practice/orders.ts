@@ -614,11 +614,13 @@ const lower = (value: unknown): string =>
  * The ships a `yourShip` selector may take (#2559, Exceed Engine Output's "your ship with your Engineer aboard"): each
  * ship on a ship row that passes `test`, with a personnel of its crew that passes `crewTest`, and with `commanderAboard`
  * (#2624, Full Throttle's "your ship with its corresponding Commander aboard") its Commander in its crew, stopped or
- * not, and with `atMissionTitled` (#2612, Transwarp Conduit) only at a mission of one of those card titles, in slot order.
+ * not, and with `atMissionTitled` (#2612, Transwarp Conduit) only at a mission of one of those card titles, and with
+ * `notAtAttemptedMission` (#2674, Warp Speed Transfer) only at a mission other than the attempted one, in slot order.
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
-  table.missions.flatMap((slot) =>
-    of.atMissionTitled && !(slot.mission?.card && of.atMissionTitled.includes(rowCardTitleOf(slot.mission.card)))
+  table.missions.flatMap((slot, i) =>
+    (of.atMissionTitled && !(slot.mission?.card && of.atMissionTitled.includes(rowCardTitleOf(slot.mission.card)))) ||
+    (of.notAtAttemptedMission && (!table.attempt || table.attempt.missionIndex === i))
       ? []
       : slot.ships.filter((ship) => {
           const { test, crewTest } = of;
@@ -646,7 +648,12 @@ export const beneathMissionCards = (table: TableState, title: string): CardInsta
 export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: string | undefined): number[] {
   const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
   if (at === -1) return [];
-  return table.missions.flatMap((slot, i) => (i !== at && slot.mission && missionPasses(slot.mission.card, to.at ?? {}) ? [i] : []));
+  // Warp Speed Transfer (#2674): the attempted mission alone, none with no attempt.
+  const attempted = to.attempted ? table.attempt?.missionIndex : undefined;
+  if (to.attempted && attempted === undefined) return [];
+  return table.missions.flatMap((slot, i) =>
+    i !== at && slot.mission && (attempted === undefined || i === attempted) && missionPasses(slot.mission.card, to.at ?? {}) ? [i] : [],
+  );
 }
 
 /**
