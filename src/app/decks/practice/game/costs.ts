@@ -402,7 +402,12 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
       ...(paid.aboard ? { aboard: paid.aboard } : {}),
       ...(paid.stoppedCost !== undefined ? { stoppedCost: paid.stoppedCost } : {}),
     };
-  if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
+  if (step.kind === 'place')
+    return step.to.kind === 'onThis'
+      ? { placedOnThis: names }
+      : step.to.kind === 'drawDeckTop'
+        ? { placedOnTop: names }
+        : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
   // The cards of the hand a reveal picked (#2665), by name, and by card title for a copy of one.
   if (step.kind === 'reveal' && step.of.kind === 'fromHand') return { revealed: names, revealedTitles: paid.revealedTitles ?? [] };
@@ -432,9 +437,9 @@ export function costPaid(
   return { table: done.table, ...(record ? { record } : {}) };
 }
 
-// The table with the cards `ids` placed where a cost step `to` names: on the source, or on the bottom of the draw deck
-// one after another, the last at the very bottom (#2022). A card placed on an event from the discard pile or the hand
-// is not in play: the `move` sets its `notInPlay` (#1943).
+// The table with the cards `ids` placed where a cost step `to` names: on the source, on the bottom of the draw deck
+// one after another, the last at the very bottom (#2022), or on its top (#2620), the last on the very top. A card placed
+// on an event from the discard pile or the hand is not in play: the `move` sets its `notInPlay` (#1943).
 const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: string): TableState =>
   ids.reduce<TableState>(
     (t, id) =>
@@ -442,7 +447,7 @@ const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: s
         t,
         to.kind === 'onThis'
           ? { type: 'move', id, to: { zone: 'on', targetId: sourceId } }
-          : { type: 'move', id, to: 'drawDeck', position: 'bottom' },
+          : { type: 'move', id, to: 'drawDeck', position: to.kind === 'drawDeckTop' ? 'top' : 'bottom' },
       ),
     table,
   );

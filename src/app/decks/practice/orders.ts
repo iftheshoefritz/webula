@@ -265,6 +265,8 @@ export function costCandidates(
   if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.
   if (of.kind === 'commandedNotOwned') return commandedNotOwnedOf(table).filter((c) => downloadTakes({ test: of.test }, c.card));
+  // Rule of Acquisition #239 (#2620): the player's own cards beneath their mission of the title.
+  if (of.kind === 'pickedFromSource') return beneathMissionCards(table, of.source.title);
   return [];
 }
 
@@ -345,6 +347,8 @@ export const costPayable = (
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length > 0;
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Rule of Acquisition #239 (#2620): likewise for a place of a card from beneath it.
+    if (step.kind === 'place' && step.of.kind === 'pickedFromSource') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
     // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two); so does

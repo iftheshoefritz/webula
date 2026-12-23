@@ -103,6 +103,10 @@ const LATER_ROWS = new Set([
   'Souls of the Dead',
   "The Prophets' Guidance",
   'Diversionary Tactics',
+  // The play requirements of My Patience Has Limits and Lasting Peace, with their orders (#2620):
+  // `interruptOrderPilesB.test.ts`.
+  'My Patience Has Limits',
+  'Lasting Peace',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

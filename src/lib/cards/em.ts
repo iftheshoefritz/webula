@@ -1,15 +1,15 @@
 // The card definitions of EM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { downloadTakes, score, unstop } from '../effectSteps';
+import { downloadTakes, score, takeNamedDilemmas, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { rowAt, shipAttributes } from '../modifiers/builders';
+import { mustCommandPersonnel, rowAt, shipAttributes, toPlay } from '../modifiers/builders';
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { preventRevealed } from '../triggers/titles/aboutTo';
 import { firstRevealedHere } from '../triggers/titles/reveal';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { missions, personnel } from '../tableView';
@@ -184,6 +184,21 @@ export const EM: CardDefinition[] = [
           of: { kind: 'picked', upTo: 4, test: [{ types: ['personnel'] }], testText: 'personnel you own', exactly: true, owned: true },
         },
       ],
+    }),
+  ]),
+  defineCard('My Patience Has Limits', [
+    // The play requirement (#2620): the rule check warns on a play without it, and the order shows it as its condition.
+    modifier('To play this interrupt, you must command three [Rom] personnel.', PLAYED, toPlay(mustCommandPersonnel(3, '[Rom]'))),
+    // An interrupt's order (#2620), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10). In a bot
+    // game only (`needsOpponentDilemmaPile`), where the table's dilemma pile is the bot's. "Lose 5 points" before "to" is
+    // the cost (Glossary › actions, p. 15); the name, the reveal of every copy, the removal the player chooses and the
+    // shuffle are one stage (`removeChosen`). "Lose 5 points to remove each copy" is 5 points once, for every copy.
+    ordered({
+      text: 'Lose 5 points to name a dilemma. Choose an opponent to reveal all copies of that dilemma from his or her dilemma pile. You may remove a copy of that dilemma from the game (or lose 5 points to remove each copy of that dilemma from the game). That opponent shuffles and replaces his or her dilemma pile.',
+      cost: [{ kind: 'score', points: -5 }],
+      condition: { kind: 'table', ...mustCommandPersonnel(3, '[Rom]') },
+      steps: [takeNamedDilemmas({ removeChosen: { losePoints: 5 } })],
+      needsOpponentDilemmaPile: true,
     }),
   ]),
 ];
