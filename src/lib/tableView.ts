@@ -55,6 +55,10 @@ export interface ViewCard {
   notInPlay?: true;
   /** A card beneath a mission that the player does not own (#2624, `ownerOf`), set there only. Absent: the player's own. */
   notOwned?: true;
+  /** The turn it was placed on the core card it is on (#2738), `CardInstance.placedTurn`. Absent: none recorded. */
+  placedTurn?: number;
+  /** A ship whose crew staffs it (#2738, `isStaffed`), read for a ship placed on a core card. Absent: not staffed. */
+  staffed?: true;
 }
 
 /** A personnel or an equipment of an away team or a crew, or a ship of a ship row: its traits and its place. */
@@ -244,7 +248,20 @@ export interface SourceCoreCard {
   keywords: string[];
   cost: number;
   placed: number;
+  /**
+   * The staffed ships placed on it before this turn (#2738, `ViewCard.staffed` and `placedTurn`), Silent Strike's "a
+   * staffed ship that has been on {Engage Cloak} since the start of your turn". Absent: none.
+   */
+  earlierStaffedShips?: number;
 }
+
+/**
+ * The staffed ships of `placedOn` placed there before the turn `turn` (#2738): on a solo table every turn is the
+ * player's, so "since the start of your turn" is an earlier turn. A ship with no turn recorded, from a save before
+ * #2738, counts as placed earlier.
+ */
+export const earlierStaffedShipsOf = (placedOn: readonly ViewCard[], turn: number): number =>
+  placedOn.filter((p) => p.type === 'ship' && p.staffed && (p.placedTurn === undefined || p.placedTurn < turn)).length;
 
 export interface TableSource {
   /**
@@ -290,6 +307,7 @@ export const viewSource = (view: TableView): TableSource => ({
       keywords: coreKeywordsOf(c.row),
       cost: c.cost,
       placed: c.placedOn.length,
+      ...(earlierStaffedShipsOf(c.placedOn, view.turn) ? { earlierStaffedShips: earlierStaffedShipsOf(c.placedOn, view.turn) } : {}),
     })),
   playsOf: () => view.plays,
   captivesOf: () => view.brig.filter((c) => c.type === 'personnel').length,
@@ -990,6 +1008,20 @@ export function shipWithAboard(
         return personnel(reader, { ...q, unstopped: false, aboard: ship.id, ...(where ? { where } : {}) }).length > 0;
       });
   return condition(found, () => `you command ${what}`, options);
+}
+
+/**
+ * "You must command a staffed ship that has been on {Engage Cloak} since the start of your turn" (#2738, Silent
+ * Strike's play requirement): a staffed ship placed before this turn (`earlierStaffedShips`) on a core card of the
+ * title `title`, which has no subtitle ("When you name a card, you do so by card title only", Glossary › naming cards,
+ * p. 18), on a table view or a `CostFacts` source.
+ */
+export function staffedShipOnCoreCard(title: string, options: ConditionOptions = {}): Condition {
+  const found = (reader: TableReader): boolean =>
+    sourceOf(reader)
+      .coreOf()
+      .some((c) => c.title.toLowerCase() === title.toLowerCase() && (c.earlierStaffedShips ?? 0) > 0);
+  return condition(found, () => `you command a staffed ship that has been on ${title} since the start of your turn`, options);
 }
 
 /**

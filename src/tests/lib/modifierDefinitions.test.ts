@@ -123,6 +123,8 @@ const LATER_ROWS = new Set([
   // `ownTableInterrupts16b.test.ts`.
   'Enduring Love',
   'Emergency Repairs',
+  // The play requirement of Silent Strike, with its order (#2738): `silentStrike.test.ts`.
+  'Silent Strike',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

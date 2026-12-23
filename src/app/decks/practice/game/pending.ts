@@ -8,7 +8,7 @@ import { resolvingPlayEntryOf, resolvingTopRecord } from './effectInProgress';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
-import { beginGroupsOf } from './combat';
+import { mayBegin } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -418,7 +418,8 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
       o.model.steps.every((step) => step.kind !== 'place' || step.to.kind !== 'onThis' || handPlaceCandidates(table, step).length > 0) &&
       // An order that begins combat (#2649) is offered only while a group may begin it: at a mission that is not a
       // headquarters mission, with unstopped personnel that meet its text; an engagement (#2650) while a staffed ship may.
-      o.model.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0) &&
+      // An engagement of the ship the order places (#2738) once the place runs (`mayBegin`).
+      o.model.steps.every((step) => step.kind !== 'combat' || mayBegin(table, step)) &&
       // A choice of combat or an engagement (#2652, All-Out War) while one of its options may begin.
       o.model.steps.every((step) => step.kind !== 'chooseOne' || step.options.some((opt) => chooseOnePayable(table, opt, o.instance.id))),
   );

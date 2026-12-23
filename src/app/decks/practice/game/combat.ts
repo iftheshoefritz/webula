@@ -36,6 +36,7 @@ import type { CardInstance, TableState } from '../tableReducer';
 import type { CombatResult, EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
+import { placedShipIdOf } from './place';
 import { isStaffed } from './staffed';
 import { setStatus, setUntil } from './stop';
 
@@ -90,12 +91,28 @@ export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'inv
 /**
  * The groups that may begin `step`: an engagement's ships, or a combat's groups. An engagement of the cost's ship
  * (`costShip`, #2737) with the ship `costShip` the order's cost recorded: that ship alone. Without it, as before the cost
- * is paid, every ship, since the cost's candidates hold only ships that may begin it.
+ * is paid, every ship, since the cost's candidates hold only ships that may begin it. An engagement of the placed ship
+ * (`placedShip`, #2738) with the effect's `records`: the ship its place put on a ship row alone, none with no such place.
  */
-export const beginGroupsOf = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>, costShip?: string): CombatGroup[] =>
-  step.engagement
-    ? engagementShipsOf(table, step).filter((g) => !step.engagement?.costShip || costShip === undefined || g.shipId === costShip)
-    : combatGroupsOf(table, step);
+export const beginGroupsOf = (
+  table: TableState,
+  step: Pick<CombatStep, 'involving' | 'engagement'>,
+  costShip?: string,
+  records?: readonly EffectStepRecord[],
+): CombatGroup[] => {
+  if (!step.engagement) return combatGroupsOf(table, step);
+  const placed = step.engagement.placedShip && records ? (placedShipIdOf(records) ?? '') : undefined;
+  return engagementShipsOf(table, step).filter(
+    (g) => (!step.engagement?.costShip || costShip === undefined || g.shipId === costShip) && (placed === undefined || g.shipId === placed),
+  );
+};
+
+/**
+ * Whether an order or an option may begin `step` now (#2649, #2652): a group may. An engagement of the placed ship
+ * (#2738) may once its place runs, so it is not asked before: the order's condition and its place stand for it.
+ */
+export const mayBegin = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>): boolean =>
+  !!step.engagement?.placedShip || beginGroupsOf(table, step).length > 0;
 
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
 export const combatGroupText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
@@ -218,7 +235,7 @@ export function combatsInProgressOf(table: TableState): CombatInProgress[] {
     effect?.order?.steps,
     effect?.trigger?.steps,
     ...(effect?.plays ?? []).map((p) => p.steps),
-    ...(effect?.resolving ?? []).map((r) => r.steps),
+    ...(effect?.resolving ?? []).flatMap((r) => [r.steps, r.held?.order?.steps, r.held?.trigger?.steps]),
   ];
   return records.flatMap((steps): CombatInProgress[] => {
     const begin = steps ? combatInProgressOf(steps) : null;
@@ -239,17 +256,36 @@ export const strengthCombatOf = (table: TableState): CombatBeginRecord | null =>
 const engagementChangeOf = (begin: CombatBeginRecord, by: Pick<TimedChange, 'title' | 'sourceId'>): TimedChange | null =>
   begin.ships?.length && begin.weapons ? { ...by, targetId: begin.ships[0], changes: { weapons: begin.weapons } } : null;
 
+/** Where the engagement a ship may join is (#2726): the order or the trigger in progress, or one held beneath (`held`). */
+export interface JoinableEngagement {
+  begin: CombatBeginRecord;
+  of: 'order' | 'trigger';
+  /**
+   * The resolving card whose record holds that order or trigger (#2738, `withEffectHeld`): an interrupt's order, Silent
+   * Strike's, while the interrupt of the join resolves on top of it. Absent: in progress.
+   */
+  held?: string;
+}
+
 /**
  * The engagement a ship may join (#2726): the begin of an engagement in progress, in the order or the trigger in
- * progress, before its result. "When an engagement … begins": once the totals are compared, no ship joins. Null with
- * none.
+ * progress or held beneath a response (#2738), before its result. "When an engagement … begins": once the totals are
+ * compared, no ship joins. Null with none.
  */
-export function joinableEngagementOf(table: TableState): { begin: CombatBeginRecord; of: 'order' | 'trigger' } | null {
-  for (const kind of ['order', 'trigger'] as const) {
-    const records = table.effect?.[kind]?.steps ?? [];
+export function joinableEngagementOf(table: TableState): JoinableEngagement | null {
+  const joinable = (records: readonly EffectStepRecord[]): CombatBeginRecord | null => {
     const begin = combatInProgressOf(records);
-    if (begin?.ships && !records.slice(records.lastIndexOf(begin) + 1).some((r) => r.step === 'combatResult')) return { begin, of: kind };
+    return begin?.ships && !records.slice(records.lastIndexOf(begin) + 1).some((r) => r.step === 'combatResult') ? begin : null;
+  };
+  for (const kind of ['order', 'trigger'] as const) {
+    const begin = joinable(table.effect?.[kind]?.steps ?? []);
+    if (begin) return { begin, of: kind };
   }
+  for (const r of table.effect?.resolving ?? [])
+    for (const kind of ['order', 'trigger'] as const) {
+      const begin = joinable(r.held?.[kind]?.steps ?? []);
+      if (begin) return { begin, of: kind, held: r.id };
+    }
   return null;
 }
 
@@ -283,7 +319,8 @@ export function runJoin(
   const engagement = joinableEngagementOf(table);
   const candidates = joinCandidatesOf(table, step, sourceId);
   const ship = step.ship === 'aboard' ? candidates[0] : candidates.find((c) => c.id === input.shipId);
-  const effect = engagement && table.effect?.[engagement.of];
+  const holder = engagement?.held === undefined ? undefined : table.effect?.resolving?.find((r) => r.id === engagement.held);
+  const effect = engagement && (holder ? holder.held?.[engagement.of] : table.effect?.[engagement.of]);
   if (!engagement || !ship || !effect) return null;
   const { begin } = engagement;
   const crew = unstoppedPersonnel(ship.crew ?? []);
@@ -294,8 +331,14 @@ export function runJoin(
     cards: [...begin.cards, ...crew.map((c) => cardName(table, c.id))],
   };
   const steps = effect.steps.map((r) => (r === begin ? joined : r));
+  const resolving = (table.effect?.resolving ?? []).map((r) =>
+    r === holder ? { ...r, held: { ...r.held, [engagement.of]: { ...effect, steps } } } : r,
+  );
   return {
-    table: { ...table, effect: { ...table.effect, [engagement.of]: { ...effect, steps } } },
+    table: {
+      ...table,
+      effect: holder ? { ...table.effect, resolving } : { ...table.effect, [engagement.of]: { ...effect, steps } },
+    },
     record: {
       step: 'join',
       missionIndex: begin.missionIndex,
@@ -330,7 +373,9 @@ export function runCombat(
   costShip?: string,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (!step.stage) {
-    const group = beginGroupsOf(table, step, costShip).find((g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId);
+    const group = beginGroupsOf(table, step, costShip, records).find(
+      (g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId,
+    );
     if (!group) return null;
     const record: CombatBeginRecord = {
       step: 'combat',

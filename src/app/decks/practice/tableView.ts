@@ -12,6 +12,7 @@ import { iconChangesOfCore, withIconChanges, type IconChange } from '../../../li
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
+import { isStaffed } from './game/staffed';
 import type { CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
@@ -46,10 +47,18 @@ export const viewCardOf = (c: CardInstance): ViewCard => ({
   cost: printedCostOf(c),
   // The kept affiliation in place (#2025): every reader of the view reads the affiliation of a card in play here.
   row: inPlayRowOf(c),
-  placedOn: (c.placedOn ?? []).map(viewCardOf),
+  placedOn: (c.placedOn ?? []).map(placedViewCardOf),
   ...(c.named ? { named: c.named } : {}),
   ...(c.named && c.namedTurn !== undefined ? { namedTurn: c.namedTurn } : {}),
   ...(c.notInPlay ? { notInPlay: true as const } : {}),
+  ...(c.placedTurn !== undefined ? { placedTurn: c.placedTurn } : {}),
+});
+
+// A card placed on another (#2738): a ship on a core card keeps its crew, which the view does not read there, so it
+// says whether the ship is staffed, "your staffed ship" on {Engage Cloak}.
+const placedViewCardOf = (c: CardInstance): ViewCard => ({
+  ...viewCardOf(c),
+  ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
 });
 
 const pileCardOf = (c: CardInstance): ViewPileCard => ({ ...viewCardOf(c), ...(c.removedFromGame ? { removedFromGame: true } : {}) });

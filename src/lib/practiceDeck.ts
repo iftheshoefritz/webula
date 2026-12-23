@@ -787,10 +787,12 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You', 'Kulan Militia So
 // [Vid] personnel, Dilanum, Losarus and Monala, for Organ Harvesting's combat of three [Vid] personnel and Culling
 // Raid's engagement; and Borg Sphere ([Stf][Stf][Stf][Stf]) staffed by four [Bor] drones, Guidance, Allocation,
 // Archival and Appraisal Drone, for The Will of the Collective's combat or engagement.
-// Ferocity (#2735) ends the core: a won combat or engagement of the Lukara's [Kli] crew offers it, and its use tells
+// Ferocity (#2735) follows them: a won combat or engagement of the Lukara's [Kli] crew offers it, and its use tells
 // the player to kill by hand.
 // Ja'chuq (#2734) follows Render Assistance in the hand: a won engagement of the Lukara, or a won combat of its crew, with
 // Kahmis aboard offers it.
+// Engage Cloak (#2738) follows Ferocity in the core and Silent Strike ends the hand: the Lukara, put on Engage Cloak with
+// its crew, may be placed by Silent Strike from the next turn on.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
@@ -821,7 +823,9 @@ export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tAllocation Drone
 1\tArchival Drone
 1\tAppraisal Drone
-1\tFerocity`;
+1\tFerocity
+1\tEngage Cloak
+1\tSilent Strike`;
 export const PRACTICE_ENGAGEMENT_CORE = [
   'BaH!',
   'We Will Not Surrender',
@@ -833,8 +837,9 @@ export const PRACTICE_ENGAGEMENT_CORE = [
   'Culling Raid',
   'The Will of the Collective',
   'Ferocity',
+  'Engage Cloak',
 ];
-export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance', "Ja'chuq"];
+export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance', "Ja'chuq", 'Silent Strike'];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax', 'Kahmis'] },
   { ship: 'I.K.S. Pagh', crew: [] },

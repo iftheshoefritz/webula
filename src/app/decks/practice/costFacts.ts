@@ -10,7 +10,7 @@ import { DECK_TOP_FACTS } from '../../../lib/costModels/model';
 import type { CommandedTraits, CostFacts, CostMission, CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { skillWordsOf } from '../../../lib/playCost';
-import { personnel, ships, sourceOf, viewCardTitleOf } from '../../../lib/tableView';
+import { earlierStaffedShipsOf, personnel, ships, sourceOf, viewCardTitleOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewMission, ViewPileCard, ViewRow, ViewTableCard } from '../../../lib/tableView';
 import type { CardInstance, TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -135,6 +135,7 @@ export function costFactsOfView(view: TableView): CostFacts {
         .map((k) => k.trim())
         .filter(Boolean),
       cost: c.cost,
+      ...(earlierStaffedShipsOf(c.placedOn, view.turn) ? { earlierStaffedShips: earlierStaffedShipsOf(c.placedOn, view.turn) } : {}),
     })),
     corePlaced: core.map((c) => c.placedOn.length),
     hand: view.hand.map(pileCardOf),

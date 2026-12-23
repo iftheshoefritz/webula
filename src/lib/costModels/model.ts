@@ -173,6 +173,8 @@ export interface CostCoreCard {
   type: string;
   keywords: string[];
   cost: number;
+  /** The staffed ships placed on it before this turn (#2738, `SourceCoreCard.earlierStaffedShips`). Absent: none. */
+  earlierStaffedShips?: number;
 }
 
 /**

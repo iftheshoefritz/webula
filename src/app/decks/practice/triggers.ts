@@ -593,21 +593,23 @@ function engagementBeganWindowOf(table: TableState, subject: EffectSubject): num
   if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
   const lead = subject.stage.lead;
   if (lead.kind !== 'combat' || !lead.engagement || lead.stage !== 'result') return null;
-  return joinableEngagementOf(table)?.of === subject.kind ? subject.pending.entry : null;
+  const engagement = joinableEngagementOf(table);
+  return engagement?.of === subject.kind && engagement.held === undefined ? subject.pending.entry : null;
 }
 
 function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
-  // While a card resolves, only the responses to its play are offered (#2596), and they wait while one resolves.
-  if (table.resolving.length) return effectSubjectOf(state) ? [] : playOffersOf(state);
   // A combat in progress waits for its result (#2655): its "When … is in combat" offers stand over the effect that began
-  // it, as an engagement's begin does (#2726).
+  // it, as an engagement's begin does (#2726). They do while a card resolves too (#2738): an interrupt's order, Silent
+  // Strike's, stays in the resolving zone while it runs.
   const subject = effectSubjectOf(state);
   const engagementBegan = subject ? engagementBeganWindowOf(table, subject) : null;
   if (subject && engagementBegan === null) {
     const lead = subject.stage.lead;
     return lead.kind === 'combat' && lead.stage === 'result' ? inCombatTriggersOf(state) : [];
   }
+  // While a card resolves, only the responses to its play are offered (#2596), and they wait while one resolves.
+  if (table.resolving.length && engagementBegan === null) return playOffersOf(state);
   const log = effectiveRecord(state.log);
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
