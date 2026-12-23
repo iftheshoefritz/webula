@@ -68,7 +68,7 @@ import {
   type PlacePick,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { beginGroupsOf, runCombat } from './combat';
+import { beginGroupsOf, runCombat, runJoin } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
@@ -1009,6 +1009,21 @@ export function runStage(
       // The Killers Are Here (#2737): "that ship", the one the order's cost recorded.
       const costShip = subject.kind === 'order' ? (subject.pending.ship ?? '') : undefined;
       const ran = runCombat(table, step, input, recordsSoFar(start, subject), by, costShip);
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'join') {
+      // The verb join (#2726, `game/combat.ts`): a ship of the player's joins the engagement in progress of another
+      // effect, the trigger's own card being the one aboard for `aboard`.
+      if (!lead || subject.kind !== 'trigger') return null;
+      const ran = runJoin(
+        table,
+        step,
+        { ...(typeof input.shipId === 'string' ? { shipId: input.shipId } : {}) },
+        subject.pending.target.source,
+      );
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

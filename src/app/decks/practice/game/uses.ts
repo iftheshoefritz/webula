@@ -183,6 +183,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'place' && placeNeedsNoPick(stage.lead)) ||
   (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'flipMission' ||
+  // The ship the trigger's card is aboard joins the engagement (#2726).
+  (stage.lead.kind === 'join' && stage.lead.ship === 'aboard') ||
   // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
   stage.lead.kind === 'beginSegment' ||
   stage.lead.kind === 'flipPile' ||

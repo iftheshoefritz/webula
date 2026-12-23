@@ -1348,6 +1348,20 @@ export interface CombatStep {
   stage?: 'result' | 'end';
 }
 
+/**
+ * The verb join (#2726): one ship of the player's joins the engagement in progress, with the personnel aboard it. "Only
+ * staffed ships may join an engagement." (Other Important Rules › Engagements, p. 14) The ship is staffed, at the
+ * engagement's mission, and not involved yet. It answers `engagement.begins`, before the result, so the total, the stop
+ * at the end and the `inEngagement` span read it among the involved ships (`game/combat.ts`, `runJoin`). Which ship:
+ * - `another`: "another one of your ships at that mission joins the engagement." (Render Assistance): the player picks;
+ * - `aboard`: "if this personnel is aboard a ship, that ship may join that engagement." (Kurn Squadron Commander): the
+ *   ship the trigger's card is aboard, with no input.
+ */
+export interface JoinStep {
+  kind: 'join';
+  ship: 'another' | 'aboard';
+}
+
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
@@ -1931,6 +1945,7 @@ export type EffectStep =
   | SearchDilemmaPileStep
   | ChooseOneStep
   | CombatStep
+  | JoinStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
   | RemoveDamageStep
@@ -1970,6 +1985,8 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
   count: { kind: 'upTo', count },
   ...(may ? { may } : {}),
 });
+/** The verb join (#2726): a ship of the player's joins the engagement in progress. */
+export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
   kind: 'draw',

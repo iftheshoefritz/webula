@@ -824,6 +824,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         const what = s.engagement ? 'engagement' : 'combat';
         return [s.cards.length ? `${what} ended: stopped ${cardsText(s.cards)}` : `${what} ended: stopped no one`];
       }
+      // A join (#2726): "I.K.S. Hegh'ta joined the engagement at Moab IV, with Kurn and Worf aboard".
+      case 'join':
+        return [`${s.ship} joined the engagement at ${s.mission}${s.cards.length ? `, with ${cardsText(s.cards)} aboard` : ''}`];
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'lose':
