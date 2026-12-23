@@ -3,6 +3,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { isEffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
@@ -222,6 +223,15 @@ describe('Emergency Repairs (#2623)', () => {
     expect(removed?.removedFromGame).toBe(true);
     expect(done.table.missions[1].ships[0].placedOn?.map((c) => c.id)).toEqual(['dmg2']);
     expect(lastText(done)).toContain('removed Invented Damage from Invented Ship far from the game');
+  });
+
+  it('with no Damage card on a ship at a span 4 mission, removes none and names where it looked', () => {
+    const done = run(start('3'), useOf('er1', 1), { type: 'effectStep', ids: [] });
+    expect(pendingOrderOf(done)).toBeNull();
+    expect(done.table.missions[0].ships[0].placedOn?.map((c) => c.id)).toEqual(['dmg']);
+    expect(lastText(done)).toContain('removed no Damage card from your ship at a mission with span 4 or more');
+    expect(isEffectStepRecord({ step: 'removeDamage', from: 'your ship' })).toBe(true);
+    expect(isEffectStepRecord({ step: 'removeDamage', from: '' })).toBe(false);
   });
 
   it('makes the picked ship at a span 4 mission Range +4 until the next turn', () => {

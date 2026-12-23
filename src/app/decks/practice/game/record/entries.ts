@@ -246,8 +246,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'affiliation'; card: string; affiliation?: string }
     // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
     // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
-    // with no `ship` either, the order's card was not aboard a ship.
-    | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
+    // with no `ship` either, the order's card was not aboard a ship. `from` (#2623): the words of the ships the player
+    // picks among, none of them with a Damage card.
+    | { step: 'removeDamage'; card?: string; ship?: string; from?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
     // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
     | { step: 'name'; named: string }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
@@ -1326,6 +1327,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'removeDamage') {
     if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
+    if (s.from !== undefined && (typeof s.from !== 'string' || s.from === '' || s.card !== undefined)) return false;
     if (s.card === undefined) return s.to === undefined;
     return (
       typeof s.card === 'string' &&

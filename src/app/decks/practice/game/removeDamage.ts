@@ -38,6 +38,8 @@ export function runRemoveDamage(
   const candidates = removeDamageCandidates(table, sourceId, step);
   if (candidates.length === 0) {
     if (ids.length !== 0) return null;
+    // Emergency Repairs (#2623) picks among the player's ships: the record keeps the words of its selector.
+    if (step.ship) return { table, record: { step: 'removeDamage', from: step.ship.text } };
     return { table, record: { step: 'removeDamage', ...(ships.length === 1 ? { ship: cardName(table, ships[0].id) } : {}) } };
   }
   const card = ids.length === 1 ? candidates.find((c) => c.id === ids[0]) : undefined;

@@ -466,6 +466,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return {
           step: 'removeDamage',
           ships: removeDamageShipsOf(table, holder, step),
+          ...(step.ship ? { shipText: step.ship.text } : {}),
           cards: removeDamageCandidates(table, holder, step),
           placeOf: (id) => inPlayPlaceOf(table, id),
           onRemove: (ids) => send({ ids }),

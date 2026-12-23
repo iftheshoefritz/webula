@@ -866,6 +866,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ? `removed ${s.card} from ${s.ship} from the game`
               : `removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`,
           ];
+        if (s.from) return [`removed no Damage card from ${s.from}`];
         return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
       case 'name':
         return [`named ${s.named}`];
