@@ -854,6 +854,24 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].underMission, s.card)], to: 'beneathMission', missionIndex: slot }]
           : [];
       }
+      case 'dilemmasBeneath': {
+        // A British Tar (#2644): the top of the dilemma pile beneath the mission the record names.
+        const cards = names(s.cards);
+        const slot =
+          typeof s.mission === 'string' && cards.length
+            ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission)
+            : -1;
+        return slot >= 0
+          ? [
+              {
+                kind: 'placed',
+                cards: cards.map((n) => heldCard(table.missions[slot].underMission, n)),
+                to: 'beneathMission',
+                missionIndex: slot,
+              },
+            ]
+          : [];
+      }
       case 'overcomeToPile':
         // Shran In Archer's Debt: the overcome dilemma on the bottom of the dilemma pile.
         return typeof s.card === 'string'

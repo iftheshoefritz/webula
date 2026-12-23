@@ -79,7 +79,15 @@ const regionsOf = (keywords: string): string[] => [...keywords.matchAll(/region:
 const personnelTraitsOf = (cards: CardInstance[]): CommandedTraits[] =>
   cards.flatMap((c) =>
     c.card?.type === 'personnel'
-      ? [{ ...partnerTraitsOf(c.card), unique: String(c.card.unique ?? '').toLowerCase() === 'y', cardTitle: rowCardTitleOf(c.card) }]
+      ? [
+          {
+            ...partnerTraitsOf(c.card),
+            unique: String(c.card.unique ?? '').toLowerCase() === 'y',
+            cardTitle: rowCardTitleOf(c.card),
+            // The printed cost (#2623, Enduring Love), 0 with none.
+            cost: Number(c.card.cost) || 0,
+          },
+        ]
       : [],
   );
 
@@ -128,6 +136,8 @@ function costMissionOf(slot: MissionSlot, requirements: string): CostMission {
     ...(card ? { cardTitle: rowCardTitleOf(card) } : {}),
     requirements: card ? requirements : '',
     points: Number.isFinite(points) ? points : 0,
+    // The printed span (#2623).
+    span: Number(card?.span) || 0,
     type: text(card?.missiontype).charAt(0),
     icons: iconsOf(text(card?.affiliation).trim()),
     quadrant: text(card?.quadrant),

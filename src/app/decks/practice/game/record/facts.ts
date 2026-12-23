@@ -484,7 +484,8 @@ export type AbilityKey =
   // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
   | { kind: 'botDeck'; title: string; index: number }
   // A trigger row; `rule` (#2188) for a rule of the table's, whose `id` is the card it acts on, not a card of its title.
-  | { kind: 'trigger'; id: string; index: number; rule?: true }
+  // With `title` (#2644, a `UseLimit` of `allCopies`), the uses of the row by every card of that title count.
+  | { kind: 'trigger'; id: string; index: number; rule?: true; title?: string }
   | { kind: 'tableUse'; id: string; title: string }
   | { kind: 'missionSpend'; mission: string }
   | { kind: 'prevent'; mission: string; prevented: string }
@@ -510,8 +511,12 @@ export function triggerUsesOf(entry: RecordEntry): TriggerUse[] {
 }
 
 // Whether the offer at `target` is of the trigger row `key`: its source, its row, and whether it is a rule's (#2188).
-const sameTriggerKey = (target: TriggerTarget, key: Extract<AbilityKey, { kind: 'trigger' }>): boolean =>
-  target.source === key.id && target.row === key.index && !!target.rule === !!key.rule;
+const sameTriggerKey = (target: TriggerTarget, key: Extract<AbilityKey, { kind: 'trigger' }>, card?: unknown): boolean =>
+  (key.title !== undefined
+    ? typeof card === 'string' && cardTitleOf(card).toLowerCase() === key.title.toLowerCase()
+    : target.source === key.id) &&
+  target.row === key.index &&
+  !!target.rule === !!key.rule;
 
 // How many uses of the ability `key` `entry` is or holds; with `dilemmaId`, only the uses made while that dilemma was
 // faced (#2075), as the entry records it: a trigger's `triggerUsed`, an attempt ability's own entry or a use nested in
@@ -523,7 +528,7 @@ function usesOf(entry: RecordEntry, key: AbilityKey, dilemmaId?: string): number
     ).length;
   if (key.kind === 'trigger')
     return triggerUsesOf(entry).filter(
-      (u) => !!u.target && sameTriggerKey(u.target, key) && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
+      (u) => !!u.target && sameTriggerKey(u.target, key, u.card) && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
     ).length;
   if (dilemmaId !== undefined) return 0;
   return isUseOf(entry, key) ? 1 : 0;
@@ -541,7 +546,7 @@ function isUseOf(entry: RecordEntry, key: AbilityKey): boolean {
           : entry.id === key.id)
       );
     case 'trigger':
-      return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key);
+      return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key, entry.card);
     case 'tableUse':
       return entry.kind === 'chargeCorrected' && isUsedCard(entry.used) && entry.used.id === key.id && entry.source === key.title;
     case 'missionSpend':

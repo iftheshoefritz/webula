@@ -860,7 +860,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'removeDamage':
         // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
         if (s.card)
-          return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
+          // Emergency Repairs (#2623): "removed Invented Damage from U.S.S. Voyager from the game".
+          return [
+            s.to === 'removed'
+              ? `removed ${s.card} from ${s.ship} from the game`
+              : `removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`,
+          ];
+        if (s.from) return [`removed no Damage card from ${s.from}`];
         return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
       case 'name':
         return [`named ${s.named}`];
@@ -922,12 +928,20 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'inPlayOnThis':
         // Holding Cell (#2696): "placed Invented Officer from play on Holding Cell".
         return [s.cards.length ? `placed ${cardsText(s.cards)} from play on ${s.on ?? 'this card'}` : 'placed no card from play'];
-      case 'atHeadquarters':
-        // Common Ground (#2547): "placed Invented Officer from hand at Earth".
+      case 'atHeadquarters': {
+        // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed
+        // Invented Officer from play aboard Invented Ship at Invented Planet".
+        const from = s.from === 'brig' ? 'the brig' : (s.from ?? 'hand');
         return [
           s.cards.length
-            ? `placed ${cardsText(s.cards)} from ${s.from ? `the ${s.from}` : 'hand'} ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}`
-            : `placed no card from ${s.from ? `the ${s.from}` : 'hand'}`,
+            ? `placed ${cardsText(s.cards)} from ${from} ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}${s.ship && s.mission ? ` at ${s.mission}` : ''}`
+            : `placed no card from ${from}`,
+        ];
+      }
+      case 'dilemmasBeneath':
+        // A British Tar (#2644): "placed Invented Dilemma and Other Dilemma beneath Moab IV".
+        return [
+          s.mission && s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'placed no dilemma beneath that mission',
         ];
       case 'beneath':
         return [

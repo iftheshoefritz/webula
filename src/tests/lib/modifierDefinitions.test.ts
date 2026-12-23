@@ -114,9 +114,15 @@ const LATER_ROWS = new Set([
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',
   'Lasting Peace',
+  // The play requirement of For Cardassia!, with its response (#2644): `completionAndFailInterrupts.test.ts`.
+  'For Cardassia!',
   // The play requirements of Ruling Council and Forcing Their Way, with their orders (#2605): `ownTableInterrupts.test.ts`.
   'Ruling Council',
   'Forcing Their Way',
+  // The play requirements of Enduring Love and Emergency Repairs, with their orders (#2623):
+  // `ownTableInterrupts16b.test.ts`.
+  'Enduring Love',
+  'Emergency Repairs',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

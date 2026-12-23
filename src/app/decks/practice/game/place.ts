@@ -30,6 +30,7 @@ import {
   handCount,
   unchosenTypeTakes,
   type AboardShipTo,
+  type AtOneMissionOf,
   type PickedFromSourceOf,
   type PlaceStep,
   type DownloadTo,
@@ -63,28 +64,33 @@ export const placeRecordName = (
   | 'fromDiscard'
   | 'atHeadquarters'
   | 'inPlayOnThis'
+  | 'dilemmasBeneath'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.of.kind === 'selected'
-      ? 'inPlayOnThis'
-      : step.to.kind === 'headquarters' || (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
-        ? 'atHeadquarters'
-        : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
-          ? 'fromDiscard'
-          : step.to.kind === 'shipRow'
-            ? 'place'
-            : step.to.kind === 'drawDeckBottom'
-              ? 'bottom'
-              : step.to.kind === 'beneathMission'
-                ? 'beneath'
-                : step.to.kind === 'dilemmaPileBottom'
-                  ? 'overcomeToPile'
-                  : step.to.kind === 'aboardShipHere'
-                    ? 'fromBotBrig'
-                    : step.of.kind === 'unchosenDilemmas'
-                      ? 'unchosenOnThis'
-                      : 'topOnThis';
+    : step.to.kind === 'beneathEventMission'
+      ? 'dilemmasBeneath'
+      : step.of.kind === 'selected'
+        ? 'inPlayOnThis'
+        : step.to.kind === 'headquarters' ||
+            step.to.kind === 'aboardShipThere' ||
+            (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
+          ? 'atHeadquarters'
+          : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
+            ? 'fromDiscard'
+            : step.to.kind === 'shipRow'
+              ? 'place'
+              : step.to.kind === 'drawDeckBottom'
+                ? 'bottom'
+                : step.to.kind === 'beneathMission'
+                  ? 'beneath'
+                  : step.to.kind === 'dilemmaPileBottom'
+                    ? 'overcomeToPile'
+                    : step.to.kind === 'aboardShipHere'
+                      ? 'fromBotBrig'
+                      : step.of.kind === 'unchosenDilemmas'
+                        ? 'unchosenOnThis'
+                        : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -209,6 +215,29 @@ const commandedPersonnelOf = (table: TableState): CardInstance[] =>
   table.missions
     .flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew ?? [])])
     .filter((c) => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
+
+/**
+ * The ships an `atOneMission` place may put its cards aboard (#2623, Invasive Transporters): each ship of the player's,
+ * by slot, with a card at its mission that the place may take (`atOneMissionCandidates`).
+ */
+export const atOneMissionShips = (table: TableState, of: AtOneMissionOf): { missionIndex: number; ship: CardInstance }[] =>
+  table.missions.flatMap((slot, missionIndex) =>
+    slot.ships
+      .filter((ship) => atOneMissionCandidates(table, of, missionIndex, ship.id).length > 0)
+      .map((ship) => ({ missionIndex, ship })),
+  );
+
+/**
+ * The cards an `atOneMission` place may put aboard the ship `shipId` at the slot `missionIndex` (#2623): those of the
+ * slot's away team and of the crews of its other ships that pass the test, personnel and equipment, stopped or not. None
+ * when the ship is not at that slot.
+ */
+export function atOneMissionCandidates(table: TableState, of: AtOneMissionOf, missionIndex: number, shipId: string): CardInstance[] {
+  const slot = table.missions[missionIndex];
+  if (!slot?.ships.some((s) => s.id === shipId)) return [];
+  const there = [...slot.awayTeam, ...slot.ships.filter((s) => s.id !== shipId).flatMap((s) => s.crew ?? [])];
+  return there.filter((c) => downloadTakes({ test: of.test }, c.card));
+}
 
 /** Where a card joins the attempt in progress (#2401): the attempting ship's crew, or the attempted mission's away team. */
 function attemptGroupZone(
@@ -339,6 +368,24 @@ export function runPlace(
       },
     };
   }
+  if (pair === 'dilemmaPileTop>beneathEventMission' && step.of.kind === 'dilemmaPileTop') {
+    // A British Tar (#2644): the top of the dilemma pile, face up, beneath the mission of the trigger's event, as the use
+    // recorded it, turned face up. A short pile places what it holds; with no mission there, none.
+    const slot = used?.kind === 'triggerUsed' ? used.eventMission : undefined;
+    const ids = slot !== undefined && table.missions[slot]?.mission ? table.dilemmaPile.slice(0, step.of.count).map((c) => c.id) : [];
+    const moved = ids.length
+      ? moveCards(table, ids, { to: { zone: 'missionPile', missionIndex: slot!, pile: 'underMission' }, face: 'up' })
+      : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'dilemmasBeneath',
+        cards: ids.map((id) => cardName(table, id)),
+        ...(ids.length ? { mission: missionName(table, slot!) } : {}),
+      },
+    };
+  }
   if (pair === 'drawDeckTop>drawDeckBottom' && step.of.kind === 'drawDeckTop') {
     // Vendetta (#2554): the top of the draw deck to its bottom, as the draw deck holds; the record counts them, as a place
     // of the hand on the bottom does.
@@ -383,6 +430,31 @@ export function runPlace(
         ship: cardName(table, ship),
         mission: cardName(placed, placed.missions[missionIndex].mission!.id),
         ...(pair === 'yourShip>shipRow' ? { shipId: ship } : {}),
+      },
+    };
+  }
+  if (pair === 'atOneMission>aboardShipThere' && step.of.kind === 'atOneMission') {
+    // Invasive Transporters, Dimensional Shifting (#2623): the cards the player picks at one mission, any number of
+    // them, aboard the ship the player picks there (`at`). A place, so no Range is used and no cost paid (Glossary › play
+    // and place, p. 18). With no such ship, or none picked, nothing moves.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const { missionIndex, shipId } = pick.at ?? {};
+    const none = { table, record: { step: 'atHeadquarters' as const, cards: [], from: 'play' as const } };
+    if (!atOneMissionShips(table, step.of).length) return missionIndex === undefined && !pick.ids.length ? none : null;
+    if (typeof missionIndex !== 'number' || typeof shipId !== 'string') return null;
+    const candidates = atOneMissionCandidates(table, step.of, missionIndex, shipId);
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (!candidates.length || ids.length !== pick.ids.length || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
+    const moved = ids.length ? moveCards(table, ids as string[], { to: { zone: 'crew', shipId } }) : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: (ids as string[]).map((id) => cardName(table, id)),
+        from: 'play',
+        ship: cardName(table, shipId),
+        mission: missionName(table, missionIndex),
       },
     };
   }

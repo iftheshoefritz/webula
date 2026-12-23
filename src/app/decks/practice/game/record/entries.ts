@@ -114,6 +114,7 @@ export type EffectRecordStepName =
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
+  | 'dilemmasBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
   | 'examineStack'
@@ -246,8 +247,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'affiliation'; card: string; affiliation?: string }
     // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
     // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
-    // with no `ship` either, the order's card was not aboard a ship.
-    | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
+    // with no `ship` either, the order's card was not aboard a ship. `from` (#2623): the words of the ships the player
+    // picks among, none of them with a Damage card.
+    | { step: 'removeDamage'; card?: string; ship?: string; from?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
     // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
     | { step: 'name'; named: string }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
@@ -289,9 +291,13 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
     // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
     // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
-    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' }
+    // `from: 'play'` (#2623, Invasive Transporters): the cards at a mission placed aboard a ship there, which names both.
+    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
+    // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
+    // `mission` when none was placed.
+    | { step: 'dilemmasBeneath'; cards: string[]; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
     // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
@@ -1191,6 +1197,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
+  'dilemmasBeneath',
   'beneath',
   'unrevealedDilemma',
   'examineStack',
@@ -1299,7 +1306,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.cards) &&
       (s.mission === undefined || typeof s.mission === 'string') &&
       (s.ship === undefined || typeof s.ship === 'string') &&
-      (s.from === undefined || s.from === 'brig')
+      (s.from === undefined || s.from === 'brig' || s.from === 'play')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
@@ -1325,10 +1332,18 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'removeDamage') {
     if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
+    if (s.from !== undefined && (typeof s.from !== 'string' || s.from === '' || s.card !== undefined)) return false;
     if (s.card === undefined) return s.to === undefined;
-    return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
+    return (
+      typeof s.card === 'string' &&
+      s.card !== '' &&
+      typeof s.ship === 'string' &&
+      (s.to === 'discard' || s.to === 'dilemmaPile' || s.to === 'removed')
+    );
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
+  if (s.step === 'dilemmasBeneath')
+    return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;

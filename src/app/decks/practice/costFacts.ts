@@ -61,6 +61,8 @@ const traitsOf = (p: ViewTableCard): CommandedTraits => ({
   ...partnerTraitsOf(p.row),
   unique: p.unique,
   cardTitle: viewCardTitleOf(p),
+  // Enduring Love's "who each have a cost of 4 or more" (#2623).
+  cost: p.cost,
   // "for each personnel you command but do not own" (#2461).
   ...(p.notOwned ? { notOwned: true as const } : {}),
 });
@@ -77,6 +79,7 @@ function costMissionOf(view: TableView, m: ViewMission): CostMission {
     ...(m.card ? { cardTitle: viewCardTitleOf(m.card) } : {}),
     requirements: m.requirements,
     points: m.points,
+    ...(m.span !== undefined ? { span: m.span } : {}),
     type: m.type,
     icons: m.icons,
     quadrant: m.quadrant,
