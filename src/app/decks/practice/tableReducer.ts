@@ -444,7 +444,19 @@ export interface Attempt {
   // attempt's end events carry it, for "a mission attempt that began with six or more personnel". One who joins later
   // does not count. Absent: a save from before, whose end gives no count.
   began?: number;
+  // The ids of the player's personnel stopped as the attempt began (#2671, `stoppedPersonnelIdsOf`): the attempt's end
+  // entries name the personnel stopped at the end and not here, "who became stopped during that mission attempt"
+  // (Indomitable). Absent: a save from before, whose end names none.
+  stoppedAtStart?: string[];
 }
+
+/** The ids of the player's stopped personnel on the table (#2671): of the away teams and the crews, never the brig. */
+export const stoppedPersonnelIdsOf = (table: Pick<TableState, 'missions'>): string[] =>
+  table.missions.flatMap((slot) =>
+    [...slot.awayTeam, ...slot.ships.flatMap((sh) => sh.crew ?? [])]
+      .filter((c) => c.card?.type === 'personnel' && c.stopped)
+      .map((c) => c.id),
+  );
 
 // What a start of an attempt carries besides the attempt's fields (#1759).
 export interface AttemptStartExtras {
@@ -1867,6 +1879,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           drawn: 0,
           ...(action.cardText ? { cardText: true as const } : {}),
           began: (attemptingCards(state, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length,
+          stoppedAtStart: stoppedPersonnelIdsOf(state),
         },
       };
     }

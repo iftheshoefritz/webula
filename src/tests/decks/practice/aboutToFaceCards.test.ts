@@ -43,8 +43,8 @@ const invented = (name: string, fields: Record<string, string>) => ({
   collectorsinfo: `x-${name}`,
   ...fields,
 });
-const LINGUIST = invented('Invented Linguist', { icons: '[SF]', skills: 'Anthropology Programming' });
-const CODER = invented('Invented Coder', { icons: '[SF]', skills: 'Programming' });
+const LINGUIST = invented('Invented Linguist', { affiliation: 'starfleet', icons: '[Stf]', skills: 'Anthropology Programming' });
+const CODER = invented('Invented Coder', { affiliation: 'starfleet', icons: '[Stf]', skills: 'Programming' });
 
 // Becalmed, a dual dilemma, revealed at Bilana System to the crew, with its 3.g window open.
 const deal = (extras: BotFixtureExtras = {}, edit: (t: TableState) => TableState = (t) => t): GameState =>

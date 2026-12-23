@@ -524,6 +524,8 @@ Rule of Acquisition #33 use the same verb on the faced dilemma's requirements (`
 the kind has three users and left the list. Since #2665 Discreet Inquiry's "Place the revealed personnel on top of
 your deck" is an attempt ability's place of `revealedThisWay`, the cards its cost's reveal picked from the hand, so
 that selector has two users and left the list too; an attempt ability's place counts with the effect steps' place.
+Since #2671 Indomitable's "You cannot attempt that same mission again this turn" is the verb `forbid` of attempt, on the
+event's mission until the end of the turn, so `effectStep forbid` has two users and left the list.
 
 The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
 A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
@@ -581,7 +583,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
-| `effectStep forbid` | Leap of Faith (#2685) | Janice Rand Captain's Yeoman |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |

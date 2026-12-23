@@ -279,6 +279,7 @@ function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: '
     ...(usedSkills.length ? { usedSkills } : {}),
     ...(usedSkills.length && typeof entry.branch === 'number' ? { branch: entry.branch } : {}),
     ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
+    ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
   };
 }
 
@@ -1197,8 +1198,8 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
     if (!s || 'skipped' in s) return [];
     const withHand = s.step === 'shuffle' && isIndex(s.hand);
     const drawDeck = withHand || (s.step === 'download' ? s.shuffled !== false : s.shuffled === true);
-    // Field Studies' reveal (#2548), with `beneath`, shuffles no pile.
-    const dilemmaPile = s.dilemmaPileShuffled === true || (s.step === 'revealDilemmas' && s.beneath === undefined);
+    // Field Studies' reveal (#2548), with `beneath`, shuffles no pile; nor does one that leaves the cards in place (#2645).
+    const dilemmaPile = s.dilemmaPileShuffled === true || (s.step === 'revealDilemmas' && s.beneath === undefined && s.inPlace !== true);
     return [
       ...(drawDeck ? [{ kind: 'shuffled' as const, pile: 'drawDeck' as const, withHand }] : []),
       ...(dilemmaPile ? [{ kind: 'shuffled' as const, pile: 'dilemmaPile' as const, withHand: false }] : []),
@@ -1507,7 +1508,13 @@ function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'at
     return at < 0 ? namedCard(table, name, onTable) : left.splice(at, 1)[0];
   });
   return [
-    { kind: 'attemptFailed', missionIndex, involved, ...(typeof entry.began === 'number' ? { began: entry.began } : {}) },
+    {
+      kind: 'attemptFailed',
+      missionIndex,
+      involved,
+      ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
+      ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
+    },
     ...(stopped.length ? [{ kind: 'stopped' as const, cards: stopped, byDilemma: false }] : []),
   ];
 }

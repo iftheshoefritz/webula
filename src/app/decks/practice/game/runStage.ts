@@ -235,7 +235,10 @@ export function runStage(
       const ran = runReveal(table, step);
       if (!ran) return null;
       table = ran.table;
-      if (lead) record = ran.record;
+      // A reveal of the dilemma pile's top whose stage neither shuffles the pile nor places a card (#2645, And Raise You's
+      // "Then replace those dilemmas in the same order"): a reveal moves no card, so they stay on top as they were.
+      const inPlace = !subject.stage.steps.some((s) => (s.kind === 'shuffle' && s.pile === 'dilemmaPile') || s.kind === 'place');
+      if (lead) record = ran.record.step === 'revealDilemmas' && inPlace ? { ...ran.record, inPlace: true } : ran.record;
       continue;
     }
     if (step.kind === 'shuffle') {

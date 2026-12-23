@@ -185,12 +185,12 @@ describe("Nuu'Bari Space Liberate Photonic Servants (#2283)", () => {
 describe('Straight and Steady (#2283)', () => {
   // "When your personnel aboard a [SF] ship uses a skill to complete a mission worth 40 or more points, you may place a
   // card from hand on this event."
-  const table = (points: string, icons: string) =>
+  const table = (points: string, affiliation: string) =>
     tableOf(
       [
         {
           mission: mission('rock', 'Diplomacy', { points, missiontype: 's' }),
-          ships: [ship('ship', [person('ann', 'Diplomacy')], { icons })],
+          ships: [ship('ship', [person('ann', 'Diplomacy')], { affiliation })],
         },
       ],
       {
@@ -200,7 +200,7 @@ describe('Straight and Steady (#2283)', () => {
     );
 
   it('places a card from hand on the event when its user is aboard a [SF] ship at a mission worth 40', () => {
-    const game = completed(table('40', '[SF]'));
+    const game = completed(table('40', 'starfleet'));
     expect(completionReadsCover(game.table, 0)).toBe(true);
     const offer = offerOf(game, STRAIGHT)!;
     expect(offer.row.may).toBe(true);
@@ -211,7 +211,7 @@ describe('Straight and Steady (#2283)', () => {
   });
 
   it('is offered nothing at a mission worth less than 40, or aboard a ship with no [SF] icon', () => {
-    expect(offerOf(completed(table('35', '[SF]')), STRAIGHT)).toBeUndefined();
+    expect(offerOf(completed(table('35', 'starfleet')), STRAIGHT)).toBeUndefined();
     expect(offerOf(completed(table('40', '[Fed]')), STRAIGHT)).toBeUndefined();
   });
 });

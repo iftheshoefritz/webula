@@ -103,7 +103,15 @@ describe('Attempt done on a mission that is not completed fails the attempt (5.c
   it('gives one attemptFailed with the slot and the involved, then the stop, not by a dilemma', () => {
     const failed = gameReducer(attempting(), { type: 'endAttempt' });
     expect(lastEvents(failed)).toEqual([
-      { kind: 'attemptFailed', missionIndex: 0, involved: [{ id: 'ann', name: 'ann' }], began: 1, step: 'attempt.failed' },
+      // The personnel stopped during the attempt (#2671): ann, by the fail's own stop.
+      {
+        kind: 'attemptFailed',
+        missionIndex: 0,
+        involved: [{ id: 'ann', name: 'ann' }],
+        began: 1,
+        stoppedDuring: ['ann'],
+        step: 'attempt.failed',
+      },
       { kind: 'stopped', cards: [{ id: 'ann', name: 'ann' }], byDilemma: false, step: 'stopped' },
     ]);
   });
@@ -113,7 +121,9 @@ describe('Attempt done on a mission that is not completed fails the attempt (5.c
     const failed = gameReducer(before, { type: 'endAttempt' });
     expect(failed.table.missions[0].involved).toEqual([]);
     expect(logEntryText(failed.log.at(-1)!)).toBe('Failed the attempt at rock');
-    expect(lastEvents(failed)).toEqual([{ kind: 'attemptFailed', missionIndex: 0, involved: [], began: 1, step: 'attempt.failed' }]);
+    expect(lastEvents(failed)).toEqual([
+      { kind: 'attemptFailed', missionIndex: 0, involved: [], began: 1, stoppedDuring: ['ann'], step: 'attempt.failed' },
+    ]);
   });
 
   it('a completed mission ends the attempt with no fail, no stop and no attemptFailed', () => {

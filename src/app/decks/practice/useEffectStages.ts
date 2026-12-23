@@ -1045,6 +1045,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
         // interrupt. The panel of a "may" change serves it.
         if (!step.may) return undefined;
+        // And Raise You (#2645): a "may" shuffle of the dilemma pile.
+        if (step.pile === 'dilemmaPile') {
+          return { step: 'attemptChange', text: 'Shuffle the dilemma pile', action: 'Shuffle', onApply: () => send({}) };
+        }
         const holds = step.unlessHandHolds;
         // The prompt from the steps (#2660): the shuffle, and the fixed draw that follows it in the stage.
         const then = stage.steps[stage.steps.indexOf(step) + 1];
@@ -1080,7 +1084,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onContinue: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
-        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
+        // A stage with no shuffle of the pile (#2645, And Raise You): the revealed cards stay on top in the same order.
+        const inPlace = !stage.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile');
+        return { step: 'revealDilemmas', revealed, removed, ...(inPlace ? { inPlace: true as const } : {}), onContinue: () => send({}) };
       }
       case 'lose': {
         // "subtract a skill from those requirements" (#2672, Outlining the Stakes): a skill the attempted mission's

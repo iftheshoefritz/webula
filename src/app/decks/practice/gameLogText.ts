@@ -820,6 +820,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : 'named no personnel in play',
         ];
       case 'forbid':
+        if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
         return [
           s.cards.length ? `${cardsText(s.cards)} cannot be stopped by dilemmas until the end of the turn` : 'named no personnel in play',
         ];
@@ -988,9 +989,16 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           s.cards.length ? `revealed ${cardsText(s.cards)}` : 'revealed no dilemma',
           ...(s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
           // Field Studies (#2548): the dilemmas beneath its mission, and the rest left on top of the pile.
-          ...(s.beneath === undefined
-            ? ["shuffled the bot's dilemma pile"]
-            : [s.beneath.length ? `placed ${cardsText(s.beneath)} beneath ${s.mission}` : 'placed no dilemma beneath a mission']),
+          // And Raise You (#2645): the revealed dilemmas stay on top of the pile, in the same order.
+          ...(s.beneath !== undefined
+            ? [s.beneath.length ? `placed ${cardsText(s.beneath)} beneath ${s.mission}` : 'placed no dilemma beneath a mission']
+            : s.inPlace === true
+              ? [
+                  s.cards.length === 1
+                    ? "left it on top of the bot's dilemma pile"
+                    : "left them on top of the bot's dilemma pile in the same order",
+                ]
+              : ["shuffled the bot's dilemma pile"]),
         ];
       case 'option':
         return [`chose to ${s.text}`, ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : [])];

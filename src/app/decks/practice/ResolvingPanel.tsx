@@ -205,6 +205,8 @@ export type ResolveStep =
       revealed: CardInstance[];
       removed: CardInstance[];
       beneath?: { atText: string; missions: { index: number; mission: CardInstance; beneath: CardInstance[] }[] };
+      // And Raise You's (#2645): no shuffle, the revealed dilemmas stay on top in the same order.
+      inPlace?: true;
       onContinue: (missionIndex?: number) => void;
     }
   // The panel of the verb examine on a dilemma selector (#2307): the unchosen dilemmas (#2177, Cold Calculations), and a
@@ -1815,6 +1817,7 @@ function TakeNamedDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 't
 // Joachim's reveal (#2026): the revealed dilemmas, the ones to remove from the game marked, and one button.
 function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'revealDilemmas' }> }) {
   if (step.beneath) return <RevealBeneathStep step={step} beneath={step.beneath} />;
+  if (step.inPlace) return <RevealInPlaceStep step={step} />;
   const removed = new Set(step.removed.map((c) => c.id));
   return (
     <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
@@ -1844,6 +1847,38 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
         onClick={() => step.onContinue()}
       >
         {step.revealed.length ? 'Reveal and shuffle' : 'Shuffle'}
+      </button>
+    </div>
+  );
+}
+
+// A reveal of the bot's dilemma pile's top that moves no card (#2645, And Raise You): the cards, left on top in order.
+function RevealInPlaceStep({ step }: { step: Extract<ResolveStep, { step: 'revealDilemmas' }> }) {
+  return (
+    <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.revealed.length
+          ? step.revealed.length === 1
+            ? 'The bot reveals the top card of its dilemma pile, which stays on top'
+            : `The bot reveals the top ${step.revealed.length} cards of its dilemma pile, which stay on top in this order`
+          : "The bot's dilemma pile is empty: nothing is revealed"}
+      </p>
+      {step.revealed.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+          {step.revealed.map((c) => (
+            <li key={c.id} data-testid="resolve-revealed-dilemma">
+              {cardDisplayName(c.card)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        data-testid="resolve-reveal-dilemmas"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        onClick={() => step.onContinue()}
+      >
+        Continue
       </button>
     </div>
   );

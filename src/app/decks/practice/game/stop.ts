@@ -100,7 +100,8 @@ export function runLose(
  * The verb stop, forbidden for a time (#2685, `ForbidStep`): each personnel of the selector still on the table cannot be
  * stopped by dilemmas until the end of the turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`
  * (`setUntil`), which the next turn clears. The dilemma bot's Resolve reads it when it plays the dilemma, so a stop of
- * him by the dilemma already revealed is ignored too. None selected marks no one.
+ * him by the dilemma already revealed is ignored too. None selected marks no one. The verb attempt (#2671) marks the
+ * mission card of the event's slot instead.
  */
 export function runForbid(
   table: TableState,
@@ -108,6 +109,14 @@ export function runForbid(
   step: ForbidStep,
   source: { id: string; title: string },
 ): { table: TableState; record: EffectStepRecord } {
+  if (step.verb === 'attempt') {
+    // The verb attempt (#2671, `ForbidAttemptStep`): the mission card of the event's slot, which the use recorded.
+    const index = used?.kind === 'triggerUsed' ? used.eventMission : undefined;
+    const mission = index !== undefined ? table.missions[index]?.mission : undefined;
+    if (!mission) return { table, record: { step: 'forbid', cards: [] } };
+    const change = { title: source.title, sourceId: source.id, targetId: mission.id, changes: {}, cannotBeAttempted: true as const };
+    return { table: setUntil(table, change, true), record: { step: 'forbid', mission: cardName(table, mission.id) } };
+  }
   const ids = selectedCardsOf(step.of, used, table, source.id).filter(
     (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
   );

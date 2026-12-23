@@ -2,7 +2,18 @@
 
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { changeDraw, changeSpend, download, drawPerCommanded, fromDiscardToHand, losePoints, removeDamage, shuffle } from '../effectSteps';
+import {
+  changeDraw,
+  changeSpend,
+  download,
+  drawPerCommanded,
+  fromDiscardToHand,
+  losePoints,
+  removeDamage,
+  revealCards,
+  shuffle,
+  shuffleDilemmaPile,
+} from '../effectSteps';
 import {
   attributes,
   rowAt,
@@ -16,7 +27,7 @@ import {
   subtractWhen,
 } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
-import { commands, commandsNone, missions as viewMissions, scoreAtLeast, type Condition } from '../tableView';
+import { commands, commandsNone, drawDeckHolds, missions as viewMissions, scoreAtLeast, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
@@ -32,6 +43,12 @@ import { own, withRows } from '../costModels/rows';
 // A Long Road's play requirement (#2603): an unstopped personnel with the skill Navigation.
 const A_LONG_ROAD_REQUIREMENT: Condition = commands(commandedPersonnel({ skill: 'navigation' }), 'a Navigation personnel', {
   text: 'you must command a Navigation personnel',
+});
+
+// And Raise You's play requirement (#2645): three unstopped [Voy] personnel.
+const AND_RAISE_YOU_REQUIREMENT: Condition = commands(commandedPersonnel({ icon: '[voy]' }), '[Voy] personnel', {
+  min: 3,
+  text: 'you must command three [Voy] personnel',
 });
 
 export const CL: CardDefinition[] = [
@@ -249,6 +266,14 @@ export const CL: CardDefinition[] = [
     ),
   ]),
   defineCard('Surprise Snag', [
+    // The play requirement (#2645), the cost of the trigger below: the rule check warns on a play while the draw deck holds
+    // fewer than three cards, which the cost cannot pay (Play and Draw Cards › Paying Costs, p. 8: "You cannot play these
+    // cards unless you pay all of their costs").
+    modifier(
+      'To play this interrupt, you must discard the top three cards of your deck.',
+      PLAYED,
+      toPlay(drawDeckHolds(3, { text: 'your deck must hold three cards to discard' })),
+    ),
     // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
     // triggers process." (#2152)
     // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
@@ -286,6 +311,26 @@ export const CL: CardDefinition[] = [
         drawPerCommanded([{ types: ['equipment'], notKeywords: ['hand weapon'] }]),
       ],
     }),
+  ]),
+  defineCard('And Raise You', [
+    // The play requirement (#2645): the rule check warns on a play without it, and it gates the offer below.
+    modifier('To play this interrupt, you must command three [Voy] personnel.', PLAYED, toPlay(AND_RAISE_YOU_REQUIREMENT)),
+    // Step 1.b of the attempt, "When your personnel begin a mission attempt" (Glossary › attempting missions, p. 16),
+    // `attemptStarted`. "An opponent's dilemma pile" is the bot's, so the row listens in a bot game only. An interrupt, so
+    // an optional offer from the hand (Glossary › actions › Response actions, p. 15), played to the discard pile by its
+    // use. A reveal moves no card: "If you are not told where to place the card afterward, return it to where it came
+    // from." (Glossary › reveal, p. 19), so "Then replace those dilemmas in the same order" needs no step: the three stay
+    // on top as they were. The shuffle after it is the player's choice, a stage of its own.
+    triggered(
+      { when: 'attempt.begins' },
+      triggerRow(
+        'When your personnel begin a mission attempt, make an opponent reveal the top three cards of his or her dilemma pile. Then replace those dilemmas in the same order. You may then make that opponent shuffle his or her dilemma pile.',
+        'hand',
+        { kind: 'attemptStarted', where: (_event, { view }) => view.dilemmaPileIsBot },
+        [revealCards({ kind: 'dilemmaPileTop', count: 3 }), shuffleDilemmaPile({ may: true })],
+        { may: true, condition: AND_RAISE_YOU_REQUIREMENT },
+      ),
+    ),
   ]),
   defineCard('A Long Road', [
     // The play requirement (#2603): the rule check warns on a play without it, and the order shows it as its condition.

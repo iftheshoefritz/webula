@@ -123,14 +123,14 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
   ),
   trigger(
     'Quintessence',
-    // Its text quotes the discard after the download too (#2568).
+    // Its text quotes the discard after the download too (#2568), and its tests read the affiliation (#2739).
     'At the start of your turn, you may download a [Bor] personnel or [Bor] ship. When you do this, discard cards from the top of your deck equal to the cost of that card.',
     'core',
     { kind: 'turnStarted' },
     [
       download(1, 'a [Bor] personnel or [Bor] ship', [
-        { types: ['personnel'], icons: ['[bor]'] },
-        { types: ['ship'], icons: ['[bor]'] },
+        { types: ['personnel'], affiliations: ['borg'] },
+        { types: ['ship'], affiliations: ['borg'] },
       ]),
       shuffle(),
       discardTopByDownloadedCost(),
@@ -366,11 +366,14 @@ const ADDED_SINCE = [
   // The core row and the interrupt of the hand on the result of combat or an engagement (#2651).
   'Call to Arms',
   "The Warrior's Anthem",
+  // The interrupt of the hand on the end of an attempt, its two rows (#2671).
+  'Indomitable',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
 // put the core's rows before the hand's.
-const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
+// And Raise You (#2645), an interrupt of the hand, in set order.
+const ATTEMPT_STARTED_SINCE = ['New Life', 'And Raise You', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
 const HAND_INTERRUPTS_SINCE = [
   'Standard Punishment',
@@ -418,7 +421,8 @@ const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Tea
 // Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
 const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
 // The "When … moves" responses of #2153, modelled after the move too.
-const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
+// Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
+const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
 const TURN_START_SINCE = [
   'Ceti Alpha V Forge Settlement',
@@ -799,6 +803,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Kira Nerys Impassioned Major',
         "Erika Benteen Leyton's Adjunct",
         "Telek R'Mor Anachronistic Visitor",
+        // An interrupt of the hand (#2671): NE.
+        'Indomitable',
         'Neelix Culinary Usurper',
         // An interrupt of the hand, in set order (#2643): SL.
         'Data Laughing',
@@ -897,7 +903,7 @@ describe('the order of the trigger chips (#1999)', () => {
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
-    // In definition order: En, RTS, Sym.
+    // In definition order: 60S, En, RTS, Sym.
     ['shipMoved', MOVED_SINCE],
   ])('%s', (kind, titles) => {
     expect(triggerRowsFor(kind).map((r) => r.title)).toEqual(titles);

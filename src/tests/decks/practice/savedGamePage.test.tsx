@@ -266,6 +266,7 @@ describe('Saved practice game (#976)', () => {
       phase: 'face',
       drawn: 0,
       began: 12,
+      stoppedAtStart: [],
     });
     // The attempt opens in the attempt layout (#1164), with draw/spend N in its strip.
     expect(screen.getByTestId('attempt-strip')).toHaveTextContent(/draw\/spend 9/i);

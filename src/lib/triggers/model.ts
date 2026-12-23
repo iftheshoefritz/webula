@@ -247,9 +247,13 @@ type GameEventBody =
       // (#2643) A completion during an attempt there: how many unstopped personnel the attempt began with (1.b of
       // Glossary › attempting missions, p. 16). Absent: no attempt, or an entry from before.
       began?: number;
+      // (#2671) A completion during an attempt there: the ids of the player's personnel who became stopped during that
+      // attempt, stopped at its end and not as it began. Absent: no attempt, or an entry from before.
+      stoppedDuring?: string[];
     }
-  // `began` (#2643): as the completion's.
-  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[]; began?: number }
+  // `began` (#2643) and `stoppedDuring` (#2671): as the completion's. A fail's are read after the stop of 5.c, so they
+  // hold the personnel it stopped.
+  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[]; began?: number; stoppedDuring?: string[] }
   | { kind: 'checkingRequirements'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; skills: string[] }
   | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }

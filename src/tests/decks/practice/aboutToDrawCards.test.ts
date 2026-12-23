@@ -15,6 +15,8 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { botDrawWaiting, botStartSplits, pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { ruleWarningsOf } from '../../../app/decks/practice/playRules';
+import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #2152 (part B of #2086): the cards of step 2.a, "about to draw dilemmas", read from the card data. Every
 // other card is invented. "2. Draw Dilemmas a. "When . . . about to draw dilemmas" triggers process. b. Opponent
@@ -159,6 +161,21 @@ describe('Surprise Snag (#2152)', () => {
     ).toBeUndefined();
     const bot = initialGameState(table(team(), { hand: [snag()], opponent: 'bot' }));
     expect(botStartSplits(bot, { type: 'startAttempt', missionIndex: 0, personnel: 2, subtract: 0, botDraw: 2, botSpend: 2 })).toBe(false);
+  });
+
+  it('quotes its play requirement (#2645): the rule check warns on a play with fewer than three cards in the deck', () => {
+    expect(cardDefinitionOf('Surprise Snag')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'trigger']);
+    expect(cardDefinitionOf('Surprise Snag')?.abilities[0].clause).toBe(
+      'To play this interrupt, you must discard the top three cards of your deck.',
+    );
+    const warningsWith = (deck: CardInstance[]) => {
+      const t = table(team(), { hand: [snag()], drawDeck: deck });
+      return ruleWarningsOf(t, t.hand[0], 'core', true).filter((w) => w.rule === 'playRequirement');
+    };
+    expect(warningsWith(DECK.slice(0, 3))).toEqual([]);
+    expect(warningsWith(DECK.slice(0, 2))).toEqual([
+      { rule: 'playRequirement', title: 'Surprise Snag', condition: 'your deck must hold three cards to discard' },
+    ]);
   });
 });
 

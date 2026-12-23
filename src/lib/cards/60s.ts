@@ -1,6 +1,6 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseSkill, download, examineCards, exchangePersonnelFromHand, score, shuffle } from '../effectSteps';
+import { chooseSkill, download, examineCards, exchangePersonnelFromHand, revealCards, score, shuffle } from '../effectSteps';
 import { personnel } from '../tableView';
 import { mustCommandPersonnel, rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
@@ -11,6 +11,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
+import { allOf, movesFrom, movesTo } from '../triggers/titles/move';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { replaceable, rolled } from '../triggers/titles/reveal';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -21,6 +22,35 @@ import { costRule } from './costAbilities';
 import { onLimit, withRows } from '../costModels/rows';
 
 export const SET_60S: CardDefinition[] = [
+  defineCard('Where My Heart Will Take Me', [
+    // (#2645) "When your [SF] ship moves …": the Move a Ship order, once the ship is at its destination (2. Execute
+    // Orders › Order – Move a Ship, p. 10), `shipMoved`. [SF] is the Starfleet affiliation, which the card data writes as
+    // the affiliation. "[HQ] Earth" is a headquarters mission of the card title Earth; "a non-Region: Sector 001
+    // mission" one whose keywords name no such region. "An opponent's dilemma pile" is the bot's, so the row listens in
+    // a bot game only. An interrupt, so an optional offer from the hand (Glossary › actions › Response actions, p. 15),
+    // played to the discard pile by its use. A reveal moves no card: "If you are not told where to place the card
+    // afterward, return it to where it came from." (Glossary › reveal, p. 19)
+    triggered(
+      { when: 'ship.moved' },
+      triggerRow(
+        "When your [SF] ship moves from [HQ] Earth to a non-Region: Sector 001 mission, reveal the top card of an opponent's dilemma pile.",
+        'hand',
+        {
+          kind: 'shipMoved',
+          where: allOf(
+            (_event, { view }) => view.dilemmaPileIsBot,
+            movesTo(
+              (m, event) =>
+                !m.regions.includes('sector 001') && m.ships.some((s) => s.id === event.ship.id && s.affiliation.includes('starfleet')),
+            ),
+            movesFrom((m) => m.type === 'h' && m.cardTitle === 'earth'),
+          ),
+        },
+        [revealCards({ kind: 'dilemmaPileTop', count: 1 })],
+        { may: true },
+      ),
+    ),
+  ]),
   defineCard('Math is Just Another Language', [
     // Step 3.g of a bot attempt (#2187): "your [SF] personnel" is one of the unstopped attempting personnel the event
     // names. An interrupt, so an optional offer from the hand, played to the discard pile by its use; the 5 points are
@@ -34,7 +64,9 @@ export const SET_60S: CardDefinition[] = [
           kind: 'aboutToFaceDilemma',
           where: (event, { view }) => {
             const programmers = new Set(personnel(view, { unstopped: true, skill: 'programming' }).map((c) => c.id));
-            const fit = personnel(view, { unstopped: true, icon: '[sf]', skill: 'anthropology' }).filter((c) => programmers.has(c.id));
+            const fit = personnel(view, { unstopped: true, affiliation: 'starfleet', skill: 'anthropology' }).filter((c) =>
+              programmers.has(c.id),
+            );
             return event.personnel.some((p) => fit.some((c) => c.id === p.id));
           },
         },
