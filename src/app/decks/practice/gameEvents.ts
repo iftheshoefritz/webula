@@ -1198,8 +1198,8 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
     if (!s || 'skipped' in s) return [];
     const withHand = s.step === 'shuffle' && isIndex(s.hand);
     const drawDeck = withHand || (s.step === 'download' ? s.shuffled !== false : s.shuffled === true);
-    // Field Studies' reveal (#2548), with `beneath`, shuffles no pile.
-    const dilemmaPile = s.dilemmaPileShuffled === true || (s.step === 'revealDilemmas' && s.beneath === undefined);
+    // Field Studies' reveal (#2548), with `beneath`, shuffles no pile; nor does one that leaves the cards in place (#2645).
+    const dilemmaPile = s.dilemmaPileShuffled === true || (s.step === 'revealDilemmas' && s.beneath === undefined && s.inPlace !== true);
     return [
       ...(drawDeck ? [{ kind: 'shuffled' as const, pile: 'drawDeck' as const, withHand }] : []),
       ...(dilemmaPile ? [{ kind: 'shuffled' as const, pile: 'dilemmaPile' as const, withHand: false }] : []),

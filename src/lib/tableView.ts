@@ -707,6 +707,18 @@ export function noCardsInHand(options: ConditionOptions = {}): Condition {
 }
 
 /**
+ * "Your deck holds at least `min` cards" (#2645, Surprise Snag's "you must discard the top three cards of your deck"):
+ * holds while the view's draw deck holds `min` cards or more. A `CostFacts` source has no draw deck and never holds it.
+ */
+export function drawDeckHolds(min: number, options: Required<ConditionOptions>): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.drawDeck.length >= min,
+    () => options.text,
+    options,
+  );
+}
+
+/**
  * "You have <a card> in hand" (#2637, Ambitious Intellect's "discard a Genetically Enhanced personnel from hand"): holds
  * while a card of the view's hand passes `where`, or with `min` that many (#2604, Diversionary Tactics' "two [Fed]
  * cards"). A `CostFacts` source has no hand and never holds it.

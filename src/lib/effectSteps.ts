@@ -633,7 +633,10 @@ export interface ShuffleStep {
   pile?: 'dilemmaPile';
   /** The hand first into the draw deck (#2148, Obrist Temporal Tactician): "shuffle your hand into your deck". */
   withHand?: true;
-  /** A shuffle of the hand the player may skip (#2175, Briori Sector): a stage of its own. */
+  /**
+   * A shuffle the player may skip, a stage of its own: of the hand (#2175, Briori Sector), or of the dilemma pile (#2645,
+   * And Raise You's "You may then make that opponent shuffle his or her dilemma pile").
+   */
   may?: true;
   /** The type of card whose presence in the hand refuses the shuffle (#2175): "If you do not reveal an interrupt". */
   unlessHandHolds?: string;
@@ -1996,7 +1999,11 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   const type = String(card?.dilemmatype ?? '').toLowerCase();
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
-export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
+export const shuffleDilemmaPile = (opts: { may?: boolean } = {}): ShuffleStep => ({
+  kind: 'shuffle',
+  pile: 'dilemmaPile',
+  ...(opts.may ? { may: true } : {}),
+});
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendStep => ({
   kind: 'changeSpend',
   n,

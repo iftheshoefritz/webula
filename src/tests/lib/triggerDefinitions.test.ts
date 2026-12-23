@@ -369,7 +369,8 @@ const ADDED_SINCE = [
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
 // put the core's rows before the hand's.
-const ATTEMPT_STARTED_SINCE = ['New Life', 'Alvera Tree Ritual', 'Accession'];
+// And Raise You (#2645), an interrupt of the hand, in set order.
+const ATTEMPT_STARTED_SINCE = ['New Life', 'And Raise You', 'Alvera Tree Ritual', 'Accession'];
 // The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
 const HAND_INTERRUPTS_SINCE = [
   'Standard Punishment',
@@ -417,7 +418,8 @@ const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Tea
 // Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
 const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
 // The "When … moves" responses of #2153, modelled after the move too.
-const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
+// Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
+const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
 const TURN_START_SINCE = [
   'Ceti Alpha V Forge Settlement',
@@ -898,7 +900,7 @@ describe('the order of the trigger chips (#1999)', () => {
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
-    // In definition order: En, RTS, Sym.
+    // In definition order: 60S, En, RTS, Sym.
     ['shipMoved', MOVED_SINCE],
   ])('%s', (kind, titles) => {
     expect(triggerRowsFor(kind).map((r) => r.title)).toEqual(titles);

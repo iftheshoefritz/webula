@@ -295,7 +295,7 @@ export function withShuffleOrders(
     // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
     if (
       !rolled.order &&
-      offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')
+      offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile' && !s.may)
     ) {
       return { ...rolled, order: shuffledIds(table.dilemmaPile) };
     }

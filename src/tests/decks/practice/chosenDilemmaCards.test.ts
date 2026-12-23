@@ -9,6 +9,8 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { ruleWarningsOf } from '../../../app/decks/practice/playRules';
+import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #2177 (part B of #2089): the cards of step 2.e, "chosen dilemmas", read from the card data. Every other card is
 // invented. "d. Opponent selects any number (0 or more) of dilemmas from those drawn, uses them to form the dilemma
@@ -240,6 +242,21 @@ describe('Cold Calculations (#2177)', () => {
       { type: 'setAttemptPhase', phase: 'face' },
     ]);
     expect(offerNamed(solo, 'Cold Calculations')).toBeUndefined();
+  });
+
+  it('quotes its play requirement (#2645): the rule check warns on a play with two [Voy] Treachery personnel', () => {
+    expect(cardDefinitionOf('Cold Calculations')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'trigger']);
+    expect(cardDefinitionOf('Cold Calculations')?.abilities[0].clause).toBe(
+      'To play this interrupt, you must command three [Voy] Treachery personnel.',
+    );
+    const warningsWith = (awayTeam: CardInstance[]) => {
+      const t = table(awayTeam, { hand: [cold()] });
+      return ruleWarningsOf(t, t.hand[0], 'core', true).filter((w) => w.rule === 'playRequirement');
+    };
+    expect(warningsWith(traitors())).toEqual([]);
+    expect(warningsWith(traitors().slice(0, 2))).toEqual([
+      { rule: 'playRequirement', title: 'Cold Calculations', condition: 'you must command three [Voy] Treachery personnel' },
+    ]);
   });
 });
 

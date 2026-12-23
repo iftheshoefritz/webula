@@ -203,12 +203,14 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'destroy' && destroyNeedsNoPick(stage.lead)) ||
   (stage.lead.kind === 'changeDraw' && !stage.lead.upTo) ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
-  // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
-  (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile') ||
+  // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries, unless the
+  // player may skip it (#2645, And Raise You).
+  (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile' && !stage.lead.may) ||
   // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori Sector).
   (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
-  // The reveal of the hand (#2175, Briori Sector).
-  stage.lead.kind === 'reveal' ||
+  // The reveal of the hand (#2175, Briori Sector). A reveal of the dilemma pile's top waits, so the panel shows the cards
+  // before the player goes on, to And Raise You's choice of the shuffle (#2645).
+  (stage.lead.kind === 'reveal' && stage.lead.of.kind === 'hand') ||
   // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
   (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
