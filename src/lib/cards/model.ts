@@ -64,6 +64,11 @@ export const TIMING_EVENTS = [
   'combat.begins',
   'combat.result', // "The player with the higher total is the winner. If the totals are tied, there is no winner." (p. 14)
   'combat.ends', // "When combat ends, all your personnel who were involved are stopped." (p. 14)
+  // Other Important Rules › Engagements (p. 14), begun by a card's text (#2650): "The engagement involves one of your
+  // ships (which must be staffed), and one opponent's ship of your choice"
+  'engagement.begins',
+  'engagement.result', // "The player with the higher total is the winner. If the totals are tied, there is no winner." (p. 14)
+  'engagement.ends', // "When an engagement ends, all your ships and all your personnel that were involved are stopped." (p. 14)
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
   'cards.aboutToDraw', // Play and Draw Cards (p. 8), "You may pay one counter to draw a card.": that draw, before the card moves (#2439)
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
@@ -99,9 +104,10 @@ export type TimingEvent = (typeof TIMING_EVENTS)[number];
  * The stretch of a sequence during which a "While" condition can hold: `facingDilemma`, "until the end of step 4.a"
  * (attempting missions, 3.h), the `window: 'facingDilemma'` of an attempt ability (#1966); `attemptingMission`,
  * "until the end of the mission attempt" (5.a), its `window: 'attempting'`; `checkingRequirements` (5.b); and
- * `inCombat`, from the begin of a combat until its end stops the personnel involved (#2649).
+ * `inCombat`, from the begin of a combat until its end stops the personnel involved (#2649); and `inEngagement`, from
+ * the begin of an engagement until its end stops the ships and personnel involved (#2650).
  */
-export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements' | 'inCombat';
+export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements' | 'inCombat' | 'inEngagement';
 
 /**
  * The state of a "While" that no `Condition` of `tableView.ts` reads: `played`, while the card itself is being played,

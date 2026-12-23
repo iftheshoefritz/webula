@@ -1020,6 +1020,22 @@ hand (#2648), in stages, each with its own log entry and undo:
 The span `inCombat` holds from the begin until the end. The begin, the result and the end are game
 events.
 
+An engagement between ships (#2650, Other Important Rules › Engagements, p. 14) runs on the same step
+and stages, with `engagement` set (`beginEngagement`):
+
+1. The begin offers the player's staffed ships (`isStaffed`, Execute Orders, p. 10) at a mission that is
+   no headquarters mission, where the ship or its unstopped personnel aboard meet the text. The record
+   lists the involved ships in `ships`, so a join (#2726) can add one, and the personnel aboard.
+   A change for the engagement only, BaH!'s "That ship is Weapons +1", goes on `turnTimed` at the begin
+   and comes off at the end.
+2. The total is the Weapons of the involved ships; the opponent's is their Shields, through the same
+   `opponentTotal`.
+3. The end stops every involved ship and every personnel aboard them.
+
+The span is `inEngagement`, and the events are `engagementBegan`, `engagementResult` and
+`engagementEnded`, at the steps `engagement.begins`, `engagement.result` and `engagement.ends`: a
+combat gives none of them, and an engagement no combat event.
+
 ## The dilemma bot
 
 In a bot game the bot chooses the stack at the start, and labels and resolves the revealed top card

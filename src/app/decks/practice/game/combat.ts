@@ -11,14 +11,21 @@
 //
 // The end stops them on the set primitive of the verb stop (`setStatus`): "When combat ends, all your personnel who
 // were involved are stopped." (p. 14).
+//
+// An engagement (#2650, Other Important Rules › Engagements, p. 14) runs on the same stages: the begin picks one staffed
+// ship of the player's (`isStaffed`), its record lists the involved ships (`ships`, a list a later join can add to) and
+// the personnel aboard; the total is the ships' Weapons; the end stops the ships and their personnel. "That ship is
+// Weapons +1" is a change on the table's `turnTimed` that the end removes, so it holds for the engagement only.
 
 import { downloadTakes, type CombatStep } from '../../../../lib/effectSteps';
 import { isHeadquarters } from '../../../../lib/playPlaces/words';
-import { personnelAttributesOnTable } from '../attributeModels';
+import type { TimedChange } from '../../../../lib/modifiers/model';
+import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeModels';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { CombatResult, EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
-import { setStatus } from './stop';
+import { isStaffed } from './staffed';
+import { setStatus, setUntil } from './stop';
 
 /** A group that may begin combat: an away team (no `shipId`) or a ship's crew, at a mission, and its involved personnel. */
 export interface CombatGroup {
@@ -50,9 +57,56 @@ export function combatGroupsOf(table: TableState, step: Pick<CombatStep, 'involv
   });
 }
 
+/**
+ * The ships that may begin the engagement of `step` (#2650), as groups of one ship and the unstopped personnel aboard,
+ * in slot order: a staffed ship at a mission that is not a headquarters mission ("You cannot begin an engagement at a
+ * headquarters mission.", p. 14), where the ship itself or at least `involving.count` of those personnel pass its test.
+ */
+export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'involving'>): CombatGroup[] {
+  const passes = (c: CardInstance) => downloadTakes({ test: step.involving.test }, c.card);
+  return table.missions.flatMap((slot, missionIndex): CombatGroup[] =>
+    !slot.mission || isHeadquarters(slot.mission.card)
+      ? []
+      : slot.ships.flatMap((ship): CombatGroup[] => {
+          if (!isStaffed(ship)) return [];
+          const involved = unstoppedPersonnel(ship.crew ?? []);
+          return [ship, ...involved].filter(passes).length >= step.involving.count ? [{ missionIndex, shipId: ship.id, involved }] : [];
+        }),
+  );
+}
+
+/** The groups that may begin `step`: an engagement's ships, or a combat's groups. */
+export const beginGroupsOf = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>): CombatGroup[] =>
+  step.engagement ? engagementShipsOf(table, step) : combatGroupsOf(table, step);
+
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
 export const combatGroupText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
   `${group.shipId ? `the crew of ${cardName(table, group.shipId)}` : 'the away team'} at ${missionName(table, group.missionIndex)}`;
+
+/** An engagement's ship's words, for the panel: "I.K.S. Lukara at Moab IV". */
+export const engagementShipText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
+  `${cardName(table, group.shipId ?? '')} at ${missionName(table, group.missionIndex)}`;
+
+/** The ships of the table's missions, by instance id. */
+function shipsInPlay(table: TableState): Map<string, CardInstance> {
+  return new Map(table.missions.flatMap((slot) => slot.ships.map((ship): [string, CardInstance] => [ship.id, ship])));
+}
+
+/**
+ * The player's total of an engagement (#2650): "Total the Weapons of all your ships involved in the engagement." (p. 14),
+ * each ship's Weapons as the table reads it now, the change for the engagement too. A ship no longer in play adds nothing.
+ */
+export function engagementTotalOf(table: TableState, ships: readonly string[]): number {
+  const inPlay = shipsInPlay(table);
+  return ships.reduce((sum, id) => {
+    const ship = inPlay.get(id);
+    return ship ? sum + shipAttributesOnTable(table, ship).weapons : sum;
+  }, 0);
+}
+
+/** The player's total of the combat or engagement `begin` began. */
+export const beginTotalOf = (table: TableState, begin: CombatBeginRecord): number =>
+  begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved);
 
 /** The personnel of the table's away teams and crews, by instance id. */
 function personnelInPlay(table: TableState): Map<string, CardInstance> {
@@ -97,6 +151,10 @@ export function combatInProgressOf(records: readonly EffectStepRecord[]): Combat
   return after.some((r) => r.step === 'combatEnd') ? null : begin;
 }
 
+/** The change for the engagement only of `begin` (#2650), "That ship is Weapons +1", on its first ship, by `by`. */
+const engagementChangeOf = (begin: CombatBeginRecord, by: Pick<TimedChange, 'title' | 'sourceId'>): TimedChange | null =>
+  begin.ships?.length && begin.weapons ? { ...by, targetId: begin.ships[0], changes: { weapons: begin.weapons } } : null;
+
 /** The input of a combat stage: the group of the begin, and the opponent's total of the result. */
 export interface CombatInput {
   missionIndex?: number;
@@ -113,33 +171,37 @@ export function runCombat(
   step: CombatStep,
   input: CombatInput,
   records: readonly EffectStepRecord[],
+  by?: Pick<TimedChange, 'title' | 'sourceId'>,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (!step.stage) {
-    const group = combatGroupsOf(table, step).find((g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId);
+    const group = beginGroupsOf(table, step).find((g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId);
     if (!group) return null;
-    return {
-      table,
-      record: {
-        step: 'combat',
-        missionIndex: group.missionIndex,
-        mission: missionName(table, group.missionIndex),
-        ...(group.shipId ? { ship: cardName(table, group.shipId) } : {}),
-        involved: group.involved.map((c) => c.id),
-        cards: group.involved.map((c) => cardName(table, c.id)),
-      },
+    const record: CombatBeginRecord = {
+      step: 'combat',
+      missionIndex: group.missionIndex,
+      mission: missionName(table, group.missionIndex),
+      ...(group.shipId ? { ship: cardName(table, group.shipId) } : {}),
+      involved: group.involved.map((c) => c.id),
+      cards: group.involved.map((c) => cardName(table, c.id)),
+      ...(step.engagement && group.shipId
+        ? { ships: [group.shipId], ...(step.engagement.weapons ? { weapons: step.engagement.weapons } : {}) }
+        : {}),
     };
+    const change = by ? engagementChangeOf(record, by) : null;
+    return { table: change ? setUntil(table, change, true) : table, record };
   }
   const begin = combatInProgressOf(records);
   if (!begin) return null;
   if (step.stage === 'result') {
     const opponent = input.opponentTotal;
     if (typeof opponent !== 'number' || !Number.isFinite(opponent) || opponent < 0) return null;
-    const total = combatTotalOf(table, begin.involved);
+    const total = beginTotalOf(table, begin);
     const result = combatResultOf(total, opponent);
     return {
       table,
       record: {
         step: 'combatResult',
+        ...(begin.ships ? { engagement: true as const } : {}),
         missionIndex: begin.missionIndex,
         total,
         opponent,
@@ -149,9 +211,31 @@ export function runCombat(
     };
   }
   const inPlay = personnelInPlay(table);
-  const ids = begin.involved.filter((id) => inPlay.has(id) && !inPlay.get(id)!.stopped);
+  if (!begin.ships) {
+    const ids = begin.involved.filter((id) => inPlay.has(id) && !inPlay.get(id)!.stopped);
+    return {
+      table: setStatus(table, ids, { stopped: true }),
+      record: { step: 'combatEnd', missionIndex: begin.missionIndex, cards: ids.map((id) => cardName(table, id)) },
+    };
+  }
+  // An engagement's end (#2650): "all your ships and all your personnel that were involved are stopped" (p. 14), the
+  // ships still in play and the personnel aboard them, those of the begin and any that came aboard since. The change for
+  // the engagement only ends with it.
+  const ships = shipsInPlay(table);
+  const involvedShips = begin.ships.flatMap((id) => ships.get(id) ?? []);
+  const personnel = [...new Set([...begin.involved, ...involvedShips.flatMap((s) => (s.crew ?? []).map((c) => c.id))])];
+  const ids = [...involvedShips.map((s) => s.id), ...personnel.filter((id) => inPlay.get(id)?.card?.type === 'personnel')].filter(
+    (id) => !(ships.get(id) ?? inPlay.get(id))?.stopped,
+  );
+  const change = by ? engagementChangeOf(begin, by) : null;
+  const at = change
+    ? (table.turnTimed ?? []).findIndex(
+        (c) => c.sourceId === change.sourceId && c.targetId === change.targetId && c.changes.weapons === change.changes.weapons,
+      )
+    : -1;
+  const ended = at < 0 ? table : { ...table, turnTimed: (table.turnTimed ?? []).filter((_, i) => i !== at) };
   return {
-    table: setStatus(table, ids, { stopped: true }),
-    record: { step: 'combatEnd', missionIndex: begin.missionIndex, cards: ids.map((id) => cardName(table, id)) },
+    table: setStatus(ended, ids, { stopped: true }),
+    record: { step: 'combatEnd', engagement: true, missionIndex: begin.missionIndex, cards: ids.map((id) => cardName(table, id)) },
   };
 }

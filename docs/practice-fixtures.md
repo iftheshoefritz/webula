@@ -35,6 +35,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=replacements`: the piles table with Cardassian Protectorate and Emanations in the core. Use it for a replaced counter draw or a prevented take from the discard pile.
 - `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
 - `?fixture=combat`: the piles table with Just Like Old Times and Brutal Struggle (#2676) in the core and a Bajoran Resistance personnel aboard the ship at Bilana System. Use it for combat begun by a card, in the orders step.
+- `?fixture=engagement`: the piles table with BaH! and We Will Not Surrender in the core, Render Assistance at the end of the hand, and at Bilana System, beside the crewed ship, I.K.S. Lukara staffed by three Klingons (Dokar a [Kli] Officer) and I.K.S. Pagh with no crew (#2650). Use it for an engagement begun by a card, in the orders step.
 - `?fixture=vorta-discipline`: the piles table with Gelnon (a Treachery Vorta) and Ixtana'Rax (a Jem'Hadar of cost 2) aboard the ship at Bilana System, Brutal Struggle (cost 2) and Tapestry (cost 4) in the core, and Vorta Discipline at the end of the hand. Use it for the Order of Vorta Discipline (#2646), in the orders step.
 - `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.

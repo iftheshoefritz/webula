@@ -132,6 +132,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
  *   ship for a crew, and the personnel involved; the totals and who won, "When you win combat …"; and the involved
  *   personnel at the end, which a `stopped` of their stop follows. No row listens yet;
+ * - `engagementBegan`, `engagementResult`, `engagementEnded`: an engagement between ships a card's text began (#2650,
+ *   Other Important Rules › Engagements, p. 14), read back from the same records: the mission, the involved ships and
+ *   the personnel aboard; the totals and who won; and the involved ships and personnel at the end, which a `stopped`
+ *   follows. A combat gives no engagement event, nor an engagement a combat event. No row listens yet;
  * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
  *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
  *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
@@ -304,6 +308,9 @@ type GameEventBody =
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
   | { kind: 'combatResult'; missionIndex: number; result: 'won' | 'lost' | 'tied'; total: number; opponent: number }
   | { kind: 'combatEnded'; missionIndex: number; personnel: GameEventCard[] }
+  | { kind: 'engagementBegan'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
+  | { kind: 'engagementResult'; missionIndex: number; result: 'won' | 'lost' | 'tied'; total: number; opponent: number }
+  | { kind: 'engagementEnded'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
   | {
       kind: 'exchanged';
       original: GameEventCard[];
@@ -412,6 +419,9 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   combatBegan: 'combat.begins',
   combatResult: 'combat.result',
   combatEnded: 'combat.ends',
+  engagementBegan: 'engagement.begins',
+  engagementResult: 'engagement.result',
+  engagementEnded: 'engagement.ends',
   exchanged: 'cards.exchanged',
   placed: 'cards.placed',
   aboutToTake: 'cards.aboutToTake',
@@ -478,6 +488,9 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'combatBegan':
     case 'combatEnded':
       return event.personnel;
+    case 'engagementBegan':
+    case 'engagementEnded':
+      return [...event.ships, ...event.personnel];
     case 'shipMoved':
       return [event.ship];
     case 'exchanged':
@@ -520,7 +533,10 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'aboutToReturn' ||
     event.kind === 'combatBegan' ||
     event.kind === 'combatResult' ||
-    event.kind === 'combatEnded'
+    event.kind === 'combatEnded' ||
+    event.kind === 'engagementBegan' ||
+    event.kind === 'engagementResult' ||
+    event.kind === 'engagementEnded'
     ? event.missionIndex
     : undefined;
 };

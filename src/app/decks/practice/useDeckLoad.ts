@@ -163,7 +163,7 @@ export function useDeckLoad({
             ...extras.lateHand,
             ...(extras.drawTop ?? []),
             ...(extras.discard ?? []),
-            ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
+            ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? []), ...(s.crew ?? [])]),
             ...(extras.placedOnShip ?? []),
             ...(extras.placedOnMission ?? []).flatMap((p) => p.rows),
             ...(extras.placedOnCore ?? []),
@@ -193,9 +193,11 @@ export function useDeckLoad({
         ...(extras.ships?.length
           ? {
               // A ship's placed cards (#2188) take the ids after its own, face up like those of the crewed ship.
-              extraShips: extras.ships.map(({ slot, row, placedOn }) => {
+              // Its crew (#2650) take the ids after those, face up.
+              extraShips: extras.ships.map(({ slot, row, placedOn, crew }) => {
                 const ship = createCardInstances([row])[0];
-                return { slot, ship: placedOn?.length ? { ...ship, placedOn: createCardInstances(placedOn, 'up') } : ship };
+                const placed = placedOn?.length ? { ...ship, placedOn: createCardInstances(placedOn, 'up') } : ship;
+                return { slot, ship: crew?.length ? { ...placed, crew: createCardInstances(crew, 'up') } : placed };
               }),
             }
           : {}),

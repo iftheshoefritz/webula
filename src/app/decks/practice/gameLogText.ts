@@ -788,16 +788,28 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       }
       // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza". A win
       // with a part done by hand (#2676): "won the combat, 12 to 9: by hand, randomly kill an opponent's personnel involved".
+      // An engagement (#2650): "began an engagement at Moab IV with I.K.S. Lukara (Weapons +1), involving Worf", "won the
+      // engagement, 9 to 7", "engagement ended: stopped I.K.S. Lukara and Worf".
       case 'combat':
-        return [`began combat at ${s.mission}${s.ship ? ` with the crew of ${s.ship}` : ''}, involving ${cardsText(s.cards)}`];
-      case 'combatResult':
+        return [
+          s.ships
+            ? `began an engagement at ${s.mission} with ${s.ship ?? 'a ship'}${s.weapons ? ` (Weapons +${s.weapons})` : ''}${
+                s.cards.length ? `, involving ${cardsText(s.cards)}` : ''
+              }`
+            : `began combat at ${s.mission}${s.ship ? ` with the crew of ${s.ship}` : ''}, involving ${cardsText(s.cards)}`,
+        ];
+      case 'combatResult': {
+        const what = s.engagement ? 'engagement' : 'combat';
         return [
           s.result === 'tied'
-            ? `tied the combat, ${s.total} to ${s.opponent}: no winner`
-            : `${s.result === 'won' ? 'won' : 'lost'} the combat, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
+            ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
+            : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
         ];
-      case 'combatEnd':
-        return [s.cards.length ? `combat ended: stopped ${cardsText(s.cards)}` : 'combat ended: stopped no one'];
+      }
+      case 'combatEnd': {
+        const what = s.engagement ? 'engagement' : 'combat';
+        return [s.cards.length ? `${what} ended: stopped ${cardsText(s.cards)}` : `${what} ended: stopped no one`];
+      }
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'lose':
