@@ -20,7 +20,7 @@ import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../trigge
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
-import { discardACard } from '../playModels/rows';
+import { discardACard, playDownload, tableCondition } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
@@ -41,6 +41,15 @@ const CRYPTIC_REVELATION_REQUIREMENT: Condition = commands(commandedPersonnel({ 
 });
 
 export const TM: CardDefinition[] = [
+  defineCard('Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue', [
+    // "When you play this personnel, if you command three Androids, you may download a ship." (#2785)
+    whenPlayed('When you play this personnel, if you command three Androids, you may download a ship.', {
+      ...playDownload('a ship', { types: ['ship'] }),
+      condition: tableCondition(
+        commands({ of: 'personnel', unstopped: true, species: 'android' }, 'Androids', { min: 3, text: 'you command three Androids' }),
+      ),
+    }),
+  ]),
   defineCard('Benjamin Sisko Corporeal Intercessor', [
     // Step 3.b of a bot attempt (#2186). A Prophet card is a card with the keyword Prophet. The dilemma moved to the
     // bottom of the stack is about to be revealed again once it is on top, and the per-dilemma limit stops a second

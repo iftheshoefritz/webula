@@ -99,6 +99,7 @@ function costMissionOf(view: TableView, m: ViewMission): CostMission {
       cardTitle: viewCardTitleOf(s),
       affiliation: text(s.row.affiliation),
       icons: text(s.row.icons).match(/\[[a-z0-9]+\]/g) ?? [],
+      ...(keywordsOfRow(s.row).length ? { keywords: keywordsOfRow(s.row) } : {}),
     })),
     ...(m.flipped ? { flipped: true } : {}),
   };

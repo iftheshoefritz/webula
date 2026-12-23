@@ -83,6 +83,8 @@ export interface CostShip {
   cardTitle?: string;
   affiliation: string;
   icons: string[];
+  /** The keywords, lowercased (#2785): Seven of Nine Undercover Operative's "a Temporal ship". Absent: none. */
+  keywords?: string[];
 }
 
 /** What the models read of the table, as it stands before the move. */
