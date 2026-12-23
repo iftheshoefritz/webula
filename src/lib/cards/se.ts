@@ -68,6 +68,22 @@ const SYMBOL_OF_DEVOTION_REQUIREMENT: Condition = commands(
 );
 
 export const SE: CardDefinition[] = [
+  defineCard('Dimensional Shifting', [
+    // (#2623) The place of Invasive Transporters (`atOneMission`), of any personnel and equipment, "aboard any ship" of
+    // the player's at that mission. The random discard from the hand is the cost, what comes before "to" (Glossary ›
+    // actions, p. 15), rolled on the page (`withShuffleOrders`); the interrupt goes to the discard pile.
+    ordered({
+      text: 'Discard a random card from hand to place any number of your personnel and equipment at one mission aboard any ship at the same mission.',
+      cost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
+      steps: [
+        {
+          kind: 'place',
+          of: { kind: 'atOneMission', test: [{ types: ['personnel'] }, { types: ['equipment'] }], text: 'your personnel and equipment' },
+          to: { kind: 'aboardShipThere' },
+        },
+      ],
+    }),
+  ]),
   defineCard('Comfort Women', [
     // An interrupt of the hand (#2401), offered for the whole attempt, one offer per Gul or Legate of the attempting
     // group with a skill to gain. "At that mission" is every away team and crew there; the gained skill and the +1 of

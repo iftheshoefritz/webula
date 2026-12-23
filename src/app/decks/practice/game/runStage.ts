@@ -342,7 +342,11 @@ export function runStage(
         record = { ...record, beneath: ran.cards, ...(ran.mission ? { mission: ran.mission } : {}) };
         continue;
       }
-      if (step.of.kind === 'fromSource' && step.to.kind === 'headquarters') {
+      if (step.of.kind === 'atOneMission') {
+        // Invasive Transporters (#2623): the cards, the mission and the ship the player picks, always the stage's lead.
+        if (!lead) return null;
+        pick = { ids: input.ids, candidates: [], at: { missionIndex: input.missionIndex, shipId: input.shipId } };
+      } else if (step.of.kind === 'fromSource' && step.to.kind === 'headquarters') {
         // Rescue Captives (#2548): the headquarters destination the player picks, the first by default.
         pick = { ids: [], candidates: [], at: { missionIndex: input.missionIndex, shipId: input.shipId } };
       } else if (step.of.kind === 'fromHand') {

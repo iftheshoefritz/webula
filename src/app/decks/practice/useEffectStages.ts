@@ -5,6 +5,8 @@ import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import {
+  atOneMissionCandidates,
+  atOneMissionShips,
   downloadHeadquartersTakes,
   handPlaceCandidates,
   pickedFromSourceCandidates,
@@ -464,6 +466,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return {
           step: 'removeDamage',
           ships: removeDamageShipsOf(table, holder, step),
+          ...(step.ship ? { shipText: step.ship.text } : {}),
           cards: removeDamageCandidates(table, holder, step),
           placeOf: (id) => inPlayPlaceOf(table, id),
           onRemove: (ids) => send({ ids }),
@@ -499,6 +502,42 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       case 'place': {
         const to = step.to;
+        if (step.of.kind === 'atOneMission') {
+          // Invasive Transporters, Dimensional Shifting (#2623): a ship and its mission as chips, then any number of the
+          // cards there; with no such ship, a confirm that places none.
+          const of = step.of;
+          const ships = atOneMissionShips(table, of);
+          const chosen = optionPick !== undefined && ships[optionPick] ? optionPick : 0;
+          const at = ships[chosen];
+          const shipText = (p: (typeof ships)[number]) =>
+            `${cardDisplayName(p.ship.card!)} at ${cardDisplayName(table.missions[p.missionIndex].mission!.card!)}`;
+          if (!at)
+            return {
+              step: 'orderCost',
+              task: `Place ${of.text} at a mission aboard a ship there: no ship of yours has one at its mission`,
+              action: 'Place none',
+              count: 0,
+              noPick: true,
+              cards: [],
+              onPay: () => send({ ids: [] }),
+            };
+          const cards = atOneMissionCandidates(table, of, at.missionIndex, at.ship.id);
+          return {
+            step: 'orderCost',
+            task: `Place any number of ${of.text} aboard ${shipText(at)}`,
+            action: 'Place',
+            count: cards.length,
+            upTo: true,
+            cards,
+            ...(ships.length > 1
+              ? { options: ships.map((p, i) => ({ text: shipText(p), chosen: i === chosen, onChoose: () => setOptionPick(i) })) }
+              : {}),
+            onPay: (ids) => {
+              setOptionPick(undefined);
+              send({ ids, missionIndex: at.missionIndex, shipId: at.ship.id });
+            },
+          };
+        }
         if (to.kind === 'shipRow' && step.of.kind === 'yourShip') {
           // Exceed Engine Output (#2559): the player picks one of their ships with an Engineer aboard, then the mission.
           const ships = yourShipCandidates(table, step.of);

@@ -172,6 +172,8 @@ export type ResolveStep =
   // `placeOf` (#2383): the line under a card in the carousel, the ship it is on.
   | {
       step: 'removeDamage';
+      /** The words of the ships the player picks among (#2623, Emergency Repairs), not the ship the card is aboard. */
+      shipText?: string;
       ships: CardInstance[];
       cards: CardInstance[];
       placeOf?: (id: string) => string | undefined;
@@ -1266,15 +1268,19 @@ function RemoveDamageStep({ step, carousel }: { step: Extract<ResolveStep, { ste
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.cards.some((c) => c.id === picked) ? picked : null;
   const ship = step.ships.length === 1 ? cardDisplayName(step.ships[0].card) : null;
-  const task = !step.ships.length
-    ? 'Not aboard a ship: no Damage card to remove.'
-    : !ship
-      ? step.cards.length
-        ? 'Remove a Damage card from one of your ships here'
-        : 'No ship here has a Damage card.'
-      : step.cards.length
-        ? `Remove a Damage card from ${ship}`
-        : `${ship} has no Damage card.`;
+  const task = step.shipText
+    ? step.cards.length
+      ? `Remove a Damage card from ${step.shipText}`
+      : `No Damage card to remove from ${step.shipText}.`
+    : !step.ships.length
+      ? 'Not aboard a ship: no Damage card to remove.'
+      : !ship
+        ? step.cards.length
+          ? 'Remove a Damage card from one of your ships here'
+          : 'No ship here has a Damage card.'
+        : step.cards.length
+          ? `Remove a Damage card from ${ship}`
+          : `${ship} has no Damage card.`;
   return (
     <div data-testid="resolve-step-remove-damage" className="flex min-h-0 min-w-0 flex-col gap-2">
       {carousel?.open && (

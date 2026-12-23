@@ -17,6 +17,7 @@ const missionsOf = (facts: CostFacts): SourceMission[] =>
     ...(m.cardTitle !== undefined ? { cardTitle: m.cardTitle } : {}),
     requirements: m.requirements,
     points: m.points,
+    ...(m.span !== undefined ? { span: m.span } : {}),
     type: m.type,
     icons: m.icons,
     quadrant: m.quadrant,
