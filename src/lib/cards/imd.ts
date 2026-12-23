@@ -23,6 +23,7 @@ import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { playDownload, tableCondition } from '../playModels/rows';
 import { MINUS } from '../costModels/titles/common';
 import { cardTitleOf } from '../cardTitle';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -46,6 +47,26 @@ const TWO_COST_4 = wonInvolving({ count: 2, test: COST_4_OR_MORE });
 const BENEATH_FERENGINAR = { kind: 'beneathMission', title: 'Ferenginar' } as const;
 
 export const IMD: CardDefinition[] = [
+  defineCard('Jean-Luc Picard Battleship Captain', [
+    // "When you play this personnel, if you command two [TNG] personnel who each have a cost of 4 or more, you may
+    // download a card." (#2785) The printed cost; Picard himself, a [TNG] personnel of cost 4, is one of the two.
+    whenPlayed(
+      'When you play this personnel, if you command two [TNG] personnel who each have a cost of 4 or more, you may download a card.',
+      {
+        ...playDownload('a card', {}),
+        condition: tableCondition(
+          commands(
+            { of: 'personnel', unstopped: true, icon: '[tng]', where: (p) => (p.cost ?? 0) >= 4 },
+            '[TNG] personnel of cost 4 or more',
+            {
+              min: 2,
+              text: 'you command two [TNG] personnel who each have a cost of 4 or more',
+            },
+          ),
+        ),
+      },
+    ),
+  ]),
   defineCard('Standard Punishment', [
     // An interrupt of the hand (#2401), offered for the whole attempt: the trigger "your personnel is attempting a
     // mission" is a state. "Each of your [AU][Pa] personnel" are those of the attempting group with both icons

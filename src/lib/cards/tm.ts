@@ -19,7 +19,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
-import { discardACard } from '../playModels/rows';
+import { discardACard, playDownload, tableCondition } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
@@ -79,6 +79,15 @@ export const TM: CardDefinition[] = [
       who: [{ types: ['personnel'], allIcons: ['[au]', '[tng]'], costAtLeast: 3 }],
       cost: [{ kind: 'destroy', of: { kind: 'commanded', test: [{ titles: ['quantum incursions'] }], text: 'your {Quantum Incursions}' } }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'dilemma' }],
+    }),
+  ]),
+  defineCard('Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue', [
+    // "When you play this personnel, if you command three Androids, you may download a ship." (#2785)
+    whenPlayed('When you play this personnel, if you command three Androids, you may download a ship.', {
+      ...playDownload('a ship', { types: ['ship'] }),
+      condition: tableCondition(
+        commands({ of: 'personnel', unstopped: true, species: 'android' }, 'Androids', { min: 3, text: 'you command three Androids' }),
+      ),
     }),
   ]),
   defineCard('Benjamin Sisko Corporeal Intercessor', [
