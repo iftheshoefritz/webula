@@ -2,7 +2,9 @@
 
 import { inRegion, isHeadquartersCard, movesBetween, rowAt, subtractWhen } from '../modifiers/builders';
 import { hasWholeIcon, rowIsNamed } from '../modifiers/words';
-import { commands, type ViewCard } from '../tableView';
+import { commands, missions, type ViewCard } from '../tableView';
+import { NON_HEADQUARTERS, playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier } from './modifierAbilities';
@@ -14,6 +16,22 @@ import { triggered, usedInAttempt } from './actionAbilities';
 const isHeadquartersEarth = (c: ViewCard) => isHeadquartersCard(c) && rowIsNamed(c.row, 'earth');
 
 export const SC: CardDefinition[] = [
+  defineCard('Spock Statesman', [
+    // "When you play this personnel, if each of your non-headquarters missions is a [Kli] mission, you may download
+    // {U.S.S. Enterprise-A}." (#2785) A mission's icons hold its affiliation icons, as U.S.S. Enterprise-A Olive
+    // Branch reads them; with no such mission it holds, as `nonHeadquartersInAlpha`.
+    whenPlayed(
+      'When you play this personnel, if each of your non-headquarters missions is a [Kli] mission, you may download {U.S.S. Enterprise-A}.',
+      {
+        ...playDownload('U.S.S. Enterprise-A', titled('U.S.S. Enterprise-A')),
+        condition: {
+          kind: 'table',
+          holds: (r) => missions(r, NON_HEADQUARTERS).every((m) => m.icons.includes('[kli]')),
+          text: () => 'each of your non-headquarters missions is a [Kli] mission',
+        },
+      },
+    ),
+  ]),
   defineCard('Memad', [
     // A card in the hand (#2148): its use discards it. "{[HQ] Cardassia Prime}" is the headquarters mission.
     triggered(
