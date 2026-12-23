@@ -1320,9 +1320,11 @@ export interface CombatStep {
   involving: { testText: string; test: DownloadTest[]; count: number };
   /**
    * An engagement between ships (#2650), not a combat. `weapons`: the begun ship's change for the engagement only,
-   * "That ship is Weapons +1", from the begin until the end.
+   * "That ship is Weapons +1", from the begin until the end. `costShip` (#2737, The Killers Are Here's "Kill your [TOS]
+   * Assassin aboard your [TOS] ship to begin an engagement involving that ship"): only the ship the order's cost
+   * recorded (`aboard`) may begin it.
    */
-  engagement?: { weapons?: number };
+  engagement?: { weapons?: number; costShip?: true };
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
@@ -2343,10 +2345,10 @@ export const beginEngagement = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise'] } = {},
+  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise']; costShip?: true } = {},
 ): CombatStep => ({
   ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise }),
-  engagement: opts.weapons ? { weapons: opts.weapons } : {},
+  engagement: { ...(opts.weapons ? { weapons: opts.weapons } : {}), ...(opts.costShip ? { costShip: true as const } : {}) },
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({

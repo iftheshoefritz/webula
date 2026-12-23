@@ -167,9 +167,20 @@ export type CostKillOf =
   /**
    * "kill your non-[Voy] personnel aboard your {U.S.S. Equinox}" (#2618, Left with No Choice): one personnel that passes
    * `test` in the crew of a ship of the card title `shipTitled` the player commands, the player's pick; a stopped one
-   * too, since the kill names no unstopped one.
+   * too, since the kill names no unstopped one. With `ship` (#2737, The Killers Are Here's "your [TOS] Assassin aboard
+   * your [TOS] ship"), a ship that passes that test instead. With `engages` (#2737), only one whose ship may still begin
+   * an engagement after his kill: staffed without him, at a mission that is not a headquarters mission ("The engagement
+   * involves one of your ships (which must be staffed)", "You cannot begin an engagement at a headquarters mission.",
+   * Other Important Rules › Engagements, p. 14). The payment records his ship (`aboard`), "that ship".
    */
-  | { kind: 'yourPersonnelAboard'; shipTitled: string; test: DownloadTest[]; text: string }
+  | {
+      kind: 'yourPersonnelAboard';
+      shipTitled?: string;
+      ship?: DownloadTest[];
+      test: DownloadTest[];
+      text: string;
+      engages?: true;
+    }
   /**
    * One of the player's personnel that passes `test` (#2617), the player's pick: with `presentWithSubject`, only one in
    * the same away team or crew as the personnel the use is for, unstopped and never that personnel itself, as the stop's
