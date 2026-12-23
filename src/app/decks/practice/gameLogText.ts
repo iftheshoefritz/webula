@@ -14,6 +14,7 @@ import { affiliationLabel } from './keptAffiliation';
 import { triggerRowsFor } from '../../../lib/triggers';
 import { changesText } from '../../../lib/attemptAbilities';
 import type { CostSource } from '../../../lib/costModels/model';
+import type { AmountQuantity } from '../../../lib/modifiers/model';
 import {
   type AttemptAbilityUse,
   type DilemmaResolvedFields,
@@ -122,6 +123,15 @@ export function cardsText(cards: RecordCard[]): string {
   const parts = [...names, ...(unseen === 1 ? ['a card'] : unseen > 1 ? [`${unseen} cards`] : [])];
   if (parts.length <= 1) return parts[0] ?? '';
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+// A `modify` step's change (#2557): "made U.S.S. Defiant Range +2"; with gained skills (#2605, Torture), "made Invented
+// Spy gain Biology and Medical from Invented Captive".
+function modifiedText(m: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string }): string {
+  if (!m.cards.length) return 'changed no card';
+  const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
+  const skills = m.skills?.length ? [`gain ${cardsText(m.skills)} from ${m.from}`] : [];
+  return `made ${cardsText(m.cards)} ${[...changes, ...skills].join(' and ')}`;
 }
 
 const destinationText = (move: RecordMove): string =>
@@ -909,8 +919,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // Common Ground (#2547): "placed Invented Officer from hand at Earth".
         return [
           s.cards.length
-            ? `placed ${cardsText(s.cards)} from hand ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}`
-            : 'placed no card from hand',
+            ? `placed ${cardsText(s.cards)} from ${s.from ? `the ${s.from}` : 'hand'} ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}`
+            : `placed no card from ${s.from ? `the ${s.from}` : 'hand'}`,
         ];
       case 'beneath':
         return [
@@ -924,7 +934,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'modify':
         // Preeminent Precision, Face Off (#2557): "made U.S.S. Defiant Range +2", "made Joret Dal attributes +1".
-        return [s.cards.length ? `made ${cardsText(s.cards)} ${changesText(s.changes)}` : 'changed no card'];
+        return [modifiedText(s)];
       case 'return':
         // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
         return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : 'returned no event'];
@@ -1072,9 +1082,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       : []),
     // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3, Shields +3".
     // A Royal Welcome's (#2698): "made Invented Doctor attributes +1".
-    ...(s.modified
-      ? [s.modified.cards.length ? `made ${cardsText(s.modified.cards)} ${changesText(s.modified.changes)}` : 'changed no card']
-      : []),
+    ...(s.modified ? [modifiedText(s.modified)] : []),
     ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(isIndex(s.drewDilemmas) ? [`drew ${s.drewDilemmas === 1 ? '1 dilemma' : `${s.drewDilemmas} dilemmas`}`] : []),

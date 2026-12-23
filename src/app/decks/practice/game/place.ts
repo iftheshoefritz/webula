@@ -29,6 +29,7 @@ import {
   downloadTakes,
   handCount,
   unchosenTypeTakes,
+  type AboardShipTo,
   type PickedFromSourceOf,
   type PlaceStep,
   type DownloadTo,
@@ -67,7 +68,7 @@ export const placeRecordName = (
     ? 'handOnThis'
     : step.of.kind === 'selected'
       ? 'inPlayOnThis'
-      : step.to.kind === 'headquarters'
+      : step.to.kind === 'headquarters' || (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
         ? 'atHeadquarters'
         : step.of.kind === 'pickedFromSource'
           ? 'fromDiscard'
@@ -141,10 +142,36 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
   if (step.of.kind !== 'fromHand') return [];
   const cards = discardableFromHand(step.of, table.hand);
   const to = step.to;
+  if (to.kind === 'aboardShip') return titledShipOf(table, to) ? cards : [];
   return to.kind === 'headquarters'
     ? cards.filter((c) => headquartersDestinationsOf(table, [c], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0)
     : cards;
 };
+
+/**
+ * The ship a place "aboard your {U.S.S. Equinox}" boards (#2605, `AboardShipTo` with `titled`): the player's first ship of
+ * that card title, any subtitle, in slot order; none for a place of an affiliation's ship, a download's pick.
+ */
+export function titledShipOf(table: TableState, to: AboardShipTo): CardInstance | undefined {
+  const title = to.titled?.toLowerCase();
+  return title === undefined ? undefined : table.missions.flatMap((slot) => slot.ships).find((c) => rowCardTitleOf(c.card) === title);
+}
+
+/**
+ * "You now command that personnel" (#2605, `PlaceStep.takesCommand`): each card of `ids` in an away team or a crew gets
+ * the player as its commander, so `commanderOf` reads the player for a card the bot owns.
+ */
+function commandedByPlayer(table: TableState, ids: readonly string[]): TableState {
+  const take = (c: CardInstance): CardInstance => (ids.includes(c.id) ? { ...c, commander: 'player' } : c);
+  return {
+    ...table,
+    missions: table.missions.map((slot) => ({
+      ...slot,
+      awayTeam: slot.awayTeam.map(take),
+      ships: slot.ships.map((sh) => (sh.crew ? { ...sh, crew: sh.crew.map(take) } : sh)),
+    })),
+  };
+}
 /**
  * Whether a download to `to` may take `card` of the draw deck for its destination (#2698): one "at your headquarters
  * mission where that personnel could be played" only with such a destination (`headquartersDestinationsOf`); any other
@@ -446,6 +473,24 @@ export function runPlace(
       },
     };
   }
+  if (pair === 'fromHand>aboardShip' && step.of.kind === 'fromHand' && step.to.kind === 'aboardShip') {
+    // Forcing Their Way (#2605): the card of the hand the player picks, aboard the player's ship of the card title. With
+    // no such ship the hand offers no candidate, and the place has no effect (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (step.of.upTo ? ids.length > n : ids.length !== n) return null;
+    const ship = titledShipOf(table, step.to);
+    if (!ids.length || !ship) return { table, record: { step: 'atHeadquarters', cards: [] } };
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: { zone: 'crew', shipId: ship.id } });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: { step: 'atHeadquarters', cards: picked.map((id) => cardName(table, id)), ship: cardName(table, ship.id) },
+    };
+  }
   if (
     (pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop' || pair === 'pickedFromSource>drawDeckBottom') &&
     step.of.kind === 'pickedFromSource'
@@ -498,11 +543,12 @@ export function runPlace(
     // Ambitious Intellect (#2637): "Place a captive you command on your headquarters mission." The card of the source the
     // player picks, one to `upTo` while the source holds one, on the headquarters destination the player picks (`at`),
     // the first by default. With no card or no destination the place has no effect (Glossary › actions › Effects, p. 15).
+    const from = step.of.source.kind === 'brig' ? ({ from: 'brig' } as const) : {};
     if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
     const ids = [...new Set(pick.ids as unknown[])];
     if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
       return null;
-    if (!ids.length) return pick.candidates.length ? null : { table, record: { step: 'atHeadquarters', cards: [] } };
+    if (!ids.length) return pick.candidates.length ? null : { table, record: { step: 'atHeadquarters', cards: [], ...from } };
     const picked = ids as string[];
     const cards = picked.map((id) => pick.candidates.find((c) => c.id === id)!);
     const destinations = headquartersDestinationsOf(table, cards);
@@ -514,7 +560,9 @@ export function runPlace(
           ? destinations.find((d) => d.kind === 'aboard' && d.shipId === at.shipId)
           : destinations[0];
     if (!to)
-      return at?.missionIndex !== undefined || at?.shipId !== undefined ? null : { table, record: { step: 'atHeadquarters', cards: [] } };
+      return at?.missionIndex !== undefined || at?.shipId !== undefined
+        ? null
+        : { table, record: { step: 'atHeadquarters', cards: [], ...from } };
     const moved = moveCards(table, picked, {
       to:
         to.kind === 'headquarters'
@@ -523,10 +571,12 @@ export function runPlace(
     });
     if (!moved) return null;
     return {
-      table: moved,
+      // Condition Captive (#2605): "You now command that personnel."
+      table: step.takesCommand ? commandedByPlayer(moved, picked) : moved,
       record: {
         step: 'atHeadquarters',
         cards: picked.map((id) => cardName(table, id)),
+        ...from,
         ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
       },
     };

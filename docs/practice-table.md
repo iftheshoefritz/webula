@@ -546,7 +546,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
-| `card.source brig` | Ambitious Intellect | Nog Drill Instructor |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
@@ -570,7 +569,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |
-| `place.to aboardShip` | Gelnon Aloof Tactician | Good Shepherd |
 | `place.to aboardThis` | U.S.S. Enterprise Where She Belongs | U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship |
 | `place.to presentWithThis` | Arctus Baran Treasure Seeker | Laavros Kreetassan Civil Servant |
 | `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |

@@ -112,6 +112,9 @@ const LATER_ROWS = new Set([
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',
   'Lasting Peace',
+  // The play requirements of Ruling Council and Forcing Their Way, with their orders (#2605): `ownTableInterrupts.test.ts`.
+  'Ruling Council',
+  'Forcing Their Way',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

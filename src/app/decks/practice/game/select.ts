@@ -12,6 +12,13 @@ import { findInstanceAnywhere, type CardInstance, type TableState } from '../tab
 import type { RecordEntry } from './record/entries';
 
 /**
+ * The cards of a `modify` step's `gainsSkillsOf` source the player picks one of (#2605, Torture's "one of your
+ * captives"): the personnel of the source.
+ */
+export const gainsSkillsCandidates = (table: TableState, of: { source: CardSource }): CardInstance[] =>
+  sourceCardsOf(table, of.source).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
+
+/**
  * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has
  * no opponent's brig: only the bot's dilemmas put a card in `botBrig`, so it is empty there. The discard pile (#2359) in
  * its own order, and the cards removed from the game (#2360) in the discard pile's order.

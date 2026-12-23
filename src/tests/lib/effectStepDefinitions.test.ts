@@ -149,6 +149,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'My Patience Has Limits 0': '#2620',
   'Rule of Acquisition #239 0': '#2620',
   'Lasting Peace 0': '#2620',
+  // An unstop, a gain of a captive's skills and two places (#2605): `ownTableInterrupts.test.ts`.
+  'Ruling Council 0': '#2605',
+  'Torture 0': '#2605',
+  'Condition Captive 0': '#2605',
+  'Forcing Their Way 0': '#2605',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
