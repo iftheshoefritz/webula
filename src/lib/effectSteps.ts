@@ -625,6 +625,11 @@ export interface DownloadStep {
    * place, p. 18). Modelled with `aboardThis` only.
    */
   play?: { discount: number };
+  /**
+   * "Download X and/or Y" (#2848, Uhura Experienced Technician): a "may" download of X the player may end with no card
+   * and go on to the download of Y, the stage after it. A Skip ends the whole effect.
+   */
+  andOr?: true;
 }
 
 export interface ShuffleStep {
@@ -2725,7 +2730,7 @@ export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>):
   stage.lead.kind === 'download' &&
   stage.lead.may === true &&
   stage.lead.to.kind === 'hand' &&
-  stage.steps.slice(1).some((s) => s.kind !== 'shuffle');
+  (stage.lead.andOr === true || stage.steps.slice(1).some((s) => s.kind !== 'shuffle'));
 
 /** The first step of `kind` of a list of steps, or undefined. */
 export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): Extract<EffectStep, { kind: K }> | undefined {

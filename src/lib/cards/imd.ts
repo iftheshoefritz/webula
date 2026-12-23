@@ -67,6 +67,21 @@ export const IMD: CardDefinition[] = [
       },
     ),
   ]),
+  defineCard('Logan Black', [
+    // (#2848) The discard is a "may" cost with the download after it, as Pemberton's: a Skip of the discard runs no
+    // download. "Choose one: download X or download Y" is one download whose tests are OR-ed.
+    whenPlayed(
+      'When you play this personnel you may discard a card from hand to choose one: download a Maneuver card or download an [AU][SF] ship.',
+      {
+        steps: [
+          discardFromHand(1, true),
+          download(1, 'a Maneuver card or an [AU][SF] ship', [{ keywords: ['maneuver'] }, { types: ['ship'], allIcons: ['[au]', '[sf]'] }]),
+          shuffle(),
+        ],
+        text: 'You may discard a card from hand to download a Maneuver card or an [AU][SF] ship.',
+      },
+    ),
+  ]),
   defineCard('Standard Punishment', [
     // An interrupt of the hand (#2401), offered for the whole attempt: the trigger "your personnel is attempting a
     // mission" is a state. "Each of your [AU][Pa] personnel" are those of the attempting group with both icons

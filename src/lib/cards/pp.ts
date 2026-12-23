@@ -29,7 +29,7 @@ const STOP_AU_SF: CostStep = {
     text: 'one of your [AU][SF] personnel',
   },
 };
-import { playDownload } from '../playModels/rows';
+import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import {
   destroyEvent,
@@ -156,9 +156,13 @@ export const PP: CardDefinition[] = [
     ),
   ]),
   defineCard('Dukat Cardassian Representative', [
+    // "Choose one: download X or download Y" is one download whose tests are OR-ed (#2848).
+    whenPlayed(
+      'When you play this personnel, you may choose one: download {Ruling Council} or download a [Dom] card.',
+      playDownload('Ruling Council or a [Dom] card', titled('Ruling Council'), { icons: ['[dom]'] }),
+    ),
     // "Order - Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event." (#2016) A hand
-    // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts. His
-    // "when you play" clause is not modelled.
+    // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts.
     ordered({
       text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
       cost: [
