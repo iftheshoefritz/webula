@@ -24,6 +24,7 @@ import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeM
 import type { CardInstance, TableState } from '../tableReducer';
 import type { CombatResult, EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { moveCards } from './move';
 import { isStaffed } from './staffed';
 import { setStatus, setUntil } from './stop';
 
@@ -112,7 +113,7 @@ export function engagementTotalOf(table: TableState, ships: readonly string[]): 
 
 /** The player's total of the combat or engagement `begin` began. */
 export const beginTotalOf = (table: TableState, begin: CombatBeginRecord): number =>
-  begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved);
+  begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved, begin.compare);
 
 /** The personnel of the table's away teams and crews, by instance id. */
 function personnelInPlay(table: TableState): Map<string, CardInstance> {
@@ -126,13 +127,15 @@ function personnelInPlay(table: TableState): Map<string, CardInstance> {
 
 /**
  * The player's total (#2649): "the total STRENGTH of all of your personnel involved" (p. 14), each as the table reads it
- * now, with every change in effect. An involved personnel no longer in play adds nothing.
+ * now, with every change in effect. An involved personnel no longer in play adds nothing. With `compare` `'cost'`
+ * (#2736, Bar Brawl's "comparing total cost instead of Strength"), the printed cost of each.
  */
-export function combatTotalOf(table: TableState, involved: readonly string[]): number {
+export function combatTotalOf(table: TableState, involved: readonly string[], compare?: 'cost'): number {
   const inPlay = personnelInPlay(table);
   return involved.reduce((sum, id) => {
     const p = inPlay.get(id);
-    return p ? sum + personnelAttributesOnTable(table, p).strength : sum;
+    if (!p) return sum;
+    return sum + (compare === 'cost' ? Number(p.card?.cost) || 0 : personnelAttributesOnTable(table, p).strength);
   }, 0);
 }
 
@@ -161,11 +164,15 @@ export function combatInProgressOf(records: readonly EffectStepRecord[]): Combat
 const engagementChangeOf = (begin: CombatBeginRecord, by: Pick<TimedChange, 'title' | 'sourceId'>): TimedChange | null =>
   begin.ships?.length && begin.weapons ? { ...by, targetId: begin.ships[0], changes: { weapons: begin.weapons } } : null;
 
-/** The input of a combat stage: the group of the begin, and the opponent's total of the result. */
+/**
+ * The input of a combat stage: the group of the begin, and the opponent's total of the result; with it, of a
+ * `preventable` combat the player is about to win (#2736), whether the opponent prevents it.
+ */
 export interface CombatInput {
   missionIndex?: number;
   shipId?: string;
   opponentTotal?: number;
+  opponentPrevents?: boolean;
 }
 
 /**
@@ -190,6 +197,7 @@ export function runCombat(
       ...(group.shipId ? { ship: cardName(table, group.shipId) } : {}),
       involved: group.involved.map((c) => c.id),
       cards: group.involved.map((c) => cardName(table, c.id)),
+      ...(step.compare && !step.engagement ? { compare: step.compare } : {}),
       ...(step.engagement && group.shipId
         ? { ships: [group.shipId], ...(step.engagement.weapons ? { weapons: step.engagement.weapons } : {}) }
         : {}),
@@ -203,9 +211,18 @@ export function runCombat(
     const opponent = input.opponentTotal;
     if (typeof opponent !== 'number' || !Number.isFinite(opponent) || opponent < 0) return null;
     const total = beginTotalOf(table, begin);
-    const result = combatResultOf(total, opponent);
+    const won = combatResultOf(total, opponent);
+    // "When you are about to win, your opponent may prevent this combat and return each personnel involved to their
+    // owners' hands." (#2736): only a preventable combat the player is about to win takes the input.
+    if (input.opponentPrevents !== undefined && (typeof input.opponentPrevents !== 'boolean' || !step.preventable || won !== 'won'))
+      return null;
+    const result: CombatResult = input.opponentPrevents ? 'prevented' : won;
+    const inPlay = personnelInPlay(table);
+    const returned = result === 'prevented' ? begin.involved.filter((id) => inPlay.has(id)) : [];
+    const after = returned.length ? moveCards(table, returned, { to: 'hand' }) : table;
+    if (!after) return null;
     return {
-      table,
+      table: after,
       record: {
         step: 'combatResult',
         ...(begin.ships ? { engagement: true as const } : {}),
@@ -218,6 +235,7 @@ export function runCombat(
         cards: begin.cards,
         ...(begin.ships ? { ships: begin.ships } : {}),
         ...(result === 'won' && step.ifWinByHand ? { byHand: step.ifWinByHand } : {}),
+        ...(result === 'prevented' ? { returned: returned.map((id) => cardName(table, id)) } : {}),
       },
     };
   }

@@ -335,10 +335,17 @@ export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, {
   isPlayEffectRecord(entry.effect);
 
 // The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
-// A combat's result (#2649) is a choice too: 1 for a win, which runs its "If you win" stages, 0 for a loss or a tie.
+// A combat's result (#2649) is a choice too: 1 for a win, which runs its "If you win" stages, 0 for a loss or a tie,
+// 2 for a combat the opponent prevented (#2736), which runs neither.
 export const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
   steps.flatMap((s) =>
-    'skipped' in s ? [] : s.step === 'option' ? [s.option] : s.step === 'combatResult' ? [s.result === 'won' ? 1 : 0] : [],
+    'skipped' in s
+      ? []
+      : s.step === 'option'
+        ? [s.option]
+        : s.step === 'combatResult'
+          ? [s.result === 'won' ? 1 : s.result === 'prevented' ? 2 : 0]
+          : [],
   );
 
 // The order in progress (#1866), read from `table.effect.order` (#2220): its `orderUsed` entry of the current turn's
