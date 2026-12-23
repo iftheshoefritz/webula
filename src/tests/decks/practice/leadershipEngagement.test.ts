@@ -1,3 +1,5 @@
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
@@ -15,6 +17,8 @@ import { CARD_DEFINITIONS } from '../../../lib/cards';
 // destroy this event. Damage - This ship is Weapons -2." (Point Blank Strike) and the same with "Weapons +2" and
 // "Damage - This ship is Range -2." (Precise Attack). Rulebook › Other Important Rules › Engagements, p. 14: "If the
 // totals are tied, there is no winner." The ships and personnel are invented.
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const order = (weapons: number) =>
   `Begin an engagement involving your ship with your Leadership personnel aboard. That ship is Weapons +${weapons}. If you win, place this event on an opponent's ship involved. Otherwise, destroy this event.`;
@@ -165,6 +169,18 @@ describe('Point Blank Strike and Precise Attack (#2653)', () => {
     expect(attributesOf(begun.table, 's1').weapons).toBe(12);
     const won = run(begun, result(11));
     expect(won.table.effect?.order?.steps.at(-1)).toMatchObject({ result: 'won', total: 12, byHand: BY_HAND });
+    // The panel names the card an event, not an interrupt (Historical Monitor's, #2697).
+    const panel = renderHook(() =>
+      useEffectStages({
+        table: won.table,
+        game: won,
+        data: [],
+        dispatch: jest.fn(),
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    ).result.current.orderStep;
+    expect(panel?.step === 'orderCost' && panel.task).toBe('Remove this event from the game');
     expect(logEntryText(won.log.at(-1)!)).toContain(`won the engagement, 12 to 11: by hand, ${BY_HAND}`);
     const placed = run(won, next);
     expect(ids(placed.table.core)).toEqual(['pa']);

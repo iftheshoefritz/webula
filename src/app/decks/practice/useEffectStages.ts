@@ -896,8 +896,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'thisCard') {
           return {
             step: 'orderCost',
-            // An order's interrupt (#2697, Historical Monitor).
-            task: pendingOrder ? 'Remove this interrupt from the game' : 'Remove this event from the game',
+            // An order's interrupt (#2697, Historical Monitor); an order's event in the core (#2653, Point Blank Strike) is
+            // an event.
+            task:
+              pendingOrder && !table.core.some((c) => c.id === pendingOrder.id)
+                ? 'Remove this interrupt from the game'
+                : 'Remove this event from the game',
             action: 'Remove',
             count: 0,
             noPick: true,
