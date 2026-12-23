@@ -112,6 +112,8 @@ const LATER_ROWS = new Set([
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',
   'Lasting Peace',
+  // The play requirement of For Cardassia!, with its response (#2644): `completionAndFailInterrupts.test.ts`.
+  'For Cardassia!',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

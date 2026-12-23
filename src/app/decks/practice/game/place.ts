@@ -62,28 +62,31 @@ export const placeRecordName = (
   | 'fromDiscard'
   | 'atHeadquarters'
   | 'inPlayOnThis'
+  | 'dilemmasBeneath'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.of.kind === 'selected'
-      ? 'inPlayOnThis'
-      : step.to.kind === 'headquarters'
-        ? 'atHeadquarters'
-        : step.of.kind === 'pickedFromSource'
-          ? 'fromDiscard'
-          : step.to.kind === 'shipRow'
-            ? 'place'
-            : step.to.kind === 'drawDeckBottom'
-              ? 'bottom'
-              : step.to.kind === 'beneathMission'
-                ? 'beneath'
-                : step.to.kind === 'dilemmaPileBottom'
-                  ? 'overcomeToPile'
-                  : step.to.kind === 'aboardShipHere'
-                    ? 'fromBotBrig'
-                    : step.of.kind === 'unchosenDilemmas'
-                      ? 'unchosenOnThis'
-                      : 'topOnThis';
+    : step.to.kind === 'beneathEventMission'
+      ? 'dilemmasBeneath'
+      : step.of.kind === 'selected'
+        ? 'inPlayOnThis'
+        : step.to.kind === 'headquarters'
+          ? 'atHeadquarters'
+          : step.of.kind === 'pickedFromSource'
+            ? 'fromDiscard'
+            : step.to.kind === 'shipRow'
+              ? 'place'
+              : step.to.kind === 'drawDeckBottom'
+                ? 'bottom'
+                : step.to.kind === 'beneathMission'
+                  ? 'beneath'
+                  : step.to.kind === 'dilemmaPileBottom'
+                    ? 'overcomeToPile'
+                    : step.to.kind === 'aboardShipHere'
+                      ? 'fromBotBrig'
+                      : step.of.kind === 'unchosenDilemmas'
+                        ? 'unchosenOnThis'
+                        : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -294,6 +297,24 @@ export function runPlace(
         step: 'fromBotBrig',
         cards: moved ? ids.map((id) => cardName(table, id)) : [],
         ...(moved ? { ship: cardName(table, ship!.id) } : {}),
+      },
+    };
+  }
+  if (pair === 'dilemmaPileTop>beneathEventMission' && step.of.kind === 'dilemmaPileTop') {
+    // A British Tar (#2644): the top of the dilemma pile, face up, beneath the mission of the trigger's event, as the use
+    // recorded it, turned face up. A short pile places what it holds; with no mission there, none.
+    const slot = used?.kind === 'triggerUsed' ? used.eventMission : undefined;
+    const ids = slot !== undefined && table.missions[slot]?.mission ? table.dilemmaPile.slice(0, step.of.count).map((c) => c.id) : [];
+    const moved = ids.length
+      ? moveCards(table, ids, { to: { zone: 'missionPile', missionIndex: slot!, pile: 'underMission' }, face: 'up' })
+      : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'dilemmasBeneath',
+        cards: ids.map((id) => cardName(table, id)),
+        ...(ids.length ? { mission: missionName(table, slot!) } : {}),
       },
     };
   }
