@@ -772,15 +772,19 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // a space mission that is no headquarters, beside the crewed U.S.S. Relativity: I.K.S. Lukara, staffed ([Stf][Stf][Stf])
 // by Dokar, a [Kli] Officer with [Cmd], and Kroval and Vorax with [Stf], and I.K.S. Pagh with no crew, so not staffed.
 // In the orders segment each event's order begins an engagement with I.K.S. Lukara alone: BaH! makes it Weapons 9.
+// All-Out War and Born for Conquest (#2652) follow them in the core: All-Out War offers combat or an engagement with
+// the Lukara, and Born for Conquest combat with its crew, Dokar the [Kli] Officer among them.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
+1\tAll-Out War
+1\tBorn for Conquest
 1\tRender Assistance
 1\tI.K.S. Lukara
 1\tI.K.S. Pagh
 1\tDokar
 1\tKroval
 1\tVorax`;
-export const PRACTICE_ENGAGEMENT_CORE = ['BaH!', 'We Will Not Surrender'];
+export const PRACTICE_ENGAGEMENT_CORE = ['BaH!', 'We Will Not Surrender', 'All-Out War', 'Born for Conquest'];
 export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax'] },

@@ -108,6 +108,8 @@ const LATER_ROWS = new Set([
   'Cold Calculations',
   'Surprise Snag',
   'And Raise You',
+  // All-Out War's "Lose 5 points to play" (#2652), with its play row: `klingonCombatEvents.test.ts`.
+  'All-Out War',
   // The play requirements of My Patience Has Limits and Lasting Peace, with their orders (#2620):
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',
