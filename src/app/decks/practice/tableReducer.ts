@@ -1582,7 +1582,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // A ship placed on a core card (#2738) keeps its crew too: "place your staffed ship that has a Cloaking Device on
       // this event … The ship and the personnel aboard it remain under your command" (Glossary › play and place, p. 18).
       const onCoreCard = isPlacedOnLocation(action.to) && state.core.some((c) => c.id === (action.to as PlacedOnLocation).targetId);
-      const releasesCrew = isShipRowLocation(from) && !isShipRowLocation(action.to) && !onCoreCard && !!card.crew?.length;
+      // From there it releases its crew as from a ship row.
+      const releasesCrew = !toSameLocation && !isShipRowLocation(action.to) && !onCoreCard && !!card.crew?.length;
       // The `placedOn` cards (#809) do not travel with the card they sit on. Any move of that card
       // sends them to the discard pile, whatever the destination, and a move to the discard pile is
       // the plain case of the same rule. Two moves keep the stack:
@@ -1616,11 +1617,15 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       };
       const releasedCrew = releasesCrew ? card.crew!.map((c) => ({ ...unstopFor(action.to, c), face: entryFace(state, action.to) })) : [];
       const discardedOn = discardsOn
-        ? card.placedOn!.map((c) => ({
-            ...unstopFor('discard', c),
-            face: ZONE_FACE.discard,
-            ...(c.notInPlay ? { notInPlay: undefined } : {}),
-          }))
+        ? // A ship on a core card holds its crew (#2738), which goes to the discard pile as cards of their own.
+          card
+            .placedOn!.flatMap((c) => [{ ...c, ...(c.crew ? { crew: undefined } : {}) }, ...(c.crew ?? [])])
+            .map((c) => ({
+              ...unstopFor('discard', c),
+              face: ZONE_FACE.discard,
+              ...(c.notInPlay ? { notInPlay: undefined } : {}),
+              ...(c.placedTurn !== undefined ? { placedTurn: undefined } : {}),
+            }))
         : [];
 
       const destination = toSameLocation ? withoutCard : cardsAt(afterRemoval, action.to);
@@ -1798,10 +1803,14 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // one, same as every other zone-wide update here).
       const unstopOne = (c: CardInstance): CardInstance => (c.stopped ? { ...c, stopped: false } : c);
       // The cards placed on a card (#873) are in play too, so they unstop with it. `placedOn` is
-      // one level deep, so one more step reaches every placed card.
+      // one level deep, so one more step reaches every placed card, and one more the crew of a ship on a core card (#2738).
+      const unstopPlaced = (c: CardInstance): CardInstance =>
+        c.crew?.some((p) => p.stopped) ? { ...unstopOne(c), crew: c.crew.map(unstopOne) } : unstopOne(c);
       const unstopCard = (c: CardInstance): CardInstance => {
         const unstopped = unstopOne(c);
-        return c.placedOn?.some((p) => p.stopped) ? { ...unstopped, placedOn: c.placedOn.map(unstopOne) } : unstopped;
+        return c.placedOn?.some((p) => p.stopped || p.crew?.some((q) => q.stopped))
+          ? { ...unstopped, placedOn: c.placedOn.map(unstopPlaced) }
+          : unstopped;
       };
       // Unstops every card in one of the flat zones/piles.
       const unstopCards = (cards: CardInstance[]): CardInstance[] => cards.map(unstopCard);

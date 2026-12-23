@@ -125,6 +125,17 @@ describe('Silent Strike (#2738)', () => {
     expect(holds(tableReducer(onCloak, { type: 'nextTurn' }))).toBe(true);
   });
 
+  it('loses no crew of a ship on Engage Cloak: they leave play with the ship or the event, and unstop with the turn', () => {
+    const start = table([], [ship('k1', [person('ac', '[Cmd]', true), person('as', '[Stf]')])]);
+    const onCloak = tableReducer(start, { type: 'move', id: 'k1', to: { zone: 'on', targetId: 'ec' } });
+    expect(onCloak.core[0].placedOn?.[0].crew?.map((c) => !!c.stopped)).toEqual([true, false]);
+    expect(tableReducer(onCloak, { type: 'nextTurn' }).core[0].placedOn?.[0].crew?.map((c) => !!c.stopped)).toEqual([false, false]);
+    const shipGone = tableReducer(onCloak, { type: 'move', id: 'k1', to: 'discard' });
+    expect(shipGone.discard.map((c) => [c.id, c.crew])).toEqual(['k1', 'ac', 'as'].map((id) => [id, undefined]));
+    const eventGone = tableReducer(onCloak, { type: 'move', id: 'ec', to: 'discard' });
+    expect(eventGone.discard.map((c) => [c.id, c.crew])).toEqual(['ec', 'k1', 'ac', 'as'].map((id) => [id, undefined]));
+  });
+
   it('places the ship with its crew at the picked non-headquarters mission, uses no Range, and begins its engagement', () => {
     const s = used();
     expect(s.table.resolving.map((c) => c.id)).toEqual(['ss']);

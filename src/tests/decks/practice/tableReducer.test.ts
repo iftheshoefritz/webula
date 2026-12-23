@@ -1487,7 +1487,8 @@ describe('cards placed on a card (#809)', () => {
 
     expect(state.hand).toEqual([]);
     // A card placed from the hand is not in play (#1943).
-    expect(state.core).toEqual([{ ...target, placedOn: [{ ...moved, face: 'up', notInPlay: true }] }]);
+    // The turn it went onto the core card (#2738).
+    expect(state.core).toEqual([{ ...target, placedOn: [{ ...moved, face: 'up', notInPlay: true, placedTurn: 1 }] }]);
   });
 
   it('moves a card onto a mission card, and onto a ship', () => {
@@ -1616,7 +1617,7 @@ describe('cards placed on a card (#809)', () => {
     const other = instance('other', card('Other'), 'up');
     const state = tableReducer({ ...initialTableState, core: [target, other] }, { type: 'move', id: 'target', to: on('other') });
 
-    expect(state.core).toEqual([{ ...other, placedOn: [{ ...target, placedOn: undefined }] }]);
+    expect(state.core).toEqual([{ ...other, placedOn: [{ ...target, placedOn: undefined, placedTurn: 1 }] }]);
     expect(state.discard).toEqual([placed]);
   });
 

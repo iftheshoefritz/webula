@@ -120,6 +120,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Bar Brawl 0': '#2736',
   // The Killers Are Here (#2737), an engagement of the ship of the paid kill: `killersAreHere.test.ts`.
   'The Killers Are Here 0': '#2737',
+  // Silent Strike's order (#2738): `silentStrike.test.ts` tests it.
+  'Silent Strike 0': '#2738',
   // Organ Harvesting, Culling Raid and The Will of the Collective (#2654), combat or an engagement: `capturingCombatEvents.test.ts`.
   'Organ Harvesting 0': '#2654',
   'Culling Raid 0': '#2654',
