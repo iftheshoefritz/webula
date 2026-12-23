@@ -56,6 +56,8 @@ export interface CostMission {
   cardTitle?: string;
   requirements: string;
   points: number;
+  /** The printed span (#2623, Emergency Repairs' "a mission with span 4 or more"). Absent: unknown, as 0. */
+  span?: number;
   type: string;
   icons: string[];
   quadrant: string;

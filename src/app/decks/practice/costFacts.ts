@@ -79,6 +79,7 @@ function costMissionOf(view: TableView, m: ViewMission): CostMission {
     ...(m.card ? { cardTitle: viewCardTitleOf(m.card) } : {}),
     requirements: m.requirements,
     points: m.points,
+    ...(m.span !== undefined ? { span: m.span } : {}),
     type: m.type,
     icons: m.icons,
     quadrant: m.quadrant,

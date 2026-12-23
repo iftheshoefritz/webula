@@ -213,6 +213,11 @@ describe('Emergency Repairs (#2623)', () => {
     expect(holds(start('3'), 'er1', 1)).toBe(false);
   });
 
+  it('shows its requirement as met, or not, on the use too', () => {
+    expect(pendingOrderOf(run(start(), useOf('er1', 1)))?.condition?.status).toBe('met');
+    expect(pendingOrderOf(run(start('3'), useOf('er1', 1)))?.condition?.status).toBe('notMet');
+  });
+
   it('removes a Damage card on the picked ship at a span 4 mission from the game', () => {
     const used = run(start(), useOf('er1', 1));
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('removeDamage');
