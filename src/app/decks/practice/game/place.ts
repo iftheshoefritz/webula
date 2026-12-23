@@ -70,7 +70,7 @@ export const placeRecordName = (
       ? 'inPlayOnThis'
       : step.to.kind === 'headquarters' || (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
         ? 'atHeadquarters'
-        : step.of.kind === 'pickedFromSource'
+        : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
           ? 'fromDiscard'
           : step.to.kind === 'shipRow'
             ? 'place'
@@ -121,6 +121,21 @@ export function headquartersDestinationsOf(
   );
   return [...headquarters, ...(types.length ? ships.map((ship): HeadquartersDestination => ({ kind: 'aboard', shipId: ship.id })) : [])];
 }
+
+/**
+ * The personnel a place of `placedShipCrew` may take (#2674, Warp Speed Transfer): the unstopped personnel aboard the
+ * ship `shipId`, the one the effect placed; none with no such ship.
+ */
+export const placedShipCrewCandidates = (table: TableState, shipId: string | undefined): CardInstance[] =>
+  shipId === undefined
+    ? []
+    : (table.missions.flatMap((slot) => slot.ships).find((ship) => ship.id === shipId)?.crew ?? []).filter(
+        (c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && !c.stopped,
+      );
+
+/** The ship the last place of `yourShip` among an effect's records placed (#2674), by id; none with no such place. */
+export const placedShipIdOf = (records: readonly EffectStepRecord[]): string | undefined =>
+  records.flatMap((r) => (r.step === 'place' && 'shipId' in r && typeof r.shipId === 'string' ? [r.shipId] : [])).at(-1);
 
 /** The moves that place `ids` at a headquarters destination (#2487): into the away team, or aboard the ship. */
 export const placeAtHeadquartersActions = (ids: string[], to: HeadquartersDestination): TableAction[] =>
@@ -212,7 +227,7 @@ function attemptGroupZone(
  * (`placeShipMissionsOf`) and the slot sent.
  */
 export type PlacePick =
-  | { ids: unknown; candidates: CardInstance[]; at?: { missionIndex?: unknown; shipId?: unknown } }
+  | { ids: unknown; candidates: CardInstance[]; at?: { missionIndex?: unknown; shipId?: unknown }; fromShip?: string }
   | { ship: string | undefined; missions: number[]; missionIndex: unknown }
   | { beneath: number[]; missionIndex: unknown };
 
@@ -360,9 +375,15 @@ export function runPlace(
     const placed: TableState = { ...moved };
     if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
     else delete placed.rangeUsed;
+    // A ship of `yourShip` (#2674): its id too, for a place of its crew in a later stage (`placedShipCrew`).
     return {
       table: placed,
-      record: { step: 'place', ship: cardName(table, ship), mission: cardName(placed, placed.missions[missionIndex].mission!.id) },
+      record: {
+        step: 'place',
+        ship: cardName(table, ship),
+        mission: cardName(placed, placed.missions[missionIndex].mission!.id),
+        ...(pair === 'yourShip>shipRow' ? { shipId: ship } : {}),
+      },
     };
   }
   if (pair === 'fromHand>drawDeckBottom' && step.of.kind === 'fromHand') {
@@ -608,6 +629,22 @@ export function runPlace(
     // Surprise Audit (#2600): from beneath a mission of a title, which the record names for the log.
     const beneath = step.of.source.kind === 'beneathMission' ? { fromBeneath: step.of.source.title } : {};
     return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt', ...beneath } };
+  }
+  if (pair === 'placedShipCrew>joinsAttempt') {
+    // Warp Speed Transfer (#2674): the one personnel the player picks from the crew of the placed ship, aboard the ship
+    // attempting the mission, so "That personnel joins the mission attempt". With no candidate, or no attempt, nothing
+    // moves.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length !== Math.min(1, pick.candidates.length)) return null;
+    if (!ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const zone = attemptGroupZone(table);
+    const picked = zone ? (ids as string[]) : [];
+    // The ship's name for the log, "" with no ship placed.
+    const fromShip = pick.fromShip ? cardName(table, pick.fromShip) : '';
+    const moved = picked.length ? moveCards(table, picked, { to: zone! }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt', fromShip } };
   }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's

@@ -402,8 +402,9 @@ const SELECT_AGAIN_SINCE = ['Change of Heart'];
 // Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
 const CHECKING_SINCE = ['Outlining the Stakes'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
-// joining the attempt (EM). Left with No Choice (#2618), a take from the discard pile (US).
-const FACING_SINCE = ['Are You Brain Dead?!', 'Left with No Choice', 'Surprise Audit'];
+// joining the attempt (EM). Left with No Choice (#2618), a take from the discard pile (US). Warp Speed Transfer (#2674), a
+// ship moved to the attempt and one of its crew joining it (CL).
+const FACING_SINCE = ['Are You Brain Dead?!', 'Left with No Choice', 'Surprise Audit', 'Warp Speed Transfer'];
 // The interrupts of batch 13b-2 of #2361 (#2637): an answer to a dilemma's return (US) and two to a kill (R2, CA).
 const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
