@@ -373,6 +373,8 @@ const ADDED_SINCE = [
   // The interrupts of the hand on a completion and on a fail (#2644).
   'For Cardassia!',
   'A British Tar',
+  // The interrupt of the hand during a combat in progress (#2655).
+  'Vision of Violence',
   // The interrupt of the hand and the personnel on the begin of an engagement, the verb join (#2726).
   'Render Assistance',
   'Kurn Squadron Commander',

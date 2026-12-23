@@ -115,6 +115,8 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
     ...abilitiesOpenedBy('when', step),
     ...(turn ? abilitiesOpenedBy('turn', turn) : []),
     ...(step === 'dilemma.action' ? abilitiesOpenedBy('while', 'facingDilemma') : []),
+    // "When your personnel is in combat" (#2655), a span, offered at the moments of the combat in progress.
+    ...(step === 'combat.inProgress' ? abilitiesOpenedBy('while', 'inCombat') : []),
   ];
   const rows = abilities
     .flatMap(({ ability }) => (ability.model?.concern === 'trigger' && ability.model.row.event.kind === kind ? [ability.model.row] : []))

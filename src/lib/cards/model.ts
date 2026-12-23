@@ -62,6 +62,9 @@ export const TIMING_EVENTS = [
   // Other Important Rules › Combat (pp. 13–14), begun by a card's text (#2649): "Choose one of your personnel present with
   // one or more of an opponent's personnel. The combat involves all of your unstopped personnel there" (p. 13)
   'combat.begins',
+  // The combat in progress, from its begin until its result (#2655): "When your … personnel is in combat" may be used
+  // there. The rulebook has no timing entry for it, so the span is the combat's own (Combat, pp. 13–14).
+  'combat.inProgress',
   'combat.result', // "The player with the higher total is the winner. If the totals are tied, there is no winner." (p. 14)
   'combat.ends', // "When combat ends, all your personnel who were involved are stopped." (p. 14)
   // Other Important Rules › Engagements (p. 14), begun by a card's text (#2650): "The engagement involves one of your
@@ -119,10 +122,14 @@ export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements
  * the conditions of an attempt ability, which `attemptAbilitiesOf` checks itself (#1999); and `personnelAttempting`
  * (#2401), "When your personnel is attempting a mission", an interrupt of the hand: the Glossary times it as a span, not
  * an instant, "(When/While) . . . is attempting a mission" triggers process and may be used at any time until the end
- * of step 4.a (3.h), and until the end of the mission attempt (5.a) (Glossary › attempting missions, p. 16). Lifting
- * those into `Condition`s is #2004's.
+ * of step 4.a (3.h), and until the end of the mission attempt (5.a) (Glossary › attempting missions, p. 16); and
+ * `personnelInCombat` (#2655), "When your personnel is in combat", an interrupt of the hand during the `inCombat` span,
+ * whose trigger row's event filter reads which personnel (Vision of Violence's [Baj] personnel). The rulebook has no
+ * timing entry for "is in combat", so it is timed as the Glossary times "is attempting a mission", for the span of the
+ * combat (Other Important Rules › Combat, pp. 13–14). Lifting those into `Condition`s is #2004's.
  */
-export type WhileState = 'played' | 'inChange' | 'inCost' | 'selfAttempting' | 'personnelFacing' | 'personnelAttempting';
+export type WhileState =
+  'played' | 'inChange' | 'inCost' | 'selfAttempting' | 'personnelFacing' | 'personnelAttempting' | 'personnelInCombat';
 
 /** What opens an ability. A `while` with no `during` holds whenever its condition does. */
 export type Opener =
