@@ -246,6 +246,8 @@ export type ResolveStep =
       shipText?: string;
       missionsOf?: (shipId: string) => { index: number; mission: CardInstance }[];
       beneath?: true;
+      // Ja'chuq (#2734): the words for `ship` while it is face down, the top card of the dilemma pile.
+      cardText?: string;
       picked?: number;
       atText: string;
       missions: { index: number; mission: CardInstance }[];
@@ -2332,7 +2334,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
   const step = pickedShip && given.missionsOf ? { ...given, ship: pickedShip, missions: given.missionsOf(pickedShip.id) } : given;
   const [picked, setPicked] = useState<number | null>(step.missions.some((m) => m.index === step.picked) ? step.picked! : null);
   const chosen = step.missions.find((m) => m.index === picked) ?? null;
-  const shipName = step.ship ? cardDisplayName(step.ship.card) : '';
+  const shipName = step.ship ? (step.cardText ?? cardDisplayName(step.ship.card)) : '';
   if (given.ships && given.ships.length > 1 && !pickedShip)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">

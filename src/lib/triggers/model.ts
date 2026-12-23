@@ -131,13 +131,17 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
  *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
  *   ship for a crew, and the personnel involved; the totals, who won and the begin's personnel, "When you win combat …"
- *   (#2651, Call to Arms and The Warrior's Anthem listen); and the involved personnel at the end, which a `stopped` of
+ *   (#2651, Call to Arms and The Warrior's Anthem listen; Ja'chuq, #2734); and the involved personnel at the end, which a `stopped` of
  *   their stop follows;
  * - `engagementBegan`, `engagementResult`, `engagementEnded`: an engagement between ships a card's text began (#2650,
  *   Other Important Rules › Engagements, p. 14), read back from the same records: the mission, the involved ships and
- *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651); and the
+ *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651; Ja'chuq, #2734); and the
  *   involved ships and personnel at the end, which a `stopped` follows. A combat gives no engagement event, nor an
  *   engagement a combat event;
+ * - `inCombat`: a combat a card's text began is in progress and has no result yet (#2655), "When your … personnel is in
+ *   combat": the mission, the group's ship for a crew, and the personnel the begin involved still in play. No entry
+ *   gives it: the window is derived from the table (`inCombatEventOf`), and a use there adds to the total the result
+ *   reads, so it closes at the result;
  * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
  *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
  *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
@@ -312,6 +316,7 @@ type GameEventBody =
     }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
+  | { kind: 'inCombat'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
   | {
       kind: 'combatResult';
       missionIndex: number;
@@ -438,6 +443,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
   combatBegan: 'combat.begins',
+  inCombat: 'combat.inProgress',
   combatResult: 'combat.result',
   combatEnded: 'combat.ends',
   engagementBegan: 'engagement.begins',
@@ -507,6 +513,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'attemptFailed':
       return event.involved;
     case 'combatBegan':
+    case 'inCombat':
     case 'combatResult':
     case 'combatEnded':
       return event.personnel;
@@ -555,6 +562,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'aboutToOvercome' ||
     event.kind === 'aboutToReturn' ||
     event.kind === 'combatBegan' ||
+    event.kind === 'inCombat' ||
     event.kind === 'combatResult' ||
     event.kind === 'combatEnded' ||
     event.kind === 'engagementBegan' ||

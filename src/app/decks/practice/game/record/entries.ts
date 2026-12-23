@@ -308,7 +308,16 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'return'; cards: string[] }
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
     // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
-    | { step: 'modify'; cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string }
+    // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
+    // card whose printed values it added, none with no card picked.
+    | {
+        step: 'modify';
+        cards: string[];
+        changes: Partial<Record<AmountQuantity, number>>;
+        skills?: string[];
+        from?: string;
+        total?: true;
+      }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
     // The dilemma the trigger's `aboutToReturn` event named, removed from the game (#2637, Ambitious Intellect): its name.
@@ -394,6 +403,7 @@ export type EffectStepRecord = EffectStepTail &
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
     // `byHand`, on a win only: the part of "If you win, …" the player does by hand (#2676).
+    // `added` (#2655): the additions to the player's total, which `total` holds, Vision of Violence's Strength.
     // `engagement`: of an engagement (#2650), the Weapons of the player's ships against the opponent's Shields.
     // `involved`, `cards` and `ships` (#2651): the begin's, which "When you win combat … involving …" reads; a save
     // from before #2651 records none.
@@ -409,6 +419,7 @@ export type EffectStepRecord = EffectStepTail &
         cards?: string[];
         ships?: string[];
         byHand?: string;
+        added?: number;
         returned?: string[];
       }
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
@@ -1290,7 +1301,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.involved === undefined || isNames(s.involved)) &&
       (s.cards === undefined || isNames(s.cards)) &&
       (s.ships === undefined || isNames(s.ships)) &&
-      (s.byHand === undefined || typeof s.byHand === 'string')
+      (s.byHand === undefined || typeof s.byHand === 'string') &&
+      (s.added === undefined || (typeof s.added === 'number' && Number.isFinite(s.added)))
     );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
@@ -1363,7 +1375,14 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
-  if (s.step === 'modify') return isNames(s.cards) && isChanges(s.changes) && isGainedSkills(s);
+  if (s.step === 'modify')
+    return (
+      isNames(s.cards) &&
+      isChanges(s.changes) &&
+      (s.total === true
+        ? s.skills === undefined && (s.from === undefined || (typeof s.from === 'string' && s.from !== ''))
+        : s.total === undefined && isGainedSkills(s))
+    );
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
     if ('fromDiscard' in s)

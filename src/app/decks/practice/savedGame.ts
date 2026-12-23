@@ -299,6 +299,19 @@ const isValidRevealSnapshot = (snapshot: unknown): boolean =>
 // The changes an ability made for the rest of the attempt (#1835): ids, a title and numbers, and the skills it gained
 // (#1958), each spelled as `SKILLS` spells it.
 const TIMED_QUANTITIES = ['integrity', 'cunning', 'strength', 'range', 'weapons', 'shields'];
+// The additions to the total of a combat in progress (#2655): each with its card, its combat's key and a finite amount.
+const isValidCombatTotals = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.every(
+    (a: unknown) =>
+      isObject(a) &&
+      typeof a.title === 'string' &&
+      typeof a.sourceId === 'string' &&
+      typeof a.combat === 'string' &&
+      typeof a.amount === 'number' &&
+      Number.isFinite(a.amount),
+  );
+
 const isValidTimed = (value: unknown): boolean =>
   Array.isArray(value) &&
   value.every(
@@ -542,6 +555,8 @@ function repairTable(table: TableState): TableState {
   if (!isValidRangeUsed(table.rangeUsed)) delete table.rangeUsed;
   // Malformed changes until the end of the turn (#2398) drop alone.
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
+  // So do malformed additions to the total of a combat (#2655).
+  if (table.combatTotals !== undefined && !isValidCombatTotals(table.combatTotals)) delete table.combatTotals;
   // The hand limit of the turn (#2640) loads only as `'any'`; absent means the limit of seven.
   if (table.handLimit !== 'any') delete table.handLimit;
   // A malformed pending play (#2057) drops alone, and reads as none pending.

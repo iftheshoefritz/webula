@@ -42,6 +42,7 @@ import {
   fromHandWithCount,
   readsDownloadedCost,
   modifyChangesOf,
+  pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -50,7 +51,7 @@ import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, selectedCardsOf, sourceCardsOf } from './select';
+import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './select';
 import { runForbid, runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
@@ -68,7 +69,7 @@ import {
   type PlacePick,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { beginGroupsOf, runCombat, runJoin } from './combat';
+import { beginGroupsOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
@@ -373,7 +374,8 @@ export function runStage(
         const missionIndex = step.to.attempted && input.missionIndex === undefined ? missions[0] : input.missionIndex;
         pick = { ship, missions, missionIndex };
       } else if (beneathPickedMission(step.to)) {
-        // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
+        // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks; Ja'chuq (#2734): the top of
+        // the dilemma pile.
         if (!lead || subject.kind !== 'trigger') return null;
         const beneath = placeBeneathMissionsOf(table, step.to);
         // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick.
@@ -525,6 +527,31 @@ export function runStage(
       // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
       // lead it has none.
       const of = step.of;
+      if (of.kind === 'combatTotal') {
+        // Vision of Violence (#2655): an addition to the total of the combat in progress, by the card the use played,
+        // of the printed values of the card the player picks (`byPickedAttributeOf`); none with no candidate. The combat
+        // is another effect's, which waits for its result under this one (`strengthCombatOf`).
+        if (!lead || subject.kind === 'resolving') return null;
+        const combat = strengthCombatOf(table);
+        if (!combat) return null;
+        const by =
+          subject.kind === 'order'
+            ? { title: subject.pending.name, sourceId: subject.pending.id }
+            : subject.kind === 'trigger'
+              ? { title: subject.pending.name, sourceId: subject.pending.target.source }
+              : null;
+        if (!by) return null;
+        const pick = step.byPickedAttributeOf;
+        const sources = pick ? modifyPickCandidates(table, pick) : [];
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length) return null;
+        const source = sources.find((c) => c.id === ids[0]);
+        const changes = pick ? pickedAttributeChangesOf(step, source?.card) : modifyChangesOf(step, null);
+        const amount = Object.values(changes).reduce((sum, n) => sum + (n ?? 0), 0);
+        if (amount) table = withCombatAddition(table, combat, amount, by);
+        record = { step: 'modify', cards: [], changes, total: true, ...(source ? { from: cardName(table, source.id) } : {}) };
+        continue;
+      }
       const follows = step.byPickedCost !== undefined || of.kind === 'downloaded';
       // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
       const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;

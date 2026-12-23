@@ -33,6 +33,7 @@ import {
   type RecordPlace,
 } from './game/record/entries';
 import { INTO_ITS_AWAY_TEAM, INTO_THE_HAND, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
+import { combatsInProgressOf } from './game/combat';
 import {
   pendingDilemmaActionOf,
   pendingOvercomeIndexOf,
@@ -489,6 +490,34 @@ export function checkingRequirementsEventOf(table: TableState): GameEventOf<'che
     personnel,
     skills: requirementSubtractOptionsOf(table),
     step: STEP_OF_EVENT.checkingRequirements,
+  };
+}
+
+/**
+ * The combat in progress (#2655), or null: a combat, not an engagement, that a card's text began and that has no result
+ * yet (`combatsInProgressOf`), with its mission, the ship of a crew, and the personnel its begin involved that are still
+ * on the table, the subjects a "When your … personnel is in combat" row reads. The rulebook has no timing entry for "is
+ * in combat"; the span is the combat's own, "Choose one of your personnel present … The combat involves all of your
+ * unstopped personnel there" (Other Important Rules › Combat, p. 13) until the totals are compared (p. 14). A use there
+ * adds to the total the result reads, so the window closes at the result. Derived, never stored, so an undo and a
+ * reload restore it.
+ */
+export function inCombatEventOf(table: TableState): GameEventOf<'inCombat'> | null {
+  const combat = combatsInProgressOf(table).find((c) => !c.begin.ships && !c.resulted);
+  if (!combat) return null;
+  const { begin } = combat;
+  const onTable = table.missions.flatMap((slot) => [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])]);
+  const personnel = begin.involved.flatMap((id) => {
+    const found = onTable.find((c) => c.id === id);
+    return found ? [{ id, name: nameOf(found) }] : [];
+  });
+  const ship = table.missions[begin.missionIndex]?.ships.find((s) => (s.crew ?? []).some((c) => begin.involved.includes(c.id)));
+  return {
+    kind: 'inCombat',
+    missionIndex: begin.missionIndex,
+    ...(ship ? { shipId: ship.id } : {}),
+    personnel,
+    step: STEP_OF_EVENT.inCombat,
   };
 }
 

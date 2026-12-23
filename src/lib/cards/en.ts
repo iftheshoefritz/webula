@@ -6,10 +6,11 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
-import { wonInvolving } from '../triggers/titles/combat';
+import { inCombatInvolving, wonInvolving } from '../triggers/titles/combat';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import {
+  addToCombatTotal,
   beginCombat,
   beginEngagement,
   destroyThis,
@@ -54,6 +55,28 @@ const PROPHETS_GUIDANCE_REQUIREMENT: Condition = commands(commandedPersonnel({ k
   min: 2,
   text: 'you must command two Vedeks',
 });
+
+// Ja'chuq (#2734): "When you win combat or an engagement involving your [Kli] Leadership personnel". "The player with
+// the higher total is the winner. If the totals are tied, there is no winner." (Other Important Rules › Combat and
+// Engagements, p. 14.) The personnel of an engagement are those aboard the involved ships (`engagementBegan`). One opener
+// holds one timing event, so the clause is two abilities, as Call to Arms' is.
+const JACHUQ =
+  'When you win combat or an engagement involving your [Kli] Leadership personnel, choose one of your missions. The player to your left places the top card of his or her dilemma pile face up beneath that mission (that dilemma is overcome). Remove this interrupt from the game.';
+const KLI_LEADERSHIP = wonInvolving({ count: 1, test: [{ types: ['personnel'], affiliations: ['klingon'], skills: ['leadership'] }] });
+// "The player to your left's dilemma pile" is the table's, the bot's (#2361), as A British Tar's is. "Choose one of your
+// missions": any, headquarters and completed included. "A dilemma being placed beneath a mission for any reason is being
+// overcome" (Glossary › dilemmas, p. 17). An interrupt of the hand, removed from the game by its use, not destroyed.
+const jachuq = (when: 'combat.result' | 'engagement.result') =>
+  triggered(
+    { when },
+    triggerRow(
+      JACHUQ,
+      'hand',
+      { kind: when === 'combat.result' ? 'combatResult' : 'engagementResult', where: KLI_LEADERSHIP },
+      [{ kind: 'place', of: { kind: 'dilemmaPileTop', count: 1 }, to: { kind: 'beneathMission', atText: 'one of your missions' } }],
+      { may: true, removeFromGame: true },
+    ),
+  );
 
 // "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
 const COMMANDS_KAHLESS: Condition = commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless');
@@ -534,6 +557,7 @@ export const En: CardDefinition[] = [
       ),
     ),
   ]),
+  defineCard("Ja'chuq", [jachuq('combat.result'), jachuq('engagement.result')]),
   defineCard("The Prophets' Guidance", [
     // The play requirement (#2604): two unstopped Vedeks, the keyword of the card data. The rule check warns on a play
     // without it, and the order shows it as its condition.
@@ -546,5 +570,32 @@ export const En: CardDefinition[] = [
       condition: { kind: 'table', ...PROPHETS_GUIDANCE_REQUIREMENT },
       steps: [fromDiscardToHand(1, 'a [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }])],
     }),
+  ]),
+  // Vision of Violence (#2655): an interrupt of the hand, offered while a combat that involves a [Baj] personnel of the
+  // player's waits for its result (Other Important Rules › Combat, pp. 13–14), never in an engagement, nor in a combat
+  // that totals cost. The player picks one [Baj] personnel of the discard pile, whose printed Strength is added to the
+  // total of that combat; the card stays there. With none it adds nothing: "you must perform as much as you can"
+  // (Glossary › actions › Effects, p. 15).
+  defineCard('Vision of Violence', [
+    triggered(
+      { while: 'personnelInCombat', during: 'inCombat' },
+      triggerRow(
+        'When your [Baj] personnel is in combat, add the Strength of a [Baj] personnel in your discard pile to your total Strength.',
+        'hand',
+        { kind: 'inCombat', where: inCombatInvolving([{ types: ['personnel'], affiliations: ['bajoran'] }]) },
+        [
+          addToCombatTotal(
+            'strength',
+            {
+              source: { kind: 'discardPile' },
+              test: [{ types: ['personnel'], affiliations: ['bajoran'] }],
+              text: 'a [Baj] personnel in your discard pile',
+            },
+            'add his or her Strength to your total Strength',
+          ),
+        ],
+        { may: true },
+      ),
+    ),
   ]),
 ];

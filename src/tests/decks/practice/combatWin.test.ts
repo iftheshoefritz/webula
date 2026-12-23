@@ -291,6 +291,91 @@ describe('Ferocity (#2735)', () => {
   });
 });
 
+// Issue #2734: Ja'chuq, "When you win combat or an engagement involving your [Kli] Leadership personnel, choose one of
+// your missions. The player to your left places the top card of his or her dilemma pile face up beneath that mission
+// (that dilemma is overcome). Remove this interrupt from the game.".
+const JACHUQ_TEXT =
+  'When you win combat or an engagement involving your [Kli] Leadership personnel, choose one of your missions. The player to your left places the top card of his or her dilemma pile face up beneath that mission (that dilemma is overcome). Remove this interrupt from the game.';
+const JACHUQ = card('jq', { type: 'interrupt', name: "ja'chuq", originalName: "Ja'chuq", cost: '0', gametext: JACHUQ_TEXT });
+const leader = (id: string, affiliation = 'klingon') =>
+  card(id, {
+    type: 'personnel',
+    name: `invented ${id}`,
+    originalName: `Invented ${id}`,
+    affiliation,
+    icons: '[Cmd]',
+    skills: 'Leadership',
+    keywords: 'Bajoran Resistance.',
+    cost: '2',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+  });
+const dilemma = (id: string): CardInstance => ({
+  ...card(id, { type: 'dilemma', name: `dilemma ${id}`, originalName: `Dilemma ${id}` }),
+  face: 'down',
+});
+const withPile = (t: TableState): TableState => ({ ...t, dilemmaPile: [dilemma('d1'), dilemma('d2')] });
+
+describe("Ja'chuq (#2734)", () => {
+  it('models the clause twice, as an interrupt of the hand at the result of combat and of an engagement', () => {
+    const definition = CARD_DEFINITIONS.find((d) => d.title === "Ja'chuq");
+    expect(definition?.abilities.map((a) => [a.clause, a.opens])).toEqual([
+      [JACHUQ_TEXT, { when: 'combat.result' }],
+      [JACHUQ_TEXT, { when: 'engagement.result' }],
+    ]);
+    expect(triggerRowsOf("Ja'chuq").map((r) => [r.source, r.event.kind, r.may, r.removeFromGame])).toEqual([
+      ['hand', 'combatResult', true, true],
+      ['hand', 'engagementResult', true, true],
+    ]);
+  });
+
+  it('places the top dilemma of the pile face up beneath the picked mission, and is removed from the game', () => {
+    const done = combat(withPile(table({ team: [leader('kl'), person('ot', 2)], hand: [JACHUQ] })), 1);
+    expect(offers(done)).toEqual(["Ja'chuq"]);
+    const offer = pendingTriggersOf(done).find((o) => o.name === "Ja'chuq")!;
+    let used = run(done, { type: 'useTrigger', target: offer.target });
+    // A pick of the mission: none refused, the headquarters (1) allowed.
+    expect(run(used, { type: 'effectStep', missionIndex: 4 }).table.effect).toEqual(used.table.effect);
+    used = run(used, { type: 'effectStep', missionIndex: 1 });
+    while (used.table.effect) used = run(used, next);
+    expect(used.table.missions[1].underMission.map((c) => [c.id, c.face])).toEqual([['d1', 'up']]);
+    expect(used.table.dilemmaPile.map((c) => c.id)).toEqual(['d2']);
+    expect(used.table.hand).toEqual([]);
+    expect(used.table.discard.find((c) => c.id === 'jq')?.removedFromGame).toBe(true);
+    const at = used.log.length - 1;
+    expect(gameEventsOf(used.log[at], used.table, used.log[at - 1])).toContainEqual(
+      expect.objectContaining({ kind: 'placed', to: 'beneathMission', missionIndex: 1, cards: [{ id: 'd1', name: 'Dilemma d1' }] }),
+    );
+  });
+
+  it('places nothing from an empty dilemma pile, and is still removed from the game', () => {
+    const done = combat(table({ team: [leader('kl'), person('ot', 2)], hand: [JACHUQ] }), 1);
+    const used = take(done, "Ja'chuq");
+    expect(used.table.missions.every((m) => m.underMission.length === 0)).toBe(true);
+    expect(used.table.discard.find((c) => c.id === 'jq')?.removedFromGame).toBe(true);
+  });
+
+  it('is not offered on a loss or a tie, without a [Kli] Leadership personnel involved, nor from the core', () => {
+    const team = [leader('kl'), person('ot', 2)];
+    expect(offers(combat(withPile(table({ team, hand: [JACHUQ] })), 11))).toEqual([]);
+    expect(offers(combat(withPile(table({ team, hand: [JACHUQ] })), 10))).toEqual([]);
+    expect(offers(combat(withPile(table({ team: [leader('kl', 'bajoran'), person('ot', 2)], hand: [JACHUQ] })), 1))).toEqual([]);
+    expect(offers(combat(withPile(table({ team: [FIGHTER('lu', 2), person('ot', 2)], hand: [JACHUQ] })), 1))).toEqual([]);
+    expect(offers(combat(withPile(table({ team, core: [JACHUQ] })), 1))).toEqual([]);
+  });
+
+  it('answers an engagement: the Leadership personnel aboard the involved ship counts', () => {
+    const done = engagement(withPile(table({ crew: [leader('kl'), person('st', 2)], hand: [JACHUQ] })), 1);
+    expect(offers(done)).toEqual(["Ja'chuq"]);
+    const offer = pendingTriggersOf(done).find((o) => o.name === "Ja'chuq")!;
+    let used = run(done, { type: 'useTrigger', target: offer.target }, { type: 'effectStep', missionIndex: 2 });
+    while (used.table.effect) used = run(used, next);
+    expect(used.table.missions[2].underMission.map((c) => c.id)).toEqual(['d1']);
+    expect(offers(engagement(withPile(table({ crew: [person('of', 2), person('st', 2)], hand: [JACHUQ] })), 1))).toEqual([]);
+  });
+});
+
 describe('the result events name the involved cards (#2651)', () => {
   it('lists the involved personnel of a combat, and the ships and personnel of an engagement, through a reload', () => {
     const won = run(
