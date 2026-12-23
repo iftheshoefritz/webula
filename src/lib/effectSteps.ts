@@ -1331,8 +1331,35 @@ export interface CombatStep {
   ifWinByHand?: string;
   /** The steps of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
   otherwise?: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  /**
+   * The attribute each side totals (#2736): Strength when absent, or `'cost'`, Bar Brawl's "comparing total cost instead
+   * of Strength", the printed cost of each personnel involved.
+   */
+  compare?: 'cost';
+  /**
+   * "When you are about to win, your opponent may prevent this combat and return each personnel involved to their
+   * owners' hands." (#2736, Bar Brawl): `text` its words. When the player's total is higher, the result also asks whether
+   * the opponent prevents it, a second input beside the opponent's total (`opponentPrevents`), so a modelled opponent
+   * (#2242) can supply it later. A prevented combat has no winner and runs neither `ifWin` nor `otherwise`; each involved
+   * personnel still in play returns to the hand, and the end has no one left to stop.
+   */
+  preventable?: { text: string };
   /** The stage the step leads, set by `stagesOf` only: none for the begin. */
   stage?: 'result' | 'end';
+}
+
+/**
+ * The verb join (#2726): one ship of the player's joins the engagement in progress, with the personnel aboard it. "Only
+ * staffed ships may join an engagement." (Other Important Rules › Engagements, p. 14) The ship is staffed, at the
+ * engagement's mission, and not involved yet. It answers `engagement.begins`, before the result, so the total, the stop
+ * at the end and the `inEngagement` span read it among the involved ships (`game/combat.ts`, `runJoin`). Which ship:
+ * - `another`: "another one of your ships at that mission joins the engagement." (Render Assistance): the player picks;
+ * - `aboard`: "if this personnel is aboard a ship, that ship may join that engagement." (Kurn Squadron Commander): the
+ *   ship the trigger's card is aboard, with no input.
+ */
+export interface JoinStep {
+  kind: 'join';
+  ship: 'another' | 'aboard';
 }
 
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
@@ -1918,6 +1945,7 @@ export type EffectStep =
   | SearchDilemmaPileStep
   | ChooseOneStep
   | CombatStep
+  | JoinStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
   | RemoveDamageStep
@@ -1957,6 +1985,8 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
   count: { kind: 'upTo', count },
   ...(may ? { may } : {}),
 });
+/** The verb join (#2726): a ship of the player's joins the engagement in progress. */
+export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
   kind: 'draw',
@@ -2333,13 +2363,21 @@ export const beginCombat = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { count?: number; byHand?: string; otherwise?: CombatStep['otherwise'] } = {},
+  opts: {
+    count?: number;
+    byHand?: string;
+    otherwise?: CombatStep['otherwise'];
+    compare?: CombatStep['compare'];
+    preventable?: CombatStep['preventable'];
+  } = {},
 ): CombatStep => ({
   kind: 'combat',
   involving: { testText, test, count: opts.count ?? 1 },
   ifWin,
   ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
   ...(opts.otherwise?.length ? { otherwise: opts.otherwise } : {}),
+  ...(opts.compare ? { compare: opts.compare } : {}),
+  ...(opts.preventable ? { preventable: opts.preventable } : {}),
 });
 export const beginEngagement = (
   testText: string,
@@ -2595,7 +2633,8 @@ export interface EffectStage {
  *
  * A `combat` step (#2649) is its begin, its result, the stages of its `ifWin` on a win or of its `otherwise` on a loss
  * or a tie (#2653), and its end, each a stage of its own. Its result is a choice of `choices` too, 1 for a win and 0 for
- * a loss or a tie (`orderChoicesOf`): the stages end at a result not entered yet.
+ * a loss or a tie (`orderChoicesOf`), and 2 for a combat the opponent prevented (#2736), which runs neither: the stages
+ * end at a result not entered yet.
  */
 export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
@@ -2613,7 +2652,7 @@ export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectSta
       if (step.kind === 'combat' && !step.stage) {
         push({ ...step, stage: 'result' });
         const won = choices[chosen++];
-        if (won === undefined || !add(won === 1 ? step.ifWin : (step.otherwise ?? []))) return false;
+        if (won === undefined || !add(won === 1 ? step.ifWin : won === 2 ? [] : (step.otherwise ?? []))) return false;
         push({ ...step, stage: 'end' });
       }
       if (step.kind === 'chooseOne') {

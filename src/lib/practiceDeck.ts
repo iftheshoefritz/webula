@@ -843,6 +843,16 @@ export const PRACTICE_VORTA_DISCIPLINE_TSV = `1\tGelnon Aloof Tactician
 export const PRACTICE_VORTA_DISCIPLINE_CORE = ['Brutal Struggle', 'Tapestry'];
 export const PRACTICE_VORTA_DISCIPLINE_CREW = ['Gelnon Aloof Tactician', "Ixtana'Rax Honored Elder"];
 export const PRACTICE_VORTA_DISCIPLINE_HAND = ['Vorta Discipline'];
+// The cards `?fixture=bar-brawl` (#2736) adds to the `?fixture=piles` table: three [Pa] Klingons of cost 3, Ro'suv,
+// Khod Conniving Captain and Kras Merciless Officer, at the end of the crew of the ship at Bilana System, and Bar Brawl at
+// the end of the hand. In the orders segment its Order begins combat with that crew, totalling the cost of every
+// unstopped personnel of it; an opponent's total below it asks whether the opponent prevents the combat.
+export const PRACTICE_BAR_BRAWL_TSV = `1\tRo'suv
+1\tKhod Conniving Captain
+1\tKras Merciless Officer
+1\tBar Brawl`;
+export const PRACTICE_BAR_BRAWL_CREW = ["Ro'suv", 'Khod Conniving Captain', 'Kras Merciless Officer'];
+export const PRACTICE_BAR_BRAWL_HAND = ['Bar Brawl'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

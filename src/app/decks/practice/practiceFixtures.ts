@@ -123,6 +123,9 @@ import {
   PRACTICE_VORTA_DISCIPLINE_CORE,
   PRACTICE_VORTA_DISCIPLINE_CREW,
   PRACTICE_VORTA_DISCIPLINE_HAND,
+  PRACTICE_BAR_BRAWL_TSV,
+  PRACTICE_BAR_BRAWL_CREW,
+  PRACTICE_BAR_BRAWL_HAND,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -368,6 +371,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
   // (`PRACTICE_VORTA_DISCIPLINE_TSV`), for its Order in the orders segment.
   const isVortaDisciplineFixture = fixture === 'vorta-discipline';
+  // `?fixture=bar-brawl` (#2736) deals the piles table with three [Pa] Klingons at the end of the crew at Bilana System and
+  // Bar Brawl at the end of the hand (`PRACTICE_BAR_BRAWL_TSV`), for its Order in the orders segment.
+  const isBarBrawlFixture = fixture === 'bar-brawl';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -471,6 +477,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isCombatFixture ||
     isEngagementFixture ||
     isVortaDisciplineFixture ||
+    isBarBrawlFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -499,6 +506,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isCombatFixture ||
     isEngagementFixture ||
     isVortaDisciplineFixture ||
+    isBarBrawlFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -640,6 +648,17 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         ships: PRACTICE_ENGAGEMENT_SHIPS.flatMap(({ ship, crew }) =>
           named([ship]).map((row) => ({ slot: FIXTURE_SHIP_SLOT, row, crew: named(crew) })),
         ),
+      };
+    };
+    // The cards `?fixture=bar-brawl` adds (#2736): three [Pa] Klingons to the crew, Bar Brawl to the end of the hand.
+    const barBrawlFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_BAR_BRAWL_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_BAR_BRAWL_CREW),
+        core: [] as any[],
+        lateHand: named(PRACTICE_BAR_BRAWL_HAND),
       };
     };
     // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
@@ -906,6 +925,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isCombatFixture) return { ...deck, ...deckFromTsv(PRACTICE_COMBAT_TSV, data) };
       if (isEngagementFixture) return { ...deck, ...deckFromTsv(PRACTICE_ENGAGEMENT_TSV, data) };
       if (isVortaDisciplineFixture) return { ...deck, ...deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data) };
+      if (isBarBrawlFixture) return { ...deck, ...deckFromTsv(PRACTICE_BAR_BRAWL_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -999,11 +1019,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                     ? engagementFixtureExtras()
                                                     : isVortaDisciplineFixture
                                                       ? vortaDisciplineFixtureExtras()
-                                                      : isAttemptTrialFixture
-                                                        ? attemptTrialFixtureExtras()
-                                                        : isAboutToFailFixture
-                                                          ? aboutToFailFixtureExtras()
-                                                          : null
+                                                      : isBarBrawlFixture
+                                                        ? barBrawlFixtureExtras()
+                                                        : isAttemptTrialFixture
+                                                          ? attemptTrialFixtureExtras()
+                                                          : isAboutToFailFixture
+                                                            ? aboutToFailFixtureExtras()
+                                                            : null
         : null;
     return { fixtureDeck, extras };
   };

@@ -16,14 +16,20 @@
 // ship of the player's (`isStaffed`), its record lists the involved ships (`ships`, a list a later join can add to) and
 // the personnel aboard; the total is the ships' Weapons; the end stops the ships and their personnel. "That ship is
 // Weapons +1" is a change on the table's `turnTimed` that the end removes, so it holds for the engagement only.
+//
+// A join (#2726, `JoinStep`) answers the begin from another effect, a trigger: it adds a staffed ship to the `ships` of
+// the begin record of the engagement in progress, and the personnel aboard to its `involved`, so the total, the end's
+// stop, the `inEngagement` span, an undo and a reload read one list. The record keeps its place among its effect's
+// records, so the stages that count them do not move.
 
-import { downloadTakes, type CombatStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type CombatStep, type JoinStep } from '../../../../lib/effectSteps';
 import { isHeadquarters } from '../../../../lib/playPlaces/words';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeModels';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { CombatResult, EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { moveCards } from './move';
 import { isStaffed } from './staffed';
 import { setStatus, setUntil } from './stop';
 
@@ -112,7 +118,7 @@ export function engagementTotalOf(table: TableState, ships: readonly string[]): 
 
 /** The player's total of the combat or engagement `begin` began. */
 export const beginTotalOf = (table: TableState, begin: CombatBeginRecord): number =>
-  begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved);
+  begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved, begin.compare);
 
 /** The personnel of the table's away teams and crews, by instance id. */
 function personnelInPlay(table: TableState): Map<string, CardInstance> {
@@ -126,13 +132,15 @@ function personnelInPlay(table: TableState): Map<string, CardInstance> {
 
 /**
  * The player's total (#2649): "the total STRENGTH of all of your personnel involved" (p. 14), each as the table reads it
- * now, with every change in effect. An involved personnel no longer in play adds nothing.
+ * now, with every change in effect. An involved personnel no longer in play adds nothing. With `compare` `'cost'`
+ * (#2736, Bar Brawl's "comparing total cost instead of Strength"), the printed cost of each.
  */
-export function combatTotalOf(table: TableState, involved: readonly string[]): number {
+export function combatTotalOf(table: TableState, involved: readonly string[], compare?: 'cost'): number {
   const inPlay = personnelInPlay(table);
   return involved.reduce((sum, id) => {
     const p = inPlay.get(id);
-    return p ? sum + personnelAttributesOnTable(table, p).strength : sum;
+    if (!p) return sum;
+    return sum + (compare === 'cost' ? Number(p.card?.cost) || 0 : personnelAttributesOnTable(table, p).strength);
   }, 0);
 }
 
@@ -161,11 +169,82 @@ export function combatInProgressOf(records: readonly EffectStepRecord[]): Combat
 const engagementChangeOf = (begin: CombatBeginRecord, by: Pick<TimedChange, 'title' | 'sourceId'>): TimedChange | null =>
   begin.ships?.length && begin.weapons ? { ...by, targetId: begin.ships[0], changes: { weapons: begin.weapons } } : null;
 
-/** The input of a combat stage: the group of the begin, and the opponent's total of the result. */
+/**
+ * The engagement a ship may join (#2726): the begin of an engagement in progress, in the order or the trigger in
+ * progress, before its result. "When an engagement … begins": once the totals are compared, no ship joins. Null with
+ * none.
+ */
+export function joinableEngagementOf(table: TableState): { begin: CombatBeginRecord; of: 'order' | 'trigger' } | null {
+  for (const kind of ['order', 'trigger'] as const) {
+    const records = table.effect?.[kind]?.steps ?? [];
+    const begin = combatInProgressOf(records);
+    if (begin?.ships && !records.slice(records.lastIndexOf(begin) + 1).some((r) => r.step === 'combatResult')) return { begin, of: kind };
+  }
+  return null;
+}
+
+/**
+ * The ships that may join the engagement in progress for `step` (#2726), in row order: the player's staffed ships at its
+ * mission that are not involved yet ("Only staffed ships may join an engagement.", p. 14). For `aboard`, only the ship
+ * `sourceId` is aboard. None with no engagement to join.
+ */
+export function joinCandidatesOf(table: TableState, step: Pick<JoinStep, 'ship'>, sourceId?: string): CardInstance[] {
+  const begin = joinableEngagementOf(table)?.begin;
+  if (!begin?.ships) return [];
+  const involved = new Set(begin.ships);
+  return (table.missions[begin.missionIndex]?.ships ?? []).filter(
+    (ship) =>
+      !involved.has(ship.id) &&
+      isStaffed(ship) &&
+      (step.ship === 'another' || (!!sourceId && (ship.crew ?? []).some((c) => c.id === sourceId))),
+  );
+}
+
+/**
+ * Runs the join `step` (#2726): the ship `shipId` (for `aboard`, the one candidate) joins the engagement in progress,
+ * its begin record taking the ship and the unstopped personnel aboard. Null when the ship may not join.
+ */
+export function runJoin(
+  table: TableState,
+  step: JoinStep,
+  input: { shipId?: string },
+  sourceId?: string,
+): { table: TableState; record: EffectStepRecord } | null {
+  const engagement = joinableEngagementOf(table);
+  const candidates = joinCandidatesOf(table, step, sourceId);
+  const ship = step.ship === 'aboard' ? candidates[0] : candidates.find((c) => c.id === input.shipId);
+  const effect = engagement && table.effect?.[engagement.of];
+  if (!engagement || !ship || !effect) return null;
+  const { begin } = engagement;
+  const crew = unstoppedPersonnel(ship.crew ?? []);
+  const joined: CombatBeginRecord = {
+    ...begin,
+    ships: [...(begin.ships ?? []), ship.id],
+    involved: [...begin.involved, ...crew.map((c) => c.id)],
+    cards: [...begin.cards, ...crew.map((c) => cardName(table, c.id))],
+  };
+  const steps = effect.steps.map((r) => (r === begin ? joined : r));
+  return {
+    table: { ...table, effect: { ...table.effect, [engagement.of]: { ...effect, steps } } },
+    record: {
+      step: 'join',
+      missionIndex: begin.missionIndex,
+      mission: begin.mission,
+      ship: cardName(table, ship.id),
+      cards: crew.map((c) => cardName(table, c.id)),
+    },
+  };
+}
+
+/**
+ * The input of a combat stage: the group of the begin, and the opponent's total of the result; with it, of a
+ * `preventable` combat the player is about to win (#2736), whether the opponent prevents it.
+ */
 export interface CombatInput {
   missionIndex?: number;
   shipId?: string;
   opponentTotal?: number;
+  opponentPrevents?: boolean;
 }
 
 /**
@@ -190,6 +269,7 @@ export function runCombat(
       ...(group.shipId ? { ship: cardName(table, group.shipId) } : {}),
       involved: group.involved.map((c) => c.id),
       cards: group.involved.map((c) => cardName(table, c.id)),
+      ...(step.compare && !step.engagement ? { compare: step.compare } : {}),
       ...(step.engagement && group.shipId
         ? { ships: [group.shipId], ...(step.engagement.weapons ? { weapons: step.engagement.weapons } : {}) }
         : {}),
@@ -203,9 +283,18 @@ export function runCombat(
     const opponent = input.opponentTotal;
     if (typeof opponent !== 'number' || !Number.isFinite(opponent) || opponent < 0) return null;
     const total = beginTotalOf(table, begin);
-    const result = combatResultOf(total, opponent);
+    const won = combatResultOf(total, opponent);
+    // "When you are about to win, your opponent may prevent this combat and return each personnel involved to their
+    // owners' hands." (#2736): only a preventable combat the player is about to win takes the input.
+    if (input.opponentPrevents !== undefined && (typeof input.opponentPrevents !== 'boolean' || !step.preventable || won !== 'won'))
+      return null;
+    const result: CombatResult = input.opponentPrevents ? 'prevented' : won;
+    const inPlay = personnelInPlay(table);
+    const returned = result === 'prevented' ? begin.involved.filter((id) => inPlay.has(id)) : [];
+    const after = returned.length ? moveCards(table, returned, { to: 'hand' }) : table;
+    if (!after) return null;
     return {
-      table,
+      table: after,
       record: {
         step: 'combatResult',
         ...(begin.ships ? { engagement: true as const } : {}),
@@ -218,6 +307,7 @@ export function runCombat(
         cards: begin.cards,
         ...(begin.ships ? { ships: begin.ships } : {}),
         ...(result === 'won' && step.ifWinByHand ? { byHand: step.ifWinByHand } : {}),
+        ...(result === 'prevented' ? { returned: returned.map((id) => cardName(table, id)) } : {}),
       },
     };
   }

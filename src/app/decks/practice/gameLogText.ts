@@ -811,15 +811,22 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'combatResult': {
         const what = s.engagement ? 'engagement' : 'combat';
         return [
-          s.result === 'tied'
-            ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
-            : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
+          s.result === 'prevented'
+            ? `the opponent prevented the ${what}, ${s.total} to ${s.opponent}: no winner${
+                s.returned?.length ? `; returned ${cardsText(s.returned)} to hand` : ''
+              }`
+            : s.result === 'tied'
+              ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
+              : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
         ];
       }
       case 'combatEnd': {
         const what = s.engagement ? 'engagement' : 'combat';
         return [s.cards.length ? `${what} ended: stopped ${cardsText(s.cards)}` : `${what} ended: stopped no one`];
       }
+      // A join (#2726): "I.K.S. Hegh'ta joined the engagement at Moab IV, with Kurn and Worf aboard".
+      case 'join':
+        return [`${s.ship} joined the engagement at ${s.mission}${s.cards.length ? `, with ${cardsText(s.cards)} aboard` : ''}`];
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'lose':

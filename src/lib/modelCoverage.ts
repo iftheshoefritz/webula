@@ -182,12 +182,18 @@ const ATTRIBUTE_NAMES = '(integrity|cunning|strength|weapons|shields|range|span|
 /** "Strength +2", "all attributes +1", "is Range +2", "+2 Cunning". */
 const ATTRIBUTE_CHANGE = new RegExp(`\\b${ATTRIBUTE_NAMES}\\s+(is\\s+|are\\s+)?[+\\-−]\\s?\\d|[+\\-−]\\d\\s+${ATTRIBUTE_NAMES}\\b`, 'i');
 
+/**
+ * A trigger sentence of the effect of the clause before, which names "this combat" that clause began (#2736, Bar Brawl's
+ * "When you are about to win, your opponent may prevent this combat …"): it joins that clause.
+ */
+const OF_THIS_COMBAT = /^When\b.*\bthis (combat|engagement)\b/i;
+
 /** The clauses of a text: a sentence that starts a trigger or an action begins one, the sentences after it join it. */
 export function clauseTextsOf(gametext: string): string[] {
   const clauses: string[][] = [];
   for (const s of sentencesOf(gametext)) {
     if (PLAYS_WHERE.test(s)) continue;
-    if (!clauses.length || CLAUSE_START.test(s)) clauses.push([s]);
+    if (!clauses.length || (CLAUSE_START.test(s) && !OF_THIS_COMBAT.test(s))) clauses.push([s]);
     else clauses[clauses.length - 1].push(s);
   }
   return clauses.map((c) => c.join(' '));

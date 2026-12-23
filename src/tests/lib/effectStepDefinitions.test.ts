@@ -116,6 +116,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Point Blank Strike and Precise Attack (#2653), engagements with an "Otherwise": `leadershipEngagement.test.ts`.
   'Point Blank Strike 0': '#2653',
   'Precise Attack 0': '#2653',
+  // Bar Brawl (#2736), a combat of cost the opponent may prevent: `barBrawl.test.ts`.
+  'Bar Brawl 0': '#2736',
   // The Killers Are Here (#2737), an engagement of the ship of the paid kill: `killersAreHere.test.ts`.
   'The Killers Are Here 0': '#2737',
   // Organ Harvesting, Culling Raid and The Will of the Collective (#2654), combat or an engagement: `capturingCombatEvents.test.ts`.

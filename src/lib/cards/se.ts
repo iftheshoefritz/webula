@@ -15,6 +15,7 @@ import {
   exchangePersonnelFromHand,
   equallyFromDiscardToDeckTop,
   fromDiscardToDeckTop,
+  joinEngagement,
   losePoints,
   removeDamage,
   removeFromDiscardUpTo,
@@ -32,6 +33,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
+import { engagementBeganAboard } from '../triggers/titles/combat';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { playDownload, titled } from '../playModels/rows';
@@ -752,6 +754,34 @@ export const SE: CardDefinition[] = [
         beginEngagement('[Kli] ship', [{ types: ['ship'], affiliations: ['klingon'] }], [{ kind: 'score', points: 10 }], { weapons: 1 }),
       ],
     }),
+  ]),
+  // Render Assistance (#2726): an interrupt of the hand at the begin of an engagement (Other Important Rules ›
+  // Engagements, p. 14), the verb join. Every ship involved is the player's. The player picks the ship among the staffed
+  // ships at that mission not involved yet: "Only staffed ships may join an engagement." With none it is not offered.
+  defineCard('Render Assistance', [
+    triggered(
+      { when: 'engagement.begins' },
+      triggerRow(
+        'When an engagement involving your ship begins, another one of your ships at that mission joins the engagement.',
+        'hand',
+        { kind: 'engagementBegan' },
+        [joinEngagement('another')],
+        { may: true },
+      ),
+    ),
+  ]),
+  // Kurn Squadron Commander (#2726): the same verb join, on the ship he is aboard, at the mission of the engagement.
+  defineCard('Kurn Squadron Commander', [
+    triggered(
+      { when: 'engagement.begins' },
+      triggerRow(
+        'When an engagement involving your [Kli] ship begins at this mission, if this personnel is aboard a ship, that ship may join that engagement.',
+        'table',
+        { kind: 'engagementBegan', where: engagementBeganAboard([{ types: ['ship'], affiliations: ['klingon'] }]) },
+        [joinEngagement('aboard')],
+        { may: true },
+      ),
+    ),
   ]),
   // Point Blank Strike and Precise Attack (#2653): an engagement, as BaH!'s, of a staffed ship with an unstopped
   // Leadership personnel aboard, as We Will Not Surrender's; the event stays in the core, since the order has no cost.

@@ -127,7 +127,8 @@ export type EffectRecordStepName =
   | 'atHeadquarters'
   | 'combat'
   | 'combatResult'
-  | 'combatEnd';
+  | 'combatEnd'
+  | 'join';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -378,7 +379,7 @@ export type EffectStepRecord = EffectStepTail &
     // team), and the personnel involved, fixed at the begin, by instance id and by name.
     // An engagement's begin (#2650) lists its ships by instance id in `ships`, the begun one first (a later join adds
     // one), `ship` names the begun one, the personnel are those aboard, and `weapons` is the begun ship's change for
-    // the engagement only.
+    // the engagement only. `compare` (#2736): the attribute the combat totals, cost instead of Strength.
     | {
         step: 'combat';
         missionIndex: number;
@@ -388,6 +389,7 @@ export type EffectStepRecord = EffectStepTail &
         cards: string[];
         ships?: string[];
         weapons?: number;
+        compare?: 'cost';
       }
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
@@ -395,6 +397,7 @@ export type EffectStepRecord = EffectStepTail &
     // `engagement`: of an engagement (#2650), the Weapons of the player's ships against the opponent's Shields.
     // `involved`, `cards` and `ships` (#2651): the begin's, which "When you win combat … involving …" reads; a save
     // from before #2651 records none.
+    // `returned` (#2736), of a prevented combat: the involved personnel it returned to the hand, by name.
     | {
         step: 'combatResult';
         engagement?: true;
@@ -406,15 +409,22 @@ export type EffectStepRecord = EffectStepTail &
         cards?: string[];
         ships?: string[];
         byHand?: string;
+        returned?: string[];
       }
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
     // `engagement`: of an engagement (#2650), whose end stops the involved ships too.
     | { step: 'combatEnd'; engagement?: true; missionIndex: number; cards: string[] }
+    // A ship that joined the engagement in progress (#2726): the mission by slot and by name, the ship, and the personnel
+    // aboard it, by name. The begin's `ships` and `involved` take its ids, so every reader of the engagement sees it.
+    | { step: 'join'; missionIndex: number; mission: string; ship: string; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
 
-/** Who won a combat (#2649): the player, the opponent, or no one, a tie. */
-export type CombatResult = 'won' | 'lost' | 'tied';
+/**
+ * Who won a combat (#2649): the player, the opponent, or no one, a tie; or no one since the opponent prevented the
+ * combat the player was about to win (#2736, Bar Brawl).
+ */
+export type CombatResult = 'won' | 'lost' | 'tied' | 'prevented';
 
 /** The record of one stage of a "when you play" effect (#1800), the generic record of #1863. */
 export type PlayEffectStepRecord = EffectStepRecord;
@@ -1211,6 +1221,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'combat',
   'combatResult',
   'combatEnd',
+  'join',
 ]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
@@ -1260,8 +1271,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.involved) &&
       isNames(s.cards) &&
       (s.ships === undefined || isNames(s.ships)) &&
-      (s.weapons === undefined || (typeof s.weapons === 'number' && Number.isFinite(s.weapons)))
+      (s.weapons === undefined || (typeof s.weapons === 'number' && Number.isFinite(s.weapons))) &&
+      (s.compare === undefined || s.compare === 'cost')
     );
+  if (s.step === 'join') return isIndex(s.missionIndex) && typeof s.mission === 'string' && typeof s.ship === 'string' && isNames(s.cards);
   if (s.step === 'combatEnd') return (s.engagement === undefined || s.engagement === true) && isIndex(s.missionIndex) && isNames(s.cards);
   if (s.step === 'combatResult')
     return (
@@ -1270,7 +1283,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.total) &&
       typeof s.opponent === 'number' &&
       Number.isFinite(s.opponent) &&
-      (s.result === 'won' || s.result === 'lost' || s.result === 'tied') &&
+      (s.result === 'won' || s.result === 'lost' || s.result === 'tied' || s.result === 'prevented') &&
+      (s.returned === undefined || isNames(s.returned)) &&
       (s.involved === undefined || isNames(s.involved)) &&
       (s.cards === undefined || isNames(s.cards)) &&
       (s.ships === undefined || isNames(s.ships)) &&
