@@ -786,6 +786,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // `eventMission` (#2671): the slot of the event's mission, for a `forbid` step of the verb attempt.
         eventMission?: number;
         placedDilemma?: PlacedTurnEndRecord;
+        // `byHand` (#2735): the row's part the player does by hand, `TriggerRow.byHand`.
+        byHand?: string;
       }
     // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
     // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.

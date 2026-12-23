@@ -6,6 +6,7 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
+import { inCombatInvolving, wonInvolving } from '../triggers/titles/combat';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import {
@@ -20,7 +21,6 @@ import {
   fromDiscardToHand,
   shuffle,
 } from '../effectSteps';
-import { inCombatInvolving } from '../triggers/titles/combat';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -33,7 +33,6 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
-import { wonInvolving } from '../triggers/titles/combat';
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
 const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
@@ -81,6 +80,10 @@ const jachuq = (when: 'combat.result' | 'engagement.result') =>
 
 // "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
 const COMMANDS_KAHLESS: Condition = commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless');
+
+const FEROCITY =
+  "When you win combat or an engagement involving your [Kli] personnel, you may destroy this event to randomly kill an opponent's personnel involved.";
+const FEROCITY_WIN = wonInvolving({ count: 1, test: [{ types: ['personnel'], affiliations: ['klingon'] }] });
 
 export const En: CardDefinition[] = [
   defineCard('Common Ground', [
@@ -535,6 +538,24 @@ export const En: CardDefinition[] = [
         ),
       ],
     }),
+  ]),
+  // Ferocity (#2735): a "may" row of the core at the result of combat and of an engagement, after the shape of Call to
+  // Arms. "The player with the higher total is the winner. If the totals are tied, there is no winner." (Other Important
+  // Rules › Combat and Engagements, p. 14.) The involved personnel of an engagement are those aboard its ships. The
+  // destroy is the use's cost; "randomly kill an opponent's personnel involved" acts on the opponent's personnel, who
+  // are not on the table (#2242), so the use's log tells the player to do it by hand (`byHand`).
+  defineCard('Ferocity', [
+    // "Plays in your core."
+    ...(['combat', 'engagement'] as const).map((what) =>
+      triggered(
+        { when: `${what}.result` },
+        triggerRow(FEROCITY, 'core', { kind: `${what}Result`, where: FEROCITY_WIN }, [], {
+          may: true,
+          useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+          byHand: "randomly kill an opponent's personnel involved",
+        }),
+      ),
+    ),
   ]),
   defineCard("Ja'chuq", [jachuq('combat.result'), jachuq('engagement.result')]),
   defineCard("The Prophets' Guidance", [
