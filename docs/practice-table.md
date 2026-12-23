@@ -557,8 +557,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
-| `place.of dilemmaPileTop` | A British Tar (#2644) | U.S.S. Sutherland, Ja'chuq |
-| `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland, Ja'chuq |
+| `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
@@ -580,6 +579,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `nameCard.of dilemma` | Data From the City of Rateg | Tristan Adams Deranged Psychiatrist |
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
+| `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
@@ -1039,8 +1039,10 @@ combat gives none of them, and an engagement no combat event.
 
 The result's record names the involved cards (#2651), so `combatResult` and `engagementResult` list the
 personnel (and the ships) even in a stage's entry of its own. "When you win combat …" rows listen to
-them: Call to Arms (a core row, at both results) and The Warrior's Anthem (an interrupt of the hand,
-at `combat.result`). Their offers stand once the order's effect is done, after the end: the entry of
+them: Call to Arms (a core row, at both results), The Warrior's Anthem (an interrupt of the hand,
+at `combat.result`) and Ja'chuq (an interrupt of the hand, at both results, #2734: the top of the
+dilemma pile face up beneath a mission the player picks, then the interrupt is removed from the
+game). Their offers stand once the order's effect is done, after the end: the entry of
 the order offers the events of its `orderEffect` stages (`pendingTriggersOf`).
 
 ## The dilemma bot

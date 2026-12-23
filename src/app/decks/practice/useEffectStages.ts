@@ -611,12 +611,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         if (beneathPickedMission(to)) {
           // Playing by the Rules (#2491): the faced dilemma, the top card of the stack, beneath a mission the player
-          // picks, the attempted mission by default.
-          const top = table.dilemmaStack[0];
+          // picks, the attempted mission by default. Ja'chuq (#2734): the top of the dilemma pile, face down until placed.
+          const pileTop = step.of.kind === 'dilemmaPileTop';
+          const top = pileTop ? table.dilemmaPile[0] : table.dilemmaStack[0];
           const missions = placeBeneathMissionsOf(table, to).map((index) => ({ index, mission: table.missions[index].mission! }));
           return {
             step: 'placeShip',
             ...(top ? { ship: top } : {}),
+            ...(pileTop ? { cardText: "the top card of the bot's dilemma pile" } : {}),
             beneath: true,
             atText: to.atText,
             missions,

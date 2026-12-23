@@ -131,11 +131,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
  *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
  *   ship for a crew, and the personnel involved; the totals, who won and the begin's personnel, "When you win combat …"
- *   (#2651, Call to Arms and The Warrior's Anthem listen); and the involved personnel at the end, which a `stopped` of
+ *   (#2651, Call to Arms and The Warrior's Anthem listen; Ja'chuq, #2734); and the involved personnel at the end, which a `stopped` of
  *   their stop follows;
  * - `engagementBegan`, `engagementResult`, `engagementEnded`: an engagement between ships a card's text began (#2650,
  *   Other Important Rules › Engagements, p. 14), read back from the same records: the mission, the involved ships and
- *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651); and the
+ *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651; Ja'chuq, #2734); and the
  *   involved ships and personnel at the end, which a `stopped` follows. A combat gives no engagement event, nor an
  *   engagement a combat event;
  * - `inCombat`: a combat a card's text began is in progress and has no result yet (#2655), "When your … personnel is in
@@ -764,6 +764,12 @@ export interface TriggerRow {
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
   prompt?: 'inPlace';
+  /**
+   * The part of the row's effect the player does by hand (#2735), the twin of `CombatStep.ifWinByHand`: an effect on an
+   * opponent's cards, which are not on the table (#2242), Ferocity's "randomly kill an opponent's personnel involved".
+   * The use's entry keeps the words, and its log line tells the player to do it.
+   */
+  byHand?: string;
   steps: TriggerStep[];
 }
 
@@ -783,6 +789,7 @@ export type TriggerExtra = Partial<
     | 'removeFromGame'
     | 'botPolicy'
     | 'prompt'
+    | 'byHand'
   >
 >;
 
