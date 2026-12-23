@@ -559,6 +559,7 @@ export function triggerUseState(
     ...(unstopScope ? { unstopScope } : {}),
     ...(eventMission !== undefined ? { eventMission } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
+    ...(offer.row.byHand ? { byHand: offer.row.byHand } : {}),
     turn: table.turn,
     segment: table.segment,
   };

@@ -7,6 +7,7 @@ import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { triggerRowsOf } from '../../../lib/triggers';
 import { CARD_DEFINITIONS } from '../../../lib/cards';
 import { score } from '../../../lib/effectSteps';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 
 // Issue #2651: "When you win combat …" (Rulebook › Other Important Rules › Combat and Engagements, p. 14: "The player
 // with the higher total is the winner. If the totals are tied, there is no winner."). Call to Arms, "Plays in your
@@ -215,6 +216,78 @@ describe("The Warrior's Anthem (#2651)", () => {
     expect(offers(combat(table({ team, hand: [ANTHEM], discard: [{ ...assault('a1'), removedFromGame: true }] }), 1))).toEqual([]);
     expect(offers(combat(table({ team, core: [ANTHEM], discard: two }), 1))).toEqual([]);
     expect(offers(engagement(table({ crew: [person('of', 2), person('st', 2)], hand: [ANTHEM], discard: two }), 1))).toEqual([]);
+  });
+});
+
+// Issue #2735: Ferocity, "Plays in your core. When you win combat or an engagement involving your [Kli] personnel, you
+// may destroy this event to randomly kill an opponent's personnel involved." The kill acts on the opponent's personnel,
+// who are not on the table (#2242): the use's log tells the player to do it by hand.
+const FEROCITY_TEXT =
+  "When you win combat or an engagement involving your [Kli] personnel, you may destroy this event to randomly kill an opponent's personnel involved.";
+const FEROCITY = card('fe', {
+  type: 'event',
+  name: 'ferocity',
+  originalName: 'Ferocity',
+  keywords: 'Assault. Maneuver.',
+  gametext: `Plays in your core. ${FEROCITY_TEXT}`,
+});
+const bajoran = (id: string): CardInstance => {
+  const p = FIGHTER(id, 2);
+  return { ...p, card: { ...p.card, affiliation: 'bajoran' } };
+};
+
+describe('Ferocity (#2735)', () => {
+  it('models the clause twice, a "may" of the core with its destroy as the cost and the kill by hand', () => {
+    const definition = CARD_DEFINITIONS.find((d) => d.title === 'Ferocity');
+    expect(definition?.abilities.map((a) => [a.clause, a.opens])).toEqual([
+      [FEROCITY_TEXT, { when: 'combat.result' }],
+      [FEROCITY_TEXT, { when: 'engagement.result' }],
+    ]);
+    expect(triggerRowsOf('Ferocity').map((r) => [r.source, r.event.kind, r.may, r.steps, r.useCost, r.byHand])).toEqual(
+      ['combatResult', 'engagementResult'].map((kind) => [
+        'core',
+        kind,
+        true,
+        [],
+        [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+        "randomly kill an opponent's personnel involved",
+      ]),
+    );
+  });
+
+  it('is offered when you win combat involving a [Kli] personnel; the use destroys it and logs the kill by hand', () => {
+    const done = combat(table({ team: [FIGHTER('lu', 2), bajoran('ba')], core: [FEROCITY] }), 1);
+    expect(offers(done)).toEqual(['Ferocity']);
+    const used = take(done, 'Ferocity');
+    expect(used.table.core.map((c) => c.id)).toEqual(['bah']);
+    expect(used.table.discard.map((c) => c.id)).toContain('fe');
+    const entry = used.log.at(-1)!;
+    expect(entry).toEqual(expect.objectContaining({ kind: 'triggerUsed', byHand: "randomly kill an opponent's personnel involved" }));
+    expect(logEntryText(entry)).toBe("Ferocity: destroyed it, then by hand, randomly kill an opponent's personnel involved");
+    expect(offers(used)).toEqual([]);
+    // Undo takes the use back, and the entry survives a save.
+    expect(run(used, { type: 'undo' }).table.core.map((c) => c.id)).toContain('fe');
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+  });
+
+  it('is skippable, and not offered on a loss or a tie, with no [Kli] personnel involved, nor from the hand', () => {
+    const team = [FIGHTER('lu', 2), bajoran('ba')];
+    const won = combat(table({ team, core: [FEROCITY] }), 1);
+    const offer = pendingTriggersOf(won).find((o) => o.name === 'Ferocity')!;
+    expect(run(won, { type: 'skipTrigger', target: offer.target }).table.core.map((c) => c.id)).toContain('fe');
+    // Totals 10: 11 loses, 10 ties.
+    expect(offers(combat(table({ team, core: [FEROCITY] }), 11))).toEqual([]);
+    expect(offers(combat(table({ team, core: [FEROCITY] }), 10))).toEqual([]);
+    expect(offers(combat(table({ team: [bajoran('ba'), bajoran('bb')], core: [FEROCITY] }), 1))).toEqual([]);
+    expect(offers(combat(table({ team, hand: [FEROCITY] }), 1))).toEqual([]);
+  });
+
+  it('answers an engagement won with [Kli] personnel aboard, not one lost', () => {
+    const crew = [person('of', 2), person('st', 2)];
+    const done = engagement(table({ crew, core: [FEROCITY] }), 1);
+    expect(offers(done)).toEqual(['Ferocity']);
+    expect(take(done, 'Ferocity').table.discard.map((c) => c.id)).toContain('fe');
+    expect(offers(engagement(table({ crew, core: [FEROCITY] }), 12))).toEqual([]);
   });
 });
 

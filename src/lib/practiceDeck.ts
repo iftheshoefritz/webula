@@ -779,10 +779,12 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // U.S.S. Constitution, a [TOS] ship ([Cmd][Stf]), follows the Klingon ships, staffed by three [TOS] Assassins: Patrick
 // West with [Cmd], Burke and Samno with [Stf]. Its order kills Burke or Samno, never West, whose kill would leave the
 // ship unstaffed, and begins an engagement with the Constitution alone. Organ Harvesting, Culling Raid and The Will of
-// the Collective (#2654) end the core, and two more ships follow: Vidiian Interceptor ([Stf][Stf][Stf]) staffed by three
+// the Collective (#2654) follow it in the core, and two more ships follow: Vidiian Interceptor ([Stf][Stf][Stf]) staffed by three
 // [Vid] personnel, Dilanum, Losarus and Monala, for Organ Harvesting's combat of three [Vid] personnel and Culling
 // Raid's engagement; and Borg Sphere ([Stf][Stf][Stf][Stf]) staffed by four [Bor] drones, Guidance, Allocation,
 // Archival and Appraisal Drone, for The Will of the Collective's combat or engagement.
+// Ferocity (#2735) ends the core: a won combat or engagement of the Lukara's [Kli] crew offers it, and its use tells
+// the player to kill by hand.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
@@ -811,7 +813,8 @@ export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tGuidance Drone
 1\tAllocation Drone
 1\tArchival Drone
-1\tAppraisal Drone`;
+1\tAppraisal Drone
+1\tFerocity`;
 export const PRACTICE_ENGAGEMENT_CORE = [
   'BaH!',
   'We Will Not Surrender',
@@ -822,6 +825,7 @@ export const PRACTICE_ENGAGEMENT_CORE = [
   'Organ Harvesting',
   'Culling Raid',
   'The Will of the Collective',
+  'Ferocity',
 ];
 export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [

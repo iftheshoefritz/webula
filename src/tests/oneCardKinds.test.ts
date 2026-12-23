@@ -590,6 +590,9 @@ const ALLOWED = new Map<string, string>([
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
+  // The part of a trigger row's effect the player does by hand (#2735), on an opponent's cards, which are not on the
+  // table (#2242), the twin of `CombatStep.ifWinByHand`.
+  ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun

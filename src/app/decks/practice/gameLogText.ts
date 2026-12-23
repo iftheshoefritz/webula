@@ -1405,5 +1405,8 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(playPrevented ? [playPrevented] : []),
     ...(played ? [played] : []),
   ];
+  // The part the player does by hand (#2735): "Ferocity: destroyed it, then by hand, randomly kill …".
+  const byHand = typeof entry.byHand === 'string' && entry.byHand ? `by hand, ${entry.byHand}` : '';
+  if (byHand) parts.push(byHand);
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

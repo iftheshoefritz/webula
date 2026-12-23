@@ -756,6 +756,12 @@ export interface TriggerRow {
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
   prompt?: 'inPlace';
+  /**
+   * The part of the row's effect the player does by hand (#2735), the twin of `CombatStep.ifWinByHand`: an effect on an
+   * opponent's cards, which are not on the table (#2242), Ferocity's "randomly kill an opponent's personnel involved".
+   * The use's entry keeps the words, and its log line tells the player to do it.
+   */
+  byHand?: string;
   steps: TriggerStep[];
 }
 
@@ -775,6 +781,7 @@ export type TriggerExtra = Partial<
     | 'removeFromGame'
     | 'botPolicy'
     | 'prompt'
+    | 'byHand'
   >
 >;
 

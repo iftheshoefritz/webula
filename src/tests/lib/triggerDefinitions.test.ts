@@ -376,6 +376,8 @@ const ADDED_SINCE = [
   // The interrupt of the hand and the personnel on the begin of an engagement, the verb join (#2726).
   'Render Assistance',
   'Kurn Squadron Commander',
+  // The core row on the result of combat or an engagement, its kill by hand (#2735).
+  'Ferocity',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
