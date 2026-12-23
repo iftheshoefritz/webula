@@ -1580,7 +1580,7 @@ export type PlaceOf =
   | { kind: 'drawDeckTop'; count: number }
   // The top `count` cards of the table's dilemma pile, top first, with no pick (#2644, A British Tar's "place the top two
   // cards of the opponent on your left's dilemma pile"): the bot's pile on the solo table and in a bot game (#2361). A
-  // short pile places what it holds.
+  // short pile places what it holds. To a `BeneathPickedMissionTo` (#2734, Ja'chuq), the player picks the mission.
   | { kind: 'dilemmaPileTop'; count: number }
   | UnchosenDilemmasOf
   | FromSourceOf
@@ -2587,10 +2587,12 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     // Playing by the Rules (#2491): the mission it goes beneath is a pick; the attempted mission (#2621) is none.
     case 'overcomeDilemma':
       return !beneathPickedMission(step.to) || !!step.to.attempted;
+    // Ja'chuq (#2734): the top of the dilemma pile beneath a mission the player picks.
+    case 'dilemmaPileTop':
+      return !beneathPickedMission(step.to);
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
-    case 'dilemmaPileTop':
     // Quantum Incursions (#2569): the cards the draw before it set aside, in the order of its pick.
     case 'setAside':
     // Holding Cell (#2696): each card of the selector.

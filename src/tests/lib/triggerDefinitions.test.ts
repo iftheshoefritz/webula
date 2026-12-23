@@ -368,6 +368,7 @@ const ADDED_SINCE = [
   // The core row and the interrupt of the hand on the result of combat or an engagement (#2651).
   'Call to Arms',
   "The Warrior's Anthem",
+  "Ja'chuq",
   // The interrupt of the hand on the end of an attempt, its two rows (#2671).
   'Indomitable',
   // The interrupts of the hand on a completion and on a fail (#2644).

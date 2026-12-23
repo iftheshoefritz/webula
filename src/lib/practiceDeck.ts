@@ -787,12 +787,15 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You', 'Kulan Militia So
 // [Vid] personnel, Dilanum, Losarus and Monala, for Organ Harvesting's combat of three [Vid] personnel and Culling
 // Raid's engagement; and Borg Sphere ([Stf][Stf][Stf][Stf]) staffed by four [Bor] drones, Guidance, Allocation,
 // Archival and Appraisal Drone, for The Will of the Collective's combat or engagement.
+// Ja'chuq (#2734) follows Render Assistance in the hand: a won engagement of the Lukara, or a won combat of its crew, with
+// Kahmis aboard offers it.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
 1\tBorn for Conquest
 1\tPrecise Attack
 1\tRender Assistance
+1\tJa'chuq
 1\tI.K.S. Lukara
 1\tI.K.S. Pagh
 1\tDokar
@@ -827,7 +830,7 @@ export const PRACTICE_ENGAGEMENT_CORE = [
   'Culling Raid',
   'The Will of the Collective',
 ];
-export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
+export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance', "Ja'chuq"];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax', 'Kahmis'] },
   { ship: 'I.K.S. Pagh', crew: [] },
