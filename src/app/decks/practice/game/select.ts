@@ -3,7 +3,7 @@
 // flow over them: Hostile Takeover's stop, Risa Shore Leave's score per species and Building a Bridge's draw per Vorta
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
-import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
+import { downloadTakes, type CardSelector, type CardSource, type DownloadTest } from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { timedCannotUseOf } from '../../../../lib/modifiers';
 import { beneathMissionCards, destroyEventCandidates } from '../orders';
@@ -17,6 +17,13 @@ import type { RecordEntry } from './record/entries';
  */
 export const gainsSkillsCandidates = (table: TableState, of: { source: CardSource }): CardInstance[] =>
   sourceCardsOf(table, of.source).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
+
+/**
+ * The cards of a `modify` step's `byPickedAttributeOf` source the player picks one of (#2655, Vision of Violence's "a
+ * [Baj] personnel in your discard pile"): the cards of the source that pass its test.
+ */
+export const modifyPickCandidates = (table: TableState, of: { source: CardSource; test: DownloadTest[] }): CardInstance[] =>
+  sourceCardsOf(table, of.source).filter((c) => downloadTakes({ test: of.test }, c.card));
 
 /**
  * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has

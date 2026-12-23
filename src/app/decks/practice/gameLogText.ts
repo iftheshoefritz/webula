@@ -127,7 +127,19 @@ export function cardsText(cards: RecordCard[]): string {
 
 // A `modify` step's change (#2557): "made U.S.S. Defiant Range +2"; with gained skills (#2605, Torture), "made Invented
 // Spy gain Biology and Medical from Invented Captive".
-function modifiedText(m: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string }): string {
+function modifiedText(m: {
+  cards: string[];
+  changes: Partial<Record<AmountQuantity, number>>;
+  skills?: string[];
+  from?: string;
+  total?: true;
+}): string {
+  // Vision of Violence (#2655): "added 6 Strength of Kira Nerys to the total of the combat".
+  if (m.total) {
+    if (!m.from) return 'added nothing to the total of the combat: no card to pick';
+    const added = Object.entries(m.changes).map(([q, n]) => `${n} ${q.charAt(0).toUpperCase()}${q.slice(1)}`);
+    return `added ${added.length ? added.join(' and ') : 'nothing'} of ${m.from} to the total of the combat`;
+  }
   if (!m.cards.length) return 'changed no card';
   const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
   const skills = m.skills?.length ? [`gain ${cardsText(m.skills)} from ${m.from}`] : [];
@@ -810,14 +822,16 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'combatResult': {
         const what = s.engagement ? 'engagement' : 'combat';
+        // The additions to the total (#2655): "won the combat, 11 to 9 (6 added to the total)".
+        const addedText = s.added ? ` (${s.added} added to the total)` : '';
         return [
           s.result === 'prevented'
-            ? `the opponent prevented the ${what}, ${s.total} to ${s.opponent}: no winner${
+            ? `the opponent prevented the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner${
                 s.returned?.length ? `; returned ${cardsText(s.returned)} to hand` : ''
               }`
             : s.result === 'tied'
-              ? `tied the ${what}, ${s.total} to ${s.opponent}: no winner`
-              : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
+              ? `tied the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner`
+              : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${addedText}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
         ];
       }
       case 'combatEnd': {

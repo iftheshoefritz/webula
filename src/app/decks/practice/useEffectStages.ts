@@ -14,7 +14,7 @@ import {
   placedShipIdOf,
   revealedBeneathCandidates,
 } from './game/place';
-import { gainsSkillsCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
+import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
@@ -934,6 +934,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             step: 'orderCost',
             task: `Choose ${step.gainsSkillsOf.text}: ${step.text}`,
             action: 'Apply',
+            count: Math.min(1, sources.length),
+            cards: sources,
+            ...(sources.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
+        // Vision of Violence (#2655): the player picks the card whose printed values are added; with none, a confirm that
+        // adds nothing.
+        if (step.byPickedAttributeOf) {
+          const sources = modifyPickCandidates(table, step.byPickedAttributeOf);
+          return {
+            step: 'orderCost',
+            task: `Choose ${step.byPickedAttributeOf.text}: ${step.text}`,
+            action: 'Add',
             count: Math.min(1, sources.length),
             cards: sources,
             ...(sources.length ? {} : { noPick: true as const }),

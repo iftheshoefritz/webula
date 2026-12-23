@@ -758,15 +758,19 @@ export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opport
 // one of Brutal Struggle, with the crew's Leadership personnel, tells the player to kill an opponent's one by hand.
 // The Warrior's Anthem (#2651) goes at the end of the hand, and Let Honor Guide You, an Assault event, into the discard
 // pile: Just Like Old Times, an Assault event too, makes two there once it is destroyed, so a win offers the interrupt.
+// Vision of Violence (#2655) ends the hand, and Kulan Militia Soldier, a [Baj] personnel of Strength 5, the discard pile:
+// a combat with Lupaza offers the interrupt before the result, and its use adds 5 to the total.
 export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
 1\tBrutal Struggle
 1\tLupaza Resistance Fighter
 1\tThe Warrior's Anthem
-1\tLet Honor Guide You`;
+1\tLet Honor Guide You
+1\tVision of Violence
+1\tKulan Militia Soldier`;
 export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
-export const PRACTICE_COMBAT_HAND = ["The Warrior's Anthem"];
-export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
+export const PRACTICE_COMBAT_HAND = ["The Warrior's Anthem", 'Vision of Violence'];
+export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You', 'Kulan Militia Soldier'];
 // The cards `?fixture=engagement` (#2650) adds to the `?fixture=piles` table: BaH! and We Will Not Surrender at the end
 // of the core, Render Assistance at the end of the hand (for the join of #2726), and two Klingon ships at Bilana System,
 // a space mission that is no headquarters, beside the crewed U.S.S. Relativity: I.K.S. Lukara, staffed ([Stf][Stf][Stf])

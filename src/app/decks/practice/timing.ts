@@ -39,7 +39,7 @@ import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
 import { aboutToDrawEventOf, drawnDilemmasEventOf, gameEventsOf } from './gameEvents';
 import type { RecordEntry } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
-import { combatInProgressOf } from './game/combat';
+import { combatsInProgressOf } from './game/combat';
 import { lastActionEntry } from './triggers';
 import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } from './tableReducer';
 
@@ -64,25 +64,16 @@ export interface Timing {
  * a begin and no end.
  */
 function combatSpansOf(table: TableState): SpanHold[] {
-  const effect = table.effect;
-  const records = [
-    effect?.order?.steps,
-    effect?.trigger?.steps,
-    ...(effect?.plays ?? []).map((p) => p.steps),
-    ...(effect?.resolving ?? []).map((r) => r.steps),
-  ];
-  return records.flatMap((steps): SpanHold[] => {
-    const begin = steps ? combatInProgressOf(steps) : null;
-    if (!begin) return [];
+  return combatsInProgressOf(table).map(({ begin }): SpanHold => {
     if (begin.ships) {
       // The personnel aboard the involved ships now, those of the begin first.
       const crews = table.missions[begin.missionIndex]?.ships.filter((s) => begin.ships!.includes(s.id)) ?? [];
       const aboard = crews.flatMap((s) => (s.crew ?? []).filter((c) => c.card?.type === 'personnel').map((c) => c.id));
       const personnel = [...new Set([...begin.involved, ...aboard])];
-      return [{ span: 'inEngagement', missionIndex: begin.missionIndex, ships: begin.ships, personnel }];
+      return { span: 'inEngagement', missionIndex: begin.missionIndex, ships: begin.ships, personnel };
     }
     const ship = table.missions[begin.missionIndex]?.ships.find((s) => (s.crew ?? []).some((c) => begin.involved.includes(c.id)));
-    return [{ span: 'inCombat', missionIndex: begin.missionIndex, ...(ship ? { shipId: ship.id } : {}), personnel: begin.involved }];
+    return { span: 'inCombat', missionIndex: begin.missionIndex, ...(ship ? { shipId: ship.id } : {}), personnel: begin.involved };
   });
 }
 
