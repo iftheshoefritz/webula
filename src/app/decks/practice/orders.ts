@@ -437,7 +437,8 @@ export function scoreStepPoints(
  * `present`, the away team or the crew the source `sourceId` stands in, "present" as Other Important Rules › Present
  * (p. 13) reads it: "If a card is aboard a ship, it is present with any other personnel and equipment aboard the same
  * ship." With `at: 'eventSubjectsPresent'` (#2643), the away teams and the crews of the event's cards `subjects`, less
- * those cards. Undefined for a step with none of them.
+ * those cards. With `at: 'eventStoppedDuringAttempt'` (#2671), the personnel the attempt-end event names as stopped
+ * during the attempt, `stoppedDuring`, wherever they are now. Undefined for a step with none of them.
  */
 export function triggerUnstopScopeOf(
   table: TableState,
@@ -445,7 +446,9 @@ export function triggerUnstopScopeOf(
   missionIndex: number | undefined,
   sourceId: string | undefined,
   subjects: string[] = [],
+  stoppedDuring: string[] = [],
 ): string[] | undefined {
+  if (step.at === 'eventStoppedDuringAttempt') return [...stoppedDuring];
   const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
   const groups = table.missions.flatMap((slot) => [slot.awayTeam, ...slot.ships.map((sh) => sh.crew ?? [])]);
   if (step.at === 'eventSubjectsPresent') {

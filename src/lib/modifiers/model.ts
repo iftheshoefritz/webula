@@ -461,6 +461,11 @@ export interface TimedChange {
    */
   cannotBeStoppedByDilemmas?: true;
   /**
+   * The mission card `targetId` cannot be attempted while it lasts (#2671, Indomitable, a `forbid` step of the verb
+   * attempt): `attemptWarningsOf` warns on an attempt there. Absent: none.
+   */
+  cannotBeAttempted?: true;
+  /**
    * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
    * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Its attribute form

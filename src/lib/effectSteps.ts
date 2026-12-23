@@ -792,9 +792,11 @@ export interface UnstopStep {
    * A trigger's unstop at the mission of its event (#2197, Fel Hands-on's "at that mission"): the stopped personnel of
    * the away team and of the crews there, as the use recorded them (`unstopScope`). `'eventSubjectsPresent'` (#2643, The
    * First of Many's "one of your other stopped Borg present"): the personnel of the away team or the crew of each card
-   * the event names, less those cards.
+   * the event names, less those cards. `'eventStoppedDuringAttempt'` (#2671, Indomitable's "each of your personnel who
+   * became stopped during that mission attempt"): the personnel the attempt-end event names as stopped during the
+   * attempt (`stoppedDuring`), wherever they are now.
    */
-  at?: 'eventMission' | 'eventSubjectsPresent';
+  at?: 'eventMission' | 'eventSubjectsPresent' | 'eventStoppedDuringAttempt';
   /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
   each?: true;
   /**
@@ -1026,11 +1028,26 @@ export interface LoseRequirementSkillStep {
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
  * at once.
  */
-export interface ForbidStep {
+export type ForbidStep = ForbidStopStep | ForbidAttemptStep;
+
+export interface ForbidStopStep {
   kind: 'forbid';
   verb: 'stop';
   of: CardSelector;
   by: 'dilemmas';
+  until: 'turn';
+}
+
+/**
+ * The verb attempt, forbidden for a time (#2671): the mission of the trigger's event cannot be attempted until the end
+ * of the turn, a `TimedChange` with `cannotBeAttempted` keyed to that mission card on the table's `turnTimed`, which the
+ * next turn clears. Indomitable's "You cannot attempt that same mission again this turn." The use's entry records the
+ * event's mission (`eventMission`). Like every attempt rule it only warns (`attemptWarningsOf`).
+ */
+export interface ForbidAttemptStep {
+  kind: 'forbid';
+  verb: 'attempt';
+  of: { kind: 'eventMission' };
   until: 'turn';
 }
 
@@ -1985,6 +2002,13 @@ export const discardTopByDownloadedCost = (): DiscardStep => ({
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
+/** "You cannot attempt that same mission again this turn." (#2671): the event's mission, until the end of the turn. */
+export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptStep => ({
+  kind: 'forbid',
+  verb: 'attempt',
+  of: { kind: 'eventMission' },
+  until: 'turn',
+});
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
