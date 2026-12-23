@@ -157,6 +157,12 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Torture 0': '#2605',
   'Condition Captive 0': '#2605',
   'Forcing Their Way 0': '#2605',
+  // Two places, a place of a ship and two orders of a ship at a span 4 mission (#2623): `ownTableInterrupts16b.test.ts`.
+  'Invasive Transporters 0': '#2623',
+  'Dimensional Shifting 0': '#2623',
+  'Enduring Love 0': '#2623',
+  'Emergency Repairs 1': '#2623',
+  'Emergency Repairs 2': '#2623',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

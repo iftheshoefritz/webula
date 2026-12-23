@@ -79,7 +79,15 @@ const regionsOf = (keywords: string): string[] => [...keywords.matchAll(/region:
 const personnelTraitsOf = (cards: CardInstance[]): CommandedTraits[] =>
   cards.flatMap((c) =>
     c.card?.type === 'personnel'
-      ? [{ ...partnerTraitsOf(c.card), unique: String(c.card.unique ?? '').toLowerCase() === 'y', cardTitle: rowCardTitleOf(c.card) }]
+      ? [
+          {
+            ...partnerTraitsOf(c.card),
+            unique: String(c.card.unique ?? '').toLowerCase() === 'y',
+            cardTitle: rowCardTitleOf(c.card),
+            // The printed cost (#2623, Enduring Love), 0 with none.
+            cost: Number(c.card.cost) || 0,
+          },
+        ]
       : [],
   );
 
