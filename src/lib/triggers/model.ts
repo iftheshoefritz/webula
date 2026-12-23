@@ -315,7 +315,7 @@ type GameEventBody =
   | {
       kind: 'combatResult';
       missionIndex: number;
-      result: 'won' | 'lost' | 'tied';
+      result: 'won' | 'lost' | 'tied' | 'prevented';
       total: number;
       opponent: number;
       personnel: GameEventCard[];
@@ -325,7 +325,7 @@ type GameEventBody =
   | {
       kind: 'engagementResult';
       missionIndex: number;
-      result: 'won' | 'lost' | 'tied';
+      result: 'won' | 'lost' | 'tied' | 'prevented';
       total: number;
       opponent: number;
       ships: GameEventCard[];
