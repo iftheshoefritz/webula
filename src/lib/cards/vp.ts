@@ -1,7 +1,8 @@
 // The card definitions of VP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { attributes, rowAt, when } from '../modifiers/builders';
-import { hasSkill, isPersonnel } from '../modifiers/words';
+import { hasSkill, hasWholeIcon, isPersonnel } from '../modifiers/words';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -141,5 +142,25 @@ export const VP: CardDefinition[] = [
       skills: ['Programming'],
       mission: { missiontype: 'p' },
     }),
+  ]),
+  defineCard('Kathryn Janeway Mindful Keeper', [
+    // A prevent of the table (#2846, part 5a-1 of #2764), offered on a dilemma's pending stop of at least one unstopped
+    // [Voy] personnel of a printed cost of 1 or less present with her (`presentWithSource`). "Any number … prevent
+    // that" is the stop of those personnel alone (`preventsEach`): the others of the action are still stopped. The cost
+    // stops her (`stop` of `thisCard`), refused when she is stopped; she costs 2, so she is never one of those she
+    // prevents for. "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the
+    // dilemma." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When any number of your [Voy] personnel present with a cost of 1 or less are about to be stopped by a dilemma, you may stop this personnel to prevent that.',
+      'table',
+      ['stop'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && p.id !== source?.id && presentWithSource(view, source, p.id) && hasWholeIcon(p, '[voy]') && p.cost <= 1;
+        }),
+      [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      { preventsEach: true },
+    ),
   ]),
 ];
