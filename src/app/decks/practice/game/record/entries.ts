@@ -156,7 +156,7 @@ export interface EffectStepTail {
    * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
    * when the pick gave no amount.
    */
-  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>> };
+  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -286,8 +286,9 @@ export type EffectStepRecord = EffectStepTail &
     // personnel), by name, and that card's name, `on`; none of either when nothing was placed.
     | { step: 'inPlayOnThis'; cards: string[]; on?: string }
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
-    // or the ship's they boarded; neither when nothing was placed.
-    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string }
+    // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
+    // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
+    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
     // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
@@ -301,7 +302,8 @@ export type EffectStepRecord = EffectStepTail &
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
     | { step: 'return'; cards: string[] }
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
-    | { step: 'modify'; cards: string[]; changes: Partial<Record<AmountQuantity, number>> }
+    // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
+    | { step: 'modify'; cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
     // The dilemma the trigger's `aboutToReturn` event named, removed from the game (#2637, Ambitious Intellect): its name.
@@ -1215,8 +1217,12 @@ const isChanges = (value: unknown): boolean =>
 // A `modified` tail (#2689): the names of the cards and their changes.
 const isModified = (value: unknown): boolean => {
   const m = value as Record<string, unknown> | null;
-  return !!m && typeof m === 'object' && isNames(m.cards) && isChanges(m.changes);
+  return !!m && typeof m === 'object' && isNames(m.cards) && isChanges(m.changes) && isGainedSkills(m);
 };
+
+// The skills a `modify` gave (#2605), and the name of the card they came from: both absent, or both there.
+const isGainedSkills = (m: Record<string, unknown>): boolean =>
+  (m.skills === undefined && m.from === undefined) || (isNames(m.skills) && typeof m.from === 'string' && m.from !== '');
 
 export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   const s = step as Record<string, unknown> | null | undefined;
@@ -1292,7 +1298,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
     return (
-      isNames(s.cards) && (s.mission === undefined || typeof s.mission === 'string') && (s.ship === undefined || typeof s.ship === 'string')
+      isNames(s.cards) &&
+      (s.mission === undefined || typeof s.mission === 'string') &&
+      (s.ship === undefined || typeof s.ship === 'string') &&
+      (s.from === undefined || s.from === 'brig')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
@@ -1327,7 +1336,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
-  if (s.step === 'modify') return isNames(s.cards) && isChanges(s.changes);
+  if (s.step === 'modify') return isNames(s.cards) && isChanges(s.changes) && isGainedSkills(s);
   if (s.step === 'remove') {
     if ('thisEvent' in s) return s.thisEvent === true;
     if ('fromDiscard' in s)

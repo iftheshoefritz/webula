@@ -1704,7 +1704,7 @@ export type PlaceTo =
   | { kind: 'discardPile' }
   | { kind: 'core' }
   | { kind: 'presentWithThis' }
-  | { kind: 'aboardShip'; affiliation: string; text: string }
+  | AboardShipTo
   | { kind: 'aboardThis' }
   | { kind: 'aboardShipHere'; prefer: CardSelector }
   // Beneath the mission of the trigger's event (#2644), "that mission", as the use recorded it (`eventMission`): A British
@@ -1715,6 +1715,16 @@ export type PlaceTo =
   // "then place this event on that ship" (#2559, Exceed Engine Output): the ship the place before it in the stage placed,
   // its `placedOn`; with no ship placed, the card stays where it is.
   | { kind: 'onPlacedShip' };
+
+/**
+ * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
+ * or (#2605) a place of the hand's, of the card title `titled`, any subtitle, Forcing Their Way's "aboard your {U.S.S.
+ * Equinox}": the first such ship, with no pick ("When you name a card, you do so by card title only", Glossary › naming
+ * cards, p. 18). With no such ship the place has no effect. `text` names the ship.
+ */
+export type AboardShipTo = { kind: 'aboardShip'; text: string } & (
+  { affiliation: string; titled?: never } | { titled: string; affiliation?: never }
+);
 
 /**
  * A place "on your headquarters mission" (#2547, `PlaceTo`): into the away team of a headquarters mission the player
@@ -1774,12 +1784,19 @@ export interface PlaceStep {
   kind: 'place';
   of: PlaceOf;
   to: PlaceTo;
+  /**
+   * "You now command that personnel" (#2605, Condition Captive): each card the place puts in play is the player's to
+   * command (`CardInstance.commander`), even one the bot owns. Only the place of a `pickedFromSource` on a headquarters
+   * mission reads it.
+   */
+  takesCommand?: true;
 }
 
 /**
  * Whose numbers a `modify` step changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
- * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each personnel the player commands that
- * passes `test` when the step runs (Face Off's "each of your [Vid] personnel"), stopped ones too; `yourShip` (#2624),
+ * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each unstopped personnel the player
+ * commands that passes `test` when the step runs (Face Off's "each of your [Vid] personnel"): "You cannot use the …
+ * icons, or any other characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20); `yourShip` (#2624),
  * the ship the player picks at the step among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
  * `commandedShips` (#2624), each ship the player commands that passes `test` when the step runs (Hidden Resource's
  * "each of your [Baj] ships"); `eventSubject` (#2636), the personnel a trigger's use named (`CardSelector`), Delegated
@@ -1812,6 +1829,13 @@ export interface ModifyEffectStep {
    * ships". A change of 0 adds no `turnTimed` entry. Such a step runs with the step before it (`isAutomaticStep`).
    */
   byPickedCost?: { test: DownloadTest[]; on: AmountQuantity[] };
+  /**
+   * A gain of skills taken from a card the player picks (#2605, Torture's "Choose one of your captives. Each of your
+   * Intelligence personnel gains that captive's skills"): one card of `source`, a personnel, whose printed skills, each
+   * at its level, each target gains as a `TimedChange.skills`. With no card in the source the targets gain none. `text`
+   * names the pick for the panel: "one of your captives".
+   */
+  gainsSkillsOf?: { source: CardSource; text: string };
   text: string;
 }
 
@@ -2715,7 +2739,9 @@ export interface DownloadShip {
 export function downloadPlaceShips<S extends DownloadShip>(to: DownloadTo, ships: S[], played: PlayedAt): S[] {
   if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') return [];
   if (to.kind === 'aboardThis') return ships.filter((s) => s.id === played.id);
-  const own = ships.filter((s) => s.affiliation.toLowerCase().includes(to.affiliation));
+  const affiliation = to.affiliation;
+  if (affiliation === undefined) return [];
+  const own = ships.filter((s) => s.affiliation.toLowerCase().includes(affiliation));
   return [...own.filter((s) => s.missionIndex === played.missionIndex), ...own.filter((s) => s.missionIndex !== played.missionIndex)];
 }
 

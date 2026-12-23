@@ -108,12 +108,17 @@ const LATER_ROWS = new Set([
   'Cold Calculations',
   'Surprise Snag',
   'And Raise You',
+  // All-Out War's "Lose 5 points to play" (#2652), with its play row: `klingonCombatEvents.test.ts`.
+  'All-Out War',
   // The play requirements of My Patience Has Limits and Lasting Peace, with their orders (#2620):
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',
   'Lasting Peace',
   // The play requirement of For Cardassia!, with its response (#2644): `completionAndFailInterrupts.test.ts`.
   'For Cardassia!',
+  // The play requirements of Ruling Council and Forcing Their Way, with their orders (#2605): `ownTableInterrupts.test.ts`.
+  'Ruling Council',
+  'Forcing Their Way',
 ]);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>

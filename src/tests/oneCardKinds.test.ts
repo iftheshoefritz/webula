@@ -504,7 +504,6 @@ const ALLOWED = new Map<string, string>([
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
-  ['card.source brig', 'the captives in your brig, a source the player picks from (#2637)'], // Ambitious Intellect; Nog Drill Instructor
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
@@ -553,7 +552,6 @@ const ALLOWED = new Map<string, string>([
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
   // own, each with one user today and a card of the data whose text needs it too.
-  ['place.to aboardShip', "aboard the player's ship of an affiliation"], // Gelnon Aloof Tactician; Good Shepherd
   ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
   ['place.to presentWithThis', 'present with the card of the ability'], // Arctus Baran Treasure Seeker; Laavros Kreetassan Civil Servant
   ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel

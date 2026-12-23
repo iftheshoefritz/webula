@@ -24,7 +24,7 @@ import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
 import { commands, personnel, scoreAtLeast, shipWithAboard, viewCardTitleOf, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
-import { ONCE_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_TURN, ONE_COPY_EACH_TURN } from '../useLimit';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
@@ -870,6 +870,49 @@ export const SE: CardDefinition[] = [
           [{ types: ['personnel'] }],
           [{ affiliations: ['bajoran'] }],
         ),
+      ],
+    }),
+  ]),
+  defineCard('Torture', [
+    // An interrupt's order (#2605), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10). "Your
+    // captive" is a personnel in the player's brig (Other Important Rules › Brig and Captives, p. 14), any personnel
+    // there, as Face Off's cost reads it. The player picks one; each unstopped personnel the player commands with the skill
+    // Intelligence gains its printed skills, each at its level, until `nextTurn`, the end of the
+    // player's turn on this table. With no captive it gains none. "Only one copy … each turn" is a limit of every copy.
+    ordered(
+      {
+        text: "Choose one of your captives. Each of your Intelligence personnel gains that captive's skills until the end of your turn.",
+        cost: [],
+        limit: ONE_COPY_EACH_TURN,
+        steps: [
+          {
+            kind: 'modify',
+            of: { kind: 'commandedPersonnel', test: [{ types: ['personnel'], skills: ['intelligence'] }] },
+            changes: {},
+            gainsSkillsOf: { source: { kind: 'brig' }, text: 'one of your captives' },
+            text: "each of your Intelligence personnel gains that captive's skills until the end of your turn",
+          },
+        ],
+      },
+      "You may play only one copy of this interrupt each turn. Order - Choose one of your captives. Each of your Intelligence personnel gains that captive's skills until the end of your turn.",
+    ),
+  ]),
+  defineCard('Condition Captive', [
+    // An interrupt's order (#2605), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10). "Your
+    // captive" is any personnel in the player's brig (Other Important Rules › Brig and Captives, p. 14), as for Ambitious
+    // Intellect's place, which this shares. "You now command that personnel" (`takesCommand`): a captive the bot owns
+    // is the player's to command once placed. With no captive or no headquarters the place has no effect (Glossary ›
+    // actions › Effects, p. 15).
+    ordered({
+      text: 'Place your captive on your headquarters mission. You now command that personnel.',
+      cost: [],
+      steps: [
+        {
+          kind: 'place',
+          of: { kind: 'pickedFromSource', source: { kind: 'brig' }, upTo: 1, test: [{ types: ['personnel'] }], testText: 'your captive' },
+          to: { kind: 'headquarters' },
+          takesCommand: true,
+        },
       ],
     }),
   ]),

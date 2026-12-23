@@ -5,7 +5,7 @@ import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import { downloadHeadquartersTakes, handPlaceCandidates, pickedFromSourceCandidates, revealedBeneathCandidates } from './game/place';
-import { selectedCardsOf, sourceCardsOf } from './game/select';
+import { gainsSkillsCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
@@ -365,8 +365,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             },
           };
         }
-        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
-        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage. An option
+        // whose combat no group may begin (#2652, All-Out War's engagement with no staffed [Kli] ship) is not offered.
+        const offered = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
+        return {
+          step: 'chooseOne',
+          options: offered.map((i) => step.options[i].text),
+          onChoose: (option) => send({ option: offered[option] }),
+        };
       }
       case 'combat': {
         // The verb begin combat (#2649, `game/combat.ts`): the records of the effect so far hold its begin. An engagement
@@ -589,6 +595,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
+        // Forcing Their Way (#2605): a card of the hand aboard the player's ship of a card title; with no such ship, none.
+        if (step.of.kind === 'fromHand' && to.kind === 'aboardShip') {
+          const cards = handPlaceCandidates(table, step);
+          return {
+            step: 'orderCost',
+            task: `Place ${step.of.text} from hand aboard ${to.text}`,
+            action: 'Place',
+            count: handCount(step.of, cards.length),
+            ...(step.of.upTo || !cards.length ? { upTo: true as const } : {}),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         const from = step.of;
         if (from.kind === 'pickedFromSource') {
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
@@ -804,6 +823,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             count: Math.min(1, ships.length),
             cards: ships,
             ...(ships.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
+        // Torture (#2605): the player picks the card whose skills the targets gain; with none, a confirm that gives none.
+        if (step.gainsSkillsOf) {
+          const sources = gainsSkillsCandidates(table, step.gainsSkillsOf);
+          return {
+            step: 'orderCost',
+            task: `Choose ${step.gainsSkillsOf.text}: ${step.text}`,
+            action: 'Apply',
+            count: Math.min(1, sources.length),
+            cards: sources,
+            ...(sources.length ? {} : { noPick: true as const }),
             onPay: (ids) => send({ ids }),
           };
         }
