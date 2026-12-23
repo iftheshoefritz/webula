@@ -400,7 +400,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const what = engagement ? 'engagement' : 'combat';
         if (!step.stage) {
           // The groups as chips, the first chosen at first, and the personnel the chosen one involves.
-          const groups = beginGroupsOf(table, step);
+          const groups = beginGroupsOf(table, step, pendingOrder ? (pendingOrder.ship ?? '') : undefined);
           const chosen = optionPick !== undefined && groups[optionPick] ? optionPick : 0;
           const group = groups[chosen];
           const ship = engagement && group?.shipId ? findInstanceAnywhere(table, group.shipId)?.instance : undefined;
