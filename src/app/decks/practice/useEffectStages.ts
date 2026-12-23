@@ -30,6 +30,7 @@ import {
   handCount,
   fromHandWithCount,
   examinesDrawDeck,
+  eventsCostBoundOf,
   eventsInPlayTest,
   examineTakeMax,
   examineTakeMin,
@@ -746,9 +747,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none. Signs of Sentience
-        // (#2555): only an event of a cost below the count its reveal of the hand recorded.
+        // (#2555): only an event of a cost below the count its reveal of the hand recorded; Vorta Discipline (#2646): of a
+        // cost equal to or less than the cost of the personnel its cost killed.
         const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
-        const bound = of.costLessThan && used?.kind === 'orderUsed' ? costRecordBound(used.cost, of.costLessThan) : 0;
+        const costBound = eventsCostBoundOf(of);
+        const bound = costBound && used?.kind === 'orderUsed' ? costRecordBound(used.cost, costBound) : 0;
         return {
           step: 'destroyEvent',
           events: destroyEventCandidates(table, eventsInPlayTest(of, bound)),
