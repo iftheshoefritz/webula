@@ -1,7 +1,10 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import {
+  beginCombat,
+  beginEngagement,
   changeDraw,
+  chooseOne,
   download,
   draw,
   drawPerUser,
@@ -12,6 +15,7 @@ import {
   removeEachFromDiscard,
   shuffle,
 } from '../effectSteps';
+import type { DownloadTest } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { commands, type Condition } from '../tableView';
 import { attributes, completedCount, others, rowAt, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
@@ -62,6 +66,11 @@ const CULTIST_ATTACK_REQUIREMENT: Condition = commands(
     text: 'you must command a [Baj] Treachery personnel',
   },
 );
+
+// The Will of the Collective's group (#2654): "your [Bor] personnel", and its part of "If you win" done by hand.
+const BORG_PERSONNEL: DownloadTest[] = [{ types: ['personnel'], affiliations: ['borg'] }];
+const WILL_OF_THE_COLLECTIVE_BY_HAND =
+  "randomly select an opponent's personnel involved, take command of that personnel, and place him or her aboard your [Bor] ship at that mission";
 
 export const CA: CardDefinition[] = [
   defineCard('Analyze', [
@@ -509,6 +518,32 @@ export const CA: CardDefinition[] = [
       cost: [],
       condition: { kind: 'table', ...CULTIST_ATTACK_REQUIREMENT },
       steps: [removeEachFromDiscard('interrupt', [{ types: ['interrupt'] }])],
+    }),
+  ]),
+  // The Will of the Collective (#2654): the verb begin combat, or an engagement, the player's choice, as All-Out War's: a
+  // `chooseOne` whose options each begin one, each offered only while a group may begin it (Other Important Rules ›
+  // Combat, pp. 13–14, › Engagements, p. 14). "If you win, randomly select an opponent's personnel involved, take
+  // command of that personnel, and place him or her aboard your [Bor] ship at that mission": the opponent's personnel
+  // are not on the table (#2242), and nothing gives the player command of an opponent's card (#1758), so on a win the
+  // log and the panel tell the player to do it by hand. Changed History, its partner, acts only on the loser's deck and
+  // stays unmodelled.
+  defineCard('The Will of the Collective', [
+    // "Plays in your core."
+    ordered({
+      text: `Destroy this event to begin combat or an engagement involving your [Bor] personnel. If you win, ${WILL_OF_THE_COLLECTIVE_BY_HAND}.`,
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [
+        chooseOne(
+          {
+            text: 'begin combat',
+            steps: [beginCombat('[Bor] personnel', BORG_PERSONNEL, [], { byHand: WILL_OF_THE_COLLECTIVE_BY_HAND })],
+          },
+          {
+            text: 'begin an engagement',
+            steps: [beginEngagement('[Bor] personnel', BORG_PERSONNEL, [], { byHand: WILL_OF_THE_COLLECTIVE_BY_HAND })],
+          },
+        ),
+      ],
     }),
   ]),
 ];

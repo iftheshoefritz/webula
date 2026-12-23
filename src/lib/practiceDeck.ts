@@ -778,7 +778,11 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // with the Lukara, Weapons +2, and stays in the core until the result. The Killers Are Here (#2737) ends the core, and
 // U.S.S. Constitution, a [TOS] ship ([Cmd][Stf]), follows the Klingon ships, staffed by three [TOS] Assassins: Patrick
 // West with [Cmd], Burke and Samno with [Stf]. Its order kills Burke or Samno, never West, whose kill would leave the
-// ship unstaffed, and begins an engagement with the Constitution alone.
+// ship unstaffed, and begins an engagement with the Constitution alone. Organ Harvesting, Culling Raid and The Will of
+// the Collective (#2654) end the core, and two more ships follow: Vidiian Interceptor ([Stf][Stf][Stf]) staffed by three
+// [Vid] personnel, Dilanum, Losarus and Monala, for Organ Harvesting's combat of three [Vid] personnel and Culling
+// Raid's engagement; and Borg Sphere ([Stf][Stf][Stf][Stf]) staffed by four [Bor] drones, Guidance, Allocation,
+// Archival and Appraisal Drone, for The Will of the Collective's combat or engagement.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
@@ -795,7 +799,19 @@ export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tU.S.S. Constitution
 1\tPatrick West Co-Conspirator
 1\tBurke Xenophobic Yeoman
-1\tSamno Petty Officer`;
+1\tSamno Petty Officer
+1\tOrgan Harvesting
+1\tCulling Raid
+1\tThe Will of the Collective
+1\tVidiian Interceptor
+1\tDilanum
+1\tLosarus
+1\tMonala
+1\tBorg Sphere
+1\tGuidance Drone
+1\tAllocation Drone
+1\tArchival Drone
+1\tAppraisal Drone`;
 export const PRACTICE_ENGAGEMENT_CORE = [
   'BaH!',
   'We Will Not Surrender',
@@ -803,12 +819,17 @@ export const PRACTICE_ENGAGEMENT_CORE = [
   'Born for Conquest',
   'Precise Attack',
   'The Killers Are Here',
+  'Organ Harvesting',
+  'Culling Raid',
+  'The Will of the Collective',
 ];
 export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax', 'Kahmis'] },
   { ship: 'I.K.S. Pagh', crew: [] },
   { ship: 'U.S.S. Constitution', crew: ['Patrick West Co-Conspirator', 'Burke Xenophobic Yeoman', 'Samno Petty Officer'] },
+  { ship: 'Vidiian Interceptor', crew: ['Dilanum', 'Losarus', 'Monala'] },
+  { ship: 'Borg Sphere', crew: ['Guidance Drone', 'Allocation Drone', 'Archival Drone', 'Appraisal Drone'] },
 ];
 // The cards `?fixture=vorta-discipline` (#2646) adds to the `?fixture=piles` table: Gelnon Aloof Tactician, a Treachery
 // Vorta, and Ixtana'Rax Honored Elder, a Jem'Hadar of cost 2, at the end of the crew of the ship at Bilana System;
