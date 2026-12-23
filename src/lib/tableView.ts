@@ -194,6 +194,8 @@ export interface SourcePersonnel extends Omit<PartnerTraits, 'type'> {
   shipId?: string;
   /** A personnel the player commands but does not own (#2461). Absent: the player's own. */
   notOwned?: true;
+  /** The printed cost (#2623, Enduring Love). Absent: unknown, as 0. */
+  cost?: number;
 }
 
 /** A ship of a ship row as every source holds it. */

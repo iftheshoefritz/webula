@@ -1,14 +1,14 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { chooseSkill, download, examineCards, exchangePersonnelFromHand, revealCards, score, shuffle } from '../effectSteps';
-import { personnel } from '../tableView';
-import { mustCommandPersonnel, rowAt } from '../modifiers/builders';
+import { commands, personnel, type Condition } from '../tableView';
+import { mustCommandPersonnel, rowAt, toPlay } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
 import { headquartersSlots } from '../playPlaces/headquarters';
 import { str } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { allOf, movesFrom, movesTo } from '../triggers/titles/move';
@@ -17,11 +17,49 @@ import { replaceable, rolled } from '../triggers/titles/reveal';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
-import { resolvedAs, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costRule } from './costAbilities';
 import { onLimit, withRows } from '../costModels/rows';
 
+// Enduring Love's play requirement (#2623): three unstopped [TOS] personnel of printed cost 4 or more.
+const ENDURING_LOVE_REQUIREMENT: Condition = commands(
+  commandedPersonnel({ icon: '[tos]', where: (p) => (p.cost ?? 0) >= 4 }),
+  '[TOS] personnel who each have a cost of 4 or more',
+  { min: 3, text: 'you must command three [TOS] personnel who each have a cost of 4 or more' },
+);
+
 export const SET_60S: CardDefinition[] = [
+  defineCard('Enduring Love', [
+    // (#2623) The play requirement: the rule check warns on a play without it, and the order shows it as its condition.
+    modifier(
+      'To play this interrupt, you must command three [TOS] personnel who each have a cost of 4 or more.',
+      PLAYED,
+      toPlay(ENDURING_LOVE_REQUIREMENT),
+    ),
+    // An interrupt's order, used from the hand, which plays it (Execute Orders, p. 10). The player picks a ship of theirs
+    // at a space mission that is stopped, or whose crew holds no personnel: "not staffed" reads as
+    // `staffedShipAtThisMission` reads "staffed", with no check of the staffing icons. The ship, with its crew and the
+    // cards on it, goes to the ship row of a headquarters mission of the player's, a place that uses no Range (Execute
+    // Orders › Move a Ship, p. 10, on `ShipRowTo`).
+    ordered({
+      text: 'Choose one of your stopped ships (or your ship that is not staffed) at a space mission to be placed at your [HQ] mission.',
+      cost: [],
+      condition: { kind: 'table', ...ENDURING_LOVE_REQUIREMENT },
+      steps: [
+        {
+          kind: 'place',
+          of: {
+            kind: 'yourShip',
+            stoppedOrUnstaffed: true,
+            atMissionType: 'space',
+            text: 'one of your stopped ships (or your ship that is not staffed) at a space mission',
+          },
+          to: { kind: 'shipRow', atText: 'your [HQ] mission', at: { missionType: 'headquarters' } },
+        },
+      ],
+    }),
+  ]),
   defineCard('Where My Heart Will Take Me', [
     // (#2645) "When your [SF] ship moves …": the Move a Ship order, once the ship is at its destination (2. Execute
     // Orders › Order – Move a Ship, p. 10), `shipMoved`. [SF] is the Starfleet affiliation, which the card data writes as

@@ -545,8 +545,14 @@ export function shipAboardOf(table: TableState, sourceId: string): CardInstance 
  * mission `sourceId` (Tellarite Cargo Lane's "one of your ships here"); otherwise the card `sourceId` itself when it is
  * a ship on a ship row (the removal of damage at a headquarters), or the ship it is aboard. None when it is neither.
  */
-export function removeDamageShipsOf(table: TableState, sourceId: string, step: Pick<RemoveDamageStep, 'from'> = {}): CardInstance[] {
+export function removeDamageShipsOf(
+  table: TableState,
+  sourceId: string,
+  step: Pick<RemoveDamageStep, 'from' | 'ship'> = {},
+): CardInstance[] {
   if (step.from === 'yourShipsHere') return table.missions.find((slot) => slot.mission?.id === sourceId)?.ships ?? [];
+  // Emergency Repairs (#2623): each ship of the selector, the player's pick.
+  if (step.ship) return yourShipCandidates(table, step.ship);
   const ship = table.missions.flatMap((slot) => slot.ships).find((sh) => sh.id === sourceId) ?? shipAboardOf(table, sourceId);
   return ship ? [ship] : [];
 }
@@ -555,7 +561,11 @@ export function removeDamageShipsOf(table: TableState, sourceId: string, step: P
  * The cards a `removeDamage` step offers (#2019): the Damage cards (`isDamageCard`) placed on the ships it reads
  * (`removeDamageShipsOf`). None when there is no such ship, or no Damage card on one.
  */
-export function removeDamageCandidates(table: TableState, sourceId: string, step: Pick<RemoveDamageStep, 'from'> = {}): CardInstance[] {
+export function removeDamageCandidates(
+  table: TableState,
+  sourceId: string,
+  step: Pick<RemoveDamageStep, 'from' | 'ship'> = {},
+): CardInstance[] {
   return removeDamageShipsOf(table, sourceId, step).flatMap((ship) => (ship.placedOn ?? []).filter((c) => isDamageCard(c.card)));
 }
 
@@ -623,8 +633,7 @@ const lower = (value: unknown): string =>
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
   table.missions.flatMap((slot, i) =>
-    (of.atMissionTitled && !(slot.mission?.card && of.atMissionTitled.includes(rowCardTitleOf(slot.mission.card)))) ||
-    (of.notAtAttemptedMission && (!table.attempt || table.attempt.missionIndex === i))
+    !yourShipMissionTakes(slot.mission?.card, of) || (of.notAtAttemptedMission && (!table.attempt || table.attempt.missionIndex === i))
       ? []
       : slot.ships.filter((ship) => {
           const { test, crewTest } = of;
@@ -632,10 +641,22 @@ export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInsta
           return (
             (!test || downloadTakes({ test }, ship.card)) &&
             (!crewTest || crew.some((p) => downloadTakes({ test: crewTest }, p.card))) &&
-            (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card))))
+            (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card)))) &&
+            // Enduring Love (#2623): a stopped ship, or one with no personnel aboard.
+            (!of.stoppedOrUnstaffed || !!ship.stopped || crew.length === 0)
           );
         }),
   );
+
+/**
+ * Whether a `yourShip` selector takes a ship at the mission card `card`: of one of `atMissionTitled`'s card titles
+ * (#2612), of the type `atMissionType` and of the printed span `atMissionMinSpan` or more (#2623).
+ */
+function yourShipMissionTakes(card: Record<string, unknown> | null | undefined, of: YourShipOf): boolean {
+  if (of.atMissionTitled && !(card && of.atMissionTitled.includes(rowCardTitleOf(card)))) return false;
+  if (of.atMissionType && !missionPasses(card, { missionType: of.atMissionType })) return false;
+  return of.atMissionMinSpan === undefined || (!!card && (Number(card.span) || 0) >= of.atMissionMinSpan);
+}
 
 /** Each ship on the player's ship rows that passes `test` (#2624, Hidden Resource's "each of your [Baj] ships"). */
 export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardInstance[] =>

@@ -1148,6 +1148,13 @@ export interface ReturnStep {
 export interface RemoveDamageStep {
   kind: 'removeDamage';
   from?: 'yourShipsHere';
+  /**
+   * "Remove a Damage card on that ship from the game" (#2623, Emergency Repairs): a Damage card on a ship of
+   * `yourShipCandidates`, which the player picks with the card. The ship is that order's own pick.
+   */
+  ship?: YourShipOf;
+  /** The Damage card goes out of the game (Glossary › remove from the game, p. 19), not to its owner's discard pile. */
+  removeFromGame?: true;
 }
 
 /**
@@ -1546,7 +1553,21 @@ export type PlaceOf =
   | HandPick
   | PickedFromSourceOf
   | SelectedOf
-  | PlacedShipCrewOf;
+  | PlacedShipCrewOf
+  | AtOneMissionOf;
+
+/**
+ * "any number of your Jem'Hadar and equipment at a mission" (#2623, Invasive Transporters, Dimensional Shifting,
+ * `PlaceOf`): the player picks one mission, a ship of the player's there (`aboardShipThere`), and any number of the cards
+ * at that mission, in its away team or aboard another ship there, that pass `test`. A place is no move and no play
+ * (Glossary › play and place, p. 18), so it uses no Range and pays no cost.
+ */
+export interface AtOneMissionOf {
+  kind: 'atOneMission';
+  test: DownloadTest[];
+  /** Its words for the panel: "your Jem'Hadar and equipment". */
+  text: string;
+}
 
 /**
  * "place one of your personnel aboard that ship aboard the ship attempting the mission" (#2674, Warp Speed Transfer,
@@ -1585,6 +1606,15 @@ export interface YourShipOf {
   commanderAboard?: true;
   atMissionTitled?: string[];
   notAtAttemptedMission?: true;
+  /**
+   * "one of your stopped ships (or your ship that is not staffed)" (#2623, Enduring Love): a stopped ship, or one whose
+   * crew holds no personnel. "Staffed" reads as `staffedShipAtThisMission` reads it; the staffing icons are not checked.
+   */
+  stoppedOrUnstaffed?: true;
+  /** Only a ship at a mission of this type (#2623, Enduring Love's "at a space mission"). */
+  atMissionType?: 'planet' | 'space';
+  /** Only a ship at a mission of this printed span or more (#2623, Emergency Repairs' "a mission with span 4 or more"). */
+  atMissionMinSpan?: number;
   text: string;
 }
 
@@ -1721,7 +1751,10 @@ export type PlaceTo =
   | HeadquartersTo
   // "then place this event on that ship" (#2559, Exceed Engine Output): the ship the place before it in the stage placed,
   // its `placedOn`; with no ship placed, the card stays where it is.
-  | { kind: 'onPlacedShip' };
+  | { kind: 'onPlacedShip' }
+  // "aboard a ship at the same mission" (#2623, `AtOneMissionOf`): the crew of the ship the player picks at the mission
+  // of the picked cards.
+  | { kind: 'aboardShipThere' };
 
 /**
  * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
@@ -1776,7 +1809,8 @@ export const beneathPickedMission = (to: PlaceTo): to is BeneathPickedMissionTo 
 export interface ShipRowTo {
   kind: 'shipRow';
   atText: string;
-  at?: { quadrant?: string; missionType?: 'space' | 'planet' };
+  // `headquarters` (#2623): Enduring Love's "placed at your [HQ] mission".
+  at?: { quadrant?: string; missionType?: 'space' | 'planet' | 'headquarters' };
   attempted?: true;
 }
 
@@ -2485,6 +2519,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'fromHand':
     case 'pickedFromSource':
     case 'placedShipCrew':
+    case 'atOneMission':
       return false;
   }
 };
@@ -2804,5 +2839,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it on your headquarters mission';
     case 'onPlacedShip':
       return 'and place it on that ship';
+    case 'aboardShipThere':
+      return 'and place it aboard a ship at the same mission';
   }
 }

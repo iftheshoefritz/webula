@@ -12,6 +12,7 @@ import type { RemoveDamageStep } from '../../../../lib/effectSteps';
 import { removeDamageCandidates, removeDamageShipsOf } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import { type MovePlace, moveCards } from './move';
+import { removeFromGame } from './removeFromGame';
 import type { EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
 
@@ -42,7 +43,8 @@ export function runRemoveDamage(
   const card = ids.length === 1 ? candidates.find((c) => c.id === ids[0]) : undefined;
   if (!card) return null;
   const ship = ships.find((sh) => (sh.placedOn ?? []).some((c) => c.id === card.id));
-  const next = moveCards(table, [card.id], damageRemovedTo(card));
+  // Emergency Repairs (#2623): "Remove a Damage card on that ship from the game", a dilemma too.
+  const next = step.removeFromGame ? removeFromGame(table, [card.id]) : moveCards(table, [card.id], damageRemovedTo(card));
   if (!next) return null;
   return {
     table: next,
@@ -50,7 +52,7 @@ export function runRemoveDamage(
       step: 'removeDamage',
       card: cardName(table, card.id),
       ...(ship ? { ship: cardName(table, ship.id) } : {}),
-      to: isDilemma(card) ? 'dilemmaPile' : 'discard',
+      to: step.removeFromGame ? 'removed' : isDilemma(card) ? 'dilemmaPile' : 'discard',
     },
   };
 }

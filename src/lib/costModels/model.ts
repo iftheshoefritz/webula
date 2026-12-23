@@ -38,6 +38,8 @@ export interface CommandedTraits extends PartnerTraits {
   notOwned?: true;
   /** The ship whose crew it is in (#2624), in a mission's `personnel`. Absent: in an away team, and in `commanded`. */
   shipId?: string;
+  /** The printed cost (#2623, Enduring Love's "who each have a cost of 4 or more"). Absent: unknown, as 0. */
+  cost?: number;
 }
 
 /**
