@@ -289,7 +289,9 @@ describe('the tags of the card definitions (#1997)', () => {
         'facingDilemma',
       ]);
     } else if (m.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: expect.anything(), during: DURING[windowOf(m.row)] });
-    if (m.concern === 'order') expect(squash(clause).replace(/^Order( -)? /, '')).toBe(squash(m.row.text));
+    // Torture (#2605) writes its limit of every copy in a sentence before "Order", and the order carries that limit.
+    const orderClause = squash(clause).replace(/^You may play only one copy of this interrupt each turn\. (?=Order )/, '');
+    if (m.concern === 'order') expect(orderClause.replace(/^Order( -)? /, '')).toBe(squash(m.row.text));
 
     const def = cardDefinitionOf(title)!;
     if (m.concern === 'order' || m.concern === 'attemptAbility') {

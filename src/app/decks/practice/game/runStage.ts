@@ -3,6 +3,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
+import { skillLevelsOf } from '../../../../lib/attemptAbilities';
 import {
   chooseAffiliationOptions,
   chooseSkillOptions,
@@ -49,7 +50,7 @@ import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { selectedCardsOf, sourceCardsOf } from './select';
+import { gainsSkillsCandidates, selectedCardsOf, sourceCardsOf } from './select';
 import { runForbid, runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
@@ -501,7 +502,7 @@ export function runStage(
     if (step.kind === 'modify') {
       // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
       // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
-      // personnel the player commands now, stopped ones too.
+      // unstopped personnel the player commands now (`ModifyOf`).
       // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
       // Resource: each ship of the test the player commands now.
       // Warrior's Resolve (#2689): with `byPickedCost`, the cost of the card the removal before it took, after it.
@@ -533,11 +534,35 @@ export function runStage(
         targets = personnelCandidateGroups(table)
           .flatMap((g) => g.cards.map((c) => c.card))
           .filter((c) => downloadTakes({ test: of.test }, c.card));
+      // Torture (#2605): the printed skills of the card of `gainsSkillsOf` the player picks, none with no candidate. The
+      // pick is the step's input, so the step leads its stage.
+      let skills: string[] = [];
+      let from: string | undefined;
+      if (step.gainsSkillsOf) {
+        const sources = gainsSkillsCandidates(table, step.gainsSkillsOf);
+        const ids = Array.isArray(input.ids) ? input.ids : [];
+        if (!lead || (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length)) return null;
+        const source = sources.find((c) => c.id === ids[0]);
+        if (source) {
+          skills = skillLevelsOf(source.card?.skills);
+          from = cardName(table, source.id);
+        }
+      }
       // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
       const changes = modifyChangesOf(step, picked?.card);
-      const changed = Object.keys(changes).length ? targets : [];
-      for (const target of changed) table = setUntil(table, { ...by, targetId: target.id, changes: { ...changes } }, true);
-      const modified = { cards: changed.map((c) => cardName(table, c.id)), changes };
+      const changed = Object.keys(changes).length || skills.length ? targets : [];
+      for (const target of changed)
+        table = setUntil(
+          table,
+          { ...by, targetId: target.id, changes: { ...changes }, ...(skills.length ? { skills: [...skills] } : {}) },
+          true,
+        );
+      const modified = {
+        cards: changed.map((c) => cardName(table, c.id)),
+        changes,
+        ...(skills.length ? { skills } : {}),
+        ...(from ? { from } : {}),
+      };
       if (lead) record = { step: 'modify', ...modified };
       else tail.modified = modified;
       continue;

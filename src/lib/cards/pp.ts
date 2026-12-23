@@ -3,7 +3,17 @@
 import { attributes, hasTrait, rowAt, toPlay, when } from '../modifiers/builders';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasAffiliation } from '../modifiers/words';
-import { commands, commandsKeywordCard, holdsInHand, missionAt, noCardsInHand, ownCardBeneath, type TableReader } from '../tableView';
+import {
+  allConditions,
+  commands,
+  commandsKeywordCard,
+  holdsInHand,
+  missionAt,
+  noCardsInHand,
+  ownCardBeneath,
+  type Condition,
+  type TableReader,
+} from '../tableView';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -29,6 +39,7 @@ import {
   nameCard,
   shuffle,
   shuffleDilemmaPile,
+  unstop,
   type DownloadTest,
 } from '../effectSteps';
 import type { CostStep } from '../costSteps';
@@ -48,6 +59,15 @@ const NOT_IN_DELPHIC_EXPANSE = {
     !(missionAt(view, at?.missionIndex)?.regions ?? []).includes('delphic expanse'),
   text: () => 'she is not at a Region: Delphic Expanse mission',
 };
+
+// Ruling Council's play requirement (#2605): its [HQ] {Mouth of the Wormhole}, any version, and three unstopped [TN]
+// personnel with no Dissident keyword. [TN] is an icon of the card data.
+const RULING_COUNCIL_REQUIREMENT: Condition = allConditions(
+  commands({ of: 'missions', headquarters: true, titled: 'Mouth of the Wormhole' }, '[HQ] {Mouth of the Wormhole}'),
+  commands(commandedPersonnel({ icon: '[tn]', where: (p) => !p.keywords.includes('dissident') }), 'non-Dissident [TN] personnel', {
+    min: 3,
+  }),
+);
 
 // Diversionary Tactics' "[Fed] card" (#2604): a card of the Federation affiliation.
 const FED_CARD: DownloadTest[] = [{ affiliations: ['federation'] }];
@@ -405,6 +425,23 @@ export const PP: CardDefinition[] = [
       text: "Take a [Fed] card from your discard pile and place it on top of its owner's deck.",
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 2, test: FED_CARD, text: 'two [Fed] cards' } }],
       steps: [fromDiscardToDeckTop('a [Fed] card', FED_CARD)],
+    }),
+  ]),
+  defineCard('Ruling Council', [
+    // The play requirement (#2605): the rule check warns on a play without it, and the order shows it as its condition.
+    modifier(
+      'To play this interrupt, you must command [HQ] {Mouth of the Wormhole} and three non-Dissident [TN] personnel.',
+      PLAYED,
+      toPlay(RULING_COUNCIL_REQUIREMENT),
+    ),
+    // An interrupt's order, used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10: "This includes
+    // playing interrupts"). "Each of your stopped [TN] personnel": every one the player commands, anywhere, with no
+    // pick, as Savar Alien Pawn's `each`.
+    ordered({
+      text: 'Unstop each of your stopped [TN] personnel.',
+      cost: [],
+      condition: { kind: 'table', ...RULING_COUNCIL_REQUIREMENT },
+      steps: [unstop(0, 'stopped [TN] personnel', [{ types: ['personnel'], icons: ['[tn]'] }], { each: true })],
     }),
   ]),
 ];
