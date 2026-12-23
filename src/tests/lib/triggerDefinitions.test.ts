@@ -360,6 +360,8 @@ const ADDED_SINCE = [
   // The interrupts of the hand on a solo game's step 2.c (#2657).
   'Frantic Probe',
   'Second Breakfast',
+  // Machinations, a core row on the same step (#2664).
+  'Machinations',
   // The interrupts of the hand on a stop while attempting and on the end of an attempt (#2643).
   'The First of Many',
   'Data Laughing',
@@ -841,7 +843,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.
-    ['dilemmasDrawn', ['Frantic Probe', 'Unexpected Difficulties', 'Second Breakfast']],
+    ['dilemmasDrawn', ['Frantic Probe', 'Unexpected Difficulties', 'Machinations', 'Second Breakfast']],
     // The rule of the table last (#2188): the removal of damage at a headquarters.
     [
       'turnEnding',

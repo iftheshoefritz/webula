@@ -1053,7 +1053,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'searchDilemmas':
         return s.card
-          ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`]
+          ? [
+              `chose ${s.card}`,
+              'shuffled the dilemma pile',
+              s.toStack ? `placed ${s.card} on top of the dilemma stack` : `placed ${s.card} on top`,
+            ]
           : ['found no dilemma', 'shuffled the dilemma pile'];
     }
   })();

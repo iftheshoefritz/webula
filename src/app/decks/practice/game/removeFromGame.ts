@@ -152,7 +152,17 @@ export function runRemoveFromGame(
     case 'randomFromSource':
       return { table: next, record: { step: 'remove', fromDiscard: removed, atRandom: true }, removed, picked: cards[0] };
     case 'eachFromSource':
-      return { table: next, record: { step: 'remove', fromDiscard: removed, each: true }, removed };
+      // Machinations (#2664): every drawn dilemma, named apart from the discard pile's cards as Frantic Probe's are.
+      return {
+        table: next,
+        record: {
+          step: 'remove',
+          fromDiscard: removed,
+          each: true,
+          ...(step.of.source.kind === 'drawnDilemmas' ? { drawn: true as const } : {}),
+        },
+        removed,
+      };
     case 'pickedFromSource':
       // Frantic Probe (#2657): the drawn dilemmas, named apart from the discard pile's cards.
       return {

@@ -1417,6 +1417,18 @@ export interface ChangeSpendStep {
  */
 export interface SearchDilemmaPileStep {
   kind: 'searchDilemmaPile';
+  /**
+   * Only a dilemma that costs no more than a number read from the steps before it (#2664, Machinations' "choose a dilemma
+   * that costs no more than the number of dilemmas you removed"): `removedDilemmas`, the drawn dilemmas an earlier stage
+   * of the effect removed from the game. With no dilemma that qualifies the pile is shown, none is picked, and it is still
+   * shuffled ("perform as much as you can", Glossary › actions › Effects, p. 15).
+   */
+  costAtMost?: 'removedDilemmas';
+  /**
+   * Where the chosen dilemma goes: the top of the dilemma pile when absent, or with `dilemmaStackTop` (#2664) the front of
+   * the dilemma stack, "Place the chosen dilemma on the top of your dilemma stack.".
+   */
+  to?: 'dilemmaStackTop';
 }
 
 /**

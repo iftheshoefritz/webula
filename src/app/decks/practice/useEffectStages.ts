@@ -1,4 +1,5 @@
 import { shownCardsOf } from './game/show';
+import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
 import { examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
@@ -867,7 +868,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'eachFromSource') {
           return {
             step: 'orderCost',
-            task: `Remove each ${step.of.testText} in ${cardSourceText(step.of.source)} from the game`,
+            // Machinations (#2664): every drawn dilemma.
+            task:
+              step.of.source.kind === 'drawnDilemmas'
+                ? 'Remove the dilemmas you drew from the game'
+                : `Remove each ${step.of.testText} in ${cardSourceText(step.of.source)} from the game`,
             action: 'Remove',
             count: 0,
             noPick: true,
@@ -1027,9 +1032,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPay: (ids) => send({ ids }),
         };
       }
-      case 'searchDilemmaPile':
-        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
-        return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
+      case 'searchDilemmaPile': {
+        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled. Machinations (#2664): only a
+        // dilemma that costs no more than the drawn dilemmas the effect removed, to the front of the dilemma stack.
+        const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? resolvingTopRecord(table)?.steps ?? [];
+        const choosable = searchDilemmaCandidates(table, step, records).map((c) => c.id);
+        return {
+          step: 'searchDilemmaPile',
+          cards: table.dilemmaPile,
+          ...(step.costAtMost ? { choosable } : {}),
+          ...(step.to === 'dilemmaStackTop' ? { toStack: true as const } : {}),
+          onChoose: (id) => send({ ids: id ? [id] : [] }),
+        };
+      }
       case 'changeSpend':
         // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
         if (!step.may) return undefined;
