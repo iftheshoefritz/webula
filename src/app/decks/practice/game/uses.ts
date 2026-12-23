@@ -318,6 +318,7 @@ export function triggerUseState(
         eventMissionIndex(offer.event),
         offer.source?.id,
         eventCards.flatMap((c) => (c.id ? [c.id] : [])),
+        'stoppedDuring' in offer.event ? offer.event.stoppedDuring : undefined,
       )
     : undefined;
   const useCost = offer.row.useCost ?? [];
@@ -528,6 +529,10 @@ export function triggerUseState(
     e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
   // The played card (#2512), for a row whose steps read it.
   const eventPlayed = e.kind === 'played' && readsPlayedCard(offer.row.steps) ? e.card.id : undefined;
+  // The event's mission (#2671), for a step that forbids its attempt.
+  const eventMission = triggerPlayerSteps(offer.row).some((st) => st.kind === 'forbid' && st.verb === 'attempt')
+    ? eventMissionIndex(e)
+    : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -546,6 +551,7 @@ export function triggerUseState(
     ...(eventPlayed ? { eventPlayed } : {}),
     ...(playPrevented ? { playPrevented } : {}),
     ...(unstopScope ? { unstopScope } : {}),
+    ...(eventMission !== undefined ? { eventMission } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,
     segment: table.segment,

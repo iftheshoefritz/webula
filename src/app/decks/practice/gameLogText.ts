@@ -820,6 +820,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : 'named no personnel in play',
         ];
       case 'forbid':
+        if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
         return [
           s.cards.length ? `${cardsText(s.cards)} cannot be stopped by dilemmas until the end of the turn` : 'named no personnel in play',
         ];

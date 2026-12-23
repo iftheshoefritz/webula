@@ -229,6 +229,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'lose'; cards: string[] }
     // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
     | { step: 'forbid'; cards: string[] }
+    // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
+    | { step: 'forbid'; mission: string }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
     | { step: 'lose'; subtract: string; mission: string }
     // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
@@ -477,6 +479,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         usedSkills?: SkillUse[];
         branch?: number;
         began?: number;
+        // `stoppedDuring` (#2671): the ids of the player's personnel stopped during the attempt, as the event carries them.
+        stoppedDuring?: string[];
       }
     | { kind: 'nextTurn' }
     // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
@@ -527,6 +531,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         discardSegment?: true;
         // The fail's `Attempt.began` (#2643). Absent in an entry from before.
         began?: number;
+        // The ids of the player's personnel stopped during the attempt (#2671), after the stop of 5.c: stopped at the end and
+        // not in `Attempt.stoppedAtStart`. Absent in an entry from before.
+        stoppedDuring?: string[];
       }
     // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
     // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
@@ -736,6 +743,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // `playPrevented` (#2057): the pending play a prevent stopped, by its card's name, which went to the discard pile.
         playPrevented?: { card: string };
         unstopScope?: string[];
+        // `eventMission` (#2671): the slot of the event's mission, for a `forbid` step of the verb attempt.
+        eventMission?: number;
         placedDilemma?: PlacedTurnEndRecord;
       }
     // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
@@ -1260,7 +1269,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
-  if (s.step === 'forbid') return isNames(s.cards);
+  if (s.step === 'forbid') return 'mission' in s ? typeof s.mission === 'string' && s.mission !== '' : isNames(s.cards);
   if (s.step === 'kill') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));

@@ -2,7 +2,8 @@
 // kind, in the card definitions of `src/lib/cards/` (#2000). A ship on a ship row whose crew "cannot attempt missions"
 // (Delta Flyer Innovative Vessel) warns when that ship attempts, and a core card that sets the fewest personnel an
 // attempt may begin with (They're Still Coming Through!) warns when the attempt has fewer, and an event placed on the
-// attempted mission that forbids its attempt while its condition fails (Biogenic Weapon, #2481) warns. Like every play rule they
+// attempted mission that forbids its attempt while its condition fails (Biogenic Weapon, #2481) warns, and so does a
+// mission a card's text forbade to attempt until the end of the turn (Indomitable, #2671, `turnTimed`). Like every play rule they
 // only warn, under the setting "Check uniqueness and limits": `withShuffleOrders` stamps them on `startAttempt` and
 // `botAttempt`, the attempt's log entry keeps them, and the popup shows them. Start still starts the attempt.
 import { cardTitleOf } from '../../../lib/cardTitle';
@@ -19,6 +20,9 @@ export interface AttemptRuleInput {
   shipId?: string;
   personnel: number;
 }
+
+// The words of a turn-long ban on the attempt (#2671).
+const FORBIDDEN_THIS_TURN = 'You cannot attempt that same mission again this turn.';
 
 const titleOf = (card: any): string => cardTitleOf(cardDisplayName(card ?? {}) ?? '');
 
@@ -54,6 +58,11 @@ export function attemptWarningsOf(table: TableState, attempt: AttemptRuleInput):
       if (view && r.condition?.holds(view, { missionIndex: attempt.missionIndex })) continue;
       warn(titleOf(c.card), r.words ?? '');
     }
+  }
+  // A mission a card's text forbade to attempt until the end of the turn (#2671, Indomitable).
+  const missionId = table.missions[attempt.missionIndex]?.mission?.id;
+  for (const t of table.turnTimed ?? []) {
+    if (t.cannotBeAttempted && t.targetId === missionId) warn(cardTitleOf(t.title), FORBIDDEN_THIS_TURN);
   }
   return warnings;
 }

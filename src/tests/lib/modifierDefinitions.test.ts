@@ -67,6 +67,8 @@ const LATER_ROWS = new Set([
   'Bajoran Gratitude Festival',
   // The play requirement of an interrupt modelled with its 2.a row (#2561).
   'Disinterested Visitant',
+  // The play requirement of an interrupt modelled with its attempt-end rows (#2671).
+  'Indomitable',
   'A Long Road',
   'Fresh Tactic',
   'Sensor Sweep',

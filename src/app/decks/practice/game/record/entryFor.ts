@@ -12,10 +12,12 @@ import {
   moveRangeCost,
   ResolveOp,
   resolvableSnapshot,
+  stoppedPersonnelIdsOf,
   TableAction,
   TableState,
   TableZone,
   tableReducer,
+  type Attempt,
 } from '../../tableReducer';
 import { shipRangeOnTable } from '../../shipRange';
 import { completionEffectOf, involvedSpecies } from '../../completionEffects';
@@ -40,6 +42,14 @@ const attemptStartFields = (
     ...(drewCards > 0 ? { drewCards } : {}),
     ...(got ? { downloaded: cardDisplayName(got.card) } : {}),
   };
+};
+
+// The player's personnel stopped during the attempt (#2671): stopped on `table` at its end and not as it began. None
+// for an attempt saved before, which recorded no `stoppedAtStart`.
+const stoppedDuringOf = (attempt: Attempt, table: TableState): { stoppedDuring?: string[] } => {
+  if (!attempt.stoppedAtStart) return {};
+  const before = new Set(attempt.stoppedAtStart);
+  return { stoppedDuring: stoppedPersonnelIdsOf(table).filter((id) => !before.has(id)) };
 };
 
 export const missionName = (state: TableState, index: number): string => {
@@ -274,6 +284,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.completed && before.attempt?.missionIndex === action.missionIndex && before.attempt.began !== undefined
           ? { began: before.attempt.began }
           : {}),
+        ...(action.completed && before.attempt?.missionIndex === action.missionIndex ? stoppedDuringOf(before.attempt, before) : {}),
       };
       // A completion whose effect checks the species involved (#1828, Cheron) records the count, Skip too.
       const scoring = action.completed ? completionEffectOf(before, action.missionIndex) : undefined;
@@ -335,6 +346,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
               ...(after.segment === 'discard' && before.segment !== 'discard' ? { discardSegment: true as const } : {}),
               ...(before.attempt.began !== undefined ? { began: before.attempt.began } : {}),
+              ...stoppedDuringOf(before.attempt, after),
             }
           : {}),
       };

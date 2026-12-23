@@ -318,6 +318,7 @@ const isValidTimed = (value: unknown): boolean =>
         (Array.isArray(t.lostKeywords) && t.lostKeywords.every((k: unknown) => typeof k === 'string' && k !== ''))) &&
       (t.cannotUse === undefined || t.cannotUse === true) &&
       (t.cannotBeStoppedByDilemmas === undefined || t.cannotBeStoppedByDilemmas === true) &&
+      (t.cannotBeAttempted === undefined || t.cannotBeAttempted === true) &&
       (t.requirement === undefined ||
         (isObject(t.requirement) &&
           SKILLS.includes(t.requirement.skill as string) &&
@@ -450,6 +451,10 @@ function repairTable(table: TableState): TableState {
     !(isObject(failing) && (failing.notStopped === undefined || isIdList(failing.notStopped)))
   ) {
     delete table.attempt.failing;
+  }
+  // The personnel stopped as the attempt began (#2671): a list of ids, or it drops alone.
+  if (table.attempt && table.attempt.stoppedAtStart !== undefined && !isIdList(table.attempt.stoppedAtStart)) {
+    delete table.attempt.stoppedAtStart;
   }
   if (table.attempt?.modifiers !== undefined) table.attempt = { ...table.attempt, modifiers: migratedModifiers(table.attempt.modifiers) };
   if (table.attempt?.revealSnapshot?.modifiers !== undefined) {

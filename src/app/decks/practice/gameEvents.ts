@@ -279,6 +279,7 @@ function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: '
     ...(usedSkills.length ? { usedSkills } : {}),
     ...(usedSkills.length && typeof entry.branch === 'number' ? { branch: entry.branch } : {}),
     ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
+    ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
   };
 }
 
@@ -1501,7 +1502,13 @@ function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'at
     return at < 0 ? namedCard(table, name, onTable) : left.splice(at, 1)[0];
   });
   return [
-    { kind: 'attemptFailed', missionIndex, involved, ...(typeof entry.began === 'number' ? { began: entry.began } : {}) },
+    {
+      kind: 'attemptFailed',
+      missionIndex,
+      involved,
+      ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
+      ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
+    },
     ...(stopped.length ? [{ kind: 'stopped' as const, cards: stopped, byDilemma: false }] : []),
   ];
 }
