@@ -1292,6 +1292,8 @@ export interface ChooseOneStep {
  * - the stages of `ifWin`, only on a win. A part of "If you win, …" with nothing on the table to act on, such as Brutal
  *   Struggle's "randomly kill an opponent's personnel involved" (#2676), is `ifWinByHand`: on a win the result's record
  *   keeps it, and the log and the panel tell the player to do it by hand;
+ * - the stages of `otherwise`, only on a loss or a tie (#2653), "If you win, … Otherwise, destroy this event.": "If the
+ *   totals are tied, there is no winner." (Other Important Rules › Engagements, p. 14), so a tie runs them too;
  * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
  *
  * With `engagement` it begins an engagement between ships instead (#2650, Other Important Rules › Engagements, p. 14),
@@ -1318,6 +1320,8 @@ export interface CombatStep {
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
   ifWinByHand?: string;
+  /** The steps of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
+  otherwise?: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The stage the step leads, set by `stagesOf` only: none for the begin. */
   stage?: 'result' | 'end';
 }
@@ -2286,20 +2290,21 @@ export const beginCombat = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { count?: number; byHand?: string } = {},
+  opts: { count?: number; byHand?: string; otherwise?: CombatStep['otherwise'] } = {},
 ): CombatStep => ({
   kind: 'combat',
   involving: { testText, test, count: opts.count ?? 1 },
   ifWin,
   ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
+  ...(opts.otherwise?.length ? { otherwise: opts.otherwise } : {}),
 });
 export const beginEngagement = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { weapons?: number; byHand?: string } = {},
+  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise'] } = {},
 ): CombatStep => ({
-  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand }),
+  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise }),
   engagement: opts.weapons ? { weapons: opts.weapons } : {},
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
@@ -2543,9 +2548,9 @@ export interface EffectStage {
  * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
  * a choice not made yet, or at a choice of no option, since what follows depends on it.
  *
- * A `combat` step (#2649) is its begin, its result, the stages of its `ifWin` on a win, and its end, each a stage of its
- * own. Its result is a choice of `choices` too, 1 for a win and 0 for a loss or a tie (`orderChoicesOf`): the stages end
- * at a result not entered yet.
+ * A `combat` step (#2649) is its begin, its result, the stages of its `ifWin` on a win or of its `otherwise` on a loss
+ * or a tie (#2653), and its end, each a stage of its own. Its result is a choice of `choices` too, 1 for a win and 0 for
+ * a loss or a tie (`orderChoicesOf`): the stages end at a result not entered yet.
  */
 export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
@@ -2563,7 +2568,7 @@ export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectSta
       if (step.kind === 'combat' && !step.stage) {
         push({ ...step, stage: 'result' });
         const won = choices[chosen++];
-        if (won === undefined || (won === 1 && !add(step.ifWin))) return false;
+        if (won === undefined || !add(won === 1 ? step.ifWin : (step.otherwise ?? []))) return false;
         push({ ...step, stage: 'end' });
       }
       if (step.kind === 'chooseOne') {

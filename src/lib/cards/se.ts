@@ -6,6 +6,7 @@ import {
   beginEngagement,
   chooseOne,
   destroyEvent,
+  destroyThis,
   discardFromHand,
   download,
   downloadCorresponding,
@@ -17,6 +18,7 @@ import {
   losePoints,
   removeDamage,
   removeFromDiscardUpTo,
+  removeThisFromGame,
   shuffle,
 } from '../effectSteps';
 import { attributes, mustCommandPersonnel, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
@@ -66,6 +68,16 @@ const SYMBOL_OF_DEVOTION_REQUIREMENT: Condition = commands(
   'a Kai, Prylar, or Vedek',
   { text: 'you must command a Kai, Prylar, or Vedek' },
 );
+
+// The engagement of Point Blank Strike and Precise Attack (#2653), "Begin an engagement involving your ship with your
+// Leadership personnel aboard. That ship is Weapons +n. If you win, place this event on an opponent's ship involved.
+// Otherwise, destroy this event."
+const leadershipEngagement = (weapons: number) =>
+  beginEngagement('Leadership personnel', [{ types: ['personnel'], skills: ['leadership'] }], [removeThisFromGame()], {
+    weapons,
+    byHand: "place this event on an opponent's ship involved",
+    otherwise: [destroyThis()],
+  });
 
 export const SE: CardDefinition[] = [
   defineCard('Comfort Women', [
@@ -724,6 +736,31 @@ export const SE: CardDefinition[] = [
         beginEngagement('[Kli] ship', [{ types: ['ship'], affiliations: ['klingon'] }], [{ kind: 'score', points: 10 }], { weapons: 1 }),
       ],
     }),
+  ]),
+  // Point Blank Strike and Precise Attack (#2653): an engagement, as BaH!'s, of a staffed ship with an unstopped
+  // Leadership personnel aboard, as We Will Not Surrender's; the event stays in the core, since the order has no cost.
+  // "If you win, place this event on an opponent's ship involved": the opponent's ships are not on the table (#2242), so
+  // on a win the event leaves the game for the player, and the log and the panel tell the player to place it by hand.
+  // "Otherwise, destroy this event": a loss or a tie ("If the totals are tied, there is no winner.", Other Important
+  // Rules › Engagements, p. 14) sends it to the discard pile. Every involved ship and personnel is then stopped. The
+  // Damage row applies while the event is placed on a ship, as Exceed Engine Output's.
+  defineCard('Point Blank Strike', [
+    // "Plays in your core."
+    ordered({
+      text: "Begin an engagement involving your ship with your Leadership personnel aboard. That ship is Weapons +4. If you win, place this event on an opponent's ship involved. Otherwise, destroy this event.",
+      cost: [],
+      steps: [leadershipEngagement(4)],
+    }),
+    modifier('Damage - This ship is Weapons -2.', ALWAYS, rowAt('placedOnShip', 'itsShip', { weapons: -2 })),
+  ]),
+  defineCard('Precise Attack', [
+    // "Plays in your core."
+    ordered({
+      text: "Begin an engagement involving your ship with your Leadership personnel aboard. That ship is Weapons +2. If you win, place this event on an opponent's ship involved. Otherwise, destroy this event.",
+      cost: [],
+      steps: [leadershipEngagement(2)],
+    }),
+    modifier('Damage - This ship is Range -2.', ALWAYS, rowAt('placedOnShip', 'itsShip', { range: -2 })),
   ]),
   defineCard('Sensor Sweep', [
     // The play requirement (#2603): the rule check warns on a play without it, and the order shows it as its condition.
