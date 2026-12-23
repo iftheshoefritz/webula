@@ -374,6 +374,11 @@ const ADDED_SINCE = [
   // The interrupts of the hand on a completion and on a fail (#2644).
   'For Cardassia!',
   'A British Tar',
+  // The interrupt of the hand during a combat in progress (#2655).
+  'Vision of Violence',
+  // The interrupt of the hand and the personnel on the begin of an engagement, the verb join (#2726).
+  'Render Assistance',
+  'Kurn Squadron Commander',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips

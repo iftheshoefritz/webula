@@ -9,6 +9,7 @@ import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import {
+  addToCombatTotal,
   beginCombat,
   beginEngagement,
   destroyThis,
@@ -19,6 +20,7 @@ import {
   fromDiscardToHand,
   shuffle,
 } from '../effectSteps';
+import { inCombatInvolving } from '../triggers/titles/combat';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -547,5 +549,32 @@ export const En: CardDefinition[] = [
       condition: { kind: 'table', ...PROPHETS_GUIDANCE_REQUIREMENT },
       steps: [fromDiscardToHand(1, 'a [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }])],
     }),
+  ]),
+  // Vision of Violence (#2655): an interrupt of the hand, offered while a combat that involves a [Baj] personnel of the
+  // player's waits for its result (Other Important Rules › Combat, pp. 13–14), never in an engagement, nor in a combat
+  // that totals cost. The player picks one [Baj] personnel of the discard pile, whose printed Strength is added to the
+  // total of that combat; the card stays there. With none it adds nothing: "you must perform as much as you can"
+  // (Glossary › actions › Effects, p. 15).
+  defineCard('Vision of Violence', [
+    triggered(
+      { while: 'personnelInCombat', during: 'inCombat' },
+      triggerRow(
+        'When your [Baj] personnel is in combat, add the Strength of a [Baj] personnel in your discard pile to your total Strength.',
+        'hand',
+        { kind: 'inCombat', where: inCombatInvolving([{ types: ['personnel'], affiliations: ['bajoran'] }]) },
+        [
+          addToCombatTotal(
+            'strength',
+            {
+              source: { kind: 'discardPile' },
+              test: [{ types: ['personnel'], affiliations: ['bajoran'] }],
+              text: 'a [Baj] personnel in your discard pile',
+            },
+            'add his or her Strength to your total Strength',
+          ),
+        ],
+        { may: true },
+      ),
+    ),
   ]),
 ];

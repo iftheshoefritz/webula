@@ -32,6 +32,7 @@ import {
   aboutToReturnEventOf,
   aboutToRevealEventOf,
   checkingRequirementsEventOf,
+  inCombatEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
   facingDilemmaEventOf,
@@ -39,7 +40,8 @@ import {
 } from './gameEvents';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
-import { effectSubjectOf, triggerPlayerSteps } from './game/pending';
+import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
+import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import {
@@ -573,10 +575,39 @@ const sameTarget = sameTriggerTarget;
  * the registry, then of the cards.
  */
 export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  // A row that joins a ship to an engagement (#2726) is offered only while a ship may join: "With none, neither card is
+  // offered." Once the engagement has its result, none may. A row that adds to "your total Strength" (#2655) is offered
+  // only in a combat that totals Strength.
+  return offersOf(state).filter((offer) =>
+    triggerPlayerSteps(offer.row).every((st) =>
+      st.kind === 'join'
+        ? joinCandidatesOf(state.table, st, offer.source?.id).length > 0
+        : st.kind !== 'modify' || st.of.kind !== 'combatTotal' || !!strengthCombatOf(state.table),
+    ),
+  );
+}
+
+// The entry whose events answer while the effect `subject` waits for its next stage (#2726): an engagement's begin,
+// "When an engagement … begins", from its begin until its result, so a ship may join it. Null for any other stage.
+function engagementBeganWindowOf(table: TableState, subject: EffectSubject): number | null {
+  if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
+  const lead = subject.stage.lead;
+  if (lead.kind !== 'combat' || !lead.engagement || lead.stage !== 'result') return null;
+  return joinableEngagementOf(table)?.of === subject.kind ? subject.pending.entry : null;
+}
+
+function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
   // While a card resolves, only the responses to its play are offered (#2596), and they wait while one resolves.
   if (table.resolving.length) return effectSubjectOf(state) ? [] : playOffersOf(state);
-  if (effectSubjectOf(state)) return [];
+  // A combat in progress waits for its result (#2655): its "When … is in combat" offers stand over the effect that began
+  // it, as an engagement's begin does (#2726).
+  const subject = effectSubjectOf(state);
+  const engagementBegan = subject ? engagementBeganWindowOf(table, subject) : null;
+  if (subject && engagementBegan === null) {
+    const lead = subject.stage.lead;
+    return lead.kind === 'combat' && lead.stage === 'result' ? inCombatTriggersOf(state) : [];
+  }
   const log = effectiveRecord(state.log);
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
@@ -610,6 +641,10 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
       offers.push(...eventOffers(table, log, at, event, k, records, viewOf));
     });
   };
+  if (engagementBegan !== null) {
+    offersAt(engagementBegan, 'engagementBegan');
+    return offers;
+  }
   if (discard >= 0 && discard !== index) offersAt(discard, 'turnEnding');
   if (index >= 0) offersAt(index);
   // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).
@@ -769,6 +804,29 @@ export function checkingRequirementsTriggersOf(state: { table: TableState; log: 
   if (!event) return [];
   const log = effectiveRecord(state.log);
   // A table dealt with no action entry (a fixture) stands at the end of the log, with the whole log after it.
+  const last = log.findLastIndex((e) => followsEntry(e) === null);
+  const at = last >= 0 ? last : log.length;
+  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
+  const after = last >= 0 ? log.slice(at + 1) : log;
+  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own).length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
+}
+
+/**
+ * The "When your … personnel is in combat" offers (#2655), `inCombatEventOf`, while a combat a card's text began waits for
+ * its result: the rows its "While" opens over the span `inCombat`. They stand at the last action entry, the use of the
+ * effect that began the combat, as an event after that entry's own, as the 5.b offers do
+ * (`checkingRequirementsTriggersOf`), and the uses, skips and effect steps follow that entry. Each use begins a new round
+ * of the event, so another copy is offered again; a skip of a round declines it. The use plays its interrupt on top,
+ * and the combat's effect waits for it (`effectSubjectOf`). Empty with no such row.
+ */
+export function inCombatTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('combat.inProgress', 'inCombat').length) return [];
+  const { table } = state;
+  const event = inCombatEventOf(table);
+  if (!event) return [];
+  const log = effectiveRecord(state.log);
   const last = log.findLastIndex((e) => followsEntry(e) === null);
   const at = last >= 0 ? last : log.length;
   const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;

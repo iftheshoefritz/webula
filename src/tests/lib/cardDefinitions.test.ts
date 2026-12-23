@@ -248,6 +248,8 @@ describe('the tags of the card definitions (#1997)', () => {
     // attempt (Glossary › attempting missions, 3.h and 5.a, p. 16).
     if (/^When [^.,]* is attempting a /.test(clause) && a.model?.concern === 'attemptAbility')
       expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
+    // So is "When your personnel is in combat" (#2655), from the combat's begin until its result.
+    else if (/^When [^.,]* is in combat,/.test(clause)) expect(a.opens).toEqual({ while: 'personnelInCombat', during: 'inCombat' });
     else if (/^When\b/.test(clause)) expect(kind).toBe('when');
     if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".

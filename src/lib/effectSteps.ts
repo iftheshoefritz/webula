@@ -1348,6 +1348,20 @@ export interface CombatStep {
   stage?: 'result' | 'end';
 }
 
+/**
+ * The verb join (#2726): one ship of the player's joins the engagement in progress, with the personnel aboard it. "Only
+ * staffed ships may join an engagement." (Other Important Rules › Engagements, p. 14) The ship is staffed, at the
+ * engagement's mission, and not involved yet. It answers `engagement.begins`, before the result, so the total, the stop
+ * at the end and the `inEngagement` span read it among the involved ships (`game/combat.ts`, `runJoin`). Which ship:
+ * - `another`: "another one of your ships at that mission joins the engagement." (Render Assistance): the player picks;
+ * - `aboard`: "if this personnel is aboard a ship, that ship may join that engagement." (Kurn Squadron Commander): the
+ *   ship the trigger's card is aboard, with no input.
+ */
+export interface JoinStep {
+  kind: 'join';
+  ship: 'another' | 'aboard';
+}
+
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
@@ -1882,7 +1896,11 @@ export type ModifyOf =
   | { kind: 'commandedShips'; test: DownloadTest[] }
   // The cards the download of the same stage took (#2698, A Royal Welcome's "That personnel is attributes +1 until the end
   // of this turn"), wherever it placed them; none with no download. The modify counterpart of `PlaceTo` `onPlacedShip`.
-  | { kind: 'downloaded' };
+  | { kind: 'downloaded' }
+  // "your total Strength" (#2655, Vision of Violence): the player's total of the combat in progress, not a card. Its
+  // change is an addition to that total, kept on the table's `combatTotals` until the combat ends (`game/combat.ts`).
+  // The "+N to your total" texts of the combat batches (#2652, #2653) are its other users.
+  | { kind: 'combatTotal' };
 
 /**
  * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
@@ -1908,6 +1926,14 @@ export interface ModifyEffectStep {
    * names the pick for the panel: "one of your captives".
    */
   gainsSkillsOf?: { source: CardSource; text: string };
+  /**
+   * An amount read from a card the player picks (#2655, Vision of Violence's "add the Strength of a [Baj] personnel in
+   * your discard pile to your total Strength"): one card of `source` that passes `test`, whose printed value of each
+   * quantity of `changes` is added to that quantity. The pick is the step's input, so the step leads its stage. With no
+   * such card it adds nothing: "you must perform as much as you can" (Glossary › actions › Effects, p. 15). The card
+   * stays where it is. `text` names the pick for the panel: "a [Baj] personnel in your discard pile".
+   */
+  byPickedAttributeOf?: { source: CardSource; test: DownloadTest[]; text: string };
   text: string;
 }
 
@@ -1923,6 +1949,18 @@ export function modifyChangesOf(
   return Object.fromEntries(Object.entries(changes).filter(([, n]) => n !== 0));
 }
 
+/**
+ * The changes of a `modify` step with `byPickedAttributeOf` (#2655): each quantity of its `changes` plus the printed
+ * value of that quantity on `picked`, the card the player picked, none of them 0. No card adds nothing.
+ */
+export function pickedAttributeChangesOf(
+  step: Pick<ModifyEffectStep, 'changes'>,
+  picked: Partial<Record<AmountQuantity, unknown>> | null | undefined,
+): Partial<Record<AmountQuantity, number>> {
+  const changes = Object.entries(step.changes).map(([q, n]) => [q, (n ?? 0) + (picked ? Number(picked[q as AmountQuantity]) || 0 : 0)]);
+  return Object.fromEntries(changes.filter(([, n]) => n !== 0));
+}
+
 export type EffectStep =
   | ModifyEffectStep
   | PlaceStep
@@ -1931,6 +1969,7 @@ export type EffectStep =
   | SearchDilemmaPileStep
   | ChooseOneStep
   | CombatStep
+  | JoinStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
   | RemoveDamageStep
@@ -1970,6 +2009,17 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
   count: { kind: 'upTo', count },
   ...(may ? { may } : {}),
 });
+/**
+ * "add the Strength of a [Baj] personnel in your discard pile to your total Strength" (#2655): an addition to the total
+ * of the combat in progress, the printed `quantity` of the card of `source` the player picks.
+ */
+export const addToCombatTotal = (
+  quantity: AmountQuantity,
+  byPickedAttributeOf: NonNullable<ModifyEffectStep['byPickedAttributeOf']>,
+  text: string,
+): ModifyEffectStep => ({ kind: 'modify', of: { kind: 'combatTotal' }, changes: { [quantity]: 0 }, byPickedAttributeOf, text });
+/** The verb join (#2726): a ship of the player's joins the engagement in progress. */
+export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
   kind: 'draw',

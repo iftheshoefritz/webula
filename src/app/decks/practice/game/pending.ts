@@ -146,6 +146,10 @@ export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }
     // known: `effectStepState` reads the stages again with the pick.
     return { kind: 'resolving', event, name, stage, choices, last: stage.index === resolveStagesOf(model, choices).length - 1 };
   }
+  // A trigger taken while an order waits (#2726, a ship that joins the order's engagement) runs before the order goes on.
+  const order = pendingOrderOf(state);
+  const trigger = order ? pendingTriggerOf(state) : null;
+  if (order && trigger && trigger.entry > order.entry) return { kind: 'trigger', pending: trigger, stage: trigger.stage };
   for (const read of PENDING_ABILITIES) {
     const subject = read(state);
     if (subject) return subject;

@@ -1,6 +1,16 @@
 // The card definitions of Ph, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, changeSpend, discardFromHand, download, draw, exchangePersonnelFromHand, shuffle } from '../effectSteps';
+import {
+  beginCombat,
+  beginEngagement,
+  changeDraw,
+  changeSpend,
+  discardFromHand,
+  download,
+  draw,
+  exchangePersonnelFromHand,
+  shuffle,
+} from '../effectSteps';
 import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when, otherEnd, quadrantOf } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
@@ -18,6 +28,10 @@ import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel }
 import { missionsShareSkill } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
 import { usedInAttempt } from './actionAbilities';
+
+// Organ Harvesting's and Culling Raid's part of "If you win" done by hand (#2654).
+const TO_YOUR_BRIG_BY_HAND =
+  "randomly select an opponent's personnel involved, then one additional personnel for each of the loser's completed missions, to be placed in your brig";
 
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
@@ -265,6 +279,36 @@ export const Ph: CardDefinition[] = [
           condition: completedMissions({ min: 0, max: 0, text: 'you do not command a completed mission' }),
         },
       ],
+    }),
+  ]),
+  // Organ Harvesting and Culling Raid (#2654): the verb begin combat (Other Important Rules › Combat, pp. 13–14) and an
+  // engagement (› Engagements, p. 14), as Brutal Struggle's and BaH!'s. Organ Harvesting needs a group with at least three
+  // unstopped [Vid] personnel ("involving three of your [Vid] personnel") at a mission that is no headquarters; Culling
+  // Raid a staffed [Vid] ship there. "If you win, randomly select an opponent's personnel involved … to be placed in your
+  // brig": the opponent's personnel and completed missions are not on the table (#2242), and nothing places an
+  // opponent's card in the player's brig (#1758), so on a win the log and the panel tell the player to do it by hand.
+  // Every involved personnel, and the ship, are then stopped.
+  defineCard('Organ Harvesting', [
+    // "Plays in your core."
+    ordered({
+      text: `Destroy this event to begin combat involving three of your [Vid] personnel. If you win, ${TO_YOUR_BRIG_BY_HAND}.`,
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [
+        beginCombat('three of your [Vid] personnel', [{ types: ['personnel'], affiliations: ['vidiian'] }], [], {
+          count: 3,
+          byHand: TO_YOUR_BRIG_BY_HAND,
+        }),
+      ],
+    }),
+  ]),
+  // The text has no "Plays in your core", so the table resolves it on play; "All others stay in play until something
+  // else destroys them" (Types of Cards › Event, p. 5), so the player moves it to the core (Resolved → Core), where its
+  // order is offered, as The Killers Are Here's.
+  defineCard('Culling Raid', [
+    ordered({
+      text: `Destroy this event to begin an engagement involving your [Vid] ship. If you win, ${TO_YOUR_BRIG_BY_HAND}.`,
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      steps: [beginEngagement('[Vid] ship', [{ types: ['ship'], affiliations: ['vidiian'] }], [], { byHand: TO_YOUR_BRIG_BY_HAND })],
     }),
   ]),
 ];

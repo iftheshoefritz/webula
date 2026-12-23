@@ -235,6 +235,9 @@ export interface TableState {
   // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
   // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
   turnTimed?: TimedChange[];
+  // The additions to the player's total of a combat or engagement in progress (#2655, `game/combat.ts`), each keyed to
+  // its combat by `combatKeyOf`: the combat's end removes them, and so does `nextTurn`. Absent when there is none.
+  combatTotals?: CombatTotalAddition[];
   // The hand limit of this turn (#2640), when an ability changed it: `'any'`, "you may keep any number of cards in hand"
   // (Quick Trip). `handLimitOf` reads it, and `nextTurn` clears it. Absent: `HAND_LIMIT`.
   handLimit?: 'any';
@@ -256,6 +259,15 @@ export interface TableState {
   // the readers of the game model (`pendingOrderOf`) read it and walk no record. It rides the undo and redo
   // snapshots with the rest of the table. Absent when nothing is in progress.
   effect?: EffectInProgress;
+}
+
+// An addition to the player's total of a combat or engagement (#2655): the card whose ability made it, the combat it is
+// for (`combatKeyOf` of its begin), and the amount, Vision of Violence's Strength of a personnel of the discard pile.
+export interface CombatTotalAddition {
+  title: string;
+  sourceId: string;
+  combat: string;
+  amount: number;
 }
 
 // The effects in progress (#2220): an order (#1866) holds the entry of its `orderUsed`, its card, the order and
@@ -1811,6 +1823,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       delete nextTurn.rangeUsed;
       // A change "until the end of the turn" ends with it (#2398).
       delete nextTurn.turnTimed;
+      // So does an addition to the total of a combat that never ended (#2655).
+      delete nextTurn.combatTotals;
       // So does a hand limit of the turn (#2640).
       delete nextTurn.handLimit;
       // The first turn is over, so its opening hand is no longer offered (#1736).

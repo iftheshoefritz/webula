@@ -363,7 +363,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // with no crew (`PRACTICE_ENGAGEMENT_TSV`). In the orders segment each event's order begins an engagement with
   // I.K.S. Lukara; Enter takes the opponent's Shields. All-Out War and Born for Conquest (#2652) follow them in the core,
   // for combat or an engagement with the Lukara and its crew, and Precise Attack (#2653), for the Lukara with Kahmis's
-  // Leadership aboard. The Killers Are Here (#2737) ends the core, for U.S.S. Constitution and its three [TOS] Assassins.
+  // Leadership aboard. The Killers Are Here (#2737) follows, for U.S.S. Constitution and its three [TOS] Assassins.
+  // Organ Harvesting, Culling Raid and The Will of the Collective (#2654) end the core, for Vidiian Interceptor and its
+  // three [Vid] personnel and Borg Sphere and its four [Bor] drones.
   // Ja'chuq (#2734) ends the hand: a won engagement of the Lukara, with Kahmis's [Kli] Leadership aboard, offers it.
   const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
