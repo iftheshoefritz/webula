@@ -373,7 +373,8 @@ export function runStage(
         const missionIndex = step.to.attempted && input.missionIndex === undefined ? missions[0] : input.missionIndex;
         pick = { ship, missions, missionIndex };
       } else if (beneathPickedMission(step.to)) {
-        // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks.
+        // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks; Ja'chuq (#2734): the top of
+        // the dilemma pile.
         if (!lead || subject.kind !== 'trigger') return null;
         const beneath = placeBeneathMissionsOf(table, step.to);
         // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick.

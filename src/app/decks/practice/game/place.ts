@@ -68,7 +68,7 @@ export const placeRecordName = (
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.to.kind === 'beneathEventMission'
+    : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
       ? 'dilemmasBeneath'
       : step.of.kind === 'selected'
         ? 'inPlayOnThis'
@@ -384,6 +384,23 @@ export function runPlace(
         cards: ids.map((id) => cardName(table, id)),
         ...(ids.length ? { mission: missionName(table, slot!) } : {}),
       },
+    };
+  }
+  if (pair === 'dilemmaPileTop>beneathMission' && step.of.kind === 'dilemmaPileTop') {
+    // Ja'chuq (#2734): the top of the dilemma pile, face up, beneath the mission the player picks. "A dilemma being placed
+    // beneath a mission for any reason is being overcome" (Glossary › dilemmas, p. 17). An empty pile places none, and
+    // needs no mission (Glossary › actions › Effects, p. 15).
+    if (!pick || !('beneath' in pick)) return null;
+    const { beneath, missionIndex } = pick;
+    const ids = table.dilemmaPile.slice(0, step.of.count).map((c) => c.id);
+    if (!ids.length || !beneath.length)
+      return missionIndex === undefined ? { table, record: { step: 'dilemmasBeneath', cards: [] } } : null;
+    if (typeof missionIndex !== 'number' || !beneath.includes(missionIndex)) return null;
+    const moved = moveCards(table, ids, { to: { zone: 'missionPile', missionIndex, pile: 'underMission' }, face: 'up' });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: { step: 'dilemmasBeneath', cards: ids.map((id) => cardName(table, id)), mission: missionName(table, missionIndex) },
     };
   }
   if (pair === 'drawDeckTop>drawDeckBottom' && step.of.kind === 'drawDeckTop') {

@@ -31,6 +31,7 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
+import { wonInvolving } from '../triggers/titles/combat';
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
 const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
@@ -53,6 +54,28 @@ const PROPHETS_GUIDANCE_REQUIREMENT: Condition = commands(commandedPersonnel({ k
   min: 2,
   text: 'you must command two Vedeks',
 });
+
+// Ja'chuq (#2734): "When you win combat or an engagement involving your [Kli] Leadership personnel". "The player with
+// the higher total is the winner. If the totals are tied, there is no winner." (Other Important Rules › Combat and
+// Engagements, p. 14.) The personnel of an engagement are those aboard the involved ships (`engagementBegan`). One opener
+// holds one timing event, so the clause is two abilities, as Call to Arms' is.
+const JACHUQ =
+  'When you win combat or an engagement involving your [Kli] Leadership personnel, choose one of your missions. The player to your left places the top card of his or her dilemma pile face up beneath that mission (that dilemma is overcome). Remove this interrupt from the game.';
+const KLI_LEADERSHIP = wonInvolving({ count: 1, test: [{ types: ['personnel'], affiliations: ['klingon'], skills: ['leadership'] }] });
+// "The player to your left's dilemma pile" is the table's, the bot's (#2361), as A British Tar's is. "Choose one of your
+// missions": any, headquarters and completed included. "A dilemma being placed beneath a mission for any reason is being
+// overcome" (Glossary › dilemmas, p. 17). An interrupt of the hand, removed from the game by its use, not destroyed.
+const jachuq = (when: 'combat.result' | 'engagement.result') =>
+  triggered(
+    { when },
+    triggerRow(
+      JACHUQ,
+      'hand',
+      { kind: when === 'combat.result' ? 'combatResult' : 'engagementResult', where: KLI_LEADERSHIP },
+      [{ kind: 'place', of: { kind: 'dilemmaPileTop', count: 1 }, to: { kind: 'beneathMission', atText: 'one of your missions' } }],
+      { may: true, removeFromGame: true },
+    ),
+  );
 
 // "If you command {Kahless}" (#1737, #2642): Khar's cost and We Are Klingon's Strength.
 const COMMANDS_KAHLESS: Condition = commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless');
@@ -511,6 +534,7 @@ export const En: CardDefinition[] = [
       ],
     }),
   ]),
+  defineCard("Ja'chuq", [jachuq('combat.result'), jachuq('engagement.result')]),
   defineCard("The Prophets' Guidance", [
     // The play requirement (#2604): two unstopped Vedeks, the keyword of the card data. The rule check warns on a play
     // without it, and the order shows it as its condition.

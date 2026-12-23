@@ -364,6 +364,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // I.K.S. Lukara; Enter takes the opponent's Shields. All-Out War and Born for Conquest (#2652) follow them in the core,
   // for combat or an engagement with the Lukara and its crew, and Precise Attack (#2653), for the Lukara with Kahmis's
   // Leadership aboard. The Killers Are Here (#2737) ends the core, for U.S.S. Constitution and its three [TOS] Assassins.
+  // Ja'chuq (#2734) ends the hand: a won engagement of the Lukara, with Kahmis's [Kli] Leadership aboard, offers it.
   const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
@@ -633,7 +634,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         discard: named(PRACTICE_COMBAT_DISCARD),
       };
     };
-    // The cards `?fixture=engagement` adds (#2650, #2652): the four events to the core, Render Assistance to the end of the hand,
+    // The cards `?fixture=engagement` adds (#2650, #2652): the four events to the core, Render Assistance and Ja'chuq (#2734) to the end of the hand,
     // and the two Klingon ships, one with its crew, to Bilana System.
     const engagementFixtureExtras = (): FixtureExtras => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_ENGAGEMENT_TSV, data));

@@ -778,13 +778,15 @@ export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // with the Lukara, Weapons +2, and stays in the core until the result. The Killers Are Here (#2737) ends the core, and
 // U.S.S. Constitution, a [TOS] ship ([Cmd][Stf]), follows the Klingon ships, staffed by three [TOS] Assassins: Patrick
 // West with [Cmd], Burke and Samno with [Stf]. Its order kills Burke or Samno, never West, whose kill would leave the
-// ship unstaffed, and begins an engagement with the Constitution alone.
+// ship unstaffed, and begins an engagement with the Constitution alone. Ja'chuq (#2734) follows Render Assistance in the
+// hand: a won engagement of the Lukara, or a won combat of its crew, with Kahmis aboard offers it.
 export const PRACTICE_ENGAGEMENT_TSV = `1\tBaH!
 1\tWe Will Not Surrender
 1\tAll-Out War
 1\tBorn for Conquest
 1\tPrecise Attack
 1\tRender Assistance
+1\tJa'chuq
 1\tI.K.S. Lukara
 1\tI.K.S. Pagh
 1\tDokar
@@ -804,7 +806,7 @@ export const PRACTICE_ENGAGEMENT_CORE = [
   'Precise Attack',
   'The Killers Are Here',
 ];
-export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance'];
+export const PRACTICE_ENGAGEMENT_HAND = ['Render Assistance', "Ja'chuq"];
 export const PRACTICE_ENGAGEMENT_SHIPS: { ship: string; crew: string[] }[] = [
   { ship: 'I.K.S. Lukara', crew: ['Dokar', 'Kroval', 'Vorax', 'Kahmis'] },
   { ship: 'I.K.S. Pagh', crew: [] },
