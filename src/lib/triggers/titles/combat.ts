@@ -3,7 +3,7 @@
 
 import { downloadTakes, type DownloadTest } from '../../effectSteps';
 import type { TableView, ViewTableCard } from '../../tableView';
-import type { GameEventOf } from '../model';
+import type { GameEventOf, TriggerContext } from '../model';
 
 type ResultEvent = GameEventOf<'combatResult'> | GameEventOf<'engagementResult'>;
 
@@ -24,3 +24,16 @@ export const wonInvolving =
     event.result === 'won' &&
     (!involving ||
       involvedPersonnelOf(event, view).filter((c) => downloadTakes({ test: involving.test }, c.row)).length >= involving.count);
+
+/**
+ * "When an engagement involving your [Kli] ship begins at this mission, if this personnel is aboard a ship" (#2726): the
+ * begun engagement involves a ship that passes `test`, at the mission of the source, which is aboard a ship there.
+ */
+export const engagementBeganAboard =
+  (test: DownloadTest[]) =>
+  (event: GameEventOf<'engagementBegan'>, { view, source }: TriggerContext): boolean => {
+    const ships = view.missions[event.missionIndex]?.ships ?? [];
+    if (!source || !ships.some((s) => s.crew.some((c) => c.id === source.id))) return false;
+    const involved = new Set(event.ships.map((c) => c.id));
+    return ships.some((s) => involved.has(s.id) && downloadTakes({ test }, s.row));
+  };

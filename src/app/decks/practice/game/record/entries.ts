@@ -127,7 +127,8 @@ export type EffectRecordStepName =
   | 'atHeadquarters'
   | 'combat'
   | 'combatResult'
-  | 'combatEnd';
+  | 'combatEnd'
+  | 'join';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -410,6 +411,9 @@ export type EffectStepRecord = EffectStepTail &
     // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
     // `engagement`: of an engagement (#2650), whose end stops the involved ships too.
     | { step: 'combatEnd'; engagement?: true; missionIndex: number; cards: string[] }
+    // A ship that joined the engagement in progress (#2726): the mission by slot and by name, the ship, and the personnel
+    // aboard it, by name. The begin's `ships` and `involved` take its ids, so every reader of the engagement sees it.
+    | { step: 'join'; missionIndex: number; mission: string; ship: string; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -1211,6 +1215,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'combat',
   'combatResult',
   'combatEnd',
+  'join',
 ]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
@@ -1262,6 +1267,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.ships === undefined || isNames(s.ships)) &&
       (s.weapons === undefined || (typeof s.weapons === 'number' && Number.isFinite(s.weapons)))
     );
+  if (s.step === 'join') return isIndex(s.missionIndex) && typeof s.mission === 'string' && typeof s.ship === 'string' && isNames(s.cards);
   if (s.step === 'combatEnd') return (s.engagement === undefined || s.engagement === true) && isIndex(s.missionIndex) && isNames(s.cards);
   if (s.step === 'combatResult')
     return (

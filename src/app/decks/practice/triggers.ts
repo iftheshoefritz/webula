@@ -39,7 +39,8 @@ import {
 } from './gameEvents';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
-import { effectSubjectOf, triggerPlayerSteps } from './game/pending';
+import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
+import { joinableEngagementOf, joinCandidatesOf } from './game/combat';
 import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import {
@@ -573,10 +574,29 @@ const sameTarget = sameTriggerTarget;
  * the registry, then of the cards.
  */
 export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  // A row that joins a ship to an engagement (#2726) is offered only while a ship may join: "With none, neither card is
+  // offered." Once the engagement has its result, none may.
+  return offersOf(state).filter((offer) =>
+    triggerPlayerSteps(offer.row).every((st) => st.kind !== 'join' || joinCandidatesOf(state.table, st, offer.source?.id).length > 0),
+  );
+}
+
+// The entry whose events answer while the effect `subject` waits for its next stage (#2726): an engagement's begin,
+// "When an engagement … begins", from its begin until its result, so a ship may join it. Null for any other stage.
+function engagementBeganWindowOf(table: TableState, subject: EffectSubject): number | null {
+  if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
+  const lead = subject.stage.lead;
+  if (lead.kind !== 'combat' || !lead.engagement || lead.stage !== 'result') return null;
+  return joinableEngagementOf(table)?.of === subject.kind ? subject.pending.entry : null;
+}
+
+function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   const { table } = state;
   // While a card resolves, only the responses to its play are offered (#2596), and they wait while one resolves.
   if (table.resolving.length) return effectSubjectOf(state) ? [] : playOffersOf(state);
-  if (effectSubjectOf(state)) return [];
+  const subject = effectSubjectOf(state);
+  const engagementBegan = subject ? engagementBeganWindowOf(table, subject) : null;
+  if (subject && engagementBegan === null) return [];
   const log = effectiveRecord(state.log);
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
@@ -610,6 +630,10 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
       offers.push(...eventOffers(table, log, at, event, k, records, viewOf));
     });
   };
+  if (engagementBegan !== null) {
+    offersAt(engagementBegan, 'engagementBegan');
+    return offers;
+  }
   if (discard >= 0 && discard !== index) offersAt(discard, 'turnEnding');
   if (index >= 0) offersAt(index);
   // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).

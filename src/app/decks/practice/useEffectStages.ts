@@ -64,7 +64,15 @@ import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchang
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
-import { beginGroupsOf, beginTotalOf, combatGroupText, combatInProgressOf, engagementShipText } from './game/combat';
+import {
+  beginGroupsOf,
+  beginTotalOf,
+  combatGroupText,
+  combatInProgressOf,
+  engagementShipText,
+  joinableEngagementOf,
+  joinCandidatesOf,
+} from './game/combat';
 import {
   chooseSkillCardOf,
   chooseSkillOptions,
@@ -456,6 +464,33 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           each: true,
           cards: [...ships, ...personnel].filter((c) => !c.stopped),
           onPay: () => send({}),
+        };
+      }
+      case 'join': {
+        // The verb join (#2726, `game/combat.ts`): the ships that may join as chips, the first chosen at first, with the
+        // personnel aboard the chosen one.
+        const ships = joinCandidatesOf(table, step, pendingTrigger?.target.source);
+        const chosen = optionPick !== undefined && ships[optionPick] ? optionPick : 0;
+        const ship = ships[chosen];
+        const engagement = joinableEngagementOf(table)?.begin;
+        return {
+          step: 'orderCost',
+          task: `A ship of yours at ${engagement?.mission ?? 'that mission'} joins the engagement`,
+          action: 'Join engagement',
+          count: 0,
+          noPick: true,
+          each: true,
+          cards: ship ? [ship, ...(ship.crew ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped)] : [],
+          options: ships.map((s, i) => ({
+            text: engagementShipText(table, { missionIndex: engagement?.missionIndex ?? 0, shipId: s.id }),
+            chosen: i === chosen,
+            onChoose: () => setOptionPick(i),
+          })),
+          onPay: () => {
+            if (!ship) return;
+            setOptionPick(undefined);
+            send({ shipId: ship.id });
+          },
         };
       }
       case 'removeDamage': {
