@@ -938,6 +938,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : `placed no card from ${from}`,
         ];
       }
+      case 'dilemmasBeneath':
+        // A British Tar (#2644): "placed Invented Dilemma and Other Dilemma beneath Moab IV".
+        return [
+          s.mission && s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'placed no dilemma beneath that mission',
+        ];
       case 'beneath':
         return [
           s.mission

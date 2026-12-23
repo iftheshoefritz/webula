@@ -1545,6 +1545,10 @@ export type PlaceOf =
   | { kind: 'setAside' }
   | { kind: 'overcomeDilemma' }
   | { kind: 'drawDeckTop'; count: number }
+  // The top `count` cards of the table's dilemma pile, top first, with no pick (#2644, A British Tar's "place the top two
+  // cards of the opponent on your left's dilemma pile"): the bot's pile on the solo table and in a bot game (#2361). A
+  // short pile places what it holds.
+  | { kind: 'dilemmaPileTop'; count: number }
   | UnchosenDilemmasOf
   | FromSourceOf
   | { kind: 'costShip' }
@@ -1747,6 +1751,9 @@ export type PlaceTo =
   | AboardShipTo
   | { kind: 'aboardThis' }
   | { kind: 'aboardShipHere'; prefer: CardSelector }
+  // Beneath the mission of the trigger's event (#2644), "that mission", as the use recorded it (`eventMission`): A British
+  // Tar's mission whose attempt failed, after that attempt ended. With no such mission the place has no effect.
+  | { kind: 'beneathEventMission' }
   | ShipRowTo
   | HeadquartersTo
   // "then place this event on that ship" (#2559, Exceed Engine Output): the ship the place before it in the stage placed,
@@ -2505,6 +2512,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
+    case 'dilemmaPileTop':
     // Quantum Incursions (#2569): the cards the draw before it set aside, in the order of its pick.
     case 'setAside':
     // Holding Cell (#2696): each card of the selector.
@@ -2827,6 +2835,8 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it aboard this ship';
     case 'beneathMission':
       return 'title' in to ? `and place it beneath your ${to.title}` : `and place it beneath ${to.atText}`;
+    case 'beneathEventMission':
+      return 'and place it beneath that mission';
     case 'dilemmaPileBottom':
       return 'and place it on the bottom of your dilemma pile';
     case 'aboardShipHere':

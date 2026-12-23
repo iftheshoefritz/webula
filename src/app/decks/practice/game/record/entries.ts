@@ -114,6 +114,7 @@ export type EffectRecordStepName =
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
+  | 'dilemmasBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
   | 'examineStack'
@@ -294,6 +295,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
+    // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
+    // `mission` when none was placed.
+    | { step: 'dilemmasBeneath'; cards: string[]; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
     // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
@@ -1193,6 +1197,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
+  'dilemmasBeneath',
   'beneath',
   'unrevealedDilemma',
   'examineStack',
@@ -1337,6 +1342,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
+  if (s.step === 'dilemmasBeneath')
+    return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;

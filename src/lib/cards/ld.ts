@@ -1,6 +1,6 @@
 // The card definitions of LD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt, toPlay } from '../modifiers/builders';
+import { attributes, mustCommandClause, mustCommandPersonnel, rowAt, toPlay } from '../modifiers/builders';
 import { hereAt, isPersonnel } from '../modifiers/words';
 import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -20,11 +20,11 @@ import {
 } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
-import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, unstop } from '../effectSteps';
+import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, score, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
-import { allConditions, commands, completedMissions, type Condition } from '../tableView';
+import { allConditions, commands, completedMissions, personnel, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONE_COPY_EACH_TURN } from '../useLimit';
 
@@ -256,6 +256,43 @@ export const LD: CardDefinition[] = [
         ],
       }),
       // The clause of the order states no limit: the play requirement's does.
+      limit: undefined,
+    },
+  ]),
+  defineCard('For Cardassia!', [
+    // The play requirement and its limit, as Homeward Bound's (#2402): the rule check warns on a play without them.
+    {
+      ...modifier(
+        `${mustCommandClause('interrupt', 3, '[Car]')} You may play only one copy of this interrupt each turn.`,
+        PLAYED,
+        toPlay(mustCommandPersonnel(3, '[Car]')),
+      ),
+      limit: ONE_COPY_EACH_TURN,
+    },
+    // (#2644) "When you complete a mission …": a response to the completion (5.a, Glossary › attempting missions, p. 16),
+    // an interrupt of the hand played by its use while the play requirement holds, removed from the game, not
+    // destroyed. "Worth 30 or less points": the completed mission's points. "Personnel who cost 1 or less involved": the
+    // personnel involved in the completion, by their printed cost. The row's one copy each turn counts the use of every
+    // copy (`allCopies`).
+    {
+      ...triggered(
+        { when: 'mission.completed' },
+        triggerRow(
+          'When you complete a mission worth 30 or less points, if you have three or more personnel who cost 1 or less involved, score 10 points. Remove this interrupt from the game.',
+          'hand',
+          {
+            kind: 'missionCompleted',
+            where: (event, { view }) => {
+              if ((view.missions[event.missionIndex]?.points ?? Infinity) > 30) return false;
+              const involved = new Set(event.involved);
+              return personnel(view, { unstopped: false }).filter((p) => involved.has(p.id) && p.cost <= 1).length >= 3;
+            },
+          },
+          [score(10)],
+          { may: true, removeFromGame: true, limit: ONE_COPY_EACH_TURN, condition: mustCommandPersonnel(3, '[Car]') },
+        ),
+      ),
+      // The clause of the response states no limit: the play requirement's does.
       limit: undefined,
     },
   ]),

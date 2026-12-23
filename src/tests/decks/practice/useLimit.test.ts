@@ -247,7 +247,13 @@ describe('the use limits of the registries (#1834)', () => {
       const data = textOf(row.title);
       const clause = clausesOf({ name: row.title, type: data.type, gametext: data.text }).find((c) => c.text.endsWith(row.text));
       // A `botDeck` row's once-a-game limit (#2113) stands for the event the bot destroys to use it: its clause states none.
-      const stated = row.source === 'botDeck' && row.limit?.per === 'game' ? row.limit : clauseUseLimit(clause?.text ?? row.text);
+      // "You may play only one copy of this interrupt each turn." (#2644) limits an interrupt's response too, from its play
+      // requirement's clause, as it does its orders.
+      const whole = clauseUseLimit(data.text);
+      const stated =
+        row.source === 'botDeck' && row.limit?.per === 'game'
+          ? row.limit
+          : (clauseUseLimit(clause?.text ?? row.text) ?? (whole?.allCopies ? whole : null));
       expect([row.title, row.limit ?? null]).toEqual([row.title, stated]);
     }
   });

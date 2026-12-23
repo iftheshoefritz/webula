@@ -370,6 +370,9 @@ const ADDED_SINCE = [
   "The Warrior's Anthem",
   // The interrupt of the hand on the end of an attempt, its two rows (#2671).
   'Indomitable',
+  // The interrupts of the hand on a completion and on a fail (#2644).
+  'For Cardassia!',
+  'A British Tar',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -805,6 +808,8 @@ describe('the order of the trigger chips (#1999)', () => {
         "T'Pol Non-believer",
         'Kira Nerys Impassioned Major',
         "Erika Benteen Leyton's Adjunct",
+        // An interrupt of the hand (#2644): LD.
+        'For Cardassia!',
         "Telek R'Mor Anachronistic Visitor",
         // An interrupt of the hand (#2671): NE.
         'Indomitable',

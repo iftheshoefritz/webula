@@ -555,6 +555,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
+| `place.of dilemmaPileTop` | A British Tar (#2644) | U.S.S. Sutherland, Ja'chuq |
+| `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland, Ja'chuq |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `kill.of yourPersonnelAboard` | Left with No Choice | The Killers Are Here |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
