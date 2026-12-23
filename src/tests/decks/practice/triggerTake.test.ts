@@ -277,7 +277,11 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
 
   it('Quintessence downloads a [Bor] card at the start of the turn and discards the top of the deck by its cost', () => {
     const quintessence = event('q', 'Quintessence');
-    const drone = card('drone', { type: 'personnel', name: 'drone', originalName: 'Drone', cost: '3', icons: '[Bor]' }, { face: 'down' });
+    const drone = card(
+      'drone',
+      { type: 'personnel', name: 'drone', originalName: 'Drone', cost: '3', affiliation: 'borg' },
+      { face: 'down' },
+    );
     const deck = [deckCard('d1'), drone, ...Array.from({ length: 6 }, (_, i) => deckCard(`e${i}`))];
     const game = initialGameState(table({ core: [quintessence], drawDeck: deck }));
     const turn = send(game, { type: 'nextTurn' });

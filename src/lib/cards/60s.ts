@@ -64,7 +64,9 @@ export const SET_60S: CardDefinition[] = [
           kind: 'aboutToFaceDilemma',
           where: (event, { view }) => {
             const programmers = new Set(personnel(view, { unstopped: true, skill: 'programming' }).map((c) => c.id));
-            const fit = personnel(view, { unstopped: true, icon: '[sf]', skill: 'anthropology' }).filter((c) => programmers.has(c.id));
+            const fit = personnel(view, { unstopped: true, affiliation: 'starfleet', skill: 'anthropology' }).filter((c) =>
+              programmers.has(c.id),
+            );
             return event.personnel.some((p) => fit.some((c) => c.id === p.id));
           },
         },
