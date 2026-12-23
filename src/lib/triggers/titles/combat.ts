@@ -1,0 +1,26 @@
+// The helpers of the "When you win combat …" rows (#2651): the result of a combat or an engagement a card's text began
+// (Other Important Rules › Combat and Engagements, p. 14). The rows are in the card definitions (`src/lib/cards/`).
+
+import { downloadTakes, type DownloadTest } from '../../effectSteps';
+import type { TableView, ViewTableCard } from '../../tableView';
+import type { GameEventOf } from '../model';
+
+type ResultEvent = GameEventOf<'combatResult'> | GameEventOf<'engagementResult'>;
+
+/** The involved personnel of a result as the view holds them: each of an away team or a crew whose id the event names. */
+export function involvedPersonnelOf(event: ResultEvent, view: TableView): ViewTableCard[] {
+  const ids = new Set(event.personnel.map((c) => c.id));
+  return view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)].filter((c) => ids.has(c.id)));
+}
+
+/**
+ * "When you win combat …": the player won ("The player with the higher total is the winner. If the totals are tied,
+ * there is no winner.", p. 14), and, with `involving`, at least `count` of the involved personnel pass one of its tests,
+ * "involving two of your personnel who both have a cost of 4 or more".
+ */
+export const wonInvolving =
+  (involving?: { count: number; test: DownloadTest[] }) =>
+  (event: ResultEvent, { view }: { view: TableView }): boolean =>
+    event.result === 'won' &&
+    (!involving ||
+      involvedPersonnelOf(event, view).filter((c) => downloadTakes({ test: involving.test }, c.row)).length >= involving.count);

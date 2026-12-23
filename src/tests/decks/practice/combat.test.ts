@@ -128,7 +128,15 @@ describe('combat by hand (#2649)', () => {
     expect(run(begun, end)).toBe(begun);
     expect(run(begun, result(-1))).toBe(begun);
     const won = run(begun, result(9));
-    expect(won.table.effect?.order?.steps.at(-1)).toEqual({ step: 'combatResult', missionIndex: 0, total: 10, opponent: 9, result: 'won' });
+    expect(won.table.effect?.order?.steps.at(-1)).toEqual({
+      step: 'combatResult',
+      missionIndex: 0,
+      total: 10,
+      opponent: 9,
+      result: 'won',
+      involved: ['lu', 'ot'],
+      cards: ['Invented Fighter', 'Invented Other'],
+    });
     expect(pendingOrderOf(won)?.stage.lead.kind).toBe('score');
     const scored = run(won, { type: 'effectStep' });
     expect(scored.table.score).toBe(15);
@@ -204,7 +212,18 @@ describe('combat by hand (#2649)', () => {
     const events = (state: GameState, i: number) => gameEventsOf(state.log[i], state.table, state.log[i - 1]).map((e) => e.kind);
     expect(events(begun, 1)).toEqual(['combatBegan']);
     expect(gameEventsOf(won.log[2], won.table, won.log[1])).toEqual([
-      { kind: 'combatResult', missionIndex: 0, result: 'won', total: 10, opponent: 3, step: 'combat.result' },
+      {
+        kind: 'combatResult',
+        missionIndex: 0,
+        result: 'won',
+        total: 10,
+        opponent: 3,
+        personnel: [
+          { id: 'lu', name: 'Invented Fighter' },
+          { id: 'ot', name: 'Invented Other' },
+        ],
+        step: 'combat.result',
+      },
     ]);
     expect(events(done, 4)).toEqual(['combatEnded', 'stopped']);
   });

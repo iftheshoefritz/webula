@@ -1237,16 +1237,22 @@ export function combatEventsOf(table: TableState, effect: PlayEffectRecord | nul
         : undefined;
       return [{ kind: 'combatBegan', missionIndex: s.missionIndex, ...(shipId ? { shipId } : {}), personnel }];
     }
-    if (s.step === 'combatResult' && 'result' in s)
-      return [
-        {
-          kind: s.engagement ? 'engagementResult' : 'combatResult',
-          missionIndex: s.missionIndex,
-          result: s.result,
-          total: s.total,
-          opponent: s.opponent,
-        },
-      ];
+    if (s.step === 'combatResult' && 'result' in s) {
+      const { missionIndex, result, total, opponent } = s;
+      // The involved cards (#2651), "When you win combat … involving two of your personnel …": the record's, or, in a
+      // save from before it, the begin's of the same effect.
+      const ids = names(s.involved);
+      const cards = names(s.cards);
+      const personnel = s.involved ? ids.map((id, i) => ({ id, name: cards[i] ?? '' })) : (begin?.personnel ?? []);
+      if (!s.engagement) return [{ kind: 'combatResult', missionIndex, result, total, opponent, personnel }];
+      const ships = s.ships
+        ? names(s.ships).map((id) => {
+            const found = findInstanceAnywhere(table, id)?.instance;
+            return { id, name: found ? nameOf(found) : '' };
+          })
+        : (begin?.ships ?? []);
+      return [{ kind: 'engagementResult', missionIndex, result, total, opponent, ships, personnel }];
+    }
     if (s.step === 'combatEnd' && 'missionIndex' in s) {
       // The begin's cards, or, for an end in an entry of its own, those it stopped.
       const stopped = names(s.cards);

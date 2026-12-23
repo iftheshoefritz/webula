@@ -1036,6 +1036,12 @@ The span is `inEngagement`, and the events are `engagementBegan`, `engagementRes
 `engagementEnded`, at the steps `engagement.begins`, `engagement.result` and `engagement.ends`: a
 combat gives none of them, and an engagement no combat event.
 
+The result's record names the involved cards (#2651), so `combatResult` and `engagementResult` list the
+personnel (and the ships) even in a stage's entry of its own. "When you win combat …" rows listen to
+them: Call to Arms (a core row, at both results) and The Warrior's Anthem (an interrupt of the hand,
+at `combat.result`). Their offers stand once the order's effect is done, after the end: the entry of
+the order offers the events of its `orderEffect` stages (`pendingTriggersOf`).
+
 ## The dilemma bot
 
 In a bot game the bot chooses the stack at the start, and labels and resolves the revealed top card

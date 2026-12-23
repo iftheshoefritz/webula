@@ -130,12 +130,14 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
  * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
  *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
- *   ship for a crew, and the personnel involved; the totals and who won, "When you win combat …"; and the involved
- *   personnel at the end, which a `stopped` of their stop follows. No row listens yet;
+ *   ship for a crew, and the personnel involved; the totals, who won and the begin's personnel, "When you win combat …"
+ *   (#2651, Call to Arms and The Warrior's Anthem listen); and the involved personnel at the end, which a `stopped` of
+ *   their stop follows;
  * - `engagementBegan`, `engagementResult`, `engagementEnded`: an engagement between ships a card's text began (#2650,
  *   Other Important Rules › Engagements, p. 14), read back from the same records: the mission, the involved ships and
- *   the personnel aboard; the totals and who won; and the involved ships and personnel at the end, which a `stopped`
- *   follows. A combat gives no engagement event, nor an engagement a combat event. No row listens yet;
+ *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651); and the
+ *   involved ships and personnel at the end, which a `stopped` follows. A combat gives no engagement event, nor an
+ *   engagement a combat event;
  * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
  *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
  *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
@@ -306,10 +308,25 @@ type GameEventBody =
     }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
-  | { kind: 'combatResult'; missionIndex: number; result: 'won' | 'lost' | 'tied'; total: number; opponent: number }
+  | {
+      kind: 'combatResult';
+      missionIndex: number;
+      result: 'won' | 'lost' | 'tied';
+      total: number;
+      opponent: number;
+      personnel: GameEventCard[];
+    }
   | { kind: 'combatEnded'; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'engagementBegan'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
-  | { kind: 'engagementResult'; missionIndex: number; result: 'won' | 'lost' | 'tied'; total: number; opponent: number }
+  | {
+      kind: 'engagementResult';
+      missionIndex: number;
+      result: 'won' | 'lost' | 'tied';
+      total: number;
+      opponent: number;
+      ships: GameEventCard[];
+      personnel: GameEventCard[];
+    }
   | { kind: 'engagementEnded'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
   | {
       kind: 'exchanged';
@@ -486,9 +503,11 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'attemptFailed':
       return event.involved;
     case 'combatBegan':
+    case 'combatResult':
     case 'combatEnded':
       return event.personnel;
     case 'engagementBegan':
+    case 'engagementResult':
     case 'engagementEnded':
       return [...event.ships, ...event.personnel];
     case 'shipMoved':

@@ -32,6 +32,15 @@ import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/st
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { wonInvolving } from '../triggers/titles/combat';
+
+// Call to Arms (#2651): "When you win combat or an engagement involving two of your personnel who both have a cost of 4
+// or more". "The player with the higher total is the winner. If the totals are tied, there is no winner." (Other
+// Important Rules › Combat and Engagements, p. 14.) The personnel of an engagement are those aboard the involved ships,
+// as the begin lists them (`engagementBegan`). One opener holds one timing event, so the clause is two abilities.
+const CALL_TO_ARMS =
+  'When you win combat or an engagement involving two of your personnel who both have a cost of 4 or more, score 10 points.';
+const TWO_COST_4 = wonInvolving({ count: 2, test: COST_4_OR_MORE });
 
 // Call of the Nagus (#2538): "placed beneath your Ferenginar".
 const BENEATH_FERENGINAR = { kind: 'beneathMission', title: 'Ferenginar' } as const;
@@ -587,6 +596,14 @@ export const IMD: CardDefinition[] = [
         },
       ],
       { preventsEach: true, instead: 'stop' },
+    ),
+  ]),
+  // "Plays in your core." A core row, not a "may": the score is no choice.
+  defineCard('Call to Arms', [
+    triggered({ when: 'combat.result' }, triggerRow(CALL_TO_ARMS, 'core', { kind: 'combatResult', where: TWO_COST_4 }, [score(10)])),
+    triggered(
+      { when: 'engagement.result' },
+      triggerRow(CALL_TO_ARMS, 'core', { kind: 'engagementResult', where: TWO_COST_4 }, [score(10)]),
     ),
   ]),
 ];

@@ -211,6 +211,9 @@ describe('engagements between ships (#2650)', () => {
       total: 9,
       opponent: 7,
       result: 'won',
+      involved: ['of', 'st'],
+      cards: ['Invented of', 'Invented st'],
+      ships: ['k1'],
     });
     const scored = run(won, next);
     expect(scored.table.score).toBe(10);
@@ -294,7 +297,19 @@ describe('engagements between ships (#2650)', () => {
       },
     ]);
     expect(events(won, 2)).toEqual([
-      { kind: 'engagementResult', missionIndex: 0, result: 'won', total: 9, opponent: 3, step: 'engagement.result' },
+      {
+        kind: 'engagementResult',
+        missionIndex: 0,
+        result: 'won',
+        total: 9,
+        opponent: 3,
+        ships: [{ id: 'k1', name: 'Invented Ship k1' }],
+        personnel: [
+          { id: 'of', name: 'Invented of' },
+          { id: 'st', name: 'Invented st' },
+        ],
+        step: 'engagement.result',
+      },
     ]);
     expect(events(done, 4).map((e) => e.kind)).toEqual(['engagementEnded', 'stopped']);
     expect(stepOfEvent({ kind: 'engagementEnded', missionIndex: 0, ships: [], personnel: [] })).toBe('engagement.ends');

@@ -206,6 +206,10 @@ export function runCombat(
         total,
         opponent,
         result,
+        // The begin's cards (#2651), so the result's event names them in an entry of its own.
+        involved: begin.involved,
+        cards: begin.cards,
+        ...(begin.ships ? { ships: begin.ships } : {}),
         ...(result === 'won' && step.ifWinByHand ? { byHand: step.ifWinByHand } : {}),
       },
     };
