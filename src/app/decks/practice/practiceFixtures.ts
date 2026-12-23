@@ -113,6 +113,10 @@ import {
   PRACTICE_COMBAT_TSV,
   PRACTICE_COMBAT_CORE,
   PRACTICE_COMBAT_CREW,
+  PRACTICE_VORTA_DISCIPLINE_TSV,
+  PRACTICE_VORTA_DISCIPLINE_CORE,
+  PRACTICE_VORTA_DISCIPLINE_CREW,
+  PRACTICE_VORTA_DISCIPLINE_HAND,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -343,6 +347,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // the core and Lupaza Resistance Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the
   // orders segment each event's order begins combat with that crew; Enter takes the opponent's total.
   const isCombatFixture = fixture === 'combat';
+  // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
+  // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand
+  // (`PRACTICE_VORTA_DISCIPLINE_TSV`), for its Order in the orders segment.
+  const isVortaDisciplineFixture = fixture === 'vorta-discipline';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -444,6 +452,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isWatchDogFixture ||
     isBorgOwnersFixture ||
     isCombatFixture ||
+    isVortaDisciplineFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -470,6 +479,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isWatchDogFixture ||
     isBorgOwnersFixture ||
     isCombatFixture ||
+    isVortaDisciplineFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -590,6 +600,18 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_COMBAT_CREW), core: named(PRACTICE_COMBAT_CORE), lateHand: [] as any[] };
+    };
+    // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
+    // the core, Vorta Discipline to the end of the hand.
+    const vortaDisciplineFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_VORTA_DISCIPLINE_CREW),
+        core: named(PRACTICE_VORTA_DISCIPLINE_CORE),
+        lateHand: named(PRACTICE_VORTA_DISCIPLINE_HAND),
+      };
     };
     // The cards `?fixture=watch-dog` adds (#2518): Watch Dog to the core with Lustful Distraction on it, two [AU][SF]
     // personnel to the crew, and no hand.
@@ -841,6 +863,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isWatchDogFixture) return { ...deck, ...deckFromTsv(PRACTICE_WATCH_DOG_TSV, data) };
       if (isBorgOwnersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BORG_OWNERS_TSV, data) };
       if (isCombatFixture) return { ...deck, ...deckFromTsv(PRACTICE_COMBAT_TSV, data) };
+      if (isVortaDisciplineFixture) return { ...deck, ...deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -930,11 +953,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                 ? borgOwnersFixtureExtras()
                                                 : isCombatFixture
                                                   ? combatFixtureExtras()
-                                                  : isAttemptTrialFixture
-                                                    ? attemptTrialFixtureExtras()
-                                                    : isAboutToFailFixture
-                                                      ? aboutToFailFixtureExtras()
-                                                      : null
+                                                  : isVortaDisciplineFixture
+                                                    ? vortaDisciplineFixtureExtras()
+                                                    : isAttemptTrialFixture
+                                                      ? attemptTrialFixtureExtras()
+                                                      : isAboutToFailFixture
+                                                        ? aboutToFailFixtureExtras()
+                                                        : null
         : null;
     return { fixtureDeck, extras };
   };

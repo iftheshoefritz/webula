@@ -761,6 +761,18 @@ export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
 1\tLupaza Resistance Fighter`;
 export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
+// The cards `?fixture=vorta-discipline` (#2646) adds to the `?fixture=piles` table: Gelnon Aloof Tactician, a Treachery
+// Vorta, and Ixtana'Rax Honored Elder, a Jem'Hadar of cost 2, at the end of the crew of the ship at Bilana System;
+// Brutal Struggle, an event of cost 2, and Tapestry, one of cost 4, at the end of the core; and Vorta Discipline at the
+// end of the hand. In the orders segment its Order kills Ixtana'Rax and destroys Brutal Struggle, never Tapestry.
+export const PRACTICE_VORTA_DISCIPLINE_TSV = `1\tGelnon Aloof Tactician
+1\tIxtana'Rax Honored Elder
+1\tBrutal Struggle
+1\tTapestry
+1\tVorta Discipline`;
+export const PRACTICE_VORTA_DISCIPLINE_CORE = ['Brutal Struggle', 'Tapestry'];
+export const PRACTICE_VORTA_DISCIPLINE_CREW = ['Gelnon Aloof Tactician', "Ixtana'Rax Honored Elder"];
+export const PRACTICE_VORTA_DISCIPLINE_HAND = ['Vorta Discipline'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

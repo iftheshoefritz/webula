@@ -317,6 +317,8 @@ export interface CostStepPaid {
   stoppedCost?: number;
   /** The printed cost of the card a random discard from the hand discarded (#2604, Improved Scenery). */
   discardedCost?: number;
+  /** The printed cost of the personnel a kill with `recordCost` killed (#2646). */
+  killedCost?: number;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -392,7 +394,7 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   // The player's own personnel (#2618), whose kill is a `killed` event, as a trigger's cost records it.
   if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-    return { killedPersonnel: names };
+    return { killedPersonnel: names, ...(paid.killedCost !== undefined ? { killedCost: paid.killedCost } : {}) };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop')
     return {
@@ -444,6 +446,10 @@ const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: s
       ),
     table,
   );
+
+// The sum of the printed costs of the cards `ids` on `start` (#2558, #2646), as the table stood before the step.
+const printedCostOf = (start: TableState, ids: string[]): number =>
+  ids.reduce((sum, id) => sum + (Number(findInstanceAnywhere(start, id)?.instance.card?.cost) || 0), 0);
 
 // The payment of one cost step on `start`: the pick `ids` must be `costPickCount` distinct cards of the step's
 // candidates, or it is refused (null), and a payment that changes nothing is refused too. A step with options (#2016)
@@ -500,10 +506,7 @@ function costStepPaid(
       // Preeminent Precision (#2557): the ship the stopped personnel is aboard, for "that ship".
       const ship = step.of.kind === 'yourPersonnel' && step.of.aboardShip ? shipAboardOf(start, ids[0]) : undefined;
       // Moment of Triumph (#2558): the printed cost of the personnel stopped, for the destroy's bound.
-      const stoppedCost =
-        step.of.kind === 'yourPersonnel' && step.of.recordCost
-          ? ids.reduce((sum, id) => sum + (Number(findInstanceAnywhere(start, id)?.instance.card?.cost) || 0), 0)
-          : undefined;
+      const stoppedCost = step.of.kind === 'yourPersonnel' && step.of.recordCost ? printedCostOf(start, ids) : undefined;
       return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), {
         names,
         ...(ship ? { aboard: ship.id } : {}),
@@ -511,7 +514,11 @@ function costStepPaid(
       });
     }
     // Face Off (#2557): "Kill your captive": the personnel of the brig to the discard pile, the verb kill's moves.
-    if (step.kind === 'kill') return changed(killMoves(ids).reduce(tableReducer, start), { names });
+    // Vorta Discipline (#2646): the printed cost of the personnel killed, for the destroy's bound.
+    if (step.kind === 'kill') {
+      const killedCost = step.of.kind === 'yourPersonnel' && step.of.recordCost ? printedCostOf(start, ids) : undefined;
+      return changed(killMoves(ids).reduce(tableReducer, start), { names, ...(killedCost !== undefined ? { killedCost } : {}) });
+    }
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
     // Discreet Inquiry (#2665): the picked cards stay in the hand; only the record changes (Glossary › reveal, p. 19).
     if (step.kind === 'reveal') {
