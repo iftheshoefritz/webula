@@ -4,6 +4,7 @@ import { isCommanderOf } from '../commander';
 import {
   beginCombat,
   beginEngagement,
+  bottomFromHand,
   chooseOne,
   destroyEvent,
   destroyThis,
@@ -82,6 +83,19 @@ const leadershipEngagement = (weapons: number) =>
   });
 
 export const SE: CardDefinition[] = [
+  defineCard('Nel Apgar Temperamental Researcher', [
+    // "When you play this personnel, you may draw three cards, then place three cards from hand on the bottom of your
+    // deck in any order." (#2785) The place belongs to the "may": a Skip of the draw skips the place too (`stagesOf`).
+    whenPlayed(
+      'When you play this personnel, you may draw three cards, then place three cards from hand on the bottom of your deck in any order.',
+      {
+        steps: [draw(3, { may: true }), bottomFromHand(3)],
+        text: 'You may draw three cards, then place three cards from hand on the bottom of your deck in any order.',
+        // The place is picked in the hand arc, on the prompt (#2463), as Enabran Tain "Retired" Spymaster's discard.
+        prompt: 'inPlace',
+      },
+    ),
+  ]),
   defineCard('Dimensional Shifting', [
     // (#2623) The place of Invasive Transporters (`atOneMission`), of any personnel and equipment, "aboard any ship" of
     // the player's at that mission. The random discard from the hand is the cost, what comes before "to" (Glossary ›
@@ -270,7 +284,9 @@ export const SE: CardDefinition[] = [
     ),
   ]),
   defineCard('Li Nalas Legend of Bajor', [
-    // "When you play this personnel, you may draw a card." is not modelled here. Only a dilemma Resolve's kill is a kill.
+    // "When you play this personnel, you may draw a card." (#2785)
+    whenPlayed('When you play this personnel, you may draw a card.', { steps: [draw(1, { may: true })], text: 'You may draw a card.' }),
+    // Only a dilemma Resolve's kill is a kill.
     triggered(
       { when: 'killed' },
       // The discard picked in the hand arc, on the prompt (#2463).

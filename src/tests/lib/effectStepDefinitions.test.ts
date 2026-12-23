@@ -178,16 +178,28 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Emergency Repairs 2': '#2623',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
-// The play models since the move, each with the issue that added it: a card whose `module` path became a row.
+// The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
+// order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  'Jean-Luc Picard Battleship Captain': '#2785',
   'Homeward Bound': '#2507',
+  Simmons: '#2785',
+  'Seven of Nine Undercover Operative': '#2785',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
   'All-Out War': '#2652',
+  Hophalin: '#2785',
+  'Nadirum Grim Reaper': '#2785',
+  'Dereth Justifying the Means': '#2785',
   'Holding Cell': '#2696',
+  'Nel Apgar Temperamental Researcher': '#2785',
+  'Li Nalas Legend of Bajor': '#2785',
+  'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Deal With the Count Man': '#2483',
+  Heler: '#2785',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',
   'Self-Replicating Roadblock': '#2114',
+  'Spock Statesman': '#2785',
 };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and
 // `kosstAmojanAndDisruptivePresence.test.ts`, `tripToRomulusAndWakenSuperiorSleeper.test.ts` and

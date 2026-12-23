@@ -122,6 +122,7 @@ const costShipOf = (c: CardInstance): CostShip[] =>
           cardTitle: rowCardTitleOf(c.card),
           affiliation: text(c.card.affiliation),
           icons: text(c.card.icons).match(/\[[a-z0-9]+\]/g) ?? [],
+          ...(keywordsOf(c).length ? { keywords: keywordsOf(c) } : {}),
         },
       ]
     : [];

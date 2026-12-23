@@ -18,7 +18,8 @@ import { titleMatches } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
-import { ordered, resolvedAs } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { playDownload, tableCondition, titled } from '../playModels/rows';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { cardTitleOf } from '../cardTitle';
 import { costFactsSource } from '../costModels/factsSource';
@@ -33,9 +34,33 @@ import { usedInAttempt } from './actionAbilities';
 const TO_YOUR_BRIG_BY_HAND =
   "randomly select an opponent's personnel involved, then one additional personnel for each of the loser's completed missions, to be placed in your brig";
 
+const COMMANDS_COMPLETED = tableCondition(completedMissions({ text: 'you command a completed mission' }));
+
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
 export const Ph: CardDefinition[] = [
+  // #2785: "A completed mission" counts the player's completed mission slots.
+  defineCard('Hophalin', [
+    // "When you play this personnel, if you command a completed mission, you may download a Maneuver or Pursuit card."
+    whenPlayed('When you play this personnel, if you command a completed mission, you may download a Maneuver or Pursuit card.', {
+      ...playDownload('a Maneuver or Pursuit card', { keywords: ['maneuver', 'pursuit'] }),
+      condition: COMMANDS_COMPLETED,
+    }),
+  ]),
+  defineCard('Nadirum Grim Reaper', [
+    // "When you play this personnel, if you command a completed mission, you may download an Assault or Maneuver event."
+    whenPlayed('When you play this personnel, if you command a completed mission, you may download an Assault or Maneuver event.', {
+      ...playDownload('an Assault or Maneuver event', { types: ['event'], keywords: ['assault', 'maneuver'] }),
+      condition: COMMANDS_COMPLETED,
+    }),
+  ]),
+  defineCard('Dereth Justifying the Means', [
+    // "When you play this personnel, if you do not command a completed mission, you may download {Motura}."
+    whenPlayed('When you play this personnel, if you do not command a completed mission, you may download {Motura}.', {
+      ...playDownload('Motura', titled('Motura')),
+      condition: tableCondition(completedMissions({ min: 0, max: 0, text: 'you do not command a completed mission' })),
+    }),
+  ]),
   defineCard('Barzan Wormhole Preliminary Incursion', [
     modifier(
       'When a ship is about to move between this mission and a non-[AQ] mission, do not add 2 to the span total of those missions.',

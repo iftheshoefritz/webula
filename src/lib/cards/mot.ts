@@ -4,7 +4,9 @@ import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import {
   chooseOne,
+  discardFromHand,
   download,
+  draw,
   drawPerDifferentCommanded,
   fromDiscardToDeckBottom,
   removeThisFromGame,
@@ -18,7 +20,7 @@ import { keywordEvent, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, WHILE } from './modifierAbilities';
-import { discardACard, playDownload } from '../playModels/rows';
+import { discardACard, playDownload, tableCondition, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands } from '../tableView';
@@ -28,6 +30,23 @@ import { keywordEventRule } from '../costModels/titles/missionRule';
 import { nextPlay, ownWhen, withRows } from '../costModels/rows';
 
 export const MoT: CardDefinition[] = [
+  defineCard('Simmons', [
+    // "When you play this personnel, you may draw three cards and discard two cards from hand." (#2785) The discard
+    // belongs to the "may": a Skip of the draw skips the discard too (`stagesOf`).
+    whenPlayed('When you play this personnel, you may draw three cards and discard two cards from hand.', {
+      steps: [draw(3, { may: true }), discardFromHand(2)],
+      text: 'You may draw three cards and discard two cards from hand.',
+      // The discard is picked in the hand arc, on the prompt (#2463).
+      prompt: 'inPlace',
+    }),
+  ]),
+  defineCard('Seven of Nine Undercover Operative', [
+    // "When you play this personnel, if you command a Temporal ship, you may download {Temporal Transporters}." (#2785)
+    whenPlayed('When you play this personnel, if you command a Temporal ship, you may download {Temporal Transporters}.', {
+      ...playDownload('Temporal Transporters', titled('Temporal Transporters')),
+      condition: tableCondition(commands({ of: 'ships', keyword: 'temporal' }, 'a Temporal ship')),
+    }),
+  ]),
   // (#2439) "Plays in your core." Glossary › discarding (p. 17): "Whenever you take a card from your discard pile, you must
   // reveal that card to all players." The verb take answers this row before it moves its picks (`aboutToTakePreventsOf`):
   // a picked event or interrupt goes to the bottom of the draw deck, unrevealed, and the other picks into the hand. On

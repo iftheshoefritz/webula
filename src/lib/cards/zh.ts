@@ -3,8 +3,8 @@
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { staffedShipAtThisMission } from '../tableView';
-import { chooseOne, draw, examineReplace } from '../effectSteps';
-import { ordered } from './effectAbilities';
+import { chooseOne, draw, drawPerMission, examineReplace } from '../effectSteps';
+import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
 import { costAction } from './costAbilities';
@@ -13,6 +13,13 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { own, withRows } from '../costModels/rows';
 
 export const ZH: CardDefinition[] = [
+  defineCard('Heler', [
+    // "When you play this personnel, you may draw a card for each mission you command that requires Strength." (#2785)
+    whenPlayed('When you play this personnel, you may draw a card for each mission you command that requires Strength.', {
+      steps: [{ ...drawPerMission({ requires: 'strength' }), may: true }],
+      text: 'You may draw a card for each mission you command that requires Strength.',
+    }),
+  ]),
   defineCard('Soltok IV Transport "Medical Supplies"', [
     // The row reads its own slot (#2149): a staffed [Maq] ship on this mission's ship row.
     triggered(
