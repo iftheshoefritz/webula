@@ -365,6 +365,9 @@ const ADDED_SINCE = [
   // The interrupts of the hand on a stop while attempting and on the end of an attempt (#2643).
   'The First of Many',
   'Data Laughing',
+  // The core row and the interrupt of the hand on the result of combat or an engagement (#2651).
+  'Call to Arms',
+  "The Warrior's Anthem",
   // The interrupt of the hand on the end of an attempt, its two rows (#2671).
   'Indomitable',
 ];

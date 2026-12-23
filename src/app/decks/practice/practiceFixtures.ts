@@ -113,6 +113,8 @@ import {
   PRACTICE_COMBAT_TSV,
   PRACTICE_COMBAT_CORE,
   PRACTICE_COMBAT_CREW,
+  PRACTICE_COMBAT_HAND,
+  PRACTICE_COMBAT_DISCARD,
   PRACTICE_ENGAGEMENT_CORE,
   PRACTICE_ENGAGEMENT_HAND,
   PRACTICE_ENGAGEMENT_SHIPS,
@@ -349,8 +351,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // the Borg, Acclimation Drone and The Perfect Tool at the end of the hand (`PRACTICE_BORG_OWNERS_TSV`).
   const isBorgOwnersFixture = fixture === 'borg-owners';
   // `?fixture=combat` (#2649) deals the piles table with Just Like Old Times and Brutal Struggle (#2676) at the end of
-  // the core and Lupaza Resistance Fighter at the end of the crew at Bilana System (`PRACTICE_COMBAT_TSV`). In the
-  // orders segment each event's order begins combat with that crew; Enter takes the opponent's total.
+  // the core, Lupaza Resistance Fighter at the end of the crew at Bilana System, The Warrior's Anthem at the end of the
+  // hand and Let Honor Guide You in the discard pile (`PRACTICE_COMBAT_TSV`). In the orders segment each event's order
+  // begins combat with that crew; Enter takes the opponent's total; a win of Just Like Old Times offers the interrupt.
   const isCombatFixture = fixture === 'combat';
   // `?fixture=engagement` (#2650) deals the piles table with BaH! and We Will Not Surrender at the end of the core, Render
   // Assistance at the end of the hand, and at Bilana System I.K.S. Lukara, staffed by three Klingons, and I.K.S. Pagh,
@@ -607,11 +610,18 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       return { hand: [] as any[], crew: named(PRACTICE_BORG_OWNERS_CREW), core: [] as any[], lateHand: named(PRACTICE_BORG_OWNERS_HAND) };
     };
     // The cards `?fixture=combat` adds (#2649): Just Like Old Times and Brutal Struggle (#2676) to the core, a Bajoran
-    // Resistance personnel to the crew.
+    // Resistance personnel to the crew, The Warrior's Anthem to the end of the hand and an Assault event to the discard
+    // pile (#2651).
     const combatFixtureExtras = (): FixtureExtras => {
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_COMBAT_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
-      return { hand: [] as any[], crew: named(PRACTICE_COMBAT_CREW), core: named(PRACTICE_COMBAT_CORE), lateHand: [] as any[] };
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_COMBAT_CREW),
+        core: named(PRACTICE_COMBAT_CORE),
+        lateHand: named(PRACTICE_COMBAT_HAND),
+        discard: named(PRACTICE_COMBAT_DISCARD),
+      };
     };
     // The cards `?fixture=engagement` adds (#2650): the two events to the core, Render Assistance to the end of the hand,
     // and the two Klingon ships, one with its crew, to Bilana System.

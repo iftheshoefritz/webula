@@ -479,7 +479,7 @@ export function runStage(
         if (!ran) return null;
         table = ran.table;
         record = ran.record;
-        discarded = 'cards' in ran.record ? ran.record.cards.length : 0;
+        discarded = 'cards' in ran.record ? (ran.record.cards?.length ?? 0) : 0;
         continue;
       }
       if (step.of.kind === 'randomFromHand') {

@@ -756,11 +756,17 @@ export const PRACTICE_WATCH_DOG_CREW = ['Logan Black', 'Travis Mayweather Opport
 // ship at Bilana System, a space mission that is no headquarters. In the orders segment each event's order begins
 // combat with that crew: every unstopped personnel aboard is involved. A win of Just Like Old Times scores 15 points;
 // one of Brutal Struggle, with the crew's Leadership personnel, tells the player to kill an opponent's one by hand.
+// The Warrior's Anthem (#2651) goes at the end of the hand, and Let Honor Guide You, an Assault event, into the discard
+// pile: Just Like Old Times, an Assault event too, makes two there once it is destroyed, so a win offers the interrupt.
 export const PRACTICE_COMBAT_TSV = `1\tJust Like Old Times
 1\tBrutal Struggle
-1\tLupaza Resistance Fighter`;
+1\tLupaza Resistance Fighter
+1\tThe Warrior's Anthem
+1\tLet Honor Guide You`;
 export const PRACTICE_COMBAT_CORE = ['Just Like Old Times', 'Brutal Struggle'];
 export const PRACTICE_COMBAT_CREW = ['Lupaza Resistance Fighter'];
+export const PRACTICE_COMBAT_HAND = ["The Warrior's Anthem"];
+export const PRACTICE_COMBAT_DISCARD = ['Let Honor Guide You'];
 // The cards `?fixture=engagement` (#2650) adds to the `?fixture=piles` table: BaH! and We Will Not Surrender at the end
 // of the core, Render Assistance at the end of the hand (for the join of #2726), and two Klingon ships at Bilana System,
 // a space mission that is no headquarters, beside the crewed U.S.S. Relativity: I.K.S. Lukara, staffed ([Stf][Stf][Stf])

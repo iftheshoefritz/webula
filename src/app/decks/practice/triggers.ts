@@ -585,12 +585,15 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   const offers: TriggerOffer[] = [];
   const offersAt = (at: number, only?: GameEvent['kind']) => {
     const after = log.slice(at + 1);
-    // A dilemma's entry, then the stops, kills and brigs of its continuations (#2166), which follow it.
+    // A dilemma's entry, then the stops, kills and brigs of its continuations (#2166), which follow it. An order's entry,
+    // then the events of its stages in entries of their own (#2651), a combat's result among them: they stand once the
+    // order's effect is done.
     const events = [
       ...gameEventsOf(log[at], table, log[at - 1]),
       ...(log[at].kind === 'dilemmaResolved'
         ? after.flatMap((e) => (e.kind === 'dilemmaContinued' && e.target === at ? continuedEventsOf(table, e) : []))
         : []),
+      ...after.flatMap((e, i) => (e.kind === 'orderEffect' && e.target === at ? gameEventsOf(e, table, log[at + i]) : [])),
     ];
     const records = recordsIn(after);
     // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be
