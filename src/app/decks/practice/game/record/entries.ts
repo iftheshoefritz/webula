@@ -321,7 +321,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true; revealed?: number; points?: number }
     // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
     // Field Studies (#2548): `beneath`, the revealed cards a place put beneath `mission`; with it the pile is not shuffled.
-    | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string }
+    // `inPlace` (#2645, And Raise You): a stage with no shuffle of the pile and no place, so the revealed cards stay on top
+    // in the same order. A record without either is Joachim's, whose stage shuffles the pile.
+    | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string; inPlace?: true }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string }
@@ -1342,7 +1344,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.removed) &&
       s.removed.every((r) => (s.cards as string[]).includes(r)) &&
       (s.beneath === undefined || (isNames(s.beneath) && s.beneath.every((r) => (s.cards as string[]).includes(r)))) &&
-      (s.mission === undefined || (s.beneath !== undefined && typeof s.mission === 'string'))
+      (s.mission === undefined || (s.beneath !== undefined && typeof s.mission === 'string')) &&
+      (s.inPlace === undefined || (s.inPlace === true && s.beneath === undefined))
     );
   if (s.step === 'place')
     return s.ship === undefined

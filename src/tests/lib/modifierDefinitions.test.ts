@@ -103,6 +103,11 @@ const LATER_ROWS = new Set([
   'Souls of the Dead',
   "The Prophets' Guidance",
   'Diversionary Tactics',
+  // The play requirements of Cold Calculations, Surprise Snag and And Raise You, modelled with their triggers (#2645):
+  // `chosenDilemmaCards.test.ts`, `aboutToDrawCards.test.ts` and `raiseAndHeartInterrupts.test.ts`.
+  'Cold Calculations',
+  'Surprise Snag',
+  'And Raise You',
   // The play requirements of My Patience Has Limits and Lasting Peace, with their orders (#2620):
   // `interruptOrderPilesB.test.ts`.
   'My Patience Has Limits',

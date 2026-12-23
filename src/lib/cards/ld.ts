@@ -28,6 +28,13 @@ import { allConditions, commands, completedMissions, type Condition } from '../t
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONE_COPY_EACH_TURN } from '../useLimit';
 
+// Cold Calculations' play requirement (#2645): three unstopped [Voy] personnel with the skill Treachery.
+const COLD_CALCULATIONS_REQUIREMENT: Condition = commands(
+  { of: 'personnel', unstopped: true, icon: '[voy]', skill: 'treachery' },
+  '[Voy] Treachery personnel',
+  { min: 3, text: 'you must command three [Voy] Treachery personnel' },
+);
+
 // Homeward Bound's play requirement (#2402); a stopped personnel's icons cannot be used (Glossary › stopped, p. 20).
 const HOMEWARD_BOUND_HOLDS = allConditions(
   completedMissions({ query: { quadrant: 'd', type: 's' } }),
@@ -196,6 +203,8 @@ export const LD: CardDefinition[] = [
     }),
   ]),
   defineCard('Cold Calculations', [
+    // The play requirement (#2645): the rule check warns on a play without it, and it gates the offer below.
+    modifier('To play this interrupt, you must command three [Voy] Treachery personnel.', PLAYED, toPlay(COLD_CALCULATIONS_REQUIREMENT)),
     // Rulebook v4, Glossary › attempting missions, p. 16: "d. Opponent selects any number (0 or more) of dilemmas from
     // those drawn, uses them to form the dilemma stack, and places the rest face up on the bottom of the dilemma pile.
     // e. "When . . . (choose/chosen) dilemmas" triggers process." (#2177)
@@ -208,13 +217,7 @@ export const LD: CardDefinition[] = [
         'hand',
         { kind: 'dilemmasChosen', where: (event) => event.bot === true && event.unchosen.length > 0 },
         [examineCards({ kind: 'unchosenDilemmas' })],
-        {
-          may: true,
-          condition: commands({ of: 'personnel', unstopped: true, icon: '[voy]', skill: 'treachery' }, '[Voy] Treachery personnel', {
-            min: 3,
-            text: 'you must command three [Voy] Treachery personnel',
-          }),
-        },
+        { may: true, condition: COLD_CALCULATIONS_REQUIREMENT },
       ),
     ),
   ]),
