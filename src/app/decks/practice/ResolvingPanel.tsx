@@ -224,7 +224,9 @@ export type ResolveStep =
   | { step: 'drawToSpend'; max: number; draw: number; onApply: (count: number) => void }
   // A search of the dilemma pile (#2152): one of the `cards` to the top of the shuffled pile; with none, `onChoose`
   // gets no id and only shuffles.
-  | { step: 'searchDilemmaPile'; cards: CardInstance[]; onChoose: (id?: string) => void }
+  // `choosable` (#2664, Machinations): the ids of the dilemmas that may be chosen, every dilemma when absent; `toStack`:
+  // the chosen one goes to the front of the dilemma stack.
+  | { step: 'searchDilemmaPile'; cards: CardInstance[]; choosable?: string[]; toStack?: true; onChoose: (id?: string) => void }
   // A "may" change of the attempt's spend (#2152): the clause, and `blocked`, why it cannot apply, when it cannot.
   | { step: 'attemptChange'; text: string; action: string; blocked?: string; onApply: () => void }
   // "place that ship at your mission" (#2021): the `ship` the order's card left, and the mission `missions` it may go
@@ -574,7 +576,7 @@ export function picksPileInCarousel(step: ResolveStep | undefined): boolean {
     case 'downloadCards':
       return step.max > 0 && step.cards.length > 0 && !(step.ships && step.ships.length === 0);
     case 'searchDilemmaPile':
-      return step.cards.length > 0;
+      return searchChoosable(step).length > 0;
     case 'examineTake':
       return step.max > 0 && step.examined.some((c) => step.takes(c));
     // The cards in play (#2383).
@@ -2206,29 +2208,42 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
 // The search of the dilemma pile (#2152): the pile as a list, a tap picks one, and the button puts it on top of the
 // shuffled pile. With an empty pile it says so, and the button only shuffles.
 // With the carousel (#2382) the pick is made there, and its Confirm shuffles and places it.
+// Machinations (#2664): the dilemmas that cost too much are shown but cannot be picked; with none that qualifies, the
+// button only shuffles. The chosen one goes to the front of the dilemma stack.
+function searchChoosable(step: Extract<ResolveStep, { step: 'searchDilemmaPile' }>): CardInstance[] {
+  return step.choosable ? step.cards.filter((c) => step.choosable!.includes(c.id)) : step.cards;
+}
+
 function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'searchDilemmaPile' }>; carousel?: StepCarousel }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const chosen = step.cards.some((c) => c.id === picked) ? picked : null;
+  const choosable = searchChoosable(step);
+  const chosen = choosable.some((c) => c.id === picked) ? picked : null;
+  const task = step.toStack
+    ? 'Choose a dilemma to place on top of your dilemma stack'
+    : 'Choose a dilemma to place on top of your shuffled dilemma pile';
+  const confirm = step.toStack ? 'Shuffle and place on the stack' : 'Shuffle and place on top';
   return (
     <div data-testid="resolve-step-search-dilemma-pile" className="flex min-h-0 flex-col gap-2">
       {carousel?.open && (
         <StepChoiceCarousel
           carousel={carousel}
-          cards={step.cards}
+          cards={choosable}
           picks={chosen ? [chosen] : []}
           onPicks={(ids) => setPicked(ids[0] ?? null)}
           choice={{
-            task: 'Choose a dilemma to place on top of your shuffled dilemma pile',
+            task,
             count: 1,
-            confirm: () => 'Shuffle and place on top',
+            confirm: () => confirm,
             onConfirm: (ids) => step.onChoose(ids[0]),
           }}
         />
       )}
       <p className="text-sm text-text-primary">
-        {step.cards.length
-          ? 'Choose a dilemma to place on top of your shuffled dilemma pile'
-          : 'Your dilemma pile is empty: nothing to choose.'}
+        {!step.cards.length
+          ? 'Your dilemma pile is empty: nothing to choose.'
+          : choosable.length
+            ? task
+            : 'No dilemma in your dilemma pile costs little enough: nothing to choose.'}
       </p>
       {step.cards.length > 0 && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
@@ -2237,7 +2252,7 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
               key={c.id}
               card={c}
               on={c.id === chosen}
-              disabled={false}
+              disabled={!choosable.includes(c)}
               onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
             />
           ))}
@@ -2247,10 +2262,10 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
         type="button"
         data-testid="resolve-search-dilemma-pile"
         className="btn-primary w-full whitespace-nowrap text-sm"
-        disabled={step.cards.length > 0 && !chosen}
+        disabled={choosable.length > 0 && !chosen}
         onClick={() => step.onChoose(chosen ?? undefined)}
       >
-        {step.cards.length ? 'Shuffle and place on top' : 'Shuffle'}
+        {choosable.length ? confirm : 'Shuffle'}
       </button>
     </div>
   );

@@ -202,3 +202,80 @@ describe('Frantic Probe (#2657)', () => {
     expect(logEntryText(done.log.at(-1)!)).toContain('shuffled the dilemma pile');
   });
 });
+
+describe('Machinations (#2664)', () => {
+  // "Plays in your core. When you have drawn dilemmas, you may remove this event and those dilemmas from the game to
+  // search your dilemma pile and choose a dilemma that costs no more than the number of dilemmas you removed. Shuffle and
+  // replace your dilemma pile face down. Place the chosen dilemma on the top of your dilemma stack."
+  const machinations = () => real('mc', 'Machinations');
+  const costed = (id: string, cost: string) => ({ ...card(id, { ...dilemma(id).card, cost }), face: 'down' as const });
+  const pile = () => [costed('d1', '1'), costed('d2', '1'), costed('c0', '0'), costed('c2', '2'), costed('c3', '3'), costed('c4', '4')];
+  const drawn = (personnel = 2, dilemmaPile = pile()) =>
+    drawAll(start(initialGameState(table(team(), { core: [machinations()], dilemmaPile })), personnel));
+  const removedIds = (t: TableState) => t.discard.filter((c) => c.removedFromGame).map((c) => c.id);
+
+  it('removes itself and every drawn dilemma, and places a dilemma of cost no more than 2 at the front of the stack', () => {
+    const game = drawn();
+    expect(ids(game.table.dilemmaHand)).toEqual(['d1', 'd2']);
+    const offer = offerNamed(game, 'Machinations');
+    expect(offer?.row.may).toBe(true);
+    const paid = use(game, 'Machinations');
+    expect(ids(paid.table.core)).toEqual([]);
+    expect(removedIds(paid.table)).toEqual(['mc']);
+    // The removal of the drawn dilemmas takes no pick.
+    const removed = step(paid, []);
+    expect(ids(removed.table.dilemmaHand)).toEqual([]);
+    expect(removedIds(removed.table).sort()).toEqual(['d1', 'd2', 'mc']);
+    expect(logEntryText(removed.log.at(-1)!)).toContain('removed Snare d1 and Snare d2 of the dilemmas drawn from the game');
+    // A dilemma of cost 3 costs more than the two removed; none, while one qualifies, is refused.
+    expect(step(removed, ['c3'])).toBe(removed);
+    expect(step(removed, [])).toBe(removed);
+    const done = step(removed, ['c2']);
+    expect(ids(done.table.dilemmaStack)).toEqual(['c2']);
+    expect(ids(done.table.dilemmaPile).sort()).toEqual(['c0', 'c3', 'c4']);
+    expect(done.table.dilemmaPile.every((c) => c.face === 'down')).toBe(true);
+    expect(logEntryText(done.log.at(-1)!)).toContain('placed Snare c2 on top of the dilemma stack');
+    expect(offerNamed(done, 'Machinations')).toBeUndefined();
+    // The window stays open after it.
+    expect(timingOf(done.log, done.table).step).toBe('attempt.drawnDilemmas');
+    // Undo takes the whole use back.
+    const undone = send(done, { type: 'undo' } as GameAction);
+    expect(ids(undone.table.dilemmaHand)).toEqual(['d1', 'd2']);
+    expect(ids(undone.table.dilemmaStack)).toEqual([]);
+    expect(ids(undone.table.core)).toEqual(['mc']);
+  });
+
+  it('offers only a dilemma of cost 0 with none drawn, and shuffles with none that qualifies', () => {
+    const zero = drawn(2, []);
+    expect(offerNamed(zero, 'Machinations')?.event).toMatchObject({ kind: 'dilemmasDrawn', count: 0 });
+    const none = drawAll(
+      start(initialGameState(table(team(), { core: [machinations()], dilemmaPile: [costed('c2', '2'), costed('c3', '3')] })), 0),
+    );
+    expect(none.table.dilemmaHand).toEqual([]);
+    const removed = step(use(none, 'Machinations'), []);
+    expect(step(removed, ['c2'])).toBe(removed);
+    const done = step(removed, []);
+    expect(ids(done.table.dilemmaStack)).toEqual([]);
+    expect(ids(done.table.dilemmaPile).sort()).toEqual(['c2', 'c3']);
+    expect(logEntryText(done.log.at(-1)!)).toContain('found no dilemma');
+  });
+
+  it('stands after a reload of an attempt waiting in the window', () => {
+    const game = drawn();
+    const cards = [FAR, machinations(), ...team(), ...pile(), ...DECK];
+    const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
+    const restored = fromSavedGame(
+      JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log)),
+      deck,
+      toSavedHistory(game, deck),
+    )!;
+    const reloaded = { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo };
+    const done = step(step(use(reloaded, 'Machinations'), []), ['c0']);
+    expect(ids(done.table.dilemmaStack)).toEqual(['c0']);
+  });
+
+  it('is not offered in a bot game', () => {
+    const bot = initialGameState(table(team(), { core: [machinations()], opponent: 'bot' }));
+    expect(botStartSplits(bot, { type: 'startAttempt', missionIndex: 0, personnel: 2, subtract: 0, botDraw: 2, botSpend: 2 })).toBe(false);
+  });
+});

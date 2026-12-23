@@ -214,7 +214,8 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
-    | { step: 'searchDilemmas'; card?: string }
+    // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
+    | { step: 'searchDilemmas'; card?: string; toStack?: true }
     // The points a score step added (#1812), after the clamp of the score; below 0 for a loss (#2189).
     | { step: 'score'; points: number }
     // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
@@ -1263,7 +1264,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     if (s.to === 'overcome') return typeof s.card === 'string' && s.card !== '' && typeof s.mission === 'string' && s.mission !== '';
     return (s.to === undefined || s.to === 'stackBottom' || s.to === 'shuffleStack') && s.card === undefined && s.mission === undefined;
   }
-  if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
+  if (s.step === 'searchDilemmas')
+    return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
   if (s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'revealHand') return isNames(s.cards);
