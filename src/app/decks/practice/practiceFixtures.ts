@@ -363,7 +363,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // with no crew (`PRACTICE_ENGAGEMENT_TSV`). In the orders segment each event's order begins an engagement with
   // I.K.S. Lukara; Enter takes the opponent's Shields. All-Out War and Born for Conquest (#2652) follow them in the core,
   // for combat or an engagement with the Lukara and its crew, and Precise Attack (#2653), for the Lukara with Kahmis's
-  // Leadership aboard.
+  // Leadership aboard. The Killers Are Here (#2737) ends the core, for U.S.S. Constitution and its three [TOS] Assassins.
   const isEngagementFixture = fixture === 'engagement';
   // `?fixture=vorta-discipline` (#2646) deals the piles table with a Treachery Vorta and a Jem'Hadar at the end of the
   // crew at Bilana System, two events in the core and Vorta Discipline at the end of the hand

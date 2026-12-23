@@ -46,6 +46,7 @@ import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
 import { beginGroupsOf } from './game/combat';
+import { isStaffed } from './game/staffed';
 import { commanderInPlayOf, ownerOf } from './playRules';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
@@ -220,13 +221,27 @@ export function costCandidates(
   // Face Off (#2557): "your captive", a personnel in the player's brig.
   if (step.kind === 'kill' && step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
   // Left with No Choice (#2618): a personnel that passes the test in the crew of the player's ship of the card title.
+  // The Killers Are Here (#2737): of a ship that passes a test, and with `engages` only one whose ship, without him, may
+  // still begin an engagement: staffed, at a mission that is not a headquarters mission.
   if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') {
-    const { shipTitled, test } = step.of;
+    const { shipTitled, ship: shipTest, test, engages } = step.of;
     return table.missions
+      .filter((m) => !engages || (!!m.mission && !isHeadquarters(m.mission.card)))
       .flatMap((m) => m.ships)
-      .filter((ship) => !!ship.card && rowCardTitleOf(ship.card) === shipTitled.toLowerCase())
-      .flatMap((ship) => ship.crew ?? [])
-      .filter((c) => typeOf(c) === 'personnel' && downloadTakes({ test }, c.card));
+      .filter(
+        (ship) =>
+          !!ship.card &&
+          (shipTitled === undefined || rowCardTitleOf(ship.card) === shipTitled.toLowerCase()) &&
+          (shipTest === undefined || downloadTakes({ test: shipTest }, ship.card)),
+      )
+      .flatMap((ship) =>
+        (ship.crew ?? []).filter(
+          (c) =>
+            typeOf(c) === 'personnel' &&
+            downloadTakes({ test }, c.card) &&
+            (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) })),
+        ),
+      );
   }
   // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
   // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.

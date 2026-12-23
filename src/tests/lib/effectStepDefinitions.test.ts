@@ -118,6 +118,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Precise Attack 0': '#2653',
   // Bar Brawl (#2736), a combat of cost the opponent may prevent: `barBrawl.test.ts`.
   'Bar Brawl 0': '#2736',
+  // The Killers Are Here (#2737), an engagement of the ship of the paid kill: `killersAreHere.test.ts`.
+  'The Killers Are Here 0': '#2737',
   // Quick Trip's three orders (#2640): `quickTrip.test.ts`.
   'Quick Trip 0': '#2640',
   'Quick Trip 1': '#2640',

@@ -394,7 +394,11 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   // The player's own personnel (#2618), whose kill is a `killed` event, as a trigger's cost records it.
   if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-    return { killedPersonnel: names, ...(paid.killedCost !== undefined ? { killedCost: paid.killedCost } : {}) };
+    return {
+      killedPersonnel: names,
+      ...(paid.aboard ? { aboard: paid.aboard } : {}),
+      ...(paid.killedCost !== undefined ? { killedCost: paid.killedCost } : {}),
+    };
   if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop')
     return {
@@ -520,9 +524,15 @@ function costStepPaid(
     }
     // Face Off (#2557): "Kill your captive": the personnel of the brig to the discard pile, the verb kill's moves.
     // Vorta Discipline (#2646): the printed cost of the personnel killed, for the destroy's bound.
+    // The Killers Are Here (#2737): the ship the killed personnel was aboard, for "that ship".
     if (step.kind === 'kill') {
       const killedCost = step.of.kind === 'yourPersonnel' && step.of.recordCost ? printedCostOf(start, ids) : undefined;
-      return changed(killMoves(ids).reduce(tableReducer, start), { names, ...(killedCost !== undefined ? { killedCost } : {}) });
+      const ship = step.of.kind === 'yourPersonnelAboard' ? shipAboardOf(start, ids[0]) : undefined;
+      return changed(killMoves(ids).reduce(tableReducer, start), {
+        names,
+        ...(ship ? { aboard: ship.id } : {}),
+        ...(killedCost !== undefined ? { killedCost } : {}),
+      });
     }
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
     // Discreet Inquiry (#2665): the picked cards stay in the hand; only the record changes (Glossary › reveal, p. 19).

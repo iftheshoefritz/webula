@@ -76,9 +76,15 @@ export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'inv
   );
 }
 
-/** The groups that may begin `step`: an engagement's ships, or a combat's groups. */
-export const beginGroupsOf = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>): CombatGroup[] =>
-  step.engagement ? engagementShipsOf(table, step) : combatGroupsOf(table, step);
+/**
+ * The groups that may begin `step`: an engagement's ships, or a combat's groups. An engagement of the cost's ship
+ * (`costShip`, #2737) with the ship `costShip` the order's cost recorded: that ship alone. Without it, as before the cost
+ * is paid, every ship, since the cost's candidates hold only ships that may begin it.
+ */
+export const beginGroupsOf = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>, costShip?: string): CombatGroup[] =>
+  step.engagement
+    ? engagementShipsOf(table, step).filter((g) => !step.engagement?.costShip || costShip === undefined || g.shipId === costShip)
+    : combatGroupsOf(table, step);
 
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
 export const combatGroupText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
@@ -179,9 +185,10 @@ export function runCombat(
   input: CombatInput,
   records: readonly EffectStepRecord[],
   by?: Pick<TimedChange, 'title' | 'sourceId'>,
+  costShip?: string,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (!step.stage) {
-    const group = beginGroupsOf(table, step).find((g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId);
+    const group = beginGroupsOf(table, step, costShip).find((g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId);
     if (!group) return null;
     const record: CombatBeginRecord = {
       step: 'combat',

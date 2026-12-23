@@ -392,7 +392,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const what = engagement ? 'engagement' : 'combat';
         if (!step.stage) {
           // The groups as chips, the first chosen at first, and the personnel the chosen one involves.
-          const groups = beginGroupsOf(table, step);
+          const groups = beginGroupsOf(table, step, pendingOrder ? (pendingOrder.ship ?? '') : undefined);
           const chosen = optionPick !== undefined && groups[optionPick] ? optionPick : 0;
           const group = groups[chosen];
           const ship = engagement && group?.shipId ? findInstanceAnywhere(table, group.shipId)?.instance : undefined;
@@ -453,7 +453,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'orderCost',
           task: engagement
             ? `${outcome}The engagement ends: all your ships and all your personnel that were involved are stopped`
-            : `${outcome}Combat ends: all your personnel who were involved are stopped`,
+            : result && 'result' in result && result.result === 'prevented'
+              ? `${outcome}The personnel involved are back in your hand, so no one is stopped`
+              : `${outcome}Combat ends: all your personnel who were involved are stopped`,
           action: engagement ? 'End engagement' : 'End combat',
           count: 0,
           noPick: true,
