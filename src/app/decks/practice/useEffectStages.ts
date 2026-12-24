@@ -207,6 +207,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             count: 0,
             noPick: true,
             cards: [],
+            // A cost is paid in full or not at all (#2872, Broca "Leader" of the Cardassian Union).
+            ...(step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count ? { accepts: () => false } : {}),
             onPay: () => send({}),
           };
         // First Unstable (#2849): a random discard that leads its stage, a "may" cost, is a confirm; the page rolls it.
@@ -240,7 +242,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return {
             step: 'discardDraw',
             draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
-            hand: table.hand,
+            // A discard with a test (#2872, Trellium-D's "non-personnel card") lists only the cards that pass it.
+            hand: discardableFromHand(step.of, table.hand),
+            ...(table.hand.length ? { handHeld: true as const } : {}),
             onDiscardDraw: (id) => send({ ids: [id] }),
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
@@ -995,6 +999,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.
         const of = step.of;
+        // Rachel Garrett (#2784): a confirm, then the page rolls the personnel; with none present none returns.
+        if (of.kind === 'randomPresent')
+          return {
+            step: 'orderCost',
+            task: "Return one of your personnel present, at random, to his or her owner's hand",
+            action: 'Return',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         const cards = destroyEventCandidates(table, of.exactly?.test);
         const count = Math.min(of.exactly?.count ?? 1, cards.length);
         return {

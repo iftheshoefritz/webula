@@ -10,6 +10,7 @@ import {
   destroyThis,
   download,
   downloadCopyOfRevealed,
+  fromDiscardToHand,
   losePoints,
   revealCards,
   revealedBeneathMission,
@@ -116,6 +117,20 @@ export const NE: CardDefinition[] = [
   ]),
   // Mareth (#2847, part 5a-2 of #2764): Relam's text, word for word, so Relam's row.
   defineCard('Mareth', [preventOwnStopForEvent()]),
+  defineCard('Beverly Crusher Chief Physician', [
+    // (#2784, part 5c of #2764) A response to her stop by a dilemma, not a prevent: the stop stands (Glossary ›
+    // stopped, p. 19), as Shran In Archer's Debt's. Optional, "you may" (Glossary › actions › Response actions, p. 15).
+    triggered(
+      { when: 'stopped' },
+      triggerRow(
+        'When this personnel is stopped by a dilemma, you may take a [TNG] personnel from your discard pile into hand.',
+        'self',
+        { kind: 'stopped', self: true, byDilemma: true },
+        [fromDiscardToHand(1, 'a [TNG] personnel', [{ types: ['personnel'], icons: ['[tng]'] }])],
+        { may: true },
+      ),
+    ),
+  ]),
   // "When a card is selected to perform an action and that card cannot perform that action, that action is ignored. …
   // if a player's only Diplomacy or Leadership personnel is Lore, The One, his or her opponent cannot choose him to be
   // stopped by Tense Negotiations" (Execute Orders › Facing Dilemmas, p. 11). His text covers the facing only, "until the

@@ -287,6 +287,8 @@ export type DrawCount =
  *   (#2637), that passes the row's filter. Are You Brain Dead?!'s "While your personnel is facing a dilemma, stop that
  *   personnel.", Shri-tal's "that personnel's cost". With one such personnel, the use names him or her with no pick.
  *   None for an entry with no subject.
+ * - `thisCard` (#2784): the ability's own card, the source of the trigger or of the order, wherever it is now: Larson
+ *   Security Team Member's "stop this personnel". None with no source.
  * - `staffedShipsHere` (#2857): the ships the player commands on the ship row of the source's mission, "here", that are
  *   staffed (`isStaffed`, the staffing rule of Execute Orders › Move Ships, p. 10). Sherman's Planet's "draw a card for
  *   each staffed ship they command here". The source is the mission card, the trigger's or the order's.
@@ -300,6 +302,7 @@ export type CardSelector =
   | { kind: 'commandedNotOwned' }
   | { kind: 'namedPersonnel' }
   | { kind: 'eventSubject' }
+  | { kind: 'thisCard' }
   | { kind: 'staffedShipsHere' }
   | { kind: 'awayTeamHere' };
 
@@ -1162,11 +1165,19 @@ export interface DestroyStep {
  * fewer candidates than `count`, every one, so with none the step has no effect: "you may take that action even if it
  * will have no effect." (Glossary › actions › Effects, p. 15). The cards placed on an event go to the discard pile, as
  * a destroy's do. A cost's return is the cost step's (`CostReturnOf`). Its event is `returned`.
+ *
+ * `randomPresent` (#2784, Rachel Garrett Displaced Captain's "randomly return one of your personnel present to his or her
+ * owner's hand"): one other unstopped personnel of the player's in the away team or crew of the ability's own card, which
+ * the page rolls (`withShuffleOrders`), with no pick. "You cannot use another card's text to affect one of your stopped
+ * personnel" (Glossary › stopped, p. 20). With none left the step has no effect.
  */
 export interface ReturnStep {
   kind: 'return';
-  of: EventsInPlayOf;
+  of: ReturnOf;
 }
+
+/** The selectors of the effect's verb return (`ReturnStep`). */
+export type ReturnOf = EventsInPlayOf | { kind: 'randomPresent' };
 
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
@@ -2271,6 +2282,8 @@ export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
 export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
+/** "Stop this personnel." (#2784, Larson Security Team Member): the verb stop on the ability's own card. */
+export const stopThis = (): StopStep => ({ kind: 'stop', of: { kind: 'thisCard' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
 export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicStep => ({
   kind: 'lose',
@@ -2378,6 +2391,8 @@ export const returnEvent = (testText: string, test: DownloadTest[]): ReturnStep 
   kind: 'return',
   of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
 });
+/** "Randomly return one of your personnel present to his or her owner's hand" (#2784): the verb return, on the page's roll. */
+export const returnRandomPresent = (): ReturnStep => ({ kind: 'return', of: { kind: 'randomPresent' } });
 export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
 export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({
@@ -2816,6 +2831,16 @@ export const handCount = (step: { count: number }, hand: number): number => Math
 /** The cards of the hand a discard step may take (#1904): those that pass its test, or every card. */
 export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(of: Pick<FromHand, 'test'>, hand: C[]): C[] =>
   of.test ? hand.filter((c) => downloadTakes({ test: of.test! }, c.card)) : hand;
+
+/**
+ * Whether a first step that is no "may" has nothing in the hand to take, so the player may end it: an empty hand (#1808),
+ * or a discard whose test no card of the hand passes (#2872, Trellium-D's "discard a non-personnel card" with only
+ * personnel). "you may take that action even if it will have no effect" (Glossary › actions › Effects, p. 15).
+ */
+export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead: EffectStep, hand: C[]): boolean => {
+  const of = discardFromHandOf(lead);
+  return hand.length === 0 || (!!of && !of.upToSource && discardableFromHand(of, hand).length === 0);
+};
 
 /** The discard selector of a step that discards cards of the hand the player picks (#2353), or undefined. */
 export const discardFromHandOf = (step: EffectStep | undefined): FromHand | undefined =>

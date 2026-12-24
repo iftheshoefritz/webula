@@ -28,6 +28,7 @@ import { costFactsOf } from './costFacts';
 import {
   costOptionsOf,
   costPickCount,
+  destroyScopesOf,
   pickStepsOf,
   stepIsRandom,
   stepNeedsPick,
@@ -269,10 +270,20 @@ export function costCandidates(
   }
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
   // with `present` (#2617, Brutal Experiments), only one of the source's group.
+  // With `presentWithSubject` (#2868, Earring of Li Nalas), only one of the away team or crew of the personnel `targetId`;
+  // with `or`, one of any of its scopes.
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
-    const { test, present } = step.of;
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
-    return commandedCardsOf(table).filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
+    const scopes = destroyScopesOf(step.of);
+    const subjectGroup = new Set(groupHolding(table, targetId).map((c) => c.id));
+    const members = new Set((group ?? []).map((c) => c.id));
+    return commandedCardsOf(table).filter((c) =>
+      scopes.some(
+        ({ test, present, presentWithSubject }) =>
+          (!present || members.has(c.id)) &&
+          (!presentWithSubject || (subjectGroup.has(c.id) && c.id !== targetId)) &&
+          downloadTakes({ test }, c.card),
+      ),
+    );
   }
   // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {
@@ -353,6 +364,8 @@ export const costPayable = (
   cost.every((step) => {
     const { counts } = opts;
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
+    // Ferengi Computer (#2868): with no mission of the title, there is nowhere to place the card.
+    if (step.kind === 'place' && step.to.kind === 'beneathMission' && missionSlotTitled(table, step.to.title) < 0) return false;
     if (counts) {
       if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
       if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
@@ -691,6 +704,20 @@ function yourShipMissionTakes(card: Record<string, unknown> | null | undefined, 
 /** Each ship on the player's ship rows that passes `test` (#2624, Hidden Resource's "each of your [Baj] ships"). */
 export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardInstance[] =>
   table.missions.flatMap((slot) => slot.ships.filter((ship) => downloadTakes({ test }, ship.card)));
+
+// The away team or the crew that holds the card `id`, every card of it; none when it is in neither.
+const groupHolding = (table: TableState, id: string | undefined): CardInstance[] =>
+  id === undefined
+    ? []
+    : (table.missions.flatMap((m) => [m.awayTeam, ...m.ships.map((sh) => sh.crew ?? [])]).find((g) => g.some((c) => c.id === id)) ?? []);
+
+/**
+ * The first slot of the player's mission of the card title `title`, any subtitle, or -1 with none (#2868, Ferengi
+ * Computer's "beneath your {Ferenginar}"). "When you name a card, you do so by card title only" (Glossary › naming
+ * cards, p. 18).
+ */
+export const missionSlotTitled = (table: TableState, title: string): number =>
+  table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title.toLowerCase());
 
 /** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
 export const beneathMissionCards = (table: TableState, title: string): CardInstance[] =>

@@ -362,12 +362,15 @@ export function withShuffleOrders(
     }
     // A random discard from the hand (#2531, Disruptive Presence) carries the roll, so undo, redo and a reload discard
     // the same card.
-    // A removal of a random card of a source (#2689, Warrior's Resolve) carries its roll the same way.
+    // A removal of a random card of a source (#2689, Warrior's Resolve), and a return of a random personnel present
+    // (#2784, Rachel Garrett), carry their roll the same way.
     if (
       out.roll === undefined &&
       steps.some(
         (s) =>
-          (s.kind === 'discard' && s.of.kind === 'randomFromHand') || (s.kind === 'removeFromGame' && s.of.kind === 'randomFromSource'),
+          (s.kind === 'return' && s.of.kind === 'randomPresent') ||
+          (s.kind === 'discard' && s.of.kind === 'randomFromHand') ||
+          (s.kind === 'removeFromGame' && s.of.kind === 'randomFromSource'),
       )
     )
       out = { ...out, roll: Math.random() };

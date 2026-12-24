@@ -237,7 +237,7 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
 
 // What a prevent of a dilemma's action did in its place (#2083, #2505): ", stopped instead", ", placed on Medical Teams
 // instead". A stop that was the use's cost (#2458, `asCost`) is read among the costs, not here.
-// Twist of Fate's (#2617): ", Invented Common killed instead".
+// Twist of Fate's (#2617): ", Invented Common killed instead". Future Enterprise's (#2868): ", removed from the game instead".
 const preventedInstead = (prevented: { instead?: unknown; placedOn?: unknown; killedInstead?: unknown; asCost?: unknown }): string =>
   prevented.instead === 'stop' && prevented.asCost !== true
     ? ', stopped instead'
@@ -245,7 +245,9 @@ const preventedInstead = (prevented: { instead?: unknown; placedOn?: unknown; ki
       ? `, placed on ${typeof prevented.placedOn === 'string' ? prevented.placedOn : 'this event'} instead`
       : prevented.instead === 'killRandomPresent'
         ? `, ${Array.isArray(prevented.killedInstead) ? prevented.killedInstead.join(', ') : 'another personnel'} killed instead`
-        : '';
+        : prevented.instead === 'remove'
+          ? ', removed from the game instead'
+          : '';
 
 const resolveNoteText = (note: ResolveNote): string =>
   note.kind === 'alreadyDone' ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand` : `${note.text} goes by the table`;
@@ -982,7 +984,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [modifiedText(s)];
       case 'return':
         // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
-        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : 'returned no event'];
+        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : s.atRandom ? 'returned no personnel' : 'returned no event'];
       case 'remove':
         // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
         if ('thisEvent' in s) return [];
@@ -1374,6 +1376,7 @@ function triggerUsedText(entry: TriggerUse): string {
   const cost = entry.cost ?? {};
   const costParts = [
     ...(cost.destroyed === true ? ['destroyed it'] : []),
+    ...(isNames(cost.destroyedCards) && cost.destroyedCards.length ? [`destroyed ${cardsText(cost.destroyedCards)}`] : []),
     ...(cost.killed === true ? ['killed it'] : []),
     ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
@@ -1389,6 +1392,7 @@ function triggerUsedText(entry: TriggerUse): string {
       : []),
     ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
+    ...(typeof cost.placedBeneath === 'string' && cost.placedBeneath ? [`placed it beneath ${cost.placedBeneath}`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

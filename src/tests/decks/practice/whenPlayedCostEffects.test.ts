@@ -126,6 +126,8 @@ describe('the "when you play" costs of #2872', () => {
       const refused = send(game, { type: 'effectStep' });
       expect(ids(refused.table.drawDeck)).toEqual(ids(deck(5)));
       expect(refused.table.discard).toEqual([]);
+      const step = panelOf(game);
+      expect(step?.step === 'orderCost' && step.accepts?.([])).toBe(false);
       const skipped = send(game, { type: 'effectSkip' });
       expect(skipped.table.score).toBe(0);
       expect(pendingPlayEffectOf(skipped)).toBeNull();
@@ -168,7 +170,10 @@ describe('the "when you play" costs of #2872', () => {
     });
 
     it('the panel offers the discard', () => {
-      expect(panelOf(played([EVENT, PERSONNEL]))).toMatchObject({ step: 'discardDraw' });
+      const step = panelOf(played([EVENT, PERSONNEL]));
+      expect(step).toMatchObject({ step: 'discardDraw', draw: 2 });
+      // Only the non-personnel card is listed.
+      if (step?.step === 'discardDraw') expect(ids(step.hand)).toEqual(['ev']);
     });
 
     it('a non-personnel card only', () => {
@@ -193,6 +198,16 @@ describe('the "when you play" costs of #2872', () => {
       const refused = send(game, { type: 'effectStep', ids: [] });
       expect(ids(refused.table.hand)).toEqual(['hp']);
       expect(refused.table.discard).toEqual([]);
+      // The panel lists no card and says why, and Done ends the effect.
+      expect(panelOf(game)).toMatchObject({ step: 'discardDraw', hand: [], handHeld: true });
+      const ended = send(game, { type: 'effectSkip' });
+      expect(pendingPlayEffectOf(ended)).toBeNull();
+      expect(ids(ended.table.hand)).toEqual(['hp']);
+    });
+
+    it('with a card to discard, the effect that is no "may" cannot be skipped', () => {
+      const game = played([EVENT, PERSONNEL]);
+      expect(send(game, { type: 'effectSkip' })).toBe(game);
     });
   });
 

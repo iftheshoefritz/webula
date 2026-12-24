@@ -1441,7 +1441,11 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
   // A prevent used between the dilemma's actions nests here, with the stop (#2083) or the kill (#2617) it did instead.
   for (const use of Array.isArray(entry.uses) ? entry.uses : [])
     if ('prevented' in use)
-      events.push(...stoppedByPlayer(table, insteadStopped(use.prevented)), ...costKills(table, insteadKilled(use.prevented)));
+      events.push(
+        ...stoppedByPlayer(table, insteadStopped(use.prevented)),
+        ...costKills(table, insteadKilled(use.prevented)),
+        ...insteadRemoved(table, use.prevented),
+      );
   return events;
 }
 
@@ -1579,6 +1583,14 @@ const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | unde
 const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
   prevented?.instead === 'killRandomPresent' ? names(prevented.killedInstead) : [];
 
+// The personnel a prevent removed from the game in the prevented action's place (#2868, Future Enterprise Displaced
+// Starship): the card's removal, not the dilemma's, each found in the discard pile, flagged.
+const insteadRemoved = (table: TableState, prevented: { cards?: unknown; instead?: unknown } | undefined): GameEvent[] => {
+  const cards = prevented?.instead === 'remove' ? names(prevented.cards) : [];
+  const removed = table.discard.filter((c) => c.removedFromGame);
+  return cards.length ? [{ kind: 'removedFromGame', from: 'instead', cards: cards.map((n) => heldCard(removed, n)) }] : [];
+};
+
 const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
 
@@ -1704,6 +1716,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
         ...costKills(table, insteadKilled(entry.prevented)),
+        ...insteadRemoved(table, entry.prevented),
         // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
         ...effectRecordEventsOf(table, entry.effect),
         ...exchangedOvercomeEvents(table, entry),

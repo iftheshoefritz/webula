@@ -310,7 +310,8 @@ export type EffectStepRecord = EffectStepTail &
     // going to the discard pile, so the record names no card.
     | { step: 'destroy'; thisEvent: true }
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
-    | { step: 'return'; cards: string[] }
+    // `atRandom` (#2784): one personnel present the page rolled, not events the player picked.
+    | { step: 'return'; cards: string[]; atRandom?: true }
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
     // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
     // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
@@ -772,7 +773,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         prevented?: {
           op: ResolveOp;
           cards: string[];
-          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
           placedOn?: string;
           // The personnel a `killRandomPresent` prevent killed in the action's place (#2617), by name.
           killedInstead?: string[];
@@ -945,6 +946,8 @@ export interface TriggerTarget {
 // cards of the hand it discarded.
 export interface TriggerCostRecord {
   destroyed?: true;
+  // The cards a cost step `destroy` of `commanded` destroyed, by name (#2868): not the source.
+  destroyedCards?: string[];
   // The source was killed (#1835).
   killed?: true;
   stopped?: true;
@@ -971,6 +974,9 @@ export interface TriggerCostRecord {
   lostPoints?: number;
   // The cards of the hand a cost step `place` of `fromHand` to `onThis` placed on the source (#2283, Straight and Steady).
   placedOnThis?: string[];
+  // The card title of the mission a cost step `place` of `thisCard` to `beneathMission` placed the source beneath (#2868,
+  // Ferengi Computer).
+  placedBeneath?: string;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom

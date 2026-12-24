@@ -591,6 +591,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
+| `return.of eventsInPlay` | Rule of Acquisition #76 (#2553) | Turan'Ekan |
+| `return.of randomPresent` | Rachel Garrett Displaced Captain (#2784) | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `card.selector staffedShipsHere` | Sherman's Planet Agricultural Assessment (#2857) | Tash's Station Repair Null Space Catapult |
 | `card.selector awayTeamHere` | Genesis Planet Analyze Unstable World (#2857) | Torman V Conduct "Legitimate" Commerce |
