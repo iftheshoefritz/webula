@@ -395,7 +395,7 @@ comes from a player's hand or deck. Destroy and Kill mean that the card comes fr
 selector: Sickbay destroys `thisCard` (`DestroyOf`), Quintessence discards the `drawDeckTop`, as many as
 the cost of its download (`DiscardOf`), Ba'ku Planet kills the personnel the player `picked` and Empok
 Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a selector, not a step. Their
-events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
+events are `destroyed`, `discarded` (by count, with its cards for the top of the draw deck, #2958) and `killed`, `byDilemma: false`. The records keep the
 shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
 
 The kills and the status in play (#2347) left their one-card kinds. "Destroy an event." and Azetbur

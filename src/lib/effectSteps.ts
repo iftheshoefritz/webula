@@ -152,6 +152,7 @@
 // It imports no React and no reducer.
 
 import { rowCardTitleOf } from './cardTitle';
+import { stripVersionSuffix } from './cardCount';
 import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
 import type { CostStep } from './costSteps';
@@ -186,6 +187,11 @@ export interface DownloadedCard {
  */
 export interface DownloadTest {
   titles?: string[];
+  /**
+   * Whole names, title and subtitle, lowercased, the version suffix dropped (#2958): a copy of one card, Tuvok Coldly
+   * Logical Soldier's "you may also download this personnel" from the deck.
+   */
+  names?: string[];
   types?: string[];
   /** Types the card must not have (#2872): Trellium-D's "a non-personnel card". */
   notTypes?: string[];
@@ -2162,6 +2168,12 @@ export interface HeadquartersTo {
   kind: 'headquarters';
   whereCouldBePlayed?: true;
   titled?: string;
+  /**
+   * With `titled` (#2958), a mission of that card title of any type, not a headquarters alone: Tajor's "place him on your
+   * {Cardassia Prime}", a title that names a planet mission too. Not a place on a headquarters mission, so no
+   * replacement row's ship is a destination.
+   */
+  anyType?: true;
 }
 
 /**
@@ -3388,6 +3400,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     .filter(Boolean);
   const passes = (t: DownloadTest): boolean =>
     (!t.titles || t.titles.includes(title)) &&
+    (!t.names || t.names.includes(stripVersionSuffix(String(card.name ?? '')).toLowerCase())) &&
     (!t.types || t.types.includes(type)) &&
     (!t.notTypes || !t.notTypes.includes(type)) &&
     (!t.affiliations || t.affiliations.some((a) => affiliation.includes(a))) &&
