@@ -10,6 +10,7 @@ import {
   draw,
   drawPerMission,
   exchangePersonnelFromHand,
+  fromDiscardIntoDeck,
   shuffle,
 } from '../effectSteps';
 import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when, otherEnd, quadrantOf } from '../modifiers/builders';
@@ -29,7 +30,8 @@ import { completedMissions, count } from '../tableView';
 import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { missionsShareSkill } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
-import { usedInAttempt } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 // Organ Harvesting's and Culling Raid's part of "If you win" done by hand (#2654).
@@ -413,5 +415,20 @@ export const Ph: CardDefinition[] = [
         { kind: 'score', points: -5, perCompletedMission: true },
       ],
     }),
+  ]),
+  // (#2943) Any completion. The [Vid] personnel goes from the discard pile into the draw deck, which the step after
+  // shuffles, as Elder T'Pol Displaced Survivor's. A game by hand holds only the player's own cards, so "their owner's
+  // deck" is the player's.
+  defineCard('Danara Pel Ethical Hematologist', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        "When a mission is completed, you may choose a [Vid] personnel in your discard pile to be shuffled into their owner's deck.",
+        'table',
+        { kind: 'missionCompleted' },
+        [fromDiscardIntoDeck(1, '[Vid] personnel', [{ types: ['personnel'], affiliations: ['vidiian'] }]), shuffle()],
+        { may: true },
+      ),
+    ),
   ]),
 ];
