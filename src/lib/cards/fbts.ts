@@ -106,7 +106,7 @@ export const FBtS: CardDefinition[] = [
     // card from hand. "A skill" is one he has, the player's pick, and he loses one level of it until the end of that
     // dilemma: "When a skill is lost (subtracted), only one level of that skill is lost." (Glossary › skills, p. 19)
     usedInAttempt({
-      text: 'While this personnel is facing a dilemma, you may discard a card from hand to make him lose a skill until the end of that dilemma.',
+      text: 'While this personnel is facing a dilemma, you may discard a card from hand to make him lose a skill until the end of that dilemma. You may do this only once each dilemma.',
       label: 'Lose a skill',
       window: 'facingDilemma',
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],

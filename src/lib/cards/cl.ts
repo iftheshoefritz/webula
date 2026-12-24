@@ -672,7 +672,7 @@ export const CL: CardDefinition[] = [
     // actions, p. 15): stopping him. The replace is Perilous Proposal's verb, the player's pick of a skill the faced
     // dilemma's requirements name, until the end of that dilemma.
     usedInAttempt({
-      text: "While this personnel is facing a dilemma and the first mission you completed this game was a space mission, you may stop this personnel to replace all levels of any one skill in that dilemma's requirements with 2 Engineer.",
+      text: "While this personnel is facing a dilemma and the first mission you completed this game was a space mission, you may stop this personnel to replace all levels of any one skill in that dilemma's requirements with 2 Engineer. You may do this only once each turn.",
       label: 'Replace a skill with 2 Engineer',
       window: 'facingDilemma',
       condition: firstCompletedMissionWas('s'),
