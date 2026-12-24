@@ -453,6 +453,18 @@ const TABLE_PREVENTS_SINCE = [
   'Worf Chief of Security',
   "Worf Governor of H'atoria",
 ];
+// The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
+// TSoP, Unity.
+const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
+  'Beverly Crusher Battleship Doctor',
+  'Eight of Eleven Laura',
+  'Hypospray',
+  'Jadzia Dax Conversant Veteran',
+  'Julian Bashir Nostalgic Doctor',
+  'Sim Sacrificial Lamb',
+  'The Doctor Emergency Medical Hologram',
+  'U.S.S. Sao Paulo NCC-75633',
+];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -723,6 +735,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_12B_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
+            ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -917,8 +930,8 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's and Mareth's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636, #2846,
-    // #2847): 60S, ATtS, BG, CL, En, FT, IMD, In, ND, PP, RTS, SB, SE, SW, TM, TSOP, VP, WYLB, Alg, X, RtG.
+    // Relam's `rank` first, then in the order of the definitions (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636,
+    // #2846, #2850).
     [
       'aboutTo',
       [
@@ -928,6 +941,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Accumulated Knowledge',
         "T'Pol Overbearing Observer",
         'Williams Starfleet Commander',
+        'The Doctor Emergency Medical Hologram',
         'Chakotay Bridge Between Two Crews',
         'Relentless',
         'Precautionary Measures',
@@ -936,7 +950,9 @@ describe('the order of the trigger chips (#1999)', () => {
         'Medical Teams',
         'Dukat Prefect of Bajor',
         'Immoral Choice',
+        'Hypospray',
         'Revised Chakotay Imposturous First Officer',
+        'Beverly Crusher Battleship Doctor',
         'Brutal Experiments',
         'Borg Nanoprobes',
         'Agonizer',
@@ -954,6 +970,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Ira Graves Noted Molecular Cyberneticist',
         'Odo Stalwart Ally',
         'Rayna Kapec Developing Android',
+        'U.S.S. Sao Paulo NCC-75633',
         'Kathryn Janeway Mindful Keeper',
         'Worf Chief of Security',
         "Worf Governor of H'atoria",
@@ -962,6 +979,10 @@ describe('the order of the trigger chips (#1999)', () => {
         'The Central Command',
         'Genetronic Treatment',
         'Orb of Contemplation',
+        'Julian Bashir Nostalgic Doctor',
+        'Eight of Eleven Laura',
+        'Sim Sacrificial Lamb',
+        'Jadzia Dax Conversant Veteran',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],

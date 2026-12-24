@@ -4,7 +4,13 @@ import { COMPLETED, missionAbility } from './missionAbilities';
 import { mustCommand } from './modifierAbilities';
 import { mustCommandPersonnel } from '../modifiers/builders';
 import { personnel, viewCardTitleOf } from '../tableView';
-import { presentWithEquipment, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import {
+  presentWithEquipment,
+  presentWithSource,
+  preventAboutTo,
+  stoppableFacingDilemma,
+  unstoppedPersonnel,
+} from '../triggers/titles/aboutTo';
 import { defineCard, type CardDefinition } from './model';
 import { DISCARDS } from '../costModels/titles/deckDiscard';
 import { MINUS } from '../costModels/titles/common';
@@ -14,13 +20,12 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
 import { triggered } from './actionAbilities';
-import { downloadEach, downloadToDiscard, nameCard, shuffle } from '../effectSteps';
+import { downloadEach, downloadToDiscard, nameCard, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { namedHere, randomlySelected } from '../triggers/titles/reveal';
-import { hasKeyword, printedOf } from '../modifiers/words';
+import { hasKeyword, hasWholeIcon, printedOf } from '../modifiers/words';
 import { firstTurn } from '../triggers/titles/turnStart';
 import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
-import { score } from '../effectSteps';
 import { wonInvolving } from '../triggers/titles/combat';
 
 export const RtG: CardDefinition[] = [
@@ -253,6 +258,31 @@ export const RtG: CardDefinition[] = [
         }),
       [{ kind: 'return', of: { kind: 'thisCard' } }],
       { preventsOne: true },
+    ),
+  ]),
+  defineCard('Julian Bashir Nostalgic Doctor', [
+    // A prevent of the table (#2850), offered on a dilemma's pending kill of an unstopped [Fut] personnel present with
+    // him (`presentWithSource`), for that one personnel (`preventsOne`). "Stop that personnel and discard a non-[Fut]
+    // personnel from hand" is the cost: the discard, then the stop of that personnel (`instead: 'stop'` with
+    // `insteadIsCost`, as Borg Nanoprobes'). A personnel who cannot be stopped cannot pay it: "If you meet all the
+    // requirements and pay all the costs for taking an action, you may take that action" (Glossary › actions › Effects,
+    // p. 15).
+    preventAboutTo(
+      'When your [Fut] personnel present is about to be killed by a dilemma, you may stop that personnel and discard a non-[Fut] personnel from hand to prevent that.',
+      'table',
+      ['kill'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasWholeIcon(p, '[fut]') && presentWithSource(view, source, p.id) && stoppableFacingDilemma(view, p.id);
+        }),
+      [
+        {
+          kind: 'discard',
+          of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], notIcons: ['[fut]'] }], text: 'a non-[Fut] personnel' },
+        },
+      ],
+      { preventsOne: true, instead: 'stop', insteadIsCost: true },
     ),
   ]),
 ];

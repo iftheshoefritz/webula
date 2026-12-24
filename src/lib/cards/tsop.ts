@@ -1,7 +1,7 @@
 // The card definitions of TSOP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { hasTrait, toPlay } from '../modifiers/builders';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { aboardSource, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { commands } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { chooseOne, fromDiscardToDeckBottom, namedCannotUseUntilTurnEnd, nameCard, topOnThis } from '../effectSteps';
@@ -13,6 +13,7 @@ import { PERSONNEL_PLUS, triggered } from './actionAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
+import { hasWholeIcon } from '../modifiers/words';
 
 // "Stop two of your personnel" (#2402): one stop step for each, each one of the player's unstopped personnel.
 const STOP_ONE: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' } };
@@ -143,6 +144,24 @@ export const TSOP: CardDefinition[] = [
         },
       ],
       { preventsOne: true },
+    ),
+  ]),
+  defineCard('U.S.S. Sao Paulo NCC-75633', [
+    // A prevent of the table (#2850), the ship's own, offered on a dilemma's pending kill of an unstopped personnel with
+    // the whole icon [DS9] in its crew (`aboardSource`), for that one personnel (`preventsOne`). It has no cost; the use
+    // stops him in its place (`instead: 'stop'`): "Only the word "prevent" will prevent a dilemma effect from occurring
+    // in the first place" (Glossary › instead, p. 17).
+    preventAboutTo(
+      'When your [DS9] personnel aboard this ship is about to be killed by a dilemma, you may stop that personnel instead.',
+      'table',
+      ['kill'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasWholeIcon(p, '[ds9]') && aboardSource(view, source, p.id);
+        }),
+      [],
+      { preventsOne: true, instead: 'stop' },
     ),
   ]),
 ];
