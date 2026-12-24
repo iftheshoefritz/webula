@@ -98,6 +98,9 @@ function followsEntry(entry: RecordEntry): { entry?: number } | null {
   }
 }
 
+// The entries of `followsEntry` that hold the steps of an effect; an order's has its own reading in `offersOf`.
+const EFFECT_ENTRIES: RecordEntry['kind'][] = ['effectStep', 'playEffect', 'triggerUsed', 'triggerEffect'];
+
 /** The index of the last action entry of `log`, the one whose offers stand, or -1 when a later action ended them. */
 export function lastActionEntry(log: RecordEntry[]): number {
   const addressed: (number | undefined)[] = [];
@@ -639,7 +642,13 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
       ...(log[at].kind === 'dilemmaResolved'
         ? after.flatMap((e) => (e.kind === 'dilemmaContinued' && e.target === at ? continuedEventsOf(table, e) : []))
         : []),
-      ...after.flatMap((e, i) => (e.kind === 'orderEffect' && e.target === at ? gameEventsOf(e, table, log[at + i]) : [])),
+      ...after.flatMap((e, i) => {
+        if (e.kind === 'orderEffect' && e.target === at) return gameEventsOf(e, table, log[at + i]);
+        // The downloads of the effects that follow the action (#2863): a played card's stages, or a trigger's. Only this
+        // kind, which Rhomboid Dronegar Sector alone answers; the other events of these entries open no row yet. In the
+        // order of the log, so a later entry never moves the index an offer already holds.
+        return EFFECT_ENTRIES.includes(e.kind) ? gameEventsOf(e, table, log[at + i]).filter((g) => g.kind === 'downloaded') : [];
+      }),
     ];
     const records = recordsIn(after);
     // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be

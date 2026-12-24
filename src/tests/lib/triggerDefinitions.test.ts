@@ -506,6 +506,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs.
+const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare'];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
@@ -794,6 +796,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
+            ...DOWNLOADED_SINCE,
           ].includes(r.title),
       ),
       {
@@ -1091,6 +1094,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
+    ['downloaded', DOWNLOADED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
     // In definition order: 60S, En, RTS, Sym.

@@ -32,6 +32,7 @@ export type Quantity =
   | 'regions'
   | 'consume'
   | 'hqPlacement'
+  | 'beneath'
   | PermissionQuantity;
 
 /**
@@ -316,17 +317,40 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * instead" (Finding Our Way). A "may": the resolver adds the destination beside the headquarters missions.
    */
   hqPlacement?: HeadquartersPlacement;
+  /**
+   * The rules of the cards placed beneath the mission card the row stands on (#2863), read by `beneathRulesOf`: Ferenginar
+   * Financial Hub's "When you place a card beneath this mission, place it face down. Dilemmas cannot be placed beneath
+   * this mission."
+   */
+  beneath?: BeneathRules;
 }
 
-/** Where a card that a place puts "on your headquarters mission" may go instead (#2487, `ModifierChanges`). */
-export interface HeadquartersPlacement {
+/** The rules of the cards placed beneath one mission (#2863, `ModifierChanges`); each field it has holds. */
+export interface BeneathRules {
+  /** A card placed beneath it goes face down. */
+  faceDown?: true;
+  /** No dilemma is placed beneath it. */
+  noDilemmas?: true;
+}
+
+/**
+ * Where a card that a place puts "on your headquarters mission" may go instead (#2487, `ModifierChanges`): aboard a ship
+ * (`aboard`), or (#2863) at the mission card the row stands on (`here`), Caretaker's Array's "that ship may be placed
+ * here instead".
+ */
+export type HeadquartersPlacement = {
   /** The types of the placed card it covers, lowercased: "personnel". */
   types: string[];
-  /** Aboard one of the player's ships that passes the test (by its printed card): "your [Voy] ship". */
-  aboard: DownloadTest[];
   /** Its words for the panel: "your [Voy] ship". */
   text: string;
-}
+} & (
+  | {
+      /** Aboard one of the player's ships that passes the test (by its printed card): "your [Voy] ship". */
+      aboard: DownloadTest[];
+      here?: never;
+    }
+  | { here: true; aboard?: never }
+);
 
 export interface ModifierRow {
   /** The title, less its version suffix, as the card data names it ("U.S.S. Enterprise-J"). */

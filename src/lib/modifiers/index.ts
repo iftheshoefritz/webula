@@ -29,6 +29,7 @@ import type {
   AmountQuantity,
   CountedChange,
   Delta,
+  BeneathRules,
   HeadquartersPlacement,
   IconChange,
   ModifierCard,
@@ -57,6 +58,7 @@ const AMOUNT_PLACES: Record<
   | 'regions'
   | 'consume'
   | 'hqPlacement'
+  | 'beneath'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -140,8 +142,15 @@ const AMOUNT_PLACES: Record<
   // mission card.
   consume: [['missionCard', 'any']],
   // A replacement of the destination "your headquarters mission" (#2487), read by `headquartersPlacementsOf`: an event
-  // placed on a mission card, Finding Our Way on Caretaker's Array.
-  hqPlacement: [['missionCard', 'any']],
+  // placed on a mission card, Finding Our Way on Caretaker's Array; and (#2863), read by
+  // `headquartersPlacementMissionsOf`, a mission card of the player's slots for itself, Caretaker's Array's "here".
+  hqPlacement: [
+    ['missionCard', 'any'],
+    ['mission', 'self'],
+  ],
+  // The rules of the cards beneath a mission (#2863), read by `beneathRulesOf` wherever a card goes beneath it: the
+  // mission card itself.
+  beneath: [['mission', 'self']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -177,7 +186,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'icons' ||
             q === 'regions' ||
             q === 'consume' ||
-            q === 'hqPlacement'
+            q === 'hqPlacement' ||
+            q === 'beneath'
           ? q
           : 'attributes';
 
@@ -478,14 +488,45 @@ export function consumeChangeAt(view: TableView, index: number): number {
  * `hqPlacement` of each event placed on one of the player's mission cards, in slot order. Finding Our Way "Plays on your
  * {Caretaker's Array}", so it stands there, and it applies only while it is in play there.
  */
-export function headquartersPlacementsOf(view: TableView, type: string): HeadquartersPlacement[] {
+export function headquartersPlacementsOf(view: TableView, type: string): AboardPlacement[] {
   const want = type.toLowerCase();
   return view.missions.flatMap((slot) =>
     slot.placedOn.flatMap((event) =>
       rowsAt(view, event, 'missionCard', 'any', 'hqPlacement').flatMap((r) =>
-        r.changes.hqPlacement && r.changes.hqPlacement.types.includes(want) ? [r.changes.hqPlacement] : [],
+        r.changes.hqPlacement?.aboard && r.changes.hqPlacement.types.includes(want) ? [r.changes.hqPlacement] : [],
       ),
     ),
+  );
+}
+
+/**
+ * The rules of the cards placed beneath the mission card `card` (#2863), from its own `beneath` rows, merged; none on an
+ * empty slot. Read from the card alone, as the move primitive has no view: a mission card's text is in force while it
+ * is in play, and "Cards beneath this mission are not in play" asks nothing of a move.
+ */
+export function beneathRulesOf(card: Record<string, unknown> | null | undefined): BeneathRules {
+  if (!card) return {};
+  return modifierRowsOf(rowTitleKey(card))
+    .filter((r) => r.source === 'mission' && r.target === 'self')
+    .reduce<BeneathRules>((rules, r) => ({ ...rules, ...r.changes.beneath }), {});
+}
+
+/** A replacement of the destination "your headquarters mission" aboard a ship (#2487). */
+type AboardPlacement = Extract<HeadquartersPlacement, { aboard: unknown }>;
+
+/**
+ * The mission slots that a place of a card of `type` "at your headquarters mission" may use instead (#2863): each
+ * mission of the player's whose own card has a `here` replacement that covers the type, in slot order. Caretaker's Array
+ * Protect Ocampa: "When a card instructs you to place a ship at your [H] mission, that ship may be placed here instead."
+ */
+export function headquartersPlacementMissionsOf(view: TableView, type: string): number[] {
+  const want = type.toLowerCase();
+  return view.missions.flatMap((slot, i) =>
+    rowsAt(view, slot.card, 'mission', 'self', 'hqPlacement').some(
+      (r) => r.changes.hqPlacement?.here === true && r.changes.hqPlacement.types.includes(want),
+    )
+      ? [slot.index ?? i]
+      : [],
   );
 }
 
