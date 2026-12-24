@@ -301,7 +301,9 @@ type GameEventBody =
   // `attempt` (#2643): the attempt in progress at the stop, its slot and its ship, so a row hears a stop "while
   // attempting a mission". Absent outside an attempt, and on the stop of a fail (5.c), which comes after it ended.
   | (PersonnelRemovedEvent<'stopped'> & { attempt?: { missionIndex: number; shipId?: string } })
-  | PersonnelRemovedEvent<'killed'>
+  // `attempt` (#2866): the attempt in progress at a dilemma's kill, the group the killed personnel stood in, so a row
+  // reads "a personnel present" with a card no longer on the table (Laavros Kreetassan Civil Servant).
+  | (PersonnelRemovedEvent<'killed'> & { attempt?: { missionIndex: number; shipId?: string } })
   | PersonnelRemovedEvent<'brigged'>
   | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
   | {
@@ -819,7 +821,9 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
-      (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
+      (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject') ||
+      // A download of the named personnel's affiliation (#2866, Laavros Kreetassan Civil Servant).
+      (s.kind === 'download' && s.of.kind === 'test' && !!s.of.sameAffiliationAsSubject),
   );
 
 /** The `presentSubject` selector a row's steps read (#2869, George Primmin Starfleet Security), or undefined. */
