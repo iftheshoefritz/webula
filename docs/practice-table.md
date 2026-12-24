@@ -623,8 +623,8 @@ of your deck (or an event from hand)", the top of the draw deck with no pick, al
 Medical Teams (#2505) gave `triggerRowField instead` the value `placeOnThis`, its first user: "you may place him or
 her on this event instead", the prevented personnel placed on the row's own card, out of play, through the move
 primitive, as Escape's `stop` sets the stop. Its second clause, "When this event is destroyed, you may place each
-personnel here at your headquarters mission.", is not modelled: no row listens to a `destroyed` event, and a move
-of the event keeps no record of the cards placed on it.
+personnel here at your headquarters mission.", listens to the `destroyed` event of a card's effect (#2959), whose record
+names the cards that were placed on the event; a drag of the event to the discard pile gives no event.
 
 The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
 
