@@ -813,6 +813,8 @@ const COVER_SINCE = [
 ];
 // The abilities of #2962, three Androids revealed, and Lal Beloved's delayed kill: `androidReveals.test.ts`.
 const ANDROID_REVEALS_SINCE = ['B-4 Dangerous Simpleton', 'Lal Beloved', 'Soong-type Android'];
+// Batch 10a-2 of #2842 (#2969): `facingDilemmaChangesGroup.test.ts`, the attempt abilities.
+const CHANGES_GROUP_SINCE = ['Kravin', 'Orta Resistance Leader', 'Revised Neelix Hedgehog Ops Officer'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -938,6 +940,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_ABILITIES_SINCE,
+            ...CHANGES_GROUP_SINCE,
           ].includes(a.title),
       ),
       {

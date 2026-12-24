@@ -894,6 +894,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         continue;
       }
       const step = modifyStepOf(ability);
+      // "Each Bajoran Resistance personnel present" (#2969, `involved`): one offer, to the card, while one of them attempts.
+      if (step?.target === 'involved' && !involvedOf(table, ability).length) continue;
       const target = step?.target === 'itsShip' ? group.ship : card;
       if (!target || !open(card, ability)) continue;
       offer(card, ability, target);
