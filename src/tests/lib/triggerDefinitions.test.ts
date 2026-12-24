@@ -521,6 +521,8 @@ const RANDOMLY_SELECTED_SINCE = [
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
 const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
+// Batch 6d-1 of #2809 (#2920): FTB, the personnel that names a dilemma beneath a mission and may prevent it.
+const TWO_OF_TWO_SINCE = ['Two of Two Adaptation Drone'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -810,6 +812,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
             ...MISSIONS_17B2_SINCE,
+            ...TWO_OF_TWO_SINCE,
             ...DOWNLOADED_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
@@ -1004,6 +1007,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Knowledge and Experience',
         // The prevent of the dilemma it named (#2862): FTB.
         "Marayna's Nebula Inversion Mystery",
+        // The prevent of the dilemma he named (#2920): FTB.
+        ...TWO_OF_TWO_SINCE,
         // The mandatory rows of #2916 (IMD, TSoP), then its optional ones in set order (HaD, TSoP).
         ...RANDOMLY_SELECTED_MANDATORY_SINCE,
         'Self-Replicating Roadblock',
@@ -1128,7 +1133,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sito Jaxa Undercover "Terrorist"',
       ],
     ],
-    ['attemptStarted', ATTEMPT_STARTED_SINCE],
+    ['attemptStarted', [...ATTEMPT_STARTED_SINCE, ...TWO_OF_TWO_SINCE]],
     ['downloaded', DOWNLOADED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],

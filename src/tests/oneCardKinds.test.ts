@@ -561,6 +561,8 @@ const ALLOWED = new Map<string, string>([
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
   ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
+  // Two of Two Adaptation Drone (#2920): the plan of the issue chose a selector of naming a card over a one-card step.
+  ['nameCard.of beneathYourMissions', "the card title of a dilemma beneath one of the player's missions (#2920)"], // Two of Two Adaptation Drone: no second card in the data yet
   // The bot's dilemma pile (#2332), each with one user today and a card of the data whose text needs it too. None is a
   // verb on the move primitive: a redraw returns the drawn dilemmas face up to the bottom of the pile and draws again
   // (Glossary › attempting missions, 2.c, p. 16); a revealed dilemma returned "face up to the bottom of its owner's
