@@ -1,0 +1,112 @@
+// Issue #2784 (part 5c of #2764): the responses after a personnel is stopped, the `stopped` event, not prevents.
+//
+// "When your card is stopped, you do not "lose command" of that card." (Rulebook v4, Glossary › stopped, p. 19) The
+// stop stands; each row answers it. The cards are invented, with the titles of the shipped cards.
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
+import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+  ...extra,
+});
+const person = (id: string, name: string, extra: Record<string, unknown> = {}, instance: Partial<CardInstance> = {}) =>
+  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2', affiliation: 'federation', ...extra }, instance);
+const deckCard = (id: string, extra: Record<string, unknown> = {}) =>
+  card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1', ...extra }, { face: 'down' });
+const planet = card('rock', { type: 'mission', name: 'rock', originalName: 'Rock', missiontype: 'p', quadrant: 'a' });
+
+// A table with `team` as the away team at the planet of slot 0.
+function table(team: CardInstance[], extra: Partial<TableState> = {}): TableState {
+  return {
+    ...initialTableState,
+    drawDeck: Array.from({ length: 5 }, (_, i) => deckCard(`d${i + 1}`)),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? planet : null,
+      ships: [],
+      awayTeam: i === 0 ? team : [],
+      underMission: [],
+    })),
+    ...extra,
+  };
+}
+
+const entry = (body: object): RecordEntry => ({ turn: 1, ...body }) as RecordEntry;
+// The table after a dilemma stopped `names` (they are stopped on `t`), with the dilemma's entry last in the log.
+const stoppedByDilemma = (t: TableState, ...names: string[]): GameState => ({
+  ...initialGameState(t),
+  log: [entry({ kind: 'dilemmaResolved', dilemma: 'Pit', ops: [{ op: 'stop', cards: names }] })],
+});
+const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
+const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
+const use = (game: GameState, name: string, ids?: string[]): GameState =>
+  send(game, { type: 'useTrigger', target: offerOf(game, name)!.target, ...(ids ? { ids } : {}) });
+const stop = (...ids: string[]): GameAction => ({ type: 'setStopped', ids, stopped: true });
+
+describe('Beverly Crusher Chief Physician (#2784)', () => {
+  const BEVERLY = 'Beverly Crusher Chief Physician';
+  const TEXT = 'When this personnel is stopped by a dilemma, you may take a [TNG] personnel from your discard pile into hand.';
+  const discard = [person('tng', 'Geordi', { icons: '[TNG]' }), person('voy', 'Harry', { icons: '[Voy]' })];
+  const team = (stopped = true) => [
+    person('bev', BEVERLY, { icons: '[Cmd][TNG]' }, stopped ? { stopped: true } : {}),
+    person('o1', 'Other'),
+  ];
+
+  it('is offered, as a may, on her stop by a dilemma, quoting the card', () => {
+    const offer = offerOf(stoppedByDilemma(table(team(), { discard }), BEVERLY), BEVERLY)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(true);
+    expect(offer.event).toMatchObject({ kind: 'stopped', byDilemma: true });
+  });
+
+  it('takes a [TNG] personnel from the discard pile into hand, never another', () => {
+    const game = stoppedByDilemma(table(team(), { discard }), BEVERLY);
+    const taken = send(use(game, BEVERLY), { type: 'effectStep', ids: ['tng'] });
+    expect(taken.table.hand.map((c) => c.id)).toEqual(['tng']);
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['voy']);
+    const wrong = use(game, BEVERLY);
+    expect(send(wrong, { type: 'effectStep', ids: ['voy'] }).table.hand).toEqual([]);
+  });
+
+  it('is not offered on a stop by the player, nor on the stop of another personnel', () => {
+    expect(offerOf(send(initialGameState(table(team(false), { discard })), stop('bev')), BEVERLY)).toBeUndefined();
+    const other = table([...team(false).slice(0, 1), person('o1', 'Other', {}, { stopped: true })], { discard });
+    expect(offerOf(stoppedByDilemma(other, 'Other'), BEVERLY)).toBeUndefined();
+  });
+});
+
+describe("Data's Emotion Chip (#2784)", () => {
+  const CHIP = "Data's Emotion Chip";
+  const TEXT =
+    'When your Android present is stopped by a dilemma, you may examine the top three cards of your deck and replace them in any order.';
+  const chip = card('chip', { type: 'equipment', name: CHIP.toLowerCase(), originalName: CHIP, cost: '2' });
+  const android = (stopped = true) => person('data', 'Data', { species: 'Android' }, stopped ? { stopped: true } : {});
+  const human = person('hu', 'Human', { species: 'Human' }, { stopped: true });
+
+  it('is offered, as a may, on the stop by a dilemma of an Android in its away team, quoting the card', () => {
+    const offer = offerOf(stoppedByDilemma(table([chip, android(), person('o1', 'Other')]), 'Data'), CHIP)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(true);
+  });
+
+  it('examines the top three cards and replaces them in the order the player gives', () => {
+    const used = use(stoppedByDilemma(table([chip, android()]), 'Data'), CHIP);
+    const ordered = send(used, { type: 'effectStep', take: [], top: ['d3', 'd1', 'd2'] });
+    expect(ordered.table.drawDeck.map((c) => c.id)).toEqual(['d3', 'd1', 'd2', 'd4', 'd5']);
+  });
+
+  it('is not offered on the stop of a non-Android, of an Android elsewhere, or a stop by the player', () => {
+    expect(offerOf(stoppedByDilemma(table([chip, human]), 'Human'), CHIP)).toBeUndefined();
+    const elsewhere: TableState = table([chip]);
+    elsewhere.missions[1] = { ...elsewhere.missions[1], mission: planet, awayTeam: [android()] };
+    expect(offerOf(stoppedByDilemma(elsewhere, 'Data'), CHIP)).toBeUndefined();
+    expect(offerOf(send(initialGameState(table([chip, android(false)])), stop('data')), CHIP)).toBeUndefined();
+  });
+});

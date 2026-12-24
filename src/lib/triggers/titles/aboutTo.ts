@@ -70,6 +70,18 @@ export function presentWithEquipment(view: TableView, source: TriggerContext['so
 }
 
 /**
+ * Whether the cards `a` and `b` are in one away team or one crew at one mission, stopped or not (#2784): "present"
+ * after a stop, "When your [Voy] personnel present is stopped", where the stopped personnel was present with the source
+ * card when the stop came (Other Important Rules › Present, p. 13). `presentWithSource` needs both unstopped.
+ */
+export function inOneGroup(view: TableView, a: string | undefined, b: string | undefined): boolean {
+  const cards = view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)]);
+  const x = a === undefined ? undefined : cards.find((c) => c.id === a);
+  const y = b === undefined ? undefined : cards.find((c) => c.id === b);
+  return !!x && !!y && x.missionIndex === y.missionIndex && x.shipId === y.shipId;
+}
+
+/**
  * Whether the personnel `id` is aboard the source card when that card is a ship (#2850, U.S.S. Sao Paulo's "your [DS9]
  * personnel aboard this ship"): an unstopped personnel of its crew. "If a card is aboard a ship, it is present with any
  * other personnel and equipment aboard the same ship." (Other Important Rules › Present, p. 13)

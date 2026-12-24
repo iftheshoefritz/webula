@@ -8,6 +8,7 @@ import {
   discardRandomFromHand,
   download,
   draw,
+  examineReplace,
   maySpendIfCommands,
   overcomeDilemmaToPile,
   removeDamage,
@@ -17,12 +18,13 @@ import {
   shuffleDilemmaPile,
   topOnThis,
 } from '../effectSteps';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { inOneGroup, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { firstCompletedMissionType, personnel, thisMissionComplete } from '../tableView';
 import { damagedShipHere } from '../triggers/titles/turnEnd';
 import {
   mustCommandPersonnel,
   crowded,
+  hasTrait,
   ganges,
   isHeadquartersCard,
   movesBetween,
@@ -303,6 +305,29 @@ export const BG: CardDefinition[] = [
     selfGain(
       'While this personnel is facing a dilemma, he gains Diplomacy, Leadership, Navigation, Officer and Treachery and each Cadet present is attributes +1.',
       { span: 'facingDilemma', skills: ['Diplomacy', 'Leadership', 'Navigation', 'Officer', 'Treachery'] },
+    ),
+  ]),
+  defineCard("Data's Emotion Chip", [
+    // (#2784, part 5c of #2764) A response to the stop by a dilemma, not a prevent: the stop stands, as Shran In
+    // Archer's Debt's. "Present" after the stop: the Android was in the equipment's away team or crew when the stop
+    // came (Other Important Rules › Present, p. 13), so it is read with the stopped personnel (`inOneGroup`). Optional.
+    triggered(
+      { when: 'stopped' },
+      triggerRow(
+        'When your Android present is stopped by a dilemma, you may examine the top three cards of your deck and replace them in any order.',
+        'table',
+        {
+          kind: 'stopped',
+          byDilemma: true,
+          where: (event, { view, source }) =>
+            event.cards.some((c) => {
+              const p = personnel(view, { unstopped: false }).find((q) => q.id === c.id);
+              return !!p && hasTrait(p, 'android') && inOneGroup(view, source?.id, p.id);
+            }),
+        },
+        [examineReplace(3, 'topOrdered')],
+        { may: true },
+      ),
     ),
   ]),
   defineCard("Shran In Archer's Debt", [
