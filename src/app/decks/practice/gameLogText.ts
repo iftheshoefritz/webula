@@ -953,6 +953,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ? `placed ${cardsText(s.cards)} from ${s.fromShip} in the mission attempt`
               : 'placed no personnel in the mission attempt',
           ];
+        // Jeremiah Hayes Diligent Major (#2982): the trigger's own personnel from another mission.
+        if (s.to === 'attempt' && s.fromMission !== undefined)
+          return [
+            s.cards.length
+              ? `placed ${cardsText(s.cards)} from ${s.fromMission} in the mission attempt`
+              : 'placed no personnel in the mission attempt',
+          ];
         if (s.to === 'attempt')
           return [
             s.cards.length

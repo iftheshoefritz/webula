@@ -305,6 +305,9 @@ export type EffectStepRecord = EffectStepTail &
         fromBeneath?: string;
         // `fromShip` (#2674, Warp Speed Transfer): the name of the ship the personnel left for the attempt, "" with none.
         fromShip?: string;
+        // `fromMission` (#2982, Jeremiah Hayes Diligent Major): the name of the mission the personnel left for the
+        // attempt, "" with none.
+        fromMission?: string;
         // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
         // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
         prevented?: { by: string; cards: string[] };

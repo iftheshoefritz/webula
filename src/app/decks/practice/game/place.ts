@@ -368,6 +368,20 @@ export const placeWaitsForShip = (table: TableState, step: EffectStep, used: Rec
   step.to.kind === 'aboardShipThere' &&
   shipsThereFor(table, selectedCardsOf(step.of.of, used, table)[0]).length > 1;
 
+/**
+ * The table with `ids`, personnel who joined the attempt while its dilemma is faced (#2982), added to the reveal
+ * snapshot's group, so they face that dilemma: its later actions and the Resolve read them. The kept roll of a random
+ * selection stays, as it was made over the group at the reveal. The table as it is with no unresolved snapshot.
+ */
+function withJoinedFacing(table: TableState, ids: readonly string[]): TableState {
+  const attempt = table.attempt;
+  const snapshot = attempt?.revealSnapshot;
+  if (!attempt || !snapshot || snapshot.resolved) return table;
+  const joined = ids.filter((id) => !snapshot.personnel.some((p) => p.id === id)).map((id) => ({ id, stopped: false }));
+  if (!joined.length) return table;
+  return { ...table, attempt: { ...attempt, revealSnapshot: { ...snapshot, personnel: [...snapshot.personnel, ...joined] } } };
+}
+
 export function runPlace(
   table: TableState,
   used: RecordEntry | undefined,
@@ -990,6 +1004,28 @@ export function runPlace(
     // Surprise Audit (#2600): from beneath a mission of a title, which the record names for the log.
     const beneath = step.of.source.kind === 'beneathMission' ? { fromBeneath: step.of.source.title } : {};
     return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt', ...beneath } };
+  }
+  if (pair === 'thisCard>joinsAttempt') {
+    // Jeremiah Hayes Diligent Major (#2982): the trigger's own personnel, in an away team or a crew at another mission,
+    // into the attempting group, so he joins the attempt in progress. With no attempt, or the card in no other group,
+    // nothing moves. The record names the mission he left.
+    if (source === undefined) return null;
+    const zone = attemptGroupZone(table);
+    const from = table.missions.findIndex(
+      (m) => m.awayTeam.some((c) => c.id === source) || m.ships.some((s) => s.crew?.some((c) => c.id === source)),
+    );
+    const here = !!zone && from >= 0 && from !== table.attempt?.missionIndex;
+    const moved = here ? moveCards(table, [source], { to: zone! }) : table;
+    if (!moved) return null;
+    return {
+      table: here ? withJoinedFacing(moved, [source]) : moved,
+      record: {
+        step: 'fromDiscard',
+        cards: here ? [cardName(table, source)] : [],
+        to: 'attempt',
+        fromMission: from >= 0 ? missionName(table, from) : '',
+      },
+    };
   }
   if (pair === 'placedShipCrew>joinsAttempt') {
     // Warp Speed Transfer (#2674): the one personnel the player picks from the crew of the placed ship, aboard the ship
