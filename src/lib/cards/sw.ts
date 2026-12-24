@@ -441,6 +441,18 @@ export const SW: CardDefinition[] = [
       },
     ),
   ]),
+  // #2861: personnel no icon of the mission allows attempt it with the replacement (`replacedRequirementsOf`).
+  defineCard('Ligon II Obtain Vaccine', [
+    missionAbility(
+      'Ligon II',
+      'Your personnel of any affiliation may attempt this mission, replacing its requirements during that attempt with Biology, Leadership, Security, Treachery, and Strength>32.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', anyAffiliation: true, skills: 'Biology, Leadership, Security, Treachery, and Strength>32' },
+      },
+    ),
+  ]),
   defineCard('Ferengi Computer', [
     // A prevent of the table (#2868, part 5b-1 of #2764), the equipment's own, offered on a dilemma's pending stop of an
     // unstopped [Fer] personnel present with it (`presentWithEquipment`), for that one personnel (`preventsOne`). "If a
