@@ -109,7 +109,14 @@ describe('?fixture=bot-drills (#1959)', () => {
     });
     const events = gameEventsOf(used.log.at(-1)!, used.table).filter((e) => e.kind === 'skillGained');
     expect(events).toEqual([
-      { kind: 'skillGained', cards: [{ id: offer.targetId, name: offer.targetName }], skill: 'Engineer', step: 'skill.gained' },
+      // Security Drills gains "a skill he or she already has" (#2974).
+      {
+        kind: 'skillGained',
+        cards: [{ id: offer.targetId, name: offer.targetName }],
+        skill: 'Engineer',
+        alreadyHad: true,
+        step: 'skill.gained',
+      },
     ]);
   });
 

@@ -180,7 +180,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
  *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
  *   the discard pile holds it flagged, and the `RemoveOf` kind they came from, or `instead` for a prevent's
- *   removal in a dilemma's place (#2868). A card removed from the game is placed in no discard pile, so it gives no
+ *   removal in a dilemma's place (#2868), or `dilemma` for a dilemma's own removal (#2974). A card removed from the game is placed in no discard pile, so it gives no
  *   `discarded`. No row listens yet;
  * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
  *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
@@ -194,7 +194,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   joined the draw deck before it. No row listens yet;
  * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
  *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
- *   the skill it gained. No row listens yet;
+ *   the skill it gained, and whether it had the skill already (`alreadyHad`, #2974);
  * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
  *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
  *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
@@ -377,11 +377,13 @@ type GameEventBody =
   // discarded card (Four of Twelve Standardization Drone, Tajor).
   | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number; cards?: GameEventCard[] }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
-  | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead'; cards: GameEventCard[] }
+  | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead' | 'dilemma'; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
   | { kind: 'downloaded'; cards: GameEventCard[]; to: DownloadedTo }
   | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
-  | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
+  // `alreadyHad` (#2974): the personnel had the skill before the gain, read as more levels of it on the table after the
+  // gain than the gain gave; absent, it did not, Synergy Drone's "a skill he does not already have".
+  | { kind: 'skillGained'; cards: GameEventCard[]; skill: string; alreadyHad?: true }
   | { kind: 'unstopped'; cards: GameEventCard[] }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
