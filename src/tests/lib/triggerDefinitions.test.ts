@@ -540,6 +540,9 @@ const ATTEMPT_GAINS_SINCE = [
   'Arridor "Great Sage"',
   'Kathryn Janeway Mostly Assimilated',
 ];
+// Batch 7b-2 of #2766 (#2950): `interruptPlayedWhileAttempting.test.ts`.
+const INTERRUPT_PLAYED_SINCE = ["K'rad", 'Eleven of Eighteen Augmentation Drone'];
+const ATTEMPT_EXCLUDE_SINCE = ['Fennim Incisive Physician'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -832,6 +835,8 @@ describe('the registries hold the same rows after their move into the card defin
             ...MISSIONS_17B2_SINCE,
             ...TWO_OF_TWO_SINCE,
             ...ATTEMPT_GAINS_SINCE,
+            ...INTERRUPT_PLAYED_SINCE,
+            ...ATTEMPT_EXCLUDE_SINCE,
             ...DOWNLOADED_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
@@ -1011,6 +1016,7 @@ describe('the order of the trigger chips (#1999)', () => {
       'played',
       [
         'Neutral Sector Support Gorkon Initiative',
+        ...INTERRUPT_PLAYED_SINCE,
         'Enrique Muniz Dependable Troubleshooter',
         'VIP Welcome',
         'Ohhhh! Nothing Happened!',
@@ -1176,6 +1182,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'New Life',
         'Hoshi Sato Damaged Linguist',
         'And Raise You',
+        ...ATTEMPT_EXCLUDE_SINCE,
         'Alvera Tree Ritual',
         "T'Les Syrrannite",
         'Arridor "Great Sage"',
