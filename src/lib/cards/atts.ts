@@ -26,7 +26,7 @@ import type { YourShipOf } from '../effectSteps';
 import { printedHeadquartersRule } from './placeAbilities';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
-import { unstop } from '../effectSteps';
+import { downloadEach, shuffle, unstop } from '../effectSteps';
 
 // Emergency Repairs (#2623): "a ship at a mission with span 4 or more", the printed span of the mission card.
 const EMERGENCY_REPAIRS_REQUIREMENT: Condition = {
@@ -36,6 +36,33 @@ const EMERGENCY_REPAIRS_REQUIREMENT: Condition = {
 const SHIP_AT_SPAN_4: YourShipOf = { kind: 'yourShip', atMissionMinSpan: 4, text: 'your ship at a mission with span 4 or more' };
 
 export const ATtS: CardDefinition[] = [
+  defineCard('Khan Noonien Singh Superior Sleeper', [
+    // (#2873) "If each of your missions is a planet mission": a headquarters mission is no planet mission, so it fails the
+    // condition. A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9); "then place one of those
+    // cards in your discard pile": the first card the player picks goes to the discard pile and the second stays in the
+    // hand (`each`, #2320), so a download of one card discards it, as Kreetassa's routes do.
+    whenPlayed(
+      'When you play this personnel, if each of your missions is a planet mission, you may download two cards, then place one of those cards in your discard pile.',
+      {
+        steps: [
+          downloadEach(
+            2,
+            'two cards',
+            [{}],
+            [{ to: { kind: 'discardPile' } }, { to: { kind: 'hand' } }],
+            'then place the first you pick in your discard pile',
+          ),
+          shuffle(),
+        ],
+        condition: {
+          kind: 'table',
+          holds: (r) => missions(r).every((m) => m.type === 'p'),
+          text: () => 'each of your missions is a planet mission',
+        },
+        text: 'You may download two cards, then place one of those cards in your discard pile.',
+      },
+    ),
+  ]),
   defineCard('Emergency Repairs', [
     // (#2623) The play requirement: the rule check warns on a play without it, and each order shows it as its condition.
     modifier(

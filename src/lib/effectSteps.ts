@@ -1185,6 +1185,8 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
 export interface DestroyStep {
   kind: 'destroy';
   of: DestroyOf;
+  /** A "may" (#2873), the lead of its stage: Kira Nerys Defiant Leader's "you may destroy an event", whose Skip destroys none. */
+  may?: true;
 }
 
 /**
@@ -2418,8 +2420,12 @@ export const fromDiscardIntoDeck = (upTo: number, testText: string, test: Downlo
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeck' },
 });
-/** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks. */
-export const destroyEvent = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'eventsInPlay' } });
+/** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks; "you may destroy" with `may`. */
+export const destroyEvent = (opts: { may?: boolean } = {}): DestroyStep => ({
+  kind: 'destroy',
+  of: { kind: 'eventsInPlay' },
+  ...(opts.may ? { may: true as const } : {}),
+});
 /** Exactly `count` events in play of `test` (#2282, #2347): the verb destroy. */
 export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyStep => ({
   kind: 'destroy',
