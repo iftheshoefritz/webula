@@ -314,6 +314,11 @@ export const PRACTICE_BOT_GAINS_TSV = [...BOT_GAINS_CREW, BOT_GAINS_SHIP].map((t
 // counts McCoy's attributes +2 to each personnel of the crew, and Three of Twelve's attributes +1 to each unique one.
 export const BOT_GROUP_GAINS_CREW = ['Three of Twelve Specialty Drone', 'Leonard H. McCoy Remarkable Man'];
 export const PRACTICE_BOT_GROUP_GAINS_TSV = BOT_GROUP_GAINS_CREW.map((title) => `1\t${title}`).join('\n');
+// The card `?fixture=bot-required-skill` (#2983) adds to the `?fixture=bot` table: Silik Chameleon at the end of the crew
+// at Bilana System. While the crew faces Bynars' Password, he may discard a random card of the hand to gain Engineer or
+// Programming, a skill the dilemma requires, until the end of the turn.
+export const BOT_REQUIRED_SKILL_CREW = ['Silik Chameleon'];
+export const PRACTICE_BOT_REQUIRED_SKILL_TSV = BOT_REQUIRED_SKILL_CREW.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
