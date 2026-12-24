@@ -18,6 +18,8 @@ import {
   gainOptionsOfOffer,
   gainStepActive,
   replaceOptionsOf,
+  exchangeOptionsOf,
+  handExchangeOptionsOf,
   requirementSkillOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
@@ -27,6 +29,8 @@ import {
   gainsSkill,
   losesNamedFromAll,
   replaceStepOf,
+  handExchangeOf,
+  presentExchangeOf,
   requirementSkillReplaceOf,
   valuePickStepsOf,
 } from '../../../lib/attemptAbilities';
@@ -113,7 +117,15 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gain` step. A
   // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
   const abilityOffers = attemptAbilitiesOf(game);
-  type AbilityUse = { id: string; index: number; targetId: string; gains?: string[]; replacementId?: string; requirementSkill?: string };
+  type AbilityUse = {
+    id: string;
+    index: number;
+    targetId: string;
+    gains?: string[];
+    replacementId?: string;
+    handIds?: string[];
+    requirementSkill?: string;
+  };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
   // The picks made of an ability's cost of several steps (#2012), and the option of a step with options (#2016), as an
   // order's.
@@ -238,7 +250,28 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     setAbilityChoice(null);
     dispatchAbility(use, payment);
   };
+  // An exchange of cards of the hand (#2921, Rom Professional Soldier): once the card from beneath the mission is picked,
+  // the player picks the cards of the hand it takes, then the cost, if any.
+  const abilityHandExchange = choosingAbility ? handExchangeOf(choosingAbility.ability) : undefined;
+  const abilityHandStep: ResolveStep | undefined =
+    abilityChoice && choosingAbility && abilityHandExchange && !abilityChoice.handIds
+      ? {
+          step: 'orderCost',
+          task: `Choose ${abilityHandExchange.original.count} cards in hand to exchange`,
+          action: 'Exchange',
+          count: abilityHandExchange.original.count,
+          cards: table.hand,
+          accepts: (ids) => ids.length === abilityHandExchange.original.count,
+          onPay: (ids) => {
+            const use = { ...abilityChoice, handIds: ids };
+            if (choosingAbility.ability.cost && costNeedsPick(choosingAbility.ability.cost)) return setAbilityChoice(use);
+            setAbilityChoice(null);
+            dispatchAbility(use);
+          },
+        }
+      : undefined;
   const abilityCostStep: ResolveStep | undefined =
+    abilityHandStep ??
     abilityDeferredStep ??
     abilitySkillStep ??
     (abilityChoice && choosingAbility && abilityCost && abilityPickStep
@@ -325,6 +358,10 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       if (chosen && choice.targetId !== o.targetId) continue;
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
+      // An `exchange` (#2921): one pick per personnel at another mission that may take the target's place, or per card
+      // beneath the mission an exchange of the hand may take, whose cards of the hand are picked next.
+      const exchange = presentExchangeOf(o.ability);
+      const handExchange = handExchangeOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
       const requirement = requirementSkillReplaceOf(o.ability);
       const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
@@ -342,13 +379,25 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
               text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
               more: false,
             }))
-          : requirement
-            ? requirementSkillOptionsOf(table).map((skill) => ({
-                use: { ...base, requirementSkill: skill },
-                text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+          : handExchange
+            ? handExchangeOptionsOf(table, handExchange).map((r) => ({
+                use: { ...base, replacementId: r.id },
+                text: `Exchange ${handExchange.original.count} cards in hand with ${r.card ? cardDisplayName(r.card) : r.id}`,
                 more: false,
               }))
-            : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
+            : exchange
+              ? exchangeOptionsOf(table, exchange).map((r) => ({
+                  use: { ...base, replacementId: r.id },
+                  text: `Exchange ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
+                  more: false,
+                }))
+              : requirement
+                ? requirementSkillOptionsOf(table).map((skill) => ({
+                    use: { ...base, requirementSkill: skill },
+                    text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+                    more: false,
+                  }))
+                : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
       for (const { use, text, more } of uses) {
         entry.picks.push({
           key: `${o.targetId}:${(use.gains ?? []).join(',')}:${use.replacementId ?? ''}:${use.requirementSkill ?? ''}`,
@@ -356,6 +405,13 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           onPick: () => {
             if (more) return setGainChoice({ ...base, keys: use.gains ?? [] });
             setGainChoice(null);
+            // The cards of the hand an exchange of the hand gives are picked in the panel (#2921).
+            if (handExchange) {
+              setAbilityChoice(use);
+              setAbilityPicks([]);
+              setAbilityOption(undefined);
+              return;
+            }
             startAbility(o, use);
           },
         });
