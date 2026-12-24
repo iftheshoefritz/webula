@@ -973,6 +973,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         return s.cards.length
           ? [{ kind: 'placed', cards: namedCards(table, names(s.cards), (f) => f.place === 'discard'), to: 'discardPile' }]
           : [];
+      case 'inPlayToDeck':
+        // Katherine Pulaski Chief Medical Officer (#2880): the personnel, now in the draw deck.
+        return s.cards.length ? [{ kind: 'placed', cards: names(s.cards).map((n) => heldCard(table.drawDeck, n)), to: 'drawDeck' }] : [];
       case 'bottom': {
         // Miracle Working, Optimism (#2354): the cards of the hand on the bottom of the draw deck. The record keeps their
         // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card

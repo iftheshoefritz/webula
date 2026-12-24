@@ -492,6 +492,8 @@ const ABOUT_TO_KILL_FROM_PRESENT_SINCE = [
   'Odo Wayward Link',
   'Vash Duplicitous Damsel',
 ];
+// Batch 4b-1 of #2763 (#2880): CA, PP, WYLB, the personnel back to the hand or into the deck.
+const ABOUT_TO_KILL_MOVED_SINCE = ['Elim Garak Plain, Simple Tailor', 'Katherine Pulaski Chief Medical Officer', 'Phlox Damaged Doctor'];
 // The prevents that read the subject's species or whether the dilemma requires a skill (#2864, part 1 of #2805): ctkr,
 // lineage, vp.
 const ABOUT_TO_DILEMMA_FACTS_SINCE = [
@@ -777,6 +779,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_UNSTOP_5B3_SINCE,
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
+            ...ABOUT_TO_KILL_MOVED_SINCE,
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
@@ -994,6 +997,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "T'Pol Overbearing Observer",
         'Williams Starfleet Commander',
         'Odo Wayward Link',
+        'Elim Garak Plain, Simple Tailor',
         'The Doctor Emergency Medical Hologram',
         'Chakotay Bridge Between Two Crews',
         'Earring of Li Nalas',
@@ -1016,6 +1020,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Telari',
         'Vorta Discipline',
         'Superior Position',
+        'Phlox Damaged Doctor',
         'Julian Bashir Man of Principle',
         "Bridge Officer's Test",
         'The Die Is Cast',
@@ -1039,6 +1044,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "Worf Governor of H'atoria",
         'Dear Friends',
         'Kelby Industrious Engineer',
+        'Katherine Pulaski Chief Medical Officer',
         'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
