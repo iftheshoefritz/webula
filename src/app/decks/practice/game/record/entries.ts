@@ -145,6 +145,8 @@ export interface EffectStepTail {
   shuffled?: boolean;
   /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
   discardedTop?: number;
+  /** Their names, top first (#2958), for a row that reads the discarded card; absent on a record from before. */
+  discardedTopCards?: string[];
   /** The card a `randomFromHand` discard after the stage's lead took from the hand, none or one (#2531). */
   discardedAtRandom?: string[];
   /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
@@ -197,7 +199,8 @@ export type EffectStepRecord = EffectStepTail &
     // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
     | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[] }
     // `ids` (#2910): the cards a cost's discard of the top of the draw deck took, for a pick of "any other card" after it.
-    | { step: 'discard'; cards: string[]; ids?: string[] }
+    // `fromTop` (#2958): a discard of the top of the draw deck, not of the hand, so its event says so.
+    | { step: 'discard'; cards: string[]; ids?: string[]; fromTop?: true }
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
@@ -1344,6 +1347,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
   if (s.drewDilemmas !== undefined && !isIndex(s.drewDilemmas)) return false;
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
+  if (s.discardedTopCards !== undefined && !isNames(s.discardedTopCards)) return false;
   if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
   if (s.modified !== undefined && !isModified(s.modified)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;

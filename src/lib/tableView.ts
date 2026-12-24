@@ -193,6 +193,11 @@ export function firstCompletedMissionType(view: TableView): string | undefined {
 export interface TurnMissionFacts {
   attempted: number[];
   flipped: number[];
+  /**
+   * The card titles, lowercased, of the cards the player downloaded this turn (#2958), Tuvok Coldly Logical Soldier's
+   * "you have not downloaded a card titled Tuvok this turn". Absent: not read, as none.
+   */
+  downloaded?: string[];
 }
 
 // The sources (#1876). A selector and a condition read a table through a `TableSource`: a `TableView`, or an

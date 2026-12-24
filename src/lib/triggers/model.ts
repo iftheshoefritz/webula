@@ -371,7 +371,9 @@ type GameEventBody =
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
   | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
-  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
+  // `cards` (#2958): the cards of a discard of the top of the draw deck, where its record names them, so a row reads the
+  // discarded card (Four of Twelve Standardization Drone, Tajor).
+  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number; cards?: GameEventCard[] }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead'; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
@@ -550,6 +552,9 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'returned':
     case 'aboutToTake':
       return event.cards;
+    case 'discarded':
+      // The discarded cards (#2958), "When you discard this personnel from the top of your deck".
+      return event.cards ?? [];
     case 'cardsRevealed':
     case 'removedFromGame':
     case 'damageRemoved':
@@ -610,7 +615,10 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
 // `beneathMission` (#2568): a card among those beneath one of the player's missions (a slot's `underMission`), with
 // that slot as `sourceSlot`, so a row reads the mission's title in its filter ("if this event is beneath your
 // {Ferenginar}").
+// `drawDeck` (#2958): a card in the player's draw deck, "(This ability may be used while this personnel is in your
+// deck.)" (Tuvok Coldly Logical Soldier). The copies there are one source: their rows are the same.
 export type TriggerSource =
+  | 'drawDeck'
   | 'core'
   | 'missionCard'
   | 'mission'

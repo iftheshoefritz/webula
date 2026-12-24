@@ -2,7 +2,7 @@
 // stored: no `TableState` field holds an offer, and a save needs no migration. `TriggerOffers` shows them (#1904).
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { cardTitleOf, rowCardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes, isDamageCard } from '../../../lib/effectSteps';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { missions, personnel, type TableView, type ViewCard } from '../../../lib/tableView';
@@ -100,7 +100,7 @@ function followsEntry(entry: RecordEntry): { entry?: number } | null {
 }
 
 // The entries of `followsEntry` that hold the steps of an effect; an order's has its own reading in `offersOf`.
-const EFFECT_ENTRIES: RecordEntry['kind'][] = ['effectStep', 'playEffect', 'triggerUsed', 'triggerEffect'];
+const EFFECT_ENTRIES: RecordEntry['kind'][] = ['effectStep', 'playEffect', 'triggerUsed', 'triggerEffect', 'chargeCorrected'];
 
 /** The index of the last action entry of `log`, the one whose offers stand, or -1 when a later action ended them. */
 export function lastActionEntry(log: RecordEntry[]): number {
@@ -138,6 +138,12 @@ function placedSourcesOf(row: TriggerRow, event: GameEvent, table: TableState): 
       return table.missions.flatMap((slot, i) => (slot.mission && titled(slot.mission) ? [{ instance: slot.mission, slot: i }] : []));
     case 'beneathMission':
       return table.missions.flatMap((slot, i) => slot.underMission.filter(titled).map((instance) => ({ instance, slot: i })));
+    case 'drawDeck':
+      // A card in the draw deck (#2958): its first copy alone, as a use of any copy is the same.
+      return table.drawDeck
+        .filter(titled)
+        .slice(0, 1)
+        .map((instance) => ({ instance }));
     case 'table':
       return table.missions.flatMap((slot, i) =>
         [...slot.awayTeam, ...slot.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]
@@ -302,6 +308,32 @@ const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
       ? triggerRowsAtStep('dilemma.action', event.kind)
       : triggerRowsAt(event);
 
+// Every card of the table by its display name, with its card title: a log names a card by its whole name, "Tuvok Chief of
+// Security", whose title alone its row knows (#1971).
+function cardTitlesOf(table: TableState): Map<string, string> {
+  const titles = new Map<string, string>();
+  const add = (cards: readonly CardInstance[]) =>
+    cards.forEach((c) => {
+      if (c.card) titles.set(cardDisplayName(c.card), rowCardTitleOf(c.card));
+      add(c.crew ?? []);
+      add(c.placedOn ?? []);
+    });
+  table.missions.forEach((slot) => add([...(slot.mission ? [slot.mission] : []), ...slot.ships, ...slot.awayTeam, ...slot.underMission]));
+  add([...table.core, ...table.brig, ...table.hand, ...table.discard, ...table.drawDeck, ...table.resolving]);
+  add([...(table.botBrig ?? []), ...(table.botCommanded ?? [])]);
+  return titles;
+}
+
+// The card titles of the cards downloaded in the table's turn (#2958), from the `downloaded` events of its entries.
+function turnDownloadedTitlesOf(log: RecordEntry[], table: TableState): string[] {
+  const names = log
+    .flatMap((e, i) => (e.turn === table.turn ? gameEventsOf(e, table, log[i - 1]) : []))
+    .flatMap((ev) => (ev.kind === 'downloaded' ? ev.cards.map((c) => c.name) : []));
+  if (!names.length) return [];
+  const titles = cardTitlesOf(table);
+  return names.map((name) => titles.get(name) ?? cardTitleOf(name).toLowerCase());
+}
+
 /**
  * The view a trigger's filter and condition read (#2189): the table, with the facts of its turn from the log, the cards
  * played (`playsThisTurn`, Learning Curve's "if you played two or more [Maq] personnel this turn"), the missions
@@ -309,7 +341,7 @@ const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
  */
 export const triggerViewOf = (table: TableState, log: RecordEntry[]): TableView => ({
   ...tableViewOf(table, [], turnPlaysOf(log, table.turn)),
-  thisTurn: turnMissionFactsOf(log, table),
+  thisTurn: { ...turnMissionFactsOf(log, table), downloaded: turnDownloadedTitlesOf(log, table) },
   // The missions completed this game, in order (#2561), Disinterested Visitant's "the first mission you completed".
   completions: gameCompletionsOf(log, table),
 });
@@ -541,6 +573,13 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return [...new Set(event.picks.flat())].filter((id) => eventPasses(row, { ...event, picks: [[id]] }, context, source?.id));
   }
+  if (event.kind === 'discarded' && namesEventSubject(row)) {
+    // Four of Twelve Standardization Drone (#2958): "that card", each card of the discard its filter takes alone.
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return (event.cards ?? []).flatMap((c) =>
+      c.id && eventPasses(row, { ...event, cards: [c] } as GameEvent, context, source?.id) ? [c.id] : [],
+    );
+  }
   if (event.kind === 'played' && namesEventSubject(row)) {
     // Eleven of Eighteen Augmentation Drone (#2950): "that interrupt", the played card, when the row's filter takes it.
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
@@ -680,10 +719,15 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
         : []),
       ...after.flatMap((e, i) => {
         if (e.kind === 'orderEffect' && e.target === at) return gameEventsOf(e, table, log[at + i]);
-        // The downloads of the effects that follow the action (#2863): a played card's stages, or a trigger's. Only this
-        // kind, which Rhomboid Dronegar Sector alone answers; the other events of these entries open no row yet. In the
-        // order of the log, so a later entry never moves the index an offer already holds.
-        return EFFECT_ENTRIES.includes(e.kind) ? gameEventsOf(e, table, log[at + i]).filter((g) => g.kind === 'downloaded') : [];
+        // The downloads of the effects that follow the action (#2863): a played card's stages, or a trigger's, and their
+        // discards of the top of the draw deck (#2958, Four of Twelve Standardization Drone, Tajor). Only these kinds; the
+        // other events of these entries open no row yet. In the order of the log, so a later entry never moves the index
+        // an offer already holds.
+        return EFFECT_ENTRIES.includes(e.kind)
+          ? gameEventsOf(e, table, log[at + i]).filter(
+              (g) => g.kind === 'downloaded' || (g.kind === 'discarded' && g.from === 'drawDeckTop'),
+            )
+          : [];
       }),
     ];
     const records = recordsIn(after);
