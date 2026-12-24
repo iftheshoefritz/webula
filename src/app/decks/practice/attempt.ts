@@ -68,8 +68,8 @@ import {
   requirementAttributesReductionOf,
   skillsGainedOf,
   tableFactsOf,
-  timedCannotBeKilledOf,
-  timedCannotBeStoppedOf,
+  cannotBeKilledByDilemmasOf,
+  cannotBeStoppedByDilemmasOf,
   timedLostSkillsOf,
   timedSkillLossOf,
   timedSkillsOf,
@@ -944,10 +944,11 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       card: personnelRowOnTable(table, instanceOf(c.id), c.row, cardText),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
-      // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn".
-      ...(timedCannotBeStoppedOf(view, c.id) ? { cannotBeStopped: true as const } : {}),
+      // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn"; or a standing
+      // protection of the card's own (#2920, Mullibok Gnarled and Battered Old Tree).
+      ...(cannotBeStoppedByDilemmasOf(view, c) ? { cannotBeStopped: true as const } : {}),
       // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas until the end of turn".
-      ...(timedCannotBeKilledOf(view, c.id) ? { cannotBeKilled: true as const } : {}),
+      ...(cannotBeKilledByDilemmasOf(view, c) ? { cannotBeKilled: true as const } : {}),
     })),
     mission: missionRowOnTable(
       view,

@@ -35,6 +35,7 @@ export type Quantity =
   | 'beneath'
   | 'points'
   | 'requirementAttributes'
+  | 'byDilemmas'
   | PermissionQuantity;
 
 /**
@@ -339,6 +340,19 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * its "limit" caps it (`rowLimits`); one "until the end of that mission attempt" counts nothing outside the attempt.
    */
   requirementAttributes?: CountedChange<PointsContext>;
+  /**
+   * A standing protection of the target from dilemmas while the row holds (#2920): "this personnel cannot be killed or
+   * stopped by dilemmas" (Mullibok Gnarled and Battered Old Tree), read by `cannotBeStoppedByDilemmasOf` and
+   * `cannotBeKilledByDilemmasOf` where the practice attempt builds the personnel the dilemma bot reads, as the timed mark
+   * of a `forbid` step is (#2685). A stop or kill by the failed attempt is not by a dilemma, and still applies.
+   */
+  byDilemmas?: DilemmaImmunity;
+}
+
+/** What a `byDilemmas` change forbids (#2920): a stop by dilemmas, a kill by dilemmas, or both. */
+export interface DilemmaImmunity {
+  stop?: true;
+  kill?: true;
 }
 
 /** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */
