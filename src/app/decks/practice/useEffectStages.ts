@@ -3,7 +3,7 @@ import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
-import { discardedCountOf, downloadedCostOf } from './game/record/entries';
+import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import {
   atOneMissionCandidates,
@@ -19,6 +19,7 @@ import {
 } from './game/place';
 import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
+import { returnPersonnelCandidates } from './game/returnToHand';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
   pendingPlayEffectOf,
@@ -816,7 +817,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
           // Tactician Drone's (#2015) up to four, shuffled into the draw deck, and Duranja's (#2190) "you may take a card
           // from your discard pile and place it on top of your deck", or none.
-          const cards = pickedFromSourceCandidates(table, from, to);
+          // Ocett Dogged Rival (#2910): "any other card", never the one the cost discarded.
+          const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? pendingPlay?.steps ?? [];
+          const cards = pickedFromSourceCandidates(table, from, to, costDiscardedIdsOf(records));
           // Lustful Distraction (#2403): an event in play into the draw deck, shuffled in; none while none is in play.
           if (from.source.kind === 'eventsInPlay' && to.kind === 'drawDeck')
             return {
@@ -861,6 +864,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                       ).length > 0,
                   }
                 : {}),
+              onPay: (ids) => send({ ids }),
+            };
+          // Juel Ducane Above Reproach (#2910): a [Fed] personnel aboard the player's Temporal ship; with no such ship, none.
+          if (to.kind === 'aboardShip')
+            return {
+              step: 'orderCost',
+              task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it aboard ${to.text}`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              upTo: true,
+              cards,
               onPay: (ids) => send({ ids }),
             };
           // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
@@ -1117,6 +1131,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             cards: [],
             onPay: () => send({}),
           };
+        // Willard Decker Recommended Replacement (#2910): one personnel of the test the player commands, his own card too.
+        if (of.kind === 'commandedPersonnel') {
+          const cards = returnPersonnelCandidates(table, of.test);
+          return {
+            step: 'orderCost',
+            task: `Return ${of.testText} to his or her owner's hand`,
+            action: 'Return',
+            count: Math.min(1, cards.length),
+            cards,
+            ...(cards.length ? {} : { noPick: true as const }),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         const cards = destroyEventCandidates(table, of.exactly?.test);
         const count = Math.min(of.exactly?.count ?? 1, cards.length);
         return {

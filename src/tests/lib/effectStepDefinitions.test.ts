@@ -200,6 +200,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Jaresh-Inyo Federation President': '#2878',
   // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
   'Broca "Leader" of the Cardassian Union': '#2872',
+  // #2910: the "When you play" clauses of `whenPlayedReturnAndDiscardPile.test.ts`.
+  'Koral Dour Smuggler': '#2910',
   'U.S.S. Enterprise-D Humanitarian Envoy': '#2873',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
@@ -212,6 +214,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Crom Open-minded': '#2875',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
+  'Juel Ducane Above Reproach': '#2910',
   // #2875: the "When you play" counts of `whenPlayedMissionCoreCounts.test.ts`.
   "B'Etor Ambitious Renegade": '#2875',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
@@ -239,6 +242,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
   "Ranjen Koral Student of B'hala": '#2903',
   "Nu'Daq Tenacious Rival": '#2903',
+  'Ocett Dogged Rival': '#2910',
   'Mark Jameson Senior Mission Specialist': '#2849',
   'Winn Adami Uneasy Shepherd': '#2849',
   'Regency 1 Alliance Flagship': '#2877',
@@ -254,6 +258,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Pavel A. Chekov Experienced Adept': '#2902',
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
   'Hikaru Sulu Experienced Helmsman': '#2903',
+  'Willard Decker Recommended Replacement': '#2910',
   'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',

@@ -604,6 +604,7 @@ const ALLOWED = new Map<string, string>([
   // cannot be stopped") is the selector's second candidate.
   ['return.of eventsInPlay', 'an event in play, returned by an effect (Glossary › return, #2553)'], // Rule of Acquisition #76; Turan'Ekan
   ['return.of randomPresent', 'one other personnel present at random, rolled by the page (#2784)'], // Rachel Garrett Displaced Captain; none in the data yet
+  ['return.of commandedPersonnel', 'a personnel the player commands, picked, returned to the hand (#2910)'], // Willard Decker Recommended Replacement; Rinax Salvage Devastated Colony
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['card.selector staffedShipsHere', "the staffed ships at the source's mission (#2857)"], // Sherman's Planet Agricultural Assessment; Tash's Station Repair Null Space Catapult
   ['card.selector presentSubject', 'a personnel present with the source, the one the use names (#2869)'], // George Primmin Starfleet Security; T'Les Syrrannite
