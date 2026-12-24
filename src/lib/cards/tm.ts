@@ -2,6 +2,7 @@
 
 import {
   download,
+  downloadTakes,
   nameCard,
   removeRevealedDilemmasFromGame,
   revealCards,
@@ -9,6 +10,7 @@ import {
   shuffleDilemmaPile,
   unrevealedToStackBottom,
   unstop,
+  type DownloadTest,
 } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
@@ -16,7 +18,8 @@ import { hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { commands, commandsCardTitled, missionAt, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { presentWithSource, preventAboutTo, stoppableFacingDilemma, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { hasWord } from '../modifiers/words';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
@@ -39,6 +42,11 @@ const CRYPTIC_REVELATION_REQUIREMENT: Condition = commands(commandedPersonnel({ 
   min: 3,
   text: 'you must command three [Baj] personnel',
 });
+
+// Ling Herculean Adjutant's "your [NA] Genetically Enhanced personnel".
+const NA_GENETICALLY_ENHANCED: DownloadTest[] = [
+  { types: ['personnel'], affiliations: ['non-aligned'], keywords: ['genetically enhanced'] },
+];
 
 export const TM: CardDefinition[] = [
   defineCard('Kasidy Yates Resolute Bride', [
@@ -341,6 +349,47 @@ export const TM: CardDefinition[] = [
         }),
       [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['decay'] }], text: 'a Decay card' } }],
       { preventsEach: true },
+    ),
+  ]),
+  defineCard('Jean-Luc Picard Defense Counsel', [
+    // A prevent of the table (#2851), offered on a dilemma's pending kill or capture, the `brig` op ("take personnel
+    // belonging to an opponent and place them in your brig", Other Important Rules › Brig and Captives, p. 13), of an
+    // unstopped Android (the species) present with him (`presentWithSource`), for that one personnel (`preventsOne`).
+    // The cost stops him; while he cannot be stopped, it cannot be paid (Glossary › actions › Effects, p. 15).
+    preventAboutTo(
+      'When a dilemma is about to capture or kill your Android present, you may stop this personnel to prevent that.',
+      'table',
+      ['kill', 'brig'],
+      (event, { view, source }) =>
+        stoppableFacingDilemma(view, source?.id) &&
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && p.id !== source?.id && hasWord(p.row?.species, 'android') && presentWithSource(view, source, p.id);
+        }),
+      [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      { preventsOne: true },
+    ),
+  ]),
+  defineCard('Ling Herculean Adjutant', [
+    // A prevent of the table (#2851), offered on a dilemma's pending kill or capture (the `brig` op, Other Important
+    // Rules › Brig and Captives, p. 13) of an unstopped [NA] Genetically Enhanced personnel present with her
+    // (`presentWithSource`), not her own, for that one personnel (`preventsOne`). The cost stops her; while she cannot be
+    // stopped, it cannot be paid (Glossary › actions › Effects, p. 15). "While you command {To Rule in Hell}, this
+    // personnel cannot be killed by dilemmas." is not modelled here.
+    preventAboutTo(
+      'When your [NA] Genetically Enhanced personnel present is about to be captured or killed, you may stop this personnel to prevent that.',
+      'table',
+      ['kill', 'brig'],
+      (event, { view, source }) =>
+        stoppableFacingDilemma(view, source?.id) &&
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return (
+            !!p && p.id !== source?.id && downloadTakes({ test: NA_GENETICALLY_ENHANCED }, p.row) && presentWithSource(view, source, p.id)
+          );
+        }),
+      [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      { preventsOne: true },
     ),
   ]),
 ];
