@@ -84,6 +84,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
     // The abilities of #2976: Khod Conniving Captain, Kras Merciless Officer.
     // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
+    // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -94,6 +95,7 @@ describe('the attempt ability registry (#1835)', () => {
       'B-4 Dangerous Simpleton',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
+      "Chang Gorkon's Chief of Staff",
       'Cluttering Irrelevancies',
       'Columbia The Second Warp Five Ship',
       'Comfort Women',
@@ -154,10 +156,12 @@ describe('the attempt ability registry (#1835)', () => {
       'Perilous Proposal',
       'Power Shift',
       'Protection of the Tal Shiar',
+      'Razka Karn Scavenger',
       'Reconfigure',
       'Relative Dimensions',
       'Relentless Attacks',
       "Remata'Klan Unit Leader",
+      'Resistance Rifle',
       'Revised Neelix Hedgehog Ops Officer',
       'Rise to the Occasion',
       'Rom Professional Soldier',

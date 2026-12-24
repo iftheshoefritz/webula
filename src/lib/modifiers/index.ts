@@ -630,6 +630,23 @@ export const timedLostSkillsOf = (view: Pick<TableView, 'timed'>, id: string): s
   ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.lostSkills ?? []) : []))),
 ];
 
+/** The levels of skills a timed change made the card `id` lose (#2984), once per level, in the order of the changes. */
+export const timedReducedSkillsOf = (view: Pick<TableView, 'timed'>, id: string): string[] =>
+  (view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.reducedSkills ?? []) : []));
+
+/**
+ * The skill levels `levels` (once per level) without one level of each of `reduced` (#2984), the first found, matched
+ * without case; a level it does not have is lost from none.
+ */
+export function withoutReducedLevels(levels: readonly string[], reduced: readonly string[]): string[] {
+  const out = [...levels];
+  for (const k of reduced) {
+    const at = out.findIndex((x) => x.toLowerCase() === k.toLowerCase());
+    if (at >= 0) out.splice(at, 1);
+  }
+  return out;
+}
+
 /** The keywords a timed change made the card `id` lose (#2610), lowercased, each once. */
 export const timedLostKeywordsOf = (view: Pick<TableView, 'timed'>, id: string): string[] => [
   ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.lostKeywords ?? []) : []))),

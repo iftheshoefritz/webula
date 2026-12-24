@@ -1313,6 +1313,10 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
       ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
       : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
+    // "lost 2 Treachery" (#2984, Chang Gorkon's Chief of Staff).
+    ...(cost.lostSkill && typeof cost.lostSkill === 'object' && typeof cost.lostSkill.skill === 'string' && isIndex(cost.lostSkill.level)
+      ? [`lost ${cost.lostSkill.level === 1 ? '' : `${cost.lostSkill.level} `}${cost.lostSkill.skill}`]
+      : []),
     // "revealed Data from the hand" (#2665, Discreet Inquiry).
     ...(isNames(cost.revealed) && cost.revealed.length ? [`revealed ${cardsText(cost.revealed)} from the hand`] : []),
     // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).

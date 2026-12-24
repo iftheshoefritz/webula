@@ -330,6 +330,8 @@ const isValidTimed = (value: unknown): boolean =>
         (Array.isArray(t.lostSkills) && t.lostSkills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
       (t.lostKeywords === undefined ||
         (Array.isArray(t.lostKeywords) && t.lostKeywords.every((k: unknown) => typeof k === 'string' && k !== ''))) &&
+      (t.reducedSkills === undefined ||
+        (Array.isArray(t.reducedSkills) && t.reducedSkills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
       (t.cannotUse === undefined || t.cannotUse === true) &&
       (t.cannotBeStoppedByDilemmas === undefined || t.cannotBeStoppedByDilemmas === true) &&
       (t.cannotBeKilledByDilemmas === undefined || t.cannotBeKilledByDilemmas === true) &&

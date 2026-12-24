@@ -369,38 +369,43 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       const requirement = requirementSkillReplaceOf(o.ability);
       const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
-      const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length
-        ? gainOptionsOf(table, steps[made.length], o.targetId).map((g) => ({
-            use: { ...base, gains: [...made, g.key] },
-            // Reconfigure (#2610): each of the personnel loses it, so the chip names none, "Lose Navigation".
-            text: losesNamedFromAll(o.ability) ? g.text.replace(/^loses/, 'Lose') : `${o.targetName} ${g.text}`,
-            more: made.length + 1 < steps.length,
-          }))
-        : replace
-          ? replaceOptionsOf(table, replace).map((r) => ({
-              use: { ...base, replacementId: r.id },
-              text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
-              more: false,
-            }))
-          : handExchange
-            ? handExchangeOptionsOf(table, handExchange).map((r) => ({
-                use: { ...base, replacementId: r.id },
-                text: `Exchange ${handExchange.original.count} cards in hand with ${r.card ? cardDisplayName(r.card) : r.id}`,
-                more: false,
+      // Two or more gains of one option each (#2984, Chang's Diplomacy and Law) are one pick, as the strip's button is.
+      const single = steps.length > 1 && !chosen ? steps.map((st) => gainOptionsOf(table, st, o.targetId)) : [];
+      const uses: { use: AbilityUse; text: string; more: boolean }[] =
+        single.length && single.every((g) => g.length === 1)
+          ? [{ use: { ...base, gains: single.map((g) => g[0].key) }, text: `${o.targetName}: ${o.ability.label}`, more: false }]
+          : steps.length
+            ? gainOptionsOf(table, steps[made.length], o.targetId).map((g) => ({
+                use: { ...base, gains: [...made, g.key] },
+                // Reconfigure (#2610): each of the personnel loses it, so the chip names none, "Lose Navigation".
+                text: losesNamedFromAll(o.ability) ? g.text.replace(/^loses/, 'Lose') : `${o.targetName} ${g.text}`,
+                more: made.length + 1 < steps.length,
               }))
-            : exchange
-              ? exchangeOptionsOf(table, exchange).map((r) => ({
+            : replace
+              ? replaceOptionsOf(table, replace).map((r) => ({
                   use: { ...base, replacementId: r.id },
-                  text: `Exchange ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
+                  text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
                   more: false,
                 }))
-              : requirement
-                ? requirementSkillOptionsOf(table).map((skill) => ({
-                    use: { ...base, requirementSkill: skill },
-                    text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+              : handExchange
+                ? handExchangeOptionsOf(table, handExchange).map((r) => ({
+                    use: { ...base, replacementId: r.id },
+                    text: `Exchange ${handExchange.original.count} cards in hand with ${r.card ? cardDisplayName(r.card) : r.id}`,
                     more: false,
                   }))
-                : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
+                : exchange
+                  ? exchangeOptionsOf(table, exchange).map((r) => ({
+                      use: { ...base, replacementId: r.id },
+                      text: `Exchange ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
+                      more: false,
+                    }))
+                  : requirement
+                    ? requirementSkillOptionsOf(table).map((skill) => ({
+                        use: { ...base, requirementSkill: skill },
+                        text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+                        more: false,
+                      }))
+                    : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
       for (const { use, text, more } of uses) {
         entry.picks.push({
           key: `${o.targetId}:${(use.gains ?? []).join(',')}:${use.replacementId ?? ''}:${use.requirementSkill ?? ''}`,
