@@ -749,6 +749,11 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
         return typeof s.card === 'string' && typeof s.took === 'string'
           ? [exchangedEvent([heldCard(table.core, s.card)], [heldCard(under, s.took)], 'sourceCard', 'core')]
           : [];
+      case 'exchangeDiscard':
+        // Orb of Prophecy and Change (#2955): the personnel present to the discard pile, the discard pile's into the attempt.
+        return typeof s.card === 'string' && typeof s.took === 'string'
+          ? [exchangedEvent([heldCard(table.discard, s.card)], [heldCard(onTableCards, s.took)], 'commandedPersonnel', 'discardPile')]
+          : [];
       case 'exchangeTop':
         // Seven of Nine Efficient Analyst: the hand card on top of the draw deck; the card taken is not named.
         return typeof s.card === 'string' ? [exchangedEvent([heldCard(table.drawDeck, s.card)], [], 'hand', 'drawDeckTop')] : [];

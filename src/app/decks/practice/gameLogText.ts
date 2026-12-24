@@ -1152,6 +1152,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `exchanged ${s.card} from beneath ${s.mission} with ${s.took} from the core; ${s.took} goes beneath it`
             : 'exchanged no card',
         ];
+      case 'exchangeDiscard':
+        // "exchanged Worf with Kurn from the discard pile; Kurn joins the attempt at Moab IV" (#2955)
+        return [
+          s.card
+            ? `exchanged ${s.card} with ${s.took} from the discard pile; ${s.took} joins the attempt at ${s.mission}`
+            : 'exchanged no personnel',
+        ];
       case 'exchangeFacedDilemma':
         // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
         return [
