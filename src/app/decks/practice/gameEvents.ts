@@ -1002,6 +1002,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         // The cards a prevent of a take into the hand placed instead (#2439, Emanations), on the bottom of the draw deck.
         const prevented = s.to === 'hand' && s.prevented ? names(s.prevented.cards) : [];
         if (prevented.length) return [{ kind: 'placed', cards: prevented.map((n) => heldCard(table.drawDeck, n)), to: 'drawDeckBottom' }];
+        // Second Breakfast (#2657), Sarek Logical Being (#2912): dilemmas returned to the bottom of the dilemma pile.
+        if (s.to === 'dilemmaPileBottom')
+          return cards.length ? [{ kind: 'placed', cards: cards.map((n) => heldCard(table.dilemmaPile, n)), to: 'dilemmaPileBottom' }] : [];
         return s.fromDeck === undefined && s.to !== 'hand' && s.to !== 'discardPile' && cards.length
           ? [
               {
