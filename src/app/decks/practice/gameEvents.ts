@@ -986,7 +986,7 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         // The cards a prevent of a take into the hand placed instead (#2439, Emanations), on the bottom of the draw deck.
         const prevented = s.to === 'hand' && s.prevented ? names(s.prevented.cards) : [];
         if (prevented.length) return [{ kind: 'placed', cards: prevented.map((n) => heldCard(table.drawDeck, n)), to: 'drawDeckBottom' }];
-        return s.fromDeck === undefined && s.to !== 'hand' && cards.length
+        return s.fromDeck === undefined && s.to !== 'hand' && s.to !== 'discardPile' && cards.length
           ? [
               {
                 kind: 'placed',
@@ -1005,14 +1005,16 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
 /**
  * The takes into the hand of an effect's records (#2360, `game/take.ts`): one `taken` for each `fromDiscard` record with
  * `to: 'hand'`, the cards of the discard pile, or of the bot's brig (`fromBotBrig`), each found in the hand, where it
- * went revealed. A take of no card, or skipped, gives none.
+ * went revealed; and for each with `to: 'discardPile'` (#2879), the cards removed from the game, found in the discard
+ * pile. A take of no card, or skipped, gives none.
  */
 export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
   return steps.flatMap((s): GameEvent[] => {
-    if (!s || 'skipped' in s || s.step !== 'fromDiscard' || s.to !== 'hand') return [];
+    if (!s || 'skipped' in s || s.step !== 'fromDiscard' || (s.to !== 'hand' && s.to !== 'discardPile')) return [];
     const cards = names(s.cards);
-    return cards.length ? [{ kind: 'taken', cards: cards.map((n) => heldCard(table.hand, n)), to: 'hand' }] : [];
+    const to = s.to;
+    return cards.length ? [{ kind: 'taken', cards: cards.map((n) => heldCard(to === 'hand' ? table.hand : table.discard, n)), to }] : [];
   });
 }
 

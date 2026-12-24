@@ -867,6 +867,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Elder T'Pol (#2282): each card removed from the game of the test, with no pick. Rebuilding the Fleet (#2639):
         // each of the discard pile.
         if (of.kind === 'eachFromSource') {
+          // Benjamin Sisko Man of Two Worlds (#2879): each card removed from the game of the test, back in the discard pile.
+          if (step.to.kind === 'discardPile')
+            return {
+              step: 'orderCost',
+              task: `Place each ${of.testText} removed from the game in your discard pile`,
+              action: 'Place',
+              count: 0,
+              upTo: true,
+              cards,
+              onPay: () => send({ ids: cards.map((c) => c.id) }),
+            };
           return {
             step: 'orderCost',
             task:
@@ -886,7 +897,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const exactly = of.exactly ? Math.min(of.upTo, cards.length) : undefined;
         return {
           step: 'orderCost',
-          task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : 'into your deck'}`,
+          task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : step.to.kind === 'discardPile' ? 'into your discard pile' : 'into your deck'}`,
           action: 'Take',
           count: of.upTo,
           ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),

@@ -1276,7 +1276,8 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         }
         onClick={() => step.onPay(picked)}
       >
-        {step.upTo ? `${step.action} ${picked.length}` : step.action}
+        {/* A step that takes every card it shows has no pick to count (#2879): "Place", not "Place 0". */}
+        {step.upTo && step.count > 0 ? `${step.action} ${picked.length}` : step.action}
       </button>
     </div>
   );
