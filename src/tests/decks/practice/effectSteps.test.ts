@@ -94,12 +94,14 @@ describe('the registries as lists of steps (#1863)', () => {
   // Christening (#2530) reveals the hand, then downloads: two stages. Invocation of Kosst Amojan and Disruptive Presence
   // (#2531) discard from hand as their cost, then choose or download: two stages, the choice's options after it. Field
   // Studies (#2548) loses 5 points, then reveals and places: two stages. Nel Apgar and Simmons (#2785) draw, then place
-  // or discard from hand: two stages.
-  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
+  // or discard from hand: two stages. Logan Black (#2848) discards from hand as the cost, then downloads, and
+  // Uhura Experienced Technician downloads twice ("and/or"): two stages.
+  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([
         model.title,
-        model.title.startsWith('Enabran Tain') || ['Pemberton', 'Nel Apgar Temperamental Researcher', 'Simmons'].includes(model.title)
+        model.title.startsWith('Enabran Tain') ||
+        ['Pemberton', 'Nel Apgar Temperamental Researcher', 'Simmons', 'Logan Black', 'Uhura Experienced Technician'].includes(model.title)
           ? 2
           : 1,
       ]);
