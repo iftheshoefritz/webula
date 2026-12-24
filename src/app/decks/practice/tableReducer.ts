@@ -87,6 +87,9 @@ export interface CardInstance {
   // that dilemma this personnel faces this turn …". Such a name lasts while the card stays in play: a move between
   // two places in play keeps both, and a move out of play clears both. Absent for every other name.
   namedTurn?: number;
+  // A name that lasts while the card stays in play (#2954, a `nameCard` step with `until: 'inPlay'`): Wixiban Old
+  // Friend's region. A move between two places in play keeps it, and a move out of play clears it. Absent otherwise.
+  namedInPlay?: true;
   // The affiliation a card became (#2025), lowercased as the card data writes it: Mitena Haro Planted Observer's
   // order "this personnel becomes that affiliation … until this order is executed again". It replaces the printed
   // affiliation: "When a card becomes a different affiliation, it loses its previous affiliation" (How the Card Types
@@ -675,7 +678,7 @@ export type TableAction =
   | { type: 'setRemovedFromGame'; ids: string[]; removedFromGame: boolean }
   // Sets the card a card named (#1789), or clears it with no `named`. The game reducer logs it, or amends
   // the move that just placed the card, so the placement and its name are one undo.
-  | { type: 'setNamed'; id: string; named?: string; namedTurn?: number }
+  | { type: 'setNamed'; id: string; named?: string; namedTurn?: number; namedInPlay?: true }
   // Sets the affiliation a card became (#2025), or clears it with no `affiliation`, as `setNamed` sets a name.
   | { type: 'setKeptAffiliation'; id: string; affiliation?: string }
   // Marks a mission complete or not complete (#991), by its slot index, to an explicit value like
@@ -1629,9 +1632,10 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         ...(card.flipped ? { flipped: undefined } : {}),
         // A card that leaves the discard pile is back in the game (#1564).
         ...(card.removedFromGame && !toSameLocation ? { removedFromGame: undefined } : {}),
-        // A card that moves names its card again (#1789), but a name of its turn stays while it stays in play (#2141).
-        ...(card.named && !toSameLocation && (card.namedTurn === undefined || isOutsidePlay(action.to))
-          ? { named: undefined, namedTurn: undefined }
+        // A card that moves names its card again (#1789), but a name of its turn stays while it stays in play (#2141), and
+        // a name of its time in play (#2954).
+        ...(card.named && !toSameLocation && ((card.namedTurn === undefined && !card.namedInPlay) || isOutsidePlay(action.to))
+          ? { named: undefined, namedTurn: undefined, namedInPlay: undefined }
           : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
         // The turn it went onto a core card (#2738); a drop back where it was keeps the turn it had.
@@ -1785,7 +1789,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         if (
           action.type === 'setNamed' &&
           (found.instance.named ?? '') === (action.named ?? '') &&
-          found.instance.namedTurn === action.namedTurn
+          found.instance.namedTurn === action.namedTurn &&
+          found.instance.namedInPlay === (action.named ? action.namedInPlay : undefined)
         )
           return currentState;
         if (action.type === 'setKeptAffiliation' && (found.instance.keptAffiliation ?? '') === (action.affiliation ?? ''))
@@ -1795,7 +1800,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           action.type === 'setStopped'
             ? { ...instance, stopped: action.stopped }
             : action.type === 'setNamed'
-              ? { ...instance, named: action.named || undefined, namedTurn: action.named ? action.namedTurn : undefined }
+              ? {
+                  ...instance,
+                  named: action.named || undefined,
+                  namedTurn: action.named ? action.namedTurn : undefined,
+                  namedInPlay: action.named ? action.namedInPlay : undefined,
+                }
               : action.type === 'setKeptAffiliation'
                 ? action.affiliation
                   ? { ...instance, keptAffiliation: action.affiliation }

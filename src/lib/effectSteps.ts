@@ -1659,7 +1659,10 @@ export type NameCardOf =
   // The card title of a dilemma beneath one of the player's missions (#2920, `dilemmasBeneathMissionsTitles`): "name a
   // dilemma that is beneath one of your missions" (Two of Two Adaptation Drone). "Each dilemma beneath a mission is an
   // overcome dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.
-  | { kind: 'beneathYourMissions' };
+  | { kind: 'beneathYourMissions' }
+  // A region (#2954, `nameableRegions`), the name of a "Region: X" keyword of the card data in its printed case: Wixiban
+  // Old Friend's "When you play this personnel, name a region."
+  | { kind: 'region' };
 
 /**
  * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
@@ -1673,9 +1676,11 @@ export interface NameCardStep {
   /**
    * The name lasts until the end of this turn (#2920): kept with the turn it was named in (`CardInstance.namedTurn`), as
    * a `nameDilemma` cost choice's (#2141), so a move inside play keeps it and `namedFacedThisTurn` reads it. "This effect
-   * lasts until the end of this turn." (Two of Two Adaptation Drone)
+   * lasts until the end of this turn." (Two of Two Adaptation Drone) With `inPlay` (#2954), the name lasts while the card
+   * stays in play (`CardInstance.namedInPlay`): a move between two places in play keeps it, and a move out of play clears
+   * it. Wixiban Old Friend's region, which his later attempts read.
    */
-  until?: 'turn';
+  until?: 'turn' | 'inPlay';
 }
 
 /**
@@ -2245,6 +2250,9 @@ export type ModifyOf =
   // The personnel present the trigger's use names (#2949, `presentSubject`), T'Les Syrrannite's "you may choose a
   // personnel present. That personnel gains Dissident until the end of this turn".
   | Extract<CardSelector, { kind: 'presentSubject' }>
+  // The mission of the attempt in progress (#2954), with `requirementAttributes`: Chakotay Steadfast Commander's "reduce all
+  // attribute requirements of that mission".
+  | { kind: 'attemptedMission' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
   | { kind: 'commandedShips'; test: DownloadTest[] }
@@ -2299,6 +2307,24 @@ export interface ModifyEffectStep {
   gainsSkillsOfPicked?: DownloadTest[];
   /** The keywords each target gains (#2949), lowercased as `keywordsOf` reads them: T'Les Syrrannite's "gains Dissident". */
   gainsKeywords?: string[];
+  /**
+   * A change of each attribute requirement of the attempted mission (`attemptedMission`, #2954), `by` (negative: reduced)
+   * for each of the player's completed missions of the mission type `perCompletedMission` ("p" or "s"), a `TimedChange`
+   * with a `reduceAttributes` `requirement` keyed to the mission card, which `requirementAttributesReductionOf` reads.
+   * Chakotay Steadfast Commander's "reduce all attribute requirements of that mission by 2 for each of your completed
+   * space missions". A change of 0 adds no entry. It needs no input, so a take runs it at once.
+   */
+  requirementAttributes?: { by: number; perCompletedMission: 'p' | 's' };
+  /**
+   * Each quantity of the list changes by the printed span of the attempted mission (#2954), Wixiban Old Friend's "add the
+   * span of that mission to his Cunning"; none with no attempt.
+   */
+  bySpanOfAttemptedMission?: AmountQuantity[];
+  /**
+   * A gain of one level of each skill the attempted mission's requirements name (#2954), over every branch, as the cards
+   * in play change them: Wixiban Old Friend's "he gains one level of each skill in that mission's requirements".
+   */
+  gainsRequirementSkillsOfAttemptedMission?: true;
   /**
    * The change lasts until the end of the attempt (#2949), on `Attempt.timed`, which `endAttempt` clears: "until the end
    * of that mission attempt". Absent: until the end of the turn, on `turnTimed`.
@@ -2704,7 +2730,11 @@ export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'scor
 export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
 export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
-export const nameCard = (of: NameCardOf, until?: 'turn'): NameCardStep => ({ kind: 'nameCard', of, ...(until ? { until } : {}) });
+export const nameCard = (of: NameCardOf, until?: NameCardStep['until']): NameCardStep => ({
+  kind: 'nameCard',
+  of,
+  ...(until ? { until } : {}),
+});
 /** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
 export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   kind: 'place',

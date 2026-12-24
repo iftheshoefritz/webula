@@ -188,6 +188,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Leonardo da Vinci Renaissance Man': '#2878',
   // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.
   'Khan Noonien Singh Superior Sleeper': '#2873',
+  // #2954: the region named at play, `attemptBeginsRequirements.test.ts`.
+  'Wixiban Old Friend': '#2954',
   // #2876: the "When you play" downloads of `whenPlayedPickBounds.test.tsx`.
   'Third Neonatal Drone': '#2876',
   'Fourth Neonatal Drone': '#2876',

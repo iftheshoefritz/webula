@@ -44,7 +44,8 @@ import {
 import type { PileModifiers, RequirementChange, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
-import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
+import { BOT_SKILLS, parseRequirementBranches, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
+import type { AmountQuantity } from '../../../lib/modifiers/model';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { REQUIREMENT_ATTRIBUTES, skillLevelsOf, type RequirementAttribute } from '../../../lib/attemptAbilities';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
@@ -1059,6 +1060,35 @@ export function requirementSubtractOptionsOf(table: TableState): string[] {
   const missionIndex = table.attempt?.missionIndex;
   const choice = missionIndex === undefined ? null : coverChoiceOf(table, missionIndex);
   return BOT_SKILLS.flatMap((_, i) => (choice?.branches.some((b) => b.skills[i] > 0) ? [SKILLS[i]] : []));
+}
+
+/**
+ * The skills the requirements of the attempted mission name (#2954), over every branch, as the cards in play change them
+ * (`missionRowOnTable`), each once, spelled as `SKILLS` spells them: Wixiban Old Friend's "he gains one level of each
+ * skill in that mission's requirements". None with no attempt, or no requirement the bot can read.
+ */
+export function attemptedMissionRequirementSkillsOf(table: TableState): string[] {
+  const attempt = table.attempt;
+  if (!attempt) return [];
+  const text = String(pileTableInputOf(table, attempt.missionIndex, attempt.shipId).mission?.skills ?? '');
+  const branches = parseRequirementBranches(text) ?? [];
+  return BOT_SKILLS.flatMap((_, i) => (branches.some((b) => b.skills[i] > 0) ? [SKILLS[i]] : []));
+}
+
+/**
+ * `changes` with the printed span of the attempted mission added to each quantity of `quantities` (#2954, Wixiban Old
+ * Friend's "add the span of that mission to his Cunning"), none of them 0. As it was with no attempt or no quantity.
+ */
+export function withAttemptedMissionSpan(
+  changes: Partial<Record<AmountQuantity, number>>,
+  quantities: readonly AmountQuantity[] | undefined,
+  table: TableState,
+): Partial<Record<AmountQuantity, number>> {
+  const span = table.attempt && quantities?.length ? (tableViewOf(table).missions[table.attempt.missionIndex]?.span ?? 0) : 0;
+  if (!span || !quantities) return changes;
+  const out = { ...changes };
+  for (const q of quantities) out[q] = (out[q] ?? 0) + span;
+  return Object.fromEntries(Object.entries(out).filter(([, n]) => n !== 0));
 }
 
 /** The `CoverChoice` of the completion at `missionIndex`, or null with no requirement the bot can read or no one involved. */

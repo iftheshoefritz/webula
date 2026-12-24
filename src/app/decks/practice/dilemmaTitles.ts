@@ -4,6 +4,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import type { NameableCardType } from '../../../lib/effectSteps';
+import { KEYWORDS } from '../../../lib/missionRequirements';
 import type { CardInstance, TableState } from './tableReducer';
 
 /** The title a dilemma is named by and compared on: its name less any version suffix. */
@@ -66,6 +67,16 @@ export function nameableCardTitles(
   const rest = types ? types.flatMap((type) => titles(allCards.filter((c) => c?.type === type))) : titles(allCards);
   return Array.from(new Set([...first, ...rest]));
 }
+
+/**
+ * The regions a `nameCard` step of the `region` kind offers (#2954, Wixiban Old Friend's "name a region"): the name of
+ * each "Region: X" keyword of the card data (`KEYWORDS`), in its printed case, sorted.
+ */
+export const nameableRegions = (): string[] =>
+  KEYWORDS.flatMap((k) => {
+    const m = /^Region:\s*(.+)$/.exec(k);
+    return m ? [m[1].trim()] : [];
+  }).sort((a, b) => a.localeCompare(b));
 
 /** What a `cardTitle` picker asks for (#2321): "a card", "a personnel", "a dilemma or an event". */
 export const nameableCardWhat = (types?: readonly NameableCardType[]): string =>

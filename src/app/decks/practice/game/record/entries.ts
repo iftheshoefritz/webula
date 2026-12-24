@@ -347,7 +347,8 @@ export type EffectStepRecord = EffectStepTail &
     // card whose printed values it added, none with no card picked. `granted` (#2913, James T. Kirk Experienced
     // Commander): each card gained the text "may be excluded from random selections" until the end of the turn.
     // `keywords` (#2949, T'Les Syrrannite): the keywords each card gained, lowercased. A `skills` with no `from` (#2949,
-    // Kathryn Janeway Mostly Assimilated): a skill of the player's choice.
+    // Kathryn Janeway Mostly Assimilated): a skill of the player's choice. `requirementAttributes` (#2954, Chakotay
+    // Steadfast Commander): the change of each attribute requirement of the one mission of `cards`, negative: reduced.
     | {
         step: 'modify';
         cards: string[];
@@ -357,6 +358,7 @@ export type EffectStepRecord = EffectStepTail &
         keywords?: string[];
         total?: true;
         granted?: true;
+        requirementAttributes?: number;
       }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
@@ -1473,6 +1475,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (
       isNames(s.cards) &&
       isChanges(s.changes) &&
+      (s.requirementAttributes === undefined || (Number.isInteger(s.requirementAttributes) && s.requirementAttributes !== 0)) &&
       (s.total === true
         ? s.skills === undefined && (s.from === undefined || (typeof s.from === 'string' && s.from !== ''))
         : s.total === undefined && isGainedSkills(s))
