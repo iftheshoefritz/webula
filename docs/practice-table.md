@@ -583,10 +583,11 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
+| `gain.of attributes` | Driven | none in the data yet: Melora Pazlar Independent Personality copies an attribute (#2985) |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `gain.of addAttribute` | Resistance Rifle (#2984) | Korinas Observer from the Obsidian Order |
+| `gain.of skillRequiredByAttemptedMission` | Richard Galen Legendary Archaeologist (#2985) | William T. Riker Facing Apotheosis |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |

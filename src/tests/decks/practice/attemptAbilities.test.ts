@@ -86,6 +86,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
+    // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -145,6 +146,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Mardel Overseer',
       'Martok Welcome Presence',
       'Means of Control',
+      'Melora Pazlar Independent Personality',
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
       'Naomi Wildman Obliging Assistant',
@@ -163,6 +165,7 @@ describe('the attempt ability registry (#1835)', () => {
       "Remata'Klan Unit Leader",
       'Resistance Rifle',
       'Revised Neelix Hedgehog Ops Officer',
+      'Richard Galen Legendary Archaeologist',
       'Rise to the Occasion',
       'Rom Professional Soldier',
       'Rousing Reminiscence',

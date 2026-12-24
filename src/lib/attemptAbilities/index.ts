@@ -303,13 +303,18 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  * The values of a gain that are no "choose a value" and no copy (#2399):
  * - `everySkillItHas`: "one level of every skill he or she already has", each skill the target has on the table once,
  *   with no pick (Infinite Combinations, Strength for Our Struggle; Naomi Wildman Obliging Assistant).
- * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
- *   Melora Pazlar Independent Personality).
+ * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven).
  * - `namedSkill` (#2563): one skill the card names, with no pick, "gain Telepathy" (Vulcan Mindmeld); `level` levels of
  *   it (#2598), "he or she gains 2 Geology" (I'm a Doctor, Not a Bricklayer), absent one.
  * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
  *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
  *   with no completed mission that names a skill.
+ * - `skillRequiredByAttemptedMission` (#2985): a skill the requirements of the attempted mission name, as the table reads
+ *   them, the player's pick, "a skill required by this mission" (William T. Riker Facing Apotheosis); none when they
+ *   name no skill. With `all`, every skill they name with no pick, each alternative of an "or" too, at the level they
+ *   name, "gain all skills that this mission has in its requirements" (Richard Galen Legendary Archaeologist): "Whenever
+ *   "all skills" are added to or subtracted from a card, all levels of those skills are added or subtracted" (Glossary
+ *   › skills, p. 19), so "2 Engineer" gives two levels.
  * - `skillRequiredByFacedDilemma` (#2983): a skill the requirements of the dilemma the target faces name, as earlier
  *   requirement replaces of it left them (`requirementSkillOptionsOf`), the player's pick; none when they name no skill,
  *   so the ability is not offered. "Gain a skill required by that dilemma" (Noah Lessing Driven Officer, Silik
@@ -334,6 +339,7 @@ export type GainValue =
   | { kind: 'everySkillItHas' }
   | { kind: 'namedSkill'; skill: string; level?: number }
   | { kind: 'skillRequiredByCompletedMission' }
+  | { kind: 'skillRequiredByAttemptedMission'; all?: true }
   | { kind: 'skillRequiredByFacedDilemma' }
   | { kind: 'removedDilemma' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
@@ -366,10 +372,16 @@ export interface CopyFrom {
  * A replace is applied before the modifiers (Glossary › modifications, p. 18: "2) Replace: Any effects that use some form
  * of the verbs "to replace" or "to become" occur."), so the target's other changes stay on top of it: the change is the
  * source's printed attribute minus the target's printed one, a number of the change's `changes`. A later replace by the
- * same card takes the place of its earlier one.
+ * same card takes the place of its earlier one. Or (#2985) `different`, `count` different skills of one source, the
+ * player's pick, "gain two different skills on a personnel present": one option per set of them, its key the skills
+ * joined by `EACH_SEPARATOR` in the source's order; a source with fewer skills gives none.
  */
 export type CopyTake =
-  { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' } | { each: 'skill' } | { replace: PersonnelQuantity };
+  | { all: ('skills' | 'attributes' | 'keywords')[] }
+  | { one: 'skill' | 'attribute' }
+  | { each: 'skill' }
+  | { replace: PersonnelQuantity }
+  | { different: 'skill'; count: number };
 
 /**
  * The personnel a copy reads (#2398), each passing `test` (`DownloadTest`, OR-ed), never the target itself:

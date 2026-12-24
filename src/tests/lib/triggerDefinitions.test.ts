@@ -984,6 +984,9 @@ describe('the registries hold the same rows after their move into the card defin
             "Chang Gorkon's Chief of Staff",
             // The ability of #2978: `vidiianHarvester.test.ts`.
             'Vidiian Harvester',
+            // The abilities of #2985: `missionSkillsAndSkillPair.test.ts`.
+            'Melora Pazlar Independent Personality',
+            'Richard Galen Legendary Archaeologist',
           ].includes(a.title),
       ),
       {

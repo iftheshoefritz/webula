@@ -434,6 +434,19 @@ function copyOptionsOf(
         },
       ];
     }
+    // "Two different skills on a personnel present" (#2985): each set of `count` different skills of the one source.
+    if ('different' in take) {
+      const sets = (left: string[], n: number): string[][] =>
+        n === 0 ? [[]] : left.flatMap((k, i) => sets(left.slice(i + 1), n - 1).map((rest) => [k, ...rest]));
+      return sets([...new Set(has.skills)], take.count).map((skills) => ({
+        key: skills.join(EACH_SEPARATOR),
+        text: `gains ${skills.join(', ')} (${name})`,
+        changes: {},
+        skills,
+        keywords: [],
+        from: name,
+      }));
+    }
     if ('one' in take && take.one === 'attribute') {
       return PERSONNEL_QUANTITIES.map((q) => ({
         key: `${card.id}:${q}`,
@@ -488,6 +501,7 @@ function copyWords(from: CopyFrom): string {
   const take = from.take;
   if ('each' in take) return 'a skill';
   if ('replace' in take) return QUANTITY_NAME[take.replace];
+  if ('different' in take) return `${take.count} different skills`;
   if (!('all' in take)) return take.one;
   const parts = take.all;
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
@@ -599,6 +613,14 @@ function valueOptionsOf(
         .flatMap((m) => m.requirements.toLowerCase().split(/[^a-z]+/)),
     );
     return SKILLS.filter((k) => words.has(k.toLowerCase())).map(skill);
+  }
+  // "A skill required by this mission" (#2985): the skills the attempted mission's requirements name, as the table reads
+  // them; with `all`, every one of them at its level in one option, with no pick.
+  if (of.kind === 'skillRequiredByAttemptedMission') {
+    const attempted = tableViewOf(table).missions.find((m) => m.index === table.attempt?.missionIndex);
+    const levels = skillLevelsOf(attempted?.requirements);
+    if (!of.all) return [...new Set(levels)].map(skill);
+    return levels.length ? [{ key: 'all', text: `gains ${levels.join(', ')}`, changes: {}, skills: levels, keywords: [] }] : [];
   }
   // "Gain a skill required by that dilemma" (#2983): the skills the faced dilemma's requirements name.
   if (of.kind === 'skillRequiredByFacedDilemma') return requirementSkillOptionsOf(table).map(skill);
