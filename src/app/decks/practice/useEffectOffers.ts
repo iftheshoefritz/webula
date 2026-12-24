@@ -280,11 +280,12 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           step: 'orderCost',
           ...costStepWords(abilityPickStep, abilityCostOption),
           count: costPickCount(abilityPickStep, abilityCostOption),
-          // A pick relative to the use's target (#2399, Infinite Combinations) reads it.
+          // A pick relative to the use's target (#2399, Infinite Combinations) reads it. The card the use brings in is no
+          // card of its cost (#2980, an exchange with a card of the hand).
           cards: withoutPicked(
             costCandidates(table, abilityPickStep, choosingAbility.id, abilityGroup, abilityCostOption, choosingAbility.targetId),
             abilityPicks,
-          ),
+          ).filter((c) => c.id !== abilityChoice.replacementId),
           ...costOptionChips(abilityPickStep, abilityOffered, abilityCostOption, setAbilityOption),
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];
@@ -361,8 +362,9 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       if (chosen && choice.targetId !== o.targetId) continue;
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
-      // An `exchange` (#2921): one pick per personnel at another mission that may take the target's place, or per card
-      // beneath the mission an exchange of the hand may take, whose cards of the hand are picked next.
+      // An `exchange` (#2921): one pick per personnel at another mission (or, #2980, of the hand or the discard pile, of
+      // the target's cost) that may take the target's place, or per card beneath the mission an exchange of the hand may
+      // take, whose cards of the hand are picked next.
       const exchange = presentExchangeOf(o.ability);
       const handExchange = handExchangeOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
@@ -394,7 +396,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
                     more: false,
                   }))
                 : exchange
-                  ? exchangeOptionsOf(table, exchange).map((r) => ({
+                  ? exchangeOptionsOf(table, exchange, findInstanceAnywhere(table, o.targetId)?.instance).map((r) => ({
                       use: { ...base, replacementId: r.id },
                       text: `Exchange ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
                       more: false,

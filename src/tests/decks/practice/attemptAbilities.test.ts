@@ -87,10 +87,12 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
+    // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
+      'Alyssa Ogawa Chief Medical Officer',
       "Arak'Taral Suspicious Second",
       'Ascertain',
       'B-4 Dangerous Simpleton',
@@ -201,6 +203,7 @@ describe('the attempt ability registry (#1835)', () => {
       'We Are Klingon',
       'We Require Your Expertise',
       'William T. Riker Exchange Officer',
+      'Worf First Officer',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
