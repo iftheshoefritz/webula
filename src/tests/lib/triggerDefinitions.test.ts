@@ -506,6 +506,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
+const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -791,6 +793,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_KILL_PLACED_SINCE,
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
+            ...KILLED_JOINS_SINCE,
           ].includes(r.title),
       ),
       {
@@ -955,6 +958,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Li Nalas Legend of Bajor',
         "We're Everywhere",
         'William T. Riker Skilled Commander',
+        'Laavros Kreetassan Civil Servant',
         'Shri-tal',
         'Sonak Recommended Science Officer',
       ],

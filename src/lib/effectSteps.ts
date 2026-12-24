@@ -384,6 +384,12 @@ export type DownloadOf =
        */
       sameAffiliationAsDiscarded?: true;
       /**
+       * "a personnel of the same affiliation as that killed personnel" (#2866, Laavros Kreetassan Civil Servant): a card
+       * passes only with an affiliation of the personnel the use named (`eventSubject`, `withSubjectAffiliation`), read
+       * from the printed card wherever it is now, any one of a dual affiliation. None named, none passes.
+       */
+      sameAffiliationAsSubject?: true;
+      /**
        * The Commander keyword's correspondence (#2537, How Would You Like a Trip to Romulus?), read from the table when the
        * stage runs (`withCorrespondence`): `commanderOfShip`, "a Commander that corresponds with your ship", a card whose
        * Commander keyword names a ship the player commands; `shipOfCommander`, "a ship that corresponds with your
@@ -635,8 +641,22 @@ export function withDiscardedAffiliation<O extends { test: DownloadTest[]; sameA
   of: O,
   discarded: DownloadedCard | null | undefined,
 ): O {
-  if (!of.sameAffiliationAsDiscarded) return of;
-  const affiliations = String(discarded?.affiliation ?? '')
+  return of.sameAffiliationAsDiscarded ? withAffiliationOf(of, discarded) : of;
+}
+
+/**
+ * The test of a `sameAffiliationAsSubject` download (#2866) with the personnel the use named, as
+ * `withDiscardedAffiliation` reads the discarded card. Any other download as it is.
+ */
+export function withSubjectAffiliation<O extends { test: DownloadTest[]; sameAffiliationAsSubject?: true }>(
+  of: O,
+  subject: DownloadedCard | null | undefined,
+): O {
+  return of.sameAffiliationAsSubject ? withAffiliationOf(of, subject) : of;
+}
+
+function withAffiliationOf<O extends { test: DownloadTest[] }>(of: O, card: DownloadedCard | null | undefined): O {
+  const affiliations = String(card?.affiliation ?? '')
     .toLowerCase()
     .split('/')
     .map((a) => a.trim())

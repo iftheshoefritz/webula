@@ -574,7 +574,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perDiscarded` | Amaros Freedom Fighter (#2877) | Boheeka Clandestine Connection, Hollister (a draw of an equal number) |
 | `place.to aboardThis` | U.S.S. Enterprise Where She Belongs | U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship |
-| `place.to presentWithThis` | Arctus Baran Treasure Seeker | Laavros Kreetassan Civil Servant |
 | `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |
 | `nameCard.of commandedPersonnel` | Roger Korby | Personal Forcefield |
 | `nameCard.of dilemma` | Data From the City of Rateg | Tristan Adams Deranged Psychiatrist |

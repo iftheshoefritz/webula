@@ -24,6 +24,7 @@ import {
   unchosenTypeTakes,
   withPlayedSpecies,
   withDiscardedAffiliation,
+  withSubjectAffiliation,
   withCorrespondence,
   withUsedSkills,
   withCardsOnThisCost,
@@ -474,7 +475,8 @@ export function triggerUnstopCandidatesOf(
  * "lose command" of that card", Glossary › stopped, p. 19), never the brig; a `costOfCardsOnThis` download of an order
  * in progress (#2554) only a card of the cost its `orderUsed` entry recorded; a `namedSkill` download of an order in
  * progress (#2698) only a card with the skill its card named; a `costAtMostCardsInHand` download (#2876) only a card of a
- * cost at most the cards of the hand; any other as it is.
+ * cost at most the cards of the hand; a `sameAffiliationAsSubject` download (#2866) only a card of an affiliation of the
+ * personnel the use named (`eventSubjects`); any other as it is.
  */
 export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
   state: { log: RecordEntry[]; table: TableState },
@@ -490,6 +492,12 @@ export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>
     return withNamedSkill(of, id ? findInstanceAnywhere(state.table, id)?.instance.named : undefined);
   }
   if (of.sameAffiliationAsDiscarded) return withDiscardedAffiliation(of, resolveDiscardedOf(state));
+  if (of.sameAffiliationAsSubject) {
+    // Laavros Kreetassan Civil Servant (#2866): the personnel the use named, in the discard pile after a kill.
+    const used = pending ? state.log[pending.entry] : undefined;
+    const [id] = used?.kind === 'triggerUsed' && isNames(used.eventSubjects) ? used.eventSubjects : [];
+    return withSubjectAffiliation(of, id ? findInstanceAnywhere(state.table, id)?.instance.card : null);
+  }
   if (of.costOfCardsOnThis) {
     // Straight and Steady (#2554): the count its order's cost recorded.
     const used = pending ? state.log[pending.entry] : undefined;
