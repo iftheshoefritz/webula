@@ -17,7 +17,7 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { scoreOnCompletion, usesSkill } from '../triggers/titles/completion';
-import { ONCE_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_ATTEMPT, ONCE_EACH_TURN } from '../useLimit';
 import { presentWithEquipment, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
@@ -586,5 +586,36 @@ export const SW: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
       ),
     ),
+  ]),
+  defineCard('B-4 Dangerous Simpleton', [
+    // (#2962) "While this personnel is attempting a mission" is the span of 3.h to 5.a (Glossary › attempting missions,
+    // p. 16). The cost reveals three Androids from hand, which stay there: "after you reveal a card, it returns to the
+    // location it was revealed from" (Glossary › reveal, p. 19). Android is the species. The VP printing shares the row.
+    usedInAttempt({
+      text: 'While this personnel is attempting a mission, you may reveal three Androids from hand to make him Cunning +7 and gain Intelligence and Treachery. These effects last until the end of the mission attempt. You may only do this once each turn.',
+      label: 'Cunning +7, gain Intelligence and Treachery',
+      limit: ONCE_EACH_TURN,
+      cost: [{ kind: 'reveal', of: { kind: 'fromHand', count: 3, test: [{ species: ['android'] }], text: 'three Androids' } }],
+      steps: [
+        { kind: 'modify', target: 'self', changes: { cunning: 7 }, until: 'attempt' },
+        { kind: 'gain', target: 'self', of: { kind: 'namedSkill', skill: 'Intelligence' }, until: 'attempt' },
+        { kind: 'gain', target: 'self', of: { kind: 'namedSkill', skill: 'Treachery' }, until: 'attempt' },
+      ],
+    }),
+  ]),
+  defineCard('Soong-type Android', [
+    // (#2962) "While this personnel is facing a dilemma": the facing of 2. Execute Orders › Facing Dilemmas (p. 11). The
+    // cost reveals three Androids from hand, which stay there (Glossary › reveal, p. 19). The skill is any of `SKILLS`.
+    usedInAttempt({
+      text: 'While this personnel is facing a dilemma, you may reveal three Androids from hand to make it attributes +4 and gain a skill of your choice. These effects last until the end of the dilemma. You may do this only once each mission attempt.',
+      label: 'Attributes +4 and gain a skill',
+      window: 'facingDilemma',
+      limit: ONCE_EACH_ATTEMPT,
+      cost: [{ kind: 'reveal', of: { kind: 'fromHand', count: 3, test: [{ species: ['android'] }], text: 'three Androids' } }],
+      steps: [
+        { kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(4), until: 'dilemma' },
+        { kind: 'gain', target: 'self', of: { kind: 'skill', exclude: [] }, until: 'dilemma' },
+      ],
+    }),
   ]),
 ];

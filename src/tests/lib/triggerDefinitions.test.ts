@@ -798,6 +798,8 @@ const COVER_SINCE = [
   'Paxton Reese Stellar Cartographer',
   ...COVER_COUNT_SINCE(),
 ];
+// The abilities of #2962, three Androids revealed, and Lal Beloved's delayed kill: `androidReveals.test.ts`.
+const ANDROID_REVEALS_SINCE = ['B-4 Dangerous Simpleton', 'Lal Beloved', 'Soong-type Android'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -861,6 +863,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...DOWNLOADED_SINCE,
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
+            ...ANDROID_REVEALS_SINCE,
           ].includes(r.title),
       ),
       {
@@ -916,6 +919,7 @@ describe('the registries hold the same rows after their move into the card defin
             'Rom Professional Soldier',
             // The ability of #2945: `becomeSpecies.test.ts`.
             'Juliana Tainer Unknowing Automaton',
+            ...ANDROID_REVEALS_SINCE,
           ].includes(a.title),
       ),
       {
@@ -1113,6 +1117,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sensing a Trap',
         IKATIKA,
         'A Sight for Sore Eyes',
+        'Lal Beloved',
         'Sickbay',
         'Learning Curve',
         'Neutral Sector Support Gorkon Initiative',

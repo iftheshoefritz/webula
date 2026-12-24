@@ -11,12 +11,15 @@ import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
 import { triggerRow } from '../model';
 
-/** The kill at the end of the turn that the card's attempt ability `afterAbility` sets up. */
-export const killedAtEndOfTurn = (afterAbility: number): AbilityInput =>
+/**
+ * The kill at the end of the turn that the card's attempt ability `afterAbility` sets up; `text` is the card's sentence,
+ * for a card that writes "she" (Lal Beloved).
+ */
+export const killedAtEndOfTurn = (afterAbility: number, text = 'If you do this, he is killed at the end of this turn.'): AbilityInput =>
   triggered(
     { when: 'turn.end' },
     {
-      ...triggerRow('If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], {
+      ...triggerRow(text, 'table', { kind: 'turnEnding' }, [], {
         useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
       }),
       afterAbility,
