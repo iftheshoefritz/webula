@@ -558,7 +558,10 @@ const ATTEMPT_GAINS_SINCE = [
 const INTERRUPT_PLAYED_SINCE = ["K'rad", 'Eleven of Eighteen Augmentation Drone'];
 const ATTEMPT_EXCLUDE_SINCE = ['Fennim Incisive Physician'];
 // Batch 8a-1 of #2767 (#2956): `playedAndSkillGainedResponses.test.ts`, the plays in set order (CA, SE, SW).
-const PLAYED_SINCE = ['Keevan Conniving Liar', "The Viceroy Shinzon's Protector", 'Noonien Soong Often-Wrong'];
+const PLAYED_SINCE = ['Keevan Conniving Liar', "The Viceroy Shinzon's Protector", 'Noonien Soong Often-Wrong', 'Sarin Charmer'];
+// Batch 8c-1 of #2767 (#2960): `skillUsedAndEventToHand.test.ts`, the users of a skill, in set order (SW, CTKR). Sarin
+// Charmer (XX) is among the plays above.
+const SKILL_USED_SINCE = ['Tolian Soran Renegade Scientist', 'William T. Riker Surprised Witness'];
 const SKILL_GAINED_SINCE = ['Parek Privileged Legate'];
 // Batch 7c-1 of #2766 (#2954): `attemptBeginsRequirements.test.ts`.
 const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander', 'Wixiban Old Friend'];
@@ -863,6 +866,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_REQUIREMENTS_SINCE,
             ...ATTEMPT_EXCHANGE_SINCE,
             ...DOWNLOADED_SINCE,
+            ...SKILL_USED_SINCE,
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
@@ -991,6 +995,8 @@ describe('the order of the trigger chips (#1999)', () => {
         // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
         "Ixtana'Rax Honored Elder",
         'U.S.S. Enterprise-E Federation Envoy',
+        // The random stop of a user of the cover (#2960), mandatory: SW.
+        'Tolian Soran Renegade Scientist',
         // The users of the cover who score (#2264), mandatory: SW, TV.
         'Kassem Stern Operative',
         "Duran'Adar Attentive Sixth",
@@ -1000,6 +1006,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Bejal Otner Wormhole Theorist',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
+        // The shuffle of a user of the cover into the deck (#2960), mandatory: CTKR.
+        'William T. Riker Surprised Witness',
         'Akritirian Detention Facility Prison Break',
         'Parada II Expose Security Threat',
         // Its name of a dilemma (#2862), mandatory: FTB.
@@ -1059,6 +1067,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Noble Intentions',
         "The Viceroy Shinzon's Protector",
         'Noonien Soong Often-Wrong',
+        // The play of a Replicate event (#2960): XX.
+        'Sarin Charmer',
       ],
     ],
     ['turnStarted', TURN_STARTED()],

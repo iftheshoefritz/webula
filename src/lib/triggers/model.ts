@@ -369,7 +369,9 @@ type GameEventBody =
   | { kind: 'aboutToTake'; cards: GameEventCard[]; types: string[]; from: 'discardPile'; to: TakeTo['kind'] }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
-  | { kind: 'destroyed'; cards: GameEventCard[] }
+  // `placedOn` (#2959): the cards that were placed on each destroyed card, in the order of `cards`, found in the discard
+  // pile where the destroy sent them; absent when none had any.
+  | { kind: 'destroyed'; cards: GameEventCard[]; placedOn?: GameEventCard[][] }
   | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
   // `cards` (#2958): the cards of a discard of the top of the draw deck, where its record names them, so a row reads the
   // discarded card (Four of Twelve Standardization Drone, Tajor).
@@ -551,6 +553,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'taken':
     case 'returned':
     case 'aboutToTake':
+    case 'destroyed':
       return event.cards;
     case 'discarded':
       // The discarded cards (#2958), "When you discard this personnel from the top of your deck".

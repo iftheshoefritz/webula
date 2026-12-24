@@ -13,6 +13,7 @@ import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import type { DestroyPick } from './toDiscardPile';
 import { insteadKillCandidatesOf } from '../triggers';
+import { withResolvingInProgress } from './effectInProgress';
 
 /**
  * Returns the player's pick among the candidates to the hand, or null when the pick does not fit: exactly `count`
@@ -47,12 +48,25 @@ export const returnPersonnelCandidates = (table: TableState, test: DownloadTest[
  * Returns to the hand each card of `ids` still in play (#2880, the selector `eventSubject`), with no pick: Phlox Damaged
  * Doctor's "return that personnel to his or her owner's hand": a personnel of an away team or a crew. With none there,
  * nothing moves.
+ *
+ * A played event still in the resolving zone (#2960, Sarin Charmer's "put that event in your hand instead of destroying
+ * it") is marked to go to the hand when its resolve ends (`ResolvingInProgress.toHand`), in place of the discard pile,
+ * so its text still resolves first, as Eleven of Eighteen's place on the bottom of the deck marks it (#2950).
  */
 export function runReturnSelected(table: TableState, ids: readonly string[]): { table: TableState; record: EffectStepRecord } | null {
   const groups = table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])]);
   const inPlay = ids.filter((id) => groups.some((c) => c.id === id));
+  const resolving = ids.filter((id) => table.resolving.some((c) => c.id === id));
   const moved = inPlay.length ? moveCards(table, inPlay, { to: 'hand' }) : table;
-  return moved ? { table: moved, record: { step: 'return', cards: inPlay.map((id) => cardName(table, id)) } } : null;
+  if (!moved) return null;
+  const records = moved.effect?.resolving ?? [];
+  const marked = resolving.length
+    ? withResolvingInProgress(moved, [
+        ...records.map((r) => (resolving.includes(r.id) ? { ...r, toHand: true as const } : r)),
+        ...resolving.filter((id) => !records.some((r) => r.id === id)).map((id) => ({ id, steps: [], toHand: true as const })),
+      ])
+    : moved;
+  return { table: marked, record: { step: 'return', cards: [...inPlay, ...resolving].map((id) => cardName(table, id)) } };
 }
 
 /**

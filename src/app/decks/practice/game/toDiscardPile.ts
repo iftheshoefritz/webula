@@ -24,7 +24,7 @@ import {
   type KillOf,
   type KillPickedOf,
 } from '../../../../lib/effectSteps';
-import { type CardInstance, type TableAction, tableReducer, type TableState } from '../tableReducer';
+import { type CardInstance, findInstanceAnywhere, type TableAction, tableReducer, type TableState } from '../tableReducer';
 import { faceKillCandidatesOf } from '../triggers';
 import type { EffectRecordStepName, EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
@@ -132,6 +132,18 @@ export function runDiscardFromHand(
 }
 
 /**
+ * The names of the cards placed on each card of `ids` (#2959), which the move sends to the discard pile with it, the crew
+ * of a placed ship too, in the order of `ids`; none when no card had any. Medical Teams' "When this event is destroyed,
+ * you may place each personnel here at your headquarters mission" reads them from the `destroyed` event.
+ */
+const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
+  const on = ids.map((id) =>
+    (findInstanceAnywhere(table, id)?.instance.placedOn ?? []).flatMap((c) => [c, ...(c.crew ?? [])]).map((c) => cardName(table, c.id)),
+  );
+  return on.some((names) => names.length) ? { placedOn: on } : {};
+};
+
+/**
  * Destroys the cards of the step's selector, or null when the stage does not fit:
  * - `thisCard`: the trigger's own card `source` while it is in the core, with the cards placed on it (#2190, Sickbay).
  *   A card gone already, or no trigger's card, is not destroyed, and the record names none;
@@ -150,7 +162,7 @@ export function runDestroy(
       const here = source !== undefined && table.core.some((c) => c.id === source);
       return {
         table: here ? toDiscardPile(table, [source]) : table,
-        record: { step: 'destroy', cards: here ? [cardName(table, source)] : [] },
+        record: { step: 'destroy', cards: here ? [cardName(table, source)] : [], ...(here ? placedOnNames(table, [source]) : {}) },
       };
     }
     case 'eventsInPlay': {
@@ -164,7 +176,10 @@ export function runDestroy(
         const destroyed = pick.candidates.map((c) => c.id).filter((id) => !ids.includes(id));
         const after = destroyed.length ? moveCards(table, destroyed, { to: 'discard' }) : table;
         if (!after) return null;
-        return { table: after, record: { step: 'destroy', cards: destroyed.map((id) => cardName(table, id)) } };
+        return {
+          table: after,
+          record: { step: 'destroy', cards: destroyed.map((id) => cardName(table, id)), ...placedOnNames(table, destroyed) },
+        };
       }
       const wanted = step.of.exactly ? step.of.exactly.count : Math.min(1, pick.candidates.length);
       if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
@@ -172,7 +187,7 @@ export function runDestroy(
       const picked = ids as string[];
       const moved = picked.length ? moveCards(table, picked, { to: 'discard' }) : table;
       if (!moved) return null;
-      return { table: moved, record: { step: 'destroy', cards: picked.map((id) => cardName(table, id)) } };
+      return { table: moved, record: { step: 'destroy', cards: picked.map((id) => cardName(table, id)), ...placedOnNames(table, picked) } };
     }
   }
 }

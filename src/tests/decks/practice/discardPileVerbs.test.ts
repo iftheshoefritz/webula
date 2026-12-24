@@ -61,9 +61,10 @@ describe('the verbs destroy, discard and kill (#2329)', () => {
     const ran = runDestroy(table(), destroyThis(), 'ev')!;
     expect(ids(ran.table.core)).toEqual([]);
     expect(ids(ran.table.discard)).toEqual(expect.arrayContaining(['ev', 'on1']));
-    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'] });
+    // With the card that was on it (#2959).
+    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'], placedOn: [['on1']] });
     expect(gameEventsOf(used(ran.record), ran.table).filter((e) => e.kind === 'destroyed')).toEqual([
-      { kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], step: 'cards.destroyed' },
+      { kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], placedOn: [[{ id: 'on1', name: 'on1' }]], step: 'cards.destroyed' },
     ]);
     expect(logEntryText(used(ran.record))).toContain('destroyed ev');
   });

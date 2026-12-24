@@ -20,7 +20,7 @@ import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
 import { keywordEvent, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, ON_PLACE, WHILE } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -29,6 +29,17 @@ import { costAction, costRule } from './costAbilities';
 import { discardCostModel } from '../costModels/titles/mayCost';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { nextPlay, ownWhen, withRows } from '../costModels/rows';
+
+// U.S.S. Relativity and U.S.S. Wells (#2959), read where a place puts a ship "at your [HQ] mission"
+// (`placeShipMissionsOf`), Enduring Love's today: the player may pick a [Fed] space mission of theirs beside each
+// headquarters. A stopped ship cannot use its game text (Glossary › stopped, p. 20), so it takes a headquarters only. A mission's [Fed] is the affiliation mark of its card, read through its icons (#2739).
+const TIMESHIP_PLACEMENT = modifier(
+  'When a card instructs you to place this ship at your headquarters mission, you may place it at your [Fed] space mission.',
+  ON_PLACE,
+  rowAt('self', 'self', {
+    hqPlacement: { types: ['ship'], at: { type: 's', where: (m) => m.icons.includes('[fed]') }, text: 'your [Fed] space mission' },
+  }),
+);
 
 export const MoT: CardDefinition[] = [
   // (#2857) A row of the mission at the start of the player's turn, as A Sight for Sore Eyes' is of the core: "may", one
@@ -177,6 +188,9 @@ export const MoT: CardDefinition[] = [
     ),
   ]),
   defineCard('U.S.S. Relativity Federation Timeship', [
+    // "At the start of each of your turns, place each non-[Fut] personnel you command in his or her owner's discard pile."
+    // is not modelled.
+    TIMESHIP_PLACEMENT,
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107): the ship with {Curnab Sector},
     // whose "While you do not command a [H] mission, you may play Temporal ships here." adds its ships to the value.
     reportsToRule('You may play [Fut][Fed] personnel and equipment aboard this ship.', {
@@ -185,6 +199,7 @@ export const MoT: CardDefinition[] = [
       at: 'Curnab Sector',
     }),
   ]),
+  defineCard('U.S.S. Wells', [TIMESHIP_PLACEMENT]),
   defineCard('Curnab Sector Prevent Historical Disruption', [
     // The four discards are the use's cost (#2150); the download goes to the hand.
     triggered(

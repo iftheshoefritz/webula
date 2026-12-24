@@ -579,6 +579,11 @@ export function triggerUseState(
   // The skills the trigger's card used in that cover (#2284), for a download "with that skill".
   const eventSkills =
     e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
+  // The cards that were on the source when it was destroyed (#2959), for the selector `wasOnThis`.
+  const eventPlacedOn =
+    e.kind === 'destroyed' && offer.source
+      ? (e.placedOn?.[e.cards.findIndex((c) => c.id === offer.source!.id)] ?? []).flatMap((c) => (c.id ? [c.id] : []))
+      : [];
   // The played card (#2512), for a row whose steps read it.
   const eventPlayed = e.kind === 'played' && readsPlayedCard(offer.row.steps) ? e.card.id : undefined;
   // The event's mission (#2671), for a step that forbids its attempt, or places beneath it (#2644).
@@ -602,6 +607,7 @@ export function triggerUseState(
     // The personnel the use named (#2600), for a step of the selector `eventSubject`.
     ...(subjects && namesEventSubject(offer.row) ? { eventSubjects: subjects } : {}),
     ...(eventSkills?.length ? { eventSkills } : {}),
+    ...(eventPlacedOn.length ? { eventPlacedOn } : {}),
     ...(eventPlayed ? { eventPlayed } : {}),
     ...(playPrevented ? { playPrevented } : {}),
     ...(unstopScope ? { unstopScope } : {}),
@@ -671,7 +677,11 @@ export function triggerUseState(
  * only while the trigger's entry is the last of the log; once a window closes, only from the first stage, so a stage the
  * player ran is never followed by one run here.
  */
-export function withNoInputStages(state: GameState, input: { order?: string[]; ids?: string[] } = {}, fresh = false): GameState {
+export function withNoInputStages(
+  state: GameState,
+  input: { order?: string[]; ids?: string[]; roll?: number } = {},
+  fresh = false,
+): GameState {
   let next = state;
   for (let ran = 0; ; ran++) {
     const pending = pendingTriggerOf(next);
@@ -684,7 +694,10 @@ export function withNoInputStages(state: GameState, input: { order?: string[]; i
         ? { order: input.order }
         : pending.stage.lead.kind === 'kill' && input.ids
           ? { ids: input.ids }
-          : {};
+          : // A random stop (#2960, Tolian Soran) takes the roll of the take.
+            pending.stage.lead.kind === 'stop' && pending.stage.lead.of.kind === 'randomPresent' && input.roll !== undefined
+            ? { roll: input.roll }
+            : {};
     const stage = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, stageInput);
     if (!stage) break;
     next = withTriggerSteps(next, pending, [stage.record], stage.table);

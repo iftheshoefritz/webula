@@ -1,6 +1,15 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, download, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
+import {
+  destroyEvent,
+  download,
+  draw,
+  drawPickedCost,
+  exchangeDiscardWithDeck,
+  returnEvent,
+  shuffle,
+  stopRandomPresent,
+} from '../effectSteps';
 import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -48,6 +57,22 @@ export const SW: CardDefinition[] = [
           },
         ],
         { may: true },
+      ),
+    ),
+  ]),
+  // (#2960, 8c-1 of #2830) "A personnel "uses" one of his or her skills: When meeting a mission or dilemma requirement"
+  // (Rulebook v4, Glossary › skills, p. 19). The table records who met a requirement only for a completion, its cover
+  // (`cover: 'user'`); a dilemma's Resolve names no users, so the use at a dilemma is not heard. Mandatory, with no "may".
+  // "One of your personnel present" is an unstopped personnel of the player's in his away team or crew (Other
+  // Important Rules › Present, p. 13), himself among them, as the text says no "another", rolled by the page at the take.
+  defineCard('Tolian Soran Renegade Scientist', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill, randomly stop one of your personnel present.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [stopRandomPresent()],
       ),
     ),
   ]),
