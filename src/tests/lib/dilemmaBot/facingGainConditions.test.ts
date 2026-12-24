@@ -241,4 +241,37 @@ describe('Tuvok Chief of Security (#2973)', () => {
     const model = probe('Officer Test', 'Officer', []);
     expect(requiredSkillsOf(model, attempt)).toBe(requiredSkillsOf(model, attempt));
   });
+
+  // Dangerous Liaisons, a dual dilemma: "Unless you have 2 Science and 2 Security or 3 Treachery, all your personnel are
+  // stopped …". Tuvok's printed Security is the crew's only level, so the check passes with his gained one alone.
+  it.each([
+    ['d', 'No effect'],
+    ['a', 'Stops all'],
+  ])('counts the gained Security in the Resolve of a dilemma that requires it, at a [%sq] mission: %s', (quadrant, expected) => {
+    const scientist = cardData.find(
+      (r) => r.type === 'personnel' && /2 science/i.test(r.skills) && !/security|treachery|officer/i.test(r.skills) && !r.gametext,
+    )!;
+    const { table } = dealRevealFixtureWithDeck({ title: 'Dangerous Liaisons', collectorsInfo: '1C021' }, false, {
+      crew: extractDrawDeck(deckFromTsv([TUVOK, scientist.originalName].map((n) => `1\t${n}`).join('\n'), cardData)),
+    });
+    const { missionIndex, shipId, revealSnapshot } = table.attempt!;
+    const names = [TUVOK, scientist.originalName];
+    const slot = table.missions[missionIndex];
+    const crew = slot.ships.find((ship) => ship.id === shipId)!.crew!.filter((c) => names.includes(c.card?.originalName));
+    expect(crew).toHaveLength(2);
+    const resolve = botResolveOf({
+      ...table,
+      missions: table.missions.map((m, i) =>
+        i !== missionIndex
+          ? m
+          : {
+              ...m,
+              mission: { ...m.mission!, card: { ...m.mission!.card!, quadrant } },
+              ships: m.ships.map((ship) => (ship.id === shipId ? { ...ship, crew } : ship)),
+            },
+      ),
+      attempt: { ...table.attempt!, revealSnapshot: { ...revealSnapshot!, personnel: crew.map((c) => ({ id: c.id, stopped: false })) } },
+    });
+    expect(resolve.resolvable ? resolve.preview : null).toMatch(expected);
+  });
 });
