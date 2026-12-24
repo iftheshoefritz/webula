@@ -106,7 +106,7 @@ describe('destroy of the events in play (#2014, #2282)', () => {
     expect(runDestroy(t, step, undefined, { ids: ['ev'], candidates })).toBeNull();
     const ran = runDestroy(t, step, undefined, { ids: ['ev', 'ev2'], candidates })!;
     expect(ran.table.core).toEqual([]);
-    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev', 'ev2'] });
+    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev', 'ev2'], placedOn: [['on1'], []] });
   });
 
   it('refuses a pick that is not a candidate, or two events for one, and leaves the table unchanged', () => {
