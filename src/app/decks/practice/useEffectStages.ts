@@ -207,6 +207,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             count: 0,
             noPick: true,
             cards: [],
+            // A cost is paid in full or not at all (#2872, Broca "Leader" of the Cardassian Union).
+            ...(step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count ? { accepts: () => false } : {}),
             onPay: () => send({}),
           };
         // First Unstable (#2849): a random discard that leads its stage, a "may" cost, is a confirm; the page rolls it.
@@ -240,7 +242,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return {
             step: 'discardDraw',
             draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
-            hand: table.hand,
+            // A discard with a test (#2872, Trellium-D's "non-personnel card") lists only the cards that pass it.
+            hand: discardableFromHand(step.of, table.hand),
+            ...(table.hand.length ? { handHeld: true as const } : {}),
             onDiscardDraw: (id) => send({ ids: [id] }),
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.

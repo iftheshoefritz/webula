@@ -121,7 +121,14 @@ export type ResolveStep =
   // no personnel draws nothing.
   | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; may?: true; onDraw: (personnelId?: string) => void }
   | { step: 'bottom'; count: number; hand: CardInstance[]; onPlace: (ids: string[]) => void }
-  | { step: 'discardDraw'; draw: number; hand: CardInstance[]; onDiscardDraw: (id: string) => void }
+  | {
+      step: 'discardDraw';
+      draw: number;
+      // The cards of the hand the discard may take; `handHeld` when the hand holds a card, one of these or not (#2872).
+      hand: CardInstance[];
+      handHeld?: true;
+      onDiscardDraw: (id: string) => void;
+    }
   | { step: 'download'; groups: PersonnelCandidateGroup[]; available: (id: string) => boolean; onDownload: (personnelId: string) => void }
   | {
       step: 'exchange';
@@ -276,7 +283,8 @@ export type ResolveStep =
       each?: true;
       // The picks show their numbers, where the order matters (#2620, Lasting Peace).
       numbered?: true;
-      // The chosen option takes no card to pick (#2504, the top of the draw deck): the button pays with none.
+      // The chosen option takes no card to pick (#2504, the top of the draw deck): the button pays with none, unless
+      // `accepts` refuses it (#2872, a deck too small for the cost).
       noPick?: true;
       onPay: (ids: string[]) => void;
     }
@@ -1070,7 +1078,7 @@ function DiscardDrawStep({ step }: { step: Extract<ResolveStep, { step: 'discard
     <div data-testid="resolve-step-discard-draw" className="flex min-h-0 min-w-0 flex-col gap-2">
       {step.hand.length === 0 ? (
         <p data-testid="resolve-hand-empty" className="text-sm text-text-primary">
-          Your hand is empty: no card to discard, so no draw.
+          {step.handHeld ? 'No card in your hand may be discarded, so no draw.' : 'Your hand is empty: no card to discard, so no draw.'}
         </p>
       ) : (
         <>
@@ -1253,7 +1261,9 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         className="btn-primary w-full whitespace-nowrap text-sm"
         disabled={
           step.noPick
-            ? false
+            ? step.accepts
+              ? !step.accepts([])
+              : false
             : (step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) ||
               (step.accepts ? !step.accepts(picked) : false)
         }

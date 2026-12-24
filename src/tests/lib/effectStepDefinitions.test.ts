@@ -185,12 +185,15 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
+  // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
+  'Broca "Leader" of the Cardassian Union': '#2872',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
   'Jean-Luc Picard Battleship Captain': '#2785',
   'Logan Black': '#2848',
   'Fontaine Enigmatic Rebel': '#2849',
   'Homeward Bound': '#2507',
+  Toq: '#2872',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
@@ -200,6 +203,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Dereth Justifying the Means': '#2785',
   'Holding Cell': '#2696',
   'Dukat Cardassian Representative': '#2848',
+  'Trellium-D': '#2872',
   'Kathryn Janeway Regretful Leader': '#2848',
   'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
@@ -208,6 +212,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Winn Adami Uneasy Shepherd': '#2849',
   'Quark True Ferengi': '#2849',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
+  'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
   'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
