@@ -10,7 +10,7 @@ import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
 import { mayBegin } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
-import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
+import { PlayConditionState, PlayModel, type PlayedAt, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
 import type { CostBound } from '../../../../lib/effectSteps';
@@ -185,6 +185,8 @@ export interface PendingPlayEffect {
   steps: PlayEffectStepRecord[];
   /** The stage that comes next (#1863). */
   stage: EffectStage;
+  /** Where the played card stands, which the condition reads, and an `instead` draw count of a stage (#2874). */
+  at: PlayedAt;
 }
 
 // The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
@@ -241,9 +243,10 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
       slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
       (slot.mission?.placedOn ?? []).includes(instance),
   );
-  const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
+  const at: PlayedAt = { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) };
+  const live = playConditionOf(model, costFactsOf(table, []), at);
   const condition = live && play.condition ? { ...live, status: play.condition } : live;
-  return { target, id: instance.id, instance, name, model, condition, steps: play.steps, stage };
+  return { target, id: instance.id, instance, name, model, condition, steps: play.steps, stage, at };
 }
 
 // The ships of the player as destinations of a download to a place (#1811), in slot order.

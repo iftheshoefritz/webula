@@ -205,7 +205,8 @@ export function runStage(
       if (step.from === 'dilemmaPile' && lead) return null;
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks });
+      const at = subject.kind === 'play' ? subject.pending.at : undefined;
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;

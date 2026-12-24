@@ -181,7 +181,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
-// order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785.
+// order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785, and
+// `whenPlayedPlacesRevealsTakes.test.ts` those of #2874.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
@@ -203,6 +204,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Kathryn Janeway Regretful Leader': '#2848',
   'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
+  'Vash Treasure Hunter': '#2874',
   'Li Nalas Legend of Bajor': '#2785',
   'Mark Jameson Senior Mission Specialist': '#2849',
   'Winn Adami Uneasy Shepherd': '#2849',

@@ -149,7 +149,7 @@ import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
 import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
-import { missions, requiresSkill, type TableReader } from './tableView';
+import { missions, requiresSkill, type Condition, type ConditionAt, type TableReader } from './tableView';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -215,8 +215,10 @@ export interface DownloadTest {
 
 /** The cards of a draw step. */
 export type DrawCount =
-  // A fixed number; `withoutCompleted` instead while the player commands no completed mission (#1745).
-  | { kind: 'fixed'; count: number; withoutCompleted?: number }
+  // A fixed number; `withoutCompleted` instead while the player commands no completed mission (#1745), or `instead`'s
+  // count while its condition of the table holds at the played card's place, read when the stage runs (#2874): Vash
+  // Treasure Hunter's "draw a card (or, if {Jean-Luc Picard} is at this mission, draw two cards instead)".
+  | { kind: 'fixed'; count: number; withoutCompleted?: number; instead?: DrawInstead }
   // Up to `count`, a number the player picks from 0 (#1800).
   | { kind: 'upTo'; count: number }
   // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739).
@@ -259,6 +261,12 @@ export type DrawCount =
   // number of ships costs 6 or more in his or her discard pile. Then … shuffles each personnel and ship … into his or her
   // deck and draws cards equal to the number of ships counted (limit 6)."
   | { kind: 'perSourceCard'; source: CardSource; test: DownloadTest[]; limit?: number };
+
+/** Another count of a fixed draw while `while` holds (#2874), a condition of the table at the played card's place. */
+export interface DrawInstead {
+  count: number;
+  while: Condition;
+}
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
@@ -1925,6 +1933,11 @@ export interface PlaceStep {
    * mission reads it.
    */
   takesCommand?: true;
+  /**
+   * A "may" (#2874), the lead of its stage: Vash Treasure Hunter's "you may place a card from your discard pile on the
+   * bottom of your deck, then draw a card", whose Skip skips the draw after it too.
+   */
+  may?: boolean;
 }
 
 /**
@@ -2048,9 +2061,14 @@ export type EffectStep =
 export type EffectStepKind = EffectStep['kind'];
 
 // The step builders of the registries' rows.
-export const draw = (count: number, opts: { withoutCompleted?: number; may?: boolean } = {}): DrawStep => ({
+export const draw = (count: number, opts: { withoutCompleted?: number; instead?: DrawInstead; may?: boolean } = {}): DrawStep => ({
   kind: 'draw',
-  count: { kind: 'fixed', count, ...(opts.withoutCompleted !== undefined ? { withoutCompleted: opts.withoutCompleted } : {}) },
+  count: {
+    kind: 'fixed',
+    count,
+    ...(opts.withoutCompleted !== undefined ? { withoutCompleted: opts.withoutCompleted } : {}),
+    ...(opts.instead ? { instead: opts.instead } : {}),
+  },
   ...(opts.may ? { may: true } : {}),
 });
 export const drawUpTo = (count: number, may = true): DrawStep => ({
@@ -2791,9 +2809,18 @@ export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
 export function drawWanted(
   count: DrawCount,
-  facts: { anyCompleted: boolean; picked?: DownloadedCard | null; played?: DownloadedCard | null; reader?: TableReader },
+  facts: {
+    anyCompleted: boolean;
+    picked?: DownloadedCard | null;
+    played?: DownloadedCard | null;
+    reader?: TableReader;
+    /** The played card's place, which an `instead` condition reads (#2874); none with no reader. */
+    at?: ConditionAt;
+  },
 ): number | null {
   if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
+  if (count.kind === 'fixed' && count.instead && facts.reader && count.instead.while.holds(facts.reader, facts.at))
+    return count.instead.count;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
   if (count.kind === 'pickedCost') return facts.picked ? Number(facts.picked.cost) || 0 : 0;
   if (count.kind === 'ifPicked')

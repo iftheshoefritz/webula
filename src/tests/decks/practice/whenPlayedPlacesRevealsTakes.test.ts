@@ -1,0 +1,112 @@
+import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
+import { cardDefinitionOf } from '../../../lib/cards';
+
+// Issue #2874 (part of #2787, #2761): three "When you play this personnel" clauses of the shipped decks, a place, a
+// reveal and a take, each with a new count, pick or condition. The titles and their texts are real; every other card is
+// invented.
+
+const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, cost: '2', ...row } as CardInstance['card'],
+  face: 'up',
+  ...extra,
+});
+const personnel = (id: string, name: string, row: Record<string, unknown> = {}) =>
+  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'non-aligned', ...row });
+const deckCard = (id: string, name: string, type: string) =>
+  card(id, { type, name: name.toLowerCase(), originalName: name }, { face: 'down' });
+const mission = (i: number) =>
+  card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: i === 4 ? 'h' : 'p' });
+
+const DECK = [
+  deckCard('d1', 'Invented Event', 'event'),
+  deckCard('d2', 'Invented Interrupt', 'interrupt'),
+  deckCard('d3', 'Invented Ship', 'ship'),
+];
+const DISCARD = [personnel('x1', 'Invented Discarded Personnel'), card('x2', { type: 'event', name: 'invented old event' })];
+
+function table(hand: CardInstance[], extra: Partial<TableState> = {}, awayTeam: CardInstance[] = []): TableState {
+  return {
+    ...initialTableState,
+    hand,
+    drawDeck: DECK,
+    discard: DISCARD,
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: mission(i),
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
+    ...extra,
+  };
+}
+
+const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
+const AWAY_TEAM = { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } as const;
+const play = (t: TableState, id: string): GameState => send(initialGameState(t), { type: 'move', id, to: AWAY_TEAM });
+const model = (name: string): PlayModel => playModelOf(name)!;
+const stages = (name: string) =>
+  playStagesOf(model(name)).map((s) => ({ step: recordStepName(s.lead), may: s.may, steps: s.steps.length }));
+const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
+
+describe('the "when you play" places, reveals and takes of #2874', () => {
+  it.each([
+    [
+      'Vash Treasure Hunter',
+      'When you play this personnel, you may place a card from your discard pile on the bottom of your deck, then draw a card (or, if {Jean-Luc Picard} is at this mission, draw two cards instead).',
+    ],
+  ])('%s quotes its clause in a play ability', (title, clause) => {
+    expect(cardDefinitionOf(title)?.abilities.some((a) => a.clause === clause && a.model?.concern === 'play')).toBe(true);
+    expect(model(title).condition?.kind ?? 'table').toBe('table');
+  });
+
+  describe('Vash Treasure Hunter', () => {
+    const VASH = personnel('vash', 'Vash Treasure Hunter', { title: 'Vash' });
+    const PICARD = personnel('jlp', 'Jean-Luc Picard Invented Subtitle', { title: 'Jean-Luc Picard' });
+    const played = (awayTeam: CardInstance[] = []) => play(table([VASH], {}, awayTeam), 'vash');
+
+    it('places as a "may", and the draw runs in the same stage', () => {
+      expect(stages('Vash Treasure Hunter')).toEqual([{ step: 'fromDiscard', may: true, steps: 2 }]);
+    });
+
+    it('places the picked card on the bottom of the deck, then draws one card', () => {
+      const ran = send(played(), { type: 'effectStep', ids: ['x2'] });
+      expect(ids(ran.table.hand)).toEqual(['d1']);
+      expect(ids(ran.table.drawDeck)).toEqual(['d2', 'd3', 'x2']);
+      expect(ids(ran.table.discard)).toEqual(['x1']);
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+    });
+
+    it('draws two when a Jean-Luc Picard of any subtitle is at this mission', () => {
+      const ran = send(played([PICARD]), { type: 'effectStep', ids: ['x1'] });
+      expect(ids(ran.table.hand)).toEqual(['d1', 'd2']);
+      expect(ids(ran.table.drawDeck)).toEqual(['d3', 'x1']);
+    });
+
+    it('draws one when Jean-Luc Picard is at another mission', () => {
+      const elsewhere = table([VASH]);
+      elsewhere.missions[1] = { ...elsewhere.missions[1], awayTeam: [PICARD] };
+      const ran = send(play(elsewhere, 'vash'), { type: 'effectStep', ids: ['x1'] });
+      expect(ids(ran.table.hand)).toEqual(['d1']);
+    });
+
+    it('a pick must be exactly one card of the discard pile', () => {
+      const game = played();
+      expect(send(game, { type: 'effectStep', ids: [] }).table).toBe(game.table);
+    });
+
+    it('a Skip places nothing and draws nothing', () => {
+      const skipped = send(played([PICARD]), { type: 'effectSkip' });
+      expect(pendingPlayEffectOf(skipped)).toBeNull();
+      expect(ids(skipped.table.hand)).toEqual([]);
+      expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
+      expect(ids(skipped.table.discard)).toEqual(ids(DISCARD));
+    });
+  });
+});
