@@ -11,7 +11,7 @@ import type { TimingEvent } from '../cards/model';
 import type { CardSelector, DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
-import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
+import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
 /** A card an event names: its display name as the log keeps it, and its instance id where the table still holds it. */
@@ -652,8 +652,9 @@ export interface BotRedrawDilemmasStep {
 
 /**
  * A step that changes the kept roll of the revealed dilemma (#1905): `selectAgain` rolls the reveal snapshot's picks
- * again (Let's Try That Again, Shall We?), `replacePick` swaps one pick for an unstopped, unpicked [Stf] personnel of
- * the attempting row (Dessert Disaster). Their rows are offered on the revealed card's own buttons, never as offer
+ * again (Let's Try That Again, Shall We?), `replacePick` swaps one pick that passes `replaced` for an unstopped,
+ * unpicked personnel present with it that is `replacement` (#2917): one that passes a test (Dessert Disaster's [Stf]
+ * personnel), or the row's source card itself (Weyoun "Defective" Clone, Jack Crusher Beloved Father). Their rows are offered on the revealed card's own buttons, never as offer
  * chips (`onRevealedCard`), and the actions `selectAgain` and `replacePick` of `tableReducer.ts` take them, with the
  * roll that `withShuffleOrders` makes.
  *
@@ -664,6 +665,10 @@ export interface BotRedrawDilemmasStep {
  */
 export interface RevealedCardStep {
   kind: 'selectAgain' | 'replacePick';
+  /** `replacePick`: the picked personnel it may replace. Absent: any. */
+  replaced?: (p: ViewTableCard) => boolean;
+  /** `replacePick`: the replacement, `'thisCard'` (the row's source) or a personnel that passes the test. Absent: any. */
+  replacement?: 'thisCard' | ((p: ViewTableCard) => boolean);
 }
 
 /**

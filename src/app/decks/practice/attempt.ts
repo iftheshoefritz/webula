@@ -172,6 +172,8 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
 export function faceRequirementChangesOf(table: TableState, dilemmaId: string): RequirementChange[] {
   return (table.attempt?.timed ?? []).flatMap((t): RequirementChange[] => {
     const r = t.targetId === dilemmaId ? t.requirement : undefined;
+    // Sinaren's reduction of each attribute requirement (#2919).
+    if (r && 'reduceAttributes' in r) return [{ reduceAttributes: r.reduceAttributes }];
     if (r && 'attributes' in r) {
       const index = (a: string) => REQUIREMENT_ATTRIBUTES.indexOf(a as RequirementAttribute);
       const attributes = r.attributes.map(index).filter((a) => a !== -1);
@@ -187,14 +189,22 @@ export function faceRequirementChangesOf(table: TableState, dilemmaId: string): 
 // The changes of who makes the selections of the dilemma `dilemmaId` the player's abilities made (#2435), in the order
 // of use: the `selection` of each timed change keyed to it.
 export function faceSelectionChangesOf(table: TableState, dilemmaId: string): SelectionChange[] {
-  return (table.attempt?.timed ?? []).flatMap((t) => (t.targetId === dilemmaId && t.selection ? [t.selection] : []));
+  return selectionTimedOf(table, dilemmaId).flatMap((t) => (t.selection ? [t.selection] : []));
+}
+
+// The timed changes of the selections of the dilemma `dilemmaId`: those of the attempt keyed to it, and (#2919, Dereth
+// Determined Honatta) each exclusion "until the end of this turn" on the table's `turnTimed`, which reaches every
+// dilemma faced this turn.
+function selectionTimedOf(table: TableState, dilemmaId: string) {
+  return [
+    ...(table.attempt?.timed ?? []).filter((t) => t.targetId === dilemmaId),
+    ...(table.turnTimed ?? []).filter((t) => t.selection === 'excludeChosen'),
+  ];
 }
 
 // The personnel the player's abilities left out of the random selections of the dilemma `dilemmaId` (#2611), by id.
 export function faceExcludedOf(table: TableState, dilemmaId: string): string[] {
-  return (table.attempt?.timed ?? []).flatMap((t) =>
-    t.targetId === dilemmaId && t.selection === 'excludeChosen' && t.excluded ? [t.excluded] : [],
-  );
+  return selectionTimedOf(table, dilemmaId).flatMap((t) => (t.selection === 'excludeChosen' && t.excluded ? [t.excluded] : []));
 }
 
 // The bot's label on the revealed top card of the dilemma stack (#1519), or null. It reads the group of

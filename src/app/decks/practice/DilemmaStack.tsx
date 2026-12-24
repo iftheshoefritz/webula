@@ -178,8 +178,9 @@ export function DilemmaStackPile({
   selectAgain?: string | null;
   onSelectAgain?: () => void;
   // Dessert Disaster's swaps (#1847): each selected personnel and [Stf] personnel it may put in its place.
-  replacePicks?: { from: string; to: string; text: string }[];
-  onReplacePick?: (from: string, to: string) => void;
+  // One per swap of a source card (#2917): `source` names the card on the button, Dessert Disaster or Weyoun.
+  replacePicks?: { cardId: string; source: string; from: string; to: string; text: string }[];
+  onReplacePick?: (cardId: string, from: string, to: string) => void;
   // The "while facing a dilemma" abilities of the core (#1959), Security Drills: each card's button, and its picks of
   // a personnel and a skill. The page offers them only while the revealed dilemma is unresolved.
   abilities?: { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }[];
@@ -411,19 +412,19 @@ export function DilemmaStackPile({
                 className="rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
                 style={NO_CALLOUT_STYLE}
               >
-                Dessert Disaster
+                {[...new Set(replacePicks.map((choice) => choice.source))].join(' / ')}
               </button>
               {replaceOpen &&
                 replacePicks.map((choice) => (
                   <button
-                    key={`${choice.from}-${choice.to}`}
+                    key={`${choice.cardId}-${choice.from}-${choice.to}`}
                     type="button"
                     data-testid="dilemma-replace-pick-choice"
                     data-from={choice.from}
                     data-to={choice.to}
                     onClick={() => {
                       setReplaceOpen(false);
-                      onReplacePick?.(choice.from, choice.to);
+                      onReplacePick?.(choice.cardId, choice.from, choice.to);
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
                     onTouchStart={(e) => e.stopPropagation()}

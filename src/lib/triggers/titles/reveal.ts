@@ -10,7 +10,7 @@
 
 import { cardTitleOf, rowCardTitleOf } from '../../cardTitle';
 import { personnel, type ViewTableCard } from '../../tableView';
-import type { GameEventOf, TriggerContext } from '../model';
+import type { GameEventOf, RevealedCardStep, TriggerContext } from '../model';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
 
@@ -40,23 +40,47 @@ export const sourcePicked = (event: GameEventOf<'dilemmaRevealed'>, { source }: 
   !!source && event.picks.some((p) => p.includes(source.id));
 
 const iconsOf = (icons: readonly string[]): string => icons.join('').toLowerCase();
-const hasStaffingIcon = (icons: readonly string[]): boolean => /\[(cmd|stf)\]/.test(iconsOf(icons));
+
+/** "Your personnel who does not have a staffing icon" (Dessert Disaster). */
+export const noStaffingIcon = (p: ViewTableCard): boolean => !/\[(cmd|stf)\]/.test(iconsOf(p.icons));
+
+/** "One of your [Stf] personnel" (Dessert Disaster). */
+export const stfIcon = (p: ViewTableCard): boolean => iconsOf(p.icons).includes('[stf]');
 
 /**
- * Dessert Disaster's condition, on the view: a picked personnel with no staffing icon, and an unstopped, unpicked
- * [Stf] personnel present with it (the same away team, or the same ship's crew).
+ * The swap a `replacePick` step offers on the kept roll (#1847, #2917), by instance id, or null: the picked personnel
+ * that pass `replaced`, and the unstopped, unpicked personnel present with them (the same away team, or the same ship's
+ * crew) that are `replacement`, the source itself for `'thisCard'`. "Any effects that were about to happen to the
+ * original card are transferred to the replacement" (Glossary › replace, p. 19), so the kept roll names it.
  */
-export function replaceable(event: GameEventOf<'dilemmaRevealed'>, { view }: TriggerContext): boolean {
+export function replacePickOf(
+  step: RevealedCardStep,
+  event: GameEventOf<'dilemmaRevealed'>,
+  { view, source }: TriggerContext,
+): { from: string[]; to: string[] } | null {
   const picked = new Set(event.picks.flat());
-  const all = view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)]).filter((p) => p.type === 'personnel');
-  const from = all.filter((p) => picked.has(p.id) && !hasStaffingIcon(p.icons));
-  return from.some((f) =>
-    all.some(
-      (p) =>
-        !picked.has(p.id) && !p.stopped && p.missionIndex === f.missionIndex && p.shipId === f.shipId && iconsOf(p.icons).includes('[stf]'),
-    ),
+  const all = personnel(view, { unstopped: false });
+  const from = all.filter((p) => picked.has(p.id) && (!step.replaced || step.replaced(p)));
+  const { replacement } = step;
+  const to = all.filter(
+    (p) =>
+      !picked.has(p.id) &&
+      !p.stopped &&
+      from.some((f) => f.missionIndex === p.missionIndex && f.shipId === p.shipId) &&
+      (replacement === 'thisCard' ? p.id === source?.id : !replacement || replacement(p)),
   );
+  return from.length && to.length ? { from: from.map((p) => p.id), to: to.map((p) => p.id) } : null;
 }
+
+/**
+ * The row of a `replacePick` step (#2917): its filter, a kept roll with a swap (`replacePickOf`), and its one step.
+ */
+export const replacePickRow = (
+  step: Omit<RevealedCardStep, 'kind'>,
+): { where: (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => boolean; steps: [RevealedCardStep] } => {
+  const replace: RevealedCardStep = { kind: 'replacePick', ...step };
+  return { where: (event, context) => rolled(event) && !!replacePickOf(replace, event, context), steps: [replace] };
+};
 
 /** The card title of the revealed dilemma, lowercased: the event's `cardTitle`, else read from its name. */
 const revealedTitleOf = (event: GameEventOf<'dilemmaRevealed'>): string => event.cardTitle ?? cardTitleOf(event.dilemma.name).toLowerCase();
