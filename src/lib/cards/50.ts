@@ -2,6 +2,7 @@
 
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { groupAttemptGain } from './modifierAbilities';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { facedDilemmaOvercome } from '../effectSteps';
@@ -98,5 +99,14 @@ export const SET_50: CardDefinition[] = [
         },
       ),
     ),
+  ]),
+  defineCard('Shran Exchange Officer', [
+    // (#2966) [SF] is the Starfleet affiliation (#2739), not an icon: each Starfleet Human of his attempting group, for
+    // the span of the attempt (Glossary › attempting missions, p. 16). He is Andorian, so not one of them.
+    groupAttemptGain('While this personnel is attempting a mission, your [SF] Human personnel present are Integrity +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1 },
+      to: { affiliation: 'starfleet', traits: ['human'] },
+    }),
   ]),
 ];

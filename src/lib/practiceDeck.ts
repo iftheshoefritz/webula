@@ -309,6 +309,11 @@ export const BOT_GAINS_CREW = ['Joe Carey Next In Line', 'Kasidy Yates Freighter
 // crew is attributes +1, Kasidy Yates among them, so her gain in the attempt's totals is attributes +3.
 export const BOT_GAINS_SHIP = 'U.S.S. Centaur Patrolling Ship';
 export const PRACTICE_BOT_GAINS_TSV = [...BOT_GAINS_CREW, BOT_GAINS_SHIP].map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-group-gains` (#2966) adds to the `?fixture=bot` table: Three of Twelve Specialty Drone and Leonard
+// H. McCoy Remarkable Man at the end of the crew at Bilana System. The player has completed no missions, so the bot's attempt
+// counts McCoy's attributes +2 to each personnel of the crew, and Three of Twelve's attributes +1 to each unique one.
+export const BOT_GROUP_GAINS_CREW = ['Three of Twelve Specialty Drone', 'Leonard H. McCoy Remarkable Man'];
+export const PRACTICE_BOT_GROUP_GAINS_TSV = BOT_GROUP_GAINS_CREW.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use

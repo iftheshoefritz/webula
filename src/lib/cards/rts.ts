@@ -33,7 +33,7 @@ import {
   thisMissionShowsFront,
 } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE, groupAttemptGain } from './modifierAbilities';
 import { playDownload, threeFerengi } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -497,5 +497,15 @@ export const RTS: CardDefinition[] = [
         { may: true },
       ),
     ),
+  ]),
+  defineCard('Kohlar Pilgrim Commander', [
+    // (#2966) Each Klingon of his attempting group, he too, while the attempted mission is a [DQ] mission (Glossary ›
+    // attempting missions, p. 16).
+    groupAttemptGain('While this personnel is attempting a [DQ] mission, each of your Klingon personnel present is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      mission: { quadrant: 'd' },
+      to: { traits: ['klingon'] },
+    }),
   ]),
 ];

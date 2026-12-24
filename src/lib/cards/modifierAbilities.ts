@@ -49,6 +49,15 @@ export const coreAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
 export const crewAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
   modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('shipRow', 'crew', { selfGain: gain }));
 
+/**
+ * "While this personnel is attempting a mission, each of your unique personnel present is attributes +1." (#2966): an
+ * unstopped attempting personnel's gain to each personnel of its group that passes `gain.to`, itself too if it passes.
+ * The dilemma bot's group step gives it (`partnerGroupOf`), so it shows in the attempt's totals; the table, which knows
+ * no attempt, shows none of it.
+ */
+export const groupAttemptGain = (clause: string, gain: SelfGain & { to: NonNullable<SelfGain['to']> }): AbilityInput =>
+  modifier(clause, { while: 'selfAttempting', during: 'attemptingMission' }, rowAt('unstopped', 'group', { selfGain: gain }));
+
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));

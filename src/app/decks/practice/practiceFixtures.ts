@@ -62,6 +62,8 @@ import {
   PRACTICE_BOT_GAINS_TSV,
   BOT_GAINS_CREW,
   BOT_GAINS_SHIP,
+  PRACTICE_BOT_GROUP_GAINS_TSV,
+  BOT_GROUP_GAINS_CREW,
   PRACTICE_BOT_ROUSING_TSV,
   PRACTICE_BOT_CHANGE_OF_HEART_TSV,
   PRACTICE_BOT_LEAP_OF_FAITH_TSV,
@@ -468,7 +470,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                               ? PRACTICE_BOT_COUNTED_TSV
                                               : fixture === 'bot-gains'
                                                 ? PRACTICE_BOT_GAINS_TSV
-                                                : null;
+                                                : fixture === 'bot-group-gains'
+                                                  ? PRACTICE_BOT_GROUP_GAINS_TSV
+                                                  : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -878,6 +882,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-counted` (#2965): Stol Wealthy Cousin at the end of the crew.
     // `?fixture=bot-gains` (#2964): Joe Carey and Kasidy Yates Freighter Captain at the end of the crew, and (#2967) U.S.S.
     // Centaur the crewed ship.
+    // `?fixture=bot-group-gains` (#2966): Three of Twelve and Leonard H. McCoy Remarkable Man at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -912,7 +917,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-tricorder' && BOT_TRICORDER_CREW.includes(r.originalName)) ||
         (fixture === 'bot-androids' && BOT_ANDROIDS_CREW.includes(r.originalName)) ||
         (fixture === 'bot-counted' && BOT_COUNTED_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-gains' && BOT_GAINS_CREW.includes(r.originalName));
+        (fixture === 'bot-gains' && BOT_GAINS_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-group-gains' && BOT_GROUP_GAINS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],
