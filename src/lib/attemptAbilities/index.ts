@@ -47,7 +47,10 @@
 //   the step's affiliation, while the player commands one at another mission; the use takes the player's pick there.
 //   The two swap places, unstopped as they were, and the incoming one joins the attempt: "When one card is exchanged
 //   for another, any effects that were about to happen to the original card are transferred to the replacement"
-//   (Glossary › exchange, p. 17), so the revealed dilemma's snapshot names it, as for a `replace`.
+//   (Glossary › exchange, p. 17), so the revealed dilemma's snapshot names it, as for a `replace`. Rom Professional
+//   Soldier's "exchange two cards in hand with an interrupt beneath your {Ferenginar}" counts its sides (`count`): one
+//   offer, to the card itself, while the hand holds that many and a card beneath the mission passes the test; the use
+//   takes the player's picks on both sides, and the hand's cards go beneath that mission, the other into the hand.
 // - `replace` of a requirement (#2400): "replace all levels of any one skill in that dilemma's requirements with 2
 //   Programming", the verb replace on the faced dilemma's requirements (`ReplaceRequirementStep`), not on a card.
 // - `changeSelection` (#2528, part 1 of #2523): a change of who makes the selections of the faced dilemma
@@ -125,7 +128,15 @@ import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
-import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, PresentExchangeStep, RevealedThisWayOf } from '../effectSteps';
+import type {
+  ChooseValueOf,
+  DownloadTest,
+  ExamineOf,
+  HandBeneathExchangeStep,
+  PlaceTo,
+  PresentExchangeStep,
+  RevealedThisWayOf,
+} from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
@@ -456,11 +467,13 @@ export interface AttemptPlaceStep {
 }
 
 /**
- * The verb exchange of a personnel present (#2921, Akorem Laan Misguided Mystic): the original is the use's chosen
- * personnel of the attempting group, the replacement the player's pick of one they command at another mission
- * (`exchangePresentWithAnotherMission`).
+ * The verb exchange of an attempt ability (#2921). Of a personnel present (Akorem Laan Misguided Mystic): the original is
+ * the use's chosen personnel of the attempting group, the replacement the player's pick of one they command at another
+ * mission (`exchangePresentWithAnotherMission`). Of cards of the hand (Rom Professional Soldier): the player's pick of
+ * `count` of them, with their pick of a card beneath their mission of a title (`exchangeHandForBeneath`); its target is
+ * the card itself.
  */
-export type AttemptExchangeStep = PresentExchangeStep;
+export type AttemptExchangeStep = PresentExchangeStep | HandBeneathExchangeStep;
 
 /** The steps of an attempt ability: its own kinds (`AttemptAbilityOwnStep`), and the verbs of the effect steps. */
 export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep | AttemptExchangeStep;
@@ -634,6 +647,18 @@ export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): Gai
 /** The `exchange` step of an ability (#2921), if any. */
 export const exchangeStepOf = (a: AttemptAbility): AttemptExchangeStep | undefined =>
   a.steps.find((s): s is AttemptExchangeStep => s.kind === 'exchange');
+
+/** The exchange of a personnel present of an ability (#2921), if any. */
+export const presentExchangeOf = (a: AttemptAbility): PresentExchangeStep | undefined => {
+  const step = exchangeStepOf(a);
+  return step?.original.place.kind === 'commandedPersonnel' ? (step as PresentExchangeStep) : undefined;
+};
+
+/** The exchange of cards of the hand of an ability (#2921), if any. */
+export const handExchangeOf = (a: AttemptAbility): HandBeneathExchangeStep | undefined => {
+  const step = exchangeStepOf(a);
+  return step?.original.place.kind === 'hand' ? (step as HandBeneathExchangeStep) : undefined;
+};
 
 /** The `replace` step of an ability that replaces a personnel (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined =>

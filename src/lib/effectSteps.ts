@@ -1027,7 +1027,9 @@ export type ExchangePlace =
   // A card of the core the player picks, of the step's `keyword` filter (#2568); the original goes to the core.
   | { kind: 'core' }
   | { kind: 'eventDilemma' }
-  | { kind: 'beneathMission' }
+  // With `title` (#2921), the player's own cards beneath their mission of that title, Rom Professional Soldier's "beneath
+  // your {Ferenginar}", instead of the dilemmas beneath the attempted mission.
+  | { kind: 'beneathMission'; title?: string }
   | { kind: 'dilemmaPileTop' }
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
@@ -1058,6 +1060,11 @@ export interface ExchangeSide {
   place: ExchangePlace;
   pick?: 'player';
   upTo?: number;
+  /** Exactly this many cards the player picks there, for one of the other side (#2921, "exchange two cards in hand"). */
+  count?: number;
+  /** What a card picked there must be (#2921, "an interrupt"), and its words. */
+  test?: DownloadTest[];
+  testText?: string;
 }
 
 /**
@@ -2831,6 +2838,20 @@ export const exchangePresentWithAnotherMission = (affiliation: string): PresentE
   original: { place: { kind: 'commandedPersonnel', at: 'present' } },
   replacement: { place: { kind: 'commandedPersonnel', at: 'anotherMission' }, pick: 'player' },
   filter: [{ kind: 'affiliation', affiliation }],
+});
+/**
+ * "exchange two cards in hand with an interrupt beneath your {Ferenginar}" (#2921, Rom Professional Soldier): `count`
+ * cards of the hand the player picks with one card beneath the player's mission of `title` that passes `test`, the
+ * player's pick too. The hand's cards go beneath that mission, the card from beneath it to the hand.
+ */
+export type HandBeneathExchangeStep = ExchangeStep & {
+  original: { place: { kind: 'hand' }; count: number };
+  replacement: { place: { kind: 'beneathMission'; title: string } };
+};
+export const exchangeHandForBeneath = (count: number, title: string, testText: string, test: DownloadTest[]): HandBeneathExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'hand' }, pick: 'player', count },
+  replacement: { place: { kind: 'beneathMission', title }, pick: 'player', test, testText },
 });
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>

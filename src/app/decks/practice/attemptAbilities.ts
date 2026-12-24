@@ -34,7 +34,8 @@ import {
   attemptAbilitiesOfTitle,
   changesText,
   examineStepOf,
-  exchangeStepOf,
+  handExchangeOf,
+  presentExchangeOf,
   examinesBottomDilemma,
   examinesTopDilemma,
   losesNamedFromAll,
@@ -57,10 +58,9 @@ import {
   type ModifyStep,
   type ValuePickStep,
   type ReplaceStep,
-  type AttemptExchangeStep,
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
-import { downloadTakes, exchangeAffiliationOf } from '../../../lib/effectSteps';
+import { downloadTakes, exchangeAffiliationOf, type HandBeneathExchangeStep, type PresentExchangeStep } from '../../../lib/effectSteps';
 import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
 import { cannotUseOnTable } from './game/select';
 import {
@@ -79,7 +79,7 @@ import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
-import { costPayable, discardPileCards } from './orders';
+import { beneathMissionCards, costPayable, discardPileCards } from './orders';
 import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
@@ -121,7 +121,7 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
   a.steps.some(
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
-      s.kind === 'exchange' ||
+      (s.kind === 'exchange' && s.original.place.kind === 'commandedPersonnel') ||
       ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
       // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
       (s.kind === 'lose' && s.target === 'involved') ||
@@ -154,12 +154,19 @@ export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInst
  * The personnel an `exchange` step (#2921) may bring in for its target: each the player commands at another mission, of
  * the step's affiliation (`personnelAtAnotherMissionOf`). The reducer checks the player's pick against it.
  */
-export const exchangeOptionsOf = (table: TableState, step: AttemptExchangeStep): CardInstance[] =>
+export const exchangeOptionsOf = (table: TableState, step: PresentExchangeStep): CardInstance[] =>
   personnelAtAnotherMissionOf(table, exchangeAffiliationOf(step) ?? '').flatMap((g) => g.cards.map((c) => c.card));
 
 /** Whether the card `c` of the attempting group may be the original of an `exchange` step (#2921): of its affiliation. */
-export const exchangeTargetTakes = (step: AttemptExchangeStep, c: CardInstance): boolean =>
+export const exchangeTargetTakes = (step: PresentExchangeStep, c: CardInstance): boolean =>
   isPersonnelOf(c, exchangeAffiliationOf(step) ?? '');
+
+/**
+ * The cards an exchange of cards of the hand (#2921) may take: those beneath the player's mission of its title that pass
+ * its test (`beneathMissionCards`). The reducer checks the player's pick against it.
+ */
+export const handExchangeOptionsOf = (table: TableState, step: HandBeneathExchangeStep): CardInstance[] =>
+  beneathMissionCards(table, step.replacement.place.title).filter((c) => downloadTakes({ test: step.replacement.test ?? [] }, c.card));
 
 const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
 
@@ -839,10 +846,18 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         continue;
       }
       // "One of your [Baj] personnel present" (#2921): each unstopped personnel of the group of the affiliation, itself too.
-      const exchange = exchangeStepOf(ability);
+      const exchange = presentExchangeOf(ability);
       if (exchange) {
         if (!exchangeOptionsOf(table, exchange).length || !open(card, ability)) continue;
         for (const target of personnel) if (exchangeTargetTakes(exchange, target)) offer(card, ability, target);
+        continue;
+      }
+      // "Exchange two cards in hand with an interrupt beneath your {Ferenginar}" (#2921): one offer, to the card itself,
+      // while the hand holds that many and a card there passes the test.
+      const handExchange = handExchangeOf(ability);
+      if (handExchange) {
+        if (table.hand.length < handExchange.original.count || !handExchangeOptionsOf(table, handExchange).length) continue;
+        if (open(card, ability)) offer(card, ability, card);
         continue;
       }
       // A gained "may be excluded from random selections" (#2913, James T. Kirk Experienced Commander): as Shrouded in

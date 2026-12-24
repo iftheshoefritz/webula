@@ -8,6 +8,7 @@ import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, WHILE } from
 import {
   bottomFromHand,
   discardFromHand,
+  exchangeHandForBeneath,
   fromHandOnThis,
   download,
   downloadEach,
@@ -33,7 +34,7 @@ import { costAction, costRule } from './costAbilities';
 import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/standingRule';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
-import { ONCE_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { wonInvolving } from '../triggers/titles/combat';
 import { replacePickRow } from '../triggers/titles/reveal';
 
@@ -728,6 +729,18 @@ export const IMD: CardDefinition[] = [
       who: [{ types: ['personnel'], affiliations: ['starfleet'] }],
       condition: noCardsInHand(),
       steps: [{ kind: 'changeSelection', to: 'excludeChosen', until: 'dilemma', max: 1 }],
+    }),
+  ]),
+  defineCard('Rom Professional Soldier', [
+    // A "When … facing a dilemma" self row (#2921, 6d-2 of #2809), offered at the moments of the facing (Execute Orders ›
+    // Facing Dilemmas, p. 11). The verb exchange with a count on one side (Glossary › exchange, p. 17): the player picks
+    // two cards of the hand and an interrupt beneath their Ferenginar; the two go beneath it, the interrupt into the hand.
+    usedInAttempt({
+      text: 'When this personnel is facing a dilemma, you may exchange two cards in hand with an interrupt beneath your {Ferenginar}. You may do this only once each dilemma.',
+      label: 'Exchange two cards in hand',
+      window: 'facingDilemma',
+      limit: ONCE_PER_DILEMMA,
+      steps: [exchangeHandForBeneath(2, 'Ferenginar', 'an interrupt', [{ types: ['interrupt'] }])],
     }),
   ]),
 ];

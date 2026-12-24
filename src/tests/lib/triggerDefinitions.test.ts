@@ -867,6 +867,7 @@ describe('the registries hold the same rows after their move into the card defin
             "L'Kor Ranking Elder",
             // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
             'Akorem Laan Misguided Mystic',
+            'Rom Professional Soldier',
           ].includes(a.title),
       ),
       {

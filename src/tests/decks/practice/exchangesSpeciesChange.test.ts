@@ -6,6 +6,9 @@
 // hand to exchange one of your [Baj] personnel present with your [Baj] personnel at another mission. You may do this
 // only once each turn." Glossary › exchange, p. 17: "When one card is exchanged for another, any effects that were about
 // to happen to the original card are transferred to the replacement."
+//
+// Rom Professional Soldier (13U089): "When this personnel is facing a dilemma, you may exchange two cards in hand with an
+// interrupt beneath your {Ferenginar}. You may do this only once each dilemma."
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { facingDilemmaOffersOf } from '../../../app/decks/practice/attemptAbilities';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
@@ -13,7 +16,7 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { findInstanceAnywhere, type CardInstance } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
-import { ONCE_EACH_TURN } from '../../../lib/useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -101,6 +104,81 @@ describe('Akorem Laan Misguided Mystic (#2921)', () => {
     );
     // "Once each turn": no second offer, even with another Prophet card.
     expect(offersOf({ ...used, table: { ...used.table, hand: s.table.hand } }, AKOREM)).toEqual([]);
+    expect(run(used, { type: 'undo' }).table).toEqual(s.table);
+  });
+});
+
+const ROM = 'Rom Professional Soldier';
+const ARREST = 'Arrest Order';
+const rowNamed = (name: string) => ({ ...cardData.find((r) => r.originalName === name)!, count: 1 });
+
+describe('Rom Professional Soldier (#2921)', () => {
+  it('quotes its clause, once each dilemma, an exchange of two cards in hand for an interrupt beneath Ferenginar', () => {
+    const row = rowOf(ROM);
+    expect(gametextOf(ROM)).toBe(row.text.toLowerCase());
+    expect(row).toMatchObject({
+      window: 'facingDilemma',
+      limit: ONCE_PER_DILEMMA,
+      steps: [
+        {
+          kind: 'exchange',
+          original: { place: { kind: 'hand' }, pick: 'player', count: 2 },
+          replacement: { place: { kind: 'beneathMission', title: 'Ferenginar' }, pick: 'player', test: [{ types: ['interrupt'] }] },
+        },
+      ],
+    });
+    expect(attemptAbilityRowValid(row)).toBe(true);
+  });
+
+  // Rom in the crew facing the dilemma; Ferenginar Financial Hub as the first mission, with an interrupt and a
+  // personnel beneath it.
+  const dealt = deal({ crew: [ROM], hand: [VISION, KIRA, TABAN] });
+  const ferenginar = (beneath: string[]): GameState => ({
+    ...dealt,
+    table: {
+      ...dealt.table,
+      missions: dealt.table.missions.map((m, i) =>
+        i === 0
+          ? {
+              ...m,
+              mission: { id: 'ferenginar', card: rowNamed('Ferenginar Financial Hub'), face: 'up' },
+              underMission: beneath.map((name, j) => ({ id: `beneath-${j}`, card: rowNamed(name), face: 'up' }) as CardInstance),
+            }
+          : m,
+      ),
+    },
+  });
+  const s = ferenginar([ARREST, KIRA]);
+  const rom = find(crewOf(s), ROM).id;
+  const [vision, kira] = [find(s.table.hand, VISION).id, find(s.table.hand, KIRA).id];
+  const use = (g: GameState, handIds = [vision, kira], replacementId = 'beneath-0') =>
+    run(g, { type: 'useAttemptAbility', id: rom, index: 0, targetId: rom, replacementId, handIds });
+
+  it('is offered while two cards are in hand and an interrupt is beneath Ferenginar', () => {
+    expect(offersOf(s, ROM).map((o) => o.targetId)).toEqual([rom]);
+    // No interrupt beneath it: a personnel is no interrupt.
+    expect(offersOf(ferenginar([KIRA]), ROM)).toEqual([]);
+    // No Ferenginar.
+    expect(offersOf(dealt, ROM)).toEqual([]);
+    // One card in hand.
+    expect(offersOf({ ...s, table: { ...s.table, hand: s.table.hand.slice(0, 1) } }, ROM)).toEqual([]);
+    // One card of the hand, the same card twice, a card beneath that is no interrupt: refused.
+    expect(use(s, [vision])).toBe(s);
+    expect(use(s, [vision, vision])).toBe(s);
+    expect(use(s, [vision, kira], 'beneath-1')).toBe(s);
+    expect(run(s, { type: 'useAttemptAbility', id: rom, index: 0, targetId: rom, replacementId: 'beneath-0' })).toBe(s);
+  });
+
+  it('puts the two cards beneath Ferenginar and the interrupt into the hand, once each dilemma', () => {
+    const used = use(s);
+    expect(used.table.hand.map((c) => c.id)).toContain('beneath-0');
+    expect(used.table.hand.map((c) => c.id)).not.toContain(vision);
+    expect(used.table.missions[0].underMission.map((c) => c.id).sort()).toEqual(['beneath-1', kira, vision].sort());
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /Rom Professional Soldier: exchanged Vision of Violence and Kira Nerys The Intendant in hand with Arrest Order/,
+    );
+    // "Once each dilemma": no second offer on this dilemma, with another interrupt beneath.
+    expect(offersOf(used, ROM)).toEqual([]);
     expect(run(used, { type: 'undo' }).table).toEqual(s.table);
   });
 });

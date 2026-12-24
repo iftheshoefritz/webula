@@ -73,7 +73,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2914: Elim Garak Crafty Underling, Martok Welcome Presence, John Harriman Captain of the Enterprise.
     // The abilities of #2918: Arak'Taral Suspicious Second, Remata'Klan Unit Leader, Travis Mayweather Opportunistic
     // Sergeant, L'Kor Ranking Elder.
-    // The abilities of #2921: Akorem Laan Misguided Mystic.
+    // The abilities of #2921: Akorem Laan Misguided Mystic, Rom Professional Soldier.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -134,6 +134,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Relentless Attacks',
       "Remata'Klan Unit Leader",
       'Rise to the Occasion',
+      'Rom Professional Soldier',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
       'Secret Agenda',

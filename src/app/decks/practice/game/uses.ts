@@ -53,6 +53,7 @@ import {
   modifyStepOf,
   replaceOptionsOf,
   exchangeOptionsOf,
+  handExchangeOptionsOf,
   requirementPickable,
   requirementSkillOptionsOf,
   selectionChangeRevealOf,
@@ -68,7 +69,8 @@ import {
   loseStepOf,
   placeStepOf,
   replaceStepOf,
-  exchangeStepOf,
+  presentExchangeOf,
+  handExchangeOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
   selectionChangeStepOf,
@@ -742,6 +744,7 @@ export function attemptAbilityUseState(
     picks?: string[][];
     option?: number;
     replacementId?: string;
+    handIds?: string[];
     requirementSkill?: string;
     revealPicks?: string[][];
   },
@@ -767,15 +770,29 @@ export function attemptAbilityUseState(
   )
     return state;
   const replace = replaceStepOf(offer.ability);
-  // An `exchange` (#2921) takes its pick in the same field: a personnel at another mission among `exchangeOptionsOf`.
-  const exchange = exchangeStepOf(offer.ability);
-  if (!!(replace || exchange) !== (action.replacementId !== undefined)) return state;
+  // An `exchange` (#2921) takes its pick in the same field: a personnel at another mission among `exchangeOptionsOf`,
+  // or a card beneath a mission among `handExchangeOptionsOf`, for exactly its count of distinct cards of the hand.
+  const exchange = presentExchangeOf(offer.ability);
+  const handExchange = handExchangeOf(offer.ability);
+  if (!!(replace || exchange || handExchange) !== (action.replacementId !== undefined)) return state;
   const replacement = replace
     ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId)
     : exchange
       ? exchangeOptionsOf(state.table, exchange).find((c) => c.id === action.replacementId)
-      : undefined;
-  if ((replace || exchange) && !replacement) return state;
+      : handExchange
+        ? handExchangeOptionsOf(state.table, handExchange).find((c) => c.id === action.replacementId)
+        : undefined;
+  if ((replace || exchange || handExchange) && !replacement) return state;
+  const handIds = Array.isArray(action.handIds) ? action.handIds : undefined;
+  if (!!handExchange !== (handIds !== undefined)) return state;
+  if (
+    handExchange &&
+    handIds &&
+    (new Set(handIds).size !== handExchange.original.count ||
+      handIds.length !== handExchange.original.count ||
+      !handIds.every((id) => state.table.hand.some((c) => c.id === id)))
+  )
+    return state;
   // A change of the faced dilemma's requirements (#2400) needs the player's pick of a skill they name.
   const requirement = requirementSkillReplaceOf(offer.ability);
   const facedNow = facedDilemmaOf(state.table);
@@ -808,6 +825,7 @@ export function attemptAbilityUseState(
     costIds: Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []),
     discardedCost: discardedCostOf(state.table, paid.table),
     ...(replacement ? { replacementId: replacement.id } : {}),
+    ...(handIds ? { handIds: [...handIds] } : {}),
     ...(action.requirementSkill !== undefined ? { requirementSkill: action.requirementSkill } : {}),
     ...(Array.isArray(action.revealPicks) ? { revealPicks: action.revealPicks.map((p) => [...p]) } : {}),
   };
@@ -1073,20 +1091,28 @@ function attemptAbilityChange(
     ...(step && Object.keys(modified).length ? [modifiedUntil] : []),
     ...(lose ? [stepUntilOf(offer.ability, lose)] : []),
   ]);
-  // An exchange (#2921) brings its card from another mission, a replace (#2085) from the discard pile.
-  const exchanging = !!exchangeStepOf(offer.ability);
+  // An exchange (#2921) brings its card from another mission or from beneath a mission, a replace (#2085) from the
+  // discard pile.
+  const presentExchange = presentExchangeOf(offer.ability);
+  const handExchange = handExchangeOf(offer.ability);
+  const exchanging = !!presentExchange || !!handExchange;
   const replacement =
     choices.replacementId === undefined
       ? undefined
-      : exchanging
-        ? exchangeOptionsOf(base, exchangeStepOf(offer.ability)!).find((c) => c.id === choices.replacementId)
-        : base.discard.find((c) => c.id === choices.replacementId);
+      : presentExchange
+        ? exchangeOptionsOf(base, presentExchange).find((c) => c.id === choices.replacementId)
+        : handExchange
+          ? handExchangeOptionsOf(base, handExchange).find((c) => c.id === choices.replacementId)
+          : base.discard.find((c) => c.id === choices.replacementId);
   if (choices.replacementId !== undefined && !replacement) return null;
+  const fromHand = handExchange ? (choices.handIds ?? []) : [];
   const afterReplace = !replacement
     ? changed
-    : exchanging
-      ? exchangedTable(changed, offer.targetId, replacement.id)
-      : replacedTable(changed, offer.targetId, replacement.id);
+    : handExchange
+      ? handExchangedTable(changed, fromHand, replacement.id)
+      : presentExchange
+        ? exchangedTable(changed, offer.targetId, replacement.id)
+        : replacedTable(changed, offer.targetId, replacement.id);
   if (!afterReplace) return null;
   // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
   // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
@@ -1121,6 +1147,7 @@ function attemptAbilityChange(
           : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
       ...(replacement && exchanging ? { exchanged: true as const } : {}),
+      ...(fromHand.length ? { fromHand: fromHand.map((id) => cardName(base, id)) } : {}),
       ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
     },
   };
@@ -1237,6 +1264,16 @@ function exchangedTable(table: TableState, originalId: string, replacementId: st
     ships: slot.ships.map((ship) => (ship.crew ? { ...ship, crew: swapped(ship.crew) } : ship)),
   }));
   return found === 2 ? transferredTo({ ...table, missions }, originalId, replacementId) : null;
+}
+
+// An exchange of cards of the hand (#2921, Rom Professional Soldier): the card `replacementId` from beneath a mission into
+// the hand, and the hand's cards `handIds` beneath that mission, both read before either move (Glossary › exchange,
+// p. 17). Null when a card is gone or a move is refused.
+function handExchangedTable(table: TableState, handIds: string[], replacementId: string): TableState | null {
+  const slot = table.missions.findIndex((m) => m.underMission.some((c) => c.id === replacementId));
+  if (slot < 0 || !handIds.every((id) => table.hand.some((c) => c.id === id))) return null;
+  const took = moveCards(table, [replacementId], { to: 'hand' });
+  return took && moveCards(took, handIds, { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } });
 }
 
 // Every pending reference of the revealed dilemma's snapshot to `replacedId` names `replacementId` (Glossary › replace, p. 19, and
