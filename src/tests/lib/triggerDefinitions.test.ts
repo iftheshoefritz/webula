@@ -990,6 +990,7 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2977: `facingLostSkillRequirements.test.ts`.
             'Charles Tucker III Chief Engineer',
             'Cal Hudson Nostalgic Rebel',
+            'Azeni Meressa Resistance Spy',
           ].includes(a.title),
       ),
       {

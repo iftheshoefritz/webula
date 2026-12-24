@@ -87,13 +87,15 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
-    // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel.
+    // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel, Azeni
+    // Meressa Resistance Spy.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
       "Arak'Taral Suspicious Second",
       'Ascertain',
+      'Azeni Meressa Resistance Spy',
       'B-4 Dangerous Simpleton',
       'Borg Queen Guardian of the Hive',
       'Cal Hudson Nostalgic Rebel',

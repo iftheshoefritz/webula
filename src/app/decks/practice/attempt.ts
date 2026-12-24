@@ -193,6 +193,11 @@ export function faceRequirementChangesOf(table: TableState, dilemmaId: string): 
       const attributes = r.attributes.map(index).filter((a) => a !== -1);
       return attributes.length && index(r.with) !== -1 ? [{ attributes, with: index(r.with) }] : [];
     }
+    // A level of a skill subtracted (#2977).
+    if (r && 'subtract' in r) {
+      const subtractSkill = BOT_SKILLS.indexOf(r.subtract.toLowerCase());
+      return subtractSkill !== -1 ? [{ subtractSkill }] : [];
+    }
     if (!r || !('skill' in r)) return [];
     const skill = BOT_SKILLS.indexOf(r.skill.toLowerCase());
     const by = BOT_SKILLS.indexOf(r.with.toLowerCase());

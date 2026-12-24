@@ -44,6 +44,7 @@ import {
   valuePickStepsOf,
   replaceStepOf,
   requirementModifyOf,
+  requirementSubtractOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
   REQUIREMENT_ATTRIBUTES,
@@ -58,6 +59,7 @@ import {
   type GainSource,
   type GainStep,
   type LoseOf,
+  type ModifyRequirementSkillStep,
   type ModifyStep,
   type ValuePickStep,
   type ReplaceStep,
@@ -701,6 +703,40 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
 }
 
 /**
+ * The levels of each skill the faced dilemma's requirements name (#2977), the most any one mention of it names ("2
+ * Medical" is 2, "Medical" 1), as the earlier changes of this dilemma left them: a replace takes every level of its
+ * skill and adds its own (`requirementSkillOptionsOf`), a subtraction takes one level. None with no faced dilemma.
+ */
+export function requirementSkillLevelsOf(table: TableState): Map<string, number> {
+  const levels = new Map<string, number>();
+  const faced = facedDilemmaOf(table);
+  if (!faced?.card) return levels;
+  const runs = dilemmaRequirementsOf(faced.card);
+  const text = (runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase();
+  for (const k of SKILLS)
+    for (const m of text.matchAll(new RegExp(`(?:\\b(\\d+) )?\\b${k.toLowerCase()}\\b`, 'g')))
+      levels.set(k, Math.max(levels.get(k) ?? 0, Number(m[1] ?? 1)));
+  for (const t of table.attempt?.timed ?? []) {
+    const r = t.targetId === faced.id ? t.requirement : undefined;
+    if (r && 'skill' in r && levels.has(r.skill)) {
+      levels.delete(r.skill);
+      levels.set(r.with, (levels.get(r.with) ?? 0) + r.level);
+    } else if (r && 'subtract' in r && levels.has(r.subtract)) {
+      const left = levels.get(r.subtract)! - 1;
+      if (left > 0) levels.set(r.subtract, left);
+      else levels.delete(r.subtract);
+    }
+  }
+  return levels;
+}
+
+/** The skills a subtraction of a requirement level (#2977) may pick, in `SKILLS` order: those named at `atLeast` or more. */
+export const requirementSubtractOptionsOf = (table: TableState, step: ModifyRequirementSkillStep): string[] => {
+  const levels = requirementSkillLevelsOf(table);
+  return SKILLS.filter((k) => (levels.get(k) ?? 0) >= step.atLeast);
+};
+
+/**
  * The attributes the faced dilemma's requirements total (#2609), in `REQUIREMENT_ATTRIBUTES` order: those its bold runs
  * name (its game text when the card data has none), as the earlier attribute replaces of this dilemma left them. None
  * with no faced dilemma.
@@ -731,6 +767,9 @@ export function requirementPickable(table: TableState, a: AttemptAbility): boole
   if (modify) return requirementAttributesOf(table).some((x) => modify.of.attributes.includes(x));
   const attributes = requirementAttributesReplaceOf(a);
   if (attributes) return requirementAttributesOf(table).some((x) => attributes.of.attributes.includes(x));
+  // A subtraction of a level (#2977) needs a skill named at enough levels.
+  const subtract = requirementSubtractOf(a);
+  if (subtract) return requirementSubtractOptionsOf(table, subtract).length > 0;
   return !requirementSkillReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
 }
 

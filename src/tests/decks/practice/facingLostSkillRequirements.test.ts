@@ -1,7 +1,11 @@
 // Issue #2977 (12a-2 of #2816, of #2771): three "While this personnel is facing a dilemma" actions, each with a part of
 // the engine of its own: a requirement replace with a condition of the game's completions (Charles Tucker III Chief
-// Engineer), and a lost level of a skill of his own (Cal Hudson Nostalgic Rebel). `?fixture=bot-drills` faces Bynars'
+// Engineer), a level of a skill subtracted from the requirements (Azeni Meressa Resistance Spy), and a lost level of a
+// skill of his own (Cal Hudson Nostalgic Rebel). `?fixture=bot-drills` faces Bynars'
 // Password, "2 Engineer or 2 Programming".
+//
+// Azeni Meressa Resistance Spy (26V027): "While this personnel is facing a dilemma that requires two or more levels of a
+// skill, you may lose 5 points to subtract one level of that skill from that dilemma's requirements."
 //
 // Cal Hudson Nostalgic Rebel (44V008): "While this personnel is facing a dilemma, you may discard a card from hand to
 // make him lose a skill until the end of that dilemma. You may do this only once each dilemma."
@@ -9,13 +13,20 @@
 // Charles Tucker III Chief Engineer (10R103): "While this personnel is facing a dilemma and the first mission you
 // completed this game was a space mission, you may stop this personnel to replace all levels of any one skill in that
 // dilemma's requirements with 2 Engineer. You may do this only once each turn."
+import { act, renderHook } from '@testing-library/react';
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { facingDilemmaOffersOf, gainOptionsOfOffer, requirementSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
+import {
+  facingDilemmaOffersOf,
+  gainOptionsOfOffer,
+  requirementSkillLevelsOf,
+  requirementSkillOptionsOf,
+} from '../../../app/decks/practice/attemptAbilities';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { skillLevelsOnTableOf } from '../../../app/decks/practice/orders';
+import { useEffectOffers } from '../../../app/decks/practice/useEffectOffers';
 import { type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf } from '../../../lib/cards';
@@ -25,6 +36,7 @@ import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTa
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const TUCKER = 'Charles Tucker III Chief Engineer';
+const AZENI = 'Azeni Meressa Resistance Spy';
 const HUDSON = 'Cal Hudson Nostalgic Rebel'; // Diplomacy Law Navigation Officer Treachery
 const EVENT = 'Martial Law';
 const INTERRUPT = 'Alternate Identity';
@@ -37,13 +49,13 @@ const slotOf = (table: TableState, type: string) =>
 
 // `?fixture=bot-drills` with `crew` at the end of the attempting crew, only `hand` in the hand, and the missions of
 // `completions` completed this game, in order.
-const deal = (crew: string[], options: { hand?: string[]; completions?: ('S' | 'P')[] } = {}): GameState => {
-  const { hand = [], completions = [] } = options;
+const deal = (crew: string[], options: { hand?: string[]; completions?: ('S' | 'P')[]; score?: number } = {}): GameState => {
+  const { hand = [], completions = [], score = 10 } = options;
   const { table } = dealRevealFixtureWithDeck('bot-drills', false, {
     crew: rowsOf(...crew),
     ...(hand.length ? { hand: rowsOf(...hand) } : {}),
   });
-  const dealt: TableState = { ...table, hand: table.hand.filter((c) => hand.includes(c.card!.originalName!)) };
+  const dealt: TableState = { ...table, score, hand: table.hand.filter((c) => hand.includes(c.card!.originalName!)) };
   return initialGameState(completions.length ? { ...dealt, completions: completions.map((t) => slotOf(dealt, t)) } : dealt);
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -68,7 +80,7 @@ const resolve = (s: GameState): GameState => {
   return run(s, action);
 };
 
-describe.each([TUCKER, HUDSON])('the row of %s (#2977)', (title) => {
+describe.each([TUCKER, AZENI, HUDSON])('the row of %s (#2977)', (title) => {
   it('quotes its game text', () => {
     const row = rowOf(title);
     expect(gametextOf(title)).toContain(row.text.toLowerCase());
@@ -118,6 +130,67 @@ describe('Charles Tucker III Chief Engineer (#2977)', () => {
     // Once each turn, and he is stopped.
     expect(offersOf(used, TUCKER)).toEqual([]);
     expect(use(used, 'Engineer')).toBe(used);
+  });
+});
+
+describe('Azeni Meressa Resistance Spy (#2977)', () => {
+  const s = deal([AZENI]);
+  const azeni = inPlay(s, AZENI).id;
+  const use = (g: GameState, skill: string) => {
+    const id = inPlay(g, AZENI).id;
+    return run(g, { type: 'useAttemptAbility', id, index: rowOf(AZENI).index, targetId: id, requirementSkill: skill });
+  };
+  const preview = (g: GameState) => {
+    const r = botResolveOf(g.table);
+    return r.resolvable ? r.preview : `no Resolve: ${r.reason}`;
+  };
+
+  it('is offered while the requirements name a skill at two levels, and the score is above 0', () => {
+    expect(Object.fromEntries(requirementSkillLevelsOf(s.table))).toEqual({ Engineer: 2, Programming: 2 });
+    expect(offersOf(s, AZENI).map((o) => o.targetId)).toEqual([azeni]);
+    expect(offersOf(deal([AZENI], { score: 0 }), AZENI)).toEqual([]);
+  });
+
+  it('loses 5 points and subtracts one level of the skill until the end of the dilemma, so one level meets it', () => {
+    // No personnel of the crew has 2 Engineer or 2 Programming; Seven of Nine has Engineer.
+    expect(preview(s)).not.toBe('No effect');
+    // A skill not named at two levels is refused.
+    expect(use(s, 'Medical')).toBe(s);
+    const used = use(s, 'Engineer');
+    expect(used.table.score).toBe(5);
+    const top = used.table.dilemmaStack[0];
+    expect(used.table.attempt?.timed).toEqual(
+      expect.arrayContaining([expect.objectContaining({ targetId: top.id, untilDilemma: top.id, requirement: { subtract: 'Engineer' } })]),
+    );
+    expect(Object.fromEntries(requirementSkillLevelsOf(used.table))).toEqual({ Engineer: 1, Programming: 2 });
+    expect(requirementSkillOptionsOf(used.table)).toEqual(['Engineer', 'Programming']);
+    expect(gameLogText(used.log)).toContain("subtracted one level of Engineer from the requirements of Bynars' Password");
+    expect(preview(used)).toBe('No effect');
+  });
+
+  it('may take a further level only while two are left', () => {
+    const once = use(s, 'Engineer');
+    // Engineer is at one level now: only Programming may lose one more.
+    expect(use(once, 'Engineer')).toBe(once);
+    const twice = use(once, 'Programming');
+    expect(Object.fromEntries(requirementSkillLevelsOf(twice.table))).toEqual({ Engineer: 1, Programming: 1 });
+    expect(twice.table.score).toBe(0);
+    expect(offersOf(deal([AZENI], { score: 20 }), AZENI)).toHaveLength(1);
+    const rich = deal([AZENI], { score: 20 });
+    expect(offersOf(use(use(rich, 'Engineer'), 'Programming'), AZENI)).toEqual([]);
+  });
+
+  it("the dilemma's chip offers one pick per skill named at two levels", () => {
+    let game = s;
+    const dispatch = jest.fn((action: GameAction) => {
+      game = gameReducer(game, action);
+    });
+    const view = renderHook(() => useEffectOffers({ table: game.table, game, dispatch } as never));
+    const picks = view.result.current.facingAbilities.find((a) => a.name.startsWith(AZENI))!.picks;
+    expect(picks.map((p) => p.text)).toEqual(['Subtract one level of Engineer', 'Subtract one level of Programming']);
+    act(() => picks[0].onPick());
+    expect(game.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed' });
+    expect(Object.fromEntries(requirementSkillLevelsOf(game.table))).toEqual({ Engineer: 1, Programming: 2 });
   });
 });
 
