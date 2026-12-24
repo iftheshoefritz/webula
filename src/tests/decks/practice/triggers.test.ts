@@ -8,6 +8,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { lastActionEntry, pendingTriggersOf, preventsRevealedDilemma } from '../../../app/decks/practice/triggers';
 import { cardTitleOf } from '../../../lib/cardTitle';
+import { cardDefinitionOf } from '../../../lib/cards';
 import { clausesOf, TRIGGER_CONCERNS } from '../../../lib/modelCoverage';
 import { TRIGGER_ROWS, TRIGGER_TITLES, triggerRowsOf } from '../../../lib/triggers';
 
