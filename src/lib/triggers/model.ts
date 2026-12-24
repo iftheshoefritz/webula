@@ -369,7 +369,9 @@ type GameEventBody =
   | { kind: 'aboutToTake'; cards: GameEventCard[]; types: string[]; from: 'discardPile'; to: TakeTo['kind'] }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
-  | { kind: 'destroyed'; cards: GameEventCard[] }
+  // `placedOn` (#2959): the cards that were placed on each destroyed card, in the order of `cards`, found in the discard
+  // pile where the destroy sent them; absent when none had any.
+  | { kind: 'destroyed'; cards: GameEventCard[]; placedOn?: GameEventCard[][] }
   | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
   | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
@@ -549,6 +551,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'taken':
     case 'returned':
     case 'aboutToTake':
+    case 'destroyed':
       return event.cards;
     case 'cardsRevealed':
     case 'removedFromGame':

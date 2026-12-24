@@ -1,6 +1,6 @@
 // The card definitions of US, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { toPlay } from '../modifiers/builders';
+import { rowAt, toPlay } from '../modifiers/builders';
 import {
   allConditions,
   commands,
@@ -29,7 +29,7 @@ import { titled } from '../playModels/rows';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { reportsToRule } from './placeAbilities';
-import { modifier, PLAYED } from './modifierAbilities';
+import { modifier, ON_PLACE, PLAYED } from './modifierAbilities';
 import { ordered, resolvedAs, unmodelledOrder, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { commandingTitled, commandingTitledAt } from '../costModels/titles/namedGroup';
@@ -84,6 +84,14 @@ export const US: CardDefinition[] = [
       'To play this event, you cannot command a headquarters mission.',
       PLAYED,
       toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you cannot command a headquarters mission' })),
+    ),
+    // (#2959) Read where a place goes to "your headquarters mission" (`headquartersDestinationsOf`): the player may pick
+    // the mission this event is placed on, beside any headquarters. The event "Plays on your {Ceti Alpha V}" and its
+    // player commands no headquarters, so this is the one destination of such a place.
+    modifier(
+      'When a card instructs you to place a personnel on your headquarters mission, that personnel may be placed at this mission.',
+      ON_PLACE,
+      rowAt('missionCard', 'any', { hqPlacement: { types: ['personnel'], here: true, text: 'this mission' } }),
     ),
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107). The event "Plays on your {Ceti
     // Alpha V}", so "this mission" is Ceti Alpha V.

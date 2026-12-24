@@ -323,6 +323,10 @@ export interface DrawInstead {
  * - `awayTeamHere` (#2857): the cards of the away team at the source's mission, stopped ones too, the personnel and the
  *   equipment "on this planet": a ship's crew is aboard the ship, not on the planet. Genesis Planet's "each personnel
  *   and equipment on this planet".
+ * - `wasOnThis` (#2959): the cards that were placed on the source when the trigger's `destroyed` event destroyed it, as
+ *   the use recorded them (`eventPlacedOn`), those that pass `test` when it is set, still in the discard pile where the
+ *   destroy sent them. Medical Teams' "When this event is destroyed, you may place each personnel here at your
+ *   headquarters mission." None for another event.
  */
 export type CardSelector =
   | { kind: 'coverUsers' }
@@ -333,7 +337,8 @@ export type CardSelector =
   | { kind: 'presentSubject'; unique?: true; test?: DownloadTest[] }
   | { kind: 'thisCard' }
   | { kind: 'staffedShipsHere' }
-  | { kind: 'awayTeamHere' };
+  | { kind: 'awayTeamHere' }
+  | { kind: 'wasOnThis'; test?: DownloadTest[] };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {

@@ -5,7 +5,17 @@ import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
 import type { DownloadTest } from '../effectSteps';
 import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
-import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
+import type {
+  Condition,
+  MissionQuery,
+  TableSource,
+  TableView,
+  TraitQuery,
+  ViewCard,
+  ViewMission,
+  ViewShip,
+  ViewTableCard,
+} from '../tableView';
 import type { CrewedCard } from './words';
 
 /** A personnel's attributes. */
@@ -376,7 +386,10 @@ export interface BeneathRules {
 /**
  * Where a card that a place puts "on your headquarters mission" may go instead (#2487, `ModifierChanges`): aboard a ship
  * (`aboard`), or (#2863) at the mission card the row stands on (`here`), Caretaker's Array's "that ship may be placed
- * here instead".
+ * here instead", or (#2959) for an event placed on a mission card, at that mission, To Rule in Hell's "that personnel
+ * may be placed at this mission"; or (#2959) for a card's own row (`self`), at each of the player's missions that pass
+ * `at`, U.S.S. Relativity's "When a card instructs you to place this ship at your headquarters mission, you may place it
+ * at your [Fed] space mission".
  */
 export type HeadquartersPlacement = {
   /** The types of the placed card it covers, lowercased: "personnel". */
@@ -388,8 +401,10 @@ export type HeadquartersPlacement = {
       /** Aboard one of the player's ships that passes the test (by its printed card): "your [Voy] ship". */
       aboard: DownloadTest[];
       here?: never;
+      at?: never;
     }
-  | { here: true; aboard?: never }
+  | { here: true; aboard?: never; at?: never }
+  | { at: MissionQuery; aboard?: never; here?: never }
 );
 
 export interface ModifierRow {

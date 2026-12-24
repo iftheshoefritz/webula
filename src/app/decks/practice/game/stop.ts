@@ -63,6 +63,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
     case 'thisCard':
     case 'staffedShipsHere':
     case 'awayTeamHere':
+    case 'wasOnThis':
       return 'stopUsers';
   }
 };

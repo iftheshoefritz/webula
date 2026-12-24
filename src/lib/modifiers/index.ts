@@ -22,7 +22,7 @@ import {
 import { partnerTraitsOf } from '../dilemmaBot/simulator';
 import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
-import { cardHasTraits, personnel, regionsOf } from '../tableView';
+import { cardHasTraits, missions, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES } from './model';
 import type {
   AmountContext,
@@ -146,10 +146,13 @@ const AMOUNT_PLACES: Record<
   consume: [['missionCard', 'any']],
   // A replacement of the destination "your headquarters mission" (#2487), read by `headquartersPlacementsOf`: an event
   // placed on a mission card, Finding Our Way on Caretaker's Array; and (#2863), read by
-  // `headquartersPlacementMissionsOf`, a mission card of the player's slots for itself, Caretaker's Array's "here".
+  // `headquartersPlacementMissionsOf`, a mission card of the player's slots for itself, Caretaker's Array's "here", an
+  // event placed on a mission card for that mission (#2959, To Rule in Hell), and the placed card for itself (#2959,
+  // U.S.S. Relativity's "this ship").
   hqPlacement: [
     ['missionCard', 'any'],
     ['mission', 'self'],
+    ['self', 'self'],
   ],
   // The rules of the cards beneath a mission (#2863), read by `beneathRulesOf` wherever a card goes beneath it: the
   // mission card itself.
@@ -574,16 +577,26 @@ export function requirementAttributesReductionOf(view: TableView, mission: ViewM
 type AboardPlacement = Extract<HeadquartersPlacement, { aboard: unknown }>;
 
 /**
- * The mission slots that a place of a card of `type` "at your headquarters mission" may use instead (#2863): each
- * mission of the player's whose own card has a `here` replacement that covers the type, in slot order. Caretaker's Array
- * Protect Ocampa: "When a card instructs you to place a ship at your [H] mission, that ship may be placed here instead."
+ * The mission slots that a place of a card of `type` "at your headquarters mission" may use instead (#2863), in slot
+ * order: each mission of the player's whose own card has a `here` replacement that covers the type, Caretaker's Array
+ * Protect Ocampa's "When a card instructs you to place a ship at your [H] mission, that ship may be placed here
+ * instead."; each mission whose card has an event placed on it with such a replacement (#2959), To Rule in Hell's "that
+ * personnel may be placed at this mission"; and with `placed`, the card being placed, each mission that passes the `at`
+ * of a replacement of its own (#2959), U.S.S. Relativity's "you may place it at your [Fed] space mission".
  */
-export function headquartersPlacementMissionsOf(view: TableView, type: string): number[] {
+export function headquartersPlacementMissionsOf(view: TableView, type: string, placed?: ViewCard | null): number[] {
   const want = type.toLowerCase();
+  const covers = (r: ModifierRow) => !!r.changes.hqPlacement?.types.includes(want);
+  const own = rowsAt(view, placed, 'self', 'self', 'hqPlacement').filter(covers);
+  const atOwn = new Set(
+    own.flatMap((r) => (r.changes.hqPlacement?.at ? missions(view, r.changes.hqPlacement.at).map((m) => m.index) : [])),
+  );
   return view.missions.flatMap((slot, i) =>
-    rowsAt(view, slot.card, 'mission', 'self', 'hqPlacement').some(
-      (r) => r.changes.hqPlacement?.here === true && r.changes.hqPlacement.types.includes(want),
-    )
+    rowsAt(view, slot.card, 'mission', 'self', 'hqPlacement').some((r) => covers(r) && r.changes.hqPlacement?.here === true) ||
+    slot.placedOn.some((event) =>
+      rowsAt(view, event, 'missionCard', 'any', 'hqPlacement').some((r) => covers(r) && r.changes.hqPlacement?.here === true),
+    ) ||
+    atOwn.has(slot.index ?? i)
       ? [slot.index ?? i]
       : [],
   );

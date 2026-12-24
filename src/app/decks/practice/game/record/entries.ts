@@ -334,7 +334,9 @@ export type EffectStepRecord = EffectStepTail &
     // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
     | { step: 'cardsBeneath'; cards: string[]; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
-    | { step: 'destroy'; cards: string[] }
+    // `placedOn` (#2959): the names of the cards that were placed on each of them, in the same order, which went to the
+    // discard pile with it; absent when none had any.
+    | { step: 'destroy'; cards: string[]; placedOn?: string[][] }
     // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
     // going to the discard pile, so the record names no card.
     | { step: 'destroy'; thisEvent: true }
@@ -826,6 +828,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         eventUsers?: string[];
         // `eventSubjects` (#2600): the personnel of the event the use named, which the selector `eventSubject` reads.
         eventSubjects?: string[];
+        // `eventPlacedOn` (#2959): the ids of the cards that were placed on the source when a `destroyed` event destroyed
+        // it, which the selector `wasOnThis` reads.
+        eventPlacedOn?: string[];
         eventSkills?: string[];
         eventPlayed?: string;
         // `playPrevented` (#2057): the pending play a prevent stopped, by its card's name, which went to the discard pile.
@@ -1471,6 +1476,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
+  if (s.step === 'destroy' && 'placedOn' in s && s.placedOn !== undefined)
+    return isNames(s.cards) && Array.isArray(s.placedOn) && s.placedOn.length === s.cards.length && s.placedOn.every(isNames);
   if (s.step === 'modify')
     return (
       isNames(s.cards) &&

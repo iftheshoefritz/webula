@@ -9,7 +9,7 @@ import { timedCannotUseOf } from '../../../../lib/modifiers';
 import { beneathMissionCards, destroyEventCandidates } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
-import type { RecordEntry } from './record/entries';
+import { isNames, type RecordEntry } from './record/entries';
 import { isStaffed } from './staffed';
 
 /**
@@ -113,6 +113,13 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'awayTeamHere':
       // Genesis Planet (#2857): the away team at the source's mission, the cards "on this planet".
       return (sourceSlotOf(table, used, sourceId)?.awayTeam ?? []).filter((c) => !c.notInPlay).map((c) => c.id);
+    case 'wasOnThis': {
+      // Medical Teams (#2959): the cards that were on the destroyed source, still in the discard pile.
+      const ids = used?.kind === 'triggerUsed' && isNames(used.eventPlacedOn) ? used.eventPlacedOn : [];
+      return table.discard
+        .filter((c) => ids.includes(c.id) && !c.removedFromGame && (!of.test || downloadTakes({ test: of.test }, c.card)))
+        .map((c) => c.id);
+    }
   }
 }
 

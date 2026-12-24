@@ -1061,7 +1061,18 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     // Disruptive Presence's random discard after the stage's lead (#2531).
     const atRandom = names(s.discardedAtRandom);
     return [
-      ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: namedCards(table, cards, inDiscard) }] : []),
+      ...(s.step === 'destroy' && cards.length
+        ? [
+            {
+              kind: 'destroyed' as const,
+              cards: namedCards(table, cards, inDiscard),
+              // The cards on them (#2959), which went to the discard pile with them.
+              ...('placedOn' in s && Array.isArray(s.placedOn)
+                ? { placedOn: s.placedOn.map((on) => namedCards(table, names(on), inDiscard)) }
+                : {}),
+            },
+          ]
+        : []),
       ...(typeof s.discardedTop === 'number' && s.discardedTop > 0
         ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }]
         : []),
