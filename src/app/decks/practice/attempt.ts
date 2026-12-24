@@ -1350,8 +1350,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // (#2965, `PRACTICE_BOT_COUNTED_TSV`): the gain shows in the attempt's totals.
   'bot-counted': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of an own gain at the end of Bilana System's crew
-  // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals.
-  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals. The attempt applies card text, so the bot
+  // counts the gain of U.S.S. Centaur, its crewed ship, to its [DS9] crew (#2967, `personnelRowOnTable`).
+  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002', cardText: true },
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of a gain to the others present at the end of
   // Bilana System's crew (#2966, `PRACTICE_BOT_GROUP_GAINS_TSV`): their gains count in the crew's totals.
   'bot-group-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },

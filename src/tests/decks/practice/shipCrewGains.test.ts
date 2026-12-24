@@ -7,7 +7,7 @@
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 import { BOT_GAINS_SHIP } from '../../../lib/practiceDeck';
-import { pileTableInputOf } from '../../../app/decks/practice/attempt';
+import { BOT_REVEAL_FIXTURES, pileTableInputOf } from '../../../app/decks/practice/attempt';
 import type { CardInstance, TableState } from '../../../app/decks/practice/tableReducer';
 import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';
 import { cardDefinitionOf } from '../../../lib/cards';
@@ -159,5 +159,11 @@ describe('`?fixture=bot-gains` (#2967)', () => {
     expect(practiceFixtureOf('bot-gains')!.extras(cardData)!.lateHand).toEqual([]);
     const plain = practiceFixtureOf('bot-counted')!.deck(cardData);
     expect(extractDrawDeck(plain).find((r) => r.type === 'ship')?.originalName).not.toBe(CENTAUR);
+  });
+
+  // The bot counts a ship's gain to its crew only with card text applied (`personnelRowOnTable`), and the setting is off by
+  // default: the fixture's attempt applies it, so the page's totals count Kasidy's +1 from the ship.
+  it('starts an attempt that applies card text', () => {
+    expect(BOT_REVEAL_FIXTURES['bot-gains'].cardText).toBe(true);
   });
 });
