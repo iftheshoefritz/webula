@@ -587,7 +587,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
-| `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |

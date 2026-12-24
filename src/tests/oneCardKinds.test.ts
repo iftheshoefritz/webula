@@ -589,9 +589,6 @@ const ALLOWED = new Map<string, string>([
   ['gain.from onThisCard', "the personnel placed on the ability's own card, whose skills a gain copies"], // Vulcan Mindmeld; Renewal Scroll
   // A skill a mission's requirements name (#2564), with one user today and a card of the data whose text needs it too.
   ['gain.of skillRequiredByCompletedMission', "a skill the requirements of a completed mission name, the player's pick"], // Interlink Module; U.S.S. Pasteur Medical Ship
-  // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
-  // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
-  ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
   // The part of a trigger row's effect the player does by hand (#2735), on an opponent's cards, which are not on the
   // table (#2242), the twin of `CombatStep.ifWinByHand`.
   ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
