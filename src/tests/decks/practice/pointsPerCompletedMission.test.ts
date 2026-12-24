@@ -103,6 +103,13 @@ describe('Dereth Determined Honatta (#2919)', () => {
     expect(run(used, { type: 'undo' }).table).toEqual(s.table);
   });
 
+  it('offers nothing more once he is excluded himself: he is no eligible target', () => {
+    const s = deal();
+    const used = run(s, { type: 'useAttemptAbility', id: idOf(s.table, DERETH), index: 0, targetId: idOf(s.table, DERETH) });
+    expect(faceExcludedOf(used.table, used.table.dilemmaStack[0].id)).toEqual([idOf(s.table, DERETH)]);
+    expect(offersOf(used, 'Dereth')).toEqual([]);
+  });
+
   it('loses no points with no mission completed', () => {
     const s = withCompleted(deal(), 0);
     const used = run(s, { type: 'useAttemptAbility', id: idOf(s.table, DERETH), index: 0, targetId: idOf(s.table, DERETH) });

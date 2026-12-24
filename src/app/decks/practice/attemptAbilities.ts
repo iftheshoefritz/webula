@@ -801,14 +801,28 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     );
   // The personnel a row may leave out of the faced dilemma's random selections (#2611): those it names that are not left
   // out of them yet, before the dilemma's first action, as Overrun's change; none with no faced dilemma.
-  const excludable = (a: AttemptAbility, selection: ChangeSelectionStep) => {
+  // A row with `max` (#2918) offers no more once its card left out that many; one with `another` never its card.
+  const excludable = (card: CardInstance, a: AttemptAbility, selection: ChangeSelectionStep) => {
     const dilemma = facedDilemmaOf(table);
     if (!dilemma || !selectionChangeRevealOf(table, selection)) return [];
     // An exclusion until the end of the turn (#2919) leaves its personnel out of this dilemma's selections too.
     const out = [...(table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma.id), ...(table.turnTimed ?? [])].filter(
       (t) => t.selection === 'excludeChosen',
     );
-    return personnel.filter((target) => may(a, target) && !out.some((t) => t.excluded === target.id));
+    // "If he is an eligible target for a random selection" (#2919): a personnel left out of them is none. L'Kor's second
+    // Klingon belongs to the use that may have left him out.
+    if (selection.after === undefined && out.some((x) => x.excluded === card.id)) return [];
+    const own = out.filter((t) => t.sourceId === card.id);
+    if (selection.max !== undefined && own.length >= selection.max) return [];
+    // A row with `after` (#2918) goes on with the uses that chose a personnel it names: L'Kor's second Klingon.
+    if (
+      selection.after !== undefined &&
+      personnel.filter((p) => may(a, p) && own.some((t) => t.excluded === p.id)).length < selection.after
+    )
+      return [];
+    return personnel.filter(
+      (target) => may(a, target) && !out.some((t) => t.excluded === target.id) && !(selection.another && target.id === card.id),
+    );
   };
   for (const card of personnel) {
     // A personnel that cannot use its abilities for a time offers none (#2483); it is still present.
@@ -826,7 +840,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // Light's, one offer per personnel it names that is not left out yet.
       const selection = selectionChangeStepOf(ability);
       if (selection?.to === 'excludeChosen') {
-        if (open(card, ability)) for (const target of excludable(ability, selection)) offer(card, ability, target);
+        if (open(card, ability)) for (const target of excludable(card, ability, selection)) offer(card, ability, target);
         continue;
       }
       // "While a personnel present is facing a dilemma" (#2788): one offer per personnel present it names, itself too.
@@ -900,7 +914,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // the row names that is not left out of them yet, before the dilemma's first action, as Overrun's change.
       const selection = selectionChangeStepOf(ability);
       if (selection?.to === 'excludeChosen') {
-        for (const target of excludable(ability, selection)) offer(card, ability, target);
+        for (const target of excludable(card, ability, selection)) offer(card, ability, target);
         continue;
       }
       // A change of the faced dilemma's next random selection (#2690, Lying in Wait): one offer, its target that dilemma,
