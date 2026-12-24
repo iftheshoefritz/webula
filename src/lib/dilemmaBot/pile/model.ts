@@ -477,6 +477,12 @@ export interface PlayContext {
    */
   prevented?: (op: PersonnelOp, k: number) => boolean;
   /**
+   * The personnel of the player's choice that the Resolve recorded (`RevealSnapshot.chosen`, #2869): a response after it
+   * can make one unable to be stopped, and `PlayState.stoppable` still offers that one, once. A fork never takes it. The
+   * search and the label never set it.
+   */
+  chosenBefore?: ReadonlyArray<number>;
+  /**
    * Reports the modifiers once the first dilemma of the stack is faced (#1597), before the next one: what
    * a Resolve keeps on the table. A fork never reports. The search and the label never set it.
    */

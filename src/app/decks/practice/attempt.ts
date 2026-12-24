@@ -452,7 +452,8 @@ function botResolveWithActionsOf(
 }
 
 // The roll of an "if you cannot" branch (#2077): the snapshot's kept roll with each random select past it rolled with
-// `rand`, or undefined when the Resolve of `table` reaches none. Only a prevent makes a play reach such a select: the
+// `rand`, or undefined when the Resolve of `table` reaches none. Only a prevent, or a mark that the subject cannot be stopped
+// (#2869), makes a play reach such a select: the
 // reveal rolled every select the play reached then (`revealPicksOf`). The page rolls it before the dispatch of the
 // prevent (`withShuffleOrders`), which carries it to the snapshot, so an undo restores the old picks with the table;
 // never at render.

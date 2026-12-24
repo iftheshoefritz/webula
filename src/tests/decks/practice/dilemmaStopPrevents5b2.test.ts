@@ -204,4 +204,66 @@ describe('George Primmin Starfleet Security (#2869)', () => {
     const unique = crewId(s, UNIQUE.originalName);
     expect(instanceOf(pressAll(s), unique)?.zone).toBe('discard');
   });
+
+  // "If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you have not completely
+  // performed the first effect, and must then randomly select a personnel to be killed." (2. Execute Orders › Facing
+  // Dilemmas, p. 12)
+  describe('at Command Decisions, where the player chose him to be stopped', () => {
+    const OTHERS = ['One', 'Two', 'Three'].map((n) => invented(`Invented ${n}`, { icons: '[Stf]' }));
+    const chosenGeorge = () => {
+      const { table } = dealRevealFixtureWithDeck({ title: 'Command Decisions', collectorsInfo: '1S017' }, true, {
+        crew: [...OTHERS, UNIQUE, rowNamed(GEORGE)],
+      });
+      const top = table.dilemmaStack[0];
+      const flip = {
+        kind: 'flip',
+        cards: [{ name: top.card!.originalName!, face: 'up' }],
+        turn: table.turn,
+        segment: table.segment,
+      } as never;
+      const s: GameState = { ...initialGameState(table), log: [flip] };
+      const george = crewId(s, GEORGE);
+      const step = botResolveStepOf(s, [george])!;
+      expect(step.press).toMatchObject({ type: 'resolveDilemma', chosen: [george] });
+      return { s: gameReducer(s, step.press), george };
+    };
+
+    it('named himself, he is not stopped, and a randomly selected personnel is killed', () => {
+      const { s, george } = chosenGeorge();
+      const used = take(s, GEORGE, { subject: george });
+      const picks = used.table.attempt?.revealSnapshot?.picks;
+      expect(picks).toHaveLength(1);
+      const [victim] = picks![0];
+      expect(botResolveStepOf(used)).not.toBeNull();
+      const done = pressAll(used);
+      expect(done.table.attempt?.revealSnapshot?.resolved).toBe(true);
+      expect(stoppedOf(done, george)).toBe(false);
+      // The kill of George himself is ignored too.
+      expect(instanceOf(done, victim)?.zone === 'discard').toBe(victim !== george);
+      expect(logText(done).join('\n')).toContain(`chose ${GEORGE}`);
+    });
+
+    it('selected at random to be killed, he is not killed', () => {
+      const { s, george } = chosenGeorge();
+      const used = take(s, GEORGE, { subject: george });
+      const table = {
+        ...used.table,
+        attempt: { ...used.table.attempt!, revealSnapshot: { ...used.table.attempt!.revealSnapshot!, picks: [[george]] } },
+      };
+      const discard = table.discard.length;
+      const done = pressAll({ ...used, table });
+      expect(done.table.attempt?.revealSnapshot?.resolved).toBe(true);
+      expect(done.table.discard).toHaveLength(discard);
+      expect(stoppedOf(done, george)).toBe(false);
+    });
+
+    it('named another, he is stopped and no one is killed', () => {
+      const { s, george } = chosenGeorge();
+      const discard = s.table.discard.length;
+      const done = pressAll(take(s, GEORGE, { subject: crewId(s, UNIQUE.originalName) }));
+      expect(done.table.attempt?.revealSnapshot?.resolved).toBe(true);
+      expect(stoppedOf(done, george)).toBe(true);
+      expect(done.table.discard).toHaveLength(discard);
+    });
+  });
 });

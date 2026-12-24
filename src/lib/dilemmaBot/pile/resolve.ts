@@ -397,7 +397,7 @@ function recordPlay(
   attempt: PileAttempt,
   model: DilemmaModel,
   rest: DilemmaModel[],
-  options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented' | 'requirementsUnread'> = {},
+  options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented' | 'chosenBefore' | 'requirementsUnread'> = {},
 ) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
@@ -985,6 +985,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...(prevented.length
       ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
       : {}),
+    ...(input.chosen ? { chosenBefore: (input.selected ?? []).map((id) => input.personnelIds.indexOf(id)).filter((k) => k !== -1) } : {}),
   });
   // A model that reads its requirements skill by skill does not see the player's change of them (#2400).
   let unread = false;

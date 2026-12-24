@@ -614,6 +614,18 @@ export function triggerUseState(
   // The stages that need no input, in order, each amending the entry, unless the responses to the play of the interrupt
   // it played come first (#2596): `withResolvingSettled` runs them once those are done.
   next = withNoInputStages(next, action, true);
+  // The roll of the "if you cannot" branch that a mark on the pending action reaches (#2869), as a prevent's (#2077).
+  const attempt = next.table.attempt;
+  if (
+    offer.event.kind === 'aboutTo' &&
+    offer.row.steps.some((s) => s.kind === 'forbid') &&
+    attempt?.revealSnapshot &&
+    Array.isArray(action.picks) &&
+    action.picks.every(isNames)
+  ) {
+    const picks = action.picks.map((p) => [...p]);
+    next = { ...next, table: { ...next.table, attempt: { ...attempt, revealSnapshot: { ...attempt.revealSnapshot, picks } } } };
+  }
   // A 3.g response (#2185) that stopped or killed personnel about to face the dilemma: they do not face it, so the
   // reveal snapshot takes the group it leaves, with the roll the page made again over it (`withFaceRolls`).
   if (offer.event.kind === 'aboutToFaceDilemma') next = { ...next, table: withFacingGroup(next.table, action.picks) };

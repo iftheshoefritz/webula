@@ -80,6 +80,8 @@ export class PlayState {
   readonly checks?: (ks: number[]) => boolean[] | undefined;
   /** Whether a response prevented an op of a personnel of the first dilemma (#2076), or undefined: a fork takes none. */
   readonly prevented?: (op: PersonnelOp, k: number) => boolean;
+  /** The personnel of the player's recorded choice whose stop the play has not tried yet (#2869); a fork takes none. */
+  private readonly chosenBefore?: Set<number>;
   /** Reports the modifiers once the first dilemma is faced (#1597), or undefined: a fork reports none. */
   readonly reportModifiers?: (modifiers: PlayModifiers) => void;
   /** 1 while the personnel is unstopped and still in the attempt. */
@@ -203,6 +205,7 @@ export class PlayState {
     this.chooses = context.chooses;
     this.checks = context.checks;
     this.prevented = context.prevented;
+    this.chosenBefore = context.chosenBefore?.length ? new Set(context.chosenBefore) : undefined;
     this.skillRead = context.skillRead;
     this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
     this.requirementsUnread = context.requirementsUnread;
@@ -625,6 +628,7 @@ export class PlayState {
       if (!this.alive[k]) continue;
       if ((op === 'stop' && this.group[k].cannotBeStopped) || (op === 'kill' && this.group[k].cannotBeKilled)) {
         immune.push(k);
+        this.chosenBefore?.delete(k);
         continue;
       }
       if (prevented?.(op, k)) {
@@ -655,7 +659,8 @@ export class PlayState {
       );
     }
     if (done.length && !quiet) this.trace?.(`  ${why ? `${why}: ` : ''}${verb} ${done.map((k) => this.name(k)).join(', ')}`);
-    if (immune.length && !quiet) this.trace?.(`  ${immune.map((k) => this.name(k)).join(', ')} cannot be stopped`);
+    if (immune.length && !quiet)
+      this.trace?.(`  ${immune.map((k) => this.name(k)).join(', ')} cannot be ${op === 'kill' ? 'killed' : 'stopped'}`);
     // "If the first effect is not performed completely, you must perform the second" (p. 12): an ignored stop, as a
     // prevented one, is not performed.
     return !untouched.length && !immune.length;
@@ -664,10 +669,13 @@ export class PlayState {
   /**
    * The personnel of `ks` (the unstopped ones by default) that a player or the bot can choose to be stopped (#2167):
    * "When a card has a player choose a card to perform an action, if that card cannot perform that action, that card
-   * cannot be chosen" (Execute Orders › Facing Dilemmas, p. 11).
+   * cannot be chosen" (Execute Orders › Facing Dilemmas, p. 11). A personnel the player chose before a response made him
+   * or her unable to be stopped (#2869, George Primmin naming himself) stays chosen: that stop is ignored, and so not
+   * performed, "you have not completely performed the first effect" (p. 12).
    */
   stoppable(ks: number[] = this.unstopped()): number[] {
-    return ks.filter((k) => this.alive[k] && !this.group[k].cannotBeStopped);
+    const before = this.faced.length === 1 ? this.chosenBefore : undefined;
+    return ks.filter((k) => this.alive[k] && (!this.group[k].cannotBeStopped || before?.has(k)));
   }
 
   /**
@@ -785,6 +793,7 @@ export class PlayState {
     own.chooses = undefined;
     own.checks = undefined;
     own.prevented = undefined;
+    own.chosenBefore = undefined;
     own.reportModifiers = undefined;
     own.selectionChanges = null;
     if (this.attrLoss) f.attrLoss = this.attrLoss.slice();
@@ -1146,7 +1155,7 @@ export function playPileStack(
   notInStack = 0,
   options: Pick<
     PlayContext,
-    'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead' | 'requirementsUnread'
+    'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'chosenBefore' | 'modifiers' | 'skillRead' | 'requirementsUnread'
   > = {},
 ): PileResult {
   const state = new PlayState(
@@ -1159,6 +1168,7 @@ export function playPileStack(
       chooses: options.chooses,
       checks: options.checks,
       prevented: options.prevented,
+      chosenBefore: options.chosenBefore,
       modifiers: options.modifiers,
       skillRead: options.skillRead,
       requirementsUnread: options.requirementsUnread,
