@@ -1294,11 +1294,6 @@ function facedDilemmaCostOf(table: TableState): number {
   return faced ? printedCostOf(faced) : 0;
 }
 
-// The printed cost of the cards that went to the discard pile of `after` from anywhere else of `before` (#2085): Mardel
-// Overseer's "discard a personnel from hand to add his or her cost", from the hand, and Advanced Tactical Training's
-// "destroy one of your events to add that event's cost" (#2599), from in play. The printed cost, with no modifier: "a
-// cost modifier changes the cost of a play, not a card in play" (`PresentWith`). It is read at the use, as its cost is
-// paid then, and kept in its choices (#2675).
 // The cards that were on the cards a use's cost picked (#2799, Vorik Unflappable's "each card that was on that event"),
 // on `before`, the table before the payment, as the cost of a destroy of the ability's own card counts them (#2554).
 function onPaidOf(before: TableState, action: { ids?: string[]; picks?: string[][] }): number {
@@ -1306,6 +1301,11 @@ function onPaidOf(before: TableState, action: { ids?: string[]; picks?: string[]
   return ids.reduce((n, id) => n + (findInstanceAnywhere(before, id)?.instance.placedOn?.length ?? 0), 0);
 }
 
+// The printed cost of the cards that went to the discard pile of `after` from anywhere else of `before` (#2085): Mardel
+// Overseer's "discard a personnel from hand to add his or her cost", from the hand, and Advanced Tactical Training's
+// "destroy one of your events to add that event's cost" (#2599), from in play. The printed cost, with no modifier: "a
+// cost modifier changes the cost of a play, not a card in play" (`PresentWith`). It is read at the use, as its cost is
+// paid then, and kept in its choices (#2675).
 function discardedCostOf(before: TableState, after: TableState): number {
   const already = new Set(before.discard.map((c) => c.id));
   return after.discard.filter((c) => !already.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);

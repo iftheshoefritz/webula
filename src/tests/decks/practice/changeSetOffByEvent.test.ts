@@ -103,7 +103,7 @@ describe('Vorik Unflappable (#2799)', () => {
 
 const titled = (title: string) => triggerRowsOf(title)[0];
 const offers = (s: GameState, name: string) => pendingTriggersOf(s).filter((o) => o.name === name);
-const useOf = (s: GameState, name: string): GameState => run(s, { type: 'useTrigger', target: offers(s, name)[0].target });
+const takeOffer = (s: GameState, name: string): GameState => run(s, { type: 'useTrigger', target: offers(s, name)[0].target });
 
 // "While this personnel is attempting a mission, if you discard a ship from hand, you may reveal him to make him
 // attributes +1 until the end of the turn (limit +4)." A real cost pays the discard: Elim Garak Crafty Underling's "you
@@ -141,7 +141,7 @@ describe('Tugat (#2799)', () => {
     for (const plus of [1, 2, 3, 4]) {
       s = discard(s, SHIP);
       expect(offers(s, TUGAT)).toHaveLength(1);
-      s = useOf(s, TUGAT);
+      s = takeOffer(s, TUGAT);
       expect(strength(s, tugat)).toBe(before + plus);
     }
     expect(offers(discard(s, SHIP), TUGAT)).toEqual([]);
@@ -202,7 +202,7 @@ describe('Richard Castillo Assuming Command (#2799)', () => {
     const castillo = inPlay(s.table, CASTILLO).id;
     const before = strength(s, castillo);
     expect(offers(s, CASTILLO)).toHaveLength(1);
-    const used = useOf(s, CASTILLO);
+    const used = takeOffer(s, CASTILLO);
     expect(strength(used, castillo)).toBe(before + 5);
     expect(run(used, { type: 'effectStep' })).toBe(used);
     const done = run(used, { type: 'effectStep', skill: 'Medical' }, { type: 'effectStep', skill: 'Archaeology' });
