@@ -40,6 +40,11 @@ export interface MissionCondition {
   maxBeneath?: number;
   /** "if your staffed ship is at this mission": a ship of the player's with a crew is at the attempted mission. */
   staffedShip?: true;
+  /**
+   * "a space mission that requires Acquisition or Treachery" (#2967): the mission's requirements, as the cards in
+   * play change them, name one of these skills, lowercased as `BOT_SKILLS`.
+   */
+  requiresAnySkill?: string[];
 }
 
 /**
@@ -53,6 +58,8 @@ export interface AttemptedMission {
   points?: string | number;
   /** The icons the mission prints, "[Fed][SF]". */
   affiliation?: string | number;
+  /** The mission's requirements, its `skills` field: "Acquisition, Treachery, and Cunning>32". Absent: not known. */
+  requirements?: string | number;
   /** The number of dilemmas beneath the mission as the attempt starts, a `GainCount` `dilemmasBeneath` too. Absent: not known. */
   beneath?: number;
   /** Whether a ship of the player's with a crew is at the mission. Absent: not known. */
@@ -233,6 +240,11 @@ export interface SelfGain {
    */
   attempting?: true;
   /**
+   * The crew a ship's gain reaches (#2967, `crewAttemptGain`): "each [Fer] personnel aboard this ship" is
+   * `{ affiliation: 'ferengi' }`. Absent: every personnel aboard. A personnel's own gain has none.
+   */
+  who?: PartnerTest;
+  /**
    * The gain goes to each personnel of the source's attempting group that passes this test, the source too if it passes,
    * not to the source alone (#2966): "While this personnel is attempting a mission, each of your unique personnel present
    * is attributes +1" is `{ span: 'attemptingMission', attrs, to: { unique: true } }`, and "each of your personnel
@@ -335,6 +347,9 @@ function missionPasses(need: MissionCondition, mission: AttemptedMission): boole
     (need.maxPoints === undefined || points <= need.maxPoints) &&
     (need.maxBeneath === undefined || mission.beneath === undefined || mission.beneath <= need.maxBeneath) &&
     (!need.staffedShip || mission.staffedShip !== false) &&
+    (!need.requiresAnySkill ||
+      mission.requirements === undefined ||
+      need.requiresAnySkill.some((skill) => new RegExp(`\\b${skill}\\b`).test(String(mission.requirements).toLowerCase()))) &&
     (!need.missionIcons ||
       need.missionIcons.every((icon) =>
         String(mission.affiliation ?? '')
@@ -345,8 +360,14 @@ function missionPasses(need: MissionCondition, mission: AttemptedMission): boole
 }
 
 /** The fields of a lowercased mission row that the gains read: the table and the lab both pass these. */
-export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
-  return { missiontype: row.missiontype, quadrant: row.quadrant, points: row.points, affiliation: row.affiliation };
+export function attemptedMissionOf(row: AttemptedMission & { skills?: string | number }): AttemptedMission {
+  return {
+    missiontype: row.missiontype,
+    quadrant: row.quadrant,
+    points: row.points,
+    affiliation: row.affiliation,
+    ...(row.skills !== undefined ? { requirements: row.skills } : {}),
+  };
 }
 
 /**
@@ -411,6 +432,19 @@ export function personnelGainsOf(card: { name: string; originalName?: string }):
  */
 export function coreAttemptGainsOf(core: ReadonlyArray<{ name: string; originalName?: string; type?: unknown }>): PersonnelGain[] {
   return core.filter((c) => String(c.type ?? '').toLowerCase() === 'event').flatMap(personnelGainsOf);
+}
+
+/**
+ * The gains a ship gives a personnel aboard it in an attempt (#2967): the `selfGain` rows of the ship's definition from
+ * its ship row to its crew, those whose `who` the personnel's `traits` pass, in their order. The practice attempt adds
+ * them to the personnel's own gains while the ship is unstopped, so the bot checks their mission conditions as it
+ * checks an own gain's, and the gains end with the attempt, as every gain the bot counts does.
+ */
+export function shipCrewGainsOf(ship: { name: string; originalName?: string }, traits: PartnerTraits): PersonnelGain[] {
+  return rowsOf(ship).flatMap((r) => {
+    const g = r.source === 'shipRow' && r.target === 'crew' ? r.changes.selfGain : undefined;
+    return g && (!g.who || passesPartnerTest(g.who, traits)) ? [personnelGainOf(g)] : [];
+  });
 }
 
 /**

@@ -21,7 +21,7 @@ import {
   tableReducer,
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { coreAttemptGainsOf, personnelGainsOf, type BotTableFacts } from '../../../lib/dilemmaBot/gains';
+import { coreAttemptGainsOf, personnelGainsOf, shipCrewGainsOf, type BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand, requirementProfileOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
@@ -875,7 +875,13 @@ function personnelRowOnTable(
   // The gains of the core's events to each attempting personnel (#2565) join its own, so the bot
   // checks their mission and table conditions as it checks an own gain's.
   const coreGains = coreAttemptGainsOf(table.core.flatMap((c) => (c.card ? [c.card] : [])));
-  return { ...row, ...attributes, ...skills, ...(coreGains.length ? { gains: [...personnelGainsOf(row), ...coreGains] } : {}) };
+  // The gains of the ship it is aboard to its crew (#2967), while the ship is unstopped: a stopped ship's crew
+  // attempts nothing (Order – Attempt a Mission, p. 11: "your unstopped ships"), and a personnel off the ship gets none.
+  const ship = view.missions.flatMap((m) => m.ships).find((s) => s.crew.some((c) => c.id === card.id));
+  const viewCard = ship?.crew.find((c) => c.id === card.id);
+  const shipGains = ship && viewCard && ship.row && !ship.stopped ? shipCrewGainsOf(ship.row, viewCard) : [];
+  const added = [...coreGains, ...shipGains];
+  return { ...row, ...attributes, ...skills, ...(added.length ? { gains: [...personnelGainsOf(row), ...added] } : {}) };
 }
 
 // A personnel's row with the species a timed change made it become (#2945, Juliana Tainer Unknowing Automaton's "become
@@ -1344,8 +1350,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // (#2965, `PRACTICE_BOT_COUNTED_TSV`): the gain shows in the attempt's totals.
   'bot-counted': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of an own gain at the end of Bilana System's crew
-  // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals.
-  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals. The attempt applies card text, so the bot
+  // counts the gain of U.S.S. Centaur, its crewed ship, to its [DS9] crew (#2967, `personnelRowOnTable`).
+  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002', cardText: true },
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of a gain to the others present at the end of
   // Bilana System's crew (#2966, `PRACTICE_BOT_GROUP_GAINS_TSV`): their gains count in the crew's totals.
   'bot-group-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },

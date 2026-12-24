@@ -40,6 +40,16 @@ export const coreAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
   modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('core', 'attempting', { selfGain: gain }));
 
 /**
+ * "While your personnel are attempting a space mission that requires Acquisition or Treachery, each [Fer] personnel
+ * aboard this ship is Cunning +1." (#2967, Kurdon): a ship's gain to each personnel of its crew that passes `who`, of the
+ * same plain data as a personnel's own (`SelfGain`). The practice attempt adds it to the own gains of each attempting
+ * personnel aboard while the ship is unstopped (`shipCrewGainsOf`), so the bot checks its mission condition as it checks
+ * an own gain's; the table shows none of it.
+ */
+export const crewAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
+  modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('shipRow', 'crew', { selfGain: gain }));
+
+/**
  * "While this personnel is attempting a mission, each of your unique personnel present is attributes +1." (#2966): an
  * unstopped attempting personnel's gain to each personnel of its group that passes `gain.to`, itself too if it passes.
  * The dilemma bot's group step gives it (`partnerGroupOf`), so it shows in the attempt's totals; the table, which knows
