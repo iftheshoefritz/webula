@@ -159,9 +159,10 @@ export interface TableView {
    * The mission attempt under way (#2926): its slot, and for a space attempt the ship the personnel attempt aboard. Read
    * by "while your personnel are attempting this mission aboard a ship …". `began` (#2927): how many unstopped personnel
    * attempted as it began (`Attempt.began`), read by "When you begin a mission attempt here involving ten or more
-   * personnel … until the end of that mission attempt"; absent before the attempt is on the table. Absent: no attempt.
+   * personnel … until the end of that mission attempt"; absent before the attempt is on the table. `beganBeneath`
+   * (#2928): how many dilemmas were beneath the player's missions as it began (`Attempt.beganBeneath`). Absent: no attempt.
    */
-  attempt?: { missionIndex: number; shipId?: string; began?: number };
+  attempt?: { missionIndex: number; shipId?: string; began?: number; beganBeneath?: number };
   /**
    * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
    * mission card turned over this turn. Absent: none.
@@ -1133,19 +1134,24 @@ export const hasCommanderAboard = (ship: ViewShip): boolean =>
 
 /**
  * "If your staffed [Maq] ship is at this mission" (#2150, Soltok IV): a ship with the icon `icon` ("maq") on the ship
- * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it.
+ * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it. With
+ * `icon` null (#2914), any ship: "if your staffed ship is at this mission" (John Harriman Captain of the Enterprise). A
+ * stopped ship is none: "you cannot use stopped cards to satisfy a command requirement" (Glossary › stopped, pp. 19–20).
  */
-export function staffedShipAtThisMission(icon: string, what: string, options: ConditionOptions = {}): Condition {
+export function staffedShipAtThisMission(icon: string | null, what: string, options: ConditionOptions = {}): Condition {
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
     return (reader.missions[at.missionIndex]?.ships ?? []).some(
       (ship) =>
-        String(ship.row?.icons ?? '')
-          .toLowerCase()
-          .includes(`[${icon}]`) && ship.crew.some((c) => c.type === 'personnel'),
+        !ship.stopped &&
+        (icon === null ||
+          String(ship.row?.icons ?? '')
+            .toLowerCase()
+            .includes(`[${icon}]`)) &&
+        ship.crew.some((c) => c.type === 'personnel'),
     );
   };
-  return condition(found, () => `your staffed ${what} ship is at this mission`, options);
+  return condition(found, () => `your staffed ${what === '' ? '' : `${what} `}ship is at this mission`, options);
 }
 
 /** The mission slot of the condition's own slot, `at.missionIndex`, with a mission card in it. */

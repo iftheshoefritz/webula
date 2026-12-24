@@ -70,6 +70,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Of #2618: Triquadric Algorithms. Of #2610: Reconfigure. Of #2665: Discreet Inquiry.
     // The abilities of #2788: D'Vela, Columbia The Second Warp Five Ship, William T. Riker Exchange Officer, Naomi Wildman
     // Obliging Assistant, Vulcan Tricorder, Deanna Troi Par'Mach'kai, Hugh Rogue Borg, Kasidy Yates Resolute Bride.
+    // The abilities of #2914: Elim Garak Crafty Underling, Martok Welcome Presence, John Harriman Captain of the Enterprise.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -89,6 +90,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Discreet Inquiry',
       'Dominion Hierarchy',
       'Driven',
+      'Elim Garak Crafty Underling',
       'Explicit Orders',
       'Fitting In',
       'He Speaks in Shale',
@@ -103,6 +105,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Interspatial Fissures',
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
+      'John Harriman Captain of the Enterprise',
       'Julian Bashir Displaced Doctor',
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
@@ -110,6 +113,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Long-Distance Assistance',
       'Lying in Wait',
       'Mardel Overseer',
+      'Martok Welcome Presence',
       'Means of Control',
       'Mission Briefing',
       'Naomi Wildman Obliging Assistant',

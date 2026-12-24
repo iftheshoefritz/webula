@@ -192,7 +192,14 @@ export function gainSkillOptionsOf(
   if (!card?.card || card.stopped || !isPersonnelCard(card)) return [];
   if (of.kind === 'skillItHas') return skillsIn(skillTextOf(table, card));
   // The personnel it takes one from are those a copy's source of the same `where` reads (`gainSourceCards`, #2398).
-  const sources = gainSourceCards(table, { kind: of.where, test: of.test, text: '' }, targetId, []);
+  const sources = gainSourceCards(
+    table,
+    of.where === 'atMission' && of.aboardShip
+      ? { kind: 'atMission', test: of.test, text: '', aboardShip: true }
+      : { kind: of.where, test: of.test, text: '' },
+    targetId,
+    [],
+  );
   return skillsIn(sources.map(({ card: c }) => skillTextOf(table, c)).join(' '));
 }
 
@@ -277,7 +284,7 @@ function gainSourceCards(
       ? (attemptingGroupOf(table)?.cards ?? [])
       : of.kind === 'atMission'
         ? slot
-          ? [...slot.awayTeam, ...slot.ships.flatMap((sh) => sh.crew ?? [])]
+          ? [...(of.aboardShip ? [] : slot.awayTeam), ...slot.ships.flatMap((sh) => sh.crew ?? [])]
           : []
         : of.kind === 'commanded' && of.on === 'headquartersInOtherQuadrant'
           ? [...headquartersInOtherQuadrant(table)].flatMap((i) => {

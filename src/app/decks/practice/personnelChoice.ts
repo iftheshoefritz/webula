@@ -66,6 +66,11 @@ export function personnelCandidateGroups(table: TableState, stopped = false): Pe
   return groups;
 }
 
+// The unstopped personnel present with the card `sourceId` (#2916): the one away team or crew of `personnelCandidateGroups`
+// that holds it, the source among them. None when the source is in no away team or crew, or is stopped.
+export const presentPersonnelGroups = (table: TableState, sourceId: string | undefined): PersonnelCandidateGroup[] =>
+  personnelCandidateGroups(table).filter((g) => g.cards.some((c) => c.id === sourceId));
+
 // The copy in the draw deck of the personnel `personnelId` (#1746, Second Edition): the top-most card of the
 // same title (`cardTitleOf`), when the personnel is an unstopped one the player commands, never the brig. A
 // stopped one's title is a characteristic it cannot use (#1942, Glossary › "stopped", p. 20, "You cannot use the

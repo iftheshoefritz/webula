@@ -20,6 +20,7 @@ import {
 } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
+import { sourcePicked } from '../triggers/titles/reveal';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -375,6 +376,28 @@ export const IMD: CardDefinition[] = [
       },
     ),
   ]),
+  defineCard('Jadzia Dax Soldier of Fortune', [
+    // (#2916) An offer of the personnel on the table when the revealed dilemma's kept random selections take her
+    // (`sourcePicked`, Glossary › selections, p. 19). The draw picks an unstopped personnel present with her, she too,
+    // and any number up to its printed cost (`personnelCost` with `present` and `upTo`); the place then takes as many
+    // cards of the hand as the draw drew (`perDrawn`), in the order picked, the last to the very bottom. Not a "may".
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When this personnel is randomly selected by a dilemma, draw cards up to the cost of a personnel present, then place the same number of cards from hand on the bottom of your deck in any order.',
+        'table',
+        { kind: 'dilemmaRevealed', where: sourcePicked },
+        [
+          { kind: 'draw', count: { kind: 'personnelCost', present: true, upTo: true } },
+          {
+            kind: 'place',
+            of: { kind: 'fromHand', count: 0, perDrawn: true, text: 'the same number of cards' },
+            to: { kind: 'drawDeckBottom' },
+          },
+        ],
+      ),
+    ),
+  ]),
   defineCard('These Are The Voyages', [
     // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
     // on the bottom of your deck in any order. Destroy this event." It resolves in the prompt bar, with no panel
@@ -412,6 +435,16 @@ export const IMD: CardDefinition[] = [
         ownWhen(commands(commandedPersonnel({ skill: 'treachery' }), 'a Treachery personnel'), 1),
       ),
     ),
+    // (#2914) Mardel Overseer's self row with a "When": offered at the moments of the facing (`dilemma.action`). The
+    // discard of an [AU] card of the hand is the cost, what comes before "to" (Glossary › actions, p. 15); the skill is
+    // the player's pick of any, until the end of that mission attempt.
+    usedInAttempt({
+      text: 'When this personnel is facing a dilemma, you may discard an [AU] card from hand to make him gain a skill of your choice until the end of that mission attempt.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ icons: ['[au]'] }], text: 'an [AU] card' } }],
+      steps: [{ kind: 'gain', target: 'self', of: { kind: 'skill', exclude: [] }, until: 'attempt' }],
+    }),
   ]),
   defineCard('Lwaxana Troi Extravagant Ambassador', [
     costAction(
