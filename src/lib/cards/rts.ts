@@ -49,7 +49,8 @@ import { namedFacedThisTurn } from '../triggers/titles/reveal';
 const MERIDIAN_FRONT = 'At the end of your turn, if your personnel attempted this mission this turn, flip this mission.';
 const MERIDIAN_BACK = 'At the end of your turn, if this mission has not flipped this turn, flip this mission.';
 
-const points = (mission: { card: { row?: any } | null }) => Number(mission.card?.row?.points) || 0;
+// Its current points (#2926), the view's, which the missions' `points` rows change.
+const points = (mission: { points: number }) => mission.points;
 
 const GEORDI_ORDER =
   "If this personnel is present with your personnel who has a cost of 4 or more and he is aboard your [TNG] ship, return him to his owner's hand to place that ship at your mission.";

@@ -33,6 +33,7 @@ export type Quantity =
   | 'consume'
   | 'hqPlacement'
   | 'beneath'
+  | 'points'
   | PermissionQuantity;
 
 /**
@@ -323,6 +324,23 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * this mission."
    */
   beneath?: BeneathRules;
+  /**
+   * The change of a mission's points (#2926), "this mission is worth 10 more points", read by `pointsChangeOf` where the
+   * table view builds its missions, so the view's `points`, the mission row's point box and every "worth 40 or more"
+   * reader see the current value. A standing change; one "while your personnel are attempting this mission" reads the
+   * view's `attempt`, so it lasts until the end of the attempt.
+   */
+  points?: (c: PointsContext) => number;
+}
+
+/** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */
+export interface PointsContext {
+  view: TableView;
+  source: ViewCard;
+  /** The slot of the source mission card. */
+  slot: ViewMission;
+  /** The slot whose points it changes. */
+  mission: ViewMission;
 }
 
 /** The rules of the cards placed beneath one mission (#2863, `ModifierChanges`); each field it has holds. */

@@ -68,11 +68,17 @@ describe('the mission registry', () => {
         .sort(),
     ).toEqual(titlesWith('standingCost').sort());
     // A span row of a mission card (#2154) is not an attribute row, nor are the rules of a card placed there or beneath
-    // it (#2863).
+    // it (#2863), nor a change of a mission's points (#2926).
     const attributeTitles = [
       ...new Set(
         MODIFIER_ROWS.filter(
-          (r) => r.source === 'mission' && !r.changes.cost && !r.changes.span && !r.changes.hqPlacement && !r.changes.beneath,
+          (r) =>
+            r.source === 'mission' &&
+            !r.changes.cost &&
+            !r.changes.span &&
+            !r.changes.hqPlacement &&
+            !r.changes.beneath &&
+            !r.changes.points,
         ).map((r) => r.title),
       ),
     ];

@@ -133,6 +133,7 @@ import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';
 import { shipRangesOnTable } from './shipRange';
 import { attributesOnTableOf } from './attributesOnTable';
+import { missionPointsOnTableOf } from './tableView';
 import { botResolveStepOf } from './resolvePress';
 import { LandedZoneProvider } from './LandedZoneContext';
 import { TABLE_3D_CLASS } from './table3d';
@@ -443,8 +444,17 @@ function PracticeDrawContent() {
         cardTextOn,
       ),
       attributes: attributesOnTable,
+      // The current points of the missions (#2926), for their point boxes.
+      missionPoints: missionPointsOnTableOf({
+        missions: table.missions,
+        core: table.core,
+        hand: table.hand,
+        discard: table.discard,
+        brig: table.brig,
+        attempt: table.attempt,
+      }),
     }),
-    [table.missions, table.discard, table.core, table.brig, table.hand, table.rangeUsed, cardTextOn, attributesOnTable],
+    [table.missions, table.discard, table.core, table.brig, table.hand, table.attempt, table.rangeUsed, cardTextOn, attributesOnTable],
   );
   const cardHold = useMemo(
     () => ({

@@ -88,8 +88,7 @@ export const qelPohCaptive = ({ view }: AmountContext) => (view.brig.some((c) =>
  * "While you command two missions that are worth 40 points or more, this ship is Range +2." Read as two missions
  * each worth 40 or more. In a solo game the player commands every mission. (both I.K.S. Qel'Poh)
  */
-export const qelPohRange = ({ view }: AmountContext) =>
-  viewMissions(view).filter((m) => (Number(m.card?.row?.points) || 0) >= 40).length >= 2 ? 2 : 0;
+export const qelPohRange = ({ view }: AmountContext) => (viewMissions(view).filter((m) => m.points >= 40).length >= 2 ? 2 : 0);
 
 // The completed missions the player commands (the Vidiian ships).
 const completed = ({ view }: AmountContext) => viewMissions(view, { completed: true }).length;

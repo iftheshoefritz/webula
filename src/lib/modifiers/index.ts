@@ -59,6 +59,7 @@ const AMOUNT_PLACES: Record<
   | 'consume'
   | 'hqPlacement'
   | 'beneath'
+  | 'points'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -151,6 +152,12 @@ const AMOUNT_PLACES: Record<
   // The rules of the cards beneath a mission (#2863), read by `beneathRulesOf` wherever a card goes beneath it: the
   // mission card itself.
   beneath: [['mission', 'self']],
+  // The points of a mission (#2926), read by `pointsChangeOf` where the table view builds its missions: a mission card
+  // of the player's slots for itself, or for each of the player's missions.
+  points: [
+    ['mission', 'self'],
+    ['mission', 'any'],
+  ],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -187,7 +194,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement' ||
-            q === 'beneath'
+            q === 'beneath' ||
+            q === 'points'
           ? q
           : 'attributes';
 
@@ -509,6 +517,28 @@ export function beneathRulesOf(card: Record<string, unknown> | null | undefined)
   return modifierRowsOf(rowTitleKey(card))
     .filter((r) => r.source === 'mission' && r.target === 'self')
     .reduce<BeneathRules>((rules, r) => ({ ...rules, ...r.changes.beneath }), {});
+}
+
+/**
+ * The change of the points of the mission `mission` (#2926): the `points` rows of its own mission card (`self`) and of
+ * every mission card of the player's slots (`any`), summed. A headquarters mission is worth no points, so it has none:
+ * the card prints a grey sphere in its point box (Types of Cards › Mission, p. 5: "*Planet* missions and *space*
+ * missions are worth points to you"). The rows read `view` as it stands, with the printed points, so no change reads
+ * another.
+ */
+export function pointsChangeOf(view: TableView, mission: ViewMission): number {
+  if (!mission.card || mission.type === 'h') return 0;
+  let sum = 0;
+  for (const slot of view.missions) {
+    if (!slot.card) continue;
+    const add = (target: TargetRelation) => {
+      for (const r of rowsAt(view, slot.card, 'mission', target, 'points'))
+        sum += r.changes.points!({ view, source: slot.card!, slot, mission });
+    };
+    add('any');
+    if (slot.index === mission.index) add('self');
+  }
+  return sum;
 }
 
 /** A replacement of the destination "your headquarters mission" aboard a ship (#2487). */
