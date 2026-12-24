@@ -18,6 +18,7 @@ import { affiliationOf } from '../keptAffiliation';
 import { personnelCandidateGroups } from '../personnelChoice';
 import { type CardInstance, drawReshuffles, findInstanceAnywhere, type TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
+import type { ConditionAt } from '../../../../lib/tableView';
 import { moveCards } from './move';
 import type { RecordEntry } from './record/entries';
 import { eventPlayedCardOf, selectedCardsOf, sourceCardsOf } from './select';
@@ -32,6 +33,8 @@ export interface DrawContext {
   triggerEntry?: RecordEntry;
   /** The cards the stage's lead took (#2543), for a draw of as many (`perPick`). */
   picks?: number;
+  /** The played card's place (#2874), for a fixed count `instead` while a condition holds "at this mission". */
+  at?: ConditionAt;
 }
 
 /**
@@ -142,7 +145,7 @@ export function runDraw(
     personnel = { personnel: chosen.name, personnelCost: wanted };
   } else {
     // A count per mission (#2148) reads the missions as the stage starts.
-    const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
+    const reader = count.kind === 'perMission' || (count.kind === 'fixed' && count.instead) ? tableViewOf(table) : undefined;
     wanted =
       count.kind === 'perPick' || count.kind === 'setAsideFromHand'
         ? // Bajoran Gratitude Festival (#2543): "then draw an equal number of cards"; Quantum Incursions (#2569) the same.
@@ -177,6 +180,7 @@ export function runDraw(
                     // The trigger's played card (#2512), for an `andPlayed` draw.
                     played: eventPlayedCardOf(table, context.triggerEntry),
                     reader,
+                    at: context.at,
                   }) ?? 0);
   }
   const drawn = step.from === 'dilemmaPile' ? drawDilemmas(table, wanted, input.order) : drawCards(table, wanted);

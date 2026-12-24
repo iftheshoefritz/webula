@@ -57,6 +57,14 @@ export const nonHeadquartersInAlpha: TableCondition = {
 export const otherSpeciesHere = (species: string, name: string): TableCondition =>
   tableCondition(atThisMission({ unstopped: false, where: (p) => !(p.species ?? []).includes(species) }, `your non-${name} is`));
 
+/**
+ * "If {<title>} is at this mission" (#2874, Vash Treasure Hunter): a personnel of that card title, any subtitle ("When you
+ * name a card, you do so by card title only, not subtitle.", Glossary › naming cards, p. 18), at the played card's slot,
+ * stopped ones too.
+ */
+export const titledAtThisMission = (title: string): Condition =>
+  atThisMission({ unstopped: false, where: (p) => p.cardTitle === title.toLowerCase() }, `{${title}} is`);
+
 export const threeFerengi = commands({ of: 'personnel', unstopped: true, affiliation: 'ferengi' }, 'three [Fer] personnel', {
   min: 3,
   text: 'you command three [Fer] personnel',

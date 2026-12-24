@@ -53,6 +53,7 @@ export const costFactsSource = (facts: CostFacts): TableSource => ({
   playsOf: () => facts.plays ?? [],
   captivesOf: () => facts.captives ?? 0,
   scoreOf: () => facts.score,
+  countersLeftOf: () => facts.countersLeft,
 });
 
 /** "If <condition>, cost −`off`": the printed cost less `off` with the condition's words, or null. */

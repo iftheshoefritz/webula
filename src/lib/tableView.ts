@@ -163,6 +163,8 @@ export interface TableView {
    * the completions. Absent: none known.
    */
   completions?: number[];
+  /** From the log, as the caller gives it (#2874): the counters the player has left this turn. Absent: not known. */
+  countersLeft?: number;
 }
 
 /**
@@ -280,6 +282,8 @@ export interface TableSource {
   captivesOf: () => number;
   /** The player's score (#2638, #2457); undefined when a `CostFacts` gives none. */
   scoreOf: () => number | undefined;
+  /** The counters the player has left this turn (#2874), from the log; undefined when the caller gives none. */
+  countersLeftOf: () => number | undefined;
 }
 
 /** What a selector or a condition reads: a table view, or another source. */
@@ -312,6 +316,7 @@ export const viewSource = (view: TableView): TableSource => ({
   playsOf: () => view.plays,
   captivesOf: () => view.brig.filter((c) => c.type === 'personnel').length,
   scoreOf: () => view.score,
+  countersLeftOf: () => view.countersLeft,
 });
 
 const isSource = (r: TableReader): r is TableSource => typeof (r as TableSource).personnelOf === 'function';
@@ -960,6 +965,21 @@ export function playedThisTurn(
   return condition(
     (view) => playsThisTurn(view, test).length >= min,
     () => `you played ${what} this turn`,
+    options,
+  );
+}
+
+/**
+ * "If you have spent all your counters this turn" (#2874, Nanu Ari): no counter of the turn's limit is left, or the turn
+ * is over it. It never holds on a source that knows no counters.
+ */
+export function allCountersSpent(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) => {
+      const left = sourceOf(reader).countersLeftOf();
+      return left !== undefined && left <= 0;
+    },
+    () => 'you have spent all your counters this turn',
     options,
   );
 }

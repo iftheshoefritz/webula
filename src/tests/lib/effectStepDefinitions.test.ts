@@ -181,10 +181,12 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
-// order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785.
+// order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785, and
+// `whenPlayedPlacesRevealsTakes.test.ts` those of #2874.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
+  'Rata Profiteer': '#2874',
   // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
   'Broca "Leader" of the Cardassian Union': '#2872',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
@@ -207,6 +209,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Kathryn Janeway Regretful Leader': '#2848',
   'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
+  'Vash Treasure Hunter': '#2874',
   'Li Nalas Legend of Bajor': '#2785',
   'Mark Jameson Senior Mission Specialist': '#2849',
   'Winn Adami Uneasy Shepherd': '#2849',
@@ -214,6 +217,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
+  'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
   'Quark Vastly Outnumbered': '#2848',

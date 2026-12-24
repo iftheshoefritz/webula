@@ -106,6 +106,7 @@ export type EffectRecordStepName =
   | 'unchosenOnThis'
   | 'examineUnchosen'
   | 'revealHand'
+  | 'revealTop'
   | 'exchangeDilemma'
   | 'flipMission'
   | 'beginSegment'
@@ -181,6 +182,8 @@ export type EffectStepRecord = EffectStepTail &
       }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
+    // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
+    | { step: 'revealTop'; cards: string[] }
     | { step: 'discard'; cards: string[] }
     // The cards of the hand that went to the bottom of the draw deck (#1739).
     | { step: 'bottom'; count: number }
@@ -1223,6 +1226,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'unchosenOnThis',
   'examineUnchosen',
   'revealHand',
+  'revealTop',
   'exchangeDilemma',
   'flipMission',
   'beginSegment',
@@ -1336,7 +1340,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
   if (s.step === 'bottom') return isIndex(s.count);
-  if (s.step === 'revealHand') return isNames(s.cards);
+  if (s.step === 'revealHand' || s.step === 'revealTop') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')

@@ -804,6 +804,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       }
       case 'revealHand':
         return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
+      case 'revealTop':
+        return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
       case 'score': {

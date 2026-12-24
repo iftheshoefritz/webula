@@ -10,7 +10,7 @@ import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
 import { mayBegin } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
-import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
+import { PlayConditionState, PlayModel, type PlayedAt, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
 import type { CostBound } from '../../../../lib/effectSteps';
@@ -54,7 +54,7 @@ import {
 } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { commandedCardsOf, eventPlayedCardOf } from './select';
-import { abilityUsable, entryCharges } from './record/facts';
+import { abilityUsable, entryCharges, tableLimits, turnCounters } from './record/facts';
 
 // The stage of the top resolving card's resolve model (#1739, #1863, #2594), from its own record on the table, so an
 // undo and a reload agree. Null when nothing resolves, the card has no model, or every stage is done.
@@ -185,6 +185,8 @@ export interface PendingPlayEffect {
   steps: PlayEffectStepRecord[];
   /** The stage that comes next (#1863). */
   stage: EffectStage;
+  /** Where the played card stands, which the condition reads, and an `instead` draw count of a stage (#2874). */
+  at: PlayedAt;
 }
 
 // The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
@@ -210,6 +212,13 @@ export function playedCardOnTable(table: TableState, name: string, to: RecordPla
   table.core.filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'core' }));
   return (found.find((f) => f.here) ?? found[0])?.instance ?? null;
 }
+
+// The counters the player has left in the current turn, as the counters strip shows them; below 0 when over the limit.
+const countersLeftOf = ({ table, log }: { table: TableState; log: RecordEntry[] }): number => {
+  const { grants, caps, choices } = tableLimits(table);
+  const { spent, limit } = turnCounters(log, table.turn, grants, caps, choices);
+  return limit - spent;
+};
 
 // The pending "when you play" effect (#1800), read from `table.effect.plays` (#2220): the latest play of the current
 // turn's play and draw, when its card has a model, its record does not hold every step yet, and the card still stands
@@ -241,9 +250,11 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
       slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
       (slot.mission?.placedOn ?? []).includes(instance),
   );
-  const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
+  const at: PlayedAt = { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) };
+  // The counters left include the play's own cost, which its log entry already charged (#2874, Nanu Ari).
+  const live = model.condition ? playConditionOf(model, { ...costFactsOf(table, []), countersLeft: countersLeftOf(state) }, at) : null;
   const condition = live && play.condition ? { ...live, status: play.condition } : live;
-  return { target, id: instance.id, instance, name, model, condition, steps: play.steps, stage };
+  return { target, id: instance.id, instance, name, model, condition, steps: play.steps, stage, at };
 }
 
 // The ships of the player as destinations of a download to a place (#1811), in slot order.

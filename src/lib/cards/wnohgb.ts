@@ -1,10 +1,12 @@
 // The card definitions of WNOHGB, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseAffiliation } from '../effectSteps';
+import { chooseAffiliation, fromDiscardToHand } from '../effectSteps';
+import { tableCondition } from '../playModels/rows';
+import { allCountersSpent } from '../tableView';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_ATTEMPT, ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
-import { ordered } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { selfGain } from './modifierAbilities';
 
@@ -53,6 +55,18 @@ export const WNOHGB: CardDefinition[] = [
       skills: ['Medical', 'Programming'],
       table: { count: 'completedMissions', max: 0 },
     }),
+  ]),
+  defineCard('Nanu Ari', [
+    // (#2874) The counters left are read after this personnel's own cost, which the play already charged: "when you play"
+    // comes after the cost is paid. The personnel may be any of the discard pile.
+    whenPlayed(
+      'When you play this personnel, if you have spent all your counters this turn, you may take a personnel from your discard pile into your hand.',
+      {
+        steps: [{ ...fromDiscardToHand(1, 'personnel', [{ types: ['personnel'] }]), may: true }],
+        condition: tableCondition(allCountersSpent()),
+        text: 'You may take a personnel from your discard pile into your hand.',
+      },
+    ),
   ]),
   defineCard('Vulcan Mindmeld', [
     // (#2563) An event of the core, a "While" one. The cost places any card from hand on this event; the gain is

@@ -205,7 +205,8 @@ export function runStage(
       if (step.from === 'dilemmaPile' && lead) return null;
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks });
+      const at = subject.kind === 'play' ? subject.pending.at : undefined;
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;
@@ -237,6 +238,8 @@ export function runStage(
       // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log; Joachim's top of the
       // dilemma pile (#2308).
       revealedThisWay = shownCardsOf(table, step.of);
+      // Rata Profiteer (#2874): one card of the top of the draw deck is the stage's pick, for an `ifPicked` draw after it.
+      if (step.of.kind === 'drawDeckTop' && revealedThisWay.length === 1) picked = revealedThisWay[0];
       const ran = runReveal(table, step);
       if (!ran) return null;
       table = ran.table;

@@ -823,8 +823,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             step: 'orderCost',
             task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it ${end} your deck`,
             action: 'Place',
-            count: from.upTo,
-            upTo: true,
+            // Exactly as many as the text names while the source holds them (#2874, Vash Treasure Hunter).
+            count: from.exactly ? Math.min(from.upTo, cards.length) : from.upTo,
+            ...(from.exactly && cards.length ? {} : { upTo: true as const }),
             cards,
             onPay: (ids) => send({ ids }),
           };
@@ -1273,6 +1274,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'reveal': {
         // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
         // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
+        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log.
+        if (step.of.kind === 'drawDeckTop')
+          return {
+            step: 'orderCost',
+            task: (step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`,
+            action: 'Reveal',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         if (step.of.kind !== 'dilemmaPileTop') return undefined;
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
         // Field Studies (#2548): the place of the revealed dilemmas beneath a mission the player picks, the first by default.
