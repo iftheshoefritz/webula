@@ -34,6 +34,7 @@ export type Quantity =
   | 'hqPlacement'
   | 'beneath'
   | 'points'
+  | 'requirementAttributes'
   | PermissionQuantity;
 
 /**
@@ -331,6 +332,13 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * view's `attempt`, so it lasts until the end of the attempt.
    */
   points?: (c: PointsContext) => number;
+  /**
+   * The reduction of each attribute requirement of a mission, the number after `>` (#2928), "reduce its attribute
+   * requirements by 2 (limit 10)", read by `requirementAttributesReductionOf` where the practice attempt builds the
+   * attempted mission's row (`missionRowOnTable`), so the bot's search and the cover step read it. The row caps its own
+   * "limit"; one "until the end of that mission attempt" reads the view's `attempt`.
+   */
+  requirementAttributes?: (c: PointsContext) => number;
 }
 
 /** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */

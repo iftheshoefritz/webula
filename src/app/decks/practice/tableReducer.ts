@@ -462,11 +462,19 @@ export interface Attempt {
   // attempt's end events carry it, for "a mission attempt that began with six or more personnel". One who joins later
   // does not count. Absent: a save from before, whose end gives no count.
   began?: number;
+  // How many dilemmas were beneath the player's missions as the attempt began (#2928, `dilemmasBeneathMissionsOf`), for
+  // "When you begin a mission attempt here, reduce … for each dilemma beneath your missions until the end of the mission
+  // attempt": one placed beneath later does not count. Absent: a save from before, which reads none.
+  beganBeneath?: number;
   // The ids of the player's personnel stopped as the attempt began (#2671, `stoppedPersonnelIdsOf`): the attempt's end
   // entries name the personnel stopped at the end and not here, "who became stopped during that mission attempt"
   // (Indomitable). Absent: a save from before, whose end names none.
   stoppedAtStart?: string[];
 }
+
+/** How many dilemmas are beneath the player's missions (#2928): the cards of type dilemma under each mission card. */
+export const dilemmasBeneathMissionsOf = (table: Pick<TableState, 'missions'>): number =>
+  table.missions.reduce((n, slot) => n + slot.underMission.filter((c) => c.card?.type === 'dilemma').length, 0);
 
 /** The ids of the player's stopped personnel on the table (#2671): of the away teams and the crews, never the brig. */
 export const stoppedPersonnelIdsOf = (table: Pick<TableState, 'missions'>): string[] =>
@@ -1928,6 +1936,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           drawn: 0,
           ...(action.cardText ? { cardText: true as const } : {}),
           began: (attemptingCards(state, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length,
+          beganBeneath: dilemmasBeneathMissionsOf(state),
           stoppedAtStart: stoppedPersonnelIdsOf(state),
         },
       };

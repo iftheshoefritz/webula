@@ -60,6 +60,7 @@ const AMOUNT_PLACES: Record<
   | 'hqPlacement'
   | 'beneath'
   | 'points'
+  | 'requirementAttributes'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -158,6 +159,9 @@ const AMOUNT_PLACES: Record<
     ['mission', 'self'],
     ['mission', 'any'],
   ],
+  // The reduction of a mission's attribute requirements (#2928), read by `requirementAttributesReductionOf`: a mission
+  // card of the player's slots for itself.
+  requirementAttributes: [['mission', 'self']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -195,7 +199,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'consume' ||
             q === 'hqPlacement' ||
             q === 'beneath' ||
-            q === 'points'
+            q === 'points' ||
+            q === 'requirementAttributes'
           ? q
           : 'attributes';
 
@@ -539,6 +544,18 @@ export function pointsChangeOf(view: TableView, mission: ViewMission): number {
     if (slot.index === mission.index) add('self');
   }
   return sum;
+}
+
+/**
+ * The reduction of each attribute requirement of the mission `mission` (#2928): the `requirementAttributes` rows of its
+ * own mission card, summed. A headquarters mission has no requirements, so none.
+ */
+export function requirementAttributesReductionOf(view: TableView, mission: ViewMission): number {
+  if (!mission.card || mission.type === 'h') return 0;
+  return rowsAt(view, mission.card, 'mission', 'self', 'requirementAttributes').reduce(
+    (sum, r) => sum + r.changes.requirementAttributes!({ view, source: mission.card!, slot: mission, mission }),
+    0,
+  );
 }
 
 /** A replacement of the destination "your headquarters mission" aboard a ship (#2487). */
