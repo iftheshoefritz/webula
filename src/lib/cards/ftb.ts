@@ -18,7 +18,7 @@ export const FTB: CardDefinition[] = [
     // play it has no effect (Glossary › actions › Effects, p. 15). Her second clause, "When an opponent plays an
     // interrupt, …", is not modelled: the solo table has no opponent's interrupt (#1758).
     whenPlayed('When you play this personnel, if you command [HQ] {Bajor}, you may destroy an event.', {
-      steps: [destroyEvent()],
+      steps: [destroyEvent({ may: true })],
       condition: {
         kind: 'table',
         holds: (r) => missions(r, { headquarters: true, titled: 'Bajor' }).length > 0,

@@ -85,8 +85,8 @@ describe('the "when you play" effects of #2873', () => {
     const EVENT = card('ev', { type: 'event', name: 'invented event', originalName: 'Invented Event' });
     const played = (hqMission = BAJOR) => play(table([kira()], { hq: hqMission, core: [EVENT] }), 'kira');
 
-    it('a destroy of an event', () => {
-      expect(stages(KIRA)).toEqual([{ step: 'destroy', may: false }]);
+    it('a "may" destroy of an event, so the panel offers Skip', () => {
+      expect(stages(KIRA)).toEqual([{ step: 'destroy', may: true }]);
     });
 
     it('holds only while the player commands [HQ] Bajor', () => {
