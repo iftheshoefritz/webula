@@ -888,6 +888,10 @@ export interface AttemptAbilityFields {
   cost?: OrderCostRecord;
   // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
   replacement?: string;
+  // An `exchange` use (#2921): `replacement` came from another mission, and the target went there; or it came from
+  // beneath a mission into the hand, and the cards of the hand `fromHand`, by name, went there.
+  exchanged?: true;
+  fromHand?: string[];
   // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
   // by id alone.
   examinedTop?: true;

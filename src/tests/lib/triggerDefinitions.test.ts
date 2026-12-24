@@ -388,6 +388,11 @@ const ADDED_SINCE = [
   'Ferocity',
   // The draw for each staffed ship at the mission at the start of the turn (#2857).
   "Sherman's Planet Agricultural Assessment",
+  // The scores on a completion of a user of the cover and of a ship at the mission (#2942).
+  'Daneeka Reassuring Physician',
+  'Kira Nerys Pious Major',
+  'U.S.S. Enterprise-D Diplomatic Envoy',
+  'U.S.S. Enterprise-D Federation Flagship',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -871,6 +876,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2919: `pointsPerCompletedMission.test.ts`.
             'Dereth Determined Honatta',
             'Sinaren',
+            // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
+            'Akorem Laan Misguided Mystic',
+            'Rom Professional Soldier',
             // The ability of #2945: `becomeSpecies.test.ts`.
             'Juliana Tainer Unknowing Automaton',
           ].includes(a.title),
@@ -930,6 +938,10 @@ describe('the order of the trigger chips (#1999)', () => {
         'Rayva Bureaucratic Ally',
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
+        // The scores of a ship at the completed mission (#2942), mandatory: DM, EM.
+        'U.S.S. Enterprise-D Federation Flagship',
+        'U.S.S. Enterprise-D Diplomatic Envoy',
+        'U.S.S. Enterprise-D Diplomatic Envoy',
         // His mandatory score when he is in the cover (#2282): IMD.
         'Jonathan Archer Covetous Commander',
         'Mission Accomplished',
@@ -941,6 +953,9 @@ describe('the order of the trigger chips (#1999)', () => {
         // The users of the cover who score (#2264), mandatory: SW, TV.
         'Kassem Stern Operative',
         "Duran'Adar Attentive Sixth",
+        // And those of #2942: SW.
+        'Daneeka Reassuring Physician',
+        'Kira Nerys Pious Major',
         'Bejal Otner Wormhole Theorist',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',

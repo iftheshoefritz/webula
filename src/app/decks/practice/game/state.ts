@@ -85,7 +85,8 @@ export type GameAction =
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
   // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s. `replacementId` is
-  // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`.
+  // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`, or of an `exchange` (#2921),
+  // and `handIds` the cards of the hand an exchange of the hand gives.
   // `gains` (#2398) holds the keys of the gain steps' picks (`gainOptionsOf`), one per step that gains, in order.
   // `revealPicks` (#2528) is the reveal's kept roll taken again under a change of who makes the faced dilemma's
   // selections, which `withShuffleOrders` rolls; empty when no select of the play stays random.
@@ -100,6 +101,7 @@ export type GameAction =
       picks?: string[][];
       option?: number;
       replacementId?: string;
+      handIds?: string[];
       requirementSkill?: string;
       revealPicks?: string[][];
     }

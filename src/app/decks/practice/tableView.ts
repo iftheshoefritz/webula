@@ -113,6 +113,7 @@ export const modifierCardOf = (c: CardInstance): ViewCard & { crew: ViewTableCar
 const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] =>
   tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
     ...ship,
+    ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
     crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id, icons)),
   }));
 

@@ -105,6 +105,25 @@ export function personnelChoiceSummary(chosen: PersonnelCandidate[]): string {
 const personnelOf = (c: CardInstance, affiliation: string): boolean =>
   c.card?.type === 'personnel' && keptAffiliationOf(c).includes(affiliation);
 
+/** Whether the card `c` is a personnel of `affiliation`, lowercased, by its kept affiliation (#2921). */
+export const isPersonnelOf = (c: CardInstance, affiliation: string): boolean => personnelOf(c, affiliation);
+
+// The personnel of `affiliation` the player commands at a mission other than the attempted one (#2921, Akorem Laan
+// Misguided Mystic's "your [Baj] personnel at another mission"), unstopped, in the away teams and the crews there, by
+// place. None with no attempt.
+export function personnelAtAnotherMissionOf(table: TableState, affiliation: string): PersonnelCandidateGroup[] {
+  const attempted = table.attempt?.missionIndex;
+  if (attempted === undefined) return [];
+  const slotOf = (key: string): number =>
+    key.startsWith('crew-')
+      ? table.missions.findIndex((m) => m.ships.some((s) => s.id === key.slice('crew-'.length)))
+      : Number(key.slice('awayTeam-'.length));
+  return personnelCandidateGroups(table)
+    .filter((g) => slotOf(g.key) !== attempted)
+    .map((g) => ({ ...g, cards: g.cards.filter((c) => personnelOf(c.card, affiliation)) }))
+    .filter((g) => g.cards.length > 0);
+}
+
 export interface ExchangeCandidates {
   hand: CardInstance[];
   groups: PersonnelCandidateGroup[];

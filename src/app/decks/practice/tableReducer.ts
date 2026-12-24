@@ -352,6 +352,7 @@ export interface AttemptAbilityChoices {
   costIds: string[];
   discardedCost: number;
   replacementId?: string;
+  handIds?: string[];
   requirementSkill?: string;
   revealPicks?: string[][];
 }
