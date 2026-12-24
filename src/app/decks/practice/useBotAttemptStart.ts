@@ -82,7 +82,8 @@ interface Pending {
  * drawn dilemmas on the bottom of the pile, face up, draws as many again and asks a second time,
  * under the same pending state, and the action carries both draws. `cardText` is the setting "Apply
  * card text to attributes" (#1668), which the action stamps on the attempt (#1665). `redrawRow` is the
- * page's `botRedrawUseOf` of the game, read from the log (#2113).
+ * page's `botRedrawUseOf` of the game, read from the log (#2113). `completions` is the page's `gameCompletionsOf` of the
+ * log (#2964), the missions completed this game, which the attempt holds only once it starts.
  *
  * `draw` is the second half of a split Start (#2151): the attempt in progress waited in step 2.a while a response
  * was offered (`botStartSplits`), and the bot now draws its `draw` and searches with its `spend`, as the responses
@@ -93,6 +94,7 @@ export function useBotAttemptStart(
   onAction: (action: BotAttemptAction | BotDrawAction) => void,
   cardText = false,
   redrawRow: TriggerRow | null = null,
+  completions: number[] = [],
 ) {
   const [choosing, setChoosing] = useState(false);
   const pending = useRef<Pending | null>(null);
@@ -171,7 +173,7 @@ export function useBotAttemptStart(
     chosenBy: string | undefined,
   ) => {
     if (pending.current) return;
-    const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, withText));
+    const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, withText, completions));
     const { random } = built;
     const searched = chosenBy !== undefined && !random && count > 0;
     const { drawn, pile } = searched

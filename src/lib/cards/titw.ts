@@ -27,7 +27,7 @@ import {
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { commands, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -53,6 +53,19 @@ const attemptAboardPrintedOver = (view: TableView, index: number, n: number): bo
 const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
+  defineCard('Kasidy Yates Freighter Captain', [
+    // "Your staffed ship" (#2964): a ship of the player's at the attempted mission with a personnel aboard, as the bot reads
+    // "staffed" (`shipsAtMission`). At a space mission the attempting ship is one.
+    selfGain(
+      'While this personnel is attempting a mission, if your staffed ship is at this mission, she is attributes +2 and gains Honor and Navigation.',
+      {
+        span: 'attemptingMission',
+        attrs: { integrity: 2, cunning: 2, strength: 2 },
+        skills: ['Honor', 'Navigation'],
+        mission: { staffedShip: true },
+      },
+    ),
+  ]),
   // (#2943) Three [TOS] personnel of the crews of the ships at the completed mission, stopped or not: "aboard" reads no
   // stop. The stop of this ship is the use's cost, which a stopped ship cannot pay; the ship need not be at that mission,
   // which the text does not ask.

@@ -940,17 +940,29 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
 // attempting personnel and ship carry their attributes on the table (#1665), so the card text adds
 // to the printed value before the dilemmas' modifiers; off, the printed values.
 // A projection of the table view (#1879): every table fact comes from `tableViewOf`, built once.
-export function pileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
+// `completions`, the missions completed this game (#2964, `gameCompletionsOf` of the log), for a start the attempt does
+// not hold yet; an attempt in progress holds its own.
+export function pileTableInputOf(
+  table: TableState,
+  missionIndex: number,
+  shipId?: string,
+  cardText = false,
+  completions?: number[],
+): PileTableInput {
   // The bot builds its stack before the attempt is on the table, so the view gets the attempt here (#2926): Bilana System's
   // "While your personnel are attempting this mission" holds as the bot chooses, as it holds when the dilemmas are faced.
   // Its `began` (#2927) is the count the start will record, so System J-25's "involving ten or more personnel" holds too,
   // and its `beganBeneath` (#2928), so Terra Nova's "for each dilemma beneath your missions" does.
   const began = (attemptingCards(table, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
-  const view: TableView = tableViewOfInput(
-    table.attempt
-      ? table
-      : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began, beganBeneath: dilemmasBeneathMissionsOf(table) } },
-  );
+  const completed = table.attempt?.completions ?? completions;
+  const view: TableView = {
+    ...tableViewOfInput(
+      table.attempt
+        ? table
+        : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began, beganBeneath: dilemmasBeneathMissionsOf(table) } },
+    ),
+    ...(completed?.length ? { completions: completed } : {}),
+  };
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
   // The instances the attribute models read, by id, only with `cardText` on.
