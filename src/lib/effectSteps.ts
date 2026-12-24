@@ -1450,15 +1450,26 @@ export interface ChooseOneOption {
   steps: Exclude<EffectStep, ChooseOneStep>[];
   /**
    * The cost of the option (#2567), paid when it is chosen, before its steps: "stop one of your [Fut] personnel to
-   * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). Only the existing stop of one of your
-   * personnel (`CostStopOf`'s `yourPersonnel`) is modelled here. An option is offered only while its cost is payable
-   * (`chooseOnePayable`), and a trigger row that leads with such a step only while one option is.
+   * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). The stop of one of your personnel
+   * (`CostStopOf`'s `yourPersonnel`), a reveal of cards of the hand, or (#2865) the kill of the ability's own card. An
+   * option is offered only while its cost is payable (`chooseOnePayable`), and a trigger row that leads with such a step
+   * only while one option is.
    */
-  cost?: StopOneCost[];
+  cost?: OptionCost[];
 }
 
 /** The cost step an option of a `chooseOne` pays (#2567): stop one of your personnel that passes the test. */
 export type StopOneCost = Extract<CostStep, { kind: 'stop' }> & { of: { kind: 'yourPersonnel' } };
+
+/**
+ * The cost steps an option of a `chooseOne` may pay: a `StopOneCost`; or (#2865) a reveal of cards of the hand and the
+ * kill of the ability's own card, the two branches of Alice 471's "you may reveal three Androids from hand. If you do
+ * not, kill this personnel.", one option each, so a hand that cannot pay the reveal leaves the kill alone.
+ */
+export type OptionCost =
+  | StopOneCost
+  | (Extract<CostStep, { kind: 'reveal' }> & { of: { kind: 'fromHand' } })
+  | (Extract<CostStep, { kind: 'kill' }> & { of: { kind: 'thisCard' } });
 
 /** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
 export interface ChooseOneStep {
@@ -2103,6 +2114,8 @@ export interface PlaceStep {
 export type ModifyOf =
   | { kind: 'costShip' }
   | { kind: 'eventSubject' }
+  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOfSubject`.
+  | { kind: 'thisCard' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
   | { kind: 'commandedShips'; test: DownloadTest[] }
@@ -2138,6 +2151,12 @@ export interface ModifyEffectStep {
    * names the pick for the panel: "one of your captives".
    */
   gainsSkillsOf?: { source: CardSource; text: string };
+  /**
+   * A gain of one skill (#2865), the player's pick among those the personnel the trigger's use named (`eventSubject`) has
+   * on the table now: Lursa Romulan Conspirator's "this personnel may gain one of his or her skills until the end of that
+   * mission attempt". It lasts for the attempt (`Attempt.timed`), not the turn. With no skill to pick it gains none.
+   */
+  gainsSkillOfSubject?: true;
   /**
    * An amount read from a card the player picks (#2655, Vision of Violence's "add the Strength of a [Baj] personnel in
    * your discard pile to your total Strength"): one card of `source` that passes `test`, whose printed value of each

@@ -1080,7 +1080,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : ["shuffled the bot's dilemma pile"]),
         ];
       case 'option':
-        return [`chose to ${s.text}`, ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : [])];
+        return [
+          `chose to ${s.text}`,
+          ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : []),
+          ...(s.revealed?.length ? [`revealed ${cardsText(s.revealed)} from the hand`] : []),
+          ...(s.killed?.length ? [`killed ${cardsText(s.killed)}`] : []),
+        ];
       case 'exchangeTop':
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
       case 'attemptChange':
@@ -1415,6 +1420,9 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(typeof cost.placedBeneath === 'string' && cost.placedBeneath ? [`placed it beneath ${cost.placedBeneath}`] : []),
+    ...(isNames(cost.placedInDiscard) && cost.placedInDiscard.length
+      ? [`placed ${cardsText(cost.placedInDiscard)} in the discard pile`]
+      : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

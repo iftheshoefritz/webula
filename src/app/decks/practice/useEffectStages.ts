@@ -63,7 +63,9 @@ import {
   type PlaceStep,
   equallySplit,
 } from '../../../lib/effectSteps';
+import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
 import { ResolveStep } from './ResolvingPanel';
+import { skillsNowOf } from './attemptAbilities';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
@@ -415,25 +417,28 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'chooseOne': {
         // An option with a cost (#2567): the options the player can pay as chips, the first chosen at first, and the
-        // pick of the chosen one's stop; the button pays it and chooses the option.
+        // pick of the chosen one's stop, or (#2865) of its reveal; the button pays it and chooses the option. A cost with
+        // no pick, Alice 471's kill of herself, is a confirm.
         const costSource = sourceId ?? pendingTrigger?.target.source ?? '';
         const costStep = (i: number | undefined) => (i === undefined ? undefined : step.options[i]?.cost?.[0]);
         if (step.options.some((o) => o.cost?.length)) {
           const payable = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
           const chosen = optionPick !== undefined && payable.includes(optionPick) ? optionPick : payable[0];
-          const stop = costStep(chosen);
+          const cost = costStep(chosen);
+          const pick = cost && stepNeedsPick(cost) ? cost : undefined;
+          const words = pick ? costStepWords(pick) : undefined;
           return {
             step: 'orderCost',
-            task: stop ? `Choose one, and stop ${stop.of.text}` : 'Choose one',
-            action: stop ? 'Stop' : 'Choose',
-            count: stop ? 1 : 0,
-            cards: stop ? costCandidates(table, stop, costSource) : [],
-            ...(stop ? {} : { noPick: true as const }),
+            task: words ? `Choose one, and ${words.task.charAt(0).toLowerCase()}${words.task.slice(1)}` : 'Choose one',
+            action: words ? words.action : 'Choose',
+            count: pick ? costPickCount(pick) : 0,
+            cards: pick ? costCandidates(table, pick, costSource) : [],
+            ...(pick ? {} : { noPick: true as const }),
             options: payable.map((i) => ({ text: step.options[i].text, chosen: i === chosen, onChoose: () => setOptionPick(i) })),
             onPay: (ids) => {
               if (chosen === undefined) return;
               setOptionPick(undefined);
-              send({ option: chosen, ...(stop ? { ids } : {}) });
+              send({ option: chosen, ...(pick ? { ids } : {}) });
             },
           };
         }
@@ -1019,6 +1024,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'modify': {
+        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named; with none, a confirm that gains none.
+        if (step.gainsSkillOfSubject) {
+          const used = pendingTrigger ? game.log[pendingTrigger.entry] : undefined;
+          const from = selectedCardsOf({ kind: 'eventSubject' }, used, table)[0];
+          const card = from === undefined ? undefined : findInstanceAnywhere(table, from)?.instance;
+          const skills = skillsNowOf(table, from);
+          if (skills.length) return { step: 'chooseSkill', ...(card ? { card } : {}), skills, onChoose: (skill) => send({ skill }) };
+        }
         // Full Throttle (#2624): the player picks the ship among the candidates; with none, a confirm that changes none.
         if (step.of.kind === 'yourShip') {
           const ships = yourShipCandidates(table, step.of);

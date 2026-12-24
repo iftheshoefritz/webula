@@ -817,7 +817,8 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
     (s) =>
       (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
       (s.kind === 'place' && s.of.kind === 'selected' && s.of.of.kind === 'eventSubject') ||
-      (s.kind === 'modify' && s.of.kind === 'eventSubject') ||
+      // Or a gain of one of that personnel's skills (#2865, Lursa Romulan Conspirator).
+      (s.kind === 'modify' && (s.of.kind === 'eventSubject' || s.gainsSkillOfSubject === true)) ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||

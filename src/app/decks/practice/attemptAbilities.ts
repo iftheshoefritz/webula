@@ -171,6 +171,12 @@ function skillTextOf(table: TableState, card: CardInstance): string {
 
 const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(text));
 
+/** The skills the personnel `id` in play has on the table now (#2865), each once, in `SKILLS` order; none once it is gone. */
+export function skillsNowOf(table: TableState, id: string | undefined): string[] {
+  const card = id === undefined ? undefined : findInstanceAnywhere(table, id)?.instance;
+  return card ? skillsIn(skillTextOf(table, card)) : [];
+}
+
 /**
  * The skills a `gain` step may give the personnel `targetId` of the attempting group (#1958, #2401), each once, in
  * `SKILLS` order. For `skillItHas`, the skills it has on the table now: "a skill he or she already has", so a skill it
