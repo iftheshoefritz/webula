@@ -408,10 +408,14 @@ describe('a cost of cards from hand to the bottom, and a counted download (#2022
     deckCard('pun', { type: 'interrupt', keywords: 'Punishment.' }),
     deckCard('cap2', { keywords: 'Capture.' }),
   ];
-  // Sulan in the away team at mission 0, and the first `completed` of the mission slots completed.
+  // Sulan in the away team at mission 0, and the first `completed` of the mission slots completed, each with a mission.
   const sulanTable = (completed: number, hand: CardInstance[] = [A, B, C]) => {
     const base = table({ hand, drawDeck: deck() }, [SULAN]);
-    return { ...base, missions: base.missions.map((s, i) => (i < completed ? { ...s, completed: true } : s)) };
+    const mission = (i: number) => card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'p' });
+    return {
+      ...base,
+      missions: base.missions.map((s, i) => (i < completed ? { ...s, mission: s.mission ?? mission(i), completed: true } : s)),
+    };
   };
   const use = (game: GameState, ids: string[]) => dispatch(game, { type: 'useOrder', id: 'sulan', order: 0, ids });
 

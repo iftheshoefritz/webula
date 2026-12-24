@@ -1176,6 +1176,13 @@ export const downloadedCostOf = (steps: readonly EffectStepRecord[]): number => 
   return last && last.step === 'download' && 'cost' in last && isIndex(last.cost) ? last.cost : 0;
 };
 
+// The cards an effect's latest discard from the hand took (#2877, Amaros Freedom Fighter's "an equal number"), from the
+// last discard record of its stages that kept its cards; 0 with none.
+export const discardedCountOf = (steps: readonly EffectStepRecord[]): number => {
+  const last = [...steps].reverse().find((s) => s.step === 'discard' && !('skipped' in s));
+  return last && last.step === 'discard' && 'cards' in last && Array.isArray(last.cards) ? last.cards.length : 0;
+};
+
 export const sameTarget = (a: ChargeTarget, b: ChargeTarget): boolean => a.entry === b.entry && a.move === b.move && a.card === b.card;
 
 // The cards of an `eventsDownloaded` entry (#1762), the malformed ones dropped.

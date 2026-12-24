@@ -111,6 +111,8 @@ export interface ViewMission {
   quadrant: string;
   /** Every "Region: <name>." of its keywords, lowercased. */
   regions: string[];
+  /** Every keyword of the mission card in play, lowercased (#2877): "mirror". */
+  keywords?: string[];
   /** The printed span of the mission card (#2599); the move models change a move's total, not a mission's span. */
   span?: number;
   underMission: ViewCard[];
@@ -238,6 +240,8 @@ export interface SourceMission {
   icons: string[];
   quadrant: string;
   regions: string[];
+  /** Its keywords, lowercased (#2877, `PerMissionTest.keyword`); absent, none. */
+  keywords?: string[];
   /** Its printed span (#2599); absent, 0. */
   span?: number;
 }

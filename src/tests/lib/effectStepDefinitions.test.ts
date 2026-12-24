@@ -218,6 +218,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Nadirum Grim Reaper': '#2785',
   'Dereth Justifying the Means': '#2785',
   'Drapanas Outbreak Historian': '#2875',
+  // #2877: the "When you play" clauses of `whenPlayedCountsAndChoices.test.ts`.
+  'Amaros Freedom Fighter': '#2877',
   'Holding Cell': '#2696',
   // #2879: the "When you play" take of `whenPlayedRemovedBack.test.ts`.
   'Benjamin Sisko Man of Two Worlds': '#2879',
@@ -230,10 +232,12 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Li Nalas Legend of Bajor': '#2785',
   'Mark Jameson Senior Mission Specialist': '#2849',
   'Winn Adami Uneasy Shepherd': '#2849',
+  'Regency 1 Alliance Flagship': '#2877',
   'Quark True Ferengi': '#2849',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
+  'Orfil Quinteros': '#2877',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
@@ -305,7 +309,8 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   "B'Elanna Torres Straightforward Engineer 0": '#2296, #2297',
   'Furel Resistance Scout 0': '#2296',
   'Data From the City of Rateg 0': '#2296',
-  'Sulan Chief Surgeon 0': '#2296',
+  // #2877: its count for each completed mission is the `perMission` count of a download.
+  'Sulan Chief Surgeon 0': '#2296, #2877',
   'Geordi La Forge Battleship Engineer 0': '#2296, #2297',
   'Geordi La Forge Chief Engineer 0': '#2296, #2297',
   'Brunt FCA Liquidator 0': '#2296, #2297',
