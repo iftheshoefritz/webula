@@ -431,6 +431,22 @@ function copyOptionsOf(
         },
       ];
     }
+    // "Replace his Integrity with the Integrity of …" (#2984): the source's attribute minus the target's printed one, so
+    // the target's other changes stay on top of the replaced value (Glossary › modifications, 2, p. 18).
+    if ('replace' in take) {
+      const q = take.replace;
+      const own = Number(findInstanceAnywhere(table, targetId)?.instance.card?.[q]) || 0;
+      return [
+        {
+          key: card.id,
+          text: `${QUANTITY_NAME[q]} ${has.attributes[q]} (${name})`,
+          changes: { [q]: has.attributes[q] - own },
+          skills: [],
+          keywords: [],
+          from: name,
+        },
+      ];
+    }
     if ('one' in take && take.one === 'attribute') {
       return PERSONNEL_QUANTITIES.map((q) => ({
         key: `${card.id}:${q}`,
@@ -484,6 +500,7 @@ export function deferredGainPrompt(step: ValuePickStep, name: string, targetName
 function copyWords(from: CopyFrom): string {
   const take = from.take;
   if ('each' in take) return 'a skill';
+  if ('replace' in take) return QUANTITY_NAME[take.replace];
   if (!('all' in take)) return take.one;
   const parts = take.all;
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
@@ -625,6 +642,14 @@ function valueOptionsOf(
   if (of.kind === 'everySkillItHas') {
     const has = gainSkillOptionsOf(table, targetId);
     return has.length ? [{ key: 'every', text: `gains ${has.join(', ')}`, changes: {}, skills: has, keywords: [] }] : [];
+  }
+  // "Add that personnel's Strength to his or her Cunning" (#2984): its Strength on the table now, as the table reads it.
+  if (of.kind === 'addAttribute') {
+    const card = attemptingGroupOf(table)?.cards.find((c) => c.id === targetId);
+    if (!card?.card || !isPersonnelCard(card)) return [];
+    const n = characteristicsOf(table, card, true).attributes[of.attribute];
+    const changes = { [of.to]: n };
+    return [{ key: of.to, text: `is ${changesText(changes)} (its ${QUANTITY_NAME[of.attribute]})`, changes, skills: [], keywords: [] }];
   }
   if (of.kind === 'attributes') {
     const changes = { ...of.changes };
