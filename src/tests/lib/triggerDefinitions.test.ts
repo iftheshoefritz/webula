@@ -1063,6 +1063,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Noble Intentions',
         "The Viceroy Shinzon's Protector",
         'Noonien Soong Often-Wrong',
+        // The play of a Replicate event (#2960): XX.
+        'Sarin Charmer',
       ],
     ],
     ['turnStarted', TURN_STARTED()],
