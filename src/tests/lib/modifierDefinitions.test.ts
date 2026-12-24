@@ -127,7 +127,14 @@ const LATER_ROWS = new Set([
   'Emergency Repairs',
   // The play requirement of Silent Strike, with its order (#2738): `silentStrike.test.ts`.
   'Silent Strike',
+  // The ship rows of "the first mission you completed this game" and a Damage row (#2968):
+  // `shippedDeckModifiers10a1.test.ts`.
+  'Columbia The Second Warp Five Ship',
+  'Travis Mayweather Space Boomer',
+  'Vidiian Grappling Claw',
 ]);
+// The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
+const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
     !r.changes.selfGain &&
@@ -149,6 +156,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.byDilemmas &&
     !(r.source === 'missionCard' && r.changes.attempt) &&
     !isLaterMoveRow(r) &&
+    !(LATER_PLAY_ROWS.has(r.title) && r.changes.play) &&
     !LATER_ROWS.has(r.title),
 );
 
