@@ -1,6 +1,7 @@
 // The card definitions of TSOP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { toPlay } from '../modifiers/builders';
+import { hasTrait, toPlay } from '../modifiers/builders';
+import { aboardSource, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { commands } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { chooseOne, fromDiscardToDeckBottom, namedCannotUseUntilTurnEnd, nameCard, topOnThis } from '../effectSteps';
@@ -13,7 +14,6 @@ import { modifier, PLAYED } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { hasWholeIcon } from '../modifiers/words';
-import { aboardSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 // "Stop two of your personnel" (#2402): one stop step for each, each one of the player's unstopped personnel.
 const STOP_ONE: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' } };
@@ -113,6 +113,38 @@ export const TSOP: CardDefinition[] = [
         ),
       ],
     }),
+  ]),
+  defineCard('Rayna Kapec Developing Android', [
+    // A prevent of the table (#2847, part 5a-2 of #2764), offered on a dilemma's pending stop or kill of an unstopped
+    // non-Android personnel present with her (the species or the keyword, `hasTrait`; `presentWithSource`), for the
+    // one the use names (`preventsOne`); she is an Android, so never one of them. The cost discards two Android
+    // personnel of the hand. "In the case of dilemmas, "prevent" response actions can be taken before or after any
+    // action of the dilemma." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When your non-Android personnel present is about to be stopped or killed by a dilemma, you may discard two Android personnel from hand to prevent that.',
+      'table',
+      ['stop', 'kill'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && presentWithSource(view, source, p.id) && !hasTrait(p, 'android');
+        }),
+      [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 2,
+            test: [
+              { types: ['personnel'], species: ['android'] },
+              { types: ['personnel'], keywords: ['android'] },
+            ],
+            text: 'two Android personnel',
+          },
+        },
+      ],
+      { preventsOne: true },
+    ),
   ]),
   defineCard('U.S.S. Sao Paulo NCC-75633', [
     // A prevent of the table (#2850), the ship's own, offered on a dilemma's pending kill of an unstopped personnel with

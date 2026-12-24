@@ -990,5 +990,79 @@
     "text": "While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2."
    }
   ]
+ },
+ {
+  "title": "Crensen Gap Protect the Escapees",
+  "label": "Crensen Gap",
+  "abilities": [
+   {
+    "trigger": "requirements",
+    "text": "Your [Kli] personnel may attempt this mission, replacing its requirements during that attempt withs Leadership, Officer, Treachery, and Strength>30.",
+    "requirements": {
+     "kind": "replace",
+     "icon": "[kli]",
+     "affiliation": "klingon",
+     "skills": "Leadership, Officer, Treachery, and Strength>30"
+    }
+   }
+  ]
+ },
+ {
+  "title": "Internment Camp 371 Rescue Prisoners of War",
+  "label": "Internment Camp 371",
+  "abilities": [
+   {
+    "trigger": "requirements",
+    "text": "Your [Dom] personnel may attempt this mission, replacing its requirements during that attempt with Exobiology, Leadership, Security, Treachery, and Strength>32.",
+    "requirements": {
+     "kind": "replace",
+     "icon": "[dom]",
+     "affiliation": "dominion",
+     "skills": "Exobiology, Leadership, Security, Treachery, and Strength>32"
+    }
+   }
+  ]
+ },
+ {
+  "title": "Northwest Passage Resist Extradimensional Invasion",
+  "label": "Northwest Passage",
+  "abilities": [
+   {
+    "trigger": "onAttemptStart",
+    "text": "When ten or more of your [Bor] personnel attempt this mission, you may draw a card for each dilemma in your core (limit 3).",
+    "condition": {
+     "kind": "attempting",
+     "query": {
+      "min": 10,
+      "affiliation": "borg"
+     }
+    },
+    "change": {
+     "steps": [
+      {
+       "kind": "draw",
+       "count": {
+        "kind": "perSourceCard",
+        "source": {
+         "kind": "core"
+        },
+        "test": [
+         {
+          "types": [
+           "dilemma"
+          ]
+         }
+        ],
+        "limit": 3
+       }
+      }
+     ],
+     "offer": {
+      "key": "northwest-passage",
+      "label": "Draw a card for each dilemma in your core"
+     }
+    }
+   }
+  ]
  }
 ]

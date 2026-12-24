@@ -63,6 +63,37 @@ describe('attemptMissionRules (#1759)', () => {
     expect(attemptMissionRules(RIGEL, fivePlusStopped).offers).toEqual([]);
   });
 
+  // #2856: "When ten or more of your [Bor] personnel attempt this mission, you may draw a card for each dilemma in your
+  // core (limit 3)."
+  it('Northwest Passage: offers a draw for each dilemma in the core, limit 3, for 10 unstopped Borg', () => {
+    const NORTHWEST = missionCard('Northwest Passage Resist Extradimensional Invasion');
+    const dilemma = (id: string): CardInstance => ({ id, card: { name: id, originalName: id, type: 'dilemma' }, face: 'up' });
+    const event = (id: string): CardInstance => ({ id, card: { name: id, originalName: id, type: 'event' }, face: 'up' });
+    const place = (core: CardInstance[]) => ({ underMission: [], drawDeck: [], core });
+    const borg = many(10, (i) => person(`b${i}`, 'borg'));
+    const offer = {
+      key: 'northwest-passage',
+      label: 'Draw a card for each dilemma in your core',
+      source: 'Northwest Passage',
+      draw: 0,
+      spend: 0,
+    };
+    expect(attemptMissionRules(NORTHWEST, borg, place([dilemma('x'), event('e'), dilemma('y')])).offers).toEqual([
+      { ...offer, drawCards: 2 },
+    ]);
+    const four = many(4, (i) => dilemma(`d${i}`));
+    expect(attemptMissionRules(NORTHWEST, borg, place(four)).offers).toEqual([{ ...offer, drawCards: 3 }]);
+    // No dilemma in the core: nothing to draw, nothing offered.
+    expect(attemptMissionRules(NORTHWEST, borg, place([event('e')])).offers).toEqual([]);
+    // Nine Borg, a stopped tenth, or a tenth of another affiliation: no offer.
+    expect(
+      attemptMissionRules(NORTHWEST, [...many(9, (i) => person(`b${i}`, 'borg')), person('s', 'borg', '', true)], place(four)).offers,
+    ).toEqual([]);
+    expect(
+      attemptMissionRules(NORTHWEST, [...many(9, (i) => person(`b${i}`, 'borg')), person('f', 'federation')], place(four)).offers,
+    ).toEqual([]);
+  });
+
   it('names a mission by its whole title only', () => {
     const team = many(6, (i) => person(`d${i}`, 'bajoran', 'waiter.'));
     expect(attemptMissionRules(missionCard('Mouth of the Wormhole Deep Space 9'), team)).toEqual({ offers: [] });
