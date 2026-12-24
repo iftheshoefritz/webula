@@ -556,7 +556,6 @@ const ALLOWED = new Map<string, string>([
   ['download.upTo perDiscarded', "a count equal to the cards the effect's discard from the hand took (#2877)"], // Amaros Freedom Fighter; Boheeka Clandestine Connection, Hollister (a draw of an equal number)
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
   // own, each with one user today and a card of the data whose text needs it too.
-  ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
   ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
