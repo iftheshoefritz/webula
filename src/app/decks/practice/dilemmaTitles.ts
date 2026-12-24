@@ -35,6 +35,21 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
 }
 
 /**
+ * The titles a `nameCard` step of the `beneathYourMissions` kind offers (#2920, Two of Two Adaptation Drone): the title
+ * of each dilemma beneath one of the player's missions, face up or face down, sorted, each once.
+ */
+export const dilemmasBeneathMissionsTitles = (table: Pick<TableState, 'missions'>): string[] =>
+  Array.from(
+    new Set(
+      table.missions
+        .flatMap((m) => m.underMission)
+        .filter((c) => c.card?.type === 'dilemma')
+        .map((c) => dilemmaTitleOf(c.card))
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+/**
  * The titles a `nameCard` step of the `cardTitle` kind offers (#1789, #2321): in a bot game, unless `types` leaves out
  * dilemmas, the dilemmas of the bot's pile first (`nameableDilemmaTitles`); then the titles of `allCards` of each of
  * `types` in turn, or of every type when `types` is absent, each once, by card title in its printed case: "When you

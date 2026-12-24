@@ -784,6 +784,19 @@ export function drawDeckHolds(min: number, options: Required<ConditionOptions>):
 }
 
 /**
+ * "You have ten or more cards in your discard pile" (#2920, Mullibok Gnarled and Battered Old Tree): holds while the
+ * view's discard pile holds `min` cards or more, less those removed from the game, which are not in it (Glossary ›
+ * remove from the game, p. 19). A `CostFacts` source has no discard pile and never holds it.
+ */
+export function discardPileHolds(min: number, options: Required<ConditionOptions>): Condition {
+  return condition(
+    (reader) => !isSource(reader) && reader.discard.filter((c) => !c.removedFromGame).length >= min,
+    () => options.text,
+    options,
+  );
+}
+
+/**
  * "You have <a card> in hand" (#2637, Ambitious Intellect's "discard a Genetically Enhanced personnel from hand"): holds
  * while a card of the view's hand passes `where`, or with `min` that many (#2604, Diversionary Tactics' "two [Fed]
  * cards"). A `CostFacts` source has no hand and never holds it.

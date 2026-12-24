@@ -61,6 +61,7 @@ const AMOUNT_PLACES: Record<
   | 'beneath'
   | 'points'
   | 'requirementAttributes'
+  | 'byDilemmas'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -162,6 +163,9 @@ const AMOUNT_PLACES: Record<
   // The reduction of a mission's attribute requirements (#2928), read by `requirementAttributesReductionOf`: a mission
   // card of the player's slots for itself.
   requirementAttributes: [['mission', 'self']],
+  // A personnel's standing protection of its own from dilemmas (#2920), read by `cannotBeStoppedByDilemmasOf` and
+  // `cannotBeKilledByDilemmasOf`.
+  byDilemmas: [['self', 'self']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -200,7 +204,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'hqPlacement' ||
             q === 'beneath' ||
             q === 'points' ||
-            q === 'requirementAttributes'
+            q === 'requirementAttributes' ||
+            q === 'byDilemmas'
           ? q
           : 'attributes';
 
@@ -616,6 +621,21 @@ export const timedCannotBeStoppedOf = (view: Pick<TableView, 'timed'>, id: strin
 /** Whether the card `id` cannot be killed by dilemmas for a time (#2869, `TimedChange.cannotBeKilledByDilemmas`). */
 export const timedCannotBeKilledOf = (view: Pick<TableView, 'timed'>, id: string): boolean =>
   (view.timed ?? []).some((t) => t.targetId === id && t.cannotBeKilledByDilemmas === true);
+
+/**
+ * Whether the personnel `card` cannot be stopped by dilemmas (#2920): for a time (`timedCannotBeStoppedOf`, Leap of
+ * Faith), or by a `byDilemmas` row of its own whose condition holds on `view` (Mullibok Gnarled and Battered Old Tree).
+ */
+export const cannotBeStoppedByDilemmasOf = (view: TableView, card: ViewCard): boolean =>
+  timedCannotBeStoppedOf(view, card.id) || rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.stop);
+
+/**
+ * Whether the personnel `card` cannot be killed by dilemmas (#2920): for a time (`timedCannotBeKilledOf`, George Primmin
+ * Starfleet Security), or by a `byDilemmas` row of its own whose condition holds on `view` (Mullibok Gnarled and Battered
+ * Old Tree, Dukat Pah-Wraith Puppet).
+ */
+export const cannotBeKilledByDilemmasOf = (view: TableView, card: ViewCard): boolean =>
+  timedCannotBeKilledOf(view, card.id) || rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.kill);
 
 /**
  * Whether a card can use its abilities (#2483): not a stopped personnel or ship (#1942, Glossary › stopped, p. 20), and
