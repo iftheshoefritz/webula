@@ -494,6 +494,8 @@ const ABOUT_TO_KILL_FROM_PRESENT_SINCE = [
 ];
 // Batch 4b-1 of #2763 (#2880): CA, PP, WYLB, the personnel back to the hand or into the deck.
 const ABOUT_TO_KILL_MOVED_SINCE = ['Elim Garak Plain, Simple Tailor', 'Katherine Pulaski Chief Medical Officer', 'Phlox Damaged Doctor'];
+// Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
+const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -772,6 +774,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ABOUT_TO_KILL_MOVED_SINCE,
+            ...ABOUT_TO_KILL_PLACED_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -987,6 +990,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Accumulated Knowledge',
         "T'Pol Overbearing Observer",
         'Williams Starfleet Commander',
+        'Phlox Alien Physiologist',
         'Odo Wayward Link',
         'Elim Garak Plain, Simple Tailor',
         'The Doctor Emergency Medical Hologram',
@@ -1007,6 +1011,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Borg Nanoprobes',
         'Agonizer',
         'The Order of Things',
+        'Emergency Transport Unit',
         'Telari',
         'Vorta Discipline',
         'Superior Position',

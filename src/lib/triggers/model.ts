@@ -800,15 +800,18 @@ export type TriggerExtra = Partial<
 /** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
 export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
-/** Whether a row's steps act on the personnel the use names (#2600, the selector `eventSubject`). */
+/**
+ * Whether a row's steps act on the personnel the use names (#2600, the selector `eventSubject`): a place of them too
+ * (#2881), Emergency Transport Unit's and Phlox Alien Physiologist's "place that personnel".
+ */
 export const namesEventSubject = (row: TriggerRow): boolean =>
   row.steps.some(
     (s) =>
       (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
+      (s.kind === 'place' && s.of.kind === 'selected' && s.of.of.kind === 'eventSubject') ||
       (s.kind === 'modify' && s.of.kind === 'eventSubject') ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
-      (s.kind === 'place' && s.of.kind === 'selected' && s.of.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
   );

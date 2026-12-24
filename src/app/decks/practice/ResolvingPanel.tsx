@@ -1235,9 +1235,10 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
       </p>
       {step.options && step.options.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {step.options.map((o) => (
+          {/* By place, since two copies of one ship give one text (#2881). */}
+          {step.options.map((o, i) => (
             <button
-              key={o.text}
+              key={i}
               type="button"
               data-testid="resolve-cost-option"
               aria-pressed={o.chosen}
