@@ -471,6 +471,8 @@ const TABLE_PREVENTS_SINCE = [
   'Tekeny Ghemor Prominent Official',
   'Worf Chief of Security',
   "Worf Governor of H'atoria",
+  // A [Voy] Treachery personnel's prevent of a take of command (#2957): `equinoxDoctor.test.ts`.
+  'Equinox Doctor Unethical Medical Hologram',
 ];
 // The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
 // TSoP, Unity.
@@ -1190,6 +1192,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'The Central Command',
         'Genetronic Treatment',
         'Future Enterprise Displaced Starship',
+        'Equinox Doctor Unethical Medical Hologram',
         'Doctor Chaotica Ruler of the Cosmos',
         'Dr. Crell Moset Medical Consultant Program',
         'Neelix "Fearless Warrior"',

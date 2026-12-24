@@ -195,3 +195,67 @@ describe('the log and the Range pill follow the reduced span (#2154)', () => {
     expect(pill?.left).toBe(range - 3);
   });
 });
+
+// (#2957) The two ships of 8a-2: a completed planet mission left, and a space mission at either end once each turn.
+describe('the "about to move" rows of #2957', () => {
+  const space = (name = 'Space Mission') => mission(name, { missiontype: 's' });
+
+  it('U.S.S. Enterprise Superior Starship: "When this ship is about to move from your completed planet mission, subtract 2 from the Range required."', () => {
+    const s = () => real('U.S.S. Enterprise Superior Starship');
+    expect(totals([{ mission: plain(), completed: true }, { mission: plain('Other') }], s())).toEqual([2, 4]);
+    // Not completed; to a completed planet mission, not from one; from a completed space mission.
+    expect(totals([{ mission: plain() }, { mission: plain('Other') }], s())).toEqual([4, 4]);
+    expect(totals([{ mission: plain() }, { mission: plain('Other'), completed: true }], s())).toEqual([4, 4]);
+    expect(totals([{ mission: space(), completed: true }, { mission: plain() }], s())).toEqual([4, 4]);
+  });
+
+  const TWO = 'Shuttlepod Two Landing Craft';
+  it('Shuttlepod Two: "When this ship is about to move to or from your space mission, subtract 3 from the Range required."', () => {
+    expect(totals([{ mission: space() }, { mission: plain() }], real(TWO))).toEqual([1, 4]);
+    expect(totals([{ mission: plain() }, { mission: space() }], real(TWO))).toEqual([1, 4]);
+    // Between two planet missions, and a floor of 0 between two of span 1.
+    expect(totals([{ mission: plain() }, { mission: plain('Other') }], real(TWO))).toEqual([4, 4]);
+    expect(totals([{ mission: mission('A', { missiontype: 's', span: '1' }) }, { mission: plain('B') }], real(TWO))).toEqual([0, 3]);
+  });
+
+  it('Shuttlepod Two: "You may do this only once each turn." The first move records it; the next pays the full span, until the next turn', () => {
+    const pod = real(TWO);
+    const table: TableState = {
+      ...initialTableState,
+      missions: slotsOf([{ mission: space(), ships: [pod] }, { mission: plain() }, { mission: space('Second Space') }]),
+    };
+    const move = (missionIndex: number) => ({
+      type: 'move' as const,
+      id: pod.id,
+      to: { zone: 'shipRow' as const, missionIndex },
+      cardText: true,
+    });
+    const first = gameReducer(initialGameState(table), move(1));
+    expect(first.table.rangeUsed).toEqual({ [pod.id]: 1 });
+    expect(first.table.spanOnce).toHaveLength(1);
+    const second = gameReducer(first, move(2));
+    expect(second.table.rangeUsed).toEqual({ [pod.id]: 1 + 4 });
+    expect(second.table.spanOnce).toEqual(first.table.spanOnce);
+    // A new turn: the reduction applies again.
+    const turned = gameReducer(second, { type: 'nextTurn' });
+    expect(turned.table.spanOnce).toBeUndefined();
+    expect(gameReducer(turned, move(1)).table.rangeUsed).toEqual({ [pod.id]: 1 });
+  });
+
+  it('Shuttlepod Two: a move that the row does not reduce does not use the once', () => {
+    const pod = real(TWO);
+    const table: TableState = {
+      ...initialTableState,
+      missions: slotsOf([{ mission: plain(), ships: [pod] }, { mission: plain('Other') }, { mission: space() }]),
+    };
+    const move = (missionIndex: number) => ({
+      type: 'move' as const,
+      id: pod.id,
+      to: { zone: 'shipRow' as const, missionIndex },
+      cardText: true,
+    });
+    const first = gameReducer(initialGameState(table), move(1));
+    expect(first.table.spanOnce).toBeUndefined();
+    expect(gameReducer(first, move(2)).table.rangeUsed).toEqual({ [pod.id]: 4 + 1 });
+  });
+});

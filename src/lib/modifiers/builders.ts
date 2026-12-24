@@ -148,7 +148,13 @@ export const otherEnd = ({ source, from, to }: MoveContext): ViewCard => (from.i
 export const shipsAt = ({ view, ship }: MoveContext, m: ViewCard) =>
   view.missions.find((slot) => slot.card?.id === m.id)?.ships.filter((s) => s.id !== ship.id) ?? [];
 
-/** "subtract `n` from the Range required" when `holds`: a span reduction. */
-export const subtractWhen = (holds: (m: MoveContext) => boolean, n: number): ModifierChanges => ({
-  span: { reduce: (m) => (holds(m) ? n : 0) },
+/** The slot of the mission card `m` of the move's table, for its type and whether it is complete. */
+export const slotOf = ({ view }: MoveContext, m: ViewCard) => view.missions.find((slot) => slot.card?.id === m.id);
+
+/**
+ * "subtract `n` from the Range required" when `holds`: a span reduction. With `onceEachTurn`, "You may do this only
+ * once each turn." (#2957): the first move of the turn it reduces records it, and it reduces no later move that turn.
+ */
+export const subtractWhen = (holds: (m: MoveContext) => boolean, n: number, opts: { onceEachTurn?: true } = {}): ModifierChanges => ({
+  span: { reduce: (m) => (holds(m) ? n : 0), ...opts },
 });
