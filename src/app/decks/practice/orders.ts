@@ -1,5 +1,5 @@
 // The cards of the table that may use an order (#1866), each from its own place: a personnel or an equipment in
-// an away team or a crew, a ship on a ship row, an event in the core or placed on a mission card, and an interrupt in
+// an away team or a crew, a ship on a ship row, a mission card in its slot (#2857), an event in the core or placed on a mission card, and an interrupt in
 // the hand (#2402), or one a `playFrom` row lets the player play as if it were in hand (#2517, `asIfInHandOf`), whose
 // use plays it. The order
 // registry is `src/lib/orderModels/`; the record is in `game/record/`, the reducer in `game/gameReducer.ts` and the pending order in `game/pending.ts`.
@@ -20,9 +20,11 @@ import {
   type ScoreStep,
   type UnstopStep,
 } from '../../../lib/effectSteps';
+import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { isCommanderOf } from '../../../lib/commander';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { SKILLS } from '../../../lib/missionRequirements';
+import { costFactsOf } from './costFacts';
 import {
   costOptionsOf,
   costPickCount,
@@ -63,7 +65,7 @@ const typeOf = (c: CardInstance): string => String(c.card?.type ?? '').toLowerCa
 /** Every order of every card of the table that stands in its own place, in table order. */
 export function orderCardsOf(table: TableState): OrderCard[] {
   const out: OrderCard[] = [];
-  const add = (instance: CardInstance, types: string[], group?: CardInstance[]) => {
+  const add = (instance: CardInstance, types: string[], group?: CardInstance[], missionIndex?: number) => {
     if (!instance.card || !types.includes(typeOf(instance))) return;
     // A card that cannot use its abilities for a time offers no order (#2483). Only that mark: a stopped card's orders
     // are still offered, as before, the owner's decision on #2483.
@@ -74,10 +76,14 @@ export function orderCardsOf(table: TableState): OrderCard[] {
       if (model.needsOpponentDilemmaPile && table.opponent !== 'bot') continue;
       // An order on the player's own dilemma pile (#2553, Optimism) never in a bot game, where the table's pile is the bot's.
       if (model.needsOwnDilemmaPile && table.opponent === 'bot') continue;
+      // An order whose text names a condition the table enforces (#2857).
+      if (model.offeredWhile && !model.offeredWhile.holds(costFactsSource(costFactsOf(table)), { id: instance.id, missionIndex })) continue;
       out.push({ instance, name, model, ...(group ? { group } : {}) });
     }
   };
-  for (const slot of table.missions) {
+  for (const [i, slot] of table.missions.entries()) {
+    // The mission card itself (#2857): its order, Genesis Planet's, is its front's or its back's by its `offeredWhile`.
+    if (slot.mission) add(slot.mission, ['mission'], undefined, i);
     for (const c of slot.awayTeam) add(c, ['personnel', 'equipment'], slot.awayTeam);
     for (const ship of slot.ships) {
       add(ship, ['ship']);
