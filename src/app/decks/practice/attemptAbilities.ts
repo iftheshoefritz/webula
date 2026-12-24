@@ -34,6 +34,7 @@ import {
   attemptAbilitiesOfTitle,
   changesText,
   examineStepOf,
+  exchangeStepOf,
   examinesBottomDilemma,
   examinesTopDilemma,
   losesNamedFromAll,
@@ -56,9 +57,10 @@ import {
   type ModifyStep,
   type ValuePickStep,
   type ReplaceStep,
+  type AttemptExchangeStep,
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
-import { downloadTakes } from '../../../lib/effectSteps';
+import { downloadTakes, exchangeAffiliationOf } from '../../../lib/effectSteps';
 import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
 import { cannotUseOnTable } from './game/select';
 import {
@@ -71,7 +73,7 @@ import {
   timedSkillsOf,
 } from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
-import { personnelCandidateGroups } from './personnelChoice';
+import { isPersonnelOf, personnelAtAnotherMissionOf, personnelCandidateGroups } from './personnelChoice';
 import { KEYWORDS, SKILLS } from '../../../lib/missionRequirements';
 import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
@@ -119,6 +121,7 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
   a.steps.some(
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
+      s.kind === 'exchange' ||
       ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
       // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
       (s.kind === 'lose' && s.target === 'involved') ||
@@ -146,6 +149,17 @@ export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInst
   discardPileCards(table).filter((c) =>
     downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card),
   );
+
+/**
+ * The personnel an `exchange` step (#2921) may bring in for its target: each the player commands at another mission, of
+ * the step's affiliation (`personnelAtAnotherMissionOf`). The reducer checks the player's pick against it.
+ */
+export const exchangeOptionsOf = (table: TableState, step: AttemptExchangeStep): CardInstance[] =>
+  personnelAtAnotherMissionOf(table, exchangeAffiliationOf(step) ?? '').flatMap((g) => g.cards.map((c) => c.card));
+
+/** Whether the card `c` of the attempting group may be the original of an `exchange` step (#2921): of its affiliation. */
+export const exchangeTargetTakes = (step: AttemptExchangeStep, c: CardInstance): boolean =>
+  isPersonnelOf(c, exchangeAffiliationOf(step) ?? '');
 
 const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
 
@@ -822,6 +836,13 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         // "Your Drone present" (#2085): each unstopped personnel of the group with the keyword, itself too.
         if (!replaceOptionsOf(table, replace).length || !open(card, ability)) continue;
         for (const target of personnel) if (hasKeywordOnTable(table, target.id, replace.keyword)) offer(card, ability, target);
+        continue;
+      }
+      // "One of your [Baj] personnel present" (#2921): each unstopped personnel of the group of the affiliation, itself too.
+      const exchange = exchangeStepOf(ability);
+      if (exchange) {
+        if (!exchangeOptionsOf(table, exchange).length || !open(card, ability)) continue;
+        for (const target of personnel) if (exchangeTargetTakes(exchange, target)) offer(card, ability, target);
         continue;
       }
       // A gained "may be excluded from random selections" (#2913, James T. Kirk Experienced Commander): as Shrouded in

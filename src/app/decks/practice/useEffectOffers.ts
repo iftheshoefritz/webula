@@ -18,6 +18,7 @@ import {
   gainOptionsOfOffer,
   gainStepActive,
   replaceOptionsOf,
+  exchangeOptionsOf,
   requirementSkillOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
@@ -27,6 +28,7 @@ import {
   gainsSkill,
   losesNamedFromAll,
   replaceStepOf,
+  exchangeStepOf,
   requirementSkillReplaceOf,
   valuePickStepsOf,
 } from '../../../lib/attemptAbilities';
@@ -325,6 +327,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       if (chosen && choice.targetId !== o.targetId) continue;
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
+      // An `exchange` (#2921): one pick per personnel at another mission that may take the target's place.
+      const exchange = exchangeStepOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
       const requirement = requirementSkillReplaceOf(o.ability);
       const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
@@ -342,13 +346,19 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
               text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
               more: false,
             }))
-          : requirement
-            ? requirementSkillOptionsOf(table).map((skill) => ({
-                use: { ...base, requirementSkill: skill },
-                text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+          : exchange
+            ? exchangeOptionsOf(table, exchange).map((r) => ({
+                use: { ...base, replacementId: r.id },
+                text: `Exchange ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
                 more: false,
               }))
-            : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
+            : requirement
+              ? requirementSkillOptionsOf(table).map((skill) => ({
+                  use: { ...base, requirementSkill: skill },
+                  text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
+                  more: false,
+                }))
+              : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
       for (const { use, text, more } of uses) {
         entry.picks.push({
           key: `${o.targetId}:${(use.gains ?? []).join(',')}:${use.replacementId ?? ''}:${use.requirementSkill ?? ''}`,

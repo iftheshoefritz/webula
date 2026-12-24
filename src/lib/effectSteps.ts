@@ -1031,7 +1031,9 @@ export type ExchangePlace =
   | { kind: 'dilemmaPileTop' }
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
-  | { kind: 'commandedPersonnel' }
+  // `at` (#2921): of an attempt ability, `present` the personnel of the attempting group the use chooses, `anotherMission`
+  // one the player commands in an away team or crew at a mission other than the attempted one.
+  | { kind: 'commandedPersonnel'; at?: 'present' | 'anotherMission' }
   | { kind: 'discardPile' }
   | { kind: 'drawDeck' };
 
@@ -2813,6 +2815,22 @@ export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscar
   replacement: { place: { kind: 'hand' }, pick: 'player' },
   filter: [opts.affiliation === undefined ? { kind: 'sameAffiliation' } : { kind: 'affiliation', affiliation: opts.affiliation }],
   ...(opts.toDiscard ? { originalTo: 'discard' as const } : {}),
+});
+/**
+ * "exchange one of your [Baj] personnel present with your [Baj] personnel at another mission" (#2921, Akorem Laan
+ * Misguided Mystic): a personnel of the attempting group the use chooses with one the player picks at another mission,
+ * both of `affiliation`, lowercased. The incoming one joins the attempt in the original's place (Glossary › exchange,
+ * p. 17).
+ */
+export type PresentExchangeStep = ExchangeStep & {
+  original: { place: { kind: 'commandedPersonnel'; at: 'present' } };
+  replacement: { place: { kind: 'commandedPersonnel'; at: 'anotherMission' } };
+};
+export const exchangePresentWithAnotherMission = (affiliation: string): PresentExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'commandedPersonnel', at: 'present' } },
+  replacement: { place: { kind: 'commandedPersonnel', at: 'anotherMission' }, pick: 'player' },
+  filter: [{ kind: 'affiliation', affiliation }],
 });
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>

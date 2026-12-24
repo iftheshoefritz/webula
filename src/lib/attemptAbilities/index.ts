@@ -41,7 +41,13 @@
 //   Drone. The new replacement Drone joins the mission attempt in progress, and is still killed as the original Drone
 //   would have been." So every pending reference of the revealed dilemma's snapshot to the replaced card names the
 //   replacement. A change already on `Attempt.timed` stays with the replaced card: it took effect, it was not "about to
-//   happen". "Exchange" (Glossary, p. 18) is another rule, and no row models it.
+//   happen". "Exchange" (Glossary, p. 17) is another rule: the next step.
+// - `exchange` (#2921): the verb of the effect steps, Akorem Laan Misguided Mystic's "exchange one of your [Baj]
+//   personnel present with your [Baj] personnel at another mission". One offer per unstopped personnel of the group of
+//   the step's affiliation, while the player commands one at another mission; the use takes the player's pick there.
+//   The two swap places, unstopped as they were, and the incoming one joins the attempt: "When one card is exchanged
+//   for another, any effects that were about to happen to the original card are transferred to the replacement"
+//   (Glossary › exchange, p. 17), so the revealed dilemma's snapshot names it, as for a `replace`.
 // - `replace` of a requirement (#2400): "replace all levels of any one skill in that dilemma's requirements with 2
 //   Programming", the verb replace on the faced dilemma's requirements (`ReplaceRequirementStep`), not on a card.
 // - `changeSelection` (#2528, part 1 of #2523): a change of who makes the selections of the faced dilemma
@@ -119,7 +125,7 @@ import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
-import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, RevealedThisWayOf } from '../effectSteps';
+import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, PresentExchangeStep, RevealedThisWayOf } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
@@ -449,8 +455,15 @@ export interface AttemptPlaceStep {
   to: Extract<PlaceTo, { kind: 'drawDeckTop' }>;
 }
 
+/**
+ * The verb exchange of a personnel present (#2921, Akorem Laan Misguided Mystic): the original is the use's chosen
+ * personnel of the attempting group, the replacement the player's pick of one they command at another mission
+ * (`exchangePresentWithAnotherMission`).
+ */
+export type AttemptExchangeStep = PresentExchangeStep;
+
 /** The steps of an attempt ability: its own kinds (`AttemptAbilityOwnStep`), and the verbs of the effect steps. */
-export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep;
+export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep | AttemptExchangeStep;
 
 /** The kinds of step that only an attempt ability has. */
 export type AttemptAbilityOwnStep =
@@ -528,6 +541,8 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
+  // An exchange of a personnel present (#2921) chooses its card by the step's filter: a personnel's own row, no other change.
+  if (exchangeStepOf(a)) return sourceOf(a) === 'self' && targets.length === 0;
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
   // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. A change of the faced
   // dilemma's next random selection (#2690) goes to that dilemma. An examine of the bottom dilemma (#2618) goes to no
@@ -615,6 +630,10 @@ export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.f
 /** How long a modify or lose step lasts (#2399): its own `until`, else the end of its row's window. */
 export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): GainUntil =>
   step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
+
+/** The `exchange` step of an ability (#2921), if any. */
+export const exchangeStepOf = (a: AttemptAbility): AttemptExchangeStep | undefined =>
+  a.steps.find((s): s is AttemptExchangeStep => s.kind === 'exchange');
 
 /** The `replace` step of an ability that replaces a personnel (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined =>

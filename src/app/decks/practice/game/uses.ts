@@ -7,6 +7,7 @@ import {
   AttemptAbilityChoices,
   CardInstance,
   facedDilemmaOf,
+  findInstanceAnywhere,
   ResolveOp,
   ResolvingInProgress,
   resolvableSnapshot,
@@ -51,6 +52,7 @@ import {
   involvedOf,
   modifyStepOf,
   replaceOptionsOf,
+  exchangeOptionsOf,
   requirementPickable,
   requirementSkillOptionsOf,
   selectionChangeRevealOf,
@@ -66,6 +68,7 @@ import {
   loseStepOf,
   placeStepOf,
   replaceStepOf,
+  exchangeStepOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
   selectionChangeStepOf,
@@ -764,9 +767,15 @@ export function attemptAbilityUseState(
   )
     return state;
   const replace = replaceStepOf(offer.ability);
-  if (!!replace !== (action.replacementId !== undefined)) return state;
-  const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
-  if (replace && !replacement) return state;
+  // An `exchange` (#2921) takes its pick in the same field: a personnel at another mission among `exchangeOptionsOf`.
+  const exchange = exchangeStepOf(offer.ability);
+  if (!!(replace || exchange) !== (action.replacementId !== undefined)) return state;
+  const replacement = replace
+    ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId)
+    : exchange
+      ? exchangeOptionsOf(state.table, exchange).find((c) => c.id === action.replacementId)
+      : undefined;
+  if ((replace || exchange) && !replacement) return state;
   // A change of the faced dilemma's requirements (#2400) needs the player's pick of a skill they name.
   const requirement = requirementSkillReplaceOf(offer.ability);
   const facedNow = facedDilemmaOf(state.table);
@@ -1064,9 +1073,20 @@ function attemptAbilityChange(
     ...(step && Object.keys(modified).length ? [modifiedUntil] : []),
     ...(lose ? [stepUntilOf(offer.ability, lose)] : []),
   ]);
-  const replacement = choices.replacementId !== undefined ? base.discard.find((c) => c.id === choices.replacementId) : undefined;
+  // An exchange (#2921) brings its card from another mission, a replace (#2085) from the discard pile.
+  const exchanging = !!exchangeStepOf(offer.ability);
+  const replacement =
+    choices.replacementId === undefined
+      ? undefined
+      : exchanging
+        ? exchangeOptionsOf(base, exchangeStepOf(offer.ability)!).find((c) => c.id === choices.replacementId)
+        : base.discard.find((c) => c.id === choices.replacementId);
   if (choices.replacementId !== undefined && !replacement) return null;
-  const afterReplace = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
+  const afterReplace = !replacement
+    ? changed
+    : exchanging
+      ? exchangedTable(changed, offer.targetId, replacement.id)
+      : replacedTable(changed, offer.targetId, replacement.id);
   if (!afterReplace) return null;
   // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
   // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
@@ -1100,6 +1120,7 @@ function attemptAbilityChange(
           ? { dilemmaId: examined.id, examinedTop: true as const }
           : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
+      ...(replacement && exchanging ? { exchanged: true as const } : {}),
       ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
     },
   };
@@ -1195,6 +1216,32 @@ function replacedTable(table: TableState, replacedId: string, replacementId: str
     { ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) },
     { type: 'move', id: replacedId, to: 'discard' },
   );
+  return transferredTo(moved, replacedId, replacementId);
+}
+
+// An `exchange` of a personnel present (#2921): `originalId` of the attempting group and `replacementId` of another
+// mission swap places in their away teams or crews, each as it was. "When one card is exchanged for another, any effects
+// that were about to happen to the original card are transferred to the replacement" (Glossary › exchange, p. 17): the
+// incoming one joins the attempt, and the revealed dilemma's snapshot names it (`transferredTo`). Null when either is
+// in no group.
+function exchangedTable(table: TableState, originalId: string, replacementId: string): TableState | null {
+  const original = findInstanceAnywhere(table, originalId)?.instance;
+  const replacement = findInstanceAnywhere(table, replacementId)?.instance;
+  if (!original || !replacement) return null;
+  let found = 0;
+  const swapped = (cards: CardInstance[]): CardInstance[] =>
+    cards.map((c) => (c.id === originalId ? (found++, replacement) : c.id === replacementId ? (found++, original) : c));
+  const missions = table.missions.map((slot) => ({
+    ...slot,
+    awayTeam: swapped(slot.awayTeam),
+    ships: slot.ships.map((ship) => (ship.crew ? { ...ship, crew: swapped(ship.crew) } : ship)),
+  }));
+  return found === 2 ? transferredTo({ ...table, missions }, originalId, replacementId) : null;
+}
+
+// Every pending reference of the revealed dilemma's snapshot to `replacedId` names `replacementId` (Glossary › replace, p. 19, and
+// › exchange, p. 17).
+function transferredTo(moved: TableState, replacedId: string, replacementId: string): TableState {
   const snapshot = moved.attempt?.revealSnapshot;
   if (!snapshot || !moved.attempt) return moved;
   const rename = <T>(value: T): T =>
