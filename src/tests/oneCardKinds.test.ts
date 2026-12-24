@@ -549,7 +549,6 @@ const ALLOWED = new Map<string, string>([
   // #2294, the shared selectors and sources: the destinations of download and the selectors of name.
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
-  ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of onYourEvents', "a card placed on one of the player's events of a test, placed"], // Doctor Chaotica (#2865); Lonzak Loyal Henchman

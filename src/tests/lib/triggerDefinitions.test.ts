@@ -513,6 +513,13 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
 // Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs.
 const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare'];
+// Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
+const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
+const RANDOMLY_SELECTED_SINCE = [
+  ...RANDOMLY_SELECTED_MANDATORY_SINCE,
+  'Beverly Crusher Principled Physician',
+  'Chalan Aroya Accessible Restaurateur',
+];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
@@ -806,6 +813,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...KILLED_JOINS_SINCE,
             ...MISSIONS_17B2_SINCE,
             ...DOWNLOADED_SINCE,
+            ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
       ),
       {
@@ -993,11 +1001,16 @@ describe('the order of the trigger chips (#1999)', () => {
         'Knowledge and Experience',
         // The prevent of the dilemma it named (#2862): FTB.
         "Marayna's Nebula Inversion Mystery",
+        // The mandatory rows of #2916 (IMD, TSoP), then its optional ones in set order (HaD, TSoP).
+        ...RANDOMLY_SELECTED_MANDATORY_SINCE,
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,
+        // In set order: HaD (#2916), then IMD and In (#2917).
+        'Beverly Crusher Principled Physician',
         ...REPLACE_PICK_SINCE,
         ...SELECT_AGAIN_SINCE,
+        'Chalan Aroya Accessible Restaurateur',
         // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
         ...INTERRUPTS_13B1B_SINCE,
       ],

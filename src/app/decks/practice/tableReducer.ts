@@ -1369,8 +1369,9 @@ function revealTriggerSourcesOf(
     const step = row.steps.find((s): s is RevealedCardStep => s.kind === kind);
     if (!step) return [];
     const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : row.source === 'table' ? onTable : [];
-    return place
-      .filter((source) => titled(source, row.title))
+    const copies = place.filter((source) => titled(source, row.title));
+    // One copy of a card of the core or the hand is enough: a second Dessert Disaster offers the same swaps.
+    return (row.source === 'table' ? copies : copies.slice(0, 1))
       .filter((source) => {
         // The row's condition (#2611): Change of Heart's play requirement, three [Rom] personnel.
         if (row.condition && !row.condition.holds(view, { missionIndex: table.attempt?.missionIndex, id: source.id })) return false;

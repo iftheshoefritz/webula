@@ -29,6 +29,16 @@ export const randomlySelected =
     return personnel(view, { unstopped: false }).some((p) => picked.has(p.id) && test(p, cost));
   };
 
+/**
+ * "When this personnel is randomly selected by a dilemma" (#2916): the source card is among the kept random selections
+ * of the revealed dilemma (`picks`, by instance id). A selection the player chooses is no pick, so it never qualifies.
+ * "When a card is to be chosen by random selection, shuffle together all eligible cards …" (Glossary › selections,
+ * p. 19). On the solo table only a dilemma's play rolls a random selection of the player's personnel, so a "randomly
+ * selected" with no "by a dilemma" reads the same.
+ */
+export const sourcePicked = (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
+  !!source && event.picks.some((p) => p.includes(source.id));
+
 const iconsOf = (icons: readonly string[]): string => icons.join('').toLowerCase();
 
 /** "Your personnel who does not have a staffing icon" (Dessert Disaster). */

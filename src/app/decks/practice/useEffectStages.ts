@@ -14,6 +14,7 @@ import {
   pickedFromSourceCandidates,
   placedShipCrewCandidates,
   placedShipIdOf,
+  withDrawnCount,
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
@@ -70,7 +71,7 @@ import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSt
 import { ResolveStep } from './ResolvingPanel';
 import { skillsNowOf } from './attemptAbilities';
 import { type EffectStepInput, GameAction } from './game/state';
-import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
+import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
@@ -185,9 +186,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.count.kind === 'personnelCost')
           return {
             step: 'draw',
-            groups: personnelCandidateGroups(table),
+            // Jadzia Dax (#2916): a personnel present with the trigger's source, and up to its cost.
+            groups: step.count.present ? presentPersonnelGroups(table, pendingTrigger?.target.source) : personnelCandidateGroups(table),
             ...(step.may ? { may: true as const } : {}),
-            onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
+            ...(step.count.upTo ? { upTo: true as const, deck: table.drawDeck.length } : {}),
+            onDraw: (personnelId, count) => send({ ...(personnelId ? { personnelId } : {}), ...(count !== undefined ? { count } : {}) }),
           };
         return {
           step: 'draw',
@@ -783,7 +786,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // panel of the one-card kind `bottomFromHand` it replaced.
         if (step.of.kind === 'fromHand' && to.kind === 'drawDeckBottom') {
           const hand = handPlaceCandidates(table, step);
-          return { step: 'bottom', count: handCount(step.of, hand.length), hand, onPlace: (ids) => send({ ids }) };
+          // Jadzia Dax (#2916): "the same number" as the effect's draws drew.
+          const of = withDrawnCount(step, () => (pendingTrigger ?? pendingOrder)?.steps ?? []).of as typeof step.of;
+          return { step: 'bottom', count: handCount(of, hand.length), hand, onPlace: (ids) => send({ ids }) };
         }
         // The cards of the hand the player picks, on the ability's own card (#2516, Watch Dog's "Place an interrupt from
         // hand on this event").

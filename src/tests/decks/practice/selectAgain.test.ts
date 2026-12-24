@@ -181,6 +181,13 @@ describe('Dessert Disaster (#1847)', () => {
     throw new Error('no seed gives Dessert Disaster a swap');
   };
 
+  it('offers each swap once with two copies in the hand (#2917)', () => {
+    const table = dealWithOptions();
+    const options = replacePickOptionsOf(table);
+    const copy = table.hand.find((c) => c.id === options[0].cardId)!;
+    expect(replacePickOptionsOf({ ...table, hand: [...table.hand, { ...copy, id: 'second-copy' }] })).toEqual(options);
+  });
+
   // Issue #2070: the roll stands once a Resolve applied an action, so neither interrupt is offered, and the reducer
   // refuses both.
   it("is absent, with Let's Try That Again, once the dilemma's first action is applied", () => {

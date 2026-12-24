@@ -162,6 +162,19 @@ export const placedShipCrewCandidates = (table: TableState, shipId: string | und
 export const placedShipIdOf = (records: readonly EffectStepRecord[]): string | undefined =>
   records.flatMap((r) => (r.step === 'place' && 'shipId' in r && typeof r.shipId === 'string' ? [r.shipId] : [])).at(-1);
 
+/** The cards the draws of `records` drew (#2916): a draw stage's lead and the draws after a stage's lead. */
+export const drawnCountOf = (records: readonly EffectStepRecord[]): number =>
+  records.reduce((sum, r) => sum + (r.step === 'draw' && 'count' in r ? r.count : 0) + (r.drew ?? 0), 0);
+
+/**
+ * A place of `fromHand` with `perDrawn` (#2916, Jadzia Dax's "then place the same number of cards from hand on the
+ * bottom of your deck") with its count read from the effect's records so far; any other step as it is.
+ */
+export const withDrawnCount = <S extends EffectStep>(step: S, records: () => readonly EffectStepRecord[]): S =>
+  step.kind === 'place' && step.of.kind === 'fromHand' && step.of.perDrawn
+    ? { ...step, of: { ...step.of, count: drawnCountOf(records()) } }
+    : step;
+
 /** The moves that place `ids` at a headquarters destination (#2487): into the away team, or aboard the ship. */
 export const placeAtHeadquartersActions = (ids: string[], to: HeadquartersDestination): TableAction[] =>
   ids.map((id) => ({
