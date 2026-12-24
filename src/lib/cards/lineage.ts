@@ -4,6 +4,7 @@ import { commands, personnel, requiresSkill, viewCardTitleOf } from '../tableVie
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
+import { selfGain } from './modifierAbilities';
 import { discardFromHand, download, draw, shuffle, shuffleHandIntoDeck, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { firstTurn } from '../triggers/titles/turnStart';
@@ -305,6 +306,15 @@ export const Lineage: CardDefinition[] = [
         },
       ],
       steps: [{ kind: 'gain', target: 'self', of: { kind: 'species' }, until: 'dilemma' }],
+    }),
+  ]),
+  defineCard('Stol Wealthy Cousin', [
+    // A counted gain (#2965): the other personnel of his attempting group that are not Ferengi, as the attempt starts.
+    selfGain('While this personnel is attempting a mission, he is attributes +1 for each non-Ferengi personnel present (limit +3).', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      per: { count: 'partners', anyOf: [{ notTraits: ['ferengi'] }] },
+      limit: 3,
     }),
   ]),
 ];

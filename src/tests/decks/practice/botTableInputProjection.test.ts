@@ -60,6 +60,7 @@ function oldBotTableFactsOf(table: TableState): BotTableFacts {
   return {
     completedMissions: table.missions.flatMap((s) => (s.completed && s.mission?.card ? [String(s.mission.card.missiontype)] : [])),
     discardPile: table.discard.flatMap((c) => (c.card ? [{ ...partnerTraitsOf(c.card), type: String(c.card.type) }] : [])),
+    events: table.core.flatMap((c) => (c.card?.type === 'event' ? [{ ...partnerTraitsOf(c.card), type: 'event' }] : [])),
     coreEvents: table.core.filter((c) => c.card?.type === 'event').length,
     commanded: table.missions
       .flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])])

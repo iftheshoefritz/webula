@@ -492,6 +492,7 @@ export function rowLimits(r: Pick<ModifierRow, 'changes'>): number[] {
   const cost = r.changes.cost;
   if (typeof cost === 'function' && cost.counted?.limit !== undefined) limits.push(cost.counted.limit);
   if (r.changes.requirementAttributes?.limit !== undefined) limits.push(r.changes.requirementAttributes.limit);
+  if (r.changes.selfGain?.limit !== undefined) limits.push(r.changes.selfGain.limit);
   return limits;
 }
 

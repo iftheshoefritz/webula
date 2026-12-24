@@ -462,7 +462,7 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
  * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not.
  */
 export const tableCountsGain = (g: SelfGain): boolean =>
-  g.span === 'attemptingMission' && !g.mission && !g.attempting && (g.partner !== undefined || g.table !== undefined);
+  g.span === 'attemptingMission' && !g.mission && !g.per && !g.attempting && (g.partner !== undefined || g.table !== undefined);
 
 /**
  * Whether the table counts the personnel's own gains, `selfGain` rows (#2110): yes by default. `personnelRowOnTable`
