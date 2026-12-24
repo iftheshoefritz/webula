@@ -101,6 +101,8 @@ describe('the attempt ability registry (#1835)', () => {
       'Infinite Combinations',
       'Interlink Module',
       'Interspatial Fissures',
+      // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
+      'James T. Kirk Experienced Commander',
       'Julian Bashir Displaced Doctor',
       'Kasidy Yates Resolute Bride',
       'Lingering Grief',

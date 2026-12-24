@@ -522,6 +522,12 @@ export interface TimedChange {
    */
   requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string } | { subtract: string };
   /**
+   * The target has gained the text "… may be excluded from random selections" while it lasts (#2913, James T. Kirk
+   * Experienced Commander, a `modify` step with `grantsExclusionFromRandomSelections`): no reader of a card's numbers
+   * reads it; the condition `mayExcludeFromRandomSelections` of the card's attempt ability row does. Absent: none.
+   */
+  mayExcludeFromRandomSelections?: true;
+  /**
    * A change of who makes the selections of the dilemma `targetId` (#2435, `SelectionChange`): Overrun's "each random
    * selection made by that dilemma your choice", to the end of the attempt, or Rousing Reminiscence's "make the selection
    * random instead", keyed to that dilemma (`untilDilemma`). The bot's play of that dilemma reads it

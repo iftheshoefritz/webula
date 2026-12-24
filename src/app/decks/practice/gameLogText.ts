@@ -133,6 +133,7 @@ function modifiedText(m: {
   skills?: string[];
   from?: string;
   total?: true;
+  granted?: true;
 }): string {
   // Vision of Violence (#2655): "added 6 Strength of Kira Nerys to the total of the combat".
   if (m.total) {
@@ -143,6 +144,8 @@ function modifiedText(m: {
   if (!m.cards.length) return 'changed no card';
   const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
   const skills = m.skills?.length ? [`gain ${cardsText(m.skills)} from ${m.from}`] : [];
+  // James T. Kirk Experienced Commander (#2913): "let James T. Kirk exclude personnel from random selections this turn".
+  if (m.granted && !changes.length && !skills.length) return `let ${cardsText(m.cards)} exclude personnel from random selections this turn`;
   return `made ${cardsText(m.cards)} ${[...changes, ...skills].join(' and ')}`;
 }
 

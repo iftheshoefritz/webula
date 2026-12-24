@@ -660,11 +660,19 @@ export function runStage(
       }
       // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
       const changes = modifyChangesOf(step, picked?.card);
-      const changed = Object.keys(changes).length || skills.length ? targets : [];
+      // A gained text (#2913, Kirk's "may be excluded from random selections") is a change with no number.
+      const grants = step.grantsExclusionFromRandomSelections === true;
+      const changed = Object.keys(changes).length || skills.length || grants ? targets : [];
       for (const target of changed)
         table = setUntil(
           table,
-          { ...by, targetId: target.id, changes: { ...changes }, ...(skills.length ? { skills: [...skills] } : {}) },
+          {
+            ...by,
+            targetId: target.id,
+            changes: { ...changes },
+            ...(skills.length ? { skills: [...skills] } : {}),
+            ...(grants ? { mayExcludeFromRandomSelections: true as const } : {}),
+          },
           true,
         );
       const modified = {
@@ -672,6 +680,7 @@ export function runStage(
         changes,
         ...(skills.length ? { skills } : {}),
         ...(from ? { from } : {}),
+        ...(grants && changed.length ? { granted: true as const } : {}),
       };
       if (lead) record = { step: 'modify', ...modified };
       else tail.modified = modified;

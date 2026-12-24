@@ -266,6 +266,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
   'Hikaru Sulu Experienced Helmsman': '#2903',
   'Willard Decker Recommended Replacement': '#2910',
+  // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
+  'James T. Kirk Experienced Commander': '#2913',
   'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',
