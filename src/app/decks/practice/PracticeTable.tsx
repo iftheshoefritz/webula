@@ -739,12 +739,15 @@ function PracticeDrawContent() {
       : undefined;
   if (openChoice && (!bareChoiceCandidates || openChoice.dilemmaId !== botLabelCardId)) setOpenChoice(null);
   // Issue #1847: Let's Try That Again in the core rolls the kept selection again, and Dessert Disaster in
-  // the hand swaps a selected personnel with no staffing icon for a [Stf] one, while the row marks show.
+  // the hand swaps a selected personnel with no staffing icon for a [Stf] one, while the row marks show; a personnel
+  // such as Weyoun "Defective" Clone swaps a pick for himself (#2917).
   const selectAgainEvent = botRowMarks ? selectAgainEventOf(table) : undefined;
-  const replaceOptions = botRowMarks ? replacePickOptionsOf(table) : null;
+  const replaceOptions = botRowMarks ? replacePickOptionsOf(table) : [];
   const pickName = (id: string) => cardDisplayName(findInstanceAnywhere(table, id)?.instance.card);
-  const replacePicks = (replaceOptions?.from ?? []).flatMap((from) =>
-    replaceOptions!.to.map((to) => ({ from, to, text: `Replace ${pickName(from)} with ${pickName(to)}` })),
+  const replacePicks = replaceOptions.flatMap(({ cardId, from, to }) =>
+    from.flatMap((f) =>
+      to.map((t) => ({ cardId, source: pickName(cardId), from: f, to: t, text: `Replace ${pickName(f)} with ${pickName(t)}` })),
+    ),
   );
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
@@ -1318,7 +1321,7 @@ function PracticeDrawContent() {
         selectAgain={selectAgainEvent ? cardDisplayName(selectAgainEvent.card) : null}
         onSelectAgain={() => selectAgainEvent && dispatch({ type: 'selectAgain', eventId: selectAgainEvent.id })}
         replacePicks={replacePicks}
-        onReplacePick={(from, to) => replaceOptions && dispatch({ type: 'replacePick', cardId: replaceOptions.cardId, from, to })}
+        onReplacePick={(cardId, from, to) => dispatch({ type: 'replacePick', cardId, from, to })}
         abilities={facingAbilities}
       />
     );

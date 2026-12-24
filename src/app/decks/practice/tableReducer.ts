@@ -15,7 +15,14 @@ import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import { commanderInPlayOf, inPlayCards, mayLoseCommandTo, type RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { triggerRowsFor, type GameEventOf, type SkillUse, type TriggerContext } from '../../../lib/triggers';
+import {
+  replacePickOf,
+  triggerRowsFor,
+  type GameEventOf,
+  type RevealedCardStep,
+  type SkillUse,
+  type TriggerContext,
+} from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
 import type { ChargeTarget, EffectStepRecord, PlayEffectRecord, RecordPlace, TriggerTarget } from './game/record/entries';
 
@@ -1314,7 +1321,6 @@ export function resolvableSnapshot(table: TableState, dilemmaId: string): boolea
 // step their row takes, `selectAgain` or `replacePick`, never by a title (#2105).
 
 const titled = (card: CardInstance, title: string) => !!card.card?.originalName && cardTitleOf(card.card.originalName) === title;
-const hasStaffingIcon = (card: CardInstance) => /\[(cmd|stf)\]/.test(String(card.card?.icons ?? '').toLowerCase());
 
 // The unresolved reveal snapshot of the face-up top card with a non-empty roll, or undefined.
 function rolledSnapshotOf(table: TableState): RevealSnapshot | undefined {
@@ -1339,68 +1345,62 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
   };
 }
 
-// The first card in its trigger row's source place (the core or the hand) whose `dilemmaRevealed` row takes `step`
-// and fires on the standing reveal (#1905), or undefined: the revealed card's buttons read their rows this way.
-// Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
-// only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
-function revealTriggerSourceOf(table: TableState, step: 'selectAgain' | 'replacePick'): CardInstance | undefined {
+// The cards in their trigger rows' source places (the core, the hand, or the table's away teams and crews, #2917) whose
+// `dilemmaRevealed` row takes `step` and fires on the standing reveal (#1905), each with its step and its context: the
+// revealed card's buttons read their rows this way. Let's Try That Again and Dessert Disaster interrupt the roll, so
+// they are offered before the dilemma's first action only (#2070): once a Resolve applied an action, the roll stands,
+// and the reducer cases refuse them too.
+function revealTriggerSourcesOf(
+  table: TableState,
+  kind: 'selectAgain' | 'replacePick',
+): { source: CardInstance; step: RevealedCardStep; event: GameEventOf<'dilemmaRevealed'>; context: TriggerContext }[] {
   if (
     table.attempt?.revealSnapshot?.applied?.length ||
     table.attempt?.revealSnapshot?.preventedActions?.length ||
     table.attempt?.revealSnapshot?.preventedBy ||
     table.attempt?.revealSnapshot?.chosen
   )
-    return undefined;
+    return [];
   const event = standingRevealOf(table);
-  if (!event) return undefined;
-  for (const row of triggerRowsFor('dilemmaRevealed')) {
-    if (!row.steps.some((s) => s.kind === step)) continue;
-    const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : [];
-    const source = place.find((c) => titled(c, row.title));
-    if (!source) continue;
-    const view = tableViewOf(table);
-    // The row's condition (#2611): Change of Heart's play requirement, three [Rom] personnel.
-    if (row.condition && !row.condition.holds(view, { missionIndex: table.attempt?.missionIndex, id: source.id })) continue;
-    const passes =
-      !row.event.where ||
-      (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, {
-        view,
-        source: viewCardOf(source),
-      });
-    if (passes) return source;
-  }
-  return undefined;
+  if (!event) return [];
+  const view = tableViewOf(table);
+  const onTable = table.missions.flatMap((slot) => [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])]);
+  return triggerRowsFor('dilemmaRevealed').flatMap((row) => {
+    const step = row.steps.find((s): s is RevealedCardStep => s.kind === kind);
+    if (!step) return [];
+    const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : row.source === 'table' ? onTable : [];
+    return place
+      .filter((source) => titled(source, row.title))
+      .filter((source) => {
+        // The row's condition (#2611): Change of Heart's play requirement, three [Rom] personnel.
+        if (row.condition && !row.condition.holds(view, { missionIndex: table.attempt?.missionIndex, id: source.id })) return false;
+        const where = row.event.where as ((e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean) | undefined;
+        return !where || where(event, { view, source: viewCardOf(source) });
+      })
+      .map((source) => ({ source, step, event, context: { view, source: viewCardOf(source) } }));
+  });
 }
 
 // The copy of Let's Try That Again in the core that can select again (#1847), or undefined: its trigger row's
 // filter (#1905) holds for the revealed top card, whose own kind is planet (`dilemmatype` `p`, never a dual
 // dilemma), and whose roll is kept.
 export function selectAgainEventOf(table: TableState): CardInstance | undefined {
-  return revealTriggerSourceOf(table, 'selectAgain');
+  return revealTriggerSourcesOf(table, 'selectAgain')[0]?.source;
 }
 
-// The swaps Dessert Disaster offers (#1847), or null: the copy in the hand whose trigger row (#1905) the revealed
-// top card fires, the picked personnel with no staffing icon, and the unstopped, unpicked [Stf] personnel of the
-// attempting row, by id.
-export function replacePickOptionsOf(table: TableState): { cardId: string; from: string[]; to: string[] } | null {
-  const snapshot = rolledSnapshotOf(table);
-  const interrupt = snapshot && revealTriggerSourceOf(table, 'replacePick');
+// The swaps the `replacePick` rows offer (#1847, #2917), one for each source card whose row the revealed top card
+// fires: Dessert Disaster in the hand, Weyoun "Defective" Clone or Jack Crusher on the table. Each holds the picked
+// personnel its step may replace and the replacements present with them (`replacePickOf`), by id, in the attempting row.
+export function replacePickOptionsOf(table: TableState): { cardId: string; from: string[]; to: string[] }[] {
   const { attempt } = table;
-  if (!snapshot || !interrupt || !attempt) return null;
-  const picked = new Set(snapshot.picks!.flat());
-  const row = (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).filter((c) => c.card?.type === 'personnel');
-  const from = row.filter((c) => picked.has(c.id) && !hasStaffingIcon(c)).map((c) => c.id);
-  const to = row
-    .filter(
-      (c) =>
-        !picked.has(c.id) &&
-        !c.stopped &&
-        String(c.card?.icons ?? '')
-          .toLowerCase()
-          .includes('[stf]'),
-    )
-    .map((c) => c.id);
-  return from.length && to.length ? { cardId: interrupt.id, from, to } : null;
+  if (!attempt) return [];
+  const row = new Set((attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).map((c) => c.id));
+  return revealTriggerSourcesOf(table, 'replacePick').flatMap(({ source, step, event, context }) => {
+    const swap = replacePickOf(step, event, context);
+    const from = swap?.from.filter((id) => row.has(id)) ?? [];
+    const to = swap?.to.filter((id) => row.has(id)) ?? [];
+    return from.length && to.length ? [{ cardId: source.id, from, to }] : [];
+  });
 }
 
 const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop'>, Zone> = {
@@ -1671,10 +1671,13 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'replacePick': {
-      const options = replacePickOptionsOf(state);
-      if (!options || options.cardId !== action.cardId || !options.from.includes(action.from) || !options.to.includes(action.to))
-        return state;
-      const moved = tableReducer(state, { type: 'move', id: action.cardId, to: 'discard' });
+      const options = replacePickOptionsOf(state).find((o) => o.cardId === action.cardId);
+      if (!options || !options.from.includes(action.from) || !options.to.includes(action.to)) return state;
+      // An interrupt of the hand (Dessert Disaster) is played to the discard pile; a personnel of the table that
+      // replaces the pick itself (#2917) stays where it is.
+      const moved = state.hand.some((c) => c.id === action.cardId)
+        ? tableReducer(state, { type: 'move', id: action.cardId, to: 'discard' })
+        : state;
       const attempt = moved.attempt!;
       const snapshot = attempt.revealSnapshot!;
       const picks = snapshot.picks!.map((p) => p.map((id) => (id === action.from ? action.to : id)));

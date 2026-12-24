@@ -581,7 +581,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
-| `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |

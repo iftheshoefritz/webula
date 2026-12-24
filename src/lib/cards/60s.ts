@@ -13,7 +13,7 @@ import { triggerRow } from '../triggers/model';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { allOf, movesFrom, movesTo } from '../triggers/titles/move';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { replaceable, rolled } from '../triggers/titles/reveal';
+import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../triggers/titles/reveal';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -28,6 +28,9 @@ const ENDURING_LOVE_REQUIREMENT: Condition = commands(
   '[TOS] personnel who each have a cost of 4 or more',
   { min: 3, text: 'you must command three [TOS] personnel who each have a cost of 4 or more' },
 );
+
+// Dessert Disaster's swap: a picked personnel with no staffing icon, for an unpicked [Stf] personnel present.
+const DESSERT_DISASTER = replacePickRow({ replaced: noStaffingIcon, replacement: stfIcon });
 
 export const SET_60S: CardDefinition[] = [
   defineCard('Enduring Love', [
@@ -164,8 +167,8 @@ export const SET_60S: CardDefinition[] = [
       triggerRow(
         'When your personnel who does not have a staffing icon is randomly selected by a dilemma, you may replace him or her with one of your [Stf] personnel present.',
         'hand',
-        { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
-        [{ kind: 'replacePick' }],
+        { kind: 'dilemmaRevealed', where: DESSERT_DISASTER.where },
+        DESSERT_DISASTER.steps,
         { may: true },
       ),
     ),
