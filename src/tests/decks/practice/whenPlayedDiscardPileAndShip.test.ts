@@ -133,6 +133,7 @@ describe('the "when you play" clauses of #2903', () => {
     it('takes the picked card into hand, and no more than one', () => {
       const game = played();
       expect(send(game, { type: 'effectStep', ids: ['ev', 'int'] }).table.hand).toEqual([]);
+      expect(panelOf(game)).toMatchObject({ task: 'Take a card from your discard pile into hand', count: 1 });
       const done = send(game, { type: 'effectStep', ids: ['int'] });
       expect(ids(done.table.hand)).toEqual(['int']);
       expect(ids(done.table.discard)).toEqual(['ev']);
