@@ -1361,7 +1361,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // The verb lose (#2399): "made Data lose all skills".
   // A named lose (#2610): "made Seven of Nine lose Navigation".
   const lost = isNames(entry.lost) && entry.lost.length ? `lose ${cardsText(entry.lost)}` : '';
-  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost].filter(Boolean).join(' and ');
+  // "Become a species of your choice" (#2945): "made itself become Romulan".
+  const became = typeof entry.species === 'string' && entry.species ? `become ${entry.species}` : '';
+  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost, became].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
   // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
   const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);

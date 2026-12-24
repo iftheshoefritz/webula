@@ -1092,6 +1092,11 @@ export interface ExchangeStep {
  * `skillItHas`, the value of the verb gain of an attempt ability (#2331): "gain a skill he or she already has". The
  * player picks one skill the target personnel has now (`gainSkillOptionsOf`), kept on the gain's `TimedChange`, not on
  * a card. An effect step has no target personnel, so the effect stages offer it nowhere.
+ *
+ * `species`, a species the player names (#2945): one species of the card data (`SPECIES`, each part of a compound
+ * species such as "Alien/Human" on its own). Juliana Tainer Unknowing Automaton's "become a species of your choice until
+ * the end of that dilemma", the value of an attempt ability's gain kept on its `TimedChange` (`species`), which replaces
+ * the target's species while it lasts and adds none. Disarming Dream's "Your opponent names a species" names one too.
  */
 export type ChooseValueOf =
   | {
@@ -1120,6 +1125,7 @@ export type ChooseValueOf =
       min: number;
     }
   | { kind: 'skillItHas' }
+  | { kind: 'species' }
   | SkillOfPersonnel;
 
 /**

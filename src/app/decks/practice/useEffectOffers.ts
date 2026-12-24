@@ -169,7 +169,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     abilityChoice && choosingAbility && abilityGainStep && !deferredGain(abilityGainStep)
       ? {
           step: 'chooseSkill',
-          prompt: `Choose a skill for ${choosingAbility.targetName}`,
+          // "Become a species of your choice" (#2945) names a species, not a skill.
+          prompt: `Choose a ${abilityGainStep.kind === 'gain' && abilityGainStep.of.kind === 'species' ? 'species' : 'skill'} for ${choosingAbility.targetName}`,
           skills: gainOptionsOfOffer(table, choosingAbility, abilityGainsMade.length),
           onChoose: (skill) => {
             const use = { ...abilityChoice, gains: withSingleGains(choosingAbility, [...abilityGainsMade, skill]) };
