@@ -180,6 +180,8 @@ export interface DownloadedCard {
 export interface DownloadTest {
   titles?: string[];
   types?: string[];
+  /** Types the card must not have (#2872): Trellium-D's "a non-personnel card". */
+  notTypes?: string[];
   affiliations?: string[];
   /** Affiliations the card must not have (#2401): "your non-[Car] personnel". */
   notAffiliations?: string[];
@@ -700,7 +702,20 @@ export const fromHandWithCount = (of: FromHand, downloadedCost: number): FromHan
  * your opponent indicate a single card, at random". A resolving event is not in the hand, so never a candidate; an
  * empty hand discards nothing.
  */
-export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } } | FromHand | { kind: 'randomFromHand' };
+export type DiscardOf = DrawDeckTopDiscard | FromHand | { kind: 'randomFromHand' };
+
+/** The top of the draw deck a discard takes (`DiscardOf`). */
+export interface DrawDeckTopDiscard {
+  kind: 'drawDeckTop';
+  count: number | { kind: 'downloadedCost' };
+  /**
+   * A cost (#2872, Broca "Leader" of the Cardassian Union's "you may discard the top six cards of your deck to score 5
+   * points"): "The costs for an action are usually listed before the word 'to'" (Glossary › actions, p. 15), and a cost
+   * is paid in full or not at all, so with fewer than `count` cards in the deck the stage is refused. Absent: as many as
+   * the deck holds.
+   */
+  cost?: true;
+}
 
 /**
  * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
@@ -1216,6 +1231,8 @@ export interface TakeStep {
   kind: 'take';
   of: TakeOf;
   to: TakeTo;
+  /** A take the player may skip (#2872, Ilia Probing Simulacrum's "you may shuffle two personnel from your discard pile"). */
+  may?: true;
 }
 
 /**
@@ -2888,6 +2905,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
   const passes = (t: DownloadTest): boolean =>
     (!t.titles || t.titles.includes(title)) &&
     (!t.types || t.types.includes(type)) &&
+    (!t.notTypes || !t.notTypes.includes(type)) &&
     (!t.affiliations || t.affiliations.some((a) => affiliation.includes(a))) &&
     (!t.notAffiliations || !t.notAffiliations.some((a) => affiliation.includes(a))) &&
     (!t.icons || t.icons.some((i) => icons.includes(i))) &&

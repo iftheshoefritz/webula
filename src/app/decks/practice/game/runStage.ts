@@ -510,7 +510,9 @@ export function runStage(
         else tail.discardedAtRandom = ran.cards;
         continue;
       }
-      // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds.
+      // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds. A cost (#2872,
+      // Broca "Leader" of the Cardassian Union) is paid in full or refused.
+      if (step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count) return null;
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
       if (lead) record = { step: 'discard', cards: ran.cards };

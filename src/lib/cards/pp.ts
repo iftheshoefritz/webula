@@ -33,7 +33,9 @@ import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import {
   destroyEvent,
+  discardFromHand,
   downloadTakes,
+  draw,
   eventInPlayToDeck,
   fromDiscardToDeckTop,
   nameCard,
@@ -200,6 +202,12 @@ export const PP: CardDefinition[] = [
         ),
       ),
     ),
+    // (#2872) No "may": the discard is the cost of the draw, before the word "to" (Glossary › actions, p. 15), so with no
+    // non-personnel card in the hand nothing is discarded and nothing is drawn.
+    whenPlayed('When you play this equipment, discard a non-personnel card from hand to draw two cards.', {
+      steps: [discardFromHand(1, false, [{ notTypes: ['personnel'] }]), draw(2)],
+      text: 'Discard a non-personnel card from hand to draw two cards.',
+    }),
   ]),
   defineCard('Lustful Distraction', [
     // "To play this interrupt, stop two of your [AU][SF] personnel." (#2403) is the cost of its order, which the order

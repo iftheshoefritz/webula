@@ -12,7 +12,7 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { missions, personnel } from '../tableView';
+import { commands, missions, personnel } from '../tableView';
 
 const ORDER = 'Lose 5 points to unstop up to two stopped Bajoran Resistance personnel present. You may do this only once each turn.';
 
@@ -200,5 +200,26 @@ export const EM: CardDefinition[] = [
       steps: [takeNamedDilemmas({ removeChosen: { losePoints: 5 } })],
       needsOpponentDilemmaPile: true,
     }),
+  ]),
+  defineCard('Broca "Leader" of the Cardassian Union', [
+    // (#2872) "Discard the top six cards of your deck" is the cost, before the word "to" (Glossary › actions, p. 15),
+    // paid in full or not at all: with fewer than six cards in the deck the discard is refused, and Skip scores nothing.
+    // A "may" cost with the score after it, as Pemberton's.
+    whenPlayed(
+      'When you play this personnel, if you command three [Car] personnel, you may discard the top six cards of your deck to score 5 points.',
+      {
+        steps: [
+          { kind: 'discard', of: { kind: 'drawDeckTop', count: 6, cost: true }, may: true },
+          { kind: 'score', points: 5 },
+        ],
+        condition: tableCondition(
+          commands({ of: 'personnel', unstopped: true, affiliation: 'cardassian' }, '[Car] personnel', {
+            min: 3,
+            text: 'you command three [Car] personnel',
+          }),
+        ),
+        text: 'You may discard the top six cards of your deck to score 5 points.',
+      },
+    ),
   ]),
 ];
