@@ -329,6 +329,8 @@ export interface PerMissionTest {
   minPoints?: number;
   /** Never a headquarters mission (`NON_HEADQUARTERS` of `playModels/rows.ts`). */
   nonHeadquarters?: true;
+  /** A headquarters mission only (#2863): Rhomboid Dronegar Sector's "for each [H] mission they command". */
+  headquarters?: true;
   /** A skill its requirements name (`requiresSkill`): "that requires Treachery". */
   requires?: string;
   /** Completed (`true`) or incomplete (`false`) only (#2875): Drapanas Outbreak Historian's "each incomplete … mission". */
@@ -343,6 +345,7 @@ export const missionsCounted = (reader: TableReader, test: PerMissionTest): numb
     where: (m) =>
       (test.minPoints === undefined || m.points >= test.minPoints) &&
       (!test.nonHeadquarters || (m.type !== 'h' && m.type !== '')) &&
+      (!test.headquarters || m.type === 'h') &&
       (test.requires === undefined || requiresSkill(m, test.requires)) &&
       (test.completed === undefined || m.completed === test.completed) &&
       (test.keyword === undefined || (m.keywords ?? []).includes(test.keyword)),
@@ -789,6 +792,12 @@ export interface FromHand {
    */
   perCompletedMission?: number;
   /**
+   * "they must discard a card from hand for each [H] mission they command" (#2863, Rhomboid Dronegar Sector): `each`
+   * cards for each mission of the player that passes `test` (`missionsCounted`), read when the stage runs; `count` is not
+   * read. With no such mission, none. A discard step's only, never a cost's.
+   */
+  perMission?: { each: number; test: PerMissionTest };
+  /**
    * "discard any number of [Maq] cards from hand" (#2877, Amaros Freedom Fighter): any number of the cards that pass
    * the test, from 0 up to all of them, the player's pick; `count` is not read. A discard step's only, never a cost's.
    */
@@ -801,14 +810,20 @@ export const readsDownloadedCost = (steps: readonly EffectStep[]): boolean =>
 
 /**
  * A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, `perCompletedMission`
- * (#2875) that many for each of the `completedMissions`, any other its own.
+ * (#2875) that many for each of the `completedMissions`, `perMission` (#2863) its `each` for each mission the reader
+ * counts, any other its own.
  */
-export const fromHandWithCount = (of: FromHand, read: { downloadedCost: number; completedMissions: number }): FromHand =>
+export const fromHandWithCount = (
+  of: FromHand,
+  read: { downloadedCost: number; completedMissions: number; missionsCounted: (test: PerMissionTest) => number },
+): FromHand =>
   of.byDownloadedCost
     ? { ...of, count: read.downloadedCost }
     : of.perCompletedMission !== undefined
       ? { ...of, count: of.perCompletedMission * read.completedMissions }
-      : of;
+      : of.perMission !== undefined
+        ? { ...of, count: of.perMission.each * read.missionsCounted(of.perMission.test) }
+        : of;
 
 /**
  * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
@@ -2065,7 +2080,8 @@ export const beneathPickedMission = (to: PlaceTo): to is BeneathPickedMissionTo 
 export interface ShipRowTo {
   kind: 'shipRow';
   atText: string;
-  // `headquarters` (#2623): Enduring Love's "placed at your [HQ] mission".
+  // `headquarters` (#2623): Enduring Love's "placed at your [HQ] mission"; a mission whose card lets a ship placed "at
+  // your [H] mission" be placed there instead (#2863, Caretaker's Array, `headquartersPlacementMissionsOf`) is one too.
   at?: { quadrant?: string; missionType?: 'space' | 'planet' | 'headquarters' };
   attempted?: true;
   /** Never a headquarters mission (#2738, Silent Strike's "a non-headquarters mission"). */

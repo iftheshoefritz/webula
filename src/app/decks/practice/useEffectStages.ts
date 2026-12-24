@@ -41,6 +41,7 @@ import {
   discardableFromHand,
   handCount,
   fromHandWithCount,
+  missionsCounted,
   examinesDrawDeck,
   eventsCostBoundOf,
   eventsInPlayTest,
@@ -278,6 +279,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const of = fromHandWithCount(step.of, {
           downloadedCost: pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0,
           completedMissions: table.missions.filter((s) => s.completed === true).length,
+          // Rhomboid Dronegar Sector (#2863): one for each headquarters mission.
+          missionsCounted: (test) => missionsCounted(tableViewOf(table), test),
         });
         return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }

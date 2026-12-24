@@ -506,9 +506,11 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs.
+const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare'];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
-// Batch 17b-2 of #2776 (#2862): the missions whose dilemmas are named and chosen by the bot.
+// Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
 const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
@@ -797,6 +799,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
             ...MISSIONS_17B2_SINCE,
+            ...DOWNLOADED_SINCE,
           ].includes(r.title),
       ),
       {
@@ -1098,6 +1101,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
+    ['downloaded', DOWNLOADED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
     // In definition order: 60S, En, RTS, Sym.

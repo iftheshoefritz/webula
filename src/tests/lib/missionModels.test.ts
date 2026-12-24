@@ -65,9 +65,14 @@ describe('the mission registry', () => {
         .map((m) => m.title)
         .sort(),
     ).toEqual(titlesWith('standingCost').sort());
-    // A span row of a mission card (#2154) is not an attribute row.
+    // A span row of a mission card (#2154) is not an attribute row, nor are the rules of a card placed there or beneath
+    // it (#2863).
     const attributeTitles = [
-      ...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost && !r.changes.span).map((r) => r.title)),
+      ...new Set(
+        MODIFIER_ROWS.filter(
+          (r) => r.source === 'mission' && !r.changes.cost && !r.changes.span && !r.changes.hqPlacement && !r.changes.beneath,
+        ).map((r) => r.title),
+      ),
     ];
     expect(attributeTitles.sort()).toEqual(titlesWith('attributes').sort());
   });
