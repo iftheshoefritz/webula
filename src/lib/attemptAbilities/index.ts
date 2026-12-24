@@ -310,6 +310,10 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  * - `skillRequiredByCompletedMission` (#2564): a skill named by the requirements of one of the player's completed
  *   missions, the player's pick among them all, "a skill required by your completed mission" (Interlink Module); none
  *   with no completed mission that names a skill.
+ * - `skillRequiredByFacedDilemma` (#2983): a skill the requirements of the dilemma the target faces name, as earlier
+ *   requirement replaces of it left them (`requirementSkillOptionsOf`), the player's pick; none when they name no skill,
+ *   so the ability is not offered. "Gain a skill required by that dilemma" (Noah Lessing Driven Officer, Silik
+ *   Chameleon, Jadzia Dax Exhilarated Explorer).
  * - `removedDilemma` (#2600): the value of a dilemma an opponent owns that has been removed from the game, the player's
  *   pick among them all: one skill its requirements name (the bold runs of the card data's `Requirements`, as
  *   `requirementSkillOptionsOf` reads them), or its printed cost added to each attribute. In a bot
@@ -326,6 +330,7 @@ export type GainValue =
   | { kind: 'everySkillItHas' }
   | { kind: 'namedSkill'; skill: string; level?: number }
   | { kind: 'skillRequiredByCompletedMission' }
+  | { kind: 'skillRequiredByFacedDilemma' }
   | { kind: 'removedDilemma' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
   | { kind: 'oneOf'; of: GainOf[] };

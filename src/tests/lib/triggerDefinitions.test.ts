@@ -971,6 +971,10 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2976: `shippedDecks12a1Facing.test.ts`.
             'Khod Conniving Captain',
             'Kras Merciless Officer',
+            // The abilities of #2983: `gainFacedDilemmaSkill.test.ts`.
+            'Noah Lessing Driven Officer',
+            'Silik Chameleon',
+            'Jadzia Dax Exhilarated Explorer',
           ].includes(a.title),
       ),
       {

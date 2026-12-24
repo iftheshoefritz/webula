@@ -596,6 +596,8 @@ function valueOptionsOf(
     );
     return SKILLS.filter((k) => words.has(k.toLowerCase())).map(skill);
   }
+  // "Gain a skill required by that dilemma" (#2983): the skills the faced dilemma's requirements name.
+  if (of.kind === 'skillRequiredByFacedDilemma') return requirementSkillOptionsOf(table).map(skill);
   // "Choose a dilemma an opponent owns that has been removed from the game" (#2600): each removed dilemma of the bot's,
   // one option per skill its requirements name and one of its cost added to each attribute, named after it.
   if (of.kind === 'removedDilemma') {
