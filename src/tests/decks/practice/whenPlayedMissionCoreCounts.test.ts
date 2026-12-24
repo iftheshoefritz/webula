@@ -143,7 +143,9 @@ describe('the "when you play" counts of missions and of the core of #2875', () =
     });
 
     it('draws one card for each incomplete non-headquarters mission, then discards two for each completed one', () => {
-      const drawn = send(played(1), { type: 'effectStep' });
+      const start = played(1);
+      expect(panelOf(start)).toMatchObject({ step: 'draw', fixed: 3 });
+      const drawn = send(start, { type: 'effectStep' });
       expect(ids(drawn.table.hand)).toEqual(['a', 'b', 'c']);
       const step = panelOf(drawn);
       expect(step).toMatchObject({ step: 'discardFromHand', count: 2 });

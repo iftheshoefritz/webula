@@ -1,6 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
+import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
@@ -193,7 +194,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                     table,
                     selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
                   )
-                : (drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0),
+                : (drawWanted(step.count, {
+                    anyCompleted: anyMissionCompleted,
+                    // One for each mission (#2875): the count the draw itself reads.
+                    ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+                  }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {
