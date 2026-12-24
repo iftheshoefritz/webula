@@ -291,6 +291,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of list) {
       add('effectStep', step.kind, user);
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
+      // The source of a draw's count per card of a source (#2856), as a take's.
+      if (step.kind === 'draw' && step.count.kind === 'perSourceCard') add('card.source', step.count.source.kind, user);
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
       if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
@@ -511,6 +513,8 @@ const ALLOWED = new Map<string, string>([
   // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
   // the issue chose a source of the existing place over a new selector.
   ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
+  // Northwest Passage (#2856): "draw a card for each dilemma in your core", a source of a draw's count.
+  ['card.source core', "the player's core, the events and dilemmas there (#2856)"], // Northwest Passage Resist Extradimensional Invasion; Sobi Felicium Dealer
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   // Holding Cell (#2696): "each player places each copy of that personnel they command on this event", each card of a
   // selector placed with no pick.
@@ -543,7 +547,6 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
-  ['draw.count perSourceCard', 'a count of the cards of a source that pass a test, as the stage started (#2639)'], // Rebuilding the Fleet: no second card in the data yet
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster

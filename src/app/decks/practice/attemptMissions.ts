@@ -3,7 +3,7 @@
 // or download one. Pure: the popup reads it with the mission card, the cards `attemptCards` finds and the slot, and
 // the reducer never does. A mission is named by its whole title, so a mission of another title with the same first
 // words gets nothing.
-import { downloadTakes } from '../../../lib/effectSteps';
+import { downloadTakes, type CardSource } from '../../../lib/effectSteps';
 import { abilityOf, missionModelOf, missionModelsWith, type AttemptCondition, type AttemptStartChange } from '../../../lib/missionModels';
 import { attemptingHolds } from '../../../lib/tableView';
 import type { CardInstance } from './tableReducer';
@@ -53,6 +53,8 @@ export interface AttemptMissionPlace {
   drawDeck: CardInstance[];
   /** The mission cards of the player's slots, for an ability of every attempt (#1908, Alpha 5 Approach). */
   missions?: ({ name?: string; originalName?: string } | undefined)[];
+  /** The player's core, for a draw of a card for each card there (#2856, Northwest Passage). */
+  core?: CardInstance[];
 }
 
 const RULES = missionModelsWith('onAttemptStart');
@@ -67,9 +69,14 @@ function conditionHolds(condition: AttemptCondition, personnel: CardInstance[], 
   return attemptingHolds(attempting, condition.query);
 }
 
-// What the steps of an ability do, read against the draw deck: null when a download finds no card, so the ability
-// is not offered. A download takes the top-most card that passes its test.
-function changeOf(source: string, change: AttemptStartChange, drawDeck: CardInstance[]): AttemptMissionChange | null {
+// The cards a draw of one card for each card of `source` counts (#2856): the core of the place; no other source here.
+const placeSourceCards = (source: CardSource, place: AttemptMissionPlace): CardInstance[] =>
+  source.kind === 'core' ? (place.core ?? []) : [];
+
+// What the steps of an ability do, read against the draw deck: null when a download finds no card, or a draw for each
+// card of a source counts none, so the ability is not offered. A download takes the top-most card that passes its test.
+function changeOf(source: string, change: AttemptStartChange, place: AttemptMissionPlace): AttemptMissionChange | null {
+  const { drawDeck } = place;
   let draw = 0;
   let spend = 0;
   let drawCards = 0;
@@ -77,7 +84,13 @@ function changeOf(source: string, change: AttemptStartChange, drawDeck: CardInst
   for (const step of change.steps) {
     if (step.kind === 'changeDraw') draw += step.n;
     else if (step.kind === 'changeSpend') spend += step.n;
-    else if (step.kind === 'draw') drawCards += step.count.kind === 'fixed' ? step.count.count : 0;
+    else if (step.kind === 'draw' && step.count.kind === 'perSourceCard') {
+      // Northwest Passage: "draw a card for each dilemma in your core (limit 3)", counted as the attempt begins.
+      const count = step.count;
+      const n = Math.min(placeSourceCards(count.source, place).filter((c) => downloadTakes(count, c.card)).length, count.limit ?? Infinity);
+      if (!n) return null;
+      drawCards += n;
+    } else if (step.kind === 'draw') drawCards += step.count.kind === 'fixed' ? step.count.count : 0;
     else if (step.kind === 'download') {
       const of = step.of;
       const copy = of.kind === 'test' ? drawDeck.find((c) => downloadTakes(of, c.card)) : undefined;
@@ -114,7 +127,7 @@ function ownRules(
   const ability = abilityOf(model, 'onAttemptStart');
   if (!model || !ability || ability.anywhere) return NONE;
   if (!conditionHolds(ability.condition, personnel, place)) return NONE;
-  const change = changeOf(model.label, ability.change, place.drawDeck);
+  const change = changeOf(model.label, ability.change, place);
   if (!change) return NONE;
   const { offer } = ability.change;
   return offer ? { offers: [{ key: offer.key, label: offer.label, ...change }] } : { auto: change, offers: [] };
@@ -128,7 +141,7 @@ function anywhereChanges(personnel: CardInstance[], place: AttemptMissionPlace):
     const ability = abilityOf(model, 'onAttemptStart');
     if (!model || !ability?.anywhere || seen.has(model.title) || !conditionHolds(ability.condition, personnel, place)) return [];
     seen.add(model.title);
-    const change = changeOf(model.label, ability.change, place.drawDeck);
+    const change = changeOf(model.label, ability.change, place);
     return change ? [change] : [];
   });
 }

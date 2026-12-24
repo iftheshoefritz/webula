@@ -635,6 +635,11 @@ export interface AttemptingQuery {
   /** The most personnel: Alpha 5 Approach's "five or less" (#1908). */
   max?: number;
   keywords?: string[];
+  /**
+   * The affiliation each counted personnel has, lowercased as the card data writes it, "borg" in "borg/federation" too
+   * (#2856): Northwest Passage Resist Extradimensional Invasion's "When ten or more of your [Bor] personnel attempt".
+   */
+  affiliation?: string;
   oneAffiliation?: true;
 }
 
@@ -646,8 +651,12 @@ export interface AttemptingPersonnel {
 
 /** Whether the unstopped personnel `attempting` of an attempt pass `query`. */
 export function attemptingHolds(attempting: readonly AttemptingPersonnel[], query: AttemptingQuery): boolean {
-  const { keywords } = query;
-  const counted = keywords ? attempting.filter((p) => p.keywords.some((k) => keywords.includes(k))) : attempting;
+  const { keywords, affiliation } = query;
+  const counted = attempting.filter(
+    (p) =>
+      (!keywords || p.keywords.some((k) => keywords.includes(k))) &&
+      (affiliation === undefined || p.affiliation.split('/').some((a) => a.trim() === affiliation)),
+  );
   if (query.min !== undefined && counted.length < query.min) return false;
   if (query.max !== undefined && counted.length > query.max) return false;
   return !query.oneAffiliation || differentAffiliations(attempting.map((p) => p.affiliation)) === 1;

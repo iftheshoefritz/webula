@@ -128,6 +128,17 @@ describe('replaced requirements (#1909)', () => {
     affiliation: 'any affiliation (except [kli]) may attempt this mission.',
     skills: 'Honor, Security, and Strength>36',
   });
+  // #2856: as Rura Penthe. Crensen Gap's card data reads "withs", quoted as printed.
+  const crensen = card('Crensen Gap Protect the Escapees', 'mission', {
+    missiontype: 's',
+    affiliation: '[baj][car][fed]',
+    skills: 'Engineer, Honor, Navigation, and Integrity>25',
+  });
+  const internment = card('Internment Camp 371 Rescue Prisoners of War', 'mission', {
+    missiontype: 's',
+    affiliation: '[car][fed][kli][rom]',
+    skills: 'Intelligence, Navigation, Programming, Transporters, and Cunning>32',
+  });
   const crescent = card('Crescent Nebula Take Out the Trash', 'mission', { missiontype: 's', affiliation: '[fed]', skills: 'Leadership' });
 
   it('are rows of the mission registry', () => {
@@ -151,6 +162,10 @@ describe('replaced requirements (#1909)', () => {
     expect(replacedRequirementsOf(gelyan, [])).toBeUndefined();
     expect(replacedRequirementsOf(rura, ['klingon'])).toBe('Geology, Officer, Security, and Strength>28');
     expect(replacedRequirementsOf(crescent, ['federation'])).toBeUndefined();
+    expect(replacedRequirementsOf(crensen, ['klingon', 'klingon'])).toBe('Leadership, Officer, Treachery, and Strength>30');
+    expect(replacedRequirementsOf(crensen, ['klingon', 'federation'])).toBeUndefined();
+    expect(replacedRequirementsOf(internment, ['dominion'])).toBe('Exobiology, Leadership, Security, Treachery, and Strength>32');
+    expect(replacedRequirementsOf(internment, ['dominion', 'klingon'])).toBeUndefined();
   });
 
   it("add nothing to the other missions, and Crescent Nebula's Intelligence still reaches them", () => {

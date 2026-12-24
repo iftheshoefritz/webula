@@ -224,6 +224,23 @@ export const CA: CardDefinition[] = [
       },
     ),
   ]),
+  // As Gelyan Moon: the card data names the affiliation of a [Dom] personnel "Dominion".
+  defineCard('Internment Camp 371 Rescue Prisoners of War', [
+    missionAbility(
+      'Internment Camp 371',
+      'Your [Dom] personnel may attempt this mission, replacing its requirements during that attempt with Exobiology, Leadership, Security, Treachery, and Strength>32.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: {
+          kind: 'replace',
+          icon: '[dom]',
+          affiliation: 'dominion',
+          skills: 'Exobiology, Leadership, Security, Treachery, and Strength>32',
+        },
+      },
+    ),
+  ]),
   defineCard('Kira Nerys Reformed Collaborator', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Odo Wayward Link', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Quark Resistance Informant', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),

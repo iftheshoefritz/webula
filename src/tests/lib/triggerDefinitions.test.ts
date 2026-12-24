@@ -875,7 +875,17 @@ describe('the order of the trigger chips (#1999)', () => {
         "Nuu'Bari Space Liberate Photonic Servants",
       ],
     ],
-    ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome', 'Ohhhh! Nothing Happened!', 'Noble Intentions']],
+    // Neutral Sector's front (#2856) comes first: it is mandatory, and the mandatory rows rank first (`inChipOrder`).
+    [
+      'played',
+      [
+        'Neutral Sector Support Gorkon Initiative',
+        'Enrique Muniz Dependable Troubleshooter',
+        'VIP Welcome',
+        'Ohhhh! Nothing Happened!',
+        'Noble Intentions',
+      ],
+    ],
     ['turnStarted', TURN_STARTED()],
     ['killed', ['Li Nalas Legend of Bajor', "We're Everywhere", 'Shri-tal', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).

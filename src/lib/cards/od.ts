@@ -1,7 +1,7 @@
 // The card definitions of OD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { rowAt } from '../modifiers/builders';
-import { COMPLETED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
+import { ATTEMPT_BEGINS, COMPLETED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { costFactsSource } from '../costModels/factsSource';
@@ -24,6 +24,24 @@ export const OD: CardDefinition[] = [
       "When you complete this mission, each ship here is destroyed unless you place a personnel involved who costs 4 or more in their owner's discard pile.",
       COMPLETED,
       { trigger: 'onComplete', completion: { kind: 'discardOrDestroy', min: 4 } },
+    ),
+  ]),
+  // "When ten or more of your [Bor] personnel attempt this mission" (attempting missions, 1.b): the unstopped attempting
+  // personnel of the Borg affiliation, counted as the attempt begins. "You may draw": an offer of the attempt popup. The
+  // dilemmas of the core are counted then too, and with none the draw is not offered.
+  defineCard('Northwest Passage Resist Extradimensional Invasion', [
+    missionAbility(
+      'Northwest Passage',
+      'When ten or more of your [Bor] personnel attempt this mission, you may draw a card for each dilemma in your core (limit 3).',
+      ATTEMPT_BEGINS,
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'attempting', query: { min: 10, affiliation: 'borg' } },
+        change: {
+          steps: [{ kind: 'draw', count: { kind: 'perSourceCard', source: { kind: 'core' }, test: [{ types: ['dilemma'] }], limit: 3 } }],
+          offer: { key: 'northwest-passage', label: 'Draw a card for each dilemma in your core' },
+        },
+      },
     ),
   ]),
   defineCard('Parliament Attend Diplomatic Conference', [
