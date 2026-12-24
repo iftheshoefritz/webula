@@ -123,7 +123,7 @@ export interface PileAction {
   endsStack?: true;
   /** The card ids of a personnel action that a response prevented (#2076), left out of `ids`. */
   prevented?: string[];
-  /** The card ids of a stop that it ignored (#2167), since they cannot be stopped, left out of `ids`. */
+  /** The card ids of a stop or a kill (#2869) that it ignored (#2167), since they cannot be stopped or killed, left out of `ids`. */
   cannotBeStopped?: string[];
 }
 
@@ -397,7 +397,7 @@ function recordPlay(
   attempt: PileAttempt,
   model: DilemmaModel,
   rest: DilemmaModel[],
-  options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented' | 'requirementsUnread'> = {},
+  options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented' | 'chosenBefore' | 'requirementsUnread'> = {},
 ) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
@@ -593,8 +593,10 @@ export function pileActionsText(
       const [verb, tail] = VERBS[a.op];
       // A prevented personnel (#2076): "Data not stopped (prevented)".
       const prevented = a.prevented?.length ? `${a.prevented.map(nameOf).join(', ')} not ${PAST[a.op]} (prevented)` : '';
-      // A personnel that cannot be stopped (#2167): "Lore The One cannot be stopped".
-      const immune = a.cannotBeStopped?.length ? `${a.cannotBeStopped.map(nameOf).join(', ')} cannot be stopped` : '';
+      // A personnel that cannot be stopped (#2167): "Lore The One cannot be stopped"; or killed (#2869).
+      const immune = a.cannotBeStopped?.length
+        ? `${a.cannotBeStopped.map(nameOf).join(', ')} cannot be ${a.op === 'kill' ? 'killed' : 'stopped'}`
+        : '';
       const untouched = [prevented, immune].filter(Boolean);
       const done =
         a.ids.length || !untouched.length ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
@@ -983,6 +985,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...(prevented.length
       ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
       : {}),
+    ...(input.chosen ? { chosenBefore: (input.selected ?? []).map((id) => input.personnelIds.indexOf(id)).filter((k) => k !== -1) } : {}),
   });
   // A model that reads its requirements skill by skill does not see the player's change of them (#2400).
   let unread = false;

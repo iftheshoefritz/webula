@@ -97,7 +97,7 @@ describe('the registries as lists of steps (#1863)', () => {
   // or discard from hand: two stages. Logan Black (#2848) discards from hand as the cost, then downloads, and
   // Uhura Experienced Technician downloads twice ("and/or"): two stages. First Unstable (#2849) discards at random, and
   // Winn Adami Uneasy Shepherd removes two cards from the game, as the cost, then downloads: two stages.
-  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
+  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872), Drapanas Outbreak Historian (#2875) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([
         model.title,
@@ -111,6 +111,7 @@ describe('the registries as lists of steps (#1863)', () => {
           'First Unstable',
           'Winn Adami Uneasy Shepherd',
           'Broca "Leader" of the Cardassian Union',
+          'Drapanas Outbreak Historian',
         ].includes(model.title)
           ? 2
           : 1,

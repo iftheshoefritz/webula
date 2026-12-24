@@ -6,6 +6,7 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
@@ -77,6 +78,10 @@ describe('the "when you play" counts of missions and of the core of #2875', () =
     [
       'Drapanas Outbreak Historian',
       'When you play this personnel, you may draw a card for each incomplete non-headquarters mission you command, then discard two cards from hand for each completed mission you command.',
+    ],
+    [
+      "B'Etor Ambitious Renegade",
+      'When you play this personnel, reveal cards from the top of your deck equal to the cost of an event in your core. Take each Treachery personnel revealed into your hand. Replace the remaining cards in the same order.',
     ],
   ])('%s quotes its clause in a play ability', (title, clause) => {
     expect(cardDefinitionOf(title)?.abilities.some((a) => a.clause === clause && a.model?.concern === 'play')).toBe(true);
@@ -172,6 +177,67 @@ describe('the "when you play" counts of missions and of the core of #2875', () =
       expect(pendingPlayEffectOf(skipped)).toBeNull();
       expect(ids(skipped.table.hand)).toEqual(['h1']);
       expect(ids(skipped.table.discard)).toEqual([]);
+    });
+  });
+
+  describe("B'Etor Ambitious Renegade", () => {
+    const BETOR = personnel('betor', "B'Etor Ambitious Renegade", { title: "B'Etor", affiliation: 'klingon' });
+    const treachery = (id: string) => deckCard(id, `Invented ${id}`, { type: 'personnel', skills: 'Security 2 Treachery' });
+    const DECK = [
+      deckCard('e1', 'Invented e1', { type: 'event' }),
+      treachery('t1'),
+      deckCard('p1', 'Invented p1', { type: 'personnel', skills: 'Honor' }),
+      treachery('t2'),
+      treachery('t3'),
+    ];
+    const coreEvent = (id: string, cost: string) => card(id, { type: 'event', name: id, originalName: `Invented ${id}`, cost });
+    const CORE = [coreEvent('four', '4'), coreEvent('zero', '0'), card('eq', { type: 'equipment', name: 'eq', originalName: 'Eq' })];
+    const played = (core = CORE, drawDeck = DECK) => play(table([BETOR], { core, drawDeck }), 'betor');
+    const lastText = (game: GameState) => game.log.map(logEntryText).join('\n');
+
+    it('is one stage, not a "may"', () => {
+      expect(stages("B'Etor Ambitious Renegade")).toEqual([{ step: 'revealTop', may: false, steps: 1 }]);
+    });
+
+    it('the panel asks for one event of the core', () => {
+      const step = panelOf(played());
+      expect(step).toMatchObject({ step: 'orderCost', action: 'Reveal', count: 1 });
+      if (step?.step === 'orderCost') expect(ids(step.cards)).toEqual(['four', 'zero']);
+    });
+
+    it('reveals as many cards as the cost, takes each Treachery personnel, and leaves the rest in order', () => {
+      const ran = send(played(), { type: 'effectStep', ids: ['four'] });
+      expect(ids(ran.table.hand)).toEqual(['t1', 't2']);
+      expect(ids(ran.table.drawDeck)).toEqual(['e1', 'p1', 't3']);
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+      expect(lastText(ran)).toContain(
+        'revealed the top of the draw deck for the cost of Invented four: Invented e1, Invented t1, Invented p1 and Invented t2',
+      );
+      expect(lastText(ran)).toContain('took Invented t1 and Invented t2 into hand');
+    });
+
+    it('refuses no pick, two picks and a card that is no event of the core', () => {
+      const game = played();
+      for (const pick of [[], ['four', 'zero'], ['eq'], ['e1']])
+        expect(send(game, { type: 'effectStep', ids: pick }).table).toBe(game.table);
+    });
+
+    it('reveals a short deck whole, and none for an event of cost 0', () => {
+      const short = send(played(CORE, DECK.slice(0, 2)), { type: 'effectStep', ids: ['four'] });
+      expect(ids(short.table.hand)).toEqual(['t1']);
+      expect(ids(short.table.drawDeck)).toEqual(['e1']);
+      const none = send(played(), { type: 'effectStep', ids: ['zero'] });
+      expect(ids(none.table.drawDeck)).toEqual(ids(DECK));
+      expect(lastText(none)).toContain('revealed no card for the cost of Invented zero');
+    });
+
+    it('with no event in the core, a confirm reveals nothing', () => {
+      const game = played([]);
+      expect(panelOf(game)).toMatchObject({ step: 'orderCost', action: 'Done', count: 0, noPick: true });
+      const ran = send(game, { type: 'effectStep', ids: [] });
+      expect(ids(ran.table.drawDeck)).toEqual(ids(DECK));
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+      expect(lastText(ran)).toContain('revealed no card: no event in the core');
     });
   });
 });

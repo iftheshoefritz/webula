@@ -805,6 +805,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'revealHand':
         return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
       case 'revealTop':
+        // B'Etor Ambitious Renegade (#2875): as many as the cost of an event of the core, and the cards taken.
+        if (s.taken) {
+          if (!s.cards.length)
+            return [s.byCostOf ? `revealed no card for the cost of ${s.byCostOf}` : 'revealed no card: no event in the core'];
+          const cards = `revealed the top of the draw deck for the cost of ${s.byCostOf}: ${cardsText(s.cards)}`;
+          return [cards, s.taken.length ? `took ${cardsText(s.taken)} into hand` : 'took none'];
+        }
         return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
@@ -857,7 +864,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'forbid':
         if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
         return [
-          s.cards.length ? `${cardsText(s.cards)} cannot be stopped by dilemmas until the end of the turn` : 'named no personnel in play',
+          s.cards.length
+            ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'} by dilemmas until the end of the turn`
+            : 'named no personnel in play',
         ];
       case 'fromBotBrig':
         return [

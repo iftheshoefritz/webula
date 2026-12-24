@@ -184,11 +184,14 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785, and
 // `whenPlayedPlacesRevealsTakes.test.ts` those of #2874.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.
+  'Khan Noonien Singh Superior Sleeper': '#2873',
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
   'Rata Profiteer': '#2874',
   // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
   'Broca "Leader" of the Cardassian Union': '#2872',
+  'U.S.S. Enterprise-D Humanitarian Envoy': '#2873',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
   'Jean-Luc Picard Battleship Captain': '#2785',
@@ -196,13 +199,17 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Fontaine Enigmatic Rebel': '#2849',
   'Homeward Bound': '#2507',
   Toq: '#2872',
+  'Crom Open-minded': '#2875',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
+  // #2875: the "When you play" counts of `whenPlayedMissionCoreCounts.test.ts`.
+  "B'Etor Ambitious Renegade": '#2875',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
   'All-Out War': '#2652',
   Hophalin: '#2785',
   'Nadirum Grim Reaper': '#2785',
   'Dereth Justifying the Means': '#2785',
+  'Drapanas Outbreak Historian': '#2875',
   'Holding Cell': '#2696',
   'Dukat Cardassian Representative': '#2848',
   'Trellium-D': '#2872',
@@ -226,6 +233,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Self-Replicating Roadblock': '#2114',
   'Uhura Experienced Technician': '#2848',
   'Charles Tucker III Horse Trader': '#2848',
+  'Kira Nerys Defiant Leader': '#2873',
   'Vash Duplicitous Damsel': '#2849',
   'Spock Statesman': '#2785',
 };

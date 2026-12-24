@@ -1,7 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
-import { examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import {
@@ -1279,6 +1279,21 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'reveal': {
         // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
         // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
+        // B'Etor Ambitious Renegade (#2875): the event of the core whose cost is the count; with none, a confirm.
+        if (step.byCoreEventCost) {
+          const events = coreEventsOf(table);
+          return {
+            step: 'orderCost',
+            task: events.length
+              ? `Choose an event in your core: reveal as many cards of your deck as its cost, and take each ${step.takeEach?.testText ?? 'card'}`
+              : 'You have no event in your core: no card is revealed',
+            action: events.length ? 'Reveal' : 'Done',
+            count: Math.min(1, events.length),
+            ...(events.length ? {} : { noPick: true as const }),
+            cards: events,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log.
         if (step.of.kind === 'drawDeckTop')
           return {
