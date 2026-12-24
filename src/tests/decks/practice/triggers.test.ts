@@ -267,7 +267,9 @@ describe('the trigger registry (#1903)', () => {
           c.concern === 'interrupt' ||
           (row.source === 'mission' && c.concern === 'mission') ||
           (preventsRevealedDilemma(row) && c.concern === 'ongoing') ||
-          c.concern === 'dilemma',
+          c.concern === 'dilemma' ||
+          // A trigger whose effect is an attribute change reads as `attributes` (#2799, Tugat, Richard Castillo).
+          c.concern === 'attributes',
       );
       // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
       // World, #2150).

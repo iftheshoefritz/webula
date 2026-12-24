@@ -1546,6 +1546,20 @@ function costTopDiscards(table: TableState, cost: unknown): GameEvent[] {
     : [];
 }
 
+// The discard from the hand of a cost (#2799), of an order, a trigger or an attempt ability: Goval's "discard an equipment
+// or event card from hand", Tugat's "if you discard a ship from hand". "Discard means that the card comes from a player's
+// hand or deck" (Play and Draw Cards › Important Game Terms, p. 9). The record's `discarded` names the cards, in a
+// one-step record or any part of a list; the ability's own card, `own`, which a cost of "discard this card" names, is not
+// one of them. It goes after the entry's other events, as `costTopDiscards` does.
+function costHandDiscards(table: TableState, cost: unknown, own: string): GameEvent[] {
+  const of = (r: unknown): string[] => (r && typeof r === 'object' ? names((r as { discarded?: unknown }).discarded) : []);
+  const parts = cost && typeof cost === 'object' ? (cost as { parts?: unknown }).parts : undefined;
+  const cards = [...of(cost), ...(Array.isArray(parts) ? parts.flatMap(of) : [])].filter((n) => n !== own);
+  return cards.length
+    ? [{ kind: 'discarded', from: 'hand', count: cards.length, cards: namedCards(table, cards, (f) => f.place === 'discard') }]
+    : [];
+}
+
 // The run of dilemmas `named` beneath the mission of slot `missionIndex`, the last such run, as a move appends them, each
 // with its instance id; by name alone where the table no longer holds the run.
 function underMissionRun(table: TableState, missionIndex: number, named: string[]): GameEventCard[] {
@@ -1778,6 +1792,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...effectRecordEventsOf(table, entry.effect),
         ...(entry.played ? interruptPlayedEvents(table, entry.id, entry.card) : []),
         ...costTopDiscards(table, entry.cost),
+        ...costHandDiscards(table, entry.cost, entry.card),
       ];
     case 'playEffect':
     case 'orderEffect':
@@ -1808,6 +1823,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         // The play of an interrupt from the hand by its use (#2675), as an order's or a response's (#2596).
         ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),
         ...costTopDiscards(table, entry.cost),
+        ...costHandDiscards(table, entry.cost, entry.card),
       ];
     case 'triggerUsed':
       return [
@@ -1824,6 +1840,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
           ? interruptPlayedEvents(table, entry.target.source, String(entry.card ?? ''))
           : []),
         ...costTopDiscards(table, entry.cost),
+        ...costHandDiscards(table, entry.cost, String(entry.card ?? '')),
       ];
     default:
       return [];

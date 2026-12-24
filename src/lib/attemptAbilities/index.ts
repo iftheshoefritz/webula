@@ -182,11 +182,15 @@ export interface ModifyStep {
  *   ship's Shields to his or her attributes", I.K.S. Lukara's "add this ship's Weapons";
  * - `facedDilemma` (#2599): the printed cost of the faced dilemma, He Speaks in Shale's "add that dilemma's cost to each
  *   of that personnel's attributes".
+ * - `cardsOnPaid` (#2799): the cards that were on the cards the use's cost took, counted at the payment, before the move
+ *   takes them along, at most `max`: Vorik Unflappable's "destroy your Decay event to make him attributes +1 for each
+ *   card that was on that event (limit +4)".
  */
 export type ModifyCount =
   | { differentAffiliations: 'present'; max?: number }
   | { shipAttribute: 'range' | 'weapons' | 'shields' }
   | { facedDilemma: 'cost' }
+  | { cardsOnPaid: true; max?: number }
   | ModifyWhen;
 
 /**
