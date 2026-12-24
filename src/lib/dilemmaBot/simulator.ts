@@ -111,6 +111,8 @@ export interface TraitsRow {
   keywords?: string | number;
   icons?: string | number;
   unique?: string | number;
+  /** Whether the personnel is aboard the ship it is the Commander of (#2973, `PartnerTraits.commandsItsShip`). */
+  commandsItsShip?: boolean;
 }
 
 /** The levels of the printed skills of a card row, indexed as `BOT_SKILLS`. */
@@ -139,6 +141,7 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
         .match(/\[[a-z0-9]+\]/g) ?? [],
     skills,
     unique: String(card.unique ?? '').toLowerCase() === 'y',
+    ...(card.commandsItsShip ? { commandsItsShip: true } : {}),
   };
 }
 

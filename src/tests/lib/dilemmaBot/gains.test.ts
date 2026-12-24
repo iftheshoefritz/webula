@@ -81,6 +81,7 @@ const testText = (t: PartnerTest) =>
     t.title ? `{${t.title}}` : '',
     t.personnel ? 'personnel' : '',
     t.unique ? 'unique' : '',
+    t.commandsItsShip ? 'commander aboard its ship' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -422,6 +423,7 @@ describe('the gains of the card data', () => {
       'Stol Wealthy Cousin | attempting: attributes +1 per non-ferengi partners (limit 3)',
       'Sullin Gifted Researcher | attempting 50+ points: cunning +1; 2 transporters',
       "T'Pol Subcommander | present with human: diplomacy, exobiology",
+      'Tal Celes Imprecise Analyst | facing with commander aboard its ship: attributes +2',
       'The Doctor Shmullus | while no completed missions: medical, programming',
       'Third of Five Altruistic Individual | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Three of Twelve Specialty Drone | attempting to each unique present: attributes +1',

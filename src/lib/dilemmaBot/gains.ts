@@ -94,6 +94,11 @@ export interface PartnerTest {
   personnel?: boolean;
   /** "each of your unique personnel" (#2966): the card is unique, its `Unique` column `Y`. */
   unique?: true;
+  /**
+   * "your corresponding Commander is present and aboard his or her ship" (#2973): the partner is aboard the ship whose
+   * Commander it is (`isCommanderOf`), so the group it is present with is that ship's crew. `PartnerTraits.commandsItsShip`.
+   */
+  commandsItsShip?: true;
 }
 
 /** "present with <partner>": `count` different other personnel, each passing one of `anyOf`. */
@@ -118,6 +123,12 @@ export interface PartnerTraits {
   type?: string;
   /** Whether the card is unique; a `unique` test reads it. */
   unique?: boolean;
+  /**
+   * Whether the personnel is aboard the ship it is the Commander of (#2973), which the practice attempt reads of the table
+   * (`personnelRowOnTable`). The dilemma lab has no ship: there a personnel with a "Commander:" keyword is (`labRowOf`).
+   * Absent: it is not.
+   */
+  commandsItsShip?: boolean;
 }
 
 /**
@@ -313,7 +324,8 @@ export function passesPartnerTest(test: PartnerTest, traits: PartnerTraits): boo
     (!test.skills || test.skills.every((i) => traits.skills[i] > 0)) &&
     (!test.title || (traits.cardTitle ?? cardTitleOf(traits.name)) === test.title) &&
     (!test.personnel || traits.type === 'personnel') &&
-    (!test.unique || traits.unique === true)
+    (!test.unique || traits.unique === true) &&
+    (!test.commandsItsShip || traits.commandsItsShip === true)
   );
 }
 
