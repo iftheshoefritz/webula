@@ -194,6 +194,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
   'Rata Profiteer': '#2874',
+  // #2902: the "When you play" changes and score of `whenPlayedTurnChangesAndScore.test.ts`.
+  'Stadi Focused': '#2902',
   'Charles Whatley Professional Admiral': '#2878',
   'Jaresh-Inyo Federation President': '#2878',
   // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
@@ -214,6 +216,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   "B'Etor Ambitious Renegade": '#2875',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
   'All-Out War': '#2652',
+  'Guinan Listener': '#2902',
   Hophalin: '#2785',
   'Nadirum Grim Reaper': '#2785',
   'Dereth Justifying the Means': '#2785',
@@ -234,6 +237,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Winn Adami Uneasy Shepherd': '#2849',
   'Regency 1 Alliance Flagship': '#2877',
   'Quark True Ferengi': '#2849',
+  'Ruk Old One Servitor': '#2902',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
@@ -241,6 +245,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
+  'Pavel A. Chekov Experienced Adept': '#2902',
   'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',
