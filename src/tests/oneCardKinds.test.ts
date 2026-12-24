@@ -421,6 +421,12 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
       if (step.kind === 'gain') gainOf(step.of, user);
       if (step.kind === 'replace' && 'of' in step) add('replace.of', step.of.kind, user);
+      // The places and filters of the verb exchange (#2980), as an effect step's.
+      if (step.kind === 'exchange') {
+        add('exchange.place', step.original.place.kind, user);
+        add('exchange.place', step.replacement.place.kind, user);
+        for (const filter of step.filter ?? []) add('exchange.filter', filter.kind, user);
+      }
     }
     cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -486,7 +492,6 @@ function oneCardKindViolations(uses: Uses, kinds: KindLists, allowed: ReadonlyMa
 const ALLOWED = new Map<string, string>([
   // The places and filters of the verb exchange (#2302, Glossary › exchange, p. 17), each with one user today and a card
   // of the data whose text needs it too.
-  ['exchange.place beneathMission', 'a dilemma beneath a mission, exchanged with the top of a dilemma pile'], // Telle Macet's Aide; Worf Conn Officer
   ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
   ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
   ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host

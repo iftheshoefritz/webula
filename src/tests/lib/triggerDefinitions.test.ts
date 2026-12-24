@@ -980,6 +980,9 @@ describe('the registries hold the same rows after their move into the card defin
             'Jadzia Dax Exhilarated Explorer',
             // The ability of #2978: `vidiianHarvester.test.ts`.
             'Vidiian Harvester',
+            // The abilities of #2980: `sameCostExchanges.test.ts`.
+            'Worf First Officer',
+            'Alyssa Ogawa Chief Medical Officer',
           ].includes(a.title),
       ),
       {

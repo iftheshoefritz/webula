@@ -828,7 +828,9 @@ export function attemptAbilityUseState(
   const replacement = replace
     ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId)
     : exchange
-      ? exchangeOptionsOf(state.table, exchange).find((c) => c.id === action.replacementId)
+      ? exchangeOptionsOf(state.table, exchange, findInstanceAnywhere(state.table, offer.targetId)?.instance).find(
+          (c) => c.id === action.replacementId,
+        )
       : handExchange
         ? handExchangeOptionsOf(state.table, handExchange).find((c) => c.id === action.replacementId)
         : undefined;
@@ -1181,7 +1183,9 @@ function attemptAbilityChange(
     choices.replacementId === undefined
       ? undefined
       : presentExchange
-        ? exchangeOptionsOf(base, presentExchange).find((c) => c.id === choices.replacementId)
+        ? exchangeOptionsOf(base, presentExchange, findInstanceAnywhere(base, offer.targetId)?.instance).find(
+            (c) => c.id === choices.replacementId,
+          )
         : handExchange
           ? handExchangeOptionsOf(base, handExchange).find((c) => c.id === choices.replacementId)
           : base.discard.find((c) => c.id === choices.replacementId);
@@ -1191,9 +1195,9 @@ function attemptAbilityChange(
     ? changed
     : handExchange
       ? handExchangedTable(changed, fromHand, replacement.id)
-      : presentExchange
+      : presentExchange?.replacement.place.kind === 'commandedPersonnel'
         ? exchangedTable(changed, offer.targetId, replacement.id)
-        : replacedTable(changed, offer.targetId, replacement.id);
+        : replacedTable(changed, offer.targetId, replacement.id, presentExchange?.replacement.place.kind === 'hand' ? 'hand' : 'discard');
   if (!afterReplace) return null;
   // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
   // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
@@ -1321,12 +1325,18 @@ function discardedCostOf(before: TableState, after: TableState): number {
 }
 
 // A `replace` (#2085): the card `replacementId` leaves the discard pile and takes the place of `replacedId` in its away
-// team or crew, unstopped, and `replacedId` goes to the discard pile. "Any effects that were about to happen to the
+// team or crew, unstopped, and `replacedId` goes to the discard pile. An exchange with a card of the hand or the discard
+// pile (#2980) is the same move from `from`, and the original goes there. "Any effects that were about to happen to the
 // original card are transferred to the replacement" (Glossary › replace, p. 19): every pending reference of the
 // revealed dilemma's snapshot names the replacement, so the rest of its Resolve acts on it. Null when `replacedId` is
 // in no group.
-function replacedTable(table: TableState, replacedId: string, replacementId: string): TableState | null {
-  const replacement = table.discard.find((c) => c.id === replacementId);
+function replacedTable(
+  table: TableState,
+  replacedId: string,
+  replacementId: string,
+  from: 'discard' | 'hand' = 'discard',
+): TableState | null {
+  const replacement = table[from].find((c) => c.id === replacementId);
   if (!replacement) return null;
   const { notInPlay: _notInPlay, ...card } = { ...replacement, stopped: false };
   let found = false;
@@ -1344,8 +1354,8 @@ function replacedTable(table: TableState, replacedId: string, replacementId: str
   }));
   if (!found) return null;
   const moved = tableReducer(
-    { ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) },
-    { type: 'move', id: replacedId, to: 'discard' },
+    { ...table, missions, [from]: table[from].filter((c) => c.id !== replacementId) },
+    { type: 'move', id: replacedId, to: from },
   );
   return transferredTo(moved, replacedId, replacementId);
 }
