@@ -82,6 +82,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2799: Vorik Unflappable.
     // The ability of #2975: Umat'Adan Eager Fifth.
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
+    // The abilities of #2976: Khod Conniving Captain, Kras Merciless Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -128,6 +129,8 @@ describe('the attempt ability registry (#1835)', () => {
       'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
+      'Khod Conniving Captain',
+      'Kras Merciless Officer',
       'Kravin',
       "L'Kor Ranking Elder",
       'Lal Beloved',

@@ -433,8 +433,17 @@ const REPLACE_PICK_SINCE = ['Weyoun "Defective" Clone', 'Jack Crusher Beloved Fa
 const CHECKING_SINCE = ['Outlining the Stakes'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
 // joining the attempt (EM). Left with No Choice (#2618), a take from the discard pile (US). Warp Speed Transfer (#2674), a
-// ship moved to the attempt and one of its crew joining it (CL).
-const FACING_SINCE = ['Are You Brain Dead?!', 'Left with No Choice', 'Surprise Audit', 'Warp Speed Transfer'];
+// ship moved to the attempt and one of its crew joining it (CL). The downloads of #2976 from the table, in set order (EM,
+// LD, TM): `shippedDecks12a1Facing.test.ts`.
+const FACING_SINCE = [
+  'Are You Brain Dead?!',
+  'Left with No Choice',
+  'Surprise Audit',
+  'Warp Speed Transfer',
+  'Surmak Ren Resistance Doctor',
+  'William Telfer Misguided Hypochondriac',
+  'Orb of the Emissary',
+];
 // The interrupts of batch 13b-2 of #2361 (#2637): an answer to a dilemma's return (US) and two to a kill (R2, CA).
 const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
 // The interrupts of batch 12a of #2361 (#2616): four "about to be killed" prevents (En, Alg, PP, 60S).
@@ -959,6 +968,9 @@ describe('the registries hold the same rows after their move into the card defin
             ...CHANGES_GROUP_SINCE,
             // The ability of #2975: `shippedDecks10c2Table.test.ts`.
             "Umat'Adan Eager Fifth",
+            // The abilities of #2976: `shippedDecks12a1Facing.test.ts`.
+            'Khod Conniving Captain',
+            'Kras Merciless Officer',
           ].includes(a.title),
       ),
       {
