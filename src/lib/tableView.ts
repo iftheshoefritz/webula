@@ -159,9 +159,10 @@ export interface TableView {
    * The mission attempt under way (#2926): its slot, and for a space attempt the ship the personnel attempt aboard. Read
    * by "while your personnel are attempting this mission aboard a ship …". `began` (#2927): how many unstopped personnel
    * attempted as it began (`Attempt.began`), read by "When you begin a mission attempt here involving ten or more
-   * personnel … until the end of that mission attempt"; absent before the attempt is on the table. Absent: no attempt.
+   * personnel … until the end of that mission attempt"; absent before the attempt is on the table. `beganBeneath`
+   * (#2928): how many dilemmas were beneath the player's missions as it began (`Attempt.beganBeneath`). Absent: no attempt.
    */
-  attempt?: { missionIndex: number; shipId?: string; began?: number };
+  attempt?: { missionIndex: number; shipId?: string; began?: number; beganBeneath?: number };
   /**
    * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
    * mission card turned over this turn. Absent: none.

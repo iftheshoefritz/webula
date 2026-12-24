@@ -266,6 +266,7 @@ describe('Saved practice game (#976)', () => {
       phase: 'face',
       drawn: 0,
       began: 12,
+      beganBeneath: 3,
       stoppedAtStart: [],
     });
     // The attempt opens in the attempt layout (#1164), with draw/spend N in its strip.
