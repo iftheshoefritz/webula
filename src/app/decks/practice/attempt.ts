@@ -53,7 +53,7 @@ import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
 import { shipAttributesOnTable } from './attributeModels';
 import { shipRangeOnTable } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
-import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
+import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
 import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf } from './tableView';
@@ -878,9 +878,14 @@ function shipRowOnTable(
 
 // The attempted mission's row with its requirements as the cards in play change them (#1828, Crescent
 // Nebula), so the bot's search, label and Resolve read them. The printed row when nothing changes them.
-// `attempting` holds the affiliations of the unstopped attempting personnel: an attempt by personnel of the
-// affiliation a mission names replaces its requirements first (#1909, Gelyan Moon, Rura Penthe).
-function missionRowOnTable(view: TableView, missionIndex: number, attempting: readonly string[]): CardInstance['card'] | undefined {
+// `attempting` holds the rows of the unstopped attempting personnel: an attempt by personnel of the affiliation
+// a mission names replaces its requirements first (#1909, Gelyan Moon, Rura Penthe), and one by personnel of any
+// affiliation the mission does not allow (#2861, Ligon II).
+function missionRowOnTable(
+  view: TableView,
+  missionIndex: number,
+  attempting: readonly AttemptingPersonnel[],
+): CardInstance['card'] | undefined {
   const card = view.missions[missionIndex]?.card?.row;
   if (!card) return card;
   const added = addedRequirements(
@@ -929,7 +934,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     mission: missionRowOnTable(
       view,
       missionIndex,
-      attempting.map((c) => String(c.row.affiliation ?? '')),
+      attempting.map((c) => c.row),
     ),
     ship: ship && shipRowOnTable(table, shipInstance, ship.row, cardText),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
@@ -1030,7 +1035,7 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
     mission: missionRowOnTable(
       view,
       missionIndex,
-      involved.map((c) => String(inPlayRowOf(c)?.affiliation ?? '')),
+      involved.map((c) => inPlayRowOf(c) ?? {}),
     ),
   };
   const { attempt, random, personnelIds } = pileAttemptOf(input);

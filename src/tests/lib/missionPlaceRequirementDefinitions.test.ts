@@ -157,7 +157,12 @@ const OLD_ORDER: OrderModel = {
 // keep that): a recorded row of another title still fails on a change.
 const MISSIONS_RECOMPOSED_SINCE: Record<string, string> = { "Ba'ku Planet Collect Metaphasic Particles": '#2295' };
 // The missions modelled since the move, each with the issue that added it: `missionsShippedDecks17a2.test.ts`.
-const MISSIONS_ADDED_SINCE: Record<string, string> = { 'Obatta Cluster Stage Covert Fleet': '#2857' };
+const MISSIONS_ADDED_SINCE: Record<string, string> = {
+  'Obatta Cluster Stage Covert Fleet': '#2857',
+  'Draylax System Investigate Stalled Ship': '#2861',
+  'Ligon II Obtain Vaccine': '#2861',
+  'Near Starbase 105 Identify Temporal Disturbance': '#2861',
+};
 
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {
   it('the mission registry: the rows recorded before the move', () => {

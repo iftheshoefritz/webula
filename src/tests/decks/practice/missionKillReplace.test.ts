@@ -117,6 +117,9 @@ describe("Ba'ku Planet Collect Metaphasic Particles (#1909)", () => {
   });
 });
 
+// Attempting personnel of these affiliations, as `replacedRequirementsOf` reads them.
+const aff = (...affiliations: string[]) => affiliations.map((affiliation) => ({ affiliation }));
+
 describe('replaced requirements (#1909)', () => {
   const gelyan = card('Gelyan Moon Harness Omega Particle', 'mission', {
     missiontype: 'p',
@@ -155,17 +158,17 @@ describe('replaced requirements (#1909)', () => {
   });
 
   it('replace the requirements only when every attempting personnel is of the affiliation', () => {
-    expect(replacedRequirementsOf(gelyan, ['federation', 'federation/bajoran'])).toBe(
+    expect(replacedRequirementsOf(gelyan, aff('federation', 'federation/bajoran'))).toBe(
       'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48',
     );
-    expect(replacedRequirementsOf(gelyan, ['federation', 'borg'])).toBeUndefined();
-    expect(replacedRequirementsOf(gelyan, [])).toBeUndefined();
-    expect(replacedRequirementsOf(rura, ['klingon'])).toBe('Geology, Officer, Security, and Strength>28');
-    expect(replacedRequirementsOf(crescent, ['federation'])).toBeUndefined();
-    expect(replacedRequirementsOf(crensen, ['klingon', 'klingon'])).toBe('Leadership, Officer, Treachery, and Strength>30');
-    expect(replacedRequirementsOf(crensen, ['klingon', 'federation'])).toBeUndefined();
-    expect(replacedRequirementsOf(internment, ['dominion'])).toBe('Exobiology, Leadership, Security, Treachery, and Strength>32');
-    expect(replacedRequirementsOf(internment, ['dominion', 'klingon'])).toBeUndefined();
+    expect(replacedRequirementsOf(gelyan, aff('federation', 'borg'))).toBeUndefined();
+    expect(replacedRequirementsOf(gelyan, aff())).toBeUndefined();
+    expect(replacedRequirementsOf(rura, aff('klingon'))).toBe('Geology, Officer, Security, and Strength>28');
+    expect(replacedRequirementsOf(crescent, aff('federation'))).toBeUndefined();
+    expect(replacedRequirementsOf(crensen, aff('klingon', 'klingon'))).toBe('Leadership, Officer, Treachery, and Strength>30');
+    expect(replacedRequirementsOf(crensen, aff('klingon', 'federation'))).toBeUndefined();
+    expect(replacedRequirementsOf(internment, aff('dominion'))).toBe('Exobiology, Leadership, Security, Treachery, and Strength>32');
+    expect(replacedRequirementsOf(internment, aff('dominion', 'klingon'))).toBeUndefined();
   });
 
   it("add nothing to the other missions, and Crescent Nebula's Intelligence still reaches them", () => {
@@ -205,5 +208,93 @@ describe('replaced requirements (#1909)', () => {
     expect(at([fedA, borg])).toBe(gelyan.skills);
     // A stopped personnel is not attempting.
     expect(at([fedA, stoppedBorg])).toBe('Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48');
+  });
+});
+
+// #2861: "Your personnel of any affiliation may attempt this mission, replacing its requirements during that attempt
+// with …". Every personnel is invented.
+describe('requirements replaced for personnel of any affiliation (#2861)', () => {
+  // "Your personnel of any affiliation may attempt this mission, replacing its requirements during that attempt with
+  // Biology, Leadership, Security, Treachery, and Strength>32."
+  const ligon = card('Ligon II Obtain Vaccine', 'mission', {
+    missiontype: 'p',
+    affiliation: '[fed]',
+    skills: 'Diplomacy, Honor, Security, and Cunning>30',
+  });
+  // "Your personnel of any affiliation may attempt this mission, replacing its requirements during that attempt with
+  // Biology, Officer, 2 Treachery, and Strength>36."
+  const draylax = card('Draylax System Investigate Stalled Ship', 'mission', {
+    missiontype: 's',
+    affiliation: '[sf]',
+    skills: '2 Astrometrics, 2 Science, and Cunning>34 or 2 Diplomacy, 2 Officer, and Integrity>32',
+  });
+  // "Your [AU] personnel of any affiliation may attempt this mission, replacing its requirements during that attempt
+  // with Leadership, 2 Security, and Strength>32."
+  const starbase = card('Near Starbase 105 Identify Temporal Disturbance', 'mission', {
+    missiontype: 's',
+    affiliation: '[fed][kli][na]',
+    skills: 'Astrometrics, Engineer, Transporters, and Integrity>32',
+  });
+
+  it('are rows of the mission registry', () => {
+    for (const m of [ligon, draylax]) {
+      expect(abilityOf(missionModelOf(m.originalName), 'requirements')?.requirements).toMatchObject({
+        kind: 'replace',
+        anyAffiliation: true,
+      });
+    }
+    expect(abilityOf(missionModelOf(starbase.originalName), 'requirements')?.requirements).toMatchObject({
+      kind: 'replace',
+      anyAffiliation: true,
+      cardIcon: '[au]',
+    });
+  });
+
+  it('replace the requirements when no attempting personnel may attempt the mission by its own icons', () => {
+    const vaccine = 'Biology, Leadership, Security, Treachery, and Strength>32';
+    expect(replacedRequirementsOf(ligon, aff('klingon', 'romulan'))).toBe(vaccine);
+    expect(replacedRequirementsOf(ligon, aff('bajoran/cardassian'))).toBe(vaccine);
+    // Rulebook v4, Execute Orders, p. 7: "the affiliation icon on at least one of the personnel attempting must match
+    // one of the icons on that mission". One [Fed] personnel attempts it as printed.
+    expect(replacedRequirementsOf(ligon, aff('klingon', 'federation'))).toBeUndefined();
+    expect(replacedRequirementsOf(ligon, aff('federation/bajoran'))).toBeUndefined();
+    expect(replacedRequirementsOf(ligon, [])).toBeUndefined();
+    expect(replacedRequirementsOf(draylax, aff('federation'))).toBe('Biology, Officer, 2 Treachery, and Strength>36');
+    expect(replacedRequirementsOf(draylax, aff('starfleet'))).toBeUndefined();
+  });
+
+  it('replace them for [AU] personnel only when every one has the icon', () => {
+    const disturbance = 'Leadership, 2 Security, and Strength>32';
+    expect(
+      replacedRequirementsOf(starbase, [
+        { affiliation: 'bajoran', icons: '[cmd][au]' },
+        { affiliation: 'romulan', icons: '[au]' },
+      ]),
+    ).toBe(disturbance);
+    expect(
+      replacedRequirementsOf(starbase, [
+        { affiliation: 'bajoran', icons: '[cmd][au]' },
+        { affiliation: 'romulan', icons: '[cmd]' },
+      ]),
+    ).toBeUndefined();
+    expect(replacedRequirementsOf(starbase, [{ affiliation: 'non-aligned', icons: '[au]' }])).toBeUndefined();
+  });
+
+  it('show in the deck builder as one more branch', () => {
+    const [parsed] = parsedRequirementsOf([ligon]);
+    expect(parsed.orBranches).toHaveLength(2);
+    expect(parsed.mandatory).toEqual({ security: 1 });
+  });
+
+  it('feed the bot the replacement during an attempt by personnel the mission does not allow', () => {
+    const planet = inst('m0', ligon.originalName, 'mission', { missiontype: 'p', affiliation: '[fed]', skills: ligon.skills });
+    const kli = inst('p1', 'Kli Invented', 'personnel', { affiliation: 'klingon' });
+    const fed = inst('p2', 'Fed Invented', 'personnel', { affiliation: 'federation' });
+    const at = (awayTeam: CardInstance[]) =>
+      pileTableInputOf(table({ missions: slots([{ mission: planet, awayTeam }]) }), 0).mission?.skills;
+    expect(at([kli])).toBe('Biology, Leadership, Security, Treachery, and Strength>32');
+    expect(at([kli, fed])).toBe(ligon.skills);
+    // A stopped personnel is not attempting.
+    expect(at([kli, { ...fed, stopped: true }])).toBe('Biology, Leadership, Security, Treachery, and Strength>32');
   });
 });
