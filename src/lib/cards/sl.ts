@@ -1,6 +1,6 @@
 // The card definitions of SL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseOne, download, draw, shuffle } from '../effectSteps';
+import { chooseOne, download, draw, playFromDiscardAsIfInHand, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -89,6 +89,14 @@ export const SL: CardDefinition[] = [
       "You may play this personnel at cost +1 to reveal a player's hand and choose a non-ship card to be shuffled into its owner's deck.",
       mayCostModel(1, 'Reveal a hand'),
     ),
+  ]),
+  defineCard('Benjamin Sisko Master Chef', [
+    // (#2912) One Artifact of any type (`Artifact.` in `Keywords`), played by the table's own play and charged as from the
+    // hand (`playAsIfInHand`).
+    whenPlayed('When you play this personnel, you may play an Artifact from your discard pile as if it were in your hand.', {
+      steps: [playFromDiscardAsIfInHand(1, 'Artifact', [{ keywords: ['artifact'] }])],
+      text: 'You may play an Artifact from your discard pile as if it were in your hand.',
+    }),
   ]),
   defineCard('Cyber Drone', [
     selfGain('While this personnel is attempting a [DQ] mission, he is attributes +2.', {

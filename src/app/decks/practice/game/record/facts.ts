@@ -28,6 +28,7 @@ import {
   type RecordCard,
   type RecordEntry,
   type RecordMove,
+  type PlayEffectRecord,
   type TriggerTarget,
   type TriggerUse,
   downloadedCards,
@@ -41,10 +42,39 @@ import {
   isUsedCard,
   missionSpendRecords,
   moveCosts,
+  moveEffects,
   moveSources,
   sameTarget,
 } from './entries';
 import { missionName } from './entryFor';
+
+/**
+ * Takes one of the plays from the discard pile as if in hand (#2912) that the play at `origin` opened off `open`, and the
+ * whole of it with its last one.
+ */
+export function usePlayAsIfInHand(open: PendingDiscount[], origin: ChargeTarget): void {
+  const i = open.findIndex((d) => d.fromDiscardPile && sameTarget(d.origin, origin));
+  if (i < 0) return;
+  const left = open[i].fromDiscardPile!.left - 1;
+  if (left > 0) open[i] = { ...open[i], ...playsAsIfInHand(open[i].testText ?? 'cards', left) };
+  else open.splice(i, 1);
+}
+
+// The words and the count of the plays from the discard pile left (#2912): "up to 2 Klingon personnel from your discard pile".
+const playsAsIfInHand = (testText: string, left: number): Pick<PendingDiscount, 'label' | 'fromDiscardPile' | 'testText'> => ({
+  label: `play ${left > 1 ? 'up to ' : ''}${left} ${testText} from your discard pile as if in hand`,
+  fromDiscardPile: { left },
+  testText,
+});
+
+// The plays from the discard pile as if in hand (#2912) that the `playAsIfInHand` steps of the effect of the play at
+// `origin`, of the card `title`, opened: one per step that named a card, of those cards alone.
+const asIfInHandOf = (title: string, origin: ChargeTarget, effect: PlayEffectRecord | null): PendingDiscount[] =>
+  (effect?.steps ?? []).flatMap((s) =>
+    s.step === 'playAsIfInHand' && !('skipped' in s) && s.ids.length
+      ? [{ title, amount: 0, origin, applies: (play) => !!play.id && s.ids.includes(play.id), ...playsAsIfInHand(s.testText, s.upTo) }]
+      : [],
+  );
 
 // The pending discounts of `turn` (#1656), oldest first: each play of the turn whose card's model makes
 // one, less those a later charge used (its source names the play) and those a `discountDismissed`
@@ -53,6 +83,8 @@ import { missionName } from './entryFor';
 // (#1728) makes it no play, so the discount it used waits again. A play whose
 // choice was taken makes none (#1699): McCoy played at −2 ignores his next ability, the discount, and
 // an undo of the choice brings it back. A play that used the discount before the choice keeps its cost.
+// The plays from the discard pile as if in hand (#2912) wait here too: a play that used one takes one off, and a
+// Dismiss ends them all.
 export function pendingDiscountsOf(log: RecordEntry[], turn: number): PendingDiscount[] {
   const open: PendingDiscount[] = [];
   const close = (origin: ChargeTarget) => {
@@ -95,8 +127,16 @@ export function pendingDiscountsOf(log: RecordEntry[], turn: number): PendingDis
       );
       return;
     }
+    // The effect of a play recorded on its own, after a correction of its charge.
+    if (entry.kind === 'playEffect' && entry.target && isPlayEffectRecord(entry.effect)) {
+      open.push(...asIfInHandOf(entry.card, entry.target, entry.effect));
+      return;
+    }
     for (const charge of withChoicesTaken(log, chargesOf(entry, i))) {
       if (charge.source?.discount) close(charge.source.discount);
+      if (charge.source?.asIfInHand) usePlayAsIfInHand(open, charge.source.asIfInHand);
+      if (entry.kind === 'move' && charge.card && isIndex(charge.target.move) && isIndex(charge.target.card))
+        open.push(...asIfInHandOf(charge.card, charge.target, moveEffects(entry.moves[charge.target.move])[charge.target.card] ?? null));
       const made = charge.card && !charge.choiceTaken ? pendingDiscountOf(charge.card, charge.target) : null;
       if (made) open.push(made);
     }

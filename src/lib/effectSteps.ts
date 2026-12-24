@@ -2511,6 +2511,15 @@ export const discardAwayTeamHere = (): PlaceStep => ({
 });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
+/** Up to `upTo` plays of the cards of the discard pile that pass `test`, as if they were in hand (#2912), a "may". */
+export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandStep => ({
+  kind: 'playAsIfInHand',
+  source: { kind: 'discardPile' },
+  upTo,
+  test,
+  testText,
+  may: true,
+});
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });

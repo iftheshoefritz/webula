@@ -17,7 +17,7 @@ import {
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
+import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { returnPersonnelCandidates } from './game/returnToHand';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';

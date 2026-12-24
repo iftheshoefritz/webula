@@ -247,6 +247,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   "Nu'Daq Tenacious Rival": '#2903',
   'Ocett Dogged Rival': '#2910',
   'Mark Jameson Senior Mission Specialist': '#2849',
+  // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.
+  'Benjamin Sisko Master Chef': '#2912',
   'William Gardner': '#2909',
   'Winn Adami Uneasy Shepherd': '#2849',
   'Regency 1 Alliance Flagship': '#2877',
@@ -271,6 +273,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   Pemberton: '#2457',
   'Self-Replicating Roadblock': '#2114',
   'Uhura Experienced Technician': '#2848',
+  'Kortar Slayer of Gods': '#2912',
   Obol: '#2909',
   'Charles Tucker III Horse Trader': '#2848',
   'Kira Nerys Defiant Leader': '#2873',
