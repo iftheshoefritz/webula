@@ -7,7 +7,7 @@ import { mustCommandPersonnel, rowAt, shipAttributes, toPlay } from '../modifier
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { presentWithEquipment, preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { firstRevealedHere } from '../triggers/titles/reveal';
+import { firstRevealedHere, sourceFacesRevealed } from '../triggers/titles/reveal';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
@@ -139,6 +139,18 @@ export const EM: CardDefinition[] = [
       'mission',
       firstRevealedHere(1),
       { limit: ONCE_EACH_TURN },
+    ),
+  ]),
+  defineCard('Donatra Honorable Commander', [
+    // (#2978) Sigma Iotia II's prevent of the whole revealed dilemma, offered from her own card while she faces it
+    // (`sourceFacesRevealed`), a "may" response (Glossary › actions › Response actions, p. 15). Her removal from the game
+    // is the cost (`useCost`), paid before the dilemma is prevented. Only in a bot attempt, which reads the dilemma's cost
+    // and whether it requires a skill.
+    preventRevealed(
+      'While this personnel is facing a dilemma that has a cost of 1 or more and does not require a skill, you may remove this personnel from the game to prevent and overcome that dilemma.',
+      'self',
+      sourceFacesRevealed(1),
+      { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] },
     ),
   ]),
   defineCard('DaiMon Solok Cargo Runner', [

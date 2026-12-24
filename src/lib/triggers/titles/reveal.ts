@@ -127,6 +127,20 @@ export const firstRevealedHere =
     event.revealed?.find((d) => d.cost >= minCost && !d.requiresSkill)?.id === event.dilemma.id;
 
 /**
+ * "While this personnel is facing a dilemma that has a cost of 1 or more and does not require a skill" (#2978, Donatra
+ * Honorable Commander): the source faces the revealed dilemma (it is among the event's `facing`, unstopped at the
+ * reveal: a stopped card cannot use its game text, Glossary › stopped, p. 20), and that dilemma, not the first of the
+ * attempt as `firstRevealedHere`'s, has a printed cost of `minCost` or more and requires no skill. Outside a bot attempt
+ * the event lists no `revealed`, so nothing qualifies.
+ */
+export const sourceFacesRevealed =
+  (minCost: number) =>
+  (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
+    !!source &&
+    (event.facing ?? []).some((p) => p.id === source.id) &&
+    !!event.revealed?.some((d) => d.id === event.dilemma.id && d.cost >= minCost && !d.requiresSkill);
+
+/**
  * "Each copy of that dilemma this personnel faces this turn" (#2141): the source faces the revealed dilemma (it is
  * among the event's `facing`, unstopped at the reveal), the dilemma is the card it named, and it named it this turn
  * (`ViewCard.namedTurn`, a `nameDilemma` cost choice's). A copy of the source that named nothing names no card.
