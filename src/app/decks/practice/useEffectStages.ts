@@ -209,6 +209,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             cards: [],
             onPay: () => send({}),
           };
+        // First Unstable (#2849): a random discard that leads its stage, a "may" cost, is a confirm; the page rolls it.
+        if (step.of.kind === 'randomFromHand')
+          return {
+            step: 'orderCost',
+            task: 'Discard a random card from hand',
+            action: 'Discard',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         if (step.of.kind !== 'fromHand') return undefined;
         // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
         if (step.of.upToSource) {
@@ -501,8 +512,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'removeDamage': {
         // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
-        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
-        const holder = sourceId ?? pendingTrigger?.target.source;
+        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission. A play's
+        // (#2849): the played card.
+        const holder = sourceId ?? played?.id ?? pendingTrigger?.target.source;
         if (!holder) return undefined;
         return {
           step: 'removeDamage',
@@ -1044,7 +1056,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             task:
               step.of.source.kind === 'drawnDilemmas'
                 ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
-                : `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
+                : // Winn Adami (#2849): "two cards", no fewer.
+                  `Remove ${least === step.of.upTo ? '' : 'up to '}${step.of.upTo} cards in your discard pile from the game`,
             action: 'Remove',
             count: most,
             upTo: true,
