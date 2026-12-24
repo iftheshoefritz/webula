@@ -579,14 +579,38 @@ export const TV: CardDefinition[] = [
       ],
     }),
   ]),
+  defineCard('Parek Privileged Legate', [
+    // (#2956, 8a-1 of #2767) "When this personnel gains a skill" (Play and Draw Cards › Skills, p. 9): a `skillGained`
+    // event of his, from an attempt ability's gain or a trigger's, an order's or a play's (`skillGainedEventsOf`). The
+    // skill is the player's pick of any, until the end of the turn (`turnTimed`). His own gain gives a `skillGained`
+    // too, which the once-each-turn limit refuses.
+    triggered(
+      { when: 'skill.gained' },
+      triggerRow(
+        'When this personnel gains a skill, he may gain any one skill of your choice until the end of this turn. You may do this only once each turn.',
+        'table',
+        { kind: 'skillGained', self: true },
+        [
+          {
+            kind: 'modify',
+            of: { kind: 'thisCard' },
+            changes: {},
+            gainsSkillOf: { kind: 'anySkill' },
+            text: 'gain any one skill of your choice until the end of this turn',
+          },
+        ],
+        { may: true, limit: ONCE_EACH_TURN },
+      ),
+    ),
+  ]),
   defineCard('Four of Twelve Standardization Drone', [
     // (#2958, batch 8b-1 of #2767) A discard of the top of the draw deck, by a card's effect or a cost, names its cards
     // (the `discarded` event's `cards`): "Discard means that the card comes from a player's hand or deck" (Play and Draw
     // Cards › Important Game Terms, p. 9), and "cards are discarded one at a time so all players can see what is being
     // discarded" (Glossary › discarding, p. 17), so of a discard of several, the use names one non-Artifact equipment
-    // (`eventSubject`). His stop is the cost, so a stopped one is not offered; the place takes that card from the discard pile to the away team of a
-    // headquarters mission (`headquartersDestinationsOf`). With none, the stop is paid and nothing moves. The Order is
-    // not modelled yet.
+    // (`eventSubject`). His stop is the cost, so a stopped one is not offered; the place takes that card from the discard
+    // pile to the away team of a headquarters mission (`headquartersDestinationsOf`). With none, the stop is paid and
+    // nothing moves. The Order is not modelled yet.
     triggered(
       { when: 'cards.discarded' },
       triggerRow(

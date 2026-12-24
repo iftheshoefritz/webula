@@ -742,7 +742,18 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
     events.forEach((event, k) => {
       if (only && event.kind !== only) return;
       if (prevented.has(k)) return;
-      offers.push(...eventOffers(table, log, at, event, k, records, viewOf));
+      // One effect that gives a card several skills (#2956, Torture's) gives a `skillGained` for each. A row that may be
+      // used once and hears any of them is offered on the first alone, so one Skip ends it.
+      const gainedMore =
+        event.kind === 'skillGained' &&
+        events
+          .slice(0, k)
+          .some((e) => e.kind === 'skillGained' && e.cards.some((c) => event.cards.some((d) => d.id === c.id && d.name === c.name)));
+      offers.push(
+        ...eventOffers(table, log, at, event, k, records, viewOf).filter(
+          ({ row }) => !(gainedMore && row.limit?.times === 1 && row.event.where === undefined),
+        ),
+      );
     });
   };
   if (engagementBegan !== null) {

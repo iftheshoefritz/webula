@@ -1160,6 +1160,22 @@ export function returnedEventsOf(table: TableState, effect: PlayEffectRecord | n
 }
 
 /**
+ * The verb gain of a trigger's, an order's or a play's `modify` (#2956): one `skillGained` for each card and each skill a
+ * `modify` record gave it, the card found on the table, as an attempt ability's gain gives (#2331). Parek Privileged
+ * Legate's "When this personnel gains a skill" hears both. A change of numbers or keywords alone, or skipped, gives none.
+ */
+export function skillGainedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s || s.step !== 'modify') return [];
+    const skills = [...new Set(names(s.skills))];
+    return names(s.cards).flatMap((n) =>
+      skills.map((skill) => ({ kind: 'skillGained' as const, cards: [namedCard(table, n, onTable)], skill })),
+    );
+  });
+}
+
+/**
  * The removals of damage of an effect's records (#2297, `game/removeDamage.ts`): one `damageRemoved` for each
  * `removeDamage` record that names a card, found where it went (the discard pile, or the dilemma pile for a dilemma),
  * with the ship it left, found on a ship row. A removal of no card, or skipped, gives none.
@@ -1390,6 +1406,7 @@ const effectRecordEventsOf = (
   ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),
   ...returnedEventsOf(table, effect),
+  ...skillGainedEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),
   ...downloadedEventsOf(table, effect, played),
