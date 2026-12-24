@@ -272,10 +272,11 @@ export type EffectStepRecord = EffectStepTail &
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
     // `to: 'deckBottom'` (#2402): on the bottom of the draw deck. `to: 'attempt'` (#2401, Accession): into the attempting group, joining the attempt.
     // `to: 'dilemmaPileBottom'` (#2657, Second Breakfast): drawn dilemmas returned face up to the bottom of the dilemma pile.
+    // `to: 'discardPile'` (#2879, Benjamin Sisko Man of Two Worlds): cards removed from the game, back in the discard pile.
     | {
         step: 'fromDiscard';
         cards: string[];
-        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt' | 'dilemmaPileBottom';
+        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt' | 'dilemmaPileBottom' | 'discardPile';
         fromDeck?: string[];
         fromBotBrig?: string[];
         fromPlay?: true;
