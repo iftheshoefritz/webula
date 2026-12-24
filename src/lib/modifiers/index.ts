@@ -643,9 +643,10 @@ export function skillsGainedOf(view: TableView, target: ModifierCard, own: OwnGa
   return gained;
 }
 
-// The fields of each mission of the view's slots that a keyword change's condition reads; an empty slot holds none.
+// The fields of each mission of the view's slots that a keyword change's condition reads, its points the current ones
+// (#2926); an empty slot holds none.
 const missionsOfView = (view: TableView): AttemptedMission[] =>
-  view.missions.flatMap((m) => (m.card?.row ? [attemptedMissionOf(m.card.row)] : []));
+  view.missions.flatMap((m) => (m.card?.row ? [attemptedMissionOf({ ...m.card.row, points: m.points })] : []));
 
 /**
  * The keyword changes in force on `target`, a personnel the player commands (#1363, #2111): the `keywords` rows of

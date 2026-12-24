@@ -1,5 +1,7 @@
 import { CardInstance, initialTableState, MISSION_SLOTS, TableState, type Attempt } from '../../../app/decks/practice/tableReducer';
 import { missionPointsOnTableOf, tableViewOf } from '../../../app/decks/practice/tableView';
+import { pileTableInputOf } from '../../../app/decks/practice/attempt';
+import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { attributeOf, groupOf } from '../../../lib/modifiers';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -105,6 +107,22 @@ describe(BILANA, () => {
     const before = tableViewOf(table(slots(ship('s', { range: '9' }, [crew]), true)));
     expect(attributeOf(during, groupOf(during, 'p')!.card, 'integrity')).toBe(6);
     expect(attributeOf(before, groupOf(before, 'p')!.card, 'integrity')).toBe(5);
+  });
+
+  it('feeds the bot: the points a dilemma\'s cost reads, and "attempting a mission worth 40 or more points"', () => {
+    // Beverly Crusher Captain Picard: "attributes +1 and gains Medical" at a mission worth 40 or more.
+    const played = (range: string) => {
+      const crew = [published('bev', 'Beverly Crusher Captain Picard')];
+      const t = table(slots(ship('s', { range }, crew)), { attempt: attempt(1, 's') });
+      return pileAttemptOf(pileTableInputOf(t, 1, 's')).attempt;
+    };
+    const [over, not] = [played('9'), played('8')];
+    expect([over.mission.points, not.mission.points]).toEqual([40, 30]);
+    // The bot builds its stack before the attempt is on the table.
+    const start = table(slots(ship('s', { range: '9' }, [person('p')])));
+    expect(pileAttemptOf(pileTableInputOf(start, 1, 's')).attempt.mission.points).toBe(40);
+    const integrity = Number(published('x', 'Beverly Crusher Captain Picard').card.integrity);
+    expect([over.personnel[0].attrs[0], not.personnel[0].attrs[0]]).toEqual([integrity + 1, integrity]);
   });
 });
 

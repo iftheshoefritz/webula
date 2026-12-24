@@ -56,7 +56,7 @@ import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf } from './tableView';
+import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -880,14 +880,17 @@ function shipRowOnTable(
 // Nebula), so the bot's search, label and Resolve read them. The printed row when nothing changes them.
 // `attempting` holds the rows of the unstopped attempting personnel: an attempt by personnel of the affiliation
 // a mission names replaces its requirements first (#1909, Gelyan Moon, Rura Penthe), and one by personnel of any
-// affiliation the mission does not allow (#2861, Ligon II).
+// affiliation the mission does not allow (#2861, Ligon II). Its points are the current ones (#2926, Bilana System), which
+// a gain "attempting a mission worth 40 or more points" and a dilemma's cost (Old Differences) read.
 function missionRowOnTable(
   view: TableView,
   missionIndex: number,
   attempting: readonly AttemptingPersonnel[],
 ): CardInstance['card'] | undefined {
-  const card = view.missions[missionIndex]?.card?.row;
-  if (!card) return card;
+  const mission = view.missions[missionIndex];
+  const printed = mission?.card?.row;
+  if (!printed) return printed;
+  const card = mission.points === (Number(printed.points) || 0) ? printed : { ...printed, points: String(mission.points) };
   const added = addedRequirements(
     view.missions.map((m) => m.card?.row),
     view.core,
@@ -911,7 +914,9 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
 // to the printed value before the dilemmas' modifiers; off, the printed values.
 // A projection of the table view (#1879): every table fact comes from `tableViewOf`, built once.
 export function pileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
-  const view = tableViewOf(table);
+  // The bot builds its stack before the attempt is on the table, so the view gets the attempt here (#2926): Bilana System's
+  // "While your personnel are attempting this mission" holds as the bot chooses, as it holds when the dilemmas are faced.
+  const view: TableView = tableViewOfInput(table.attempt ? table : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}) } });
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
   // The instances the attribute models read, by id, only with `cardText` on.

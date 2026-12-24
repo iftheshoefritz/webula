@@ -13,7 +13,7 @@ import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isStaffed } from './game/staffed';
-import type { CardInstance, MissionSlot, TableState } from './tableReducer';
+import type { Attempt, CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
 
@@ -178,15 +178,13 @@ const eventsOf = (table: Pick<TableState, 'core' | 'missions'>): ViewEvent[] => 
 
 /**
  * What a table view is built from (#1878): the slots, the core, the hand, the discard pile and the brig, the rest of
- * a `TableState` optional. The range and attribute readers take such a part of the table.
+ * a `TableState` optional, and of the attempt the fields the view reads. The range and attribute readers take such a part
+ * of the table.
  */
 export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig'> &
   Partial<
-    Pick<
-      TableState,
-      'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'attempt' | 'turnTimed'
-    >
-  >;
+    Pick<TableState, 'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'turnTimed'>
+  > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed'> | null };
 
 /** The table view of a part of the table: the piles it lacks are empty, its turn 1 in play and draw, its score 0. */
 export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
