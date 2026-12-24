@@ -16,7 +16,7 @@ import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
-import { scoreOnCompletion } from '../triggers/titles/completion';
+import { scoreOnCompletion, usesSkill } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { presentWithEquipment, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
@@ -67,6 +67,27 @@ export const SW: CardDefinition[] = [
       'When this personnel uses a skill to complete an [AQ] mission, score 5 points. You may do this only once each turn.',
       'table',
       { cover: 'user', mission: { quadrant: 'a' } },
+      5,
+      { limit: ONCE_EACH_TURN },
+    ),
+  ]),
+  // (#2942) The source's entry of the cover holds Biology (`usesSkill`), so a cover where she provides only another skill
+  // scores nothing: "A personnel "uses" one of his or her skills: When meeting a mission or dilemma requirement"
+  // (Glossary › skills, p. 19).
+  defineCard('Daneeka Reassuring Physician', [
+    scoreOnCompletion(
+      'When this personnel uses Biology to complete a mission, score 5 points.',
+      'table',
+      { cover: 'user', where: usesSkill('Biology') },
+      5,
+    ),
+  ]),
+  // (#2942) As Duran'Adar's, at a mission with the [Baj] icon.
+  defineCard('Kira Nerys Pious Major', [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete a [Baj] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { where: (m) => m.icons.includes('[baj]') } },
       5,
       { limit: ONCE_EACH_TURN },
     ),
