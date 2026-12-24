@@ -1100,7 +1100,11 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const live = pileTableInputOf(table, missionIndex, shipId);
   const input: PileTableInput = {
     ...live,
-    cards: involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table.core), true) })),
+    // The equipment of the row stays, which a counted gain of the equipment present reads (#2965).
+    cards: [
+      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table.core), true) })),
+      ...live.cards.filter((c) => c.card?.type === 'equipment'),
+    ],
     mission: missionRowOnTable(
       view,
       missionIndex,
@@ -1324,6 +1328,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew and three Androids at the end of the hand (#2962, `PRACTICE_BOT_ANDROIDS_TSV`): each offers its reveal of three
   // Androids.
   'bot-androids': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // Conflict of Interests, as `bot-resolve-noeffect`, with a personnel of a counted gain at the end of Bilana System's crew
+  // (#2965, `PRACTICE_BOT_COUNTED_TSV`): the gain shows in the attempt's totals.
+  'bot-counted': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

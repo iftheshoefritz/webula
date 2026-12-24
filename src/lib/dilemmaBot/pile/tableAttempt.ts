@@ -120,7 +120,13 @@ const skillsOf = (branches: RequirementBranch[]) =>
 export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; random: boolean; personnelIds: (string | undefined)[] } {
   const mission: PileCardRow = input.mission ?? {};
   const requirements = parseRequirementBranches(String(mission.skills ?? ''));
-  const attempted = attemptedMissionOf(mission);
+  // The counts a counted gain reads at the mission (#2965): the dilemmas beneath it and the equipment of the attempting
+  // group (Glossary › equipment, p. 17: a personnel is "equipped with" the equipment present with him), as `input` holds them.
+  const attempted = {
+    ...attemptedMissionOf(mission),
+    dilemmasBeneath: input.underMission.filter((row) => row?.type === 'dilemma').length,
+    equipment: input.cards.filter((c) => c.card?.type === 'equipment').length,
+  };
   const kind = mission.missiontype === 's' ? 'space' : 'planet';
   const affiliationIcons = (String(mission.affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
   const ship: PileShip | undefined =
