@@ -423,7 +423,7 @@ export function triggerUseState(
     | {
         op: ResolveOp;
         cards: string[];
-        instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
+        instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove' | 'topOfDeck';
         placedOn?: string;
         killedInstead?: string[];
         asCost?: true;
@@ -449,7 +449,8 @@ export function triggerUseState(
       offer.row.instead === 'stop' ||
       offer.row.instead === 'placeOnThis' ||
       offer.row.instead === 'killRandomPresent' ||
-      offer.row.instead === 'remove'
+      offer.row.instead === 'remove' ||
+      offer.row.instead === 'topOfDeck'
         ? { instead: offer.row.instead }
         : {};
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
@@ -497,6 +498,14 @@ export function triggerUseState(
       const removed = removeFromGame(table, ids);
       if (!removed) return state;
       table = removed;
+    }
+    // Roga Danar Decorated Subhadar's "place him on top of his owner's deck instead" (#2961): the same path, with the
+    // move primitive to the top of the draw deck. A card in the draw deck is out of play, so the dilemma's later
+    // actions skip it.
+    if (offer.row.instead === 'topOfDeck') {
+      const moved = moveCards(table, ids, { to: 'drawDeck', position: 'top' });
+      if (!moved) return state;
+      table = moved;
     }
     prevented = {
       op: preventing.op,
