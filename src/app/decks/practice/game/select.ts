@@ -74,7 +74,8 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'coverUsers':
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
     case 'eventSubject':
-      // Are You Brain Dead?! (#2600): the personnel the use named.
+    case 'presentSubject':
+      // Are You Brain Dead?! (#2600): the personnel the use named; George Primmin (#2869), among those present.
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventSubjects) ? used.eventSubjects : [];
     case 'thisCard':
       // Larson Security Team Member (#2784): the ability's own card.

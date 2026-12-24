@@ -454,13 +454,16 @@ function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>
  * The points of a score step on this table (#2402): none while a step of `ifCommandsMission` finds no mission of that
  * type among the player's, Homeward Bound's "if you command a planet mission, lose 5 points". A step of `perPersonnelOf`
  * (#2461, One With the Borg) scores its points for each unstopped personnel of the selector's cards: a stopped one meets
- * no "for each … you command" (#1751). `used` is the trigger entry the selector reads (`selectedCardsOf`).
+ * no "for each … you command" (#1751). A step of `perCompletedMission` (#2869, Telari) scores its points for each
+ * completed mission of the player's. `used` is the trigger entry the selector reads (`selectedCardsOf`).
  */
 export function scoreStepPoints(
   table: TableState,
-  step: Pick<ScoreStep, 'points' | 'ifCommandsMission' | 'perPersonnelOf'>,
+  step: Pick<ScoreStep, 'points' | 'ifCommandsMission' | 'perPersonnelOf' | 'perCompletedMission'>,
   used?: RecordEntry,
 ): number {
+  // Telari (#2869): for each completed mission of the player's.
+  if (step.perCompletedMission) return step.points * completedMissionSlots(table).length;
   if (step.perPersonnelOf) {
     const counted = selectedCardsOf(step.perPersonnelOf, used, table).filter((id) => {
       const c = findInstanceAnywhere(table, id)?.instance;

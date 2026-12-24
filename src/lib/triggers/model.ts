@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
+import type { CardSelector, DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
@@ -806,9 +806,15 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
     (s) =>
       (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
       (s.kind === 'modify' && s.of.kind === 'eventSubject') ||
-      (s.kind === 'forbid' && s.of.kind === 'eventSubject') ||
+      (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
   );
+
+/** The `presentSubject` selector a row's steps read (#2869, George Primmin Starfleet Security), or undefined. */
+export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind: 'presentSubject' }> | undefined => {
+  for (const s of row.steps) if (s.kind === 'forbid' && s.of.kind === 'presentSubject') return s.of;
+  return undefined;
+};
 
 /** The most personnel a use of `row` names (#2600): those of a prevent for some personnel, or one an `eventSubject` reads. */
 export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) ? 1 : 0);

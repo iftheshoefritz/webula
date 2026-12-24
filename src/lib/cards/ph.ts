@@ -29,6 +29,7 @@ import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel }
 import { missionsShareSkill } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
 import { usedInAttempt } from './actionAbilities';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 // Organ Harvesting's and Culling Raid's part of "If you win" done by hand (#2654).
 const TO_YOUR_BRIG_BY_HAND =
@@ -335,5 +336,26 @@ export const Ph: CardDefinition[] = [
       cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
       steps: [beginEngagement('[Vid] ship', [{ types: ['ship'], affiliations: ['vidiian'] }], [], { byHand: TO_YOUR_BRIG_BY_HAND })],
     }),
+  ]),
+  defineCard('Telari', [
+    // A prevent of the table (#2869, part 5b-2 of #2764), offered on a dilemma's pending stop of an unstopped [Vid]
+    // personnel present with him (`presentWithSource`), not of himself, for the one the use names (`preventsOne`); once
+    // each turn (`ONCE_EACH_TURN`). It has no cost: "If you do" is the effect after the prevent, a step that loses 5
+    // points for each completed mission of the player's (`perCompletedMission`), none with no mission completed. "You
+    // cannot use the game text … of any of your personnel … that are stopped." (Glossary › stopped, p. 20) "In the case
+    // of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma." (Glossary ›
+    // actions › Response actions, p. 15)
+    preventAboutTo(
+      'When your [Vid] personnel present is about to be stopped by a dilemma, you may prevent that. If you do, lose 5 points for each completed mission you command. You may do this only once each turn.',
+      'table',
+      ['stop'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && p.id !== source?.id && presentWithSource(view, source, p.id) && hasAffiliation(p, 'vidiian');
+        }),
+      [],
+      { preventsOne: true, limit: ONCE_EACH_TURN, steps: [{ kind: 'score', points: -5, perCompletedMission: true }] },
+    ),
   ]),
 ];

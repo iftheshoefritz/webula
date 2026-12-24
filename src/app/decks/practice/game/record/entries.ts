@@ -234,7 +234,7 @@ export type EffectStepRecord = EffectStepTail &
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
     | { step: 'lose'; cards: string[] }
     // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
-    | { step: 'forbid'; cards: string[] }
+    | { step: 'forbid'; cards: string[]; kill?: true }
     // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
     | { step: 'forbid'; mission: string }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
@@ -1341,7 +1341,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
-  if (s.step === 'forbid') return 'mission' in s ? typeof s.mission === 'string' && s.mission !== '' : isNames(s.cards);
+  if (s.step === 'forbid')
+    return 'mission' in s
+      ? typeof s.mission === 'string' && s.mission !== ''
+      : isNames(s.cards) && (s.kill === undefined || s.kill === true);
   if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));

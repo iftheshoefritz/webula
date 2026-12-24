@@ -610,6 +610,7 @@ const ALLOWED = new Map<string, string>([
   ['return.of randomPresent', 'one other personnel present at random, rolled by the page (#2784)'], // Rachel Garrett Displaced Captain; none in the data yet
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['card.selector staffedShipsHere', "the staffed ships at the source's mission (#2857)"], // Sherman's Planet Agricultural Assessment; Tash's Station Repair Null Space Catapult
+  ['card.selector presentSubject', 'a personnel present with the source, the one the use names (#2869)'], // George Primmin Starfleet Security; T'Les Syrrannite
   ['card.selector awayTeamHere', "the personnel and equipment on the source's planet (#2857)"], // Genesis Planet Analyze Unstable World; Torman V Conduct "Legitimate" Commerce
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
   // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard

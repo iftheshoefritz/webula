@@ -66,6 +66,7 @@ import {
   consumeChangeAt,
   skillsGainedOf,
   tableFactsOf,
+  timedCannotBeKilledOf,
   timedCannotBeStoppedOf,
   timedLostSkillsOf,
   timedSkillLossOf,
@@ -122,6 +123,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
                 ...(found && ownerOf(found) !== 'player' ? { notOwned: true as const } : {}),
                 // A mark made after the snapshot (#2685, Leap of Faith's use on this dilemma's roll) holds as the table holds it.
                 ...(live.cards.some((c) => c.id === p.id && c.cannotBeStopped) ? { cannotBeStopped: true as const } : {}),
+                ...(live.cards.some((c) => c.id === p.id && c.cannotBeKilled) ? { cannotBeKilled: true as const } : {}),
               };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
@@ -920,6 +922,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       ...(c.notOwned ? { notOwned: true as const } : {}),
       // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn".
       ...(timedCannotBeStoppedOf(view, c.id) ? { cannotBeStopped: true as const } : {}),
+      // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas until the end of turn".
+      ...(timedCannotBeKilledOf(view, c.id) ? { cannotBeKilled: true as const } : {}),
     })),
     mission: missionRowOnTable(
       view,

@@ -623,7 +623,7 @@ export class PlayState {
     const prevented = this.prevented && !why && this.faced.length === 1 ? this.prevented : undefined;
     for (const k of ks) {
       if (!this.alive[k]) continue;
-      if (op === 'stop' && this.group[k].cannotBeStopped) {
+      if ((op === 'stop' && this.group[k].cannotBeStopped) || (op === 'kill' && this.group[k].cannotBeKilled)) {
         immune.push(k);
         continue;
       }
