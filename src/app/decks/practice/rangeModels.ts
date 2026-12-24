@@ -14,7 +14,7 @@ export { commandedPersonnel } from './tableView';
 // teams and ships, the discard pile (Groumall), the core (Jasad, #1683), the brig (I.K.S. Qel'Poh
 // Clandestine Vessel, #1684) and the hand (I.S.S. Enterprise Terran Flagship). The readers build the
 // table view of it once (#1878), and the modifier rows read the view.
-export type RangeTable = Pick<TableState, 'missions' | 'discard' | 'core' | 'brig' | 'hand'>;
+export type RangeTable = Pick<TableState, 'missions' | 'discard' | 'core' | 'brig' | 'hand'> & Partial<Pick<TableState, 'completions'>>;
 
 export const isPersonnel = (card: CardInstance) => String(card.card?.type ?? '').toLowerCase() === 'personnel';
 

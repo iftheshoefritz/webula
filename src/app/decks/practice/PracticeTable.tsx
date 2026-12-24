@@ -432,6 +432,8 @@ function PracticeDrawContent() {
           attempt: table.attempt,
           // The changes until the end of the turn (#2398, #2557), which the bands show too.
           turnTimed: table.turnTimed,
+          // The order of the completed missions (#2968), which Columbia's and Travis Mayweather's rows read.
+          completions: table.completions,
         },
         cardTextOn,
       ),
@@ -445,6 +447,7 @@ function PracticeDrawContent() {
       table.rangeUsed,
       table.attempt,
       table.turnTimed,
+      table.completions,
       cardTextOn,
     ],
   );
@@ -452,7 +455,14 @@ function PracticeDrawContent() {
     () => ({
       used: table.rangeUsed,
       ranges: shipRangesOnTable(
-        { missions: table.missions, discard: table.discard, core: table.core, brig: table.brig, hand: table.hand },
+        {
+          missions: table.missions,
+          discard: table.discard,
+          core: table.core,
+          brig: table.brig,
+          hand: table.hand,
+          completions: table.completions,
+        },
         table.rangeUsed,
         cardTextOn,
       ),
@@ -467,7 +477,18 @@ function PracticeDrawContent() {
         attempt: table.attempt,
       }),
     }),
-    [table.missions, table.discard, table.core, table.brig, table.hand, table.attempt, table.rangeUsed, cardTextOn, attributesOnTable],
+    [
+      table.missions,
+      table.discard,
+      table.core,
+      table.brig,
+      table.hand,
+      table.attempt,
+      table.rangeUsed,
+      table.completions,
+      cardTextOn,
+      attributesOnTable,
+    ],
   );
   const cardHold = useMemo(
     () => ({
