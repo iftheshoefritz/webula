@@ -239,11 +239,15 @@ export const gainOptionsOfOffer = (table: TableState, o: AttemptAbilityOffer, at
 /**
  * The personnel of the attempting group an `involved` change goes to (#2401): each unstopped one that passes the
  * ability's `who`, "each of your [AU][Pa] personnel", "each of your Guls and Legates involved". A stopped personnel no
- * longer attempts, so it is not involved.
+ * longer attempts, so it is not involved. "Each of your other [Baj] personnel" (#2970, `another`) leaves out `sourceId`,
+ * the ability's own card.
  */
-export function involvedOf(table: TableState, a: AttemptAbility): CardInstance[] {
+export function involvedOf(table: TableState, a: AttemptAbility, sourceId: string): CardInstance[] {
   const cards = attemptingGroupOf(table)?.cards ?? [];
-  return cards.filter((c) => !c.stopped && isPersonnelCard(c) && (!a.who || downloadTakes({ test: a.who }, c.card)));
+  const another = !!modifyStepOf(a)?.another;
+  return cards.filter(
+    (c) => !c.stopped && isPersonnelCard(c) && !(another && c.id === sourceId) && (!a.who || downloadTakes({ test: a.who }, c.card)),
+  );
 }
 
 /**
@@ -894,6 +898,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         continue;
       }
       const step = modifyStepOf(ability);
+      // "Each Bajoran Resistance personnel present" (#2969, `involved`): one offer, to the card, while one of them attempts.
+      if (step?.target === 'involved' && !involvedOf(table, ability, card.id).length) continue;
       const target = step?.target === 'itsShip' ? group.ship : card;
       if (!target || !open(card, ability)) continue;
       offer(card, ability, target);
@@ -926,7 +932,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // A change of each personnel the row names (#2564, `involved`): one offer, its target the event, while one of them
       // attempts and a gain has a value to give.
       if (ability.steps.some((st) => (st.kind === 'gain' || (st.kind === 'modify' && 'target' in st)) && st.target === 'involved')) {
-        if (involvedOf(table, ability).length && gainPickable(table, ability, card.id)) offer(card, ability, card);
+        if (involvedOf(table, ability, card.id).length && gainPickable(table, ability, card.id)) offer(card, ability, card);
         continue;
       }
       // A change of the ship the chosen personnel is aboard (#2563, Helping Hand): only a personnel of the attempting
@@ -974,7 +980,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         // A change of the faced dilemma's requirements (#2400) needs a skill there to replace, or an attribute (#2609).
         // "Your personnel present with three [Voy] Treachery personnel" (#2618, Triquadric Algorithms): one of the
         // personnel it names with the others its `targetPresentWith` counts.
-        if (involvedOf(table, ability).some((t) => targetPresentWithHolds(t, ability)) && requirementPickable(table, ability))
+        if (involvedOf(table, ability, card.id).some((t) => targetPresentWithHolds(t, ability)) && requirementPickable(table, ability))
           offer(card, ability, card);
         continue;
       }

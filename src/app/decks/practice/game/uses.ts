@@ -1010,7 +1010,7 @@ function attemptAbilityChange(
   // A lose to `involved` (#2610, Reconfigure's "that [Bor] personnel and each [Bor] personnel present") too.
   const involved =
     step?.target === 'involved' || valuePickStepsOf(offer.ability).some((g) => g.target === 'involved')
-      ? involvedOf(on, offer.ability).map((c) => c.id)
+      ? involvedOf(on, offer.ability, offer.id).map((c) => c.id)
       : undefined;
   // Each gain's value, read on the table the cost left (#2398): a copy of the cost's card reads the card it took. A
   // named lose's (#2610) is one of these picks.
