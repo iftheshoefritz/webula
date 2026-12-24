@@ -333,6 +333,7 @@ const isValidTimed = (value: unknown): boolean =>
       (t.cannotBeStoppedByDilemmas === undefined || t.cannotBeStoppedByDilemmas === true) &&
       (t.cannotBeKilledByDilemmas === undefined || t.cannotBeKilledByDilemmas === true) &&
       (t.cannotBeAttempted === undefined || t.cannotBeAttempted === true) &&
+      (t.mayExcludeFromRandomSelections === undefined || t.mayExcludeFromRandomSelections === true) &&
       (t.requirement === undefined ||
         (isObject(t.requirement) &&
           SKILLS.includes(t.requirement.skill as string) &&

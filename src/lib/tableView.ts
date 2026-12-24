@@ -1013,6 +1013,20 @@ export function playedThisTurn(
 }
 
 /**
+ * A text the card `at.id` gained for a time (#2913, James T. Kirk Experienced Commander's "he gains "… may be excluded
+ * from random selections" until the end of this turn"): a `TimedChange` of the view with `mayExcludeFromRandomSelections`
+ * on that card. It never holds on a source that is no table view, which knows no timed changes.
+ */
+export function mayExcludeFromRandomSelections(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader, at) =>
+      !isSource(reader) && !!at?.id && (reader.timed ?? []).some((t) => t.targetId === at.id && t.mayExcludeFromRandomSelections === true),
+    () => 'he gained this text this turn',
+    options,
+  );
+}
+
+/**
  * "If you have spent all your counters this turn" (#2874, Nanu Ari): no counter of the turn's limit is left, or the turn
  * is over it. It never holds on a source that knows no counters.
  */

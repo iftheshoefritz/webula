@@ -667,8 +667,8 @@ const FACING_BONUS_SINCE = [
   'Perilous Proposal',
   'The Big Picture',
 ];
-// The cards that change who makes a dilemma's selections (#2528, #2524, #2611, #2690).
-const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light', 'Lying in Wait'];
+// The cards that change who makes a dilemma's selections (#2528, #2524, #2611, #2690, #2913).
+const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light', 'Lying in Wait', 'James T. Kirk Experienced Commander'];
 // The interrupt of #2610 that loses a named skill or keyword.
 const NAMED_LOSE_SINCE = ['Reconfigure'];
 
