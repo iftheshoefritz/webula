@@ -132,6 +132,7 @@ function modifiedText(m: {
   changes: Partial<Record<AmountQuantity, number>>;
   skills?: string[];
   from?: string;
+  keywords?: string[];
   total?: true;
   granted?: true;
 }): string {
@@ -143,10 +144,12 @@ function modifiedText(m: {
   }
   if (!m.cards.length) return 'changed no card';
   const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
-  const skills = m.skills?.length ? [`gain ${cardsText(m.skills)} from ${m.from}`] : [];
+  const skills = m.skills?.length ? [`gain ${cardsText(m.skills)}${m.from ? ` from ${m.from}` : ''}`] : [];
+  // T'Les Syrrannite (#2949): "made Invented Vulcan gain Dissident".
+  const keywords = m.keywords?.length ? [`gain ${cardsText(m.keywords.map((k) => k.replace(/\b\w/g, (c) => c.toUpperCase())))}`] : [];
   // James T. Kirk Experienced Commander (#2913): "let James T. Kirk exclude personnel from random selections this turn".
   if (m.granted && !changes.length && !skills.length) return `let ${cardsText(m.cards)} exclude personnel from random selections this turn`;
-  return `made ${cardsText(m.cards)} ${[...changes, ...skills].join(' and ')}`;
+  return `made ${cardsText(m.cards)} ${[...changes, ...skills, ...keywords].join(' and ')}`;
 }
 
 const destinationText = (move: RecordMove): string =>

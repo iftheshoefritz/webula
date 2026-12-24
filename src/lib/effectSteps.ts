@@ -311,7 +311,8 @@ export interface DrawInstead {
  *   "shuffle each of those personnel into your deck". None for an entry with no subject.
  * - `presentSubject` (#2869): the one personnel the use names (`useTrigger`'s `subject`, recorded as `eventSubjects`)
  *   among the unstopped personnel present with the source, the source too, of the cards that pass `unique` when it is
- *   set (`preventableSubjectsOf`): George Primmin Starfleet Security's "name a unique personnel present". "Present" as
+ *   set, and of `test` when it is set (#2949, Hoshi Sato Damaged Linguist's "a non-Human present")
+ *   (`preventableSubjectsOf`): George Primmin Starfleet Security's "name a unique personnel present". "Present" as
  *   `presentWithSource` reads it (Other Important Rules › Present, p. 13). With one such personnel, the use names him
  *   or her with no pick.
  * - `thisCard` (#2784): the ability's own card, the source of the trigger or of the order, wherever it is now: Larson
@@ -329,7 +330,7 @@ export type CardSelector =
   | { kind: 'commandedNotOwned' }
   | { kind: 'namedPersonnel' }
   | { kind: 'eventSubject' }
-  | { kind: 'presentSubject'; unique?: true }
+  | { kind: 'presentSubject'; unique?: true; test?: DownloadTest[] }
   | { kind: 'thisCard' }
   | { kind: 'staffedShipsHere' }
   | { kind: 'awayTeamHere' };
@@ -2233,9 +2234,13 @@ export interface PlaceStep {
 export type ModifyOf =
   | { kind: 'costShip' }
   | { kind: 'eventSubject' }
-  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOfSubject`;
-  // of a play (#2910), the played card, Koral Dour Smuggler's "he is attributes +2 until the end of this turn".
+  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOf`;
+  // of a play (#2910), the played card, Koral Dour Smuggler's "he is attributes +2 until the end of this turn"; of a
+  // trigger (#2949), its source card, Arridor "Great Sage"'s "make this personnel gain all of the revealed personnel's skills".
   | { kind: 'thisCard' }
+  // The personnel present the trigger's use names (#2949, `presentSubject`), T'Les Syrrannite's "you may choose a
+  // personnel present. That personnel gains Dissident until the end of this turn".
+  | Extract<CardSelector, { kind: 'presentSubject' }>
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
   | { kind: 'commandedShips'; test: DownloadTest[] }
@@ -2272,11 +2277,29 @@ export interface ModifyEffectStep {
    */
   gainsSkillsOf?: { source: CardSource; text: string };
   /**
-   * A gain of one skill (#2865), the player's pick among those the personnel the trigger's use named (`eventSubject`) has
-   * on the table now: Lursa Romulan Conspirator's "this personnel may gain one of his or her skills until the end of that
-   * mission attempt". It lasts for the attempt (`Attempt.timed`), not the turn. With no skill to pick it gains none.
+   * A gain of one skill, the player's pick, on the trigger's own card (`thisCard`), until `until`. The skills offered:
+   * - `eventSubject` (#2865): those the personnel the trigger's use named has on the table now, Lursa Romulan
+   *   Conspirator's "this personnel may gain one of his or her skills until the end of that mission attempt";
+   * - `presentSubject` (#2949): those the personnel present the use named has now, Hoshi Sato Damaged Linguist's "she
+   *   may gain a skill from a non-Human present until the end of the mission attempt";
+   * - `anySkill` (#2949): every skill of `SKILLS`, Kathryn Janeway Mostly Assimilated's "gain a skill of your choice".
+   * With no skill to pick it gains none.
    */
-  gainsSkillOfSubject?: true;
+  gainsSkillOf?: { kind: 'eventSubject' } | Extract<CardSelector, { kind: 'presentSubject' }> | { kind: 'anySkill' };
+  /**
+   * A gain of the printed skills, each at its level, of the card the reveal before it revealed (#2949), when that card
+   * passes `test`: Arridor "Great Sage"'s "reveal the top card of your deck. If it is a personnel, make this personnel
+   * gain all of the revealed personnel's skills". It runs with the reveal (`isAutomaticStep`); a card that fails the test
+   * gives none.
+   */
+  gainsSkillsOfPicked?: DownloadTest[];
+  /** The keywords each target gains (#2949), lowercased as `keywordsOf` reads them: T'Les Syrrannite's "gains Dissident". */
+  gainsKeywords?: string[];
+  /**
+   * The change lasts until the end of the attempt (#2949), on `Attempt.timed`, which `endAttempt` clears: "until the end
+   * of that mission attempt". Absent: until the end of the turn, on `turnTimed`.
+   */
+  until?: 'attempt';
   /**
    * A gain of a text for the time of the step (#2913), "he gains "This personnel and each [TOS] personnel present who has
    * a cost of 4 or more may be excluded from random selections" until the end of this turn" (James T. Kirk Experienced
@@ -3089,6 +3112,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'modify' && step.of.kind === 'downloaded') ||
+  // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
+  (step.kind === 'modify' && step.gainsSkillsOfPicked !== undefined) ||
   (step.kind === 'draw' &&
     (step.count.kind === 'fixed' ||
       step.count.kind === 'ifPicked' ||

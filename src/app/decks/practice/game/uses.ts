@@ -202,6 +202,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'stop' ||
   // The change of the personnel the use named (#2636, Delegated Assignment).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
+  // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
+  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'presentSubject' && !stage.lead.gainsSkillOf) ||
   // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
   (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
   // The personnel the use named marked (#2685, Leap of Faith).

@@ -35,6 +35,12 @@ import { atThatMission, coverUserPasses } from '../triggers/titles/completion';
 
 const HEADQUARTERS_MISSION: PerMissionTest = { headquarters: true };
 
+// "While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.": the
+// next ability holds only while the player commands no [Bor] personnel without Dissident, stopped or not: "When your card
+// is stopped, you do not "lose command" of that card." (Glossary › stopped, p. 19)
+const nextAbilityHolds = (view: TableView): boolean =>
+  !personnel(view, { unstopped: false }).some((p) => hasAffiliation(p, 'borg') && !hasKeyword(p, 'dissident'));
+
 // A downloaded card where the download put it: the hand, a pile, in play or beneath a mission.
 const downloadedCard = (view: TableView, id: string | undefined): ViewCard | undefined =>
   [...view.hand, ...view.drawDeck, ...view.discard, ...inPlay(view), ...view.missions.flatMap((m) => m.underMission)].find(
@@ -184,7 +190,7 @@ export const Unity: CardDefinition[] = [
       ['kill'],
       (event, { view, source }) =>
         view.missions[event.missionIndex]?.quadrant === 'd' &&
-        !personnel(view, { unstopped: false }).some((p) => hasAffiliation(p, 'borg') && !hasKeyword(p, 'dissident')) &&
+        nextAbilityHolds(view) &&
         event.cards.some((c) => {
           const p = unstoppedPersonnel(view, c.id);
           return !!p && hasKeyword(p, 'dissident') && presentWithSource(view, source, p.id) && stoppableFacingDilemma(view, p.id);
@@ -195,6 +201,36 @@ export const Unity: CardDefinition[] = [
   ]),
   defineCard('Kathryn Janeway Mostly Assimilated', [
     borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
+    // Her next ability (#2949), lost as Eight of Eleven's is (`nextAbilityHolds`). Step 1.b of the attempt, "your
+    // personnel begin a mission attempt" (Glossary › attempting missions, p. 16): offered while she is among the
+    // attempting personnel at a [DQ] mission. The discard is the cost, what comes before "to" (Glossary › actions,
+    // p. 15); the skill is the player's pick of any, until the end of the attempt (`Attempt.timed`).
+    triggered(
+      { when: 'attempt.begins' },
+      triggerRow(
+        'When this personnel begins a mission attempt at a [DQ] mission, you may discard a card from hand to make her gain a skill of your choice until the end of the mission attempt.',
+        'table',
+        {
+          kind: 'attemptStarted',
+          where: (event, { view, source }) =>
+            !!source &&
+            event.personnel.includes(source.id) &&
+            view.missions[event.missionIndex]?.quadrant === 'd' &&
+            nextAbilityHolds(view),
+        },
+        [
+          {
+            kind: 'modify',
+            of: { kind: 'thisCard' },
+            changes: {},
+            gainsSkillOf: { kind: 'anySkill' },
+            until: 'attempt',
+            text: 'gain a skill of your choice until the end of the mission attempt',
+          },
+        ],
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
+    ),
   ]),
   defineCard('Seven of Nine Annika', [
     borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
