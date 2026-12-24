@@ -50,7 +50,7 @@ import {
   pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
-import { dilemmasBeneathMissionsTitles } from '../dilemmaTitles';
+import { dilemmasBeneathMissionsTitles, nameableRegions } from '../dilemmaTitles';
 import { costFactsOf } from '../costFacts';
 import {
   type EffectRecordStepName,
@@ -66,7 +66,17 @@ import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './select';
-import { runForbid, runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
+import {
+  runForbid,
+  runLose,
+  runRequirementAttributesChange,
+  runStop,
+  runSubtractRequirement,
+  runUnstop,
+  setUntil,
+  stopRecordName,
+} from './stop';
+import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
@@ -595,6 +605,20 @@ export function runStage(
         };
         continue;
       }
+      if (of.kind === 'attemptedMission') {
+        // Chakotay Steadfast Commander (#2954): each attribute requirement of the attempted mission, to the end of the
+        // attempt, by a count of the player's completed missions.
+        if (!lead || subject.kind !== 'trigger' || !step.requirementAttributes) return null;
+        const ran = runRequirementAttributesChange(
+          table,
+          { id: subject.pending.target.source, title: subject.pending.name },
+          step.requirementAttributes,
+        );
+        if (!ran) return null;
+        table = ran.table;
+        record = ran.record;
+        continue;
+      }
       if (of.kind === 'combatTotal') {
         // Vision of Violence (#2655): an addition to the total of the combat in progress, by the card the use played,
         // of the printed values of the card the player picks (`byPickedAttributeOf`); none with no candidate. The combat
@@ -682,8 +706,11 @@ export function runStage(
         skills = skillLevelsOf(picked.card?.skills);
         from = cardName(table, picked.id);
       }
+      // Wixiban Old Friend (#2954): one level of each skill the attempted mission's requirements name.
+      if (step.gainsRequirementSkillsOfAttemptedMission) skills = attemptedMissionRequirementSkillsOf(table);
       // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
-      const changes = modifyChangesOf(step, picked?.card);
+      // Wixiban Old Friend (#2954): the attempted mission's span added to each quantity of `bySpanOfAttemptedMission`.
+      const changes = withAttemptedMissionSpan(modifyChangesOf(step, picked?.card), step.bySpanOfAttemptedMission, table);
       // A gained text (#2913, Kirk's "may be excluded from random selections") is a change with no number.
       const grants = step.grantsExclusionFromRandomSelections === true;
       // T'Les Syrrannite (#2949): a gained keyword is a change with no number too.
@@ -994,9 +1021,17 @@ export function runStage(
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
       // A dilemma beneath one of the player's missions (#2920) must be one of them.
       if (step.of.kind === 'beneathYourMissions' && !dilemmasBeneathMissionsTitles(table).includes(named)) return null;
+      // A region (#2954) must be one of the card data's.
+      if (step.of.kind === 'region' && !nameableRegions().includes(named)) return null;
       const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141).
-      table = tableReducer(table, { type: 'setNamed', id: holder, named, ...(step.until === 'turn' ? { namedTurn: table.turn } : {}) });
+      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141); one
+      // that lasts while the card is in play (#2954) is marked so.
+      table = tableReducer(table, {
+        type: 'setNamed',
+        id: holder,
+        named,
+        ...(step.until === 'turn' ? { namedTurn: table.turn } : step.until === 'inPlay' ? { namedInPlay: true as const } : {}),
+      });
       record = { step: 'name', named };
       continue;
     }

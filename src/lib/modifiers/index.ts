@@ -557,9 +557,16 @@ export function pointsChangeOf(view: TableView, mission: ViewMission): number {
  */
 export function requirementAttributesReductionOf(view: TableView, mission: ViewMission): number {
   if (!mission.card || mission.type === 'h') return 0;
+  const id = mission.card.id;
+  // A timed change keyed to the mission card (#2954, Chakotay Steadfast Commander's "reduce all attribute requirements of
+  // that mission by 2 for each of your completed space missions until the end of that mission attempt"), on the attempt.
+  const timed = (view.timed ?? []).reduce((sum, t) => {
+    const r = t.targetId === id ? t.requirement : undefined;
+    return sum - (r && 'reduceAttributes' in r ? r.reduceAttributes : 0);
+  }, 0);
   return rowsAt(view, mission.card, 'mission', 'self', 'requirementAttributes').reduce(
     (sum, r) => sum + countedAmount(r.changes.requirementAttributes!, { view, source: mission.card!, slot: mission, mission }),
-    0,
+    timed,
   );
 }
 

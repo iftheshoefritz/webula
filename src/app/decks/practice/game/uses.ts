@@ -204,6 +204,13 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
   // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'presentSubject' && !stage.lead.gainsSkillOf) ||
+  // The attempted mission's attribute requirements (#2954, Chakotay Steadfast Commander), and the span and requirement
+  // skills of that mission on the trigger's own card (#2954, Wixiban Old Friend).
+  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'attemptedMission') ||
+  (stage.lead.kind === 'modify' &&
+    stage.lead.of.kind === 'thisCard' &&
+    !stage.lead.may &&
+    (!!stage.lead.bySpanOfAttemptedMission || !!stage.lead.gainsRequirementSkillsOfAttemptedMission)) ||
   // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
   (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
   // The personnel the use named marked (#2685, Leap of Faith).
