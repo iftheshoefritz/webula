@@ -51,6 +51,7 @@ import { cardName, missionName } from './record/entryFor';
 import { BACK_INTO_THE_DRAW_DECK, INTO_THE_HAND } from './download';
 import { moveCards } from './move';
 import { finishResolving } from './resolve';
+import { withResolvingInProgress } from './effectInProgress';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
@@ -83,7 +84,7 @@ export const placeRecordName = (
         : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
           ? step.to.kind === 'discardPile'
             ? 'inPlayToDiscard'
-            : step.to.kind === 'drawDeck'
+            : step.to.kind === 'drawDeck' || step.to.kind === 'drawDeckBottom'
               ? 'inPlayToDeck'
               : 'inPlayOnThis'
           : step.to.kind === 'headquarters' ||
@@ -673,6 +674,30 @@ export function runPlace(
     const moved = ids.length ? moveCards(table, ids, { to: 'drawDeck' }) : table;
     if (!moved) return null;
     return { table: moved, record: { step: 'inPlayToDeck', cards: ids.map((id) => cardName(table, id)) } };
+  }
+  if (pair === 'selected>drawDeckBottom' && step.of.kind === 'selected') {
+    // Eleven of Eighteen Augmentation Drone (#2950): the interrupt of the trigger's `played` event, the one the use named
+    // (`eventSubject`), on the bottom of the draw deck. While it resolves it is marked to go there when its resolve ends
+    // (`ResolvingInProgress.toDeckBottom`), in place of the discard pile, so its text still resolves; once in the discard
+    // pile, it goes there now. Gone from both, or removed from the game, it stays.
+    let next = table;
+    const placed: string[] = [];
+    for (const id of selectedCardsOf(step.of.of, used, table, source)) {
+      if (next.resolving.some((c) => c.id === id)) {
+        const records = next.effect?.resolving ?? [];
+        const marked = records.some((r) => r.id === id)
+          ? records.map((r) => (r.id === id ? { ...r, toDeckBottom: true as const } : r))
+          : [...records, { id, steps: [], toDeckBottom: true as const }];
+        next = withResolvingInProgress(next, marked);
+        placed.push(id);
+      } else if (next.discard.some((c) => c.id === id && !c.removedFromGame)) {
+        const moved = moveCards(next, [id], { to: 'drawDeck', position: 'bottom' });
+        if (!moved) return null;
+        next = moved;
+        placed.push(id);
+      }
+    }
+    return { table: next, record: { step: 'inPlayToDeck', cards: placed.map((id) => cardName(table, id)), bottom: true } };
   }
   if (pair === 'selected>headquarters' && step.of.kind === 'selected' && step.to.kind === 'headquarters') {
     // Phlox Alien Physiologist (#2881): the personnel of the trigger's event the use named (`eventSubject`), out of the

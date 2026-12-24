@@ -1241,7 +1241,7 @@ export interface LoseRequirementSkillStep {
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
  * at once.
  */
-export type ForbidStep = ForbidStopStep | ForbidAttemptStep;
+export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep;
 
 export interface ForbidStopStep {
   kind: 'forbid';
@@ -1251,6 +1251,21 @@ export interface ForbidStopStep {
   of: CardSelector;
   by: 'dilemmas';
   until: 'turn';
+}
+
+/**
+ * A random selection, forbidden for a time (#2950): each personnel of `of` is excluded from random selections until the
+ * end of the attempt, Fennim Incisive Physician's "you may exclude a personnel present from random selections until the
+ * end of the mission attempt". "When a card is to be chosen by random selection, shuffle together all eligible cards"
+ * (Glossary › selections, p. 19): an excluded personnel is no eligible card. A `TimedChange` with the selection
+ * `excludeChosen` keyed to the personnel itself, on the attempt, which ends with it; the bot's play of each dilemma of
+ * the attempt reads it (`faceExcludedOf`), as it reads Shrouded in Light's for one dilemma. It needs no input.
+ */
+export interface ForbidRandomSelectionStep {
+  kind: 'forbid';
+  verb: 'randomSelection';
+  of: CardSelector;
+  until: 'attempt';
 }
 
 /**

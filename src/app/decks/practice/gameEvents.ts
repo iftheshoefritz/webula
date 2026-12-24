@@ -1420,18 +1420,19 @@ function resolvedEvents(table: TableState, entry: Extract<RecordEntry, { kind: '
  */
 export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEvent[] {
   return entry.kind === 'dilemmaContinued'
-    ? withAttemptOfRemovals(table, partEvents(table, entry)).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }))
+    ? withAttemptInProgress(table, partEvents(table, entry)).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }))
     : [];
 }
 
 // A stop while an attempt is in progress names it (#2643): the table after the entry still holds the attempt, which the
 // end of the attempt has cleared before its fail's stop. A kill names it too (#2866, #2882): the personnel a
-// dilemma killed stood in that group.
-function withAttemptOfRemovals(table: TableState, events: GameEvent[]): GameEvent[] {
+// dilemma killed stood in that group. A play names it too (#2950): K'rad's "When you play an interrupt, if this
+// personnel is attempting a mission".
+function withAttemptInProgress(table: TableState, events: GameEvent[]): GameEvent[] {
   const { attempt } = table;
   if (!attempt) return events;
   const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
-  return events.map((e) => (e.kind === 'stopped' || e.kind === 'killed' ? { ...e, attempt: at } : e));
+  return events.map((e) => (e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'played' ? { ...e, attempt: at } : e));
 }
 
 // The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
@@ -1807,7 +1808,7 @@ function untimedEventsOf(entry: RecordEntry, table: TableState, previous?: Recor
   if (entry.kind === 'openingHand') {
     events.push({ kind: 'turnStarted', turn: entry.turn, first: true }, { kind: 'segmentStarted', segment: 'playAndDraw' });
   }
-  events.push(...withAttemptOfRemovals(table, entryEvents(entry, table)));
+  events.push(...withAttemptInProgress(table, entryEvents(entry, table)));
   const after = entrySegment(entry);
   if (after !== before) events.push({ kind: 'segmentEnded', segment: before }, { kind: 'segmentStarted', segment: after });
   // The discard segment is the end of the turn (#1946): its "at the end of this turn" actions come before `nextTurn`.

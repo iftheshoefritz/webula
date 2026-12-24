@@ -130,6 +130,20 @@ export function runForbid(
     (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
   );
   let next = table;
+  if (step.verb === 'randomSelection') {
+    // Fennim Incisive Physician (#2950, `ForbidRandomSelectionStep`): out of every random selection to the end of the
+    // attempt, keyed to the personnel itself, not to a dilemma.
+    for (const id of ids)
+      next = setUntil(next, {
+        title: source.title,
+        sourceId: source.id,
+        targetId: id,
+        changes: {},
+        selection: 'excludeChosen',
+        excluded: id,
+      });
+    return { table: next, record: { step: 'forbid', cards: ids.map((id) => cardName(table, id)), randomSelection: true } };
+  }
   // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas", with `kill`.
   const kill = step.kill ? { cannotBeKilledByDilemmas: true as const } : {};
   for (const id of ids)

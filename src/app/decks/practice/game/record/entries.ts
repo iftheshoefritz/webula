@@ -246,7 +246,8 @@ export type EffectStepRecord = EffectStepTail &
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
     | { step: 'lose'; cards: string[] }
     // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
-    | { step: 'forbid'; cards: string[]; kill?: true }
+    // `randomSelection` (#2950, Fennim Incisive Physician): excluded from random selections until the end of the attempt.
+    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true }
     // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
     | { step: 'forbid'; mission: string }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
@@ -307,8 +308,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'inPlayOnThis'; cards: string[]; on?: string }
     // The cards in play a place of a selector put in the discard pile (#2857, Genesis Planet's away team), by name.
     | { step: 'inPlayToDiscard'; cards: string[] }
-    // Katherine Pulaski Chief Medical Officer (#2880): the personnel the prevent was for, into the draw deck.
-    | { step: 'inPlayToDeck'; cards: string[] }
+    // Katherine Pulaski Chief Medical Officer (#2880): the personnel the prevent was for, into the draw deck. `bottom`
+    // (#2950, Eleven of Eighteen Augmentation Drone): on its bottom, the played interrupt.
+    | { step: 'inPlayToDeck'; cards: string[]; bottom?: true }
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
     // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
     // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
@@ -1396,8 +1398,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'forbid')
     return 'mission' in s
       ? typeof s.mission === 'string' && s.mission !== ''
-      : isNames(s.cards) && (s.kill === undefined || s.kill === true);
-  if (s.step === 'kill' || s.step === 'inPlayToDiscard' || s.step === 'inPlayToDeck') return isNames(s.cards);
+      : isNames(s.cards) && (s.kill === undefined || s.kill === true) && (s.randomSelection === undefined || s.randomSelection === true);
+  if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
+  if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')

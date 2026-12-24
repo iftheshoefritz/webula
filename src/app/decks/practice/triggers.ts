@@ -510,7 +510,7 @@ export const triggerCostCandidates = (
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
  * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
  * "that personnel's cost"; and each personnel a `dilemmaRevealed` event's random selections took that passes it alone (#2685),
- * Leap of Faith's "he or she". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
+ * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
  * unstopped personnel present with the source. Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
@@ -538,6 +538,11 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
     // that pick alone, passes the row's filter: "When your Kai, Prylar, or Vedek is randomly selected by a dilemma".
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return [...new Set(event.picks.flat())].filter((id) => eventPasses(row, { ...event, picks: [[id]] }, context, source?.id));
+  }
+  if (event.kind === 'played' && namesEventSubject(row)) {
+    // Eleven of Eighteen Augmentation Drone (#2950): "that interrupt", the played card, when the row's filter takes it.
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return event.card.id && eventPasses(row, event, context, source?.id) ? [event.card.id] : [];
   }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);

@@ -216,7 +216,18 @@ export type DownloadedTo =
   'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith' | 'beneathMission';
 
 type GameEventBody =
-  | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
+  | {
+      kind: 'played';
+      card: GameEventCard;
+      type: string;
+      traits?: CostTurnPlay;
+      place: PlayedPlace;
+      missionIndex?: number;
+      shipId?: string;
+      // `attempt` (#2950): the attempt in progress at the play, as a stop's (#2643), so a row hears a play "if this
+      // personnel is attempting a mission" (K'rad). Absent outside an attempt.
+      attempt?: { missionIndex: number; shipId?: string };
+    }
   | {
       kind: 'aboutToPlay';
       card: GameEventCard;
