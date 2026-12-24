@@ -497,9 +497,10 @@ export interface PlayContext {
   modifiers?: (modifiers: PlayModifiers) => void;
   /**
    * Called on each skill the play reads in a check of its own (#1761): a skill of a personnel, or a branch
-   * of a requirement that names a skill. `modelRequiresSkill` sets it; every other play leaves it absent.
+   * of a requirement that names a skill, with the skill's `BOT_SKILLS` index. `modelRequiresSkill` and `requiredSkillsOf`
+   * (#2973) set it; every other play leaves it absent.
    */
-  skillRead?: () => void;
+  skillRead?: (skill: number) => void;
   /**
    * Called when the first dilemma's own play reads a skill or (#2609) an attribute that `faceRequirementChanges` replaces,
    * one personnel at a time outside a check of branches, before its first such check (#2400): its model reads its requirements skill by skill, so the changed

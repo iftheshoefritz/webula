@@ -40,6 +40,11 @@ export interface BotPersonnel {
   partnerGains?: PersonnelGain[];
   /** The gains it gives the others present that pass a test (#2966), holding at the attempted mission: `partnerGroupOf` gives them. */
   grants?: PersonnelGain[];
+  /**
+   * Its gains while facing a dilemma that requires one of some skills (#2973, `PersonnelGain.dilemmaRequires`), holding at
+   * the attempted mission: in neither profile, as the play settles each against the dilemma faced.
+   */
+  dilemmaGains?: PersonnelGain[];
 }
 
 /** The profile of `p` that the mission-requirements check reads. */
@@ -180,6 +185,7 @@ export function botPersonnelOf(
   const requirement = { skills: skills.slice(), attrs: [...attrs] as [number, number, number] };
   const partnerGains: PersonnelGain[] = [];
   const grants: PersonnelGain[] = [];
+  const dilemmaGains: PersonnelGain[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
   const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
@@ -188,6 +194,10 @@ export function botPersonnelOf(
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
     if (gain.grant) {
       grants.push(gain);
+      continue;
+    }
+    if (gain.dilemmaRequires) {
+      dilemmaGains.push(gain);
       continue;
     }
     if (gain.partner || gain.per?.count === 'partners') {
@@ -206,6 +216,7 @@ export function botPersonnelOf(
     traits: partnerTraitsOf(card, skills),
     ...(partnerGains.length ? { partnerGains } : {}),
     ...(grants.length ? { grants } : {}),
+    ...(dilemmaGains.length ? { dilemmaGains } : {}),
   };
 }
 

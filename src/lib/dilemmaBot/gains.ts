@@ -202,6 +202,11 @@ export interface PersonnelGain {
   /** The gain is the "next ability" of a `SkillLoss`: it is lost with the skills while the loss holds. */
   nextAbility?: true;
   /**
+   * A `'facing'` gain only against a dilemma whose requirements name one of these skills (#2973), indexed as `BOT_SKILLS`,
+   * `SelfGain.dilemmaRequires`: the play settles it as each dilemma is faced (`dilemmaGains` of `botPersonnelOf`).
+   */
+  dilemmaRequires?: number[];
+  /**
    * The gain is the personnel's grant to the others present (#2966), `SelfGain.to`: the group step `partnerGroupOf`
    * gives it to each personnel of the attempting group that passes this test, the source too if it passes.
    */
@@ -268,6 +273,13 @@ export interface SelfGain {
   to?: PartnerTest;
   /** With `to`, the source is not one of them (#2971): "each of your other [Maq] personnel present is attributes +1." */
   others?: true;
+  /**
+   * "While this personnel is facing a dilemma that requires Officer or Security" (#2973): a `facingDilemma` gain that holds
+   * only against a dilemma whose requirements name one of these skills, spelled as `SKILLS`. Each other gain is settled as
+   * the attempt starts, before a dilemma is known; this one the bot's play settles as it faces each dilemma, from the
+   * skills that dilemma's own checks read (`requiredSkillsOf` of `pile/play.ts`), as a dilemma "requires a skill" (#1761).
+   */
+  dilemmaRequires?: string[];
 }
 
 /**
@@ -423,6 +435,7 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
     attrs: [attrs.integrity ?? 0, attrs.cunning ?? 0, attrs.strength ?? 0],
     ...(row.nextAbility ? { nextAbility: true as const } : {}),
     ...(row.to ? { grant: row.to, ...(row.others ? { grantOthers: true as const } : {}) } : {}),
+    ...(row.dilemmaRequires ? { dilemmaRequires: row.dilemmaRequires.map((skill) => SKILL_INDEX[skill.toLowerCase()]) } : {}),
   };
 }
 

@@ -4,15 +4,23 @@
 // present and aboard his or her ship, this personnel is attributes +2." A partner of her attempting group aboard the ship
 // it is the Commander of ("Commander: <ship>", Glossary › Commander, p. 16): the table marks it (`commandsItsShip`), and
 // the lab, which has no ship, takes a "Commander:" keyword for it.
+//
+// Tuvok Chief of Security (10R085): "While this personnel is facing a dilemma that requires Officer or Security at a [DQ]
+// mission, he is attributes +2 and gains Security." A `dilemmaRequires` gain: the play settles it as it faces each
+// dilemma, from the skills that dilemma's own checks read (`requiredSkillsOf`).
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { pileTableInputOf } from '../../../app/decks/practice/attempt';
 import type { CardInstance, TableState } from '../../../app/decks/practice/tableReducer';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { attemptedMissionOf, personnelGainsOf } from '../../../lib/dilemmaBot/gains';
-import { labRowOf } from '../../../lib/dilemmaBot/pile/labAttempt';
+import { labPileAttemptOf, labRowOf } from '../../../lib/dilemmaBot/pile/labAttempt';
+import type { DilemmaModel, PileAttempt } from '../../../lib/dilemmaBot/pile/model';
+import { playPileStack, requiredSkillsOf, type PlayState } from '../../../lib/dilemmaBot/pile/play';
+import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
+import { SKILL_INDEX, parseRequirementBranches } from '../../../lib/dilemmaBot/requirements';
 import { pilePersonnelOf } from '../../../lib/dilemmaBot/pile/pile';
 import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
-import { partnerGroupOf } from '../../../lib/dilemmaBot/simulator';
+import { partnerGroupOf, seededRandom } from '../../../lib/dilemmaBot/simulator';
 import { tableCountsGain } from '../../../lib/modifiers';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
@@ -105,5 +113,84 @@ describe('Tal Celes Imprecise Analyst (#2973)', () => {
       expect(talOf(withShip(base, GALAXY)).facing).toEqual(NONE);
       expect(talOf(withShip(base, GALAXY), false).facing).toEqual(NONE);
     });
+  });
+});
+
+describe('Tuvok Chief of Security (#2973)', () => {
+  const TUVOK = 'Tuvok Chief of Security';
+  const { officer: OFFICER, security: SECURITY } = SKILL_INDEX;
+  const missionAt = (quadrant: 'a' | 'd') => ({ requirements: 'Diplomacy', missiontype: 'p', quadrant, points: 30 });
+  const attemptAt = (quadrant: 'a' | 'd') =>
+    labPileAttemptOf(
+      [TUVOK, PICARD].map((n) => ({ ...rowOf(n), gains: personnelGainsOf(rowOf(n)) })),
+      missionAt(quadrant),
+      { placedCopies: 0, choice: 'best' },
+    )!;
+
+  // A dilemma whose one check is `requires`: its play records Tuvok's Integrity, Cunning and Strength, and his Security
+  // where it requires a skill that is no Diplomacy (a skill its play reads is a skill it requires, #1761).
+  const probe = (title: string, requires: string, seen: number[][]): DilemmaModel => ({
+    title,
+    kind: 'dual',
+    printedCost: 0,
+    goesUnder: true,
+    status: 'play',
+    family: 'own',
+    play: (p: PlayState) => {
+      seen.push([p.attr(0, 0), p.attr(0, 1), p.attr(0, 2), ...(requires === 'Diplomacy' ? [] : [p.skill(0, SECURITY)])]);
+      p.has(parseRequirementBranches(requires)!);
+    },
+  });
+
+  it('quotes his clause, a facing gain the table does not show', () => {
+    const ability = clauseOf(TUVOK);
+    expect(rowOf(TUVOK).gametext).toContain(ability.clause.toLowerCase());
+    if (ability.model?.concern !== 'modifier') throw new Error('not a modifier');
+    expect(tableCountsGain(ability.model.row.changes.selfGain!)).toBe(false);
+    expect(personnelGainsOf({ name: TUVOK })).toEqual([
+      expect.objectContaining({ condition: 'facing', mission: { quadrant: 'd' }, dilemmaRequires: [OFFICER, SECURITY] }),
+    ]);
+  });
+
+  it('keeps the gain out of both profiles, for the play to settle against each dilemma', () => {
+    const [tuvok] = attemptAt('d').personnel;
+    expect(tuvok.attrs).toEqual(tuvok.printed.attrs);
+    expect(tuvok.requirementProfile!.attrs).toEqual(tuvok.printed.attrs);
+    expect(tuvok.dilemmaGains).toHaveLength(1);
+    expect(attemptAt('a').personnel[0].dilemmaGains).toBeUndefined();
+  });
+
+  it('reads the skills a dilemma requires from its own checks', () => {
+    const attempt = attemptAt('d');
+    expect(requiredSkillsOf(modelOf('Command Decisions')!, attempt).has(OFFICER)).toBe(true);
+    const conflict = requiredSkillsOf(modelOf('Conflict of Interests')!, attempt);
+    expect([conflict.has(OFFICER), conflict.has(SECURITY)]).toEqual([false, false]);
+  });
+
+  const printed = () => [Number(rowOf(TUVOK).integrity), Number(rowOf(TUVOK).cunning), Number(rowOf(TUVOK).strength)];
+  // The play of `stack` at `quadrant`: what each probe saw, once `requiredSkillsOf` has read each one, its own play apart.
+  const seenIn = (quadrant: 'a' | 'd', requires: string[]) => {
+    const seen: number[][] = [];
+    const attempt = attemptAt(quadrant);
+    const stack = requires.map((r) => probe(`${r} Test`, r, seen));
+    for (const model of stack) requiredSkillsOf(model, attempt);
+    seen.length = 0;
+    playPileStack(attempt, stack, seededRandom(1));
+    return seen;
+  };
+
+  it('is attributes +2 and gains Security against a dilemma that requires Officer or Security, at a [DQ] mission', () => {
+    const plus = (d: number, ...security: number[]) => [...printed().map((n) => n + d), ...security];
+    expect(seenIn('d', ['Officer', 'Diplomacy', 'Security'])).toEqual([plus(2, 2), plus(0), plus(2, 2)]);
+  });
+
+  it('gains nothing at a mission outside the Delta Quadrant', () => {
+    expect(seenIn('a', ['Officer'])).toEqual([[...printed(), 1]]);
+  });
+
+  it('reads the skills of a model once per attempt', () => {
+    const attempt: PileAttempt = attemptAt('d');
+    const model = probe('Officer Test', 'Officer', []);
+    expect(requiredSkillsOf(model, attempt)).toBe(requiredSkillsOf(model, attempt));
   });
 });

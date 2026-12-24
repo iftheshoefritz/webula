@@ -1,8 +1,9 @@
 import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
-import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
+import { LivePartnerProfile, Profile, Rand, requirementProfileOf, seededRandom } from '../simulator';
 import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
 import { cardTitleOf } from '../../cardTitle';
+import type { PersonnelGain } from '../gains';
 import {
   DilemmaModel,
   DilemmaPlacement,
@@ -162,8 +163,12 @@ export class PlayState {
   private readonly partnered: LivePartnerProfile[] | null;
   /** A personnel left the unstopped group since the dilemma profiles were last settled. */
   private dirty = false;
-  /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill`. */
-  private readonly skillRead?: () => void;
+  /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill` and `requiredSkillsOf`. */
+  private readonly skillRead?: (skill: number) => void;
+  /** The personnel with gains against a dilemma that requires some skills (#2973), or null when none has one. */
+  private readonly dilemmaGains: ReadonlyArray<{ k: number; gains: PersonnelGain[] }> | null = null;
+  /** The gains of `dilemmaGains` that hold against the dilemma faced, by personnel, or null with none: set for its play alone. */
+  private facingBonus: ReadonlyArray<Profile | undefined> | null = null;
   /** The changes of the faced dilemma's requirements (#2400), or null with none: only the first dilemma's checks read them. */
   private readonly faceChanges: RequirementChange[] | null = null;
   /** Called on a skill of `faceChanges` the first dilemma reads outside its checks of branches (#2400). */
@@ -207,6 +212,8 @@ export class PlayState {
     this.prevented = context.prevented;
     this.chosenBefore = context.chosenBefore?.length ? new Set(context.chosenBefore) : undefined;
     this.skillRead = context.skillRead;
+    const dilemmaGains = this.group.flatMap((p, k) => (p.dilemmaGains?.length ? [{ k, gains: p.dilemmaGains }] : []));
+    if (dilemmaGains.length) this.dilemmaGains = dilemmaGains;
     this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
     this.requirementsUnread = context.requirementsUnread;
     this.selectionChanges = context.attempt.faceSelectionChanges?.length ? context.attempt.faceSelectionChanges : null;
@@ -297,7 +304,7 @@ export class PlayState {
 
   /** The level of skill `i` of personnel `k` while facing a dilemma. */
   skill(k: number, i: number): number {
-    if (this.skillRead && !this.summing) this.skillRead();
+    if (this.skillRead && !this.summing) this.skillRead(i);
     // A skill of the faced dilemma's changed requirements read one personnel at a time, before any check of branches
     // (#2400): the model reads its requirements this way, and the change does not reach it.
     if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => 'skill' in c && c.skill === i))
@@ -305,7 +312,8 @@ export class PlayState {
     if (this.blockedSkills.has(i)) return 0;
     const p = this.group[k];
     if (p.cost <= this.skillsOffCostAtMost) return 0;
-    const level = (this.abilitiesOff ? p.printed : p).skills[i];
+    const bonus = this.facingBonus && !this.abilitiesOff ? this.facingBonus[k] : undefined;
+    const level = (this.abilitiesOff ? p.printed : p).skills[i] + (bonus ? bonus.skills[i] : 0);
     // The first skill off removes its listed levels only: a level gained on the table is not listed (#1958).
     if (this.firstSkillOff && p.firstSkill === i) return Math.max(0, level - (p.firstSkillLevel ?? level));
     return level;
@@ -322,7 +330,11 @@ export class PlayState {
     )
       this.requirementsUnread?.();
     const p = this.group[k];
-    return (this.abilitiesOff ? p.printed.attrs[a] : p.attrs[a] + this.attrBonus) - (this.attrLoss ? this.attrLoss[k] : 0);
+    const bonus = this.facingBonus ? this.facingBonus[k] : undefined;
+    return (
+      (this.abilitiesOff ? p.printed.attrs[a] : p.attrs[a] + this.attrBonus + (bonus ? bonus.attrs[a] : 0)) -
+      (this.attrLoss ? this.attrLoss[k] : 0)
+    );
   }
 
   hasSkill(k: number, ...skills: number[]): boolean {
@@ -345,7 +357,7 @@ export class PlayState {
    * requirements, and `stopsSkillUsers` stops the personnel of `pool` who pass it.
    */
   private passes(branches: RequirementBranch[], skills: number[], attrs: number[], pool: () => number[]): boolean {
-    if (this.skillRead && branches.some((b) => b.skills.some((n) => n > 0))) this.skillRead();
+    if (this.skillRead) this.branchSkillsRead(branches);
     let checked = branches;
     for (const [model, copies] of this.placed) {
       const change = model.placed?.['dilemma.revealed'];
@@ -358,6 +370,30 @@ export class PlayState {
     if (passed && this.stopsSkillUsers)
       this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
     return passed !== undefined;
+  }
+
+  /** Each skill a branch of a check names, to `skillRead`: the skills the dilemma requires (#1761, #2973). */
+  private branchSkillsRead(branches: RequirementBranch[]) {
+    for (const b of branches) b.skills.forEach((n, i) => n > 0 && this.skillRead!(i));
+  }
+
+  /**
+   * The gains of `dilemmaGains` against `model` (#2973), by personnel, or null when none holds: a gain whose skills one of
+   * the skills `model` requires names (`requiredSkillsOf`).
+   */
+  private facingBonusOf(model: DilemmaModel): Array<Profile | undefined> | null {
+    const required = requiredSkillsOf(model, this.attempt);
+    let out: Array<Profile | undefined> | null = null;
+    for (const { k, gains } of this.dilemmaGains!) {
+      for (const gain of gains) {
+        if (!gain.dilemmaRequires!.some((i) => required.has(i))) continue;
+        out ??= new Array(this.group.length).fill(undefined);
+        const bonus = (out[k] ??= { skills: new Array(BOT_SKILLS.length).fill(0), attrs: [0, 0, 0] });
+        gain.skills.forEach((n, i) => (bonus.skills[i] += n));
+        gain.attrs.forEach((n, a) => (bonus.attrs[a] += n));
+      }
+    }
+    return out;
   }
 
   /** The player's changes of the faced dilemma's requirements (#2400), on its own checks only. */
@@ -376,7 +412,7 @@ export class PlayState {
    * those `skill` gives.
    */
   meetsAlone(branches: RequirementBranch[], k: number): boolean {
-    if (this.skillRead && branches.some((b) => b.skills.some((n) => n > 0))) this.skillRead();
+    if (this.skillRead) this.branchSkillsRead(branches);
     const skills = this.skillSums.fill(0);
     const attrs = this.attrSums.fill(0);
     this.addProfile(k, skills, attrs, false);
@@ -910,7 +946,10 @@ export class PlayState {
       // The faced dilemma's changed requirements (#2400) are those of the first dilemma of the play alone.
       this.facingFirst = first && this.faceChanges !== null;
       this.branchChecked = false;
+      // A gain "while facing a dilemma that requires …" (#2973) holds for this dilemma's own play alone.
+      this.facingBonus = this.dilemmaGains && this.facingBonusOf(model);
       model.play(this);
+      this.facingBonus = null;
       this.facingFirst = false;
       // Beneath the mission once its play is done, unless it went elsewhere or ended the stack (#2087).
       if (model.goesUnder && !this.stackEnded && (this.result.notUnder ?? 0) + (this.result.backToPile ?? 0) === notUnder) {
@@ -1193,4 +1232,27 @@ export function playPileStack(
   state.result.fail = !state.meetsWithout();
   trace?.(state.result.fail ? 'The attempt fails.' : 'The unstopped personnel meet the mission requirements.');
   return state.result;
+}
+
+/** The skills each model requires, per attempt (#2973): read once, as a search plays one attempt many times. */
+const REQUIRED_SKILLS = new WeakMap<PileAttempt, Map<DilemmaModel, ReadonlySet<number>>>();
+
+/**
+ * The skills `model` requires against the group of `attempt` (#2973), as `BOT_SKILLS` indexes: those its play, alone,
+ * reads in a check of its own, a skill of a personnel or a branch of a requirement, as `modelRequiresSkill` reads them
+ * (#1761): "A dilemma's requirements are any skills, attributes, or characteristics that appear in **boldface** in its game
+ * text" (Glossary › dilemmas, p. 17), and the models check those. The play is a seeded
+ * one, with no gain against a dilemma that requires a skill, so it reads the same skills each time.
+ */
+export function requiredSkillsOf(model: DilemmaModel, attempt: PileAttempt): ReadonlySet<number> {
+  let byModel = REQUIRED_SKILLS.get(attempt);
+  if (!byModel) REQUIRED_SKILLS.set(attempt, (byModel = new Map()));
+  let required = byModel.get(model);
+  if (!required) {
+    const read = new Set<number>();
+    const personnel = attempt.personnel.map((p) => (p.dilemmaGains ? { ...p, dilemmaGains: undefined } : p));
+    playPileStack({ ...attempt, personnel, spend: undefined }, [model], seededRandom(1), undefined, 0, { skillRead: (i) => read.add(i) });
+    byModel.set(model, (required = read));
+  }
+  return required;
 }
