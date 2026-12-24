@@ -30,6 +30,28 @@ export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where'
   sourceSlot?.index === event.missionIndex;
 
 /**
+ * "…, if this ship is at that mission and …" (#2942): the source is a ship of the completed mission's ship row whose
+ * view, its crew with it, passes `test`. U.S.S. Enterprise-D Federation Flagship's three [Cmd] aboard, Diplomatic
+ * Envoy's staffed ship (`ViewCard.staffed`) and its Commander aboard (`hasCommanderAboard`).
+ */
+export const thisShipAtThatMission =
+  (test: (ship: ViewShip) => boolean): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, context) => {
+    if (!atThatMission(event, context)) return false;
+    const ship = context.sourceSlot?.ships.find((s) => s.id === context.source?.id);
+    return !!ship && test(ship);
+  };
+
+/**
+ * "When this personnel uses `skill` to complete a mission" (#2942, Daneeka Reassuring Physician): the source's entry of
+ * the cover names the skill. With `cover: 'user'`, so the completion asks for the cover.
+ */
+export const usesSkill =
+  (skill: string): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, { source }) =>
+    (event.usedSkills ?? []).some((u) => u.id === source?.id && u.skills.some((s) => s.toLowerCase() === skill.toLowerCase()));
+
+/**
  * The users of a completion's cover (#2283) as the view holds them: each personnel of an away team or a crew whose id the
  * event's `usedSkills` names, with the ship it is aboard, if any. An event from before the cover names none.
  */

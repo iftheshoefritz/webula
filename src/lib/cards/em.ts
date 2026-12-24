@@ -12,7 +12,8 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { commands, missions, personnel, scoreAtLeast } from '../tableView';
+import { commands, hasCommanderAboard, missions, personnel, scoreAtLeast } from '../tableView';
+import { scoreOnCompletion, thisShipAtThatMission } from '../triggers/titles/completion';
 
 const ORDER = 'Lose 5 points to unstop up to two stopped Bajoran Resistance personnel present. You may do this only once each turn.';
 
@@ -30,6 +31,23 @@ const LOSE_FIVE_TO_DOWNLOAD = (download: DownloadStep) => ({
 });
 
 export const EM: CardDefinition[] = [
+  // (#2942) "This mission" is the mission this ship is at (`thisShipAtThatMission`). Staffed is the rule of Execute
+  // Orders › Order – Move a Ship, p. 10 (`isStaffed`, the view's `staffed`). The second clause's "each player scores 5
+  // points" scores the player's 5 only: the opponent's half is not reachable on the solo table (#2242, #1758).
+  defineCard('U.S.S. Enterprise-D Diplomatic Envoy', [
+    scoreOnCompletion(
+      'When you complete this mission, if this ship is staffed, score 5 points.',
+      'table',
+      { where: thisShipAtThatMission((ship) => !!ship.staffed) },
+      5,
+    ),
+    scoreOnCompletion(
+      "When you complete this mission, if this ship's Commander is aboard, each player scores 5 points.",
+      'table',
+      { where: thisShipAtThatMission(hasCommanderAboard) },
+      5,
+    ),
+  ]),
   defineCard('Charles Whatley Professional Admiral', [
     whenPlayed(
       'When you play this personnel, you may lose 5 points to download up to two [E] personnel, then place them on your [HQ] {Mouth of the Wormhole}.',

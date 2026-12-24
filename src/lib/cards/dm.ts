@@ -1,7 +1,8 @@
 // The card definitions of DM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { rowAt, shipAttributes } from '../modifiers/builders';
-import { crewPersonnel, hasKeyword } from '../modifiers/words';
+import { crewPersonnel, hasKeyword, hasWholeIcon } from '../modifiers/words';
+import { scoreOnCompletion, thisShipAtThatMission } from '../triggers/titles/completion';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
 import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
@@ -15,6 +16,19 @@ import { triggered } from './actionAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
 
 export const DM: CardDefinition[] = [
+  // (#2942) The ship at the completed space mission with three [Cmd] personnel of its crew, stopped or not: "aboard" reads
+  // no stop. On the solo table a completion leaves the attempting crew unstopped.
+  defineCard('U.S.S. Enterprise-D Federation Flagship', [
+    scoreOnCompletion(
+      'When you complete a space mission, if this ship is at that mission and you have three [Cmd] aboard this ship, score 10 points.',
+      'table',
+      {
+        mission: { type: 's' },
+        where: thisShipAtThatMission((ship) => ship.crew.filter((c) => c.type === 'personnel' && hasWholeIcon(c, '[cmd]')).length >= 3),
+      },
+      10,
+    ),
+  ]),
   // (#2264) A user of the completion's cover (`cover: 'user'`), which the completion then asks the player for.
   defineCard("T'Pol Non-believer", [
     triggered(

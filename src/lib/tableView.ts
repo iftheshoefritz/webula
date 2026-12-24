@@ -57,7 +57,10 @@ export interface ViewCard {
   notOwned?: true;
   /** The turn it was placed on the core card it is on (#2738), `CardInstance.placedTurn`. Absent: none recorded. */
   placedTurn?: number;
-  /** A ship whose crew staffs it (#2738, `isStaffed`), read for a ship placed on a core card. Absent: not staffed. */
+  /**
+   * A ship whose crew staffs it (#2738, `isStaffed`), read for a ship placed on a core card, and for a ship of a ship row
+   * (#2942, Diplomatic Envoy's "if this ship is staffed"). Absent: not staffed.
+   */
   staffed?: true;
 }
 
