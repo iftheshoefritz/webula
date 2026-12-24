@@ -50,7 +50,9 @@ describe('the rows (#2919)', () => {
     (title, clause) => {
       expect(cardDefinitionOf(title)!.abilities.map((a) => [a.clause, a.model?.concern])).toEqual([[clause, 'attemptAbility']]);
       const [row] = attemptAbilitiesOfTitle(title);
-      expect(row).toMatchObject({ window: 'facingDilemma', text: clause, limit: { per: 'dilemma', times: 1 } });
+      expect(row).toMatchObject({ window: 'facingDilemma', text: clause });
+      // Sinaren's "You may do this only once each dilemma."; Dereth prints no limit.
+      expect(row.limit).toEqual(title === SINAREN ? { per: 'dilemma', times: 1 } : undefined);
       expect(row.source).toBeUndefined();
       expect(row.steps[1]).toEqual({ kind: 'score', points: -5, perCompletedMission: true });
       expect(row.steps[0]).toEqual(
@@ -96,8 +98,8 @@ describe('Dereth Determined Honatta (#2919)', () => {
     expect(logEntryText(used.log.at(-1)!)).toBe(
       'Dereth Determined Honatta: excluded Sinaren from random selections until the end of this turn, then lost 10 points',
     );
-    // Once each dilemma.
-    expect(offersOf(used, 'Dereth')).toEqual([]);
+    // A personnel excluded this turn is not offered again.
+    expect(offersOf(used, 'Dereth').map((o) => o.targetId)).toEqual([idOf(s.table, DERETH)]);
     expect(run(used, { type: 'undo' }).table).toEqual(s.table);
   });
 
