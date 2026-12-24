@@ -58,6 +58,17 @@ export const crewAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
 export const groupAttemptGain = (clause: string, gain: SelfGain & { to: NonNullable<SelfGain['to']> }): AbilityInput =>
   modifier(clause, { while: 'selfAttempting', during: 'attemptingMission' }, rowAt('unstopped', 'group', { selfGain: gain }));
 
+/**
+ * "While facing a dilemma, each of your Klingons present is Integrity +2." (#2971): `groupAttemptGain` for the time its
+ * personnel faces a dilemma. The gain counts against the dilemma, not for the mission's requirements.
+ */
+export const groupFacingGain = (clause: string, gain: Omit<SelfGain, 'span'> & { to: NonNullable<SelfGain['to']> }): AbilityInput =>
+  modifier(
+    clause,
+    { while: 'selfAttempting', during: 'facingDilemma' },
+    rowAt('unstopped', 'group', { selfGain: { ...gain, span: 'facingDilemma' } }),
+  );
+
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
