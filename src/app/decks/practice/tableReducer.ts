@@ -3,6 +3,7 @@
 // and later slices can add zones/actions without touching how existing zones behave.
 
 import type { TimedChange } from '../../../lib/modifiers/model';
+import { beneathRulesOf } from '../../../lib/modifiers';
 import type { CostSource, CostUse } from '../../../lib/costModels/model';
 import { arrayMove } from '@dnd-kit/sortable';
 import { shuffleArray } from '../deckBuilderUtils';
@@ -1110,8 +1111,16 @@ const withCardsAt = (state: TableState, location: MoveTarget, cards: CardInstanc
 
 // The face a card takes on entering a location, read from the state: the dilemma stack is face up
 // during the dilemma choice of an attempt (#1189), and takes `ZONE_FACE.dilemmaStack` otherwise.
+// A card placed beneath a mission whose card says so goes face down (#2863, Ferenginar Financial Hub's "When you place a
+// card beneath this mission, place it face down", `beneathRulesOf`).
 const entryFace = (state: TableState, location: MoveTarget): Face =>
-  location === 'dilemmaStack' && state.attempt?.phase === 'choose' ? 'up' : faceForLocation(location);
+  location === 'dilemmaStack' && state.attempt?.phase === 'choose'
+    ? 'up'
+    : isMissionPileLocation(location) &&
+        location.pile === 'underMission' &&
+        beneathRulesOf(state.missions[location.missionIndex]?.mission?.card).faceDown
+      ? 'down'
+      : faceForLocation(location);
 
 const faceForLocation = (location: MoveTarget): Face => {
   if (isShipRowLocation(location)) return SHIP_ROW_FACE;

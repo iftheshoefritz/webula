@@ -191,6 +191,14 @@ export const CL: CardDefinition[] = [
       ),
       clause: 'you may discard a card from hand to download {Finding Our Way}.',
     },
+    // (#2863) Read where a place puts a ship "at your [HQ] mission" (`placeShipMissionsOf`), Enduring Love's today: the
+    // player may pick this mission beside each headquarters mission. A place is no play (Glossary › play and place,
+    // p. 18), so this offers no place to play a ship; that is the `reportsTo` of the [Voy] ships.
+    modifier(
+      'When a card instructs you to place a ship at your [H] mission, that ship may be placed here instead.',
+      ON_PLACE,
+      rowAt('mission', 'self', { hqPlacement: { types: ['ship'], here: true, text: 'here' } }),
+    ),
   ]),
   defineCard('U.S.S. Yangtzee Kiang Modified Transport', [
     // The Range -3 and the order are not modelled.

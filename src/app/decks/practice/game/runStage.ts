@@ -43,6 +43,7 @@ import {
   eventsInPlayTest,
   type CombatStep,
   fromHandWithCount,
+  missionsCounted,
   readsDownloadedCost,
   modifyChangesOf,
   pickedAttributeChangesOf,
@@ -519,6 +520,8 @@ export function runStage(
         const of = fromHandWithCount(step.of, {
           downloadedCost: subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0,
           completedMissions,
+          // Rhomboid Dronegar Sector (#2863): one for each headquarters mission.
+          missionsCounted: (test) => missionsCounted(tableViewOf(table), test),
         });
         const ran = runDiscardFromHand(table, of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;

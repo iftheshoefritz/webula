@@ -7,7 +7,7 @@ import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQua
 import { distinctTitleCount, hasCaptive } from '../tableView';
 import { keywordEvent, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, ON_PLACE, PLAYED, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -264,7 +264,22 @@ export const SW: CardDefinition[] = [
           : [],
     }),
   ]),
-  defineCard('Ferenginar Financial Hub', [printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.')]),
+  defineCard('Ferenginar Financial Hub', [
+    printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.'),
+    // (#2863) Two rules of the cards beneath this mission, read by `beneathRulesOf`:
+    // - a card that enters the pile goes face down (`entryFace` of `tableReducer.ts`), which the pile's card list marks; a
+    //   flip there still turns it;
+    // - every pick of a mission to place a dilemma beneath leaves this one out (`placeBeneathMissionsOf`). An attempt
+    //   never puts its overcome dilemmas here: "Headquarters missions cannot be attempted." (Execute Orders › Order –
+    //   Attempt a Mission, p. 11).
+    // The table counts no card beneath any mission in play (`inPlay` of `tableView.ts`), so the last sentence holds with
+    // no rule of its own.
+    modifier(
+      'When you place a card beneath this mission, place it face down. Dilemmas cannot be placed beneath this mission. Cards beneath this mission are not in play.',
+      ON_PLACE,
+      rowAt('mission', 'self', { beneath: { faceDown: true, noDilemmas: true } }),
+    ),
+  ]),
   defineCard('Dr. Leah Brahms Holographic Representation', [
     selfGain('While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.', {
       span: 'attemptingMission',

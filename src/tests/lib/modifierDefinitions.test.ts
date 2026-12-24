@@ -138,6 +138,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.playFrom &&
     r.changes.consume === undefined &&
     !r.changes.hqPlacement &&
+    !r.changes.beneath &&
     !(r.source === 'missionCard' && r.changes.attempt) &&
     !isLaterMoveRow(r) &&
     !LATER_ROWS.has(r.title),
@@ -231,6 +232,8 @@ describe('the order of the modifier rows (#2000)', () => {
       'stop',
       'loseCommand',
       'consume',
+      'hqPlacement',
+      'beneath',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

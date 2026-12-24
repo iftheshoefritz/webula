@@ -42,7 +42,7 @@ import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { tableViewOf } from './tableView';
 import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
-import { attributeOf } from '../../../lib/modifiers';
+import { attributeOf, beneathRulesOf, headquartersPlacementMissionsOf } from '../../../lib/modifiers';
 import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import type { RecordEntry } from './game/record/entries';
@@ -743,12 +743,15 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
   // Warp Speed Transfer (#2674): the attempted mission alone, none with no attempt.
   const attempted = to.attempted ? table.attempt?.missionIndex : undefined;
   if (to.attempted && attempted === undefined) return [];
+  // A place "at your [HQ] mission" (#2863) may go to a mission whose card says "that ship may be placed here instead":
+  // Caretaker's Array Protect Ocampa.
+  const instead = to.at?.missionType === 'headquarters' ? headquartersPlacementMissionsOf(tableViewOf(table), 'ship') : [];
   return table.missions.flatMap((slot, i) =>
     i !== at &&
     slot.mission &&
     (attempted === undefined || i === attempted) &&
     !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
-    missionPasses(slot.mission.card, to.at ?? {})
+    (missionPasses(slot.mission.card, to.at ?? {}) || instead.includes(i))
       ? [i]
       : [],
   );
@@ -757,11 +760,14 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
 /**
  * The mission slots a place beneath a picked mission (#2491, `PlaceTo` `beneathPickedMission`) may put its cards
  * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, with
- * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission.
+ * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission. Every such
+ * place puts dilemmas, so never a mission whose card says "Dilemmas cannot be placed beneath this mission" (#2863,
+ * Ferenginar Financial Hub, `beneathRulesOf`).
  */
 export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
   table.missions.flatMap((slot, i) =>
     slot.mission &&
+    !beneathRulesOf(slot.mission.card).noDilemmas &&
     (!to.attempted || table.attempt?.missionIndex === i) &&
     !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
     (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType }))
