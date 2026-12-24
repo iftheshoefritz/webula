@@ -375,9 +375,12 @@ export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tF
 // The cards of #2599 it adds after them: Cunningham Assigned to the Galley, a [SF] personnel with no Engineer or
 // Programming, at the end of the crew, and He Speaks in Shale at the end of the hand, which adds Bynars' Password's cost,
 // 3, to Cunningham's attributes until the end of that dilemma.
-export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie', 'Cunningham Assigned to the Galley'];
+// The card of #2963 it adds last: Goval Follower of the One at the end of the crew, with no Engineer or Programming, whose
+// "discard an equipment or event card from hand" the hand's events pay for attributes +2 until the end of the attempt.
+export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie', 'Cunningham Assigned to the Galley', 'Goval Follower of the One'];
 export const PRACTICE_BOT_REQUIREMENTS_TSV = '1\tDefragmentation Drone\n1\tIshka Moogie\n1\tAscertain\n1\tRule of Acquisition #33';
 export const PRACTICE_BOT_FACING_BONUS_TSV = '1\tCunningham Assigned to the Galley\n1\tHe Speaks in Shale';
+export const PRACTICE_BOT_COSTS_CHANGE_TSV = '1\tGoval Follower of the One';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security

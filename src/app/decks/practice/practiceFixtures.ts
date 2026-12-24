@@ -65,6 +65,7 @@ import {
   PRACTICE_BOT_DRILLS_HAND_TSV,
   PRACTICE_BOT_REQUIREMENTS_TSV,
   PRACTICE_BOT_FACING_BONUS_TSV,
+  PRACTICE_BOT_COSTS_CHANGE_TSV,
   PRACTICE_BOT_INTERRUPT_PREVENTS_TSV,
   PRACTICE_BOT_INTERRUPTS_TSV,
   PRACTICE_BOT_ORDERS_TSV,
@@ -425,7 +426,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
           : fixture === 'bot-select-again'
             ? PRACTICE_BOT_SELECT_AGAIN_TSV
             : fixture === 'bot-drills'
-              ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}\n${PRACTICE_BOT_FACING_BONUS_TSV}`
+              ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}\n${PRACTICE_BOT_FACING_BONUS_TSV}\n${PRACTICE_BOT_COSTS_CHANGE_TSV}`
               : fixture === 'bot-responses'
                 ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}\n${PRACTICE_BOT_STOP_PREVENTS_TSV}\n${PRACTICE_BOT_WATCH_DOG_TSV}\n${PRACTICE_BOT_SHIPPED_PREVENTS_TSV}`
                 : fixture === 'bot-damar'
@@ -839,7 +840,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core, and I Need A Little
     // Counseling (#2401), Fitting In (#2398), Common Enemy (#2399) and Shady Resources (#2598) at the end of the hand; and (#2400) a Drone and Ishka Moogie at the end of
     // the crew, Ascertain and Rule of Acquisition #33 at the end of the hand (`PRACTICE_BOT_REQUIREMENTS_TSV`); and (#2599)
-    // Cunningham at the end of the crew, He Speaks in Shale at the end of the hand (`PRACTICE_BOT_FACING_BONUS_TSV`).
+    // Cunningham at the end of the crew, He Speaks in Shale at the end of the hand (`PRACTICE_BOT_FACING_BONUS_TSV`); and
+    // (#2963) Goval at the end of the crew (`PRACTICE_BOT_COSTS_CHANGE_TSV`).
     // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
     // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile, then Martok and the interrupts of #2397, then
     // Cunningham in the crew, Accumulated Knowledge and Unyielding in the core, Requisitions Drone in the hand (#2499), then
