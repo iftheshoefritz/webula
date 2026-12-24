@@ -111,6 +111,7 @@ describe('the attempt ability registry (#1835)', () => {
       'John Harriman Captain of the Enterprise',
       'Julian Bashir Displaced Doctor',
       'Kasidy Yates Resolute Bride',
+      "Keiko O'Brien Pah-Wraith Hostage",
       "L'Kor Ranking Elder",
       'Lingering Grief',
       'Long-Distance Assistance',
