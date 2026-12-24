@@ -18,7 +18,7 @@ import {
   takeNamedDilemmas,
   unchosenOnThis,
 } from '../effectSteps';
-import { defineCard, type CardDefinition } from './model';
+import { defineCard, type AbilityInput, type CardDefinition } from './model';
 import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, PLAYED, selfGain } from './modifierAbilities';
 import { atThisMission, core, events, hasCommanderAboard, personnel, scoreAtLeast, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
@@ -48,6 +48,20 @@ const ALL_OUT_WAR_TEST: DownloadTest[] = [{ types: ['personnel'], affiliations: 
 const ALL_OUT_WAR_BY_HAND = "randomly kill three opponent's personnel involved";
 import { coverUserPasses } from '../triggers/titles/completion';
 import { cannotAttemptEventMissionThisTurn, changeDraw, changeSpend, score, unstop } from '../effectSteps';
+
+// "When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.": the
+// text of Relam and of Mareth, one row for both (#2847).
+const preventOwnStopForEvent = (): AbilityInput => ({
+  ...preventAboutTo(
+    'When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.',
+    'self',
+    ['stop'],
+    (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
+    [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'] }], text: 'an event' } }],
+    { self: true },
+  ),
+  rank: 10,
+});
 
 export const NE: CardDefinition[] = [
   defineCard('William T. Riker Exchange Officer', [
@@ -98,18 +112,10 @@ export const NE: CardDefinition[] = [
     // still stopped. "If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you
     // have not completely performed the first effect, and must then randomly select a personnel to be killed."
     // (Execute Orders › Facing Dilemmas, p. 12)
-    {
-      ...preventAboutTo(
-        'When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.',
-        'self',
-        ['stop'],
-        (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
-        [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'] }], text: 'an event' } }],
-        { self: true },
-      ),
-      rank: 10,
-    },
+    preventOwnStopForEvent(),
   ]),
+  // Mareth (#2847, part 5a-2 of #2764): Relam's text, word for word, so Relam's row.
+  defineCard('Mareth', [preventOwnStopForEvent()]),
   // "When a card is selected to perform an action and that card cannot perform that action, that action is ignored. …
   // if a player's only Diplomacy or Leadership personnel is Lore, The One, his or her opponent cannot choose him to be
   // stopped by Tense Negotiations" (Execute Orders › Facing Dilemmas, p. 11). His text covers the facing only, "until the

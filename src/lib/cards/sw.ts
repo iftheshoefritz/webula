@@ -1,7 +1,7 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
-import { attributes, rowAt, toPlay } from '../modifiers/builders';
+import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
 import { distinctTitleCount, hasCaptive } from '../tableView';
@@ -18,7 +18,7 @@ import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -213,7 +213,34 @@ export const SW: CardDefinition[] = [
       keywordEventRule('Duronom Deliver Prisoners', 'Duronom', 'capture', 'punishment'),
     ),
   ]),
-  defineCard('Tekeny Ghemor Prominent Official', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Tekeny Ghemor Prominent Official', [
+    whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
+    // A prevent of his own stop (#2847, part 5a-2 of #2764), as Relam's (`self`). "Only the word "prevent" will prevent
+    // a dilemma effect from occurring in the first place" (Glossary › instead, p. 17), and the row's `instead: 'stop'`
+    // replaces the stop of the same personnel only, so the stop of the other personnel is the use's cost, as
+    // Precautionary Measures' is: a Dissident of the player's in his away team or crew, never him and never one who
+    // cannot be stopped (`presentWithSubject`), read from him as the one the use is for (`preventsOne`, whose sole
+    // candidate a `self` row makes him). "In the case of dilemmas, "prevent" response actions can be taken before or
+    // after any action of the dilemma." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When this personnel is about to be stopped by a dilemma, you may stop your Dissident present instead.',
+      'self',
+      ['stop'],
+      (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
+      [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], keywords: ['dissident'] }],
+            text: 'your Dissident present',
+            presentWithSubject: true,
+          },
+        },
+      ],
+      { self: true, preventsOne: true },
+    ),
+  ]),
   defineCard('Par Lenor Lascivious Emissary', [
     // "At the start of each of your turns, you may destroy one of your Rule events to spend additional counters
     // this turn equal to that event's cost." A choice of the turn per Rule event in the core, while Par Lenor
@@ -362,6 +389,39 @@ export const SW: CardDefinition[] = [
         },
       ],
     }),
+  ]),
+  defineCard('Ira Graves Noted Molecular Cyberneticist', [
+    // A prevent of the table (#2847, part 5a-2 of #2764), offered on a dilemma's pending stop or kill of himself or of
+    // an unstopped Android of the player's present with him (the species or the keyword, `hasTrait`;
+    // `presentWithSource`), for the one the use names (`preventsOne`). The cost discards an Android of the hand; once
+    // each turn (`ONCE_EACH_TURN`). "You cannot use the game text … of any of your personnel … that are stopped."
+    // (Glossary › stopped, p. 20) "In the case of dilemmas, "prevent" response actions can be taken before or after any
+    // action of the dilemma." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When this personnel or your Android present is about to be stopped or killed by a dilemma, you may discard an Android from hand to prevent that. You may do this only once each turn.',
+      'table',
+      ['stop', 'kill'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && presentWithSource(view, source, p.id) && (p.id === source?.id || hasTrait(p, 'android'));
+        }),
+      [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [
+              { types: ['personnel'], species: ['android'] },
+              { types: ['personnel'], keywords: ['android'] },
+            ],
+            text: 'an Android',
+          },
+        },
+      ],
+      { preventsOne: true, limit: ONCE_EACH_TURN },
+    ),
   ]),
   // As Rura Penthe Escape Gulag. The clause quotes the card data's "withs" as printed.
   defineCard('Crensen Gap Protect the Escapees', [

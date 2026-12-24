@@ -432,8 +432,8 @@ const INTERRUPTS_12B_SINCE = [
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
-// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846:
-// `dilemmaStopPrevents5a1.test.ts`.
+// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846 and
+// #2847: `dilemmaStopPrevents5a1.test.ts`, `dilemmaStopPrevents5a2.test.ts`.
 const TABLE_PREVENTS_SINCE = [
   'Borg Nanoprobes',
   "T'Pol Overbearing Observer",
@@ -444,6 +444,14 @@ const TABLE_PREVENTS_SINCE = [
   'Odo Stalwart Ally',
   'Kathryn Janeway Mindful Keeper',
   'Gowron Sole Leader of the Empire',
+  'Dukat Prefect of Bajor',
+  'Ira Graves Noted Molecular Cyberneticist',
+  'Mareth',
+  'Orb of Contemplation',
+  'Rayna Kapec Developing Android',
+  'Tekeny Ghemor Prominent Official',
+  'Worf Chief of Security',
+  "Worf Governor of H'atoria",
 ];
 // The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
 // TSoP, Unity.
@@ -938,6 +946,7 @@ describe('the order of the trigger chips (#1999)', () => {
       'aboutTo',
       [
         'Relam',
+        'Mareth',
         'Slithering Escape',
         'Accumulated Knowledge',
         "T'Pol Overbearing Observer",
@@ -949,6 +958,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Emergency Treatment',
         'Unyielding',
         'Medical Teams',
+        'Dukat Prefect of Bajor',
         'Immoral Choice',
         'Hypospray',
         'Revised Chakotay Imposturous First Officer',
@@ -965,14 +975,20 @@ describe('the order of the trigger chips (#1999)', () => {
         'Escape',
         'Empathic Touch',
         'Twist of Fate',
+        'Tekeny Ghemor Prominent Official',
         'Delegated Assignment',
+        'Ira Graves Noted Molecular Cyberneticist',
         'Odo Stalwart Ally',
+        'Rayna Kapec Developing Android',
         'U.S.S. Sao Paulo NCC-75633',
         'Kathryn Janeway Mindful Keeper',
+        'Worf Chief of Security',
+        "Worf Governor of H'atoria",
         'Dear Friends',
         'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
+        'Orb of Contemplation',
         'Julian Bashir Nostalgic Doctor',
         'Eight of Eleven Laura',
         'Sim Sacrificial Lamb',
