@@ -350,6 +350,8 @@ describe('the gains of the card data', () => {
       'Eight of Eleven Laura | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Five of Twelve Axum | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Gilora Rejal Subspace Researcher | facing: physics, science',
+      'Harry Kim Eager to Please (FOW) | facing [dq] to each programming present: attributes +1',
+      'Harry Kim Eager to Please | facing [dq] to each programming present: attributes +1',
       'Hideaki Chang Conscientious Corporal | present with 3 maco: attributes +1',
       'Isotope Drone | attempting 50+ points: attributes +2',
       'Jadzia Dax Communications Staffer | present with 3 [pa]: attributes +1; anthropology',

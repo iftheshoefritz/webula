@@ -46,7 +46,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { modifier, ON_PLACE, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { groupFacingGain, modifier, ON_PLACE, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
@@ -587,5 +587,16 @@ export const CL: CardDefinition[] = [
       ],
     }),
     killedAtEndOfTurn(0, 'If you do this, she is killed at the end of this turn.'),
+  ]),
+  defineCard('Harry Kim Eager to Please', [
+    // (#2972) Each Programming personnel of his attempting group, he too, while the attempted mission is a [DQ] mission.
+    groupFacingGain(
+      'While this personnel is facing a dilemma at a [DQ] mission, each of your Programming personnel present is attributes +1.',
+      {
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        mission: { quadrant: 'd' },
+        to: { skills: [SKILL_INDEX.programming] },
+      },
+    ),
   ]),
 ];
