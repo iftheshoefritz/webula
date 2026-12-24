@@ -800,7 +800,14 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     const dilemma = facedDilemmaOf(table);
     if (!dilemma || !selectionChangeRevealOf(table, selection)) return [];
     const out = (table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma.id && t.selection === 'excludeChosen');
-    if (selection.max !== undefined && out.filter((t) => t.sourceId === card.id).length >= selection.max) return [];
+    const own = out.filter((t) => t.sourceId === card.id);
+    if (selection.max !== undefined && own.length >= selection.max) return [];
+    // A row with `after` (#2918) goes on with the uses that chose a personnel it names: L'Kor's second Klingon.
+    if (
+      selection.after !== undefined &&
+      personnel.filter((p) => may(a, p) && own.some((t) => t.excluded === p.id)).length < selection.after
+    )
+      return [];
     return personnel.filter(
       (target) => may(a, target) && !out.some((t) => t.excluded === target.id) && !(selection.another && target.id === card.id),
     );

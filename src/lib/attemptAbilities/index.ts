@@ -430,6 +430,12 @@ export interface ChangeSelectionStep {
   max?: number;
   /** An `excludeChosen` change's chosen personnel is not its card (#2918): "exclude another [Dom] personnel". */
   another?: true;
+  /**
+   * An `excludeChosen` change that goes on with its card's last use on the faced dilemma (#2918): offered only once that
+   * card's uses left out this many personnel whom this row names too. L'Kor Ranking Elder's "exclude a [Rom] personnel
+   * (or two Klingons)": the second Klingon, after a use that chose the first, for the one cost.
+   */
+  after?: number;
 }
 
 /**

@@ -35,7 +35,9 @@ const run = (s: GameState, ...actions: GameAction[]) => actions.reduce((g, a) =>
 
 describe('the rows (#2918)', () => {
   it.each(Object.entries(CLAUSES))('%s quotes its clause in a facing row that excludes one chosen personnel', (title, clause) => {
-    expect(cardDefinitionOf(title)!.abilities.map((a) => [a.clause, a.model?.concern])).toEqual([[clause, 'attemptAbility']]);
+    // L'Kor has a second row, for the second of "two Klingons".
+    const one = [clause, 'attemptAbility'];
+    expect(cardDefinitionOf(title)!.abilities.map((a) => [a.clause, a.model?.concern])).toEqual(title === LKOR ? [one, one] : [one]);
     const [row] = attemptAbilitiesOfTitle(title);
     expect(row).toMatchObject({ window: 'facingDilemma', text: clause });
     expect(row.source).toBeUndefined();
@@ -120,5 +122,35 @@ describe('a random selection of a dilemma (#2918)', () => {
     expect(used.table.hand).toEqual([]);
     expect(used.table.discard.map((c) => c.id)).toContain(klingon.id);
     expect(used.table.attempt!.timed).toEqual([expect.objectContaining({ title: LKOR, selection: 'excludeChosen', excluded: lkor })]);
+  });
+
+  it("L'Kor excludes a second Klingon for the one cost, and no third, nor a second personnel after a [Rom] one", () => {
+    const second: CardInstance = { ...klingon, id: 'crew-klingon' };
+    const third: CardInstance = { ...klingon, id: 'crew-klingon-2' };
+    const romulan: CardInstance = {
+      ...klingon,
+      id: 'crew-romulan',
+      card: { ...klingon.card, species: 'Romulan', affiliation: 'Romulan' } as CardInstance['card'],
+    };
+    const base = deal([klingon, { ...klingon, id: 'hand-klingon-2' }]);
+    const state: GameState = {
+      ...base,
+      table: {
+        ...base.table,
+        missions: base.table.missions.map((m, i) =>
+          i === 2 ? { ...m, ships: m.ships.map((ship, j) => (j ? ship : { ...ship, crew: [...ship.crew!, second, third, romulan] })) } : m,
+        ),
+      },
+    };
+    const lkor = idOf(state.table, LKOR);
+    expect(facingDilemmaOffersOf(state).filter((o) => o.id === lkor && o.ability.index === 1)).toEqual([]);
+    const pay = (targetId: string) => run(state, { type: 'useAttemptAbility', id: lkor, index: 0, targetId, picks: [[klingon.id]] });
+    const first = pay(second.id);
+    expect(targetsOf(first, LKOR).sort()).toEqual([lkor, third.id].sort());
+    const both = run(first, { type: 'useAttemptAbility', id: lkor, index: 1, targetId: third.id });
+    expect(both.table.attempt!.timed!.map((t) => t.excluded)).toEqual([second.id, third.id]);
+    expect(both.table.hand.map((c) => c.id)).toEqual(['hand-klingon-2']);
+    expect(targetsOf(both, LKOR)).toEqual([]);
+    expect(targetsOf(pay(romulan.id), LKOR)).toEqual([]);
   });
 });

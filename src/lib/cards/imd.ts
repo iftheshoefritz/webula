@@ -701,8 +701,8 @@ export const IMD: CardDefinition[] = [
     // selections, p. 19): offered while this personnel faces the dilemma, so is among its eligible personnel, before the
     // dilemma's first action as Shrouded in Light's (7. Execute Orders › Facing Dilemmas, p. 11). The use leaves the chosen
     // personnel out of the random selections of the faced dilemma's own text until that dilemma ends (`excludeChosen`),
-    // one personnel for each card (`max`). Offered while the hand is empty (`noCardsInHand`). Not modelled: a selection that this personnel is not eligible for, and a
-    // random selection outside a dilemma's own text.
+    // one personnel for each card (`max`). Offered while the hand is empty (`noCardsInHand`). Not modelled: a selection
+    // that this personnel is not eligible for, and a random selection outside a dilemma's own text.
     usedInAttempt({
       text: 'When this personnel is an eligible target for a random selection, if you have no cards in hand, you may exclude a [SF] personnel present from that selection.',
       label: 'Exclude from random selections',
