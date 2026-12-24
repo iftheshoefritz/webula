@@ -5,25 +5,49 @@
 // (`gameEvents.ts`) reads it back as the game event `returned`. A cost's return of the card itself is the cost step's
 // (`costStepPaid`).
 
-import type { ReturnStep } from '../../../../lib/effectSteps';
+import type { EventsInPlayOf } from '../../../../lib/effectSteps';
 import type { TableState } from '../tableReducer';
 import type { EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import type { DestroyPick } from './toDiscardPile';
+import { insteadKillCandidatesOf } from '../triggers';
 
 /**
  * Returns the player's pick among the candidates to the hand, or null when the pick does not fit: exactly `count`
  * distinct candidates, or every candidate when fewer are in play, so none while none is ("you may take that action even
  * if it will have no effect", Glossary › actions › Effects, p. 15). A move the table refuses changes nothing.
  */
-export function runReturn(table: TableState, step: ReturnStep, pick: DestroyPick): { table: TableState; record: EffectStepRecord } | null {
+export function runReturn(
+  table: TableState,
+  of: EventsInPlayOf,
+  pick: DestroyPick,
+): { table: TableState; record: EffectStepRecord } | null {
   if (!Array.isArray(pick.ids)) return null;
   const ids = [...new Set(pick.ids as unknown[])];
-  const wanted = Math.min(step.of.exactly ? step.of.exactly.count : 1, pick.candidates.length);
+  const wanted = Math.min(of.exactly ? of.exactly.count : 1, pick.candidates.length);
   if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
   const picked = ids as string[];
   const moved = picked.length ? moveCards(table, picked, { to: 'hand' }) : table;
   if (!moved) return null;
   return { table: moved, record: { step: 'return', cards: picked.map((id) => cardName(table, id)) } };
+}
+
+/**
+ * Returns to the hand one personnel at random (#2784, the selector `randomPresent`, Rachel Garrett Displaced Captain):
+ * the one at `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the other unstopped personnel of the
+ * player's in the away team or crew of `sourceId`, so undo, redo and a reload return the same one. With none, nothing
+ * moves; null with some and no roll.
+ */
+export function runReturnRandom(
+  table: TableState,
+  sourceId: string | undefined,
+  roll: unknown,
+): { table: TableState; record: EffectStepRecord } | null {
+  const candidates = insteadKillCandidatesOf(table, sourceId);
+  if (!candidates.length) return { table, record: { step: 'return', cards: [], atRandom: true } };
+  if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
+  const id = candidates[Math.floor(roll * candidates.length)];
+  const moved = moveCards(table, [id], { to: 'hand' });
+  return moved ? { table: moved, record: { step: 'return', cards: [cardName(table, id)], atRandom: true } } : null;
 }

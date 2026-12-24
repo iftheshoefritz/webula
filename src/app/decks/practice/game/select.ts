@@ -76,6 +76,9 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'eventSubject':
       // Are You Brain Dead?! (#2600): the personnel the use named.
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventSubjects) ? used.eventSubjects : [];
+    case 'thisCard':
+      // Larson Security Team Member (#2784): the ability's own card.
+      return sourceId ? [sourceId] : [];
     case 'commanded':
       // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
       // (`CardSelector`).

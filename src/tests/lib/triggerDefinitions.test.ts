@@ -467,6 +467,14 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
   'The Doctor Emergency Medical Hologram',
   'U.S.S. Sao Paulo NCC-75633',
 ];
+// The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
+const STOPPED_RESPONSES_SINCE = [
+  'Beverly Crusher Chief Physician',
+  "Data's Emotion Chip",
+  'Larson Security Team Member',
+  'Rachel Garrett Displaced Captain',
+  'Tom Paris "Starfleet Observer"',
+];
 // Batch 4a-2 of #2763 (#2851): CA, FBtS, QP, RoF, SE, TM, WYLB.
 const ABOUT_TO_KILL_FROM_PRESENT_SINCE = [
   'Jean-Luc Picard Defense Counsel',
@@ -750,6 +758,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
+            ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
