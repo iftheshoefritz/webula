@@ -434,6 +434,18 @@ const INTERRUPTS_12B_SINCE = [
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
 // Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
 const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
+// The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
+// TSoP, Unity.
+const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
+  'Beverly Crusher Battleship Doctor',
+  'Eight of Eleven Laura',
+  'Hypospray',
+  'Jadzia Dax Conversant Veteran',
+  'Julian Bashir Nostalgic Doctor',
+  'Sim Sacrificial Lamb',
+  'The Doctor Emergency Medical Hologram',
+  'U.S.S. Sao Paulo NCC-75633',
+];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -704,6 +716,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_12B_SINCE,
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
+            ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -898,21 +911,24 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636): 60S, ATtS, En, FT,
-    // IMD, In, PP, RTS, SB, SE, SW, Alg.
+    // Relam's `rank` first, then in the order of the definitions (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636,
+    // #2850).
     [
       'aboutTo',
       [
         'Relam',
         'Slithering Escape',
         'Accumulated Knowledge',
+        'The Doctor Emergency Medical Hologram',
         'Relentless',
         'Precautionary Measures',
         'Emergency Treatment',
         'Unyielding',
         'Medical Teams',
         'Immoral Choice',
+        'Hypospray',
         'Revised Chakotay Imposturous First Officer',
+        'Beverly Crusher Battleship Doctor',
         'Brutal Experiments',
         'Borg Nanoprobes',
         'The Order of Things',
@@ -924,9 +940,14 @@ describe('the order of the trigger chips (#1999)', () => {
         'Empathic Touch',
         'Twist of Fate',
         'Delegated Assignment',
+        'U.S.S. Sao Paulo NCC-75633',
         'Dear Friends',
         'The Central Command',
         'Genetronic Treatment',
+        'Julian Bashir Nostalgic Doctor',
+        'Eight of Eleven Laura',
+        'Sim Sacrificial Lamb',
+        'Jadzia Dax Conversant Veteran',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
