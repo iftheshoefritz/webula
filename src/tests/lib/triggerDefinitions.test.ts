@@ -432,8 +432,19 @@ const INTERRUPTS_12B_SINCE = [
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
-// Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
-const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
+// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846:
+// `dilemmaStopPrevents5a1.test.ts`.
+const TABLE_PREVENTS_SINCE = [
+  'Borg Nanoprobes',
+  "T'Pol Overbearing Observer",
+  'Williams Starfleet Commander',
+  'Chakotay Bridge Between Two Crews',
+  'Agonizer',
+  "T'Rul Guarded Attache",
+  'Odo Stalwart Ally',
+  'Kathryn Janeway Mindful Keeper',
+  'Gowron Sole Leader of the Empire',
+];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -898,14 +909,17 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636): 60S, ATtS, En, FT,
-    // IMD, In, PP, RTS, SB, SE, SW, Alg.
+    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636, #2846): 60S, ATtS, BG, CL, En,
+    // FT, IMD, In, ND, PP, RTS, SB, SE, SW, TM, VP, Alg, X.
     [
       'aboutTo',
       [
         'Relam',
         'Slithering Escape',
         'Accumulated Knowledge',
+        "T'Pol Overbearing Observer",
+        'Williams Starfleet Commander',
+        'Chakotay Bridge Between Two Crews',
         'Relentless',
         'Precautionary Measures',
         'Emergency Treatment',
@@ -915,16 +929,21 @@ describe('the order of the trigger chips (#1999)', () => {
         'Revised Chakotay Imposturous First Officer',
         'Brutal Experiments',
         'Borg Nanoprobes',
+        'Agonizer',
         'The Order of Things',
         'Vorta Discipline',
         'Superior Position',
         "Bridge Officer's Test",
         'The Die Is Cast',
+        "T'Rul Guarded Attache",
         'Escape',
         'Empathic Touch',
         'Twist of Fate',
         'Delegated Assignment',
+        'Odo Stalwart Ally',
+        'Kathryn Janeway Mindful Keeper',
         'Dear Friends',
+        'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
       ],
