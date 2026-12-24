@@ -25,6 +25,24 @@ const OBATTA =
   "When you are about to play a [Dom] personnel at your {Founders' Homeworld}, if this mission is complete, you may discard the top card of your deck to play him or her aboard your [Dom] ship.";
 
 export const Lineage: CardDefinition[] = [
+  defineCard('Gint Avaricious Author', [
+    // (#2876) Up to three, no two of one card title: "Two cards represent the same thing if they have the same card
+    // title" (Other Important Rules › Uniqueness, p. 13). "Commodity events and/or Rule cards": an event with the keyword
+    // Commodity, or any card with the keyword Rule.
+    whenPlayed('When you play this personnel, you may download three different Commodity events and/or Rule cards.', {
+      steps: [
+        {
+          ...download(3, 'three different Commodity events and/or Rule cards', [
+            { types: ['event'], keywords: ['commodity'] },
+            { keywords: ['rule'] },
+          ]),
+          pick: { differentTitles: true },
+        },
+        shuffle(),
+      ],
+      text: 'You may download three different Commodity events and/or Rule cards.',
+    }),
+  ]),
   defineCard('Fel Hands-on', [
     // (#2197) Rulebook v4, Glossary › attempting missions, 5.c, p. 16: "all of the personnel involved are stopped and
     // all "When . . . fail a mission attempt" triggers … process." So the row hears the fail after the stop, and the
@@ -197,7 +215,7 @@ export const Lineage: CardDefinition[] = [
         steps: [
           {
             ...download(3, 'up to three [Dom] personnel of different species', [{ types: ['personnel'], affiliations: ['dominion'] }]),
-            differentSpecies: true,
+            pick: { differentSpecies: true },
           },
           shuffle(),
         ],

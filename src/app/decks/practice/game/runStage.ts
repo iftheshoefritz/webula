@@ -24,7 +24,6 @@ import {
   downloadPlayCost,
   downloadTakes,
   downloadMost,
-  eachDifferentSpecies,
   EffectStage,
   EffectStep,
   examinesDrawDeck,
@@ -32,6 +31,7 @@ import {
   drawToSpendCount,
   type ChooseValueOf,
   type DownloadRoute,
+  downloadPickAllows,
   type DownloadTest,
   pairedPickFits,
   coverUsers,
@@ -682,8 +682,15 @@ export function runStage(
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
         return null;
-      // Crom Open-minded (#2875): "of different species", no two of the pick of one species.
-      if (step.differentSpecies && !eachDifferentSpecies(ids.map((id) => byId.get(id)!.card))) return null;
+      // Fourth Neonatal Drone, Gint Avaricious Author (#2876), Crom Open-minded (#2875): a rule of the cards picked together.
+      if (
+        !downloadPickAllows(
+          step.pick,
+          ids.map((id) => byId.get(id)!.card),
+          table.hand.length,
+        )
+      )
+        return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
       // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".

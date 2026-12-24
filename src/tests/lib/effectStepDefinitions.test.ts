@@ -186,6 +186,9 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.
   'Khan Noonien Singh Superior Sleeper': '#2873',
+  // #2876: the "When you play" downloads of `whenPlayedPickBounds.test.tsx`.
+  'Third Neonatal Drone': '#2876',
+  'Fourth Neonatal Drone': '#2876',
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
   'Rata Profiteer': '#2874',
@@ -198,6 +201,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Logan Black': '#2848',
   'Fontaine Enigmatic Rebel': '#2849',
   'Homeward Bound': '#2507',
+  'Gint Avaricious Author': '#2876',
   Toq: '#2872',
   'Crom Open-minded': '#2875',
   Simmons: '#2785',

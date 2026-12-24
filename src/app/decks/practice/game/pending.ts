@@ -27,6 +27,7 @@ import {
   withCorrespondence,
   withUsedSkills,
   withCardsOnThisCost,
+  withCardsInHandCost,
   withRevealedTitles,
   withNamedSkill,
   type DownloadOf,
@@ -471,13 +472,17 @@ export function triggerUnstopCandidatesOf(
  * keyword's correspondence with the cards the player commands, stopped ones too ("When your card is stopped, you do not
  * "lose command" of that card", Glossary › stopped, p. 19), never the brig; a `costOfCardsOnThis` download of an order
  * in progress (#2554) only a card of the cost its `orderUsed` entry recorded; a `namedSkill` download of an order in
- * progress (#2698) only a card with the skill its card named; any other as it is.
+ * progress (#2698) only a card with the skill its card named; a `costAtMostCardsInHand` download (#2876) only a card of a
+ * cost at most the cards of the hand; any other as it is.
  */
 export function eventDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
   state: { log: RecordEntry[]; table: TableState },
   pending: (Pick<PendingTrigger, 'entry'> & { id?: string }) | null,
   of: O,
 ): O {
+  // Third Neonatal Drone (#2876): a cost at most the cards of the hand when the stage runs, then any other reading.
+  if (of.costAtMostCardsInHand)
+    return eventDownloadOf(state, pending, { ...withCardsInHandCost(of, state.table.hand.length), costAtMostCardsInHand: undefined });
   // A Royal Welcome (#2698): the skill the order's card named, the card an order in progress names by `id`.
   if (of.namedSkill) {
     const id = pending && 'id' in pending ? pending.id : undefined;

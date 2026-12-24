@@ -112,8 +112,12 @@ describe('the "when you play" counts of missions and of the core of #2875', () =
 
     it('the panel lists the [Dom] personnel and refuses a second of one species', () => {
       const step = panelOf(played());
-      expect(step).toMatchObject({ step: 'downloadCards', max: 3, differentSpecies: true });
-      if (step?.step === 'downloadCards') expect(ids(step.cards)).toEqual(['v1', 'v2', 'j1', 'c1']);
+      expect(step).toMatchObject({ step: 'downloadCards', max: 3 });
+      if (step?.step !== 'downloadCards') return;
+      expect(ids(step.cards)).toEqual(['v1', 'v2', 'j1', 'c1']);
+      const [v1, v2, j1] = step.cards;
+      expect(step.allows?.([v1, j1])).toBe(true);
+      expect(step.allows?.([v1, v2])).toBe(false);
     });
 
     it('downloads three of different species, and refuses two of one species', () => {
