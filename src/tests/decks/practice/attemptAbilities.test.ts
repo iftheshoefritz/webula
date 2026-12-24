@@ -68,6 +68,8 @@ describe('the attempt ability registry (#1835)', () => {
     // in Shale, Perilous Proposal, Relentless Attacks, The Big Picture.
     // The interrupts of #2642: Means of Control, We Are Klingon, We Require Your Expertise. Of #2690: Lying in Wait.
     // Of #2618: Triquadric Algorithms. Of #2610: Reconfigure. Of #2665: Discreet Inquiry.
+    // The abilities of #2788: D'Vela, Columbia The Second Warp Five Ship, William T. Riker Exchange Officer, Naomi Wildman
+    // Obliging Assistant, Vulcan Tricorder, Deanna Troi Par'Mach'kai, Hugh Rogue Borg, Kasidy Yates Resolute Bride.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -75,11 +77,14 @@ describe('the attempt ability registry (#1835)', () => {
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
       'Cluttering Irrelevancies',
+      'Columbia The Second Warp Five Ship',
       'Comfort Women',
       'Common Enemy',
       'Confessions in the Pale Moonlight',
       'Covenant',
+      "D'Vela",
       'Dark Secrets',
+      "Deanna Troi Par'Mach'kai",
       'Deleted Subroutines',
       'Discreet Inquiry',
       'Dominion Hierarchy',
@@ -89,6 +94,7 @@ describe('the attempt ability registry (#1835)', () => {
       'He Speaks in Shale',
       'Helping Hand',
       'Honatta',
+      'Hugh Rogue Borg',
       'I Need A Little Counseling',
       "I'm a Doctor, Not a Bricklayer",
       "Ikat'ika Honorable Warrior",
@@ -96,12 +102,14 @@ describe('the attempt ability registry (#1835)', () => {
       'Interlink Module',
       'Interspatial Fissures',
       'Julian Bashir Displaced Doctor',
+      'Kasidy Yates Resolute Bride',
       'Lingering Grief',
       'Long-Distance Assistance',
       'Lying in Wait',
       'Mardel Overseer',
       'Means of Control',
       'Mission Briefing',
+      'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',
       'Overrun',
@@ -133,8 +141,10 @@ describe('the attempt ability registry (#1835)', () => {
       'Triquadric Algorithms',
       'Untapped Influence',
       'Vulcan Mindmeld',
+      'Vulcan Tricorder',
       'We Are Klingon',
       'We Require Your Expertise',
+      'William T. Riker Exchange Officer',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {

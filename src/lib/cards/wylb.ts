@@ -35,7 +35,7 @@ import {
 } from '../effectSteps';
 import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { commands, commandsEvents, staffedShipOnCoreCard, type Condition } from '../tableView';
+import { commands, commandsEvents, noCardsInHand, staffedShipOnCoreCard, type Condition } from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -53,6 +53,32 @@ const SILENT_STRIKE_REQUIREMENT: Condition = staffedShipOnCoreCard('Engage Cloak
 });
 
 export const WYLB: CardDefinition[] = [
+  defineCard("D'Vela", [
+    // A personnel's ability to another personnel present (#2788): one offer per unstopped personnel of the attempting
+    // group, D'Vela too, "a personnel present" (Other Important Rules › Present, p. 13). Offered only with the hand empty,
+    // read when it is offered; the cost destroys one of the player's events, from the core.
+    usedInAttempt({
+      text: 'While a personnel present is facing a dilemma, if you have no cards in your hand, you may destroy your event to have that personnel gain a skill of your choice until the end of that dilemma.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      condition: noCardsInHand(),
+      cost: [{ kind: 'destroy', of: { kind: 'commanded', test: [{ types: ['event'] }], text: 'your event' } }],
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'dilemma' }],
+    }),
+  ]),
+  defineCard('Hugh Rogue Borg', [
+    // The cost destroys an equipment of his away team or crew (`present`, #2788), and his attributes rise by its printed
+    // cost (`discardedCost`, #2599, a card the cost moved from play to the discard pile), until the end of the turn.
+    usedInAttempt({
+      text: "While this personnel is facing a dilemma, you may destroy your equipment present to add its cost to this personnel's attributes until the end of the turn.",
+      label: "Attributes + an equipment's cost",
+      window: 'facingDilemma',
+      cost: [
+        { kind: 'destroy', of: { kind: 'commanded', test: [{ types: ['equipment'] }], text: 'your equipment present', present: true } },
+      ],
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), by: 'discardedCost', until: 'turn' }],
+    }),
+  ]),
   defineCard('Ceti Alpha V Find Lifeless World', [
     // The six discards are the use's cost (#2150): with fewer than six cards in hand there is no offer.
     triggered(

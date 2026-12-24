@@ -591,6 +591,17 @@ const SELECTION_SINCE = ['Overrun', 'Rousing Reminiscence', 'Shrouded in Light',
 // The interrupt of #2610 that loses a named skill or keyword.
 const NAMED_LOSE_SINCE = ['Reconfigure'];
 
+const FACING_GAIN_SOURCES_SINCE = [
+  "D'Vela",
+  'Columbia The Second Warp Five Ship',
+  'William T. Riker Exchange Officer',
+  'Naomi Wildman Obliging Assistant',
+  'Vulcan Tricorder',
+  "Deanna Troi Par'Mach'kai",
+  'Hugh Rogue Borg',
+  'Kasidy Yates Resolute Bride',
+];
+
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
   'Five of Twelve Secondary Adjunct of Trimatrix 942',
@@ -730,6 +741,8 @@ describe('the registries hold the same rows after their move into the card defin
             'The Rite of Emergence',
             // The interrupt of #2665: `discreetInquiry.test.ts`.
             'Discreet Inquiry',
+            // The abilities of #2788: `facingGainSources.test.ts`.
+            ...FACING_GAIN_SOURCES_SINCE,
           ].includes(a.title),
       ),
       {
