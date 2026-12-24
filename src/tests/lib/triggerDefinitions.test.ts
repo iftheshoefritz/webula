@@ -544,6 +544,8 @@ const RANDOMLY_SELECTED_SINCE = [
   'Beverly Crusher Principled Physician',
   'Chalan Aroya Accessible Restaurateur',
 ];
+// Batch 10c-2 of #2758 (#2975): SW, a [Fer] personnel present randomly selected by a dilemma.
+const PICKED_PRESENT_SINCE = ['Rom Younger Brother'];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
@@ -883,6 +885,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...SKILL_USED_SINCE,
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
+            ...PICKED_PRESENT_SINCE,
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_SINCE,
@@ -1129,6 +1132,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Beverly Crusher Principled Physician',
         ...REPLACE_PICK_SINCE,
         ...SELECT_AGAIN_SINCE,
+        // SW (#2975), before TSoP.
+        ...PICKED_PRESENT_SINCE,
         'Chalan Aroya Accessible Restaurateur',
         // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
         ...INTERRUPTS_13B1B_SINCE,
