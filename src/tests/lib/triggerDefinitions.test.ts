@@ -565,6 +565,8 @@ const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
 // Batch 6d-1 of #2809 (#2920): FTB, the personnel that names a dilemma beneath a mission and may prevent it.
 const TWO_OF_TWO_SINCE = ['Two of Two Adaptation Drone'];
+// Batch 12a-3 of #2758 (#2978): EM, the personnel that may remove herself from the game to prevent a dilemma she faces.
+const PREVENT_12A3_SINCE = ['Donatra Honorable Commander'];
 // Batch 7b-1 of #2766 (#2949): the gains of an attempt's start, in set order (ATtS, RTS, SW, Unity).
 const ATTEMPT_GAINS_SINCE = [
   'Hoshi Sato Damaged Linguist',
@@ -906,6 +908,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_SINCE,
+            ...PREVENT_12A3_SINCE,
           ].includes(r.title),
       ),
       {
@@ -979,6 +982,8 @@ describe('the registries hold the same rows after their move into the card defin
             'Resistance Rifle',
             'Razka Karn Scavenger',
             "Chang Gorkon's Chief of Staff",
+            // The ability of #2978: `vidiianHarvester.test.ts`.
+            'Vidiian Harvester',
           ].includes(a.title),
       ),
       {
@@ -1149,6 +1154,8 @@ describe('the order of the trigger chips (#1999)', () => {
         ...MISSION_ROWS_SINCE,
         'Tristan Adams Deranged Psychiatrist',
         'Adapt',
+        // Donatra Honorable Commander (#2978), an optional prevent of EM, in set order.
+        ...PREVENT_12A3_SINCE,
         'Knowledge and Experience',
         // The prevent of the dilemma it named (#2862): FTB.
         "Marayna's Nebula Inversion Mystery",

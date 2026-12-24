@@ -256,7 +256,12 @@ describe('the tags of the card definitions (#1997)', () => {
     // state of the table that a protection stands on, not an event.
     else if (/^When you have [^.,]*, this personnel cannot be /.test(clause)) expect(kind).toBe('while');
     else if (/^When\b/.test(clause)) expect(kind).toBe('when');
-    if (/^While\b/.test(clause)) expect(kind).toBe('while');
+    // "While this personnel is facing a dilemma …, you may … prevent and overcome that dilemma" (#2978, Donatra Honorable
+    // Commander): a prevent of the whole dilemma has an effect only at its reveal, before its first action, so the row
+    // is a response to the reveal.
+    if (/^While this personnel is facing a dilemma [^.]*to prevent and overcome that dilemma\.$/.test(clause))
+      expect(a.opens).toEqual({ when: 'dilemma.revealed' });
+    else if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
     if (/^Order\b/.test(clause)) expect(kind).toBe('order');
     const turn = /^At the (start|end) of each of your turns/.exec(clause);
