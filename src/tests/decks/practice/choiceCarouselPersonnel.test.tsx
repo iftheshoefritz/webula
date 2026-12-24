@@ -125,6 +125,35 @@ describe('the draw step in the carousel (#2381, Miracle Working)', () => {
   });
 });
 
+describe('the draw of up to a personnel cost (#2916, Jadzia Dax)', () => {
+  it('draws any number from 0 to the cost of the chosen personnel, no more than the deck holds', () => {
+    const onDraw = jest.fn();
+    renderPanel({ step: 'draw', groups: GROUPS, upTo: true, deck: 3, onDraw }, false);
+    expect(screen.queryByTestId('resolve-draw-count')).toBeNull();
+    panelPick('cy');
+    // Cy costs 4; the deck holds 3.
+    expect(screen.getByTestId('resolve-draw-count')).toHaveTextContent('3');
+    expect(screen.getByTestId('resolve-draw-plus')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('resolve-draw-minus'));
+    expect(screen.getByTestId('resolve-draw')).toHaveTextContent('Draw 2');
+    fireEvent.click(screen.getByTestId('resolve-draw'));
+    expect(onDraw).toHaveBeenCalledWith('cy', 2);
+  });
+
+  it('in the carousel, the confirm chooses the personnel and the panel draws', () => {
+    const onDraw = jest.fn();
+    renderPanel({ step: 'draw', groups: GROUPS, upTo: true, deck: 10, onDraw }, true);
+    pickInCarousel('Ann Invented');
+    expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Choose');
+    fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+    expect(onDraw).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('pile-carousel')).toBeNull();
+    expect(screen.getByTestId('resolve-draw-count')).toHaveTextContent('3');
+    fireEvent.click(screen.getByTestId('resolve-draw'));
+    expect(onDraw).toHaveBeenCalledWith('ann', 3);
+  });
+});
+
 describe('the download step in the carousel (#2381, Second Edition)', () => {
   const available = (id: string) => id !== 'bo';
 

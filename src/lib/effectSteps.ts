@@ -232,8 +232,12 @@ export type DrawCount =
   | { kind: 'fixed'; count: number; withoutCompleted?: number; instead?: DrawInstead }
   // Up to `count`, a number the player picks from 0 (#1800).
   | { kind: 'upTo'; count: number }
-  // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739).
-  | { kind: 'personnelCost' }
+  // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739). With `present` (#2916),
+  // only an unstopped personnel present with the trigger's source card, the source too: "Each of your cards in the same
+  // place … is present with each other card in that place" (Other Important Rules › Present, p. 13). With `upTo`, any
+  // number from 0 to that cost, the player's pick: Jadzia Dax Soldier of Fortune's "draw cards up to the cost of a
+  // personnel present".
+  | { kind: 'personnelCost'; present?: true; upTo?: true }
   // `count` when the card the step before picked passes the shared card test, else none (#1746, #2319): Second
   // Edition's "If that personnel is an [AU] personnel, draw a card".
   // With `andPlayed` (#2512), the card of the trigger's `played` event must pass the test too, the card the use recorded
@@ -1945,6 +1949,12 @@ export interface HandPick {
   text: string;
   /** "May place a personnel from hand" (#2547): 0 to `count`, the player's pick; absent: exactly `count`. */
   upTo?: true;
+  /**
+   * "then place the same number of cards from hand on the bottom of your deck" (#2916, Jadzia Dax Soldier of Fortune): as
+   * many cards as the effect's draws drew in its earlier stages, read from their records; `count` is not read. A place step's
+   * only, never a cost's.
+   */
+  perDrawn?: true;
   /**
    * An attempt ability's cost (#2399): only a card that shares no species with the personnel the use changes, Infinite
    * Combinations' "discard a personnel of a different species from hand". Read where the target is known. Of a trigger's

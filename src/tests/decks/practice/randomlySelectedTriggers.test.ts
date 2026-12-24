@@ -6,6 +6,8 @@
 //   from your discard pile into hand."
 // - Leeta Devoted Wife: "When this personnel is randomly selected by a dilemma, if you command {Ferenginar}, download a
 //   card and place it beneath your Ferenginar."
+// - Jadzia Dax Soldier of Fortune: "When this personnel is randomly selected by a dilemma, draw cards up to the cost of a
+//   personnel present, then place the same number of cards from hand on the bottom of your deck in any order."
 //
 // "When a card is to be chosen by random selection, shuffle together all eligible cards …" (Rulebook v4, Glossary ›
 // selections, p. 19). A Pattern of Lies, revealed at Bilana System: "Randomly select three personnel. …" The test sets
@@ -24,6 +26,7 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 const BEVERLY = 'Beverly Crusher Principled Physician';
 const CHALAN = 'Chalan Aroya Accessible Restaurateur';
 const LEETA = 'Leeta Devoted Wife';
+const JADZIA = 'Jadzia Dax Soldier of Fortune';
 const WINN = 'Winn Adami Religious Opportunist';
 const DOHLEM = 'Dohlem';
 const PATTERN = { title: 'A Pattern of Lies', collectorsInfo: '10C001' };
@@ -83,6 +86,11 @@ describe('the definitions (#2916)', () => {
     [BEVERLY, 'When this personnel is randomly selected, you may take a [NA] Honor personnel from your discard pile into hand.', true],
     [CHALAN, 'When this personnel is randomly selected by a dilemma, you may take a card from your discard pile into hand.', true],
     [
+      JADZIA,
+      'When this personnel is randomly selected by a dilemma, draw cards up to the cost of a personnel present, then place the same number of cards from hand on the bottom of your deck in any order.',
+      false,
+    ],
+    [
       LEETA,
       'When this personnel is randomly selected by a dilemma, if you command {Ferenginar}, download a card and place it beneath your Ferenginar.',
       false,
@@ -133,5 +141,43 @@ describe('Leeta (#2916)', () => {
     const took = dispatch(used, { type: 'effectStep', ids: [card] });
     expect(took.table.missions[0].underMission.map((c) => c.id)).toEqual([card]);
     expect(took.table.hand.map((c) => c.id)).toEqual(hand);
+  });
+});
+
+describe('Jadzia Dax (#2916)', () => {
+  // Winn Adami (cost 3) and Dohlem (cost 1) are aboard with her; the fixture's other crew is in the away team at the
+  // first mission, not present.
+  const s = deal([JADZIA, WINN, DOHLEM], [JADZIA, DOHLEM]);
+  const used = dispatch(s, { type: 'useTrigger', target: offerOf(s, JADZIA)!.target });
+  const [winn, dohlem] = [WINN, DOHLEM].map((n) => idOf(crewOf(s), n));
+  const away = s.table.missions[0].awayTeam.find((c) => c.card?.type === 'personnel')!.id;
+
+  it('draws up to the cost of a personnel present, and no more', () => {
+    expect(dispatch(used, { type: 'effectStep', personnelId: away, count: 1 })).toBe(used);
+    expect(dispatch(used, { type: 'effectStep', personnelId: winn })).toBe(used);
+    const top = used.table.drawDeck.slice(0, 3).map((c) => c.id);
+    expect(dispatch(used, { type: 'effectStep', personnelId: winn, count: 3 }).table.hand.map((c) => c.id)).toEqual(
+      expect.arrayContaining(top),
+    );
+    const two = dispatch(used, { type: 'effectStep', personnelId: winn, count: 2 });
+    expect(two.table.hand.length).toBe(used.table.hand.length + 2);
+    expect(dispatch(used, { type: 'effectStep', personnelId: dohlem, count: 3 }).table.hand.length).toBe(used.table.hand.length + 1);
+  });
+
+  it('then places as many cards of the hand on the bottom of the deck as it drew, in the order picked', () => {
+    const drawn = dispatch(used, { type: 'effectStep', personnelId: winn, count: 2 });
+    const hand = drawn.table.hand.map((c) => c.id);
+    expect(dispatch(drawn, { type: 'effectStep', ids: hand.slice(0, 1) })).toBe(drawn);
+    expect(dispatch(drawn, { type: 'effectStep', ids: hand.slice(0, 3) })).toBe(drawn);
+    const placed = dispatch(drawn, { type: 'effectStep', ids: [hand[1], hand[0]] });
+    expect(placed.table.drawDeck.slice(-2).map((c) => c.id)).toEqual([hand[1], hand[0]]);
+    expect(placed.table.hand.length).toBe(hand.length - 2);
+  });
+
+  it('draws none and places none for a count of 0', () => {
+    const none = dispatch(used, { type: 'effectStep', personnelId: winn, count: 0 });
+    expect(none.table.hand.length).toBe(used.table.hand.length);
+    const placed = dispatch(none, { type: 'effectStep', ids: [] });
+    expect(placed.table.hand.length).toBe(used.table.hand.length);
   });
 });

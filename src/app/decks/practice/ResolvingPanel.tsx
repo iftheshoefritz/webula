@@ -119,7 +119,16 @@ export function choiceChipClassName(chosen: boolean): string {
 export type ResolveStep =
   // `may` (#2365): the definition's draw step is a "may", so the choice of a personnel is optional, and `onDraw` with
   // no personnel draws nothing.
-  | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; may?: true; onDraw: (personnelId?: string) => void }
+  // `upTo` (#2916, Jadzia Dax): any number from 0 to the chosen personnel's cost, no more than the `deck` holds.
+  | {
+      step: 'draw';
+      groups: PersonnelCandidateGroup[];
+      fixed?: number;
+      may?: true;
+      upTo?: true;
+      deck?: number;
+      onDraw: (personnelId?: string, count?: number) => void;
+    }
   | { step: 'bottom'; count: number; hand: CardInstance[]; onPlace: (ids: string[]) => void }
   | {
       step: 'discardDraw';
@@ -728,8 +737,13 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
   const [selected, setSelected] = useState<string | null>(null);
   const candidates = step.groups.flatMap((g) => g.cards);
   const chosen = candidates.find((c) => c.id === selected) ?? null;
-  const n = step.fixed ?? (chosen ? printedCost(chosen.card.card) : null);
-  const task = DRAW_TASK;
+  const cost = chosen ? printedCost(chosen.card.card) : null;
+  // Jadzia Dax (#2916): "draw cards up to the cost", from 0 to the most the deck allows, the most by default.
+  const most = cost === null ? 0 : Math.min(cost, step.deck ?? cost);
+  const [upTo, setUpTo] = useState<number | null>(null);
+  const count = Math.max(0, Math.min(upTo ?? most, most));
+  const n = step.fixed ?? (cost === null ? null : step.upTo ? count : cost);
+  const task = step.upTo ? 'Choose one of your personnel present: draw up to its cost' : DRAW_TASK;
   const inCarousel = !!carousel && step.fixed === undefined;
   return (
     <div data-testid="resolve-step-draw" className="flex min-h-0 flex-col gap-2">
@@ -750,6 +764,16 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
             picks={chosen ? [chosen.id] : []}
             onPicks={(ids) => setSelected(ids[0] ?? null)}
             {...drawCarouselProps(step)}
+            {...(step.upTo
+              ? {
+                  task,
+                  confirm: () => 'Choose',
+                  onConfirm: (ids: string[]) => {
+                    setSelected(ids[0] ?? null);
+                    carousel.setOpen(false);
+                  },
+                }
+              : {})}
             onCancel={carousel.onCancel}
             onClose={() => carousel.setOpen(false)}
             hidden={carousel.hidden}
@@ -769,12 +793,39 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
           ))}
         </div>
       )}
+      {step.upTo && chosen && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            data-testid="resolve-draw-minus"
+            aria-label="One fewer"
+            className="btn-icon-sm"
+            disabled={count <= 0}
+            onClick={() => setUpTo(count - 1)}
+          >
+            −
+          </button>
+          <span data-testid="resolve-draw-count" className="w-6 text-center text-lg font-semibold text-text-primary">
+            {count}
+          </span>
+          <button
+            type="button"
+            data-testid="resolve-draw-plus"
+            aria-label="One more"
+            className="btn-icon-sm"
+            disabled={count >= most}
+            onClick={() => setUpTo(count + 1)}
+          >
+            +
+          </button>
+        </div>
+      )}
       <button
         type="button"
         data-testid="resolve-draw"
         className="btn-primary w-full whitespace-nowrap text-sm"
         disabled={n === null}
-        onClick={() => step.onDraw(chosen?.id)}
+        onClick={() => (step.upTo ? step.onDraw(chosen?.id, count) : step.onDraw(chosen?.id))}
       >
         {n === null ? 'Draw' : `Draw ${n}`}
       </button>

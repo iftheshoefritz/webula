@@ -567,7 +567,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of randomFromSource` | Warrior's Resolve (#2689) | none in the data yet |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
-| `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
 | `place.of onYourEvents` | Doctor Chaotica Ruler of the Cosmos (#2865) | Lonzak Loyal Henchman |
