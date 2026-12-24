@@ -1065,6 +1065,8 @@ export type ExchangeFilter =
   // Two personnel that could both be played at one headquarters mission the player commands (#2955): its play rule
   // (`reportsToMatches`) takes each of them.
   | { kind: 'sameHeadquarters' }
+  // A replacement "who has the same cost" as the original (#2980): the printed cost of each.
+  | { kind: 'sameCost' }
   // A card with that keyword, lowercased (#2568): "a Rule in your core".
   | { kind: 'keyword'; keyword: string; text: string };
 
@@ -2944,7 +2946,7 @@ export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscar
  */
 export type PresentExchangeStep = ExchangeStep & {
   original: { place: { kind: 'commandedPersonnel'; at: 'present' } };
-  replacement: { place: { kind: 'commandedPersonnel'; at: 'anotherMission' } };
+  replacement: { place: { kind: 'commandedPersonnel'; at: 'anotherMission' } | { kind: 'hand' } | { kind: 'discardPile' } };
 };
 export const exchangePresentWithAnotherMission = (affiliation: string): PresentExchangeStep => ({
   kind: 'exchange',
@@ -2952,6 +2954,22 @@ export const exchangePresentWithAnotherMission = (affiliation: string): PresentE
   replacement: { place: { kind: 'commandedPersonnel', at: 'anotherMission' }, pick: 'player' },
   filter: [{ kind: 'affiliation', affiliation }],
 });
+/**
+ * "exchange a [TNG] personnel you own present with a [TNG] personnel who has the same cost from your hand" (#2980, Worf
+ * First Officer), "from your discard pile" (Alyssa Ogawa Chief Medical Officer): a personnel of the attempting group the
+ * use chooses with one the player picks from the hand or the discard pile, each a personnel with every one of `icons`,
+ * lowercased ("[tng]"), of the same printed cost. The original goes to the replacement's place, and the incoming one
+ * joins the attempt in its place (Glossary › exchange, p. 17).
+ */
+export const exchangePresentForSameCost = (from: 'hand' | 'discardPile', icons: string[], testText: string): PresentExchangeStep => {
+  const test: DownloadTest[] = [{ types: ['personnel'], allIcons: icons }];
+  return {
+    kind: 'exchange',
+    original: { place: { kind: 'commandedPersonnel', at: 'present' }, test, testText },
+    replacement: { place: { kind: from }, pick: 'player', test, testText },
+    filter: [{ kind: 'sameCost' }],
+  };
+};
 /**
  * "exchange a personnel present with a personnel of the same affiliation in your discard pile if both of them could be
  * played at the same headquarters mission you command" (#2955, Orb of Prophecy and Change): a personnel of the

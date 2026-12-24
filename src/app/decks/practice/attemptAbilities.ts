@@ -88,7 +88,7 @@ import { beneathMissionCards, costPayable, discardPileCards, skillLevelsOnTableO
 import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
-import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
 import { examinableBottomDilemmaOf } from './game/examine';
 import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf, revealedPileAttemptOf } from './attempt';
@@ -159,14 +159,33 @@ export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInst
 
 /**
  * The personnel an `exchange` step (#2921) may bring in for its target: each the player commands at another mission, of
- * the step's affiliation (`personnelAtAnotherMissionOf`). The reducer checks the player's pick against it.
+ * the step's affiliation (`personnelAtAnotherMissionOf`), or (#2980) each card of the hand or of the discard pile
+ * (`discardPileCards`) that passes the step's test and, with `sameCost`, has the printed cost of `target`. The reducer
+ * checks the player's pick against it.
  */
-export const exchangeOptionsOf = (table: TableState, step: PresentExchangeStep): CardInstance[] =>
-  personnelAtAnotherMissionOf(table, exchangeAffiliationOf(step) ?? '').flatMap((g) => g.cards.map((c) => c.card));
+export function exchangeOptionsOf(table: TableState, step: PresentExchangeStep, target?: CardInstance): CardInstance[] {
+  const place = step.replacement.place;
+  if (place.kind === 'commandedPersonnel')
+    return personnelAtAnotherMissionOf(table, exchangeAffiliationOf(step) ?? '').flatMap((g) => g.cards.map((c) => c.card));
+  const sameCost = !!step.filter?.some((f) => f.kind === 'sameCost');
+  return (place.kind === 'hand' ? table.hand : discardPileCards(table)).filter(
+    (c) =>
+      downloadTakes({ test: step.replacement.test ?? [] }, c.card) &&
+      (!sameCost || (target !== undefined && printedCostOf(c) === printedCostOf(target))),
+  );
+}
 
-/** Whether the card `c` of the attempting group may be the original of an `exchange` step (#2921): of its affiliation. */
+/**
+ * Whether the card `c` of the attempting group may be the original of an `exchange` step (#2921): of its affiliation,
+ * or (#2980) of its test.
+ */
 export const exchangeTargetTakes = (step: PresentExchangeStep, c: CardInstance): boolean =>
-  isPersonnelOf(c, exchangeAffiliationOf(step) ?? '');
+  step.original.test ? downloadTakes({ test: step.original.test }, c.card) : isPersonnelOf(c, exchangeAffiliationOf(step) ?? '');
+
+// The cards of the hand an ability's cost discards (#2980): Worf First Officer's "discard two cards from hand", which
+// may not be the card of the hand his exchange brings in.
+const handCostCountOf = (a: AttemptAbility): number =>
+  (a.cost ?? []).reduce((n, st) => n + (st.kind === 'discard' && st.of.kind === 'fromHand' ? st.of.count : 0), 0);
 
 /**
  * The cards an exchange of cards of the hand (#2921) may take: those beneath the player's mission of its title that pass
@@ -703,30 +722,40 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
 }
 
 /**
- * The levels of each skill the faced dilemma's requirements name (#2977), the most any one mention of it names ("2
- * Medical" is 2, "Medical" 1), as the earlier changes of this dilemma left them: a replace takes every level of its
- * skill and adds its own (`requirementSkillOptionsOf`), a subtraction takes one level. None with no faced dilemma.
+ * The levels of each skill the faced dilemma's requirements name (#2977), the most any one branch names ("2 Medical" is
+ * 2, "Medical" 1), as the earlier changes of this dilemma left them: in each branch that names its skill, a replace takes
+ * every level of it and adds its own, and a subtraction takes one level, as `changedRequirements` changes them for the
+ * bot's play. The branches are the bold runs, each split at its "or"s. None with no faced dilemma.
  */
 export function requirementSkillLevelsOf(table: TableState): Map<string, number> {
   const levels = new Map<string, number>();
   const faced = facedDilemmaOf(table);
   if (!faced?.card) return levels;
-  const runs = dilemmaRequirementsOf(faced.card);
-  const text = (runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase();
-  for (const k of SKILLS)
-    for (const m of text.matchAll(new RegExp(`(?:\\b(\\d+) )?\\b${k.toLowerCase()}\\b`, 'g')))
-      levels.set(k, Math.max(levels.get(k) ?? 0, Number(m[1] ?? 1)));
+  const runs = dilemmaRequirementsOf(faced.card) ?? [String(faced.card.gametext ?? '').toLowerCase()];
+  const branches = runs
+    .flatMap((run) => run.split(/\bor\b/))
+    .map((text) => {
+      const named = new Map<string, number>();
+      for (const k of SKILLS)
+        for (const m of text.matchAll(new RegExp(`(?:\\b(\\d+) )?\\b${k.toLowerCase()}\\b`, 'g')))
+          named.set(k, Math.max(named.get(k) ?? 0, Number(m[1] ?? 1)));
+      return named;
+    });
   for (const t of table.attempt?.timed ?? []) {
     const r = t.targetId === faced.id ? t.requirement : undefined;
-    if (r && 'skill' in r && levels.has(r.skill)) {
-      levels.delete(r.skill);
-      levels.set(r.with, (levels.get(r.with) ?? 0) + r.level);
-    } else if (r && 'subtract' in r && levels.has(r.subtract)) {
-      const left = levels.get(r.subtract)! - 1;
-      if (left > 0) levels.set(r.subtract, left);
-      else levels.delete(r.subtract);
+    if (!r) continue;
+    for (const named of branches) {
+      if ('skill' in r && named.has(r.skill)) {
+        named.delete(r.skill);
+        named.set(r.with, (named.get(r.with) ?? 0) + r.level);
+      } else if ('subtract' in r && named.has(r.subtract)) {
+        const left = named.get(r.subtract)! - 1;
+        if (left > 0) named.set(r.subtract, left);
+        else named.delete(r.subtract);
+      }
     }
   }
+  for (const named of branches) for (const [k, n] of named) levels.set(k, Math.max(levels.get(k) ?? 0, n));
   return levels;
 }
 
@@ -995,10 +1024,15 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         continue;
       }
       // "One of your [Baj] personnel present" (#2921): each unstopped personnel of the group of the affiliation, itself too.
+      // "A [TNG] personnel you own present" (#2980): each of the test with a replacement of its cost; one of the hand
+      // leaves enough cards beside it for the cost.
       const exchange = presentExchangeOf(ability);
       if (exchange) {
-        if (!exchangeOptionsOf(table, exchange).length || !open(card, ability)) continue;
-        for (const target of personnel) if (exchangeTargetTakes(exchange, target)) offer(card, ability, target);
+        const fromHand = exchange.replacement.place.kind === 'hand';
+        if (fromHand && table.hand.length <= handCostCountOf(ability)) continue;
+        if (!open(card, ability)) continue;
+        for (const target of personnel)
+          if (exchangeTargetTakes(exchange, target) && exchangeOptionsOf(table, exchange, target).length) offer(card, ability, target);
         continue;
       }
       // "Exchange two cards in hand with an interrupt beneath your {Ferenginar}" (#2921): one offer, to the card itself,

@@ -180,6 +180,18 @@ describe('Azeni Meressa Resistance Spy (#2977)', () => {
     expect(offersOf(use(use(rich, 'Engineer'), 'Programming'), AZENI)).toEqual([]);
   });
 
+  it('counts the levels of each branch by itself after a replace', () => {
+    // Each branch of "2 Engineer or 2 Programming" asks for 2 Programming once Engineer is replaced with 2 Programming.
+    const faced = s.table.dilemmaStack[0].id;
+    const requirement = { skill: 'Engineer', with: 'Programming', level: 2 };
+    const timed = [{ title: 'Test', sourceId: azeni, targetId: faced, untilDilemma: faced, changes: {}, requirement }];
+    const replaced: GameState = { ...s, table: { ...s.table, attempt: { ...s.table.attempt!, timed } } };
+    expect(Object.fromEntries(requirementSkillLevelsOf(replaced.table))).toEqual({ Programming: 2 });
+    const used = use(replaced, 'Programming');
+    expect(Object.fromEntries(requirementSkillLevelsOf(used.table))).toEqual({ Programming: 1 });
+    expect(offersOf(used, AZENI)).toEqual([]);
+  });
+
   it("the dilemma's chip offers one pick per skill named at two levels", () => {
     let game = s;
     const dispatch = jest.fn((action: GameAction) => {

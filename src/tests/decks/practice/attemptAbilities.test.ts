@@ -89,10 +89,12 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2978: Vidiian Harvester.
     // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel, Azeni
     // Meressa Resistance Spy.
+    // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
+      'Alyssa Ogawa Chief Medical Officer',
       "Arak'Taral Suspicious Second",
       'Ascertain',
       'Azeni Meressa Resistance Spy',
@@ -206,6 +208,7 @@ describe('the attempt ability registry (#1835)', () => {
       'We Are Klingon',
       'We Require Your Expertise',
       'William T. Riker Exchange Officer',
+      'Worf First Officer',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
