@@ -471,6 +471,8 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
 const ABOUT_TO_STOP_NEW_COSTS_SINCE = ['Earring of Li Nalas', 'Ferengi Computer', 'Future Enterprise Displaced Starship'];
 // A prevent with a score count and a timed forbid on a pending stop (#2869, part 5b-2 of #2764): ftb, ph.
 const ABOUT_TO_STOP_5B2_SINCE = ['George Primmin Starfleet Security', 'Telari'];
+// The unstops at a pending stop or removal of the source (#2870, part 5b-3 of #2764): alg, ne.
+const ABOUT_TO_UNSTOP_5B3_SINCE = ["B'Etor Romulan Conspirator", 'Lorian Displaced Descendant'];
 // The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
 const STOPPED_RESPONSES_SINCE = [
   'Beverly Crusher Chief Physician',
@@ -764,6 +766,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
             ...ABOUT_TO_STOP_NEW_COSTS_SINCE,
             ...ABOUT_TO_STOP_5B2_SINCE,
+            ...ABOUT_TO_UNSTOP_5B3_SINCE,
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -1036,6 +1039,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Jadzia Dax Conversant Veteran',
         'Vash Duplicitous Damsel',
         'George Primmin Starfleet Security',
+        "B'Etor Romulan Conspirator",
+        'Lorian Displaced Descendant',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
