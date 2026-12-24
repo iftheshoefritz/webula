@@ -339,7 +339,7 @@ export const Ph: CardDefinition[] = [
   ]),
   defineCard('Telari', [
     // A prevent of the table (#2869, part 5b-2 of #2764), offered on a dilemma's pending stop of an unstopped [Vid]
-    // personnel present with him (`presentWithSource`), not of himself, for the one the use names (`preventsOne`); once
+    // personnel present with him, himself among them (`presentWithSource`), for the one the use names (`preventsOne`); once
     // each turn (`ONCE_EACH_TURN`). It has no cost: "If you do" is the effect after the prevent, a step that loses 5
     // points for each completed mission of the player's (`perCompletedMission`), none with no mission completed. "You
     // cannot use the game text … of any of your personnel … that are stopped." (Glossary › stopped, p. 20) "In the case
@@ -352,7 +352,7 @@ export const Ph: CardDefinition[] = [
       (event, { view, source }) =>
         event.cards.some((c) => {
           const p = unstoppedPersonnel(view, c.id);
-          return !!p && p.id !== source?.id && presentWithSource(view, source, p.id) && hasAffiliation(p, 'vidiian');
+          return !!p && presentWithSource(view, source, p.id) && hasAffiliation(p, 'vidiian');
         }),
       [],
       { preventsOne: true, limit: ONCE_EACH_TURN, steps: [{ kind: 'score', points: -5, perCompletedMission: true }] },

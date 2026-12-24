@@ -158,10 +158,15 @@ describe('Telari (#2869)', () => {
     expect(stoppedOf(pressAll(used), vidiian)).toBe(false);
   });
 
-  it('is not offered for a non-[Vid] personnel or for himself', () => {
+  it('is not offered for a non-[Vid] personnel', () => {
     expect(offerOf(deal(stops.models[0], [rowNamed(TELARI), COMMON]), TELARI)).toBeUndefined();
-    expect(offerOf(deal(stops.models[0], [VIDIIAN, rowNamed(TELARI)]), TELARI)).toBeUndefined();
     expect(offerOf(deal(stops.models[0], [rowNamed(TELARI), VIDIIAN]), TELARI)).toBeDefined();
+  });
+
+  it('prevents his own stop, for he is a [Vid] personnel present, as Honor personnel present counts its source', () => {
+    const s = deal(stops.models[0], [COMMON, rowNamed(TELARI)]);
+    const telari = crewId(s, TELARI);
+    expect(stoppedOf(pressAll(take(s, TELARI)), telari)).toBe(false);
   });
 });
 
