@@ -1149,6 +1149,7 @@ export function attemptMissionRulesOf(table: TableState, panel: AttemptPanel): A
     underMission: slot.underMission,
     drawDeck: table.drawDeck,
     missions: table.missions.map((s) => s.mission?.card),
+    core: table.core,
   });
 }
 

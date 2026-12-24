@@ -215,6 +215,34 @@ describe('Neutral Sector Support Gorkon Initiative (#2189)', () => {
   });
 });
 
+describe("Neutral Sector Support Gorkon Initiative's front (#2856)", () => {
+  // "While you command a Maneuver event, flip this mission."
+  // A play, in the play and draw segment: a move there from the hand.
+  const inHand = (t: TableState, ...cards: CardInstance[]): TableState => ({ ...t, segment: 'playAndDraw', hand: [...t.hand, ...cards] });
+  const playToCore = (game: GameState, id: string): GameState => dispatch(game, { type: 'move', id, to: 'core' });
+  const other = (): CardInstance => ({
+    id: 'plain',
+    card: { type: 'event', name: 'plain', originalName: 'Plain Event', cost: '0' },
+    face: 'up',
+  });
+
+  it('flips its front when a Maneuver event is played into the core', () => {
+    const played = playToCore(gameOf(inHand(table(), instance('bah', MANEUVER))), 'bah');
+    expect(played.table.core.map((c) => c.id)).toEqual(['bah']);
+    expect(offersOf(played)).toEqual([[GORKON, 'm3']]);
+    const done = use(played, 'm3');
+    expect(done.table.missions[3].mission?.flipped).toBe(true);
+    expect(lastText(done)).toBe(`${GORKON}: flipped ${GORKON} to its back`);
+  });
+
+  it('flips on another event while a Maneuver event is in the core, and not without one, nor on its back', () => {
+    const withManeuver = table({ core: [instance('bah', MANEUVER)] });
+    expect(offersOf(playToCore(gameOf(inHand(withManeuver, other())), 'plain'))).toEqual([[GORKON, 'm3']]);
+    expect(offersOf(playToCore(gameOf(inHand(table(), other())), 'plain'))).toEqual([]);
+    expect(offersOf(playToCore(gameOf(inHand(table({ gorkonBack: true }), instance('bah', MANEUVER))), 'bah'))).toEqual([]);
+  });
+});
+
 describe('the facts of this turn for the conditions (#2189)', () => {
   it('reads the attempts and the flips of the current turn from the log, and the plays', () => {
     const game = dispatch(gameOf(table(), [attempted(MERIDIAN, 1), attempted(MOAB, 2)]), { type: 'flipMission', id: 'm3' });

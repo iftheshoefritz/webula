@@ -1512,7 +1512,9 @@ export type CardSource =
   // The player's own brig (#2637), the captives the table reads as the player's, as Face Off and Torture do.
   | { kind: 'brig' }
   | { kind: 'beneathMission'; title: string }
-  | { kind: 'commandedPersonnel' };
+  | { kind: 'commandedPersonnel' }
+  // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
+  | { kind: 'core' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1533,6 +1535,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the personnel you command';
     case 'drawnDilemmas':
       return 'the dilemmas you drew';
+    case 'core':
+      return 'your core';
   }
 };
 

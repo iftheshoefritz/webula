@@ -4,7 +4,7 @@ import { attributes, hasTrait, rowAt, when } from '../modifiers/builders';
 import { isPersonnel } from '../modifiers/words';
 import { beginEngagement, destroyThis, flipThisMission } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
-import { allConditions, commandsNone, thisMissionShowsBack } from '../tableView';
+import { allConditions, commands, commandsNone, thisMissionShowsBack, thisMissionShowsFront } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered } from './actionAbilities';
 import { ordered } from './effectAbilities';
@@ -12,6 +12,8 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
+
+const COMMANDS_MANEUVER = commands({ of: 'events', keyword: 'maneuver' }, 'a Maneuver event');
 
 export const RoF: CardDefinition[] = [
   defineCard("Chief O'Brien", [
@@ -22,8 +24,23 @@ export const RoF: CardDefinition[] = [
     ),
   ]),
   // The back's clause (#2189), mandatory, offered while the back shows. The front's "While you command a Maneuver
-  // event, flip this mission." is a standing rule, not modelled: the player flips the mission by hand.
+  // event, flip this mission." (#2856) is mandatory too, offered while the front shows, when the player's play of an
+  // event lands in the core while a Maneuver event is there: "You command each card you have in play" (Play and Draw
+  // Cards › Important Game Terms, p. 9), and an event "Plays in your core" stays there. A Maneuver event the player moves
+  // into the core by hand starts no trigger, and the player flips the mission by hand.
   defineCard('Neutral Sector Support Gorkon Initiative', [
+    triggered(
+      { while: COMMANDS_MANEUVER },
+      triggerRow(
+        'While you command a Maneuver event, flip this mission.',
+        'mission',
+        { kind: 'played', where: (event) => event.type === 'event' && event.place === 'core' },
+        [flipThisMission()],
+        {
+          condition: allConditions(thisMissionShowsFront(), COMMANDS_MANEUVER),
+        },
+      ),
+    ),
     triggered(
       { turn: 'end' },
       triggerRow(
