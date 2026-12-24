@@ -41,6 +41,7 @@ import {
   losesNamedFromAll,
   valuePickStepsOf,
   replaceStepOf,
+  requirementModifyOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
   REQUIREMENT_ATTRIBUTES,
@@ -114,7 +115,8 @@ export function attemptingGroupOf(table: TableState): { cards: CardInstance[]; s
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : c.id);
 
 /** The step of an ability that changes numbers, if any. */
-export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.steps.find((s): s is ModifyStep => s.kind === 'modify');
+export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined =>
+  a.steps.find((s): s is ModifyStep => s.kind === 'modify' && 'target' in s);
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
@@ -122,14 +124,15 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
       (s.kind === 'exchange' && s.original.place.kind === 'commandedPersonnel') ||
-      ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
+      (((s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
       // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
       (s.kind === 'lose' && s.target === 'involved') ||
       (s.kind === 'changeSelection' && s.to === 'excludeChosen'),
   );
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
-export const targetsInvolved = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'modify' && s.target === 'involved');
+export const targetsInvolved = (a: AttemptAbility): boolean =>
+  a.steps.some((s) => s.kind === 'modify' && 'target' in s && s.target === 'involved');
 
 /**
  * Whether the card `id` of the table has the keyword of a `replace` step (#2085), as the table reads it: its printed
@@ -683,6 +686,9 @@ export function requirementAttributesOf(table: TableState): RequirementAttribute
  * a skill to pick, or (#2609) an attribute requirement on one of the attributes it replaces.
  */
 export function requirementPickable(table: TableState, a: AttemptAbility): boolean {
+  // A change of each attribute requirement (#2919, Sinaren) needs one in the faced dilemma's requirements.
+  const modify = requirementModifyOf(a);
+  if (modify) return requirementAttributesOf(table).some((x) => modify.of.attributes.includes(x));
   const attributes = requirementAttributesReplaceOf(a);
   if (attributes) return requirementAttributesOf(table).some((x) => attributes.of.attributes.includes(x));
   return !requirementSkillReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
@@ -820,7 +826,13 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   const excludable = (card: CardInstance, a: AttemptAbility, selection: ChangeSelectionStep) => {
     const dilemma = facedDilemmaOf(table);
     if (!dilemma || !selectionChangeRevealOf(table, selection)) return [];
-    const out = (table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma.id && t.selection === 'excludeChosen');
+    // An exclusion until the end of the turn (#2919) leaves its personnel out of this dilemma's selections too.
+    const out = [...(table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma.id), ...(table.turnTimed ?? [])].filter(
+      (t) => t.selection === 'excludeChosen',
+    );
+    // "If he is an eligible target for a random selection" (#2919): a personnel left out of them is none. L'Kor's second
+    // Klingon belongs to the use that may have left him out.
+    if (selection.after === undefined && out.some((x) => x.excluded === card.id)) return [];
     const own = out.filter((t) => t.sourceId === card.id);
     if (selection.max !== undefined && own.length >= selection.max) return [];
     // A row with `after` (#2918) goes on with the uses that chose a personnel it names: L'Kor's second Klingon.
@@ -904,7 +916,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       }
       // A change of each personnel the row names (#2564, `involved`): one offer, its target the event, while one of them
       // attempts and a gain has a value to give.
-      if (ability.steps.some((st) => (st.kind === 'gain' || st.kind === 'modify') && st.target === 'involved')) {
+      if (ability.steps.some((st) => (st.kind === 'gain' || (st.kind === 'modify' && 'target' in st)) && st.target === 'involved')) {
         if (involvedOf(table, ability).length && gainPickable(table, ability, card.id)) offer(card, ability, card);
         continue;
       }

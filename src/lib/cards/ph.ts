@@ -21,7 +21,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { playDownload, tableCondition, titled } from '../playModels/rows';
-import { ONCE_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_TURN, limitPerDilemma } from '../useLimit';
 import { cardTitleOf } from '../cardTitle';
 import { costFactsSource } from '../costModels/factsSource';
 import { costRule } from './costAbilities';
@@ -375,5 +375,43 @@ export const Ph: CardDefinition[] = [
       [],
       { preventsOne: true, limit: ONCE_EACH_TURN, steps: [{ kind: 'score', points: -5, perCompletedMission: true }] },
     ),
+  ]),
+  defineCard('Dereth Determined Honatta', [
+    // (#2919, part 2 of #2808) "When a card is to be chosen by random selection, shuffle together all eligible cards …"
+    // (Glossary › selections, p. 19): offered while this personnel faces the dilemma, so is among its eligible personnel,
+    // before the dilemma's first action as Shrouded in Light's (7. Execute Orders › Facing Dilemmas, p. 11). The use leaves
+    // the chosen [Vid] personnel present, himself too, out of random selections until the end of this turn (`excludeChosen`
+    // with `until: 'turn'`): of each dilemma faced this turn, not only this one. Then it loses 5 points for each completed
+    // mission (`perCompletedMission`), none with no mission completed. Each use excludes a personnel not excluded yet.
+    // Not modelled: a selection that this personnel is not eligible for, and a random selection outside a dilemma's own
+    // text.
+    usedInAttempt({
+      text: 'When this personnel is facing a dilemma, if he is an eligible target for a random selection, you may exclude a [Vid] personnel present from random selections until the end of this turn, then lose 5 points for each mission you have completed.',
+      label: 'Exclude from random selections',
+      window: 'facingDilemma',
+      who: [{ types: ['personnel'], affiliations: ['vidiian'] }],
+      steps: [
+        { kind: 'changeSelection', to: 'excludeChosen', until: 'turn' },
+        { kind: 'score', points: -5, perCompletedMission: true },
+      ],
+    }),
+  ]),
+  defineCard('Sinaren', [
+    // (#2919, part 2 of #2808) "When this personnel is facing a dilemma" opens at the moments of the facing (7. Execute
+    // Orders › Facing Dilemmas, p. 11). A dilemma's requirements are its bold runs (Glossary › dilemmas, p. 17), and "You
+    // meet an attribute requirement by totaling all your personnel remaining in the attempt" (Execute Orders › Checking
+    // Mission Requirements, p. 12): each Integrity, Cunning and Strength requirement of the faced dilemma is 2 less until
+    // that dilemma ends, offered while its requirements total one. "If you do": then it loses 5 points for each completed
+    // mission (`perCompletedMission`), none with no mission completed. Once each dilemma.
+    usedInAttempt({
+      text: 'When this personnel is facing a dilemma, you may reduce each attribute requirement of that dilemma by 2. If you do, lose 5 points for each completed mission you command. You may do this only once each dilemma.',
+      label: 'Attribute requirements -2',
+      window: 'facingDilemma',
+      limit: limitPerDilemma(1),
+      steps: [
+        { kind: 'modify', of: { kind: 'dilemmaRequirementAttributes', attributes: ['Integrity', 'Cunning', 'Strength'] }, amount: -2 },
+        { kind: 'score', points: -5, perCompletedMission: true },
+      ],
+    }),
   ]),
 ];

@@ -44,9 +44,10 @@ const VOCABULARIES = {
     also: [
       { file: 'src/lib/costSteps.ts', type: 'CostStep' },
       { file: 'src/lib/attemptAbilities/index.ts', type: 'AttemptPlaceStep' },
+      { file: 'src/lib/attemptAbilities/index.ts', type: 'AttemptScoreStep' },
     ],
   },
-  // The kinds only an attempt ability has; its verbs of the effect steps (#2665, place) count with those.
+  // The kinds only an attempt ability has; its verbs of the effect steps (#2665, place; #2919, score) count with those.
   attemptAbilityStep: {
     file: 'src/lib/attemptAbilities/index.ts',
     type: 'AttemptAbilityOwnStep',

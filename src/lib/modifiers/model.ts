@@ -527,9 +527,14 @@ export interface TimedChange {
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Its attribute form
    * (#2609): the attribute requirements on `attributes` met with `with`, each spelled Integrity, Cunning or Strength.
    * Its subtract form (#2672): one level of the skill `subtract` lost from the requirements of the mission card
-   * `targetId`, to the end of the attempt (`coverChoiceOf`). Absent: none.
+   * `targetId`, to the end of the attempt (`coverChoiceOf`). Its reduce form (#2919, Sinaren): each attribute requirement
+   * of the dilemma `targetId` changed by `reduceAttributes` (negative: reduced), keyed to that dilemma. Absent: none.
    */
-  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string } | { subtract: string };
+  requirement?:
+    | { skill: string; with: string; level: number }
+    | { attributes: string[]; with: string }
+    | { subtract: string }
+    | { reduceAttributes: number };
   /**
    * The target has gained the text "… may be excluded from random selections" while it lasts (#2913, James T. Kirk
    * Experienced Commander, a `modify` step with `grantsExclusionFromRandomSelections`): no reader of a card's numbers
@@ -545,7 +550,8 @@ export interface TimedChange {
   selection?: SelectionChange;
   /**
    * The personnel an `excludeChosen` change leaves out of the random selections of the dilemma `targetId` (#2611,
-   * Shrouded in Light), by instance id. Absent: none.
+   * Shrouded in Light), by instance id; on the table's `turnTimed` (#2919, Dereth Determined Honatta), of every dilemma
+   * faced this turn. Absent: none.
    */
   excluded?: string;
   /**

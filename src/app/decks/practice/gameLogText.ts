@@ -1385,17 +1385,20 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // "replaced Engineer in the requirements of Bynars' Password with 2 Programming" (#2400).
   const r = entry.requirement;
   // "met the Cunning and Strength requirements of Financial Pitfall with Integrity" (#2609).
+  // "reduced each attribute requirement of Financial Pitfall by 2" (#2919, Sinaren).
   const requirement =
-    r && typeof r === 'object' && 'attributes' in r && isNames(r.attributes) && typeof r.with === 'string'
-      ? `met the ${cardsText(r.attributes)} requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.with}`
-      : r &&
-          typeof r === 'object' &&
-          'skill' in r &&
-          typeof r.skill === 'string' &&
-          typeof r.with === 'string' &&
-          typeof r.level === 'number'
-        ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
-        : '';
+    r && typeof r === 'object' && 'reduceAttributes' in r && typeof r.reduceAttributes === 'number'
+      ? `${r.reduceAttributes < 0 ? 'reduced' : 'raised'} each attribute requirement of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} by ${Math.abs(r.reduceAttributes)}`
+      : r && typeof r === 'object' && 'attributes' in r && isNames(r.attributes) && typeof r.with === 'string'
+        ? `met the ${cardsText(r.attributes)} requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.with}`
+        : r &&
+            typeof r === 'object' &&
+            'skill' in r &&
+            typeof r.skill === 'string' &&
+            typeof r.with === 'string' &&
+            typeof r.level === 'number'
+          ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
+          : '';
   // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
   const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
   const selection =
@@ -1405,7 +1408,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
         ? `made the opponent's selection of ${dilemma} random`
         : entry.selection === 'excludeChosen'
           ? // "excluded Ikat'ika from the random selections of Becalmed until the end of that dilemma" (#2611).
-            `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from the random selections of ${dilemma} until the end of that dilemma`
+            // "… from random selections until the end of this turn" (#2919, Dereth Determined Honatta).
+            entry.untilTurnEnd === true
+            ? `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from random selections until the end of this turn`
+            : `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from the random selections of ${dilemma} until the end of that dilemma`
           : entry.selection === 'excludeThenBotChooses'
             ? // "made the next random selection of Becalmed an exclusion, then the opponent's choice" (#2690).
               `made the next random selection of ${dilemma} an exclusion, then the opponent's choice`
@@ -1425,7 +1431,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // "placed Data on top of the draw deck" (#2665, Discreet Inquiry), after the change.
   const placed =
     isNames(entry.placedOnTop) && entry.placedOnTop.length ? `placed ${cardsText(entry.placedOnTop)} on top of the draw deck` : '';
-  const done = [paid, what, placed].filter(Boolean).join(', ');
+  // "then lost 10 points" (#2919): the score step after the change.
+  const lostScore = isIndex(entry.lostPoints) ? `then lost ${entry.lostPoints} ${entry.lostPoints === 1 ? 'point' : 'points'}` : '';
+  const done = [paid, what, placed, lostScore].filter(Boolean).join(', ');
   return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
