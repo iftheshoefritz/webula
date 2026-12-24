@@ -7,7 +7,8 @@
 // replays read the same: `exchangeDilemma` (the dilemma about to be overcome with the top of the dilemma pile),
 // `exchangeFacedDilemma` (the dilemma about to be faced with one beneath the mission), `exchangeTop` (a hand card with
 // the top of the draw deck), `exchange` (a personnel the player commands with one of the hand) and `fromDiscard` with
-// `fromDeck` (cards of the discard pile with as many of the draw deck, #2303). A pair with no record shape is not
+// `fromDeck` (cards of the discard pile with as many of the draw deck, #2303). `exchangeDiscard` (#2955) is the shape of
+// a personnel present with one of the discard pile. A pair with no record shape is not
 // modelled yet, and its stage is refused. `exchangedEventsOf` (`gameEvents.ts`) reads these records back as the
 // exchange event.
 
@@ -20,6 +21,7 @@ import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './reco
 import { cardName, missionName } from './record/entryFor';
 import type { EffectStepInput } from './state';
 import { moveCards, type MovePlace } from './move';
+import { headquartersDestinationsOf } from './place';
 
 /**
  * The dilemmas a `beneathMission` side may take: those beneath the attempted mission, of the step's filter: no attempt
@@ -42,6 +44,49 @@ export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[]
 export const coreExchangeCandidatesOf = (table: TableState, step: ExchangeStep): CardInstance[] =>
   table.core.filter((c) => exchangeKeywordTakes(step, c.card));
 
+// The attempting group (#2955): the crew of the attempting ship at a space mission, else the away team, with its place.
+function attemptingGroupOf(table: TableState): { to: MoveTarget; cards: CardInstance[] } | null {
+  const attempt = table.attempt;
+  const slot = attempt ? table.missions[attempt.missionIndex] : undefined;
+  if (!attempt || !slot) return null;
+  if (attempt.shipId === undefined)
+    return { to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' }, cards: slot.awayTeam };
+  const ship = slot.ships.find((s) => s.id === attempt.shipId);
+  return ship ? { to: { zone: 'crew', shipId: ship.id }, cards: ship.crew ?? [] } : null;
+}
+
+const isPersonnelCard = (c: CardInstance): boolean => String(c.card?.type ?? '').toLowerCase() === 'personnel';
+
+/**
+ * Whether a personnel present `original` and one of the discard pile `replacement` pass the filters of an exchange
+ * (#2955): of one affiliation (`exchangeMatches`), and both playable at one headquarters mission the player commands,
+ * by its play rule (`headquartersDestinationsOf`, "where they could be played").
+ */
+export const discardExchangeTakes = (table: TableState, step: ExchangeStep, original: CardInstance, replacement: CardInstance): boolean =>
+  (step.filter ?? []).every((f) =>
+    f.kind === 'sameAffiliation'
+      ? exchangeMatches(replacement, original)
+      : f.kind === 'sameHeadquarters'
+        ? headquartersDestinationsOf(table, [original, replacement], { whereTheyCouldBePlayed: true }).some(
+            (d) => d.kind === 'headquarters',
+          )
+        : true,
+  );
+
+/**
+ * The two sides of an exchange of a personnel present with one of the discard pile (#2955): the unstopped personnel of
+ * the attempting group, and the personnel of the discard pile (`discardPileCards`), each with a card of the other side
+ * that passes the filters (`discardExchangeTakes`). Both empty with no attempt.
+ */
+export function discardExchangeCandidatesOf(table: TableState, step: ExchangeStep): { present: CardInstance[]; discard: CardInstance[] } {
+  const present = (attemptingGroupOf(table)?.cards ?? []).filter((c) => isPersonnelCard(c) && !c.stopped);
+  const discard = discardPileCards(table).filter(isPersonnelCard);
+  return {
+    present: present.filter((p) => discard.some((d) => discardExchangeTakes(table, step, p, d))),
+    discard: discard.filter((d) => present.some((p) => discardExchangeTakes(table, step, p, d))),
+  };
+}
+
 // The slot whose `underMission` holds the card `id`, or -1.
 const slotBeneath = (table: TableState, id: string): number => table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
 
@@ -57,7 +102,9 @@ export const exchangeRecordName = (step: ExchangeStep): EffectRecordStepName =>
         ? 'exchangeTop'
         : step.original.place.kind === 'discardPile'
           ? 'fromDiscard'
-          : 'exchange';
+          : step.replacement.place.kind === 'discardPile'
+            ? 'exchangeDiscard'
+            : 'exchange';
 
 /** The dilemma a trigger's event names, and what was about to happen to it: faced next, or overcome. */
 interface EventDilemma {
@@ -179,6 +226,29 @@ export function runExchange(
     group = from.key.startsWith('crew-')
       ? { zone: 'crew', shipId: from.key.slice('crew-'.length) }
       : { zone: 'missionPile', missionIndex: Number(from.key.slice('awayTeam-'.length)), pile: 'awayTeam' };
+  } else if (pair === 'commandedPersonnel>discardPile') {
+    // Orb of Prophecy and Change (#2955): a personnel of the attempting group (`tableId`) and one of the discard pile
+    // (`ids`), or neither, for a stage with no pair to take.
+    const ids = Array.isArray(input.ids) ? input.ids : [];
+    if (ids.length > 0 || input.tableId !== undefined) {
+      const attempting = attemptingGroupOf(table);
+      const onTable = attempting?.cards.find((c) => c.id === input.tableId);
+      const fromDiscard = discardPileCards(table).find((c) => c.id === ids[0]);
+      const { present, discard } = discardExchangeCandidatesOf(table, step);
+      if (
+        ids.length !== 1 ||
+        !attempting ||
+        !onTable ||
+        !fromDiscard ||
+        !present.includes(onTable) ||
+        !discard.includes(fromDiscard) ||
+        !discardExchangeTakes(table, step, onTable, fromDiscard)
+      )
+        return null;
+      original = [onTable.id];
+      replacement = [fromDiscard.id];
+      group = attempting.to;
+    }
   } else if (pair === 'discardPile>drawDeck') {
     // Observation Drone (#2282): 0 to `upTo` cards of the discard pile (`ids`), and as many of the draw deck (`deckIds`).
     if (!Array.isArray(input.ids) || !Array.isArray(input.deckIds)) return null;
@@ -240,6 +310,14 @@ export function runExchange(
       };
     case 'discardPile>drawDeck':
       return { table: next, record: { step: 'fromDiscard', cards: names(original), fromDeck: names(replacement) } };
+    case 'commandedPersonnel>discardPile':
+      return {
+        table: next,
+        record: {
+          step: 'exchangeDiscard',
+          ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}),
+        },
+      };
     default:
       return {
         table: next,

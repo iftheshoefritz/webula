@@ -125,6 +125,7 @@ export type EffectRecordStepName =
   | 'examineStack'
   | 'exchangeFacedDilemma'
   | 'exchangeBeneath'
+  | 'exchangeDiscard'
   | 'stopUsers'
   | 'lose'
   | 'forbid'
@@ -421,6 +422,9 @@ export type EffectStepRecord = EffectStepTail &
     // The exchange of the trigger's card beneath `mission` with a card of the core (#2568): the `card` now in the core,
     // the one it `took` now beneath the mission. None of the three with no exchange.
     | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string }
+    // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
+    // one it `took` now in the attempt at `mission`. None of the three with no exchange.
+    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string }
     // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
@@ -1302,6 +1306,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'examineStack',
   'exchangeFacedDilemma',
   'exchangeBeneath',
+  'exchangeDiscard',
   'stopUsers',
   'lose',
   'forbid',
@@ -1389,7 +1394,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
-  if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath') {
+  if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath' || s.step === 'exchangeDiscard') {
     return s.card === undefined
       ? s.took === undefined && s.mission === undefined
       : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';

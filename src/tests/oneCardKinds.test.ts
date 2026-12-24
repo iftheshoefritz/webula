@@ -488,9 +488,11 @@ const ALLOWED = new Map<string, string>([
   ['exchange.place beneathMission', 'a dilemma beneath a mission, exchanged with the top of a dilemma pile'], // Telle Macet's Aide; Worf Conn Officer
   ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
   ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
-  ['exchange.place discardPile', 'cards of the discard pile, exchanged with other cards'], // Observation Drone; Ke Hovath The Sirah, Borum Selfless Hero
   ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host
-  ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
+  [
+    'exchange.filter sameHeadquarters',
+    'two personnel that could both be played at one headquarters mission, the play rule a place to a headquarters reads too',
+  ], // Orb of Prophecy and Change: no second card in the data yet
   ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
   // Rule of Acquisition #141 (#2568): no other card of the data exchanges itself where it lies, or with a card of the

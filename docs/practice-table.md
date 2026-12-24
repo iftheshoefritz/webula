@@ -538,9 +538,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place beneathMission` | Telle Macet's Aide | Worf Conn Officer |
 | `exchange.place dilemmaPileTop` | The Trial Never Ended | Antarian Sector Host Trans-stellar Rally |
 | `exchange.place drawDeckTop` | Seven of Nine Efficient Analyst | Khazara, Ishka Moogie |
-| `exchange.place discardPile` | Observation Drone | Ke Hovath The Sirah, Borum Selfless Hero |
 | `exchange.place drawDeck` | Observation Drone | Quark Cordial Host |
-| `exchange.filter sameAffiliation` | The Crossing | Orb of Prophecy and Change |
+| `exchange.filter sameHeadquarters` | Orb of Prophecy and Change | none in the data yet |
 | `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
 | `exchange.filter notFacedThisTurn` | Telle Macet's Aide | none in the data yet |
 | `exchange.place sourceCard` | Rule of Acquisition #141 | none in the data yet |

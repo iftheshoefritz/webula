@@ -1035,7 +1035,8 @@ export type ExchangePlace =
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
   // `at` (#2921): of an attempt ability, `present` the personnel of the attempting group the use chooses, `anotherMission`
-  // one the player commands in an away team or crew at a mission other than the attempted one.
+  // one the player commands in an away team or crew at a mission other than the attempted one. Of a trigger (#2955),
+  // `present` one of the attempting group the player picks.
   | { kind: 'commandedPersonnel'; at?: 'present' | 'anotherMission' }
   | { kind: 'discardPile' }
   | { kind: 'drawDeck' };
@@ -1050,6 +1051,9 @@ export type ExchangeFilter =
   | { kind: 'notFacedThisTurn' }
   | { kind: 'affiliation'; affiliation: string }
   | { kind: 'sameAffiliation' }
+  // Two personnel that could both be played at one headquarters mission the player commands (#2955): its play rule
+  // (`reportsToMatches`) takes each of them.
+  | { kind: 'sameHeadquarters' }
   // A card with that keyword, lowercased (#2568): "a Rule in your core".
   | { kind: 'keyword'; keyword: string; text: string };
 
@@ -2922,6 +2926,18 @@ export const exchangePresentWithAnotherMission = (affiliation: string): PresentE
   original: { place: { kind: 'commandedPersonnel', at: 'present' } },
   replacement: { place: { kind: 'commandedPersonnel', at: 'anotherMission' }, pick: 'player' },
   filter: [{ kind: 'affiliation', affiliation }],
+});
+/**
+ * "exchange a personnel present with a personnel of the same affiliation in your discard pile if both of them could be
+ * played at the same headquarters mission you command" (#2955, Orb of Prophecy and Change): a personnel of the
+ * attempting group with one of the discard pile, both the player's picks. The incoming one joins the attempt in the
+ * original's place, and the original goes to the discard pile (Glossary › exchange, p. 17).
+ */
+export const exchangePresentWithDiscard = (): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'commandedPersonnel', at: 'present' }, pick: 'player' },
+  replacement: { place: { kind: 'discardPile' }, pick: 'player' },
+  filter: [{ kind: 'sameAffiliation' }, { kind: 'sameHeadquarters' }],
 });
 /**
  * "exchange two cards in hand with an interrupt beneath your {Ferenginar}" (#2921, Rom Professional Soldier): `count`

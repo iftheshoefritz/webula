@@ -5,7 +5,7 @@ import { affiliationsCounted, perUserCount } from './game/draw';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
-import { coreExchangeCandidatesOf } from './game/exchange';
+import { coreExchangeCandidatesOf, discardExchangeCandidatesOf, discardExchangeTakes } from './game/exchange';
 import {
   atOneMissionCandidates,
   atOneMissionShips,
@@ -1345,6 +1345,28 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             cards: discardPileCards(table),
             deck: table.drawDeck,
             onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }),
+          };
+        }
+        if (step.replacement.place.kind === 'discardPile') {
+          // Orb of Prophecy and Change (#2955): a personnel present and one of the discard pile, picked together, or none.
+          const { present, discard } = discardExchangeCandidatesOf(table, step);
+          const pairOf = (ids: string[]) => {
+            const onTable = present.find((c) => ids.includes(c.id));
+            const fromDiscard = discard.find((c) => ids.includes(c.id));
+            return onTable && fromDiscard && discardExchangeTakes(table, step, onTable, fromDiscard) ? { onTable, fromDiscard } : null;
+          };
+          return {
+            step: 'orderCost',
+            task: 'Exchange a personnel present with a personnel of the same affiliation in your discard pile',
+            action: 'Exchange',
+            count: 2,
+            upTo: true,
+            cards: [...present, ...discard],
+            accepts: (ids) => ids.length === 0 || (ids.length === 2 && pairOf(ids) !== null),
+            onPay: (ids) => {
+              const pair = pairOf(ids);
+              send(pair ? { tableId: pair.onTable.id, ids: [pair.fromDiscard.id] } : {});
+            },
           };
         }
         if (step.original.place.kind !== 'commandedPersonnel') return undefined;
