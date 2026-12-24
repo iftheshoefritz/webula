@@ -266,4 +266,4 @@ export function pendingDiscountOf(
 }
 
 /** "Sarish Rez: next [Fed][DS9] personnel −2", the row of a pending discount (#1656). */
-export const pendingDiscountText = (d: PendingDiscount): string => `${d.title}: ${d.label} −${d.amount}`;
+export const pendingDiscountText = (d: PendingDiscount): string => `${d.title}: ${d.label}${d.fromDiscardPile ? '' : ` −${d.amount}`}`;

@@ -152,7 +152,8 @@ export const costPlayOf = (card: ChargedCard, id: string | undefined, destinatio
 // passes, when one does (#1699); otherwise the
 // first pending discount of `facts` that the card passes takes off its amount; otherwise it costs its
 // printed cost. From the discard pile only the card's own model prices the play, with
-// `discardPlayCost`, and with no answer the move is no play. The cost never goes below 0. `id` is the card's instance id, so a model
+// `discardPlayCost`, and with no answer the move is no play, unless an effect of the turn lets the card play as if in
+// hand (#2912). The cost never goes below 0. `id` is the card's instance id, so a model
 // that reads the hand leaves the card itself out. `destination` is the mission slot and the ship the card
 // landed in (#1702), and the cards of the core price the play from the hand too (`coreCostsOf`).
 // The uses the cards on the table offer for a play from the hand (#1713) join its charge. They change
@@ -166,6 +167,23 @@ export function moveCharge(
   id?: string,
   destination: CostDestination = {},
 ): Charge | null {
+  // A play from the discard pile "as if they were in your hand" (#2912, Kortar Slayer of Gods): the charge of the same play
+  // from the hand, every cost change of it included, with the play that let the card play named in its source.
+  const permission =
+    from === 'discard' ? facts?.pending?.find((d) => d.fromDiscardPile && d.applies(costPlayOf(card, id, destination))) : undefined;
+  if (permission) {
+    const played = moveCharge(segment, 'hand', to, card, facts, id, destination);
+    if (played?.kind !== 'play') return played;
+    const how = 'played from your discard pile as if in hand';
+    return {
+      ...played,
+      source: {
+        ...(played.source ?? { title: permission.title }),
+        reason: played.source ? `${played.source.reason}, ${how}` : how,
+        asIfInHand: permission.origin,
+      },
+    };
+  }
   const charge = baseCharge(segment, from, to, card, facts, id, destination);
   // A play from the draw deck (#1763) is a play like one from the hand: the cards on the table offer their uses.
   if (charge?.kind !== 'play' || (from !== 'hand' && from !== 'drawDeck') || !facts) return charge;
@@ -216,7 +234,7 @@ function baseCharge(
   // names. Every other move out of the draw deck is no play. Such a play prices as one from the hand.
   const discount =
     from === 'hand'
-      ? facts?.pending?.find((d) => !d.fromDrawDeck && d.applies(play))
+      ? facts?.pending?.find((d) => !d.fromDrawDeck && !d.fromDiscardPile && d.applies(play))
       : from === 'drawDeck'
         ? facts?.pending?.find((d) => d.fromDrawDeck && d.applies(play))
         : undefined;

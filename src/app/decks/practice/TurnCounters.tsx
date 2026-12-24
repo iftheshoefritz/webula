@@ -411,7 +411,7 @@ export function TurnCountersList({
                     <span data-testid="pending-discount-label" title={text} className="min-w-0 truncate">
                       {discount.title}: {discount.label}
                     </span>{' '}
-                    <span className="shrink-0">−{discount.amount}</span>
+                    {!discount.fromDiscardPile && <span className="shrink-0">−{discount.amount}</span>}
                   </span>
                   <button
                     type="button"

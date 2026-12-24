@@ -556,6 +556,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
+| `card.source beneathYourMissions` | Sarek Logical Being (#2912) | The Waters Aid Maritime Sovereignty |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |

@@ -157,9 +157,11 @@ export interface TableView {
   timed?: TimedChange[];
   /**
    * The mission attempt under way (#2926): its slot, and for a space attempt the ship the personnel attempt aboard. Read
-   * by "while your personnel are attempting this mission aboard a ship …". Absent: no attempt.
+   * by "while your personnel are attempting this mission aboard a ship …". `began` (#2927): how many unstopped personnel
+   * attempted as it began (`Attempt.began`), read by "When you begin a mission attempt here involving ten or more
+   * personnel … until the end of that mission attempt"; absent before the attempt is on the table. Absent: no attempt.
    */
-  attempt?: { missionIndex: number; shipId?: string };
+  attempt?: { missionIndex: number; shipId?: string; began?: number };
   /**
    * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
    * mission card turned over this turn. Absent: none.
@@ -661,6 +663,25 @@ export interface AttemptingQuery {
 export interface AttemptingPersonnel {
   affiliation: string;
   keywords: string[];
+}
+
+/**
+ * The unstopped personnel of the view's attempt at the slot `index` (#2927): the away team at a planet mission with no
+ * ship, the crew of the ship at a space mission. None when no attempt is under way there.
+ */
+export function attemptingPersonnelAt(view: TableView, index: number): ViewTableCard[] {
+  if (view.attempt?.missionIndex !== index) return [];
+  const mission = view.missions[index];
+  const { shipId } = view.attempt;
+  const cards =
+    shipId === undefined
+      ? mission?.type === 'p'
+        ? mission.awayTeam
+        : []
+      : mission?.type === 's'
+        ? (mission.ships.find((s) => s.id === shipId)?.crew ?? [])
+        : [];
+  return cards.filter((c) => c.type === 'personnel' && !c.stopped);
 }
 
 /** Whether the unstopped personnel `attempting` of an attempt pass `query`. */

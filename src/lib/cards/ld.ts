@@ -2,7 +2,7 @@
 
 import { attributes, mustCommandClause, mustCommandPersonnel, rowAt, toPlay } from '../modifiers/builders';
 import { hereAt, isPersonnel } from '../modifiers/words';
-import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
+import { ATTEMPT_BEGINS, missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, coreAttemptGain, modifier, PLAYED, selfGain } from './modifierAbilities';
 import { playDownload, type PlayRow } from '../playModels/rows';
@@ -52,6 +52,23 @@ const HOMEWARD_BOUND_PLAYED: PlayRow = {
 };
 
 export const LD: CardDefinition[] = [
+  // (#2927) "When you begin a mission attempt here involving ten or more personnel" (Glossary › attempting missions,
+  // p. 16, 1.b: "\"When . . . begins a mission attempt\" triggers process."), as it opens: the unstopped personnel counted
+  // as the attempt began (`Attempt.began`), so one stopped or joining later changes nothing. Read where the table view builds
+  // its missions (`pointsChangeOf`), so the point box and every "worth 40 or more" reader read the current points; it
+  // ends with the attempt, as the view's `attempt` does. Scoring stays manual.
+  defineCard('System J-25 Premature Encounter', [
+    modifier(
+      'When you begin a mission attempt here involving ten or more personnel, this mission is worth 5 more points (or worth 10 more points if you have twelve or more personnel involved) until the end of that mission attempt.',
+      ATTEMPT_BEGINS,
+      rowAt('mission', 'self', {
+        points: ({ view, slot }) => {
+          const began = view.attempt?.missionIndex === slot.index ? (view.attempt.began ?? 0) : 0;
+          return began >= 12 ? 10 : began >= 10 ? 5 : 0;
+        },
+      }),
+    ),
+  ]),
   defineCard('Briori Sector Investigate Corrosion', [
     // The reveal runs at the take and the log names the revealed cards: the solo table has no opponent to see them.
     // The shuffle and the draw are a stage of their own, which the player may skip, refused after an interrupt.

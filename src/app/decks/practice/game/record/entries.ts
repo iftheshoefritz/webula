@@ -111,6 +111,7 @@ export type EffectRecordStepName =
   | 'flipMission'
   | 'beginSegment'
   | 'flipPile'
+  | 'playAsIfInHand'
   | 'killRandom'
   | 'topOnThis'
   | 'handOnThis'
@@ -237,6 +238,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
     // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
     | { step: 'flipPile'; count: number }
+    // The cards of the discard pile a `playAsIfInHand` step let the player play as if in hand (#2912, Kortar Slayer of
+    // Gods), by name and by id, and the most plays it opened: the `fromDiscardPile` permissions of `pendingDiscountsOf`.
+    | { step: 'playAsIfInHand'; cards: string[]; ids: string[]; upTo: number; testText: string }
     // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
     // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
@@ -1261,6 +1265,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'flipMission',
   'beginSegment',
   'flipPile',
+  'playAsIfInHand',
   'killRandom',
   'topOnThis',
   'handOnThis',
@@ -1396,6 +1401,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
   if (s.step === 'flipPile') return isIndex(s.count);
+  if (s.step === 'playAsIfInHand')
+    return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine')

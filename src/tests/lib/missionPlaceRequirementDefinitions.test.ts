@@ -164,6 +164,7 @@ const MISSIONS_ADDED_SINCE: Record<string, string> = {
   'Near Starbase 105 Identify Temporal Disturbance': '#2861',
   'Iota Geminorum IV Relocate Polygeminus Grex': '#2862',
   'Argratha Rehabilitate Convict': '#2907',
+  'Grid 986 Destroy Transwarp Hub': '#2927',
 };
 
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {

@@ -510,6 +510,8 @@ const ALLOWED = new Map<string, string>([
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
+  // Sarek Logical Being (#2912): the dilemmas beneath any of the player's missions, a source of the verb place.
+  ['card.source beneathYourMissions', "the cards beneath each of the player's missions (#2912)"], // Sarek Logical Being; The Waters Aid Maritime Sovereignty
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
   ['gain.of removedDilemma', "a skill required by, or the cost of, an opponent's dilemma removed from the game (#2600)"], // Untapped Influence; Dukat Dominion Puppet
   // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
