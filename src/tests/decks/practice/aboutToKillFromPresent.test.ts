@@ -266,7 +266,13 @@ describe('Julian Bashir "Frontier" Physician (#2851)', () => {
     expect(offerOf(s, FRONTIER)).toBeDefined();
     expect(offerOf({ ...s, table: { ...s.table, hand: [] } }, FRONTIER)).toBeUndefined();
     // He cannot be stopped by dilemmas this turn, as Leap of Faith makes one (#2685).
-    const timed = { title: 'Leap of Faith', sourceId: 'x', targetId: crewId(s, FRONTIER), changes: {}, cannotBeStoppedByDilemmas: true };
+    const timed = {
+      title: 'Leap of Faith',
+      sourceId: 'x',
+      targetId: crewId(s, FRONTIER),
+      changes: {},
+      cannotBeStoppedByDilemmas: true as const,
+    };
     expect(offerOf({ ...s, table: { ...s.table, turnTimed: [timed] } }, FRONTIER)).toBeUndefined();
   });
 });
