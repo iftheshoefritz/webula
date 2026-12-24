@@ -42,7 +42,7 @@ import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { tableViewOf } from './tableView';
 import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
-import { attributeOf, beneathRulesOf, headquartersPlacementMissionsOf } from '../../../lib/modifiers';
+import { attributeOf, beneathRulesOf, headquartersPlacementMissionsOf, shipOnRow } from '../../../lib/modifiers';
 import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import type { RecordEntry } from './game/record/entries';
@@ -745,8 +745,14 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
   const attempted = to.attempted ? table.attempt?.missionIndex : undefined;
   if (to.attempted && attempted === undefined) return [];
   // A place "at your [HQ] mission" (#2863) may go to a mission whose card says "that ship may be placed here instead":
-  // Caretaker's Array Protect Ocampa.
-  const instead = to.at?.missionType === 'headquarters' ? headquartersPlacementMissionsOf(tableViewOf(table), 'ship') : [];
+  // Caretaker's Array Protect Ocampa; and (#2959) to a mission the ship's own text names, U.S.S. Relativity's "you may
+  // place it at your [Fed] space mission".
+  const view = to.at?.missionType === 'headquarters' ? tableViewOf(table) : null;
+  const placed =
+    view && shipId !== undefined
+      ? (shipOnRow(view, shipId)?.ship ?? view.core.flatMap((c) => c.placedOn).find((c) => c.id === shipId))
+      : null;
+  const instead = view ? headquartersPlacementMissionsOf(view, 'ship', placed) : [];
   return table.missions.flatMap((slot, i) =>
     i !== at &&
     slot.mission &&

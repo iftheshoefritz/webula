@@ -133,10 +133,14 @@ describe('the step "destroy an event" (#2014)', () => {
   it('restores a saved log with the record, and rejects a malformed record', () => {
     const done = run(initialGameState(table(true)), use, { type: 'effectStep', ids: ['banner'] });
     const saved = JSON.parse(JSON.stringify(done.log[0]));
-    expect(saved.effect.steps).toEqual([{ step: 'destroy', cards: ['Invented Banner'] }]);
+    // The card placed on it goes to the discard pile with it, named in the record (#2959).
+    expect(saved.effect.steps).toEqual([{ step: 'destroy', cards: ['Invented Banner'], placedOn: [['Kept Event']] }]);
     expect(isRecordEntry(saved)).toBe(true);
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: [] }] })).toBe(true);
+    // One list of placed cards for each destroyed card.
+    expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: ['A'], placedOn: [] }] })).toBe(false);
+    expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: ['A'], placedOn: [[3]] }] })).toBe(false);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: 'Invented Banner' }] })).toBe(false);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy' }] })).toBe(false);
     expect(logEntryText(saved)).toBe("Used Invented Saboteur's order: discarded Invented Fodder, destroyed Invented Banner");

@@ -41,7 +41,7 @@ import {
   type PlaceTo,
   equallySplit,
 } from '../../../../lib/effectSteps';
-import { headquartersPlacementsOf } from '../../../../lib/modifiers';
+import { headquartersPlacementMissionsOf, headquartersPlacementsOf } from '../../../../lib/modifiers';
 import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
 import { commanderInPlayOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from '../tableReducer';
@@ -110,14 +110,16 @@ export const placeRecordName = (
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
- * commands, or the crew of a ship that a replacement row allows (`hqPlacement`, Finding Our Way's [Voy] ship).
+ * commands, or of a mission a replacement row allows (#2959, To Rule in Hell's "this mission"), or the crew of a ship
+ * that a replacement row allows (`hqPlacement`, Finding Our Way's [Voy] ship).
  */
 export type HeadquartersDestination = { kind: 'headquarters'; missionIndex: number } | { kind: 'aboard'; shipId: string };
 
 /**
  * The destinations a place of `cards` "on/at your headquarters mission" may use (#2487), the one resolver of that
- * destination: each headquarters mission the player commands, then each of the player's ships that a replacement row of
- * a card in play allows for every card of `cards` (`headquartersPlacementsOf`), each once. None: the place has no effect
+ * destination: each headquarters mission the player commands, then each other mission a replacement row of a card in
+ * play allows for every card of `cards` (`headquartersPlacementMissionsOf`, #2959), then each of the player's ships that
+ * a replacement row allows for every card of `cards` (`headquartersPlacementsOf`), each once. None: the place has no effect
  * (Glossary › actions › Effects, p. 15). With `whereTheyCouldBePlayed`, Starbase 718's "where they could be played", a
  * headquarters only where every card could be played (`reportsToMatches`). That test applies to the headquarters alone:
  * the replacement takes the place of the one named, and a deck that plays Finding Our Way commands no headquarters to
@@ -145,7 +147,18 @@ export function headquartersDestinationsOf(
   const ships = table.missions.flatMap((slot) =>
     slot.ships.filter((ship) => allows.every((rows) => rows.some((r) => downloadTakes({ test: r.aboard }, ship.card)))),
   );
-  return [...headquarters, ...(types.length ? ships.map((ship): HeadquartersDestination => ({ kind: 'aboard', shipId: ship.id })) : [])];
+  // A mission a replacement row allows for every card of `cards` (#2959, To Rule in Hell's "that personnel may be placed
+  // at this mission"), into its away team as a headquarters', after the headquarters. A ship goes to a ship row, which
+  // these destinations are not: `placeShipMissionsOf` reads its own.
+  const [first, ...rest] = view && !types.includes('ship') ? types.map((type) => headquartersPlacementMissionsOf(view, type)) : [];
+  const here = (first ?? []).filter(
+    (i) => rest.every((m) => m.includes(i)) && !headquarters.some((d) => d.kind === 'headquarters' && d.missionIndex === i),
+  );
+  return [
+    ...headquarters,
+    ...here.map((missionIndex): HeadquartersDestination => ({ kind: 'headquarters', missionIndex })),
+    ...(types.length ? ships.map((ship): HeadquartersDestination => ({ kind: 'aboard', shipId: ship.id })) : []),
+  ];
 }
 
 /** The options of `headquartersDestinationsOf` a headquarters destination names (#2547, #2878). */
@@ -706,10 +719,12 @@ export function runPlace(
     // Phlox Alien Physiologist (#2881): the personnel of the trigger's event the use named (`eventSubject`), out of the
     // group he or she is in, on the first headquarters destination that admits him or her (`headquartersDestinationsOf`), as Common
     // Ground's place from hand goes to the first. A place, not a play: no cost. With no destination nothing moves.
+    // Medical Teams (#2959): the personnel that were on the destroyed event (`wasOnThis`), out of the discard pile.
     const ids = selectedCardsOf(step.of.of, used, table, source);
     const cards = ids.flatMap((id) => findInstanceAnywhere(table, id)?.instance ?? []);
+    const from = ids.length && ids.every((id) => table.discard.some((c) => c.id === id)) ? 'discardPile' : 'play';
     const [to] = cards.length ? headquartersDestinationsOf(table, cards, hqOptsOf(step.to)) : [];
-    if (!to) return { table, record: { step: 'atHeadquarters', cards: [], from: 'play' } };
+    if (!to) return { table, record: { step: 'atHeadquarters', cards: [], from } };
     const moved = moveCards(table, ids, {
       to:
         to.kind === 'headquarters'
@@ -722,7 +737,7 @@ export function runPlace(
       record: {
         step: 'atHeadquarters',
         cards: ids.map((id) => cardName(table, id)),
-        from: 'play',
+        from,
         ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
       },
     };
