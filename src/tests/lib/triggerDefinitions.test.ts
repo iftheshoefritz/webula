@@ -473,6 +473,10 @@ const TABLE_PREVENTS_SINCE = [
   "Worf Governor of H'atoria",
   // A [Voy] Treachery personnel's prevent of a take of command (#2957): `equinoxDoctor.test.ts`.
   'Equinox Doctor Unethical Medical Hologram',
+  // A pending brig, removal or return to the pile (#2961): `pendingBrigRemovalReturn8c2.test.ts`.
+  'Roga Danar Decorated Subhadar',
+  'Greer',
+  'Sybok Fanatical Missionary',
 ];
 // The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
 // TSoP, Unity.
@@ -804,6 +808,8 @@ const COVER_SINCE = [
   'Paxton Reese Stellar Cartographer',
   ...COVER_COUNT_SINCE(),
 ];
+// The abilities of #2962, three Androids revealed, and Lal Beloved's delayed kill: `androidReveals.test.ts`.
+const ANDROID_REVEALS_SINCE = ['B-4 Dangerous Simpleton', 'Lal Beloved', 'Soong-type Android'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -869,6 +875,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
             ...COSTS_CHANGE_PERSONNEL_SINCE,
+            ...ANDROID_REVEALS_SINCE,
           ].includes(r.title),
       ),
       {
@@ -925,6 +932,7 @@ describe('the registries hold the same rows after their move into the card defin
             // The ability of #2945: `becomeSpecies.test.ts`.
             'Juliana Tainer Unknowing Automaton',
             ...COSTS_CHANGE_PERSONNEL_SINCE,
+            ...ANDROID_REVEALS_SINCE,
           ].includes(a.title),
       ),
       {
@@ -1128,6 +1136,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sensing a Trap',
         IKATIKA,
         'A Sight for Sore Eyes',
+        'Lal Beloved',
         'Sickbay',
         'Learning Curve',
         'Neutral Sector Support Gorkon Initiative',
@@ -1144,10 +1153,11 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     // Relam's `rank` first, then in the order of the definitions (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636,
-    // #2846, #2850).
+    // #2846, #2850). Roga Danar's mandatory prevent (#2961) comes before it.
     [
       'aboutTo',
       [
+        'Roga Danar Decorated Subhadar',
         'Relam',
         'Mareth',
         'Slithering Escape',
@@ -1224,6 +1234,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "B'Etor Romulan Conspirator",
         'Lursa Romulan Conspirator',
         'Lorian Displaced Descendant',
+        'Greer',
         'Sito Jaxa Undercover "Terrorist"',
       ],
     ],

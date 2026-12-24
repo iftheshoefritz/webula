@@ -287,17 +287,27 @@ export const PRACTICE_BOT_RITE_TSV = ['The Rite of Emergence', ...BOT_RITE_CREW]
 // the revealed dilemma, the Tricorder offers its gain to Archer alone, for a card of the hand.
 export const BOT_TRICORDER_CREW = ['Vulcan Tricorder', 'Jonathan Archer Headstrong Captain'];
 export const PRACTICE_BOT_TRICORDER_TSV = BOT_TRICORDER_CREW.map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-androids` (#2962) adds to the `?fixture=bot` table: Soong-type Android and Lal Beloved at the end
+// of the crew at Bilana System (`BOT_ANDROIDS_CREW`), and three Androids at the end of the hand. While the crew faces the
+// revealed dilemma, Soong-type Android offers its change, and Lal hers while the crew attempts the mission; the cost of
+// each reveals the three Androids.
+export const BOT_ANDROIDS_CREW = ['Soong-type Android', 'Lal Beloved'];
+export const PRACTICE_BOT_ANDROIDS_TSV = [...BOT_ANDROIDS_CREW, 'Data Commanding Officer', 'Data Pinocchio', 'B-4 Dangerous Simpleton']
+  .map((title) => `1\t${title}`)
+  .join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
 // discards. Then (#2621) Essential Regrets after Altman in the hand, and Tasha Yar Tactical Officer, Integrity 7, at the
-// end of the crew (`BOT_RETURN_CREW`), the personnel its use stops.
+// end of the crew (`BOT_RETURN_CREW`), the personnel its use stops. Then (#2961) Sybok Fanatical Missionary after her,
+// whose use removes the returning dilemma from the game.
 export const PLAYING_BY_THE_RULES_TITLE = 'Playing by the Rules';
-export const BOT_RETURN_CREW = ['Tasha Yar Tactical Officer'];
+export const BOT_RETURN_CREW = ['Tasha Yar Tactical Officer', 'Sybok Fanatical Missionary'];
 export const PRACTICE_BOT_RETURN_TSV = `1\t${PLAYING_BY_THE_RULES_TITLE}
 1\tAltman
 1\tEssential Regrets
-1\tTasha Yar Tactical Officer`;
+1\tTasha Yar Tactical Officer
+1\tSybok Fanatical Missionary`;
 
 // The card `?fixture=bot-consume` (#2485) adds to the end of the hand of the `?fixture=bot` table: Debate Over Dinner,
 // which the fixture's attempt places on Moab IV (`BOT_REVEAL_FIXTURES`), so the Consume of the revealed Frozen in Place

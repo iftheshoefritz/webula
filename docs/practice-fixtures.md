@@ -51,6 +51,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection. Weyoun Hologram Inquisitor's Tool, a unique [DS9] personnel, ends the crew and Delegated Assignment the hand: choosing him for the stop offers the interrupt (#2636).
 - `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal. Winn Adami Religious Opportunist, a Vedek of cost 3 (A Pattern of Lies costs 2), ends the crew and Leap of Faith the hand: when the roll takes that Vedek, the interrupt is offered, and after its use that Vedek cannot be the one the player chooses to be stopped (#2685). The roll is random, so open with `reset=1` until it takes that Vedek.
 - `?fixture=bot-tricorder`: `bot-resolve-noeffect` with Vulcan Tricorder and Jonathan Archer Headstrong Captain, a [SF] Leadership personnel, at the end of the crew. Use it for an ability of an equipment present while facing a dilemma.
+- `?fixture=bot-androids`: `bot-resolve-noeffect` with Soong-type Android and Lal Beloved at the end of the crew, and Data Commanding Officer, Data Pinocchio and B-4 Dangerous Simpleton, three Androids, at the end of the hand. Use it for a cost that reveals cards from the hand: Soong-type Android's "attributes +4" while it faces the dilemma, Lal's while she attempts the mission (#2962).
 - `?fixture=bot-rite`: `bot-resolve-noeffect` with The Rite of Emergence at the end of the hand and Jadzia Dax, a Host, at the end of the crew. Use it for an attempt interrupt whose cost is random.
 - `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check.
 - `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes the skills for the attempt.
@@ -58,7 +59,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-prevent`: a bot attempt where the mission prevents the dilemma.
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
-- `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew.
+- `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew, then Sybok Fanatical Missionary, who may remove the returning dilemma from the game (#2961).
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
 - `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew, and The First of Many and Data Laughing at the end of the hand. Use it for a random selection made the player's choice, or for a stop of a Borg during an attempt and the end of an attempt that began with six or more personnel.
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.

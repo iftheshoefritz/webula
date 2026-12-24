@@ -55,6 +55,8 @@ import {
   BOT_RITE_CREW,
   PRACTICE_BOT_TRICORDER_TSV,
   BOT_TRICORDER_CREW,
+  PRACTICE_BOT_ANDROIDS_TSV,
+  BOT_ANDROIDS_CREW,
   PRACTICE_BOT_ROUSING_TSV,
   PRACTICE_BOT_CHANGE_OF_HEART_TSV,
   PRACTICE_BOT_LEAP_OF_FAITH_TSV,
@@ -455,7 +457,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                         ? PRACTICE_BOT_RITE_TSV
                                         : fixture === 'bot-tricorder'
                                           ? PRACTICE_BOT_TRICORDER_TSV
-                                          : null;
+                                          : fixture === 'bot-androids'
+                                            ? PRACTICE_BOT_ANDROIDS_TSV
+                                            : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -848,7 +852,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Watch Dog at the end of the core (#2517).
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand;
-    // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621).
+    // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621), then Sybok after her (#2961).
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-space-seed-drone` (#2457): Annexation Drone at the end of the hand, which joins Moab IV's away team.
@@ -861,6 +865,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-resolve-pattern` (#2685): Leap of Faith at the end of the hand, a Vedek of cost 3 at the end of the crew.
     // `?fixture=bot-rite` (#2641): The Rite of Emergence at the end of the hand, a Host at the end of the crew.
     // `?fixture=bot-tricorder` (#2788): Vulcan Tricorder and a [SF] Leadership personnel at the end of the crew.
+    // `?fixture=bot-androids` (#2962): Soong-type Android and Lal Beloved at the end of the crew, three Androids at the end of the hand.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -892,7 +897,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-resolve-pattern' && BOT_LEAP_OF_FAITH_CREW.includes(r.originalName)) ||
         (fixture === 'bot-ambassadors' && BOT_AMBASSADORS_CREW.includes(r.originalName)) ||
         (fixture === 'bot-rite' && BOT_RITE_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-tricorder' && BOT_TRICORDER_CREW.includes(r.originalName));
+        (fixture === 'bot-tricorder' && BOT_TRICORDER_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-androids' && BOT_ANDROIDS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],

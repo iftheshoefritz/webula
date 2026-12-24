@@ -77,12 +77,14 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2921: Akorem Laan Misguided Mystic, Rom Professional Soldier.
     // The ability of #2945: Juliana Tainer Unknowing Automaton.
     // The abilities of #2963: Michael Eddington Loyal Leader, Goval Follower of the One, Dukat Anjohl Tennan.
+    // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
       "Arak'Taral Suspicious Second",
       'Ascertain',
+      'B-4 Dangerous Simpleton',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
       'Cluttering Irrelevancies',
@@ -122,6 +124,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
       "L'Kor Ranking Elder",
+      'Lal Beloved',
       'Lingering Grief',
       'Long-Distance Assistance',
       'Lying in Wait',
@@ -150,6 +153,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Shady Resources',
       'Shrouded in Light',
       'Sinaren',
+      'Soong-type Android',
       'Standard Punishment',
       'Storil Courageous Captain',
       'Strength for Our Struggle',

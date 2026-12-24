@@ -820,7 +820,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         prevented?: {
           op: ResolveOp;
           cards: string[];
-          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
+          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove' | 'topOfDeck';
           placedOn?: string;
           // The personnel a `killRandomPresent` prevent killed in the action's place (#2617), by name.
           killedInstead?: string[];
