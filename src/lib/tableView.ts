@@ -931,6 +931,19 @@ export function atThisMission(q: PersonnelQuery, what: Counted, options: Conditi
   );
 }
 
+/**
+ * "When you play this personnel aboard your ship" (#2878, Leonardo da Vinci Renaissance Man): the played card joined the
+ * crew of a ship (`ConditionAt.shipId`), not an away team at a mission or a headquarters. Every ship of the solo table is
+ * the player's.
+ */
+export function playedAboardShip(options: ConditionOptions = {}): Condition {
+  return condition(
+    (_view, at) => at?.shipId !== undefined,
+    () => 'played aboard your ship',
+    options,
+  );
+}
+
 /** "<what> aboard this ship": a personnel of `q` in the crew of the played card's ship, the card itself left out. */
 export function aboardThisShip(q: PersonnelQuery, what: Counted, options: ConditionOptions = {}): Condition {
   return condition(

@@ -251,7 +251,8 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
       slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
       (slot.mission?.placedOn ?? []).includes(instance),
   );
-  const at: PlayedAt = { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) };
+  const ship = table.missions.flatMap((slot) => slot.ships).find((sh) => (sh.crew ?? []).includes(instance));
+  const at: PlayedAt = { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}), ...(ship ? { shipId: ship.id } : {}) };
   // The counters left include the play's own cost, which its log entry already charged (#2874, Nanu Ari).
   const live = model.condition ? playConditionOf(model, { ...costFactsOf(table, []), countersLeft: countersLeftOf(state) }, at) : null;
   const condition = live && play.condition ? { ...live, status: play.condition } : live;
