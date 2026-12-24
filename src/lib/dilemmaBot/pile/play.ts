@@ -318,7 +318,7 @@ export class PlayState {
       this.facingFirst &&
       !this.summing &&
       !this.branchChecked &&
-      this.faceChanges!.some((c) => 'attributes' in c && c.attributes.includes(a))
+      this.faceChanges!.some((c) => ('attributes' in c && c.attributes.includes(a)) || 'reduceAttributes' in c)
     )
       this.requirementsUnread?.();
     const p = this.group[k];
@@ -437,15 +437,20 @@ export class PlayState {
    * The total that meets an attribute requirement of the dilemma on `a`: its own, or for the faced dilemma the total of
    * the attribute the player's changes meet it with (#2609). A model that compares a total with its own numbers
    * (Excalbian Drama's raised Integrity>30, Outmatched's Cunning>15) reads it in place of `totalAttr`; it counts as a
-   * check of its requirements.
+   * check of its requirements. A reduction of each attribute requirement (#2919, Sinaren) adds its amount to the total, as
+   * the requirement less that amount would read it.
    */
   requirementTotal(a: Attr): number {
     let by = a;
+    let reduced = 0;
     if (this.facingFirst) {
       this.branchChecked = true;
-      for (const c of this.faceChanges!) if ('attributes' in c && c.attributes.includes(by)) by = c.with as Attr;
+      for (const c of this.faceChanges!) {
+        if ('attributes' in c && c.attributes.includes(by)) by = c.with as Attr;
+        else if ('reduceAttributes' in c) reduced -= c.reduceAttributes;
+      }
     }
-    return this.totalAttr(by);
+    return this.totalAttr(by) + reduced;
   }
 
   /**
@@ -1115,6 +1120,13 @@ export function changedRequirements(branches: RequirementBranch[], changes: Read
     let skills = b.skills;
     let attrs = b.attrs;
     for (const c of changes) {
+      // Each attribute requirement changed by a number (#2919, Sinaren's "reduce each attribute requirement … by 2"),
+      // never less than 0.
+      if ('reduceAttributes' in c) {
+        if (!attrs.some((n) => n >= 0)) continue;
+        attrs = attrs.map((n) => (n >= 0 ? Math.max(0, n + c.reduceAttributes) : n)) as [number, number, number];
+        continue;
+      }
       if ('attributes' in c) {
         if (!c.attributes.some((a) => attrs[a] >= 0)) continue;
         attrs = [...attrs] as [number, number, number];

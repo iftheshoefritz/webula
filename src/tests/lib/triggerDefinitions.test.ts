@@ -865,6 +865,9 @@ describe('the registries hold the same rows after their move into the card defin
             "Remata'Klan Unit Leader",
             'Travis Mayweather Opportunistic Sergeant',
             "L'Kor Ranking Elder",
+            // The abilities of #2919: `pointsPerCompletedMission.test.ts`.
+            'Dereth Determined Honatta',
+            'Sinaren',
           ].includes(a.title),
       ),
       {

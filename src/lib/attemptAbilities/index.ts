@@ -55,6 +55,13 @@
 //   selections, until it ends (`TimedChange.excluded`); a pick of the kept roll that did not name him stays. Lying in
 //   Wait (#2690) has a fourth, `excludeThenBotChooses`: a `hand` row, one offer on the faced dilemma while its play has a
 //   random selection still to make, which makes the next one an exclusion by the player, then the bot's choice.
+//   Since #2919 an exclusion may last `until: 'turn'` (Dereth Determined Honatta): it is set on the table's `turnTimed`,
+//   and leaves the personnel out of the random selections of each dilemma faced this turn, not only the faced one.
+// - `modify` of a requirement (#2919, `ModifyRequirementStep`): "reduce each attribute requirement of that dilemma by 2"
+//   (Sinaren), a change of the faced dilemma's attribute requirements until that dilemma ends, which the bot's play of
+//   that dilemma reads (`PileAttempt.faceRequirementChanges`), as it reads a requirement replace.
+// - `score` (#2919): the verb score of the effect steps (`ScoreStep`) after the change, "then lose 5 points for each
+//   mission you have completed" (Dereth Determined Honatta, Sinaren), counted by `scoreStepPoints` as an order's.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -119,7 +126,7 @@ import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
-import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, RevealedThisWayOf } from '../effectSteps';
+import type { ChooseValueOf, DownloadTest, ExamineOf, PlaceTo, RevealedThisWayOf, ScoreStep } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
@@ -420,8 +427,12 @@ export interface ChangeSelectionStep {
    * Absent: none.
    */
   reveal?: { count: number; keyword: string };
-  /** `'dilemma'`: the change lasts until the faced dilemma ends (`TimedChange.untilDilemma`). Absent: the attempt. */
-  until?: 'dilemma';
+  /**
+   * `'dilemma'`: the change lasts until the faced dilemma ends (`TimedChange.untilDilemma`). `'turn'` (#2919), an
+   * `excludeChosen` change only: until the end of the turn, on the table's `turnTimed`, so it leaves the personnel out of
+   * the random selections of every dilemma faced this turn. Absent: the attempt.
+   */
+  until?: 'dilemma' | 'turn';
   /**
    * An `excludeChosen` change's most personnel left out by one card's uses on the faced dilemma (#2918): "When this
    * personnel is an eligible target for a random selection, you may exclude a [Cmd] personnel present from that
@@ -439,6 +450,20 @@ export interface ChangeSelectionStep {
 }
 
 /**
+ * A change of the faced dilemma's attribute requirements by a number (#2919): Sinaren's "reduce each attribute
+ * requirement of that dilemma by 2" is `amount: -2` on Integrity, Cunning and Strength. A dilemma's requirements are its
+ * bold runs (Glossary › dilemmas, p. 17), and an attribute requirement is met "by totaling all your personnel remaining
+ * in the attempt" (Execute Orders › Checking Mission Requirements, p. 12): each one on `of.attributes` needs `amount`
+ * more (less, for a negative one), until the end of that dilemma. It is offered while the dilemma's requirements total
+ * one of them. The use sets a `TimedChange` on the dilemma with a `reduceAttributes` requirement.
+ */
+export interface ModifyRequirementStep {
+  kind: 'modify';
+  of: Extract<ReplaceOf, { kind: 'dilemmaRequirementAttributes' }>;
+  amount: number;
+}
+
+/**
  * The verb place of the effect steps (#2665, `PlaceOf`, `PlaceTo`) after the ability's change: the cards the cost's
  * reveal picked from the hand (`revealedThisWay`), on top of the draw deck, the first picked on top. Discreet Inquiry's
  * "Place the revealed personnel on top of your deck." It counts with the effect steps' place (`oneCardKinds.test.ts`).
@@ -449,12 +474,20 @@ export interface AttemptPlaceStep {
   to: Extract<PlaceTo, { kind: 'drawDeckTop' }>;
 }
 
+/**
+ * The verb score of the effect steps (#2919, `ScoreStep`) after the ability's change: "then lose 5 points for each mission
+ * you have completed" (Dereth Determined Honatta), `points: -5` with `perCompletedMission`. It counts with the effect
+ * steps' score (`oneCardKinds.test.ts`).
+ */
+export type AttemptScoreStep = Pick<ScoreStep, 'kind' | 'points' | 'perCompletedMission' | 'ifCommandsMission'>;
+
 /** The steps of an attempt ability: its own kinds (`AttemptAbilityOwnStep`), and the verbs of the effect steps. */
-export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep;
+export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep | AttemptScoreStep;
 
 /** The kinds of step that only an attempt ability has. */
 export type AttemptAbilityOwnStep =
   | ModifyStep
+  | ModifyRequirementStep
   | ChangeSelectionStep
   | GainStep
   | LoseStep
@@ -527,7 +560,9 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  * target here.
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
-  const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
+  const targets = a.steps.flatMap((s) =>
+    (s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : [],
+  );
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
   // A personnel left out of the faced dilemma's random selections (#2611) is a chosen one too. A change of the faced
   // dilemma's next random selection (#2690) goes to that dilemma. An examine of the bottom dilemma (#2618) goes to no
@@ -635,6 +670,14 @@ export const requirementAttributesReplaceOf = (a: AttemptAbility): ReplaceRequir
   const step = requirementReplaceOf(a);
   return step?.of.kind === 'dilemmaRequirementAttributes' ? (step as ReplaceRequirementAttributesStep) : undefined;
 };
+
+/** The step of an ability that changes the faced dilemma's attribute requirements by a number (#2919), if any. */
+export const requirementModifyOf = (a: AttemptAbility): ModifyRequirementStep | undefined =>
+  a.steps.find((s): s is ModifyRequirementStep => s.kind === 'modify' && 'of' in s);
+
+/** The score step of an ability (#2919), if any. */
+export const scoreStepOf = (a: AttemptAbility): AttemptScoreStep | undefined =>
+  a.steps.find((s): s is AttemptScoreStep => s.kind === 'score');
 
 /** The step of an ability that changes who makes the faced dilemma's selections (#2528), if any. */
 export const selectionChangeStepOf = (a: AttemptAbility): ChangeSelectionStep | undefined =>

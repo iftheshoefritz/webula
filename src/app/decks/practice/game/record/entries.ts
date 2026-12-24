@@ -864,8 +864,11 @@ export interface AttemptAbilityFields {
   lost?: string[];
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
   // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
-  // met with `with`.
-  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string };
+  // met with `with`; or (#2919) each of its attribute requirements changed by `reduceAttributes`.
+  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string } | { reduceAttributes: number };
+  // The points a score step took off the score after the change (#2919, Sinaren), after the clamp at 0; 0 at a score of 0.
+  // Absent with no points to lose.
+  lostPoints?: number;
   // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
   // opponent's choice to random (#2524, Rousing Reminiscence), until that dilemma ends; or the target left out of
   // its random selections (#2611, Shrouded in Light), until that dilemma ends.
