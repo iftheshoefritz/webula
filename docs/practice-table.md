@@ -547,7 +547,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
-| `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `take.to discardPile` | Benjamin Sisko Man of Two Worlds (#2879) | none in the data yet |
@@ -604,6 +603,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 Genesis Planet (#2857) gave `place.of selected` its second user, and took it off this list.
+Sybok Fanatical Missionary (#2961) gave `remove.of eventDilemma` its second user, and took it off the list.
 Leap of Faith (#2685) gave `card.selector eventSubject` its second user, the selector of its `forbid`, and took it
 off the list.
 Flaw in the Plan (#2696) gave `kill.of picked` its second user, and Holding Cell `card.selector namedPersonnel`; both

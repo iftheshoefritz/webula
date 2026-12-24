@@ -846,7 +846,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Watch Dog at the end of the core (#2517).
     // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
     // `?fixture=bot-resolve-return` (#2492): Playing by the Rules at the end of the core, Altman at the end of the hand;
-    // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621).
+    // Essential Regrets after him, and Tasha Yar at the end of the crew (#2621), then Sybok after her (#2961).
     // `?fixture=bot-consume` (#2485): Debate Over Dinner at the end of the hand, which the attempt places on Moab IV.
     // `?fixture=bot-space-seed-nanoprobes` (#2458): Borg Nanoprobes at the end of the hand, which joins Moab IV's away team.
     // `?fixture=bot-space-seed-drone` (#2457): Annexation Drone at the end of the hand, which joins Moab IV's away team.

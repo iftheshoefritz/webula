@@ -781,8 +781,10 @@ export interface TriggerRow {
    * `remove` (#2868), to the same personnel, Future Enterprise Displaced Starship's "you may remove that personnel from
    * the game instead": the use removes them from the game (`game/removeFromGame.ts`), the card's removal and not the
    * dilemma's, which gives the `removedFromGame` event, so the dilemma's later actions skip them.
+   * `topOfDeck` (#2961), to the same personnel, Roga Danar Decorated Subhadar's "place him on top of his owner's deck
+   * instead": the use places them on top of the draw deck, out of play, so the dilemma's later actions skip them.
    */
-  instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
+  instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove' | 'topOfDeck';
   /**
    * The stop of `instead: 'stop'` is part of the use's cost, not a replacement (#2458): Borg Nanoprobes' "destroy this
    * equipment and stop that personnel to prevent that". The use stops the same personnel, and its log reads the stop
