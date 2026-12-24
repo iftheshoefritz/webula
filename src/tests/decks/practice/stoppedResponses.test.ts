@@ -6,6 +6,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 
@@ -108,5 +109,37 @@ describe("Data's Emotion Chip (#2784)", () => {
     elsewhere.missions[1] = { ...elsewhere.missions[1], mission: planet, awayTeam: [android()] };
     expect(offerOf(stoppedByDilemma(elsewhere, 'Data'), CHIP)).toBeUndefined();
     expect(offerOf(send(initialGameState(table([chip, android(false)])), stop('data')), CHIP)).toBeUndefined();
+  });
+});
+
+describe('Tom Paris "Starfleet Observer" (#2784)', () => {
+  const TOM = 'Tom Paris "Starfleet Observer"';
+  const TEXT =
+    'When this personnel is stopped by a dilemma, you may discard a card from hand to choose one: draw two cards; or take a [Maq] personnel from your discard pile into your hand.';
+  const hand = [card('h1', { type: 'event', name: 'h1', originalName: 'H1', cost: '1' })];
+  const discard = [person('maq', 'Kalita', { icons: '[Cmd][Maq]' }), person('voy', 'Harry', { icons: '[Voy]' })];
+  const team = (stopped = true) => [person('tom', TOM, { icons: '[Voy]' }, stopped ? { stopped: true } : {})];
+  const stoppedTom = (extra: Partial<TableState> = { hand, discard }) => stoppedByDilemma(table(team(), extra), TOM);
+
+  it('is offered, as a may, on his stop by a dilemma, quoting the card, and not with an empty hand', () => {
+    const offer = offerOf(stoppedTom(), TOM)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(true);
+    expect(offerOf(stoppedTom({ discard }), TOM)).toBeUndefined();
+    expect(offerOf(send(initialGameState(table(team(false), { hand, discard })), stop('tom')), TOM)).toBeUndefined();
+  });
+
+  it('discards the card, then draws two cards', () => {
+    const used = use(stoppedTom(), TOM, ['h1']);
+    expect(used.table.discard.map((c) => c.id)).toContain('h1');
+    const drawn = send(send(used, { type: 'effectStep', option: 0 }), { type: 'effectStep' });
+    expect(drawn.table.hand.map((c) => c.id)).toEqual(['d1', 'd2']);
+    expect(logEntryText(drawn.log.at(-1)!)).toMatch(/: discarded H1, then chose to draw two cards, then drew 2 cards$/);
+  });
+
+  it('discards the card, then takes a [Maq] personnel from the discard pile, never another', () => {
+    const chosen = send(use(stoppedTom(), TOM, ['h1']), { type: 'effectStep', option: 1 });
+    expect(send(chosen, { type: 'effectStep', ids: ['voy'] }).table.hand).toEqual([]);
+    expect(send(chosen, { type: 'effectStep', ids: ['maq'] }).table.hand.map((c) => c.id)).toEqual(['maq']);
   });
 });
