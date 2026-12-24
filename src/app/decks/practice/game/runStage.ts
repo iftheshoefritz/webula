@@ -95,7 +95,7 @@ import {
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
-import { runReturn, runReturnRandom } from './returnToHand';
+import { runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
@@ -1005,10 +1005,14 @@ export function runStage(
       // "Return a Rule to its owner's hand.", the order's own card a candidate; or (#2784) one personnel at random present
       // with the ability's own card, on the page's roll.
       const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      // Or (#2880) the personnel the trigger's use named, Phlox Damaged Doctor's "return that personnel to his or her
+      // owner's hand".
       const ran =
-        step.of.kind === 'randomPresent'
-          ? runReturnRandom(table, source, input.roll)
-          : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
+        step.of.kind === 'eventSubject'
+          ? runReturnSelected(table, selectedCardsOf(step.of, triggerEntry, table))
+          : step.of.kind === 'randomPresent'
+            ? runReturnRandom(table, source, input.roll)
+            : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

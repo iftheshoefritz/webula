@@ -806,6 +806,9 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
     (s) =>
       (s.kind === 'stop' && s.of.kind === 'eventSubject') ||
       (s.kind === 'modify' && s.of.kind === 'eventSubject') ||
+      // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
+      (s.kind === 'return' && s.of.kind === 'eventSubject') ||
+      (s.kind === 'place' && s.of.kind === 'selected' && s.of.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject'),
   );
@@ -816,8 +819,11 @@ export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind:
   return undefined;
 };
 
-/** The most personnel a use of `row` names (#2600): those of a prevent for some personnel, or one an `eventSubject` reads. */
-export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) ? 1 : 0);
+/**
+ * The most personnel a use of `row` names (#2600): those of a prevent for some personnel, or one an `eventSubject` reads.
+ * A `preventsEach` row names none: it is for each personnel its filter accepts, which its `eventSubject` reads (#2880).
+ */
+export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) && !row.preventsEach ? 1 : 0);
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(

@@ -34,6 +34,18 @@ export function runReturn(
 }
 
 /**
+ * Returns to the hand each card of `ids` still in play (#2880, the selector `eventSubject`), with no pick: Phlox Damaged
+ * Doctor's "return that personnel to his or her owner's hand": a personnel of an away team or a crew. With none there,
+ * nothing moves.
+ */
+export function runReturnSelected(table: TableState, ids: readonly string[]): { table: TableState; record: EffectStepRecord } | null {
+  const groups = table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])]);
+  const inPlay = ids.filter((id) => groups.some((c) => c.id === id));
+  const moved = inPlay.length ? moveCards(table, inPlay, { to: 'hand' }) : table;
+  return moved ? { table: moved, record: { step: 'return', cards: inPlay.map((id) => cardName(table, id)) } } : null;
+}
+
+/**
  * Returns to the hand one personnel at random (#2784, the selector `randomPresent`, Rachel Garrett Displaced Captain):
  * the one at `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the other unstopped personnel of the
  * player's in the away team or crew of `sourceId`, so undo, redo and a reload return the same one. With none, nothing

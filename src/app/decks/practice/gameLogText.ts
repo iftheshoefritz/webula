@@ -973,6 +973,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'inPlayToDiscard':
         // Genesis Planet (#2857): "placed Invented Officer in the discard pile".
         return [s.cards.length ? `placed ${cardsText(s.cards)} in the discard pile` : 'placed no card in the discard pile'];
+      case 'inPlayToDeck':
+        // Katherine Pulaski Chief Medical Officer (#2880): "placed Invented Officer in the draw deck".
+        return [s.cards.length ? `placed ${cardsText(s.cards)} in the draw deck` : 'placed no card in the draw deck'];
       case 'atHeadquarters': {
         // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed
         // Invented Officer from play aboard Invented Ship at Invented Planet".

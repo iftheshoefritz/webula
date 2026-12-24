@@ -296,7 +296,8 @@ export interface DrawInstead {
  *   the unstopped personnel facing the dilemma of a `facingDilemma` event, or of the personnel a `killed` event killed
  *   (#2637), that passes the row's filter. Are You Brain Dead?!'s "While your personnel is facing a dilemma, stop that
  *   personnel.", Shri-tal's "that personnel's cost". With one such personnel, the use names him or her with no pick.
- *   None for an entry with no subject.
+ *   For a `preventsEach` prevent (#2880), each personnel the prevent is for: Katherine Pulaski Chief Medical Officer's
+ *   "shuffle each of those personnel into your deck". None for an entry with no subject.
  * - `presentSubject` (#2869): the one personnel the use names (`useTrigger`'s `subject`, recorded as `eventSubjects`)
  *   among the unstopped personnel present with the source, the source too, of the cards that pass `unique` when it is
  *   set (`preventableSubjectsOf`): George Primmin Starfleet Security's "name a unique personnel present". "Present" as
@@ -1274,6 +1275,10 @@ export interface DestroyStep {
  * owner's hand"): one other unstopped personnel of the player's in the away team or crew of the ability's own card, which
  * the page rolls (`withShuffleOrders`), with no pick. "You cannot use another card's text to affect one of your stopped
  * personnel" (Glossary › stopped, p. 20). With none left the step has no effect.
+ *
+ * `eventSubject` (#2880): the personnel the trigger's use named (`CardSelector`), each still in play, to the hand, with
+ * no pick: Phlox Damaged Doctor's "return that personnel to his or her owner's hand", Elim Garak Plain, Simple Tailor's
+ * "take this personnel into your hand". With none in play the step has no effect.
  */
 export interface ReturnStep {
   kind: 'return';
@@ -1281,7 +1286,7 @@ export interface ReturnStep {
 }
 
 /** The selectors of the effect's verb return (`ReturnStep`). */
-export type ReturnOf = EventsInPlayOf | { kind: 'randomPresent' };
+export type ReturnOf = EventsInPlayOf | { kind: 'randomPresent' } | { kind: 'eventSubject' };
 
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
@@ -1785,6 +1790,8 @@ export interface PlacedShipCrewOf {
  * Each card a selector names (#2696, `PlaceOf`), read when the stage runs, with no pick: Holding Cell's "each player
  * places each copy of that personnel they command on this event", the selector `namedPersonnel`; Genesis Planet's "each
  * personnel and equipment on this planet" (#2857), the selector `awayTeamHere`. `text` names the cards for the panel.
+ * Into the draw deck (#2880), the selector `eventSubject`: Katherine Pulaski Chief Medical Officer's "shuffle each of
+ * those personnel into your deck", with the row's `shuffle` after it.
  */
 export interface SelectedOf {
   kind: 'selected';
