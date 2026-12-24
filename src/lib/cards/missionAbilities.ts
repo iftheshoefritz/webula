@@ -34,7 +34,8 @@ const noBraces = (clause: string): string => clause.replace(/[{}]/g, '');
 
 /** The mission ability `row` of the mission labelled `label`, of the clause `clause`, opened by `opens`. */
 export function missionAbility(label: string, clause: string, opens: Opener, row: MissionRowInput, response?: ResponseKind): AbilityInput {
-  const continuous = CONTINUOUS.includes(row.trigger);
+  // "… cannot be prevented" (#2862) is a continuous effect too, which no event opens.
+  const continuous = CONTINUOUS.includes(row.trigger) || (row.trigger === 'onDilemmaReveal' && row.reveal.kind === 'noPrevent');
   const limit = clauseUseLimit(clause);
   const respond = !continuous && 'when' in opens;
   return {

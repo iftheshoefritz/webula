@@ -48,9 +48,11 @@ describe('the mission registry', () => {
         .map((t) => t.toLowerCase())
         .sort(),
     );
+    // A `noPrevent` row (#2862) is read by the trigger offers (`unpreventableBy`), not the cost.
     expect([...MISSION_COST_TITLES].sort()).toEqual(
-      titlesWith('onDilemmaReveal')
-        .map((t) => t.toLowerCase())
+      missionModelsWith('onDilemmaReveal')
+        .filter(({ ability }) => ability.reveal.kind === 'cost')
+        .map(({ model }) => model.title.toLowerCase())
         .sort(),
     );
     expect(['Earth Lush and Beautiful Home', 'Nimbus III Staff Backwater Embassy'].sort()).toEqual(titlesWith('spend').sort());

@@ -510,6 +510,8 @@ const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Phy
 const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare'];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
+// Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
+const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -796,6 +798,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
+            ...MISSIONS_17B2_SINCE,
             ...DOWNLOADED_SINCE,
           ].includes(r.title),
       ),
@@ -908,6 +911,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'U.S.S. Enterprise-D Explorer',
         'Akritirian Detention Facility Prison Break',
         'Parada II Expose Security Threat',
+        // Its name of a dilemma (#2862), mandatory: FTB.
+        "Marayna's Nebula Inversion Mystery",
         // The bot's dilemma placed on the mission (#2263), mandatory: QP.
         'Hostile Takeover',
         "Tenak'talar Vanguard of the Occupation",
@@ -976,6 +981,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Tristan Adams Deranged Psychiatrist',
         'Adapt',
         'Knowledge and Experience',
+        // The prevent of the dilemma it named (#2862): FTB.
+        "Marayna's Nebula Inversion Mystery",
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,

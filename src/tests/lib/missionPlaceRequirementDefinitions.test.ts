@@ -162,6 +162,7 @@ const MISSIONS_ADDED_SINCE: Record<string, string> = {
   'Draylax System Investigate Stalled Ship': '#2861',
   'Ligon II Obtain Vaccine': '#2861',
   'Near Starbase 105 Identify Temporal Disturbance': '#2861',
+  'Iota Geminorum IV Relocate Polygeminus Grex': '#2862',
 };
 
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {
