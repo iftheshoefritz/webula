@@ -267,7 +267,15 @@ export const SELECTION_CHANGES: ReadonlyArray<SelectionChange> = [
 ];
 
 /** A change of a dilemma's requirements made by the player's abilities: of a skill (#2400) or of attributes (#2609). */
-export type RequirementChange = RequirementSkillChange | RequirementAttributesChange;
+export type RequirementChange = RequirementSkillChange | RequirementAttributesChange | RequirementAttributesReduction;
+
+/**
+ * Each attribute requirement of a dilemma changed by `reduceAttributes` (#2919), negative for a reduction: Sinaren's
+ * "reduce each attribute requirement of that dilemma by 2" is -2. A requirement is never less than 0.
+ */
+export interface RequirementAttributesReduction {
+  reduceAttributes: number;
+}
 
 /** Every level of the skill `skill` of a dilemma's requirements replaced with `level` of `with` (#2400), as `BOT_SKILLS` indexes. */
 export interface RequirementSkillChange {

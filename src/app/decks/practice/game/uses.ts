@@ -19,7 +19,7 @@ import { stillPlayedFrom } from '../playFrom';
 import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
-import { orderCardOf, orderRandomCandidatesOf, triggerUnstopScopeOf } from '../orders';
+import { orderCardOf, orderRandomCandidatesOf, scoreStepPoints, triggerUnstopScopeOf } from '../orders';
 import {
   EffectStage,
   destroyNeedsNoPick,
@@ -67,7 +67,9 @@ import {
   placeStepOf,
   replaceStepOf,
   requirementAttributesReplaceOf,
+  requirementModifyOf,
   requirementSkillReplaceOf,
+  scoreStepOf,
   selectionChangeStepOf,
   sourceOf,
   stepUntilOf,
@@ -775,6 +777,8 @@ export function attemptAbilityUseState(
   // Its attribute form (#2609) takes no pick: the faced dilemma's requirements must total an attribute it replaces.
   const requirementAttributes = requirementAttributesReplaceOf(offer.ability);
   if (requirementAttributes && (!facedNow || !requirementPickable(state.table, offer.ability))) return state;
+  // So does a change of each attribute requirement by a number (#2919, Sinaren).
+  if (requirementModifyOf(offer.ability) && (!facedNow || !requirementPickable(state.table, offer.ability))) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? [];
   // A random step (#2641) takes the card the page rolled (`withShuffleOrders`).
@@ -1007,12 +1011,16 @@ function attemptAbilityChange(
   // Its attribute form (#2609) takes no pick.
   const requirement = requirementSkillReplaceOf(offer.ability);
   const requirementAttributes = requirementAttributesReplaceOf(offer.ability);
+  // Sinaren's "reduce each attribute requirement of that dilemma by 2" (#2919): a change by a number, until its end.
+  const requirementModify = requirementModifyOf(offer.ability);
   const replaced =
     requirement && facedNow && choices.requirementSkill !== undefined
       ? { skill: choices.requirementSkill, with: requirement.with.skill, level: requirement.with.level }
       : requirementAttributes && facedNow
         ? { attributes: [...requirementAttributes.of.attributes], with: requirementAttributes.with.attribute }
-        : undefined;
+        : requirementModify && facedNow
+          ? { reduceAttributes: requirementModify.amount }
+          : undefined;
   if (replaced && facedNow) {
     changed = setUntil(changed, {
       title: offer.ability.title,
@@ -1031,16 +1039,22 @@ function attemptAbilityChange(
   const selection = selectionChangeStepOf(offer.ability);
   const revealed = selection && facedNow ? (selectionChangeRevealOf(on, selection) ?? []) : [];
   if (selection && facedNow) {
-    changed = setUntil(changed, {
-      title: offer.ability.title,
-      sourceId: offer.id,
-      targetId: facedNow.id,
-      changes: {},
-      selection: selection.to,
-      // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
-      ...(selection.to === 'excludeChosen' ? { excluded: offer.targetId } : {}),
-      ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
-    });
+    // Dereth Determined Honatta's (#2919) lasts "until the end of this turn", on the table's `turnTimed`, so it reaches
+    // every dilemma faced this turn (`faceExcludedOf`).
+    changed = setUntil(
+      changed,
+      {
+        title: offer.ability.title,
+        sourceId: offer.id,
+        targetId: facedNow.id,
+        changes: {},
+        selection: selection.to,
+        // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
+        ...(selection.to === 'excludeChosen' ? { excluded: offer.targetId } : {}),
+        ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
+      },
+      selection.until === 'turn',
+    );
     const kept = changed.attempt?.revealSnapshot;
     if (kept && kept.dilemmaId === facedNow.id && choices.revealPicks) {
       const { picks: _old, ...rest } = kept;
@@ -1063,6 +1077,7 @@ function attemptAbilityChange(
     ...gained.map((g) => g.until),
     ...(step && Object.keys(modified).length ? [modifiedUntil] : []),
     ...(lose ? [stepUntilOf(offer.ability, lose)] : []),
+    ...(selection?.until === 'turn' && facedNow ? ['turn' as const] : []),
   ]);
   const replacement = choices.replacementId !== undefined ? base.discard.find((c) => c.id === choices.replacementId) : undefined;
   if (choices.replacementId !== undefined && !replacement) return null;
@@ -1073,9 +1088,15 @@ function attemptAbilityChange(
   // that has left the hand since stays where it is.
   const place = placeStepOf(offer.ability);
   const placed = place ? choices.costIds.filter((id) => afterReplace.hand.some((c) => c.id === id)) : [];
-  const table = [...placed]
+  const afterPlace = [...placed]
     .reverse()
     .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), afterReplace);
+  // The score after the change (#2919): "then lose 5 points for each mission you have completed", counted as an order's
+  // score step (`scoreStepPoints`). The record keeps the points the score lost, after the clamp at 0.
+  const scoreStep = scoreStepOf(offer.ability);
+  const delta = scoreStep ? scoreStepPoints(afterPlace, scoreStep) : 0;
+  const table = delta ? tableReducer(afterPlace, { type: 'adjustScore', delta }) : afterPlace;
+  const lostPoints = delta < 0 ? afterPlace.score - table.score : undefined;
   return {
     table,
     fields: {
@@ -1101,6 +1122,7 @@ function attemptAbilityChange(
           : {}),
       ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
       ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
+      ...(lostPoints !== undefined ? { lostPoints } : {}),
     },
   };
 }

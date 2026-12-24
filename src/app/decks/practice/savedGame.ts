@@ -346,7 +346,8 @@ const isValidTimed = (value: unknown): boolean =>
           t.requirement.attributes.length > 0 &&
           t.requirement.attributes.every((a: unknown) => REQUIREMENT_ATTRIBUTES.includes(a as RequirementAttribute)) &&
           REQUIREMENT_ATTRIBUTES.includes(t.requirement.with as RequirementAttribute)) ||
-        (isObject(t.requirement) && SKILLS.includes(t.requirement.subtract as string))) &&
+        (isObject(t.requirement) && SKILLS.includes(t.requirement.subtract as string)) ||
+        (isObject(t.requirement) && isWhole(t.requirement.reduceAttributes))) &&
       (t.selection === undefined || SELECTION_CHANGES.includes(t.selection as SelectionChange)) &&
       (t.excluded === undefined || (typeof t.excluded === 'string' && t.excluded !== '')) &&
       isObject(t.changes) &&
