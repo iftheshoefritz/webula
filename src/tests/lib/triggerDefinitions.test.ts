@@ -530,6 +530,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
 // Batch 10a-3 of #2842 (#2970): `othersPresentPreventedStop.test.ts`, a prevented stop and two attempt abilities.
+// Batch 10c-1 of #2844 (#2974): `removalPreventedStopGainedSkill10c1.test.ts`.
+const REMOVAL_PREVENT_SKILL_SINCE = ['Karyn Archer Displaced Descendant', 'Gabriel Bell American Hero', 'Synergy Drone'];
 const PREVENTED_STOP_CHANGE_SINCE = ['Burrows Diagnostic Tech'];
 const OTHERS_PRESENT_SINCE = ['Fiona McKenzie Experienced Corporal', 'The Sirah The Storyteller'];
 // Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs. Batch 8b-1 of #2767
@@ -869,6 +871,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ABOUT_TO_KILL_PLACED_SINCE,
             ...PREVENTED_STOP_CHANGE_SINCE,
+            ...REMOVAL_PREVENT_SKILL_SINCE,
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
@@ -1231,6 +1234,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Kathryn Janeway Mindful Keeper',
         'Worf Chief of Security',
         'Benjamin Sisko Preserving History',
+        'Gabriel Bell American Hero',
         "Worf Governor of H'atoria",
         'Dear Friends',
         'Kelby Industrious Engineer',

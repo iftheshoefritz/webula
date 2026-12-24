@@ -654,10 +654,12 @@ export function runStage(
       const afterPick = step.byPickedCost !== undefined || step.gainsSkillsOfPicked !== undefined;
       const follows = afterPick || of.kind === 'downloaded';
       // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
-      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card.
+      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card. Karyn
+      // Archer Displaced Descendant, Gabriel Bell American Hero (#2974): of each personnel of a test the player commands.
       const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
       const trigger =
-        subject.kind === 'trigger' && (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard')
+        subject.kind === 'trigger' &&
+        (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard' || of.kind === 'commandedPersonnel')
           ? subject.pending
           : null;
       // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
