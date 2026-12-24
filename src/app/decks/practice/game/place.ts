@@ -128,16 +128,19 @@ export type HeadquartersDestination = { kind: 'headquarters'; missionIndex: numb
 export function headquartersDestinationsOf(
   table: TableState,
   cards: CardInstance[],
-  opts: { whereTheyCouldBePlayed?: boolean; titled?: string } = {},
+  opts: { whereTheyCouldBePlayed?: boolean; titled?: string; anyType?: boolean } = {},
 ): HeadquartersDestination[] {
+  // A mission of a card title of any type (#2958, Tajor's "on your {Cardassia Prime}").
+  const anyType = !!opts.anyType && opts.titled !== undefined;
   const headquarters = table.missions.flatMap((slot, missionIndex): HeadquartersDestination[] => {
     const card = slot.mission?.card;
-    if (String(card?.missiontype ?? '').toLowerCase() !== 'h') return [];
+    if (!card || (!anyType && String(card.missiontype ?? '').toLowerCase() !== 'h')) return [];
     const match = cardTitleOf(String(cardDisplayName(card) ?? '')).toLowerCase();
     if (opts.titled !== undefined && rowCardTitleOf(card) !== opts.titled.toLowerCase()) return [];
     const fits = !opts.whereTheyCouldBePlayed || cards.every((p) => p.card && reportsToMatches(hqRowOf(p.card), match));
     return fits ? [{ kind: 'headquarters', missionIndex }] : [];
   });
+  if (anyType) return headquarters;
   const types = [...new Set(cards.map((c) => String(c.card?.type ?? '').toLowerCase()))];
   const view = types.length ? tableViewOf(table) : null;
   const allows = types.map((type) => (view ? headquartersPlacementsOf(view, type) : []));
@@ -159,7 +162,7 @@ export function headquartersDestinationsOf(
 }
 
 /** The options of `headquartersDestinationsOf` a headquarters destination names (#2547, #2878). */
-const hqOptsOf = (to: HeadquartersTo) => ({ whereTheyCouldBePlayed: to.whereCouldBePlayed, titled: to.titled });
+const hqOptsOf = (to: HeadquartersTo) => ({ whereTheyCouldBePlayed: to.whereCouldBePlayed, titled: to.titled, anyType: to.anyType });
 
 /**
  * The personnel a place of `placedShipCrew` may take (#2674, Warp Speed Transfer): the unstopped personnel aboard the

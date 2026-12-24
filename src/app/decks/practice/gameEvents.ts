@@ -1046,7 +1046,8 @@ export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null
  * The destroys, discards and kills of an effect's records (#2329, `game/toDiscardPile.ts`), in the order of the records:
  * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and the events in play the player
  * picked, #2347), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
- * deck (`discardedTop`, Quintessence), by count; one `discarded` from the `hand` for each `discard` record that names
+ * deck (`discardedTop`, Quintessence), by count, with its cards where the record names them (#2958,
+ * `discardedTopCards`, or a stage's lead discard `fromTop`); one `discarded` from the `hand` for each `discard` record that names
  * a card (#2353, the hand's pick, `discardFromHand`), and for each record's `discardedAtRandom` (#2531), each found in
  * the discard pile; and one `killed` for each random
  * kill (`killRandom`, Empok Nor), each picked kill of an order (`kill`, #2696) and each kill an option's cost paid (`option`,
@@ -1060,6 +1061,8 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     const cards = names((s as { cards?: unknown }).cards);
     // Disruptive Presence's random discard after the stage's lead (#2531).
     const atRandom = names(s.discardedAtRandom);
+    // A stage's lead discard of the top of the draw deck (#2958), not of the hand.
+    const fromTop = s.step === 'discard' && 'fromTop' in s && s.fromTop === true;
     return [
       ...(s.step === 'destroy' && cards.length
         ? [
@@ -1073,10 +1076,21 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
             },
           ]
         : []),
+      // The names of the top's cards (#2958), found in the discard pile, where a record has them.
       ...(typeof s.discardedTop === 'number' && s.discardedTop > 0
-        ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }]
+        ? [
+            {
+              kind: 'discarded' as const,
+              from: 'drawDeckTop' as const,
+              count: s.discardedTop,
+              ...(names(s.discardedTopCards).length ? { cards: namedCards(table, names(s.discardedTopCards), inDiscard) } : {}),
+            },
+          ]
         : []),
-      ...(s.step === 'discard' && cards.length
+      ...(fromTop && cards.length
+        ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, cards: namedCards(table, cards, inDiscard), count: cards.length }]
+        : []),
+      ...(s.step === 'discard' && cards.length && !fromTop
         ? [
             {
               kind: 'discarded' as const,
@@ -1518,6 +1532,20 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
 const costKills = (table: TableState, killed: unknown): GameEvent[] =>
   names(killed).length ? [{ kind: 'killed', cards: namedCards(table, names(killed), (f) => f.place === 'discard'), byDilemma: false }] : [];
 
+// The discard of the top of the draw deck of a cost (#2958), of an order, a trigger, an attempt ability or a play's choice
+// (Type III Galor): the verb discard's event, with its
+// cards, top first, found in the discard pile. It goes after the entry's other events, so an older save's records keep
+// their addresses.
+// An order's cost of several parts names them in its `parts`.
+function costTopDiscards(table: TableState, cost: unknown): GameEvent[] {
+  const of = (r: unknown): string[] => (r && typeof r === 'object' ? names((r as { discardedTop?: unknown }).discardedTop) : []);
+  const parts = cost && typeof cost === 'object' ? (cost as { parts?: unknown }).parts : undefined;
+  const cards = [...of(cost), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
+  return cards.length
+    ? [{ kind: 'discarded', from: 'drawDeckTop', count: cards.length, cards: namedCards(table, cards, (f) => f.place === 'discard') }]
+    : [];
+}
+
 // The run of dilemmas `named` beneath the mission of slot `missionIndex`, the last such run, as a move appends them, each
 // with its instance id; by name alone where the table no longer holds the run.
 function underMissionRun(table: TableState, missionIndex: number, named: string[]): GameEventCard[] {
@@ -1736,15 +1764,20 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'counterLimit':
       return stoppedByPlayer(table, names(entry.stopped));
     case 'chargeCorrected':
-      return entry.used?.effect === 'stop' && typeof entry.used.name === 'string'
-        ? [{ kind: 'stopped', cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
-        : [];
+      return [
+        ...(entry.used?.effect === 'stop' && typeof entry.used.name === 'string'
+          ? [{ kind: 'stopped' as const, cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
+          : []),
+        // The cards a `discardTop` choice of the play discarded (#1744).
+        ...costTopDiscards(table, { discardedTop: entry.discarded }),
+      ];
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, costRecordStopped(entry.cost)),
         ...effectRecordEventsOf(table, entry.effect),
         ...(entry.played ? interruptPlayedEvents(table, entry.id, entry.card) : []),
+        ...costTopDiscards(table, entry.cost),
       ];
     case 'playEffect':
     case 'orderEffect':
@@ -1774,6 +1807,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
           : []),
         // The play of an interrupt from the hand by its use (#2675), as an order's or a response's (#2596).
         ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),
+        ...costTopDiscards(table, entry.cost),
       ];
     case 'triggerUsed':
       return [
@@ -1789,6 +1823,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...(entry.cost?.played && typeof entry.target?.source === 'string'
           ? interruptPlayedEvents(table, entry.target.source, String(entry.card ?? ''))
           : []),
+        ...costTopDiscards(table, entry.cost),
       ];
     default:
       return [];
