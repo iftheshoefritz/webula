@@ -1,7 +1,7 @@
 // The card definitions of FTB, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { defineCard, type CardDefinition } from './model';
-import { destroyEvent, exchangeWithDualUnder, nameCard } from '../effectSteps';
+import { destroyEvent, exchangeWithDualUnder, nameCard, type SearchDilemmaPileStep } from '../effectSteps';
 import { whenPlayed } from './effectAbilities';
 import { missions } from '../tableView';
 import { triggerRow } from '../triggers/model';
@@ -13,7 +13,23 @@ import { preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo'
 import { atThatMission } from '../triggers/titles/completion';
 import { isTheNamedCard } from '../triggers/titles/reveal';
 
+// The Temporal Thieves (#2911): "you may search your dilemma pile for a dilemma that costs 3 or more [or less] and set
+// it aside. Shuffle and replace your dilemma pile and place that dilemma on top of your dilemma pile." A "may" search
+// with a fixed cost bound; its Skip searches and shuffles nothing. With no dilemma of that cost the pile is still
+// shuffled: "you must perform as much as you can" (Glossary › actions › Effects, p. 15).
+const temporalThief = (bound: 'more' | 'less') => {
+  const text = `You may search your dilemma pile for a dilemma that costs 3 or ${bound} and set it aside. Shuffle and replace your dilemma pile and place that dilemma on top of your dilemma pile.`;
+  const search: SearchDilemmaPileStep = {
+    kind: 'searchDilemmaPile',
+    ...(bound === 'more' ? { costAtLeast: 3 } : { costAtMost: 3 }),
+    may: true,
+  };
+  return whenPlayed(`When you play this personnel, ${text[0].toLowerCase()}${text.slice(1)}`, { steps: [search], text });
+};
+
 export const FTB: CardDefinition[] = [
+  defineCard('Ajur Temporal Thief', [temporalThief('more')]),
+  defineCard('Boratus Temporal Thief', [temporalThief('less')]),
   defineCard('Kira Nerys Defiant Leader', [
     // (#2873) "If you command [HQ] {Bajor}": a headquarters mission of the card title Bajor, as Opaka Collaborator reads
     // it. The destroy takes one event in play the player picks, on the solo table one of the player's own; with none in

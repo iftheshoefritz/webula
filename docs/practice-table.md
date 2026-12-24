@@ -592,6 +592,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
 | `return.of eventsInPlay` | Rule of Acquisition #76 (#2553) | Turan'Ekan |
 | `return.of randomPresent` | Rachel Garrett Displaced Captain (#2784) | none in the data yet |
+| `discard.of drawDeckBottom` | Kira Nerys Rescuer (#2911) | none in the data yet |
 | `return.of commandedPersonnel` | Willard Decker Recommended Replacement (#2910) | Rinax Salvage Devastated Colony |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `card.selector staffedShipsHere` | Sherman's Planet Agricultural Assessment (#2857) | Tash's Station Repair Null Space Catapult |

@@ -544,11 +544,13 @@ export function runStage(
       }
       // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds. A cost (#2872,
       // Broca "Leader" of the Cardassian Union) is paid in full or refused.
-      if (step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count) return null;
+      // Kira Nerys Rescuer (#2911): the bottom of the draw deck, as it holds.
+      const cost = step.of.kind === 'drawDeckTop' && step.of.cost;
+      if (cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count) return null;
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
       // A cost's cards by id (#2910), for Ocett Dogged Rival's "any other card" after it.
-      if (lead) record = { step: 'discard', cards: ran.cards, ...(step.of.cost ? { ids: ran.ids } : {}) };
+      if (lead) record = { step: 'discard', cards: ran.cards, ...(cost ? { ids: ran.ids } : {}) };
       else tail.discardedTop = ran.discardedTop;
       continue;
     }
