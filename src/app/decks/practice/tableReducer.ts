@@ -714,6 +714,8 @@ export type TableAction =
         stack: string[];
         random: boolean;
         redrawn?: string[];
+        // The label of the mission that let the bot search its pile for `drawn` (#2907); only the log reads it.
+        chosenBy?: string;
       })
   // The bot's draw of a split Start (#2151): the second half of `botAttempt`, for a bot attempt that
   // `startAttempt` began and that waited in step 2.a ("about to draw dilemmas") while a response was
@@ -728,6 +730,7 @@ export type TableAction =
       random: boolean;
       redrawn?: string[];
       cardText?: true;
+      chosenBy?: string;
     }
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
@@ -1198,7 +1201,7 @@ export const inShuffleOrder = (cards: CardInstance[], order: readonly string[] =
 const facedDownDilemmaPile = (cards: CardInstance[]): CardInstance[] =>
   cards.map((c) => (c.face === ZONE_FACE.dilemmaPile ? c : { ...c, face: ZONE_FACE.dilemmaPile }));
 
-const shuffledDilemmaPile = (cards: CardInstance[]): CardInstance[] => facedDownDilemmaPile(shuffleArray(cards));
+export const shuffledDilemmaPile = (cards: CardInstance[]): CardInstance[] => facedDownDilemmaPile(shuffleArray(cards));
 
 // A random order of the cards' ids, for the `order` of a shuffle. The page calls it, never the reducer.
 export const shuffledIds = (cards: CardInstance[]): string[] => shuffleArray(cards).map((c) => c.id);

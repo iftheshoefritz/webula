@@ -439,7 +439,7 @@ export function logEntryText(entry: RecordEntry): string {
     }
     case 'botAttempt': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
-      const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot drew ${dilemmas(entry.redrew ?? entry.drew)}${
+      const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot ${drewText(entry, dilemmas(entry.redrew ?? entry.drew))}${
         entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
       } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
       const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
@@ -447,7 +447,7 @@ export function logEntryText(entry: RecordEntry): string {
     }
     case 'botDrew': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
-      const text = `The bot drew ${dilemmas(entry.redrew ?? entry.drew)} at ${entry.mission} (draw ${entry.draw}, spend ${entry.spend})${
+      const text = `The bot ${drewText(entry, dilemmas(entry.redrew ?? entry.drew))} at ${entry.mission} (draw ${entry.draw}, spend ${entry.spend})${
         entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
       } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
       return entry.returned ? `${text}, and moved ${dilemmas(entry.returned)} to the bottom of the dilemma pile` : text;
@@ -1222,6 +1222,13 @@ const redrawTitleOf = (entry: { trigger?: unknown }): string =>
   isBotDeckUse(entry.trigger)
     ? entry.trigger.title
     : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
+
+// "drew 3 dilemmas", or, when a mission let the bot search its pile (#2907), "chose 3 dilemmas from its dilemma pile
+// with Argratha (then shuffled it)".
+const drewText = (entry: { chose?: unknown }, dilemmas: string): string =>
+  typeof entry.chose === 'string' && entry.chose
+    ? `chose ${dilemmas} from its dilemma pile with ${entry.chose} (then shuffled it)`
+    : `drew ${dilemmas}`;
 
 // "drew 3 cards", "drew 1 card, then discarded Tricorder", "skipped the draw".
 function orderStepsText(record: PlayEffectRecord): string {

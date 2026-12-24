@@ -5,9 +5,10 @@ import { TableSearchRequest, answerSearch } from '../../../lib/dilemmaBot/search
 import { seededRandom } from '../../../lib/dilemmaBot/simulator';
 import { useSearchWorker } from '../../../lib/dilemmaBot/useSearchWorker';
 import { useLatest } from '../../../hooks/useLatest';
+import { missionModelOfCard } from '../../../lib/missionModels';
 import type { TriggerRow } from '../../../lib/triggers';
 import { pileTableInputOf } from './attempt';
-import { CardInstance, TableAction, TableState, drawFromDilemmaPile } from './tableReducer';
+import { CardInstance, TableAction, TableState, drawFromDilemmaPile, shuffledDilemmaPile } from './tableReducer';
 
 export type BotAttemptAction = Extract<TableAction, { type: 'botAttempt' }>;
 // The bot's draw of a split Start (#2151).
@@ -28,6 +29,34 @@ export const newBotSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 export const botRedraws = (row: TriggerRow | null, drawnCount: number, result: PileSearchResult): boolean =>
   !!row?.botPolicy && drawnCount >= row.botPolicy.minDrawn && result.mode === row.botPolicy.mode;
 
+/**
+ * The label of the mission that lets the bot search its dilemma pile to choose its dilemmas (#2907), a `drawDilemmas`
+ * row of `chooseFromPile` on a mission of the player's slots, when the player began the attempt with `personnel`: fewer
+ * than the row's `fewerThan`. Undefined when none does. The bot always searches when it may.
+ */
+export function dilemmasChosenFromPileBy(table: TableState, personnel: number): string | undefined {
+  for (const slot of table.missions) {
+    const model = missionModelOfCard(slot.mission?.card);
+    for (const a of model?.abilities ?? [])
+      if (a.trigger === 'drawDilemmas' && a.draw.kind === 'chooseFromPile' && personnel < a.draw.fewerThan) return model!.label;
+  }
+  return undefined;
+}
+
+/**
+ * The bot's choice from its whole pile (#2907): the cards of `stack` and, after them, the first other cards of `pile`,
+ * `count` in all, and the rest of the pile shuffled face down.
+ */
+export function chosenFromPile(pile: CardInstance[], stack: string[], count: number): { drawn: CardInstance[]; pile: CardInstance[] } {
+  const ids = new Set(pileStackCardIds(pile, stack).slice(0, count));
+  for (const c of pile) {
+    if (ids.size >= count) break;
+    ids.add(c.id);
+  }
+  const drawn = [...ids].map((id) => pile.find((c) => c.id === id)!);
+  return { drawn, pile: shuffledDilemmaPile(pile.filter((c) => !ids.has(c.id))) };
+}
+
 interface Pending {
   id: number;
   // The table the draw was worked out on: a reply for any other table is dropped (#1299).
@@ -39,6 +68,8 @@ interface Pending {
   redrawRow: TriggerRow | null;
   // The ids of the first draw once the bot redrew (#1563): the request is then the redraw's.
   redrawn?: string[];
+  // The number of dilemmas the bot chooses from its whole pile (#2907): `drawn` is then the pile.
+  choose?: number;
 }
 
 /**
@@ -78,6 +109,11 @@ export function useBotAttemptStart(
     clear();
     if (tableRef.current !== p.table) return;
     const redrawn = p.redrawn ? { redrawn: p.redrawn } : {};
+    if (p.choose !== undefined) {
+      const { drawn, pile } = chosenFromPile(p.drawn, stack, p.choose);
+      onActionRef.current({ ...p.action, pile, drawn: drawn.map((c) => c.id), stack: pileStackCardIds(drawn, stack), random: false });
+      return;
+    }
     onActionRef.current({ ...p.action, ...redrawn, stack: pileStackCardIds(p.drawn, stack), random: false });
   };
 
@@ -86,7 +122,7 @@ export function useBotAttemptStart(
   const answer = (id: number, result: PileSearchResult, mainThread: boolean) => {
     const p = pending.current;
     if (!p || p.id !== id) return;
-    if (p.redrawn || tableRef.current !== p.table || !botRedraws(p.redrawRow, p.drawn.length, result)) {
+    if (p.redrawn || p.choose !== undefined || tableRef.current !== p.table || !botRedraws(p.redrawRow, p.drawn.length, result)) {
       finish(p, result.best.stack);
       return;
     }
@@ -122,7 +158,8 @@ export function useBotAttemptStart(
   );
 
   // The draw of `count` dilemmas and the search with `spend` at the mission `missionIndex`, handed over as `base` with
-  // the draw and the stack.
+  // the draw and the stack. `chosenBy`, the label of the mission that lets the bot search its pile (#2907): the bot
+  // chooses `count` dilemmas from the whole pile, then shuffles the rest; at random, a shuffle then the draw.
   const run = (
     base: Omit<BotAttemptAction, 'pile' | 'drawn' | 'stack' | 'random'> | Omit<BotDrawAction, 'pile' | 'drawn' | 'stack' | 'random'>,
     count: number,
@@ -131,16 +168,20 @@ export function useBotAttemptStart(
     shipId: string | undefined,
     seed: number,
     withText: boolean,
+    chosenBy: string | undefined,
   ) => {
     if (pending.current) return;
-    const { drawn, pile } = drawFromDilemmaPile(table.dilemmaPile, count);
-    const action = { ...base, pile, drawn: drawn.map((c) => c.id) };
-    const titles = drawnPileTitles(drawn.map((c) => c.card));
     const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, withText));
     const { random } = built;
+    const searched = chosenBy !== undefined && !random && count > 0;
+    const { drawn, pile } = searched
+      ? { drawn: table.dilemmaPile, pile: [] }
+      : drawFromDilemmaPile(chosenBy !== undefined ? shuffledDilemmaPile(table.dilemmaPile) : table.dilemmaPile, count);
+    const action = { ...base, pile, drawn: drawn.map((c) => c.id), ...(chosenBy !== undefined ? { chosenBy } : {}) };
+    const titles = drawnPileTitles(drawn.map((c) => c.card));
     // The bot's pile while the stack is faced (#1518): what the draw left, with the drawn dilemmas at the
     // bottom. The stack is not chosen yet, so the drawn dilemmas it will take count too. Vault of
-    // Tomorrow takes from it, and Outmatched consumes from its top.
+    // Tomorrow takes from it, and Outmatched consumes from its top. A search reads the whole pile.
     // The spend the player set is N, the cost the bot may spend at each reveal (#1555).
     const attempt = { ...built.attempt, botPile: [...drawnPileTitles(pile.map((c) => c.card)), ...titles], spend };
     if (random) {
@@ -149,12 +190,15 @@ export function useBotAttemptStart(
       return;
     }
     if (!titles.length) {
-      onActionRef.current({ ...action, stack: [], random: false });
+      const chosen = searched ? chosenFromPile(drawn, [], count) : null;
+      const drew = chosen ? { pile: chosen.pile, drawn: chosen.drawn.map((c) => c.id) } : {};
+      onActionRef.current({ ...action, ...drew, stack: [], random: false });
       return;
     }
     const id = ++nextId.current;
-    const request: TableSearchRequest = { id, kind: 'table', attempt, drawn: titles, n: spend, seed };
-    pending.current = { id, table, action, drawn, request, redrawRow };
+    const choose = searched ? { choose: count } : {};
+    const request: TableSearchRequest = { id, kind: 'table', attempt, drawn: titles, n: spend, seed, ...choose };
+    pending.current = { id, table, action, drawn, request, redrawRow: searched ? null : redrawRow, ...choose };
     setChoosing(true);
     post(request);
   };
@@ -170,6 +214,7 @@ export function useBotAttemptStart(
       fields.shipId,
       seed,
       cardText,
+      dilemmasChosenFromPileBy(table, fields.personnel),
     );
 
   // The attempt's own setting, which its start stamped.
@@ -185,6 +230,7 @@ export function useBotAttemptStart(
       attempt.shipId,
       seed,
       withText,
+      dilemmasChosenFromPileBy(table, attempt.personnel),
     );
   };
 

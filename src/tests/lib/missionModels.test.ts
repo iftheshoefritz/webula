@@ -56,6 +56,8 @@ describe('the mission registry', () => {
         .sort(),
     );
     expect(['Earth Lush and Beautiful Home', 'Nimbus III Staff Backwater Embassy'].sort()).toEqual(titlesWith('spend').sort());
+    // The bot's draw (#2907, `dilemmasChosenFromPileBy`).
+    expect(titlesWith('drawDilemmas')).toEqual(['Argratha Rehabilitate Convict']);
   });
 
   it('lists the standing cost rows of the family missionRule and the attribute rows of the mission place, with no row of its own', () => {
