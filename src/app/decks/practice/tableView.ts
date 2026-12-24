@@ -8,12 +8,12 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
-import { iconChangesOfCore, withIconChanges, type IconChange } from '../../../lib/modifiers';
+import { iconChangesOfCore, pointsChangeOf, withIconChanges, type IconChange } from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isStaffed } from './game/staffed';
-import type { CardInstance, MissionSlot, TableState } from './tableReducer';
+import type { Attempt, CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
 
@@ -178,15 +178,13 @@ const eventsOf = (table: Pick<TableState, 'core' | 'missions'>): ViewEvent[] => 
 
 /**
  * What a table view is built from (#1878): the slots, the core, the hand, the discard pile and the brig, the rest of
- * a `TableState` optional. The range and attribute readers take such a part of the table.
+ * a `TableState` optional, and of the attempt the fields the view reads. The range and attribute readers take such a part
+ * of the table.
  */
 export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig'> &
   Partial<
-    Pick<
-      TableState,
-      'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'attempt' | 'turnTimed'
-    >
-  >;
+    Pick<TableState, 'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'turnTimed'>
+  > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed'> | null };
 
 /** The table view of a part of the table: the piles it lacks are empty, its turn 1 in play and draw, its score 0. */
 export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
@@ -199,7 +197,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
   );
   // The icon changes of the core (#2570), applied to each personnel in play as the view builds it.
   const icons = iconChangesOfCore((table.core ?? []).map((c) => c.card));
-  return {
+  const view: TableView = {
     missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]), icons)),
     core,
     hand: (table.hand ?? []).map(pileCardOf),
@@ -218,9 +216,31 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
     ...(table.attempt?.timed?.length || table.turnTimed?.length
       ? { timed: [...(table.attempt?.timed ?? []), ...(table.turnTimed ?? [])] }
       : {}),
+    ...(table.attempt
+      ? { attempt: { missionIndex: table.attempt.missionIndex, ...(table.attempt.shipId ? { shipId: table.attempt.shipId } : {}) } }
+      : {}),
     plays,
     pending,
   };
+  // The current points of each mission (#2926): its printed points and the changes of the missions' `points` rows, read
+  // on the view with the printed points.
+  const changes = view.missions.map((m) => pointsChangeOf(view, m));
+  return changes.some((n) => n !== 0)
+    ? { ...view, missions: view.missions.map((m, i) => ({ ...m, points: m.points + changes[i] })) }
+    : view;
+}
+
+/**
+ * The current points of each mission whose points differ from the printed ones (#2926), by slot: the view's `points`,
+ * for the mission row's point box. Empty when no card changes any.
+ */
+export function missionPointsOnTableOf(table: TableViewInput): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const m of tableViewOfInput(table).missions) {
+    const printed = Number.parseInt(String(table.missions[m.index]?.mission?.card?.points ?? ''), 10);
+    if (!m.empty && m.points !== (Number.isFinite(printed) ? printed : 0)) out[m.index] = m.points;
+  }
+  return out;
 }
 
 export function tableViewOf(table: TableState, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {

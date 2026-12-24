@@ -2,7 +2,7 @@
 
 import { COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, PLAYED, selfGain } from './modifierAbilities';
+import { modifier, PLAYED, selfGain, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
 import { CostMission } from '../costModels/model';
@@ -21,7 +21,7 @@ import {
   missionRuleModel,
 } from '../costModels/titles/missionRule';
 import { missionAt, missions, ships, type Condition } from '../tableView';
-import { toPlay } from '../modifiers/builders';
+import { rowAt, toPlay } from '../modifiers/builders';
 import type { YourShipOf } from '../effectSteps';
 import { printedHeadquartersRule } from './placeAbilities';
 import { triggered, usedInAttempt } from './actionAbilities';
@@ -36,6 +36,17 @@ const EMERGENCY_REPAIRS_REQUIREMENT: Condition = {
 const SHIP_AT_SPAN_4: YourShipOf = { kind: 'yourShip', atMissionMinSpan: 4, text: 'your ship at a mission with span 4 or more' };
 
 export const ATtS: CardDefinition[] = [
+  defineCard('Regula Exact Vengeance', [
+    // (#2926) Read where the table view builds its missions (`pointsChangeOf`): while this mission is complete, each
+    // mission in the player's slots with a printed span of 4 or more, this one too, is worth 5 more, so the point box and
+    // every "worth 40 or more" reader read the current points. A headquarters mission is worth no points, so it gains
+    // none. Scoring stays manual.
+    modifier(
+      'While this mission is complete, each of your missions with span 4 or more is worth 5 more points.',
+      WHILE,
+      rowAt('mission', 'any', { points: ({ slot, mission }) => (slot.completed && (mission.span ?? 0) >= 4 ? 5 : 0) }),
+    ),
+  ]),
   defineCard('Khan Noonien Singh Superior Sleeper', [
     // (#2873) "If each of your missions is a planet mission": a headquarters mission is no planet mission, so it fails the
     // condition. A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9); "then place one of those

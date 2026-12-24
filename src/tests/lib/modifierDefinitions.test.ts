@@ -139,6 +139,8 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     r.changes.consume === undefined &&
     !r.changes.hqPlacement &&
     !r.changes.beneath &&
+    // A mission's points (#2926), a function of its own context: `missionsShippedDecks17c1.test.ts`.
+    !r.changes.points &&
     !(r.source === 'missionCard' && r.changes.attempt) &&
     !isLaterMoveRow(r) &&
     !LATER_ROWS.has(r.title),
@@ -234,6 +236,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'consume',
       'hqPlacement',
       'beneath',
+      'points',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

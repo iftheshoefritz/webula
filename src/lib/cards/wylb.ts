@@ -19,7 +19,7 @@ import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../trigge
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE, PLAYED } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE, PLAYED } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import {
@@ -36,14 +36,23 @@ import {
 } from '../effectSteps';
 import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { commands, commandsEvents, noCardsInHand, staffedShipOnCoreCard, type Condition } from '../tableView';
+import {
+  commands,
+  commandsEvents,
+  missions as viewMissions,
+  noCardsInHand,
+  requiresSkill,
+  staffedShipOnCoreCard,
+  type Condition,
+} from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { own, ownWhen, withRows } from '../costModels/rows';
 import { shipOf } from '../costModels/titles/ownCostPlace';
 
-const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
+// Its current points (#2926), the view's, which the missions' `points` rows change.
+const points = (mission: ViewMission | undefined) => mission?.points ?? 0;
 
 const RULE_OF_ACQUISITION_33 =
   'When your [Fer] personnel is facing a dilemma, say "It never hurts to suck up to the boss" to choose one - make that personnel attributes +2 until the end of the turn; or replace all levels of any one skill in that dilemma\'s requirements with 3 Acquisition.';
@@ -54,6 +63,22 @@ const SILENT_STRIKE_REQUIREMENT: Condition = staffedShipOnCoreCard('Engage Cloak
 });
 
 export const WYLB: CardDefinition[] = [
+  defineCard('Bringloid V Aid Lost Colony', [
+    // (#2926) Read where the table view builds its missions (`pointsChangeOf`): 10 fewer for each other mission in the
+    // player's slots whose requirements name none of the three skills, so the point box and every "worth 40 or more"
+    // reader read the current points. A headquarters mission requires nothing, so it counts. Scoring stays manual.
+    modifier(
+      'This mission is worth 10 fewer points for each other mission you command that does not require Biology, Diplomacy, or Leadership.',
+      ALWAYS,
+      rowAt('mission', 'self', {
+        points: ({ view, slot }) =>
+          -10 *
+          viewMissions(view).filter(
+            (m) => m.index !== slot.index && !['Biology', 'Diplomacy', 'Leadership'].some((s) => requiresSkill(m, s)),
+          ).length,
+      }),
+    ),
+  ]),
   defineCard('The Doctor Emergency Command Hologram', [
     // (#2849) Not a "may": the player picks one option. The Damage card is on a ship the player picks among their ships,
     // and goes to its owner's discard pile, a dilemma to the bottom of the dilemma pile (Other Important Rules › Damage,

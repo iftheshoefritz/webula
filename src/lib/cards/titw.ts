@@ -13,8 +13,8 @@ import {
   movesBetween,
   subtractWhen,
 } from '../modifiers/builders';
-import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
-import { commands, type ViewCard } from '../tableView';
+import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, printedOf, vornCrewed } from '../modifiers/words';
+import { commands, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
@@ -29,10 +29,29 @@ import { triggered } from './actionAbilities';
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
 
+// "aboard a ship with a printed attribute>8" (Bilana System Evaluate Soliton Wave, #2926): the ship of the attempt at the
+// slot `index`, whose printed Range, Weapons or Shields is more than 8. A planet attempt has no ship.
+const attemptAboardPrintedOver = (view: TableView, index: number, n: number): boolean => {
+  const shipId = view.attempt?.missionIndex === index ? view.attempt.shipId : undefined;
+  const ship = shipId === undefined ? undefined : view.missions[index]?.ships.find((s) => s.id === shipId);
+  return !!ship && (['range', 'weapons', 'shields'] as const).some((q) => printedOf(ship, q) > n);
+};
+
 // "While your three [Kli] Treachery personnel are aboard" (I.K.S. Vorn Ship of Traitors).
 const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
+  defineCard('Bilana System Evaluate Soliton Wave', [
+    // (#2926) Read where the table view builds its missions (`pointsChangeOf`): while the attempt here is aboard a ship
+    // whose printed Range, Weapons or Shields is more than 8, the view's points of this mission are 10 more, so the point
+    // box and every "worth 40 or more" reader read 40. It ends with the attempt, as the view's `attempt` does. Scoring
+    // stays manual. The affiliation line, "Any affiliation (except [Bor]) may attempt this mission.", is not modelled.
+    modifier(
+      'While your personnel are attempting this mission aboard a ship with a printed attribute>8, this mission is worth 10 more points.',
+      WHILE,
+      rowAt('mission', 'self', { points: ({ view, slot }) => (attemptAboardPrintedOver(view, slot.index, 8) ? 10 : 0) }),
+    ),
+  ]),
   defineCard('U.S.S. Phoenix Wayward Starship', [
     // (#2197) After the stop of 5.c (Glossary › attempting missions, p. 16). The cost goes first, so the three
     // discarded cards may be the [TNG] card taken.

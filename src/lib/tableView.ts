@@ -156,6 +156,11 @@ export interface TableView {
   /** The changes an ability made for the rest of the attempt (#1835), from `Attempt.timed`; absent: none. */
   timed?: TimedChange[];
   /**
+   * The mission attempt under way (#2926): its slot, and for a space attempt the ship the personnel attempt aboard. Read
+   * by "while your personnel are attempting this mission aboard a ship …". Absent: no attempt.
+   */
+  attempt?: { missionIndex: number; shipId?: string };
+  /**
    * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
    * mission card turned over this turn. Absent: none.
    */

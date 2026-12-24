@@ -1594,6 +1594,8 @@ export function MissionCard({
   const countsOnCard = uncropped && !awayTeamPile;
   const pile = awayTeamPile ? leanedAwayTeamPileLayout(scale, uncropped) : null;
   const pileHold = useCardHold(mission?.id ?? '');
+  // The current points of the mission (#2926), when card text changes them; else the printed points.
+  const currentPoints = useRangeUsed().missionPoints?.[missionIndex];
   // The bottom half reaches over the gap and the badge strip below the card (#924), so a drop on
   // the away team badge routes as a drop on the mission card does. Counts on the card lie inside it.
   // The away team pile (#2248) reaches below the card, and the badge strip lies below the pile, so a
@@ -1764,7 +1766,7 @@ export function MissionCard({
                     span={String(mission.card.span)}
                     scale={scale}
                     quadrant={String(mission.card.quadrant ?? '')}
-                    points={String(mission.card.points ?? '')}
+                    points={String(currentPoints ?? mission.card.points ?? '')}
                     completed={completed}
                     ap={hasApMissionLayout(mission.card)}
                     headquarters={mission.card.missiontype === 'h'}
