@@ -158,7 +158,7 @@ describe('searchDilemmaPile with a cost limit (#2664, Machinations)', () => {
   it('only shuffles with no dilemma that qualifies', () => {
     const onChoose = jest.fn();
     panel({ step: 'searchDilemmaPile', cards: [A, B], choosable: [], toStack: true, onChoose }, false);
-    expect(screen.getByText('No dilemma in your dilemma pile costs little enough: nothing to choose.')).toBeInTheDocument();
+    expect(screen.getByText('No dilemma in your dilemma pile has a cost the search allows: nothing to choose.')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('resolve-search-dilemma-pile'));
     expect(onChoose).toHaveBeenCalledWith(undefined);
   });

@@ -1,7 +1,8 @@
 // The search of the dilemma pile (#2152, #2664): one dilemma of the pile chosen, the rest shuffled in the order the action
 // carries, the chosen one on the pile's top or, Machinations' "Place the chosen dilemma on the top of your dilemma stack.",
 // at the front of the dilemma stack. Machinations' "costs no more than the number of dilemmas you removed" reads the
-// drawn dilemmas an earlier stage of the effect removed from the game, from its records.
+// drawn dilemmas an earlier stage of the effect removed from the game, from its records. The Temporal Thieves (#2911)
+// bound the cost by a fixed number, "costs 3 or more" or "3 or less".
 
 import type { SearchDilemmaPileStep } from '../../../../lib/effectSteps';
 import { type CardInstance, tableReducer, type TableState } from '../tableReducer';
@@ -17,15 +18,22 @@ export function removedDrawnDilemmasOf(records: readonly (EffectStepRecord | nul
   );
 }
 
-/** The dilemmas of the pile the search may choose: each of them, or with `costAtMost` only those that cost no more. */
+/**
+ * The dilemmas of the pile the search may choose: each of them, or with `costAtMost` only those that cost no more, and
+ * with `costAtLeast` (#2911, the Temporal Thieves) only those that cost no less.
+ */
 export function searchDilemmaCandidates(
   table: TableState,
   step: SearchDilemmaPileStep,
   records: readonly (EffectStepRecord | null | undefined)[],
 ): CardInstance[] {
-  if (step.costAtMost !== 'removedDilemmas') return table.dilemmaPile;
-  const most = removedDrawnDilemmasOf(records);
-  return table.dilemmaPile.filter((c) => (Number(c.card.cost) || 0) <= most);
+  if (step.costAtMost === undefined && step.costAtLeast === undefined) return table.dilemmaPile;
+  const most = step.costAtMost === 'removedDilemmas' ? removedDrawnDilemmasOf(records) : (step.costAtMost ?? Infinity);
+  const least = step.costAtLeast ?? -Infinity;
+  return table.dilemmaPile.filter((c) => {
+    const cost = Number(c.card.cost) || 0;
+    return cost >= least && cost <= most;
+  });
 }
 
 /**

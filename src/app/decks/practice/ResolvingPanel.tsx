@@ -2255,7 +2255,7 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
 // The search of the dilemma pile (#2152): the pile as a list, a tap picks one, and the button puts it on top of the
 // shuffled pile. With an empty pile it says so, and the button only shuffles.
 // With the carousel (#2382) the pick is made there, and its Confirm shuffles and places it.
-// Machinations (#2664): the dilemmas that cost too much are shown but cannot be picked; with none that qualifies, the
+// Machinations (#2664) and the Temporal Thieves (#2911): the dilemmas of another cost are shown but cannot be picked; with none that qualifies, the
 // button only shuffles. The chosen one goes to the front of the dilemma stack.
 function searchChoosable(step: Extract<ResolveStep, { step: 'searchDilemmaPile' }>): CardInstance[] {
   return step.choosable ? step.cards.filter((c) => step.choosable!.includes(c.id)) : step.cards;
@@ -2290,7 +2290,7 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
           ? 'Your dilemma pile is empty: nothing to choose.'
           : choosable.length
             ? task
-            : 'No dilemma in your dilemma pile costs little enough: nothing to choose.'}
+            : 'No dilemma in your dilemma pile has a cost the search allows: nothing to choose.'}
       </p>
       {step.cards.length > 0 && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">

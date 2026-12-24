@@ -213,6 +213,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'discard': {
         // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none; where the top leads its
         // stage (#2554, Vendetta's option "place it in your discard pile"), a confirm.
+        // Kira Nerys Rescuer (#2911): the bottom of the draw deck, a confirm too.
+        if (step.of.kind === 'drawDeckBottom')
+          return {
+            step: 'orderCost',
+            task: step.of.count === 1 ? 'Discard the bottom card of your deck' : `Discard the bottom ${step.of.count} cards of your deck`,
+            action: 'Discard',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         if (step.of.kind === 'drawDeckTop')
           return {
             step: 'orderCost',
@@ -1400,7 +1411,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return {
           step: 'searchDilemmaPile',
           cards: table.dilemmaPile,
-          ...(step.costAtMost ? { choosable } : {}),
+          ...(step.costAtMost !== undefined || step.costAtLeast !== undefined ? { choosable } : {}),
           ...(step.to === 'dilemmaStackTop' ? { toStack: true as const } : {}),
           onChoose: (id) => send({ ids: id ? [id] : [] }),
         };

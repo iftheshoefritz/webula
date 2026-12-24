@@ -38,7 +38,7 @@ const discardPileMoves = (ids: readonly string[]): TableAction[] => ids.map((id)
 /** Moves the cards `ids` to the discard pile, in order (the move primitive); none changes nothing. */
 export const toDiscardPile = (table: TableState, ids: readonly string[]): TableState => discardPileMoves(ids).reduce(tableReducer, table);
 
-/** The cards a discard's selector takes with no pick, in order: the top of the draw deck, as many as it holds. */
+/** The cards a discard's selector takes with no pick, in order: the top or the bottom of the draw deck, as many as it holds. */
 export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: readonly CardInstance[]): CardInstance[] {
   switch (of.kind) {
     case 'drawDeckTop': {
@@ -46,6 +46,9 @@ export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: r
       const count = typeof of.count === 'number' ? of.count : downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
       return table.drawDeck.slice(0, count);
     }
+    case 'drawDeckBottom':
+      // Kira Nerys Rescuer (#2911): the bottom cards, in the deck's order.
+      return of.count > 0 ? table.drawDeck.slice(-of.count) : [];
     case 'fromHand':
       // The player's pick, which `runDiscardFromHand` reads from the input.
       return [];

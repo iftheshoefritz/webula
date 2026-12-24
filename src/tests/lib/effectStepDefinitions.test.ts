@@ -256,6 +256,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
+  // #2911: the "When you play" clauses of `whenPlayedSearchAndChoice.test.ts`.
+  'Kira Nerys Rescuer': '#2911',
   'Orfil Quinteros': '#2877',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
@@ -271,6 +273,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Uhura Experienced Technician': '#2848',
   Obol: '#2909',
   'Charles Tucker III Horse Trader': '#2848',
+  'Ajur Temporal Thief': '#2911',
+  'Boratus Temporal Thief': '#2911',
   'Kira Nerys Defiant Leader': '#2873',
   'Vash Duplicitous Damsel': '#2849',
   'Spock Statesman': '#2785',
