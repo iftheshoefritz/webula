@@ -374,8 +374,10 @@ export function runStage(
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };
       } else if (step.to.kind === 'shipRow') {
-        // Warp Speed Transfer (#2674): a trigger's place of the player's ship, which comes from `yourShip`, never a cost.
-        if (subject.kind !== 'order' && !(subject.kind === 'trigger' && step.of.kind === 'yourShip')) return null;
+        // Warp Speed Transfer (#2674): a trigger's place of the player's ship, which comes from `yourShip`, never a cost;
+        // Hikaru Sulu Experienced Helmsman (#2903): a played card's.
+        if (subject.kind !== 'order' && !((subject.kind === 'trigger' || subject.kind === 'play') && step.of.kind === 'yourShip'))
+          return null;
         let ship = subject.kind === 'order' ? subject.pending.ship : undefined;
         if (step.of.kind === 'yourShip') {
           // Exceed Engine Output (#2559): the ship the player picks among their ships with a personnel of the test
@@ -406,7 +408,7 @@ export function runStage(
         if (!lead) return null;
         pick = {
           ids: input.ids,
-          candidates: pickedFromSourceCandidates(table, step.of),
+          candidates: pickedFromSourceCandidates(table, step.of, step.to),
           // Ambitious Intellect (#2637): the headquarters destination the player picks, the first by default.
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };

@@ -7,6 +7,7 @@ import {
   examineCards,
   flipThisMission,
   fromDiscardToDeckTop,
+  fromDiscardToHand,
   nameCard,
   placeShip,
   score,
@@ -425,6 +426,14 @@ export const RTS: CardDefinition[] = [
       steps: [examineCards({ kind: 'dilemmaPileTop', count: { kind: 'discardedCost' } })],
       needsOpponentDilemmaPile: true,
       removeFromGame: true,
+    }),
+  ]),
+  defineCard('Kira Nerys Lela', [
+    // (#2903) The take shows the card: "Whenever you take a card from your discard pile, you must reveal that card to all
+    // players" (Glossary › discarding, p. 17). "You may": the take has a Skip, which takes nothing.
+    whenPlayed('When you play this personnel, you may take a card from your discard pile into hand.', {
+      steps: [{ ...fromDiscardToHand(1, 'a card', [{}]), may: true }],
+      text: 'You may take a card from your discard pile into hand.',
     }),
   ]),
 ];

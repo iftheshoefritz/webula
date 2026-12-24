@@ -16,6 +16,7 @@ import {
   exchangePersonnelFromHand,
   equallyFromDiscardToDeckTop,
   fromDiscardToDeckTop,
+  fromDiscardToHand,
   joinEngagement,
   losePoints,
   removeDamage,
@@ -1071,5 +1072,22 @@ export const SE: CardDefinition[] = [
       ],
       { preventsOne: true },
     ),
+  ]),
+  defineCard("Ranjen Koral Student of B'hala", [
+    // (#2903) The take shows the card: "Whenever you take a card from your discard pile, you must reveal that card to all
+    // players" (Glossary › discarding, p. 17). "You may": the take has a Skip, which takes nothing.
+    whenPlayed('When you play this personnel, you may take a card from your discard pile into hand.', {
+      steps: [{ ...fromDiscardToHand(1, 'a card', [{}]), may: true }],
+      text: 'You may take a card from your discard pile into hand.',
+    }),
+  ]),
+  defineCard("Nu'Daq Tenacious Rival", [
+    // (#2903) The discard before "to" is the cost (Glossary › actions, p. 15), a "may" step with the take after it, as
+    // Pemberton's: a Skip of the discard takes nothing. The discarded card is in the discard pile when the take runs, so
+    // it may be the card taken, as A Long Road's. The take shows the card (Glossary › discarding, p. 17).
+    whenPlayed('When you play this personnel, you may discard a card from hand to take a card from your discard pile into hand.', {
+      steps: [discardFromHand(1, true), fromDiscardToHand(1, 'a card', [{}])],
+      text: 'You may discard a card from hand to take a card from your discard pile into hand.',
+    }),
   ]),
 ];
