@@ -1236,6 +1236,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Problem Solver, a Host, at the end of Bilana System's crew (#2641, `PRACTICE_BOT_RITE_TSV`): the attempt strip offers
   // the interrupt for her.
   'bot-rite': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // Conflict of Interests, as `bot-resolve-noeffect`, with Vulcan Tricorder and Jonathan Archer Headstrong Captain at the
+  // end of Bilana System's crew (#2788, `PRACTICE_BOT_TRICORDER_TSV`): the revealed dilemma offers the Tricorder's gain
+  // for Archer.
+  'bot-tricorder': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

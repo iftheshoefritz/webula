@@ -115,10 +115,10 @@ const playOf = (attempt: PileAttempt, modifiers?: PlayModifiers) =>
   new PlayState({ attempt: modifiers ? { ...attempt, modifiers } : attempt, rand: seededRandom(1) });
 
 describe('the gain rows (#1958, #2331)', () => {
-  it('a core row gives the skill to a chosen personnel, a self row to its card', () => {
+  it('a core row gives the skill to a chosen personnel, a self row to its card or (#2788) a chosen personnel present', () => {
     expect(attemptAbilityRowValid(ATTEMPTING)).toBe(true);
     expect(attemptAbilityRowValid({ ...ATTEMPTING, steps: [{ kind: 'gain', target: 'self', of: { kind: 'skillItHas' } }] })).toBe(false);
-    expect(attemptAbilityRowValid({ ...ATTEMPTING, source: undefined })).toBe(false);
+    expect(attemptAbilityRowValid({ ...ATTEMPTING, source: undefined })).toBe(true);
   });
 });
 

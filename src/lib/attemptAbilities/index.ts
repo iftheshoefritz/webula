@@ -94,6 +94,16 @@
 // A `hand` row "When your personnel is facing a dilemma, …" (#2398) has the `facingDilemma` window instead: it is offered
 // at the moments of the facing, a "When" of `dilemma.action`.
 //
+// Since #2788 a `self` row's change may go to a chosen personnel of the group instead, the card's ability to another
+// personnel present: D'Vela's "While a personnel present is facing a dilemma, … have that personnel gain …", Naomi
+// Wildman Obliging Assistant's "your [Voy] personnel present". One offer per unstopped personnel of the group that passes
+// the row's `who`, the card itself among them unless `who` leaves it out: "If a card is aboard a ship, it is present with
+// any other personnel and equipment aboard the same ship" (Other Important Rules › Present, p. 13). A `group` row's card
+// is a ship or an equipment of the attempting group, never a personnel: the attempting ship itself, "a personnel aboard
+// this ship" (Columbia The Second Warp Five Ship), or an equipment of the away team or the crew, "your [SF] Leadership
+// personnel present" (Vulcan Tricorder), "one personnel or equipment card refers to other personnel and equipment cards"
+// (p. 13). Its change goes to a chosen personnel of the group, one offer per one that passes `who`.
+//
 // The window (#1956), as the Glossary times both in step 3h of "attempting missions" (p. 17): `attempting`, the whole
 // attempt, the default; or `facingDilemma`, "While your personnel is facing a dilemma, you may …", from the reveal of
 // the top card of the stack in `'face'` until that dilemma leaves the top of the stack ("is no longer being faced",
@@ -467,7 +477,10 @@ export interface AttemptAbility {
   targetPresentWith?: PresentWith[];
   /** When the ability may be used (#1956); absent: `attempting`. */
   window?: AttemptAbilityWindow;
-  /** Where its card must be (#1956); absent: `self`, the card is an attempting personnel. */
+  /**
+   * Where its card must be (#1956); absent: `self`, the card is an attempting personnel. `group` (#2788): the card is
+   * the attempting ship, or an equipment of the attempting group.
+   */
   source?: AttemptAbilitySource;
   /**
    * The personnel of the attempting group the ability names (#2401), by their printed cards: "your Gul or Legate",
@@ -486,15 +499,16 @@ export interface AttemptAbility {
 }
 
 export type AttemptAbilityWindow = 'attempting' | 'facingDilemma';
-export type AttemptAbilitySource = 'self' | 'core' | 'hand';
+export type AttemptAbilitySource = 'self' | 'core' | 'hand' | 'group';
 
 export const windowOf = (a: AttemptAbility): AttemptAbilityWindow => a.window ?? 'attempting';
 export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ?? 'self';
 
 /**
  * Whether a row's source and its change agree (#1956): a `core` row's card attempts nothing, so its change goes to a
- * chosen personnel; a `self` row's change goes to the card or its ship, never to a chosen one. A `replace` step
- * (#2085) chooses its card by its keyword, so it has no target here.
+ * chosen personnel; a `self` row's change goes to the card or its ship, or (#2788) to a chosen personnel present; a
+ * `group` row's (#2788) to a chosen personnel. A `replace` step (#2085) chooses its card by its keyword, so it has no
+ * target here.
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
@@ -507,9 +521,12 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
       (targets.length > 0 || !!requirementReplaceOf(a) || !!selectionChangeStepOf(a) || examinesBottomDilemma(a)) &&
       targets.every((t) => t === 'chosenPersonnel' || t === 'involved')
     );
+  // A ship or an equipment of the group (#2788) changes a chosen personnel of it.
+  if (sourceOf(a) === 'group') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel');
   return sourceOf(a) === 'core'
     ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved' || t === 'chosenPersonnelShip')
-    : !targets.includes('chosenPersonnel') && !targets.includes('involved');
+    : // A personnel's change goes to itself, its ship, or (#2788) a chosen personnel present, never to the card and another.
+      !targets.includes('involved') && !(targets.includes('chosenPersonnel') && targets.some((t) => t !== 'chosenPersonnel'));
 }
 
 /**

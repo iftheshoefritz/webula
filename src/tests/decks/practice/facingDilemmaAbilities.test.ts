@@ -84,10 +84,15 @@ const integrityOf = (s: GameState, id: string) => attributesOnTableOf(s.table, t
 const targets = (s: GameState) => attemptAbilitiesOf(s).map((o) => [o.id, o.targetId]);
 
 describe('the attempt ability rows (#1956)', () => {
-  it('a core row changes a chosen personnel, a self row never does', () => {
+  it('a core row changes a chosen personnel; a self row (#2788) itself or a chosen personnel present, a group row a chosen one', () => {
+    const self = { kind: 'modify', target: 'self', changes: { integrity: 2 } } as const;
     expect(attemptAbilityRowValid(INVENTED)).toBe(true);
-    expect(attemptAbilityRowValid({ ...INVENTED, steps: [{ kind: 'modify', target: 'self', changes: { integrity: 2 } }] })).toBe(false);
-    expect(attemptAbilityRowValid({ ...INVENTED, source: undefined })).toBe(false);
+    expect(attemptAbilityRowValid({ ...INVENTED, steps: [self] })).toBe(false);
+    expect(attemptAbilityRowValid({ ...INVENTED, source: undefined })).toBe(true);
+    expect(attemptAbilityRowValid({ ...INVENTED, source: undefined, steps: [self, ...INVENTED.steps] })).toBe(false);
+    expect(attemptAbilityRowValid({ ...INVENTED, source: undefined, steps: [{ ...self, target: 'involved' }] })).toBe(false);
+    expect(attemptAbilityRowValid({ ...INVENTED, source: 'group' })).toBe(true);
+    expect(attemptAbilityRowValid({ ...INVENTED, source: 'group', steps: [self] })).toBe(false);
     const { ATTEMPT_ABILITIES } = jest.requireActual('../../../lib/attemptAbilities') as typeof import('../../../lib/attemptAbilities');
     expect(ATTEMPT_ABILITIES.every(attemptAbilityRowValid)).toBe(true);
   });
