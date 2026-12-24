@@ -222,13 +222,19 @@ function commandedByPlayer(table: TableState, ids: readonly string[]): TableStat
  */
 export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, card: CardInstance): boolean =>
   to.kind !== 'headquarters' || headquartersDestinationsOf(table, [card], hqOptsOf(to)).length > 0;
-/** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
-export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => {
+/**
+ * The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. To a headquarters
+ * "where they could be played" (#2903, Lojal Investigative Ambassador), only those with such a headquarters.
+ */
+export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf, to?: PlaceStep['to']): CardInstance[] => {
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
   // A test (#2401) reads the printed card, and "you do not command" the card titles of the player's personnel.
   const commanded = of.notCommanded ? new Set(commandedPersonnelOf(table).map((c) => rowCardTitleOf(c.card!))) : null;
   return cards.filter(
-    (c) => (!of.test || downloadTakes({ test: of.test }, c.card)) && (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))),
+    (c) =>
+      (!of.test || downloadTakes({ test: of.test }, c.card)) &&
+      (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))) &&
+      (to?.kind !== 'headquarters' || !to.whereCouldBePlayed || headquartersDestinationsOf(table, [c], hqOptsOf(to)).length > 0),
   );
 };
 
@@ -826,7 +832,7 @@ export function runPlace(
       },
     };
   }
-  if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource') {
+  if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource' && step.to.kind === 'headquarters') {
     // Ambitious Intellect (#2637): "Place a captive you command on your headquarters mission." The card of the source the
     // player picks, one to `upTo` while the source holds one, on the headquarters destination the player picks (`at`),
     // the first by default. With no card or no destination the place has no effect (Glossary › actions › Effects, p. 15).
@@ -838,7 +844,7 @@ export function runPlace(
     if (!ids.length) return pick.candidates.length ? null : { table, record: { step: 'atHeadquarters', cards: [], ...from } };
     const picked = ids as string[];
     const cards = picked.map((id) => pick.candidates.find((c) => c.id === id)!);
-    const destinations = headquartersDestinationsOf(table, cards);
+    const destinations = headquartersDestinationsOf(table, cards, hqOptsOf(step.to));
     const at = pick.at;
     const to =
       at?.missionIndex !== undefined

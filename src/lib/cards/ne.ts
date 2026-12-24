@@ -126,7 +126,7 @@ export const NE: CardDefinition[] = [
         'When this personnel is stopped by a dilemma, you may take a [TNG] personnel from your discard pile into hand.',
         'self',
         { kind: 'stopped', self: true, byDilemma: true },
-        [fromDiscardToHand(1, 'a [TNG] personnel', [{ types: ['personnel'], icons: ['[tng]'] }])],
+        [fromDiscardToHand(1, '[TNG] personnel', [{ types: ['personnel'], icons: ['[tng]'] }])],
         { may: true },
       ),
     ),

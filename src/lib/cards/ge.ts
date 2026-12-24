@@ -59,7 +59,7 @@ export const Ge: CardDefinition[] = [
             { text: 'draw two cards', steps: [draw(2)] },
             {
               text: 'take a [Maq] personnel from your discard pile into your hand',
-              steps: [fromDiscardToHand(1, 'a [Maq] personnel', [{ types: ['personnel'], icons: ['[maq]'] }])],
+              steps: [fromDiscardToHand(1, '[Maq] personnel', [{ types: ['personnel'], icons: ['[maq]'] }])],
             },
           ),
         ],

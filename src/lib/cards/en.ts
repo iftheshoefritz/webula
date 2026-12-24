@@ -568,7 +568,7 @@ export const En: CardDefinition[] = [
       text: 'Take a [Baj] personnel from your discard pile into hand.',
       cost: [],
       condition: { kind: 'table', ...PROPHETS_GUIDANCE_REQUIREMENT },
-      steps: [fromDiscardToHand(1, 'a [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }])],
+      steps: [fromDiscardToHand(1, '[Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }])],
     }),
   ]),
   // Vision of Violence (#2655): an interrupt of the hand, offered while a combat that involves a [Baj] personnel of the

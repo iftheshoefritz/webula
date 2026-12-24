@@ -7,7 +7,7 @@ import { missionAbility, REVEALED } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
-import { core } from '../tableView';
+import { core, scoreAtLeast } from '../tableView';
 import { costAction } from './costAbilities';
 import { inCore, nextPlay, withRows } from '../costModels/rows';
 import { personnelWith } from '../costModels/titles/nextOfKind';
@@ -15,8 +15,8 @@ import { times } from '../costModels/titles/standingRule';
 import { printedHeadquartersRule } from './placeAbilities';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
-import { drawPerAffiliationCommanded } from '../effectSteps';
-import { ordered, resolvedAs } from './effectAbilities';
+import { drawPerAffiliationCommanded, losePoints } from '../effectSteps';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 
 export const SB: CardDefinition[] = [
   defineCard('Invasive Transporters', [
@@ -252,6 +252,36 @@ export const SB: CardDefinition[] = [
         },
       ],
       { self: true, limit: ONCE_EACH_TURN },
+    ),
+  ]),
+  defineCard('Lojal Investigative Ambassador', [
+    // (#2903) "lose 5 points to" is the cost, a "may" step with the place after it, as Pemberton's: a Skip of the loss
+    // places nothing. "If the cost to play a card or perform an action requires the player to lose points and that player
+    // does not have any points, that card cannot be played or that action cannot be taken." (Glossary › lose points,
+    // p. 17): the condition reads the score; with 1 to 4 points the loss stops at 0. The player picks up to two [Baj]
+    // personnel of the discard pile, which go to a headquarters mission where every one of them could be played
+    // (`whereCouldBePlayed`, as Common Ground's place). A place is no play (Glossary › play and place, p. 18), so no cost
+    // is paid. The take shows the cards (Glossary › discarding, p. 17).
+    whenPlayed(
+      'When you play this personnel, you may lose 5 points to take up to two [Baj] personnel from your discard pile and place them on your headquarters mission where they could be played.',
+      {
+        steps: [
+          { ...losePoints(5), may: true },
+          {
+            kind: 'place',
+            of: {
+              kind: 'pickedFromSource',
+              source: { kind: 'discardPile' },
+              upTo: 2,
+              test: [{ types: ['personnel'], affiliations: ['bajoran'] }],
+              testText: 'up to two [Baj] personnel',
+            },
+            to: { kind: 'headquarters', whereCouldBePlayed: true },
+          },
+        ],
+        condition: { kind: 'table', ...scoreAtLeast(1) },
+        text: 'You may lose 5 points to take up to two [Baj] personnel from your discard pile and place them on your headquarters mission where they could be played.',
+      },
     ),
   ]),
 ];

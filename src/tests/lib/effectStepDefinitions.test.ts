@@ -231,11 +231,17 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Dukat Cardassian Representative': '#2848',
   'Trellium-D': '#2872',
   'Kathryn Janeway Regretful Leader': '#2848',
+  // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
+  'Kira Nerys Lela': '#2903',
   'U.S.S. Bellerophon Conference Host': '#2909',
+  'Lojal Investigative Ambassador': '#2903',
   'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
   'Vash Treasure Hunter': '#2874',
   'Li Nalas Legend of Bajor': '#2785',
+  // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
+  "Ranjen Koral Student of B'hala": '#2903',
+  "Nu'Daq Tenacious Rival": '#2903',
   'Mark Jameson Senior Mission Specialist': '#2849',
   'William Gardner': '#2909',
   'Winn Adami Uneasy Shepherd': '#2849',
@@ -251,6 +257,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
   'Pavel A. Chekov Experienced Adept': '#2902',
+  // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
+  'Hikaru Sulu Experienced Helmsman': '#2903',
   'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',
