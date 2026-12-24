@@ -9,7 +9,8 @@
 // - `onComplete`: `completionEffects.ts`, the completion panel; one `batch`, one `missionCompleted` entry.
 // - `onAttemptStart`: `attemptMissions.ts`, the attempt popup's change and offers.
 // - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) of a dilemma revealed here. A
-//   prevent-and-overcome is a trigger row (#2140, `preventRevealed`), not a row here.
+//   prevent-and-overcome is a trigger row (#2140, `preventRevealed`), not a row here. A dilemma that cannot be prevented
+//   (#2862, `noPrevent`): no prevent offer for it, at any mission (`unpreventableBy` of `practice/triggers.ts`).
 // - `spend`: `missionSpendOffersOf` in `game/effectSteps.ts`, an action that spends counters, one offer, one picker and one
 //   `missionSpend` entry for every row (#2098).
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
@@ -99,7 +100,12 @@ export interface RevealedDilemmaTest {
   kind?: string;
 }
 
-export type DilemmaReveal = { kind: 'cost'; change: number; dilemma: RevealedDilemmaTest };
+export type DilemmaReveal =
+  | { kind: 'cost'; change: number; dilemma: RevealedDilemmaTest }
+  // "{Infestation} cannot be prevented." (#2862): while the player commands the mission, no prevent response of the
+  // player's is offered to a dilemma that passes `dilemma`, revealed at any mission, nor to an action of it. Its `kind`
+  // reads the dilemma's type, "p", "s" or "d".
+  | { kind: 'noPrevent'; dilemma: RevealedDilemmaTest };
 
 /**
  * An action that spends counters: its cost, its condition, its limit and its effect steps. `playedHereThisTurn`
@@ -174,7 +180,7 @@ export interface MissionModel {
 export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   onComplete: 'completionEffectOf',
   onAttemptStart: 'attemptMissionRules',
-  onDilemmaReveal: 'missionCostOf',
+  onDilemmaReveal: 'missionCostOf, unpreventableBy',
   spend: 'missionSpendOffersOf',
   standingCost: 'missionCostsOf',
   requirements: 'addedRequirements',

@@ -280,7 +280,9 @@ describe('the tags of the card definitions (#1997)', () => {
     }
     expect(a.is === 'continuous' ? CONTINUOUS : ACTIONS).toContain(m.concern);
     if (m.concern === 'cost') expect(kind).toBe(a.is === 'action' ? 'when' : kind === 'always' ? 'always' : 'while');
-    if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger)).toBe(a.is === 'continuous');
+    // "… cannot be prevented" (#2862) is continuous too, though its row stands on the reveal.
+    const noPrevent = m.concern === 'mission' && m.row.trigger === 'onDilemmaReveal' && m.row.reveal.kind === 'noPrevent';
+    if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger) || noPrevent).toBe(a.is === 'continuous');
     if (m.concern === 'modifier' && m.row.source === 'played') expect(a.opens).toEqual({ while: 'played' });
     // A "When … is facing a dilemma" interrupt of the hand (#2398) opens at `dilemma.action`, an optional response.
     if (m.concern === 'attemptAbility' && kind === 'when') {

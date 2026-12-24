@@ -576,7 +576,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to aboardThis` | U.S.S. Enterprise Where She Belongs | U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship |
 | `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |
 | `nameCard.of commandedPersonnel` | Roger Korby | Personal Forcefield |
-| `nameCard.of dilemma` | Data From the City of Rateg | Tristan Adams Deranged Psychiatrist |
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |

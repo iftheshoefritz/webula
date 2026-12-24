@@ -608,7 +608,13 @@ export function runStage(
       // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
       const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
       const trigger = subject.kind === 'trigger' && of.kind === 'eventSubject' ? subject.pending : null;
-      const by = order ? { title: order.name, sourceId: order.id } : trigger && { title: trigger.name, sourceId: trigger.target.source };
+      // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
+      const played = subject.kind === 'play' && of.kind !== 'eventSubject' && of.kind !== 'costShip' ? subject.pending : null;
+      const by = order
+        ? { title: order.name, sourceId: order.id }
+        : played
+          ? { title: played.name, sourceId: played.id }
+          : trigger && { title: trigger.name, sourceId: trigger.target.source };
       if (!by) return null;
       if (lead ? step.byPickedCost !== undefined : !follows) return null;
       let targets: CardInstance[];
