@@ -615,6 +615,7 @@ const ALLOWED = new Map<string, string>([
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
   ['card.selector staffedShipsHere', "the staffed ships at the source's mission (#2857)"], // Sherman's Planet Agricultural Assessment; Tash's Station Repair Null Space Catapult
   ['card.selector awayTeamHere', "the personnel and equipment on the source's planet (#2857)"], // Genesis Planet Analyze Unstable World; Torman V Conduct "Legitimate" Commerce
+  ['card.selector wasOnThis', 'the cards that were on an event when it was destroyed (#2959)'], // Medical Teams; Good Shepherd "place each personnel here aboard your [Voy] ship"
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
   // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard
   // Excess Cards segment", the bot's pile model today) and Damar Resourceful Supervisor ("flip any player's dilemma pile

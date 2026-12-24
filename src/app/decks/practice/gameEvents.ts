@@ -1064,7 +1064,18 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     // A stage's lead discard of the top of the draw deck (#2958), not of the hand.
     const fromTop = s.step === 'discard' && 'fromTop' in s && s.fromTop === true;
     return [
-      ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: namedCards(table, cards, inDiscard) }] : []),
+      ...(s.step === 'destroy' && cards.length
+        ? [
+            {
+              kind: 'destroyed' as const,
+              cards: namedCards(table, cards, inDiscard),
+              // The cards on them (#2959), which went to the discard pile with them.
+              ...('placedOn' in s && Array.isArray(s.placedOn)
+                ? { placedOn: s.placedOn.map((on) => namedCards(table, names(on), inDiscard)) }
+                : {}),
+            },
+          ]
+        : []),
       // The names of the top's cards (#2958), found in the discard pile, where a record has them.
       ...(typeof s.discardedTop === 'number' && s.discardedTop > 0
         ? [

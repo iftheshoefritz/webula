@@ -91,9 +91,10 @@ describe('destroy of the events in play (#2014, #2282)', () => {
     const ran = runDestroy(t, destroyEvent(), undefined, { ids: ['ev'], candidates: destroyEventCandidates(t) })!;
     expect(ids(ran.table.core)).toEqual(['ev2']);
     expect(ids(ran.table.discard)).toEqual(expect.arrayContaining(['ev', 'on1']));
-    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'] });
+    // With the card that was on it (#2959).
+    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'], placedOn: [['on1']] });
     expect(eventsOf(ran.record, ran.table, 'destroyed')).toEqual([
-      { kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], step: 'cards.destroyed' },
+      { kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], placedOn: [[{ id: 'on1', name: 'on1' }]], step: 'cards.destroyed' },
     ]);
     expect(logEntryText(used(ran.record))).toContain('destroyed ev');
   });
@@ -105,7 +106,7 @@ describe('destroy of the events in play (#2014, #2282)', () => {
     expect(runDestroy(t, step, undefined, { ids: ['ev'], candidates })).toBeNull();
     const ran = runDestroy(t, step, undefined, { ids: ['ev', 'ev2'], candidates })!;
     expect(ran.table.core).toEqual([]);
-    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev', 'ev2'] });
+    expect(ran.record).toEqual({ step: 'destroy', cards: ['ev', 'ev2'], placedOn: [['on1'], []] });
   });
 
   it('refuses a pick that is not a candidate, or two events for one, and leaves the table unchanged', () => {
