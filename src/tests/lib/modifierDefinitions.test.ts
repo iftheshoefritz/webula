@@ -143,6 +143,8 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.points &&
     // A mission's attribute requirements (#2928), a counted change of its own context: `missionsShippedDecks17c3.test.ts`.
     !r.changes.requirementAttributes &&
+    // A standing protection from dilemmas (#2920): `mullibokProtection.test.ts`.
+    !r.changes.byDilemmas &&
     !(r.source === 'missionCard' && r.changes.attempt) &&
     !isLaterMoveRow(r) &&
     !LATER_ROWS.has(r.title),
@@ -240,6 +242,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'beneath',
       'points',
       'requirementAttributes',
+      'byDilemmas',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });
