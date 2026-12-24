@@ -49,7 +49,8 @@
 //   `fromDiscardPile` or `commandedNotOwned` (#2449), or `pickedFromSource` beneath a mission of a title (#2620), to
 //   `drawDeckBottom`, `drawDeckTop` (#2620) or `onThis` (the ability's own card). Cards from the hand go to the bottom
 //   one after another in the order picked, the last picked at the very bottom (#2022); or (#2868) `beneathMission` of a
-//   card title, Ferengi Computer's "place this equipment beneath your {Ferenginar}". A card placed on this card
+//   card title, Ferengi Computer's "place this equipment beneath your {Ferenginar}". Of `onYourEvents` (#2865), a card
+//   placed on one of the player's events, to `discardPile`, Doctor Chaotica's. A card placed on this card
 //   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
 //   failing attempt at random, rolled as `randomFromHand` is.
 // - `return` of `thisCard`: the card itself to its owner's hand, "return this personnel to his owner's hand" (#2021).
@@ -148,16 +149,20 @@ export type CostPlaceOf =
   // One of the player's own cards beneath the player's mission of a card title (#2620, `beneathMissionCards`), the
   // player's pick: Rule of Acquisition #239's "place a card from beneath your {Ferenginar} on top of your deck".
   | { kind: 'pickedFromSource'; source: Extract<CardSource, { kind: 'beneathMission' }>; text: string }
+  // A card placed on one of the player's events in the core that pass `test` (#2865), the player's pick: Doctor Chaotica
+  // Ruler of the Cosmos's "place a card from one of your Holoprogram events in its owner's discard pile".
+  | { kind: 'onYourEvents'; test: DownloadTest[]; text: string }
   | { kind: 'randomInvolved' };
 
 /**
  * Where a cost places: the bottom of the draw deck, its top (#2620), on the ability's own card, or (#2868) beneath the
  * player's mission of a card title, Ferengi Computer's "place this equipment beneath your {Ferenginar}", which cannot be
- * paid when the player commands no such mission (`costPayable`).
+ * paid when the player commands no such mission (`costPayable`); or (#2865) the discard pile, "in its owner's discard
+ * pile", a place and not a discard (Glossary › play and place, p. 18).
  */
 export type CostPlaceTo = Extract<
   PlaceTo,
-  { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' } | { kind: 'beneathMission'; title: string }
+  { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' | 'discardPile' } | { kind: 'beneathMission'; title: string }
 >;
 
 /** What a cost returns to its owner's hand: the ability's own card. */
@@ -344,6 +349,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     if (step.to.kind === 'drawDeckTop') return { task: `Place ${step.of.text} on top of your draw deck`, action: 'Place on top' };
     if (step.to.kind === 'beneathMission') return { task: `Place ${step.of.text} beneath your ${step.to.title}`, action: 'Place' };
+    if (step.to.kind === 'discardPile') return { task: `Place ${step.of.text} in its owner's discard pile`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }

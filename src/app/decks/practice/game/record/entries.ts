@@ -985,6 +985,8 @@ export interface TriggerCostRecord {
   // The card title of the mission a cost step `place` of `thisCard` to `beneathMission` placed the source beneath (#2868,
   // Ferengi Computer).
   placedBeneath?: string;
+  // The cards a cost step `place` of `onYourEvents` to `discardPile` placed in the discard pile (#2865, Doctor Chaotica).
+  placedInDiscard?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
