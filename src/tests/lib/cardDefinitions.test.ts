@@ -248,6 +248,8 @@ describe('the tags of the card definitions (#1997)', () => {
     // attempt (Glossary › attempting missions, 3.h and 5.a, p. 16).
     if (/^When [^.,]* is attempting a /.test(clause) && a.model?.concern === 'attemptAbility')
       expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
+    // A personnel's own gain "When this personnel is attempting a mission, if …" (#2964) is a continuous change for the span.
+    else if (/^When this personnel is attempting a /.test(clause) && a.model?.concern === 'modifier') expect(kind).toBe('while');
     // So is "When your personnel is in combat" (#2655), from the combat's begin until its result.
     else if (/^When [^.,]* is in combat,/.test(clause)) expect(a.opens).toEqual({ while: 'personnelInCombat', during: 'inCombat' });
     // So is "When you have ten or more cards in your discard pile, this personnel cannot be killed or stopped" (#2920): a

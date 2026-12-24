@@ -48,6 +48,20 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
+  defineCard('Maxwell Forrest Starfleet Executive', [
+    // A continuous gain for the attempt despite "When" (#2964): "(When/While) . . . is attempting a mission" triggers
+    // "may be used until the end of the mission attempt" (Glossary › attempting missions, 5.a, p. 16). The first
+    // completion is read from the log (`completions`) as the attempt begins.
+    selfGain(
+      'When this personnel is attempting a mission, if the first mission you completed this game was a space mission, this personnel is attributes +1.',
+      {
+        span: 'attemptingMission',
+        attempting: true,
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        table: { count: 'firstCompleted', missiontype: 's', min: 1 },
+      },
+    ),
+  ]),
   defineCard('Third Neonatal Drone', [
     // (#2876) The hand is counted when the download's stage runs (`costAtMostCardsInHand`): the drone is in play by then,
     // so it is not counted. A download goes into the hand (Play and Draw Cards › Important Game Terms, p. 9).

@@ -100,6 +100,7 @@ function tableText(t: TableCondition): string {
     return `${range} completed ${t.missiontype === 's' ? 'space ' : t.missiontype === 'p' ? 'planet ' : ''}missions`;
   }
   if (t.count === 'coreEvents') return `${range} events in core`;
+  if (t.count === 'firstCompleted') return `first completed ${t.missiontype === 's' ? 'space' : 'planet'} mission`;
   if (t.count === 'commanded') return `${range} ${t.anyOf!.map(testText).join(' or ')} commanded`;
   return `${range} ${t.anyOf!.map(testText).join(' or ') || 'cards'} in discard`;
 }
@@ -123,6 +124,8 @@ function gainText(gain: PersonnelGain): string {
         m.minPoints !== undefined ? `${m.minPoints}+ points` : '',
         m.maxPoints !== undefined ? `${m.maxPoints}- points` : '',
         ...(m.missionIcons ?? []),
+        m.maxBeneath !== undefined ? `${m.maxBeneath}- beneath` : '',
+        m.staffedShip ? 'staffed ship there' : '',
       ].filter(Boolean)
     : [];
   const head = gain.partner
@@ -266,7 +269,8 @@ describe('the gain rows of the card definitions (#2109)', () => {
   ]);
 
   it('opens each clause with "While"', () => {
-    expect(rows.filter((r) => !/^While\b/.test(r.clause))).toEqual([]);
+    // Or "When this personnel is attempting a mission" (#2964), a span as "While" is (Glossary › attempting missions, 5.a, p. 16).
+    expect(rows.filter((r) => !/^While\b/.test(r.clause) && !/^When this personnel is attempting a /.test(r.clause))).toEqual([]);
   });
 
   it('spells each skill gained as `SKILLS` does', () => {
@@ -352,9 +356,11 @@ describe('the gains of the card data', () => {
       'Jadzia Dax Sworn Ally | present with honor klingon: attributes +1; honor',
       'Jean Hajar Nova Squadron Navigator *VP | facing: attributes +1; astrometrics, navigation, physics, security, transporters',
       'Jean Hajar Nova Squadron Navigator | facing: attributes +1; astrometrics, navigation, physics, security, transporters',
+      'Joe Carey Next In Line | attempting 3- beneath: attributes +1',
       'Julian Bashir Visiting Colleague | present with android: engineer, programming',
       'Jural | present with gul: physics',
       'Karen Farris Rigorous Leader | facing: attributes +1; astrometrics, engineer, leadership, officer, security',
+      'Kasidy Yates Freighter Captain | attempting staffed ship there: attributes +2; honor, navigation',
       'Kathryn Janeway Forceful Captain (FOW) | facing [dq]: attributes +4',
       'Kathryn Janeway Forceful Captain *A | facing [dq]: attributes +4',
       'Kathryn Janeway Forceful Captain | facing [dq]: attributes +4',
@@ -365,6 +371,7 @@ describe('the gains of the card data', () => {
       'Larg Piece of Baktag | attempting: attributes +1 per assault or maneuver coreEvents (limit 3)',
       'Latara | attempting [gq]: honor, security',
       'Locutus Almost Human | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Maxwell Forrest Starfleet Executive | while first completed space mission: attributes +1',
       "Miles O'Brien Friendly Repairman | attempting [gq]: cunning +1 per equipment (limit 3)",
       'Morak Pilgrim Cynic | facing [dq]: security, transporters, treachery',
       'Motura Eminent Sculptor | while 1- completed missions: attributes +1',
