@@ -23,6 +23,8 @@ export interface TableSearchRequest {
   drawn: string[];
   n: number;
   seed: number;
+  /** A choice from the whole pile (#2907): `drawn` is the pile, and the bot chooses this many of its dilemmas. */
+  choose?: number;
 }
 
 export type SearchRequest = LabSearchRequest | TableSearchRequest;
@@ -52,8 +54,8 @@ export function answerSearch(request: SearchRequest): SearchResponse;
 export function answerSearch(request: SearchRequest): SearchResponse {
   const start = performance.now();
   if (request.kind === 'table') {
-    const { id, kind, attempt, drawn, n, seed } = request;
-    const result = choosePileStack(attempt, drawn, n, seed);
+    const { id, kind, attempt, drawn, n, seed, choose } = request;
+    const result = choosePileStack(attempt, drawn, n, seed, choose);
     return { id, kind, result, ms: performance.now() - start };
   }
   const { id, kind, attempt, drawn, n, seed } = request;

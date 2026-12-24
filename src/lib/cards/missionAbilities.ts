@@ -23,6 +23,8 @@ const CONTINUOUS: readonly MissionAbility['trigger'][] = ['requirements', 'stand
 export const COMPLETED: Opener = { when: 'mission.completed' };
 /** "When you begin a mission attempt here": attempting missions 1.b. */
 export const ATTEMPT_BEGINS: Opener = { when: 'attempt.begins' };
+/** "When a player is about to draw dilemmas": attempting missions 2.a. */
+export const ABOUT_TO_DRAW_DILEMMAS: Opener = { when: 'attempt.aboutToDrawDilemmas' };
 /** "When … is revealed here": attempting missions 3.d. */
 export const REVEALED: Opener = { when: 'dilemma.revealed' };
 /** "When you play …, … is cost -1": playing a card, step 3. */
