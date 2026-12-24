@@ -551,6 +551,8 @@ const ATTEMPT_EXCLUDE_SINCE = ['Fennim Incisive Physician'];
 // Batch 8a-1 of #2767 (#2956): `playedAndSkillGainedResponses.test.ts`, the plays in set order (CA, SE, SW).
 const PLAYED_SINCE = ['Keevan Conniving Liar', "The Viceroy Shinzon's Protector", 'Noonien Soong Often-Wrong'];
 const SKILL_GAINED_SINCE = ['Parek Privileged Legate'];
+// Batch 7c-2 of #2766 (#2955): `orbOfProphecyAndChange.test.ts`, the exchange of a personnel present with the discard pile.
+const ATTEMPT_EXCHANGE_SINCE = ['Orb of Prophecy and Change'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -847,6 +849,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_EXCLUDE_SINCE,
             ...PLAYED_SINCE,
             ...SKILL_GAINED_SINCE,
+            ...ATTEMPT_EXCHANGE_SINCE,
             ...DOWNLOADED_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
@@ -1209,6 +1212,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "T'Les Syrrannite",
         'Arridor "Great Sage"',
         'Accession',
+        ...ATTEMPT_EXCHANGE_SINCE,
         'Kathryn Janeway Mostly Assimilated',
         ...TWO_OF_TWO_SINCE,
       ],
