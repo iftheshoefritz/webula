@@ -1860,7 +1860,8 @@ export interface HandPick {
   upTo?: true;
   /**
    * An attempt ability's cost (#2399): only a card that shares no species with the personnel the use changes, Infinite
-   * Combinations' "discard a personnel of a different species from hand". Read where the target is known.
+   * Combinations' "discard a personnel of a different species from hand". Read where the target is known. Of a trigger's
+   * prevent (#2864), the target is the personnel the use is for (`costAnchoredOnSubject`).
    */
   notSpeciesOfTarget?: true;
   /**

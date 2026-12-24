@@ -1,6 +1,6 @@
 // The card definitions of Lineage, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { commands, personnel, requiresSkill } from '../tableView';
+import { commands, personnel, requiresSkill, viewCardTitleOf } from '../tableView';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
@@ -15,10 +15,11 @@ import { COST_RELATED, standingCost } from './missionAbilities';
 import type { CostMission } from '../costModels/model';
 import { isCompleted, missionRuleModel } from '../costModels/titles/missionRule';
 import { shipOf } from '../costModels/titles/ownCostPlace';
-import { rowCardTitleOf } from '../cardTitle';
-import { hasWord } from '../modifiers/words';
+import { cardTitleOf, rowCardTitleOf } from '../cardTitle';
+import { hasWholeIcon, hasWord } from '../modifiers/words';
 import { headquartersSlots } from '../playPlaces/headquarters';
 import { hasIcon, titleMatches, typeOf } from '../playPlaces/words';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 // The one clause of Obatta Cluster: its place and its cost.
 const OBATTA =
@@ -224,6 +225,33 @@ export const Lineage: CardDefinition[] = [
         ),
         text: 'You may download up to three [Dom] personnel of different species.',
       },
+    ),
+  ]),
+  defineCard('Robin Lefler Pragmatic Specialist', [
+    // A prevent of the table (#2864, part 1 of #2805), offered on a pending stop by a dilemma that does not require a
+    // skill (`dilemmaRequiresSkill` of the event) of at least one other unstopped [TNG] personnel present with her
+    // (`presentWithSource`), while a dilemma of the card title of that dilemma is beneath one of the player's missions:
+    // "a copy of that dilemma is overcome beneath your mission", a copy being a card of the same card title. "If you
+    // carry out all instructions on a dilemma …, then you have overcome that dilemma; place it face up beneath the
+    // mission you are attempting." (Execute Orders › Facing Dilemmas, p. 11) "Any number … prevent that" is the stop of
+    // those personnel alone (`preventsEach`). The cost stops her (`stop` of `thisCard`).
+    preventAboutTo(
+      'When any number of your [TNG] personnel present are about to be stopped by a dilemma that does not require a skill, if a copy of that dilemma is overcome beneath your mission, you may stop this personnel to prevent that.',
+      'table',
+      ['stop'],
+      (event, { view, source }) => {
+        const title = cardTitleOf(event.dilemma.name).toLowerCase();
+        return (
+          event.dilemmaRequiresSkill === false &&
+          view.missions.some((m) => m.underMission.some((d) => d.type === 'dilemma' && viewCardTitleOf(d) === title)) &&
+          event.cards.some((c) => {
+            const p = unstoppedPersonnel(view, c.id);
+            return !!p && p.id !== source?.id && presentWithSource(view, source, p.id) && hasWholeIcon(p, '[tng]');
+          })
+        );
+      },
+      [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      { preventsEach: true },
     ),
   ]),
 ];
