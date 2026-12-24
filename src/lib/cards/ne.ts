@@ -897,7 +897,7 @@ export const NE: CardDefinition[] = [
   defineCard('Lursa Romulan Conspirator', [
     // An optional response of the table to a dilemma's pending stop (#2865, batch 4c-2 of #2763), not a prevent: the stop
     // then happens. The use names one other [Rom] personnel of the action present with her (`presentWithSource`), whose
-    // skill she gains, the player's pick, for the rest of the attempt (`gainsSkillOfSubject`). She may be about to be
+    // skill she gains, the player's pick, for the rest of the attempt (`gainsSkillOf` `eventSubject`). She may be about to be
     // stopped by the same action herself.
     triggered(
       { when: 'dilemma.action' },
@@ -919,7 +919,8 @@ export const NE: CardDefinition[] = [
             kind: 'modify',
             of: { kind: 'thisCard' },
             changes: {},
-            gainsSkillOfSubject: true,
+            gainsSkillOf: { kind: 'eventSubject' },
+            until: 'attempt',
             text: "gain one of that personnel's skills until the end of this mission attempt",
           },
         ],
