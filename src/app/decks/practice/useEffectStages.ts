@@ -995,6 +995,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.
         const of = step.of;
+        // Rachel Garrett (#2784): a confirm, then the page rolls the personnel; with none present none returns.
+        if (of.kind === 'randomPresent')
+          return {
+            step: 'orderCost',
+            task: "Return one of your personnel present, at random, to his or her owner's hand",
+            action: 'Return',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         const cards = destroyEventCandidates(table, of.exactly?.test);
         const count = Math.min(of.exactly?.count ?? 1, cards.length);
         return {

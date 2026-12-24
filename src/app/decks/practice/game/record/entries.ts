@@ -310,7 +310,8 @@ export type EffectStepRecord = EffectStepTail &
     // going to the discard pile, so the record names no card.
     | { step: 'destroy'; thisEvent: true }
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
-    | { step: 'return'; cards: string[] }
+    // `atRandom` (#2784): one personnel present the page rolled, not events the player picked.
+    | { step: 'return'; cards: string[]; atRandom?: true }
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
     // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
     // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the

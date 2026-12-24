@@ -85,7 +85,7 @@ import {
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
-import { runReturn } from './returnToHand';
+import { runReturn, runReturnRandom } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
@@ -961,8 +961,13 @@ export function runStage(
     }
     if (step.kind === 'return') {
       // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
-      // "Return a Rule to its owner's hand.", the order's own card a candidate.
-      const ran = runReturn(table, step, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
+      // "Return a Rule to its owner's hand.", the order's own card a candidate; or (#2784) one personnel at random present
+      // with the ability's own card, on the page's roll.
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran =
+        step.of.kind === 'randomPresent'
+          ? runReturnRandom(table, source, input.roll)
+          : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
@@ -1082,8 +1087,9 @@ export function runStage(
       continue;
     }
     if (step.kind === 'stop') {
-      // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
-      const ran = runStop(table, triggerEntry, step);
+      // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runStop(table, triggerEntry, step, source);
       table = ran.table;
       record = ran.record;
       continue;

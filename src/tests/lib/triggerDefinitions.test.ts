@@ -469,6 +469,14 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
 ];
 // The prevents of a pending stop with a new cost or effect (#2868, part 5b-1 of #2764): alg, em, sw.
 const ABOUT_TO_STOP_NEW_COSTS_SINCE = ['Earring of Li Nalas', 'Ferengi Computer', 'Future Enterprise Displaced Starship'];
+// The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
+const STOPPED_RESPONSES_SINCE = [
+  'Beverly Crusher Chief Physician',
+  "Data's Emotion Chip",
+  'Larson Security Team Member',
+  'Rachel Garrett Displaced Captain',
+  'Tom Paris "Starfleet Observer"',
+];
 // Batch 4a-2 of #2763 (#2851): CA, FBtS, QP, RoF, SE, TM, WYLB.
 const ABOUT_TO_KILL_FROM_PRESENT_SINCE = [
   'Jean-Luc Picard Defense Counsel',
@@ -753,6 +761,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...TABLE_PREVENTS_SINCE,
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
             ...ABOUT_TO_STOP_NEW_COSTS_SINCE,
+            ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),

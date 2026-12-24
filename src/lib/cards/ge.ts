@@ -16,7 +16,15 @@ import { modifier, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { ordered } from './effectAbilities';
-import { discardAwayTeamHere, flipThisMission, preventAndOvercomeUnrevealed, topOnThis } from '../effectSteps';
+import {
+  chooseOne,
+  discardAwayTeamHere,
+  draw,
+  flipThisMission,
+  fromDiscardToHand,
+  preventAndOvercomeUnrevealed,
+  topOnThis,
+} from '../effectSteps';
 
 // The cards the player commands with the keyword `word`, by distinct title (#1683, `keywordCards`).
 const titlesWith = (view: TableView, keyword: string): number => distinctTitleCount(keywordCards(view, { keyword }));
@@ -34,6 +42,28 @@ export const Ge: CardDefinition[] = [
         { kind: 'turnEnding' },
         [topOnThis(2)],
         { condition: playedThisTurn((p) => p.type === 'personnel' && p.icons.includes('[maq]'), 2, 'two or more [Maq] personnel') },
+      ),
+    ),
+  ]),
+  defineCard('Tom Paris "Starfleet Observer"', [
+    // (#2784, part 5c of #2764) A response to his stop by a dilemma, not a prevent: the stop stands, as Shran In
+    // Archer's Debt's. Optional; the discard is the use's cost, then the player chooses one of the two effects.
+    triggered(
+      { when: 'stopped' },
+      triggerRow(
+        'When this personnel is stopped by a dilemma, you may discard a card from hand to choose one: draw two cards; or take a [Maq] personnel from your discard pile into your hand.',
+        'self',
+        { kind: 'stopped', self: true, byDilemma: true },
+        [
+          chooseOne(
+            { text: 'draw two cards', steps: [draw(2)] },
+            {
+              text: 'take a [Maq] personnel from your discard pile into your hand',
+              steps: [fromDiscardToHand(1, 'a [Maq] personnel', [{ types: ['personnel'], icons: ['[maq]'] }])],
+            },
+          ),
+        ],
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
       ),
     ),
   ]),

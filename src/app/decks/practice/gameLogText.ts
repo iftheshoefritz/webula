@@ -984,7 +984,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [modifiedText(s)];
       case 'return':
         // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
-        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : 'returned no event'];
+        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : s.atRandom ? 'returned no personnel' : 'returned no event'];
       case 'remove':
         // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
         if ('thisEvent' in s) return [];
