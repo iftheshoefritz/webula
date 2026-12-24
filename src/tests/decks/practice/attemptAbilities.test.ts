@@ -85,6 +85,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2976: Khod Conniving Captain, Kras Merciless Officer.
     // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
     // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
+    // The ability of #2978: Vidiian Harvester.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -189,6 +190,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Triquadric Algorithms',
       "Umat'Adan Eager Fifth",
       'Untapped Influence',
+      'Vidiian Harvester',
       'Vorik Unflappable',
       'Vulcan Mindmeld',
       'Vulcan Tricorder',
