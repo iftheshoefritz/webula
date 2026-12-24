@@ -120,7 +120,14 @@ const skillsOf = (branches: RequirementBranch[]) =>
 export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; random: boolean; personnelIds: (string | undefined)[] } {
   const mission: PileCardRow = input.mission ?? {};
   const requirements = parseRequirementBranches(String(mission.skills ?? ''));
-  const attempted = attemptedMissionOf(mission);
+  // The mission's fields, with the dilemmas beneath it and whether a staffed ship of the player's is there (#2964): Joe
+  // Carey's "if there are three or less dilemmas beneath that mission", Kasidy Yates's "if your staffed ship is at this
+  // mission". A ship is staffed here when it has a crew, as `shipsAtMission` reads it.
+  const attempted: AttemptedMission = {
+    ...attemptedMissionOf(mission),
+    beneath: input.underMission.filter((row) => row?.type === 'dilemma').length,
+    ...(input.shipsAtMission ? { staffedShip: input.shipsAtMission.some((s) => s.staffed) } : {}),
+  };
   const kind = mission.missiontype === 's' ? 'space' : 'planet';
   const affiliationIcons = (String(mission.affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
   const ship: PileShip | undefined =

@@ -31,13 +31,24 @@ export interface MissionCondition {
   quadrant?: 'a' | 'd' | 'g';
   minPoints?: number;
   maxPoints?: number;
+  /** "if there are three or less dilemmas beneath that mission": the dilemmas beneath it are at most this many. */
+  maxBeneath?: number;
+  /** "if your staffed ship is at this mission": a ship of the player's with a crew is at the attempted mission. */
+  staffedShip?: true;
 }
 
-/** The fields of the attempted mission's row that a `MissionCondition` reads. */
+/**
+ * The fields of the attempted mission's row that a `MissionCondition` reads, and two facts of the table at it that the
+ * practice attempt adds (`pileAttemptOf`). The dilemma lab has no table and gives neither: a condition on one holds.
+ */
 export interface AttemptedMission {
   missiontype?: string | number;
   quadrant?: string | number;
   points?: string | number;
+  /** The number of dilemmas beneath the mission. Absent: not known. */
+  beneath?: number;
+  /** Whether a ship of the player's with a crew is at the mission. Absent: not known. */
+  staffedShip?: boolean;
 }
 
 /**
@@ -92,10 +103,12 @@ export interface PartnerTraits {
  * A condition of a gain on the player's own table (#1352): the number of completed missions (perhaps
  * of one `missiontype`), of the discard pile's cards that pass one of `anyOf`, of the events in the
  * core, or of the personnel the player commands that pass one of `anyOf` (#1360), is at least `min`
- * and at most `max`.
+ * and at most `max`. `'firstCompleted'` (#2964) counts the first mission the player completed this game, 1 when it is
+ * of `missiontype` and 0 otherwise or with none: "if the first mission you completed this game was a space mission"
+ * is `{ count: 'firstCompleted', missiontype: 's', min: 1 }`.
  */
 export interface TableCondition {
-  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded';
+  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded' | 'firstCompleted';
   missiontype?: 'p' | 's';
   /** `'discardPile'` and `'commanded'`: the tests a counted card passes one of. `[{}]` counts every card. */
   anyOf?: PartnerTest[];
@@ -120,6 +133,8 @@ export interface BotTableFacts {
    * table (#1363, #2111): `keywordChangesOn` of `src/lib/modifiers`.
    */
   commanded: PartnerTraits[];
+  /** The `missiontype` of the first mission the player completed this game (#2964), from the log. Absent: none known. */
+  firstCompletedMissionType?: string;
 }
 
 export interface PersonnelGain {
@@ -171,6 +186,12 @@ export interface SelfGain {
   table?: TableCondition;
   /** The gain is the next ability of the card's `SkillLoss`. */
   nextAbility?: true;
+  /**
+   * The gain holds only while the personnel attempts a mission, though no `mission` names a kind of mission (#2964):
+   * "When this personnel is attempting a mission, if the first mission you completed this game was a space mission".
+   * The table, which knows no attempt, does not count it (`tableCountsGain`); the bot counts it as any gain.
+   */
+  attempting?: true;
 }
 
 /**
@@ -240,7 +261,9 @@ export function tableConditionHolds(condition: TableCondition, facts?: BotTableF
         ? facts.discardPile.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
         : condition.count === 'commanded'
           ? facts.commanded.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
-          : facts.coreEvents;
+          : condition.count === 'firstCompleted'
+            ? Number(facts.firstCompletedMissionType !== undefined && facts.firstCompletedMissionType === condition.missiontype)
+            : facts.coreEvents;
   return (condition.min === undefined || n >= condition.min) && (condition.max === undefined || n <= condition.max);
 }
 
@@ -259,7 +282,9 @@ function missionPasses(need: MissionCondition, mission: AttemptedMission): boole
     (!need.missiontype || mission.missiontype === need.missiontype) &&
     (!need.quadrant || mission.quadrant === need.quadrant) &&
     (need.minPoints === undefined || points >= need.minPoints) &&
-    (need.maxPoints === undefined || points <= need.maxPoints)
+    (need.maxPoints === undefined || points <= need.maxPoints) &&
+    (need.maxBeneath === undefined || mission.beneath === undefined || mission.beneath <= need.maxBeneath) &&
+    (!need.staffedShip || mission.staffedShip !== false)
   );
 }
 

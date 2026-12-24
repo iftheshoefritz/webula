@@ -57,6 +57,18 @@ const AND_RAISE_YOU_REQUIREMENT: Condition = commands(commandedPersonnel({ icon:
 });
 
 export const CL: CardDefinition[] = [
+  defineCard('Joe Carey Next In Line', [
+    // The dilemmas beneath the attempted mission as the bot builds its attempt (#2964): one overcome and placed there
+    // during the attempt does not lower the count the attempt began with.
+    selfGain(
+      'While this personnel is attempting a mission, if there are three or less dilemmas beneath that mission, he is attributes +1.',
+      {
+        span: 'attemptingMission',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        mission: { maxBeneath: 3 },
+      },
+    ),
+  ]),
   defineCard('Columbia The Second Warp Five Ship', [
     // A ship's ability (#2788, source `group`): offered while Columbia is the attempting ship, one offer per unstopped
     // personnel of its crew. A personnel of the ship in an away team on a planet is not "aboard this ship". The first

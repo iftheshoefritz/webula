@@ -106,7 +106,7 @@ import { orderCancellable } from './game/uses';
 import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal } from './game/state';
 import { resolvingRespondedExitOf } from './game/resolve';
 import { ChargeTarget } from './game/record/entries';
-import { entryCharges, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
+import { entryCharges, gameCompletionsOf, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
 import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf } from './triggers';
 import { triggerUseNeedsPick } from './triggerUsePick';
@@ -1205,6 +1205,7 @@ function PracticeDrawContent() {
     },
     cardTextOn,
     botRedrawUseOf(game)?.row ?? null,
+    gameCompletionsOf(game.log, table),
   );
   // A split Start (#2151): the attempt waits in step 2.a while a response is offered, and the bot draws as soon as
   // the last one is used, skipped or passed. Only an action that adds to the log draws, so an undo back into the
