@@ -2157,6 +2157,8 @@ export interface ModifyEffectStep {
    * mission attempt". It lasts for the attempt (`Attempt.timed`), not the turn. With no skill to pick it gains none.
    */
   gainsSkillOfSubject?: true;
+  /** A "may" (#2902), the lead of its stage: Stadi Focused's "you may make your [Voy] ship Range +2", whose Skip changes none. */
+  may?: true;
   /**
    * An amount read from a card the player picks (#2655, Vision of Violence's "add the Strength of a [Baj] personnel in
    * your discard pile to your total Strength"): one card of `source` that passes `test`, whose printed value of each
