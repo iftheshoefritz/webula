@@ -504,6 +504,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
+const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -785,6 +787,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ABOUT_TO_KILL_PLACED_SINCE,
             ...ATTEMPT_STARTED_SINCE,
+            ...KILLED_JOINS_SINCE,
           ].includes(r.title),
       ),
       {
@@ -943,7 +946,10 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['turnStarted', TURN_STARTED()],
-    ['killed', ['Li Nalas Legend of Bajor', "We're Everywhere", 'Shri-tal', 'Sonak Recommended Science Officer']],
+    [
+      'killed',
+      ['Li Nalas Legend of Bajor', "We're Everywhere", 'Laavros Kreetassan Civil Servant', 'Shri-tal', 'Sonak Recommended Science Officer'],
+    ],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     // Adapt (#2397) and Knowledge and Experience (#2462), optional prevents, after the mandatory ones, then the return,
     // which is no chip.

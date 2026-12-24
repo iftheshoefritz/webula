@@ -556,7 +556,6 @@ const ALLOWED = new Map<string, string>([
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
   // own, each with one user today and a card of the data whose text needs it too.
   ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
-  ['place.to presentWithThis', 'present with the card of the ability'], // Arctus Baran Treasure Seeker; Laavros Kreetassan Civil Servant
   ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
