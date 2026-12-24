@@ -530,6 +530,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
 // Batch 10a-3 of #2842 (#2970): `othersPresentPreventedStop.test.ts`, a prevented stop and two attempt abilities.
+// Batch 10c-1 of #2844 (#2974): `removalPreventedStopGainedSkill10c1.test.ts`.
+const REMOVAL_PREVENT_SKILL_SINCE = ['Karyn Archer Displaced Descendant', 'Gabriel Bell American Hero', 'Synergy Drone'];
 const PREVENTED_STOP_CHANGE_SINCE = ['Burrows Diagnostic Tech'];
 const OTHERS_PRESENT_SINCE = ['Fiona McKenzie Experienced Corporal', 'The Sirah The Storyteller'];
 // Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs. Batch 8b-1 of #2767
@@ -544,6 +546,10 @@ const RANDOMLY_SELECTED_SINCE = [
   'Beverly Crusher Principled Physician',
   'Chalan Aroya Accessible Restaurateur',
 ];
+// Batch 10c-2 of #2844 (#2975): SW, a [Fer] personnel present randomly selected by a dilemma (`shippedDecks10c2.test.ts`);
+// the start of the turn of the Ba'ku natives and Seska's use of a skill (`shippedDecks10c2Table.test.ts`).
+const PICKED_PRESENT_SINCE = ['Rom Younger Brother'];
+const BAKU_NATIVES_SINCE = ['Artim Inspirational Child', 'Anij Guiding Light', 'Sojef Pacifistic Luddite'];
 // Batch 4c-3 of #2763 (#2866): PP, a personnel downloaded into the attempt when a personnel present is killed.
 const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 // Batch 17b-2 of #2776 (#2862): FTB, the mission that names a dilemma and may prevent it.
@@ -612,6 +618,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   // Energize (#2566) among them.
   "Humanity's Worst Enemy",
   'A Sight for Sore Eyes',
+  ...BAKU_NATIVES_SINCE,
   'Energize',
   'Sendrii System Seek Savior',
   'Deal With the Count Man',
@@ -867,6 +874,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ABOUT_TO_KILL_PLACED_SINCE,
             ...PREVENTED_STOP_CHANGE_SINCE,
+            ...REMOVAL_PREVENT_SKILL_SINCE,
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
@@ -883,6 +891,9 @@ describe('the registries hold the same rows after their move into the card defin
             ...SKILL_USED_SINCE,
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
+            ...PICKED_PRESENT_SINCE,
+            ...BAKU_NATIVES_SINCE,
+            'Seska Cardassian Agent',
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_SINCE,
@@ -946,6 +957,8 @@ describe('the registries hold the same rows after their move into the card defin
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_ABILITIES_SINCE,
             ...CHANGES_GROUP_SINCE,
+            // The ability of #2975: `shippedDecks10c2Table.test.ts`.
+            "Umat'Adan Eager Fifth",
           ].includes(a.title),
       ),
       {
@@ -1003,6 +1016,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Rayva Bureaucratic Ally',
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
+        'Seska Cardassian Agent',
         // The scores of a ship at the completed mission (#2942), mandatory: DM, EM.
         'U.S.S. Enterprise-D Federation Flagship',
         'U.S.S. Enterprise-D Diplomatic Envoy',
@@ -1129,6 +1143,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Beverly Crusher Principled Physician',
         ...REPLACE_PICK_SINCE,
         ...SELECT_AGAIN_SINCE,
+        // SW (#2975), before TSoP.
+        ...PICKED_PRESENT_SINCE,
         'Chalan Aroya Accessible Restaurateur',
         // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
         ...INTERRUPTS_13B1B_SINCE,
@@ -1226,6 +1242,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Kathryn Janeway Mindful Keeper',
         'Worf Chief of Security',
         'Benjamin Sisko Preserving History',
+        'Gabriel Bell American Hero',
         "Worf Governor of H'atoria",
         'Dear Friends',
         'Kelby Industrious Engineer',

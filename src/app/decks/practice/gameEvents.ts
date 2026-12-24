@@ -42,7 +42,9 @@ import {
   revealedPileAttemptOf,
 } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from './tableReducer';
-import { tableViewOf } from './tableView';
+import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { skillLevelsOf } from '../../../lib/attemptAbilities';
+import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { turnPlayOf } from './costFacts';
 
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : '');
@@ -1179,12 +1181,32 @@ export function skillGainedEventsOf(table: TableState, effect: PlayEffectRecord 
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s || s.step !== 'modify') return [];
-    const skills = [...new Set(names(s.skills))];
-    return names(s.cards).flatMap((n) =>
-      skills.map((skill) => ({ kind: 'skillGained' as const, cards: [namedCard(table, n, onTable)], skill })),
-    );
+    const gained = names(s.skills);
+    return names(s.cards).flatMap((n) => skillGainedOf(table, namedCard(table, n, onTable), gained));
   });
 }
+
+// The levels of `skill` the personnel `id` has on the table now (#2974): printed, given by the table (`skillsGainedOf`)
+// and gained for a time (`timedSkillsOf`), as `skillsNowOf` reads them.
+function skillLevelsNowOf(table: TableState, id: string | undefined, skill: string): number {
+  const card = id === undefined ? undefined : findInstanceAnywhere(table, id)?.instance;
+  if (!card) return 0;
+  const { view } = tableReadOf(table);
+  const key = skill.toLowerCase();
+  return [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].filter(
+    (k) => k.toLowerCase() === key,
+  ).length;
+}
+
+// One `skillGained` for each skill of `gained` (a skill once per level), of the card `card` (#2331, #2956). The card had
+// the skill already (#2974) when it has more levels of it on the table now than the gain gave.
+const skillGainedOf = (table: TableState, card: GameEventCard, gained: string[]): GameEvent[] =>
+  [...new Set(gained)].map((skill) => ({
+    kind: 'skillGained' as const,
+    cards: [card],
+    skill,
+    ...(skillLevelsNowOf(table, card.id, skill) > gained.filter((k) => k === skill).length ? { alreadyHad: true as const } : {}),
+  }));
 
 /**
  * The removals of damage of an effect's records (#2297, `game/removeDamage.ts`): one `damageRemoved` for each
@@ -1524,6 +1546,12 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
         ...costKills(table, insteadKilled(use.prevented)),
         ...insteadRemoved(table, use.prevented),
       );
+  // A dilemma's removal from the game (#2974, Karyn Archer Displaced Descendant), each card found in the discard pile,
+  // flagged. After the others, so an older save's records keep their addresses.
+  const removed = table.discard.filter((c) => c.removedFromGame);
+  for (const op of Array.isArray(entry.ops) ? entry.ops : [])
+    if (op?.op === 'remove' && names(op.cards).length)
+      events.push({ kind: 'removedFromGame', from: 'dilemma', cards: names(op.cards).map((n) => heldCard(removed, n)) });
   return events;
 }
 
@@ -1814,11 +1842,11 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
           : []),
         // The verb gain (#2331): the target and each skill it gained, once (#2398).
         ...(typeof entry.target === 'string'
-          ? [...new Set(typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills))].map((skill) => ({
-              kind: 'skillGained' as const,
-              cards: [namedCard(table, entry.target, onTable)],
-              skill,
-            }))
+          ? skillGainedOf(
+              table,
+              namedCard(table, entry.target, onTable),
+              typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills),
+            )
           : []),
         // The play of an interrupt from the hand by its use (#2675), as an order's or a response's (#2596).
         ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),

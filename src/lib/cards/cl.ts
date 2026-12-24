@@ -599,4 +599,54 @@ export const CL: CardDefinition[] = [
       },
     ),
   ]),
+  defineCard("Umat'Adan Eager Fifth", [
+    // (#2975) A "While" row of his own, with no limit: each use is its own, with its own cost. The cost returns one of
+    // the player's unstopped Jem'Hadar of his away team or crew to the hand (`present`), never him: he is an Alpha, so
+    // the test leaves him out. A change of a `facingDilemma` row ends with its dilemma. "A personnel has attributes
+    // (Integrity, Cunning, and Strength)" (Types of Cards, p. 3).
+    usedInAttempt({
+      text: "While this personnel is facing a dilemma, return your non-Alpha Jem'Hadar present to its owner's hand to make this personnel attributes +2 until the end of that dilemma.",
+      label: 'Attributes +2',
+      window: 'facingDilemma',
+      cost: [
+        {
+          kind: 'return',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], species: ["jem'hadar"], notKeywords: ['alpha'] }],
+            text: "your non-Alpha Jem'Hadar present",
+            present: true,
+          },
+        },
+      ],
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }],
+    }),
+  ]),
+  defineCard('Seska Cardassian Agent', [
+    // (#2975) "uses a skill" with no "to complete a mission", as Tolian Soran's (sw.ts): the table records the users of a
+    // skill at a completion alone (`cover: 'user'`), so a use at a dilemma's requirement is not heard. Mandatory. A
+    // personnel with both skills loses 1, not 2 (one `modify`, two tests).
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill, your [Fed] Leadership personnel and your [Fed] Officer personnel are attributes -1 until the end of the turn.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [
+          {
+            kind: 'modify',
+            of: {
+              kind: 'commandedPersonnel',
+              test: [
+                { types: ['personnel'], affiliations: ['federation'], skills: ['leadership'] },
+                { types: ['personnel'], affiliations: ['federation'], skills: ['officer'] },
+              ],
+            },
+            changes: PERSONNEL_PLUS(-1),
+            text: 'your [Fed] Leadership personnel and your [Fed] Officer personnel are attributes -1 until the end of the turn',
+          },
+        ],
+      ),
+    ),
+  ]),
 ];

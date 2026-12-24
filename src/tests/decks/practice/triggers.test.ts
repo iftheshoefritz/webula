@@ -8,6 +8,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { lastActionEntry, pendingTriggersOf, preventsRevealedDilemma } from '../../../app/decks/practice/triggers';
 import { cardTitleOf } from '../../../lib/cardTitle';
+import { cardDefinitionOf } from '../../../lib/cards';
 import { clausesOf, TRIGGER_CONCERNS } from '../../../lib/modelCoverage';
 import { TRIGGER_ROWS, TRIGGER_TITLES, triggerRowsOf } from '../../../lib/triggers';
 
@@ -167,7 +168,7 @@ describe('the game events of a log entry (#1903)', () => {
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Other', face: 'up' }] }), t)).toEqual([]);
   });
 
-  it("reads a dilemma's Resolve: only its kill op is a kill", () => {
+  it("reads a dilemma's Resolve: only its kill op is a kill, and its remove op a removal from the game", () => {
     const bob = person('bob', 'Bob', {}, { stopped: true });
     const carl = person('carl', 'Carl');
     const t = table({ discard: [carl], botBrig: [person('dee', 'Dee')] }, [{ awayTeam: [bob] }]);
@@ -186,6 +187,8 @@ describe('the game events of a log entry (#1903)', () => {
       { kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: true },
       { kind: 'killed', cards: [{ id: 'carl', name: 'Carl' }], byDilemma: true },
       { kind: 'brigged', cards: [{ id: 'dee', name: 'Dee' }], byDilemma: true },
+      // Its removal from the game (#2974), last; Eve is not in the discard pile, so it names her alone.
+      { kind: 'removedFromGame', from: 'dilemma', cards: [{ name: 'Eve' }] },
     ]);
     // A drag of a personnel to the discard pile is no kill.
     expect(
@@ -280,7 +283,11 @@ describe('the trigger registry (#1903)', () => {
         const next = all[all.indexOf(c as (typeof all)[number]) + 1];
         return !!next && `${c.text} ${next.text}`.endsWith(row.text);
       };
-      expect([row.title, triggers.some((c) => quotes(c) || quotesWithNext(c))]).toEqual([row.title, true]);
+      // A standing sentence after the trigger joins its clause, and another ability of the card quotes that sentence
+      // (#2975, Artim's "Each unique personnel present is attributes +1.").
+      const quotesBeforeStanding = (c: { text: string }) =>
+        cardDefinitionOf(row.title)!.abilities.some((a) => c.text.endsWith(`${row.text} ${a.clause}`));
+      expect([row.title, triggers.some((c) => quotes(c) || quotesWithNext(c) || quotesBeforeStanding(c))]).toEqual([row.title, true]);
     }
   });
 

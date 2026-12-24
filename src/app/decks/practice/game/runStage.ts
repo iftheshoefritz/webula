@@ -1,7 +1,7 @@
 // One stage of an effect (#1863, #2219): `runStage` applies a stage of a play, an order, a trigger, a resolve
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
-import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
+import { CardInstance, facedDilemmaOf, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
 import { SKILLS } from '../../../../lib/missionRequirements';
 import { skillLevelsOf } from '../../../../lib/attemptAbilities';
@@ -654,10 +654,12 @@ export function runStage(
       const afterPick = step.byPickedCost !== undefined || step.gainsSkillsOfPicked !== undefined;
       const follows = afterPick || of.kind === 'downloaded';
       // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
-      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card.
+      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card. Karyn
+      // Archer Displaced Descendant, Gabriel Bell American Hero (#2974): of each personnel of a test the player commands.
       const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
       const trigger =
-        subject.kind === 'trigger' && (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard')
+        subject.kind === 'trigger' &&
+        (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard' || of.kind === 'commandedPersonnel')
           ? subject.pending
           : null;
       // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
@@ -722,6 +724,9 @@ export function runStage(
       // T'Les Syrrannite (#2949): a gained keyword is a change with no number too.
       const keywords = step.gainsKeywords ?? [];
       const changed = Object.keys(changes).length || skills.length || grants || keywords.length ? targets : [];
+      // Rom Younger Brother (#2975): "until the end of the dilemma", keyed to the faced dilemma, which
+      // `pruneDilemmaTimed` drops when it is no longer faced.
+      const faced = step.until === 'dilemma' ? facedDilemmaOf(table)?.id : undefined;
       for (const target of changed)
         table = setUntil(
           table,
@@ -732,8 +737,9 @@ export function runStage(
             ...(skills.length ? { skills: [...skills] } : {}),
             ...(keywords.length ? { keywords: [...keywords] } : {}),
             ...(grants ? { mayExcludeFromRandomSelections: true as const } : {}),
+            ...(faced !== undefined ? { untilDilemma: faced } : {}),
           },
-          step.until !== 'attempt',
+          step.until === undefined,
         );
       const modified = {
         cards: changed.map((c) => cardName(table, c.id)),
