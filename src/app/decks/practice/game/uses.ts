@@ -852,6 +852,7 @@ export function attemptAbilityUseState(
   const afterCost = paid.table;
   const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
   const played = playedFrom !== null;
+  const onPaid = onPaidOf(state.table, action);
   const choices: AttemptAbilityChoices = {
     index: offer.ability.index,
     targetId: offer.targetId,
@@ -859,6 +860,7 @@ export function attemptAbilityUseState(
     gains: keys as string[],
     costIds: Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []),
     discardedCost: discardedCostOf(state.table, paid.table),
+    ...(onPaid ? { onPaid } : {}),
     ...(replacement ? { replacementId: replacement.id } : {}),
     ...(handIds ? { handIds: [...handIds] } : {}),
     ...(action.requirementSkill !== undefined ? { requirementSkill: action.requirementSkill } : {}),
@@ -994,7 +996,7 @@ function attemptAbilityChange(
   const examine = examineStepOf(offer.ability);
   const examined = examine ? examinedByAbility(on, examine) : undefined;
   const step = modifyStepOf(offer.ability);
-  const modified = step ? resolvedChanges(step, on, choices.discardedCost) : {};
+  const modified = step ? resolvedChanges(step, on, choices.discardedCost, choices.onPaid ?? 0) : {};
   // An `involved` change (#2401) goes to each personnel the ability names, read before the use; any other to the target.
   // A gain to `involved` (#2564, Interlink Module's "each of your Borg") goes to each of them too.
   // A lose to `involved` (#2610, Reconfigure's "that [Bor] personnel and each [Bor] personnel present") too.
@@ -1225,8 +1227,14 @@ function attemptAbilityChange(
 
 // The numbers of a `modify` step as the use applies them: as written, times `discardedCost`, the printed cost of the
 // cards the use's cost discarded (#2085), or times the cards of the core that pass its test, at most its `max` (#2401),
-// read on `table`; a `ModifyWhen` (#2642) multiplies it by its `times` while its condition holds there.
-function resolvedChanges(step: ModifyStep, table: TableState, discardedCost: number): Partial<Record<AmountQuantity, number>> {
+// read on `table`; a `ModifyWhen` (#2642) multiplies it by its `times` while its condition holds there; `cardsOnPaid`
+// (#2799) by `onPaid`, the cards that were on the cards the cost took.
+function resolvedChanges(
+  step: ModifyStep,
+  table: TableState,
+  discardedCost: number,
+  onPaid: number,
+): Partial<Record<AmountQuantity, number>> {
   const by = step.by;
   if (by === undefined) return { ...step.changes };
   if (by === 'discardedCost') return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * discardedCost]));
@@ -1239,7 +1247,9 @@ function resolvedChanges(step: ModifyStep, table: TableState, discardedCost: num
           ? [differentAffiliationsPresent(table), by.max]
           : 'facedDilemma' in by
             ? [facedDilemmaCostOf(table), undefined]
-            : [shipAttributeOf(table, by.shipAttribute), undefined];
+            : 'cardsOnPaid' in by
+              ? [onPaid, by.max]
+              : [shipAttributeOf(table, by.shipAttribute), undefined];
   const times = max === undefined ? n : Math.min(n, max);
   return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
 }
@@ -1281,6 +1291,13 @@ function facedDilemmaCostOf(table: TableState): number {
 // "destroy one of your events to add that event's cost" (#2599), from in play. The printed cost, with no modifier: "a
 // cost modifier changes the cost of a play, not a card in play" (`PresentWith`). It is read at the use, as its cost is
 // paid then, and kept in its choices (#2675).
+// The cards that were on the cards a use's cost picked (#2799, Vorik Unflappable's "each card that was on that event"),
+// on `before`, the table before the payment, as the cost of a destroy of the ability's own card counts them (#2554).
+function onPaidOf(before: TableState, action: { ids?: string[]; picks?: string[][] }): number {
+  const ids = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
+  return ids.reduce((n, id) => n + (findInstanceAnywhere(before, id)?.instance.placedOn?.length ?? 0), 0);
+}
+
 function discardedCostOf(before: TableState, after: TableState): number {
   const already = new Set(before.discard.map((c) => c.id));
   return after.discard.filter((c) => !already.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
