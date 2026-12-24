@@ -461,6 +461,11 @@ export interface TimedChange {
    */
   cannotBeStoppedByDilemmas?: true;
   /**
+   * The target cannot be killed by dilemmas while it lasts (#2869, George Primmin Starfleet Security, a `forbid` step
+   * with `kill`): the dilemma bot's `PilePersonnel.cannotBeKilled` reads it. Absent: none.
+   */
+  cannotBeKilledByDilemmas?: true;
+  /**
    * The mission card `targetId` cannot be attempted while it lasts (#2671, Indomitable, a `forbid` step of the verb
    * attempt): `attemptWarningsOf` warns on an attempt there. Absent: none.
    */

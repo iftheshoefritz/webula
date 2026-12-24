@@ -295,6 +295,11 @@ export interface DrawInstead {
  *   (#2637), that passes the row's filter. Are You Brain Dead?!'s "While your personnel is facing a dilemma, stop that
  *   personnel.", Shri-tal's "that personnel's cost". With one such personnel, the use names him or her with no pick.
  *   None for an entry with no subject.
+ * - `presentSubject` (#2869): the one personnel the use names (`useTrigger`'s `subject`, recorded as `eventSubjects`)
+ *   among the unstopped personnel present with the source, the source too, of the cards that pass `unique` when it is
+ *   set (`preventableSubjectsOf`): George Primmin Starfleet Security's "name a unique personnel present". "Present" as
+ *   `presentWithSource` reads it (Other Important Rules › Present, p. 13). With one such personnel, the use names him
+ *   or her with no pick.
  * - `thisCard` (#2784): the ability's own card, the source of the trigger or of the order, wherever it is now: Larson
  *   Security Team Member's "stop this personnel". None with no source.
  * - `staffedShipsHere` (#2857): the ships the player commands on the ship row of the source's mission, "here", that are
@@ -310,6 +315,7 @@ export type CardSelector =
   | { kind: 'commandedNotOwned' }
   | { kind: 'namedPersonnel' }
   | { kind: 'eventSubject' }
+  | { kind: 'presentSubject'; unique?: true }
   | { kind: 'thisCard' }
   | { kind: 'staffedShipsHere' }
   | { kind: 'awayTeamHere' };
@@ -762,6 +768,11 @@ export interface ScoreStep {
    */
   perPersonnelOf?: CardSelector;
   /**
+   * `points` for each mission slot of the player marked completed (#2869, Telari: "lose 5 points for each completed
+   * mission you command"), as the download's `perCompletedMission` counts them. With none completed, no points.
+   */
+  perCompletedMission?: true;
+  /**
    * Only while the player commands a mission of this type, else no points (#2402, Homeward Bound: "if you command a
    * planet mission, lose 5 points"). "You command each card you have in play" (Play and Draw Cards › Important Game
    * Terms, p. 9), the missions too.
@@ -1076,8 +1087,9 @@ export interface LoseRequirementSkillStep {
 /**
  * The verb stop, forbidden for a time (#2685): each personnel of `of` cannot be stopped `by` dilemmas until the end of the
  * turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on the table's `turnTimed`, which the next turn clears. Leap of
- * Faith's "he or she cannot be stopped by dilemmas until the end of this turn"; Janice Rand Captain's Yeoman's "That
- * personnel cannot be stopped or killed by dilemmas until the end of this turn" would add the verb kill. The shape of the
+ * Faith's "he or she cannot be stopped by dilemmas until the end of this turn". With `kill` (#2869), it cannot be killed
+ * by dilemmas either, a `TimedChange` with `cannotBeKilledByDilemmas` too: George Primmin Starfleet Security's "That
+ * personnel cannot be killed or stopped by dilemmas until the end of turn", Janice Rand Captain's Yeoman's. The shape of the
  * modifier rows' `stop: 'forbid'` (Lore The One), for a time. "When a card is selected to perform an action and that card
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
  * at once.
@@ -1087,6 +1099,8 @@ export type ForbidStep = ForbidStopStep | ForbidAttemptStep;
 export interface ForbidStopStep {
   kind: 'forbid';
   verb: 'stop';
+  /** The verb kill too (#2869): "cannot be killed or stopped by dilemmas". */
+  kill?: true;
   of: CardSelector;
   by: 'dilemmas';
   until: 'turn';

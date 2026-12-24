@@ -469,6 +469,8 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
 ];
 // The prevents of a pending stop with a new cost or effect (#2868, part 5b-1 of #2764): alg, em, sw.
 const ABOUT_TO_STOP_NEW_COSTS_SINCE = ['Earring of Li Nalas', 'Ferengi Computer', 'Future Enterprise Displaced Starship'];
+// A prevent with a score count and a timed forbid on a pending stop (#2869, part 5b-2 of #2764): ftb, ph.
+const ABOUT_TO_STOP_5B2_SINCE = ['George Primmin Starfleet Security', 'Telari'];
 // The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
 const STOPPED_RESPONSES_SINCE = [
   'Beverly Crusher Chief Physician',
@@ -761,6 +763,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...TABLE_PREVENTS_SINCE,
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
             ...ABOUT_TO_STOP_NEW_COSTS_SINCE,
+            ...ABOUT_TO_STOP_5B2_SINCE,
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -997,6 +1000,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Borg Nanoprobes',
         'Agonizer',
         'The Order of Things',
+        'Telari',
         'Vorta Discipline',
         'Superior Position',
         'Julian Bashir Man of Principle',
@@ -1031,6 +1035,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sim Sacrificial Lamb',
         'Jadzia Dax Conversant Veteran',
         'Vash Duplicitous Damsel',
+        'George Primmin Starfleet Security',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],

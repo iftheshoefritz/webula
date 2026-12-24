@@ -525,6 +525,10 @@ export const timedCannotUseOf = (view: Pick<TableView, 'timed'>, id: string): bo
 export const timedCannotBeStoppedOf = (view: Pick<TableView, 'timed'>, id: string): boolean =>
   (view.timed ?? []).some((t) => t.targetId === id && t.cannotBeStoppedByDilemmas === true);
 
+/** Whether the card `id` cannot be killed by dilemmas for a time (#2869, `TimedChange.cannotBeKilledByDilemmas`). */
+export const timedCannotBeKilledOf = (view: Pick<TableView, 'timed'>, id: string): boolean =>
+  (view.timed ?? []).some((t) => t.targetId === id && t.cannotBeKilledByDilemmas === true);
+
 /**
  * Whether a card can use its abilities (#2483): not a stopped personnel or ship (#1942, Glossary › stopped, p. 20), and
  * not a card marked by `timedCannotUseOf`. The modifier rows read it for every source.

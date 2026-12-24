@@ -57,6 +57,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
     case 'commandedNotOwned':
     case 'namedPersonnel':
     case 'eventSubject':
+    case 'presentSubject':
     case 'thisCard':
     case 'staffedShipsHere':
     case 'awayTeamHere':
@@ -129,9 +130,15 @@ export function runForbid(
     (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
   );
   let next = table;
+  // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas", with `kill`.
+  const kill = step.kill ? { cannotBeKilledByDilemmas: true as const } : {};
   for (const id of ids)
-    next = setUntil(next, { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotBeStoppedByDilemmas: true }, true);
-  return { table: next, record: { step: 'forbid', cards: ids.map((id) => cardName(table, id)) } };
+    next = setUntil(
+      next,
+      { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotBeStoppedByDilemmas: true, ...kill },
+      true,
+    );
+  return { table: next, record: { step: 'forbid', cards: ids.map((id) => cardName(table, id)), ...(step.kill ? { kill: true } : {}) } };
 }
 
 /**
