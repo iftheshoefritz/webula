@@ -50,6 +50,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'beneathMission':
       // Surprise Audit (#2600): the player's own cards beneath the missions of the title.
       return beneathMissionCards(table, source.title);
+    case 'beneathYourMissions':
+      // Sarek Logical Being (#2912): every card beneath the player's missions, the dilemmas of the table's dilemma pile.
+      return table.missions.flatMap((slot) => slot.underMission);
     case 'commandedPersonnel':
       // Symbol of Devotion (#2619): the personnel the player commands, stopped ones too, as `commandedNotOwnedOf` reads.
       return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');

@@ -1726,6 +1726,10 @@ export type CardSource =
   // The player's own brig (#2637), the captives the table reads as the player's, as Face Off and Torture do.
   | { kind: 'brig' }
   | { kind: 'beneathMission'; title: string }
+  // The cards beneath each of the player's missions (#2912), in slot order, a test picking the dilemmas: Sarek Logical
+  // Being's "a Consume or Persistent dilemma he or she owns from beneath a mission". On the solo table each of them came
+  // from the table's one dilemma pile (the bot's in a bot game), which "his or her dilemma pile" reads.
+  | { kind: 'beneathYourMissions' }
   | { kind: 'commandedPersonnel' }
   // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
   | { kind: 'core' };
@@ -1745,6 +1749,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'play';
     case 'beneathMission':
       return `beneath your ${source.title}`;
+    case 'beneathYourMissions':
+      return 'beneath your missions';
     case 'commandedPersonnel':
       return 'the personnel you command';
     case 'drawnDilemmas':

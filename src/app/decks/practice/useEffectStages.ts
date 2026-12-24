@@ -911,14 +911,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
-          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
+          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile. Sarek Logical Being
+          // (#2912): exactly one of the source's that passes the test, while one is there.
           if (to.kind === 'dilemmaPileBottom')
             return {
               step: 'orderCost',
-              task: `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`,
+              task:
+                from.source.kind === 'drawnDilemmas'
+                  ? `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`
+                  : `Take ${from.testText ?? 'a dilemma'} from ${cardSourceText(from.source)} and return it to the bottom of your dilemma pile`,
               action: 'Return',
-              count: from.upTo,
-              upTo: true,
+              ...(from.exactly
+                ? { count: Math.min(from.upTo, cards.length), ...(cards.length ? {} : { noPick: true as const }) }
+                : { count: from.upTo, upTo: true as const }),
               cards,
               onPay: (ids) => send({ ids }),
             };

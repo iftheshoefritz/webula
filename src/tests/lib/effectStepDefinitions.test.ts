@@ -259,6 +259,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Orfil Quinteros': '#2877',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
+  // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.
+  'Sarek Logical Being': '#2912',
   Heler: '#2785',
   'Pavel A. Chekov Experienced Adept': '#2902',
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
