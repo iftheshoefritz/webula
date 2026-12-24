@@ -266,6 +266,8 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
     // Ferengi Computer (#2868): the card itself beneath the mission of the title, "placed it beneath Ferenginar".
     if (step.kind === 'place' && step.to.kind === 'beneathMission') return { ...record, placedBeneath: step.to.title };
+    // Doctor Chaotica (#2865): a card of a Holoprogram event, "placed Ensign Kim in the discard pile".
+    if (step.kind === 'place' && step.to.kind === 'discardPile') return { ...record, placedInDiscard: names };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
     if (step.kind === 'score') return { ...record, lostPoints: lostPoints ?? 0 };
     return record;

@@ -506,6 +506,8 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
+const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
 const MOVED_SINCE = ['Where My Heart Will Take Me', 'Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
@@ -787,6 +789,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_KILL_MOVED_SINCE,
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ABOUT_TO_KILL_PLACED_SINCE,
+            ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
       ),
@@ -1066,6 +1069,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'The Central Command',
         'Genetronic Treatment',
         'Future Enterprise Displaced Starship',
+        'Doctor Chaotica Ruler of the Cosmos',
         'Dr. Crell Moset Medical Consultant Program',
         'Neelix "Fearless Warrior"',
         'Orb of Contemplation',
@@ -1074,8 +1078,10 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sim Sacrificial Lamb',
         'Jadzia Dax Conversant Veteran',
         'Vash Duplicitous Damsel',
+        'Alice 471',
         'George Primmin Starfleet Security',
         "B'Etor Romulan Conspirator",
+        'Lursa Romulan Conspirator',
         'Lorian Displaced Descendant',
         'Sito Jaxa Undercover "Terrorist"',
       ],

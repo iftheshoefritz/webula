@@ -569,6 +569,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
+| `place.of onYourEvents` | Doctor Chaotica Ruler of the Cosmos (#2865) | Lonzak Loyal Henchman |
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perDiscarded` | Amaros Freedom Fighter (#2877) | Boheeka Clandestine Connection, Hollister (a draw of an equal number) |

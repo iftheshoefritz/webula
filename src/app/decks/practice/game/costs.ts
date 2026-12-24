@@ -443,7 +443,8 @@ export function costPaid(
 
 // The table with the cards `ids` placed where a cost step `to` names: on the source, on the bottom of the draw deck
 // one after another, the last at the very bottom (#2022), or on its top (#2620), the last on the very top. A card placed
-// on an event from the discard pile or the hand is not in play: the `move` sets its `notInPlay` (#1943). Beneath the
+// on an event from the discard pile or the hand is not in play: the `move` sets its `notInPlay` (#1943). Or in the
+// discard pile (#2865, Doctor Chaotica). Beneath the
 // player's mission of a card title (#2868, Ferengi Computer), the first slot of that title; with none, nothing moves,
 // so the payment is refused.
 const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: string): TableState => {
@@ -457,7 +458,9 @@ const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: s
         t,
         to.kind === 'onThis'
           ? { type: 'move', id, to: { zone: 'on', targetId: sourceId } }
-          : { type: 'move', id, to: 'drawDeck', position: to.kind === 'drawDeckTop' ? 'top' : 'bottom' },
+          : to.kind === 'discardPile'
+            ? { type: 'move', id, to: 'discard' }
+            : { type: 'move', id, to: 'drawDeck', position: to.kind === 'drawDeckTop' ? 'top' : 'bottom' },
       ),
     table,
   );

@@ -4,6 +4,7 @@
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
 import { skillLevelsOf } from '../../../../lib/attemptAbilities';
+import { skillsNowOf } from '../attemptAbilities';
 import {
   chooseAffiliationOptions,
   chooseSkillOptions,
@@ -554,6 +555,25 @@ export function runStage(
       // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
       // lead it has none.
       const of = step.of;
+      if (step.gainsSkillOfSubject) {
+        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named, the player's pick, on her own card
+        // for the attempt; a subject with no skill gives none.
+        if (!lead || subject.kind !== 'trigger') return null;
+        const { source } = subject.pending.target;
+        const [from] = selectedCardsOf({ kind: 'eventSubject' }, state.log[subject.pending.entry], table);
+        const options = skillsNowOf(table, from);
+        if (options.length ? typeof input.skill !== 'string' || !options.includes(input.skill) : input.skill !== undefined) return null;
+        const skills = input.skill !== undefined ? [input.skill] : [];
+        if (skills.length)
+          table = setUntil(table, { title: subject.pending.name, sourceId: source, targetId: source, changes: {}, skills });
+        record = {
+          step: 'modify',
+          cards: skills.length ? [cardName(table, source)] : [],
+          changes: {},
+          ...(skills.length ? { skills, from: cardName(table, from) } : {}),
+        };
+        continue;
+      }
       if (of.kind === 'combatTotal') {
         // Vision of Violence (#2655): an addition to the total of the combat in progress, by the card the use played,
         // of the printed values of the card the player picks (`byPickedAttributeOf`); none with no candidate. The combat
@@ -600,7 +620,8 @@ export function runStage(
         const ids = Array.isArray(input.ids) ? input.ids : [];
         if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
         targets = ships.filter((c) => c.id === ids[0]);
-      } else
+      } else if (of.kind === 'thisCard') return null;
+      else
         targets = personnelCandidateGroups(table)
           .flatMap((g) => g.cards.map((c) => c.card))
           .filter((c) => downloadTakes({ test: of.test }, c.card));
@@ -870,7 +891,7 @@ export function runStage(
       if (!option) return null;
       // An option that begins combat (#2652, All-Out War) only while a group may begin it.
       if (option.steps.some((s) => s.kind === 'combat' && beginGroupsOf(table, s).length === 0)) return null;
-      let stopped: string[] | undefined;
+      let paidNames: Partial<Record<'stopped' | 'revealed' | 'killed', string[]>> = {};
       if (option.cost?.length) {
         const sourceId =
           subject.kind === 'trigger'
@@ -883,9 +904,13 @@ export function runStage(
         });
         if (!paid) return null;
         table = paid.table;
-        stopped = paid.paid.flatMap((p) => p.names);
+        // The cards each step took, by its verb (#2865): Alice 471's reveal of the hand or kill of herself.
+        for (const p of paid.paid) {
+          const key = p.step.kind === 'reveal' ? 'revealed' : p.step.kind === 'kill' ? 'killed' : 'stopped';
+          paidNames = { ...paidNames, [key]: [...(paidNames[key] ?? []), ...p.names] };
+        }
       }
-      record = { step: 'option', option: input.option, text: option.text, ...(stopped ? { stopped } : {}) };
+      record = { step: 'option', option: input.option, text: option.text, ...paidNames };
       continue;
     }
     if (step.kind === 'removeDamage') {
