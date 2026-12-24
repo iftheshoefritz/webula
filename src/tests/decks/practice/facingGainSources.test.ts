@@ -260,3 +260,43 @@ describe('`?fixture=bot-tricorder` (#2788)', () => {
     expect(offersOf(s, TRICORDER).map((o) => o.targetName)).toEqual(['Jonathan Archer Headstrong Captain']);
   });
 });
+
+describe("Keiko O'Brien Pah-Wraith Hostage (#2915)", () => {
+  // "When this personnel is facing a dilemma, you may discard a card from hand to make a [Fed][DS9] personnel present
+  // gain Anthropology, Exobiology, and Treachery until the end of that dilemma. You may do this only once each turn."
+  const KEIKO = "Keiko O'Brien Pah-Wraith Hostage";
+  const BANDEE = 'Bandee';
+  const s = deal({ crew: [KEIKO, BANDEE] });
+  const keiko = inPlay(s, KEIKO).id;
+  const bandee = inPlay(s, BANDEE).id;
+
+  it('quotes its clause, while facing a dilemma', () => {
+    const row = ATTEMPT_ABILITIES.find((a) => a.title === KEIKO)!;
+    expect(gametextOf(KEIKO)).toBe(row.text.toLowerCase());
+    expect(row.window).toBe('facingDilemma');
+    expect(attemptAbilityRowValid(row)).toBe(true);
+  });
+
+  it('is offered from her to each [Fed][DS9] personnel present, not to the [Baj] Keiko herself', () => {
+    expect(offersOf(s, KEIKO).map((o) => [o.id, o.targetId])).toEqual([[keiko, bandee]]);
+    expect(offersOf(deal({ crew: [KEIKO] }), KEIKO)).toEqual([]);
+    expect(offersOf(deal({ crew: [BANDEE] }), KEIKO)).toEqual([]);
+    expect(offersOf(withHand(s, []), KEIKO)).toEqual([]);
+  });
+
+  it('discards a card to give all three skills until the end of that dilemma, once each turn', () => {
+    const card = s.table.hand[0].id;
+    const used = run(s, {
+      type: 'useAttemptAbility',
+      id: keiko,
+      index: 0,
+      targetId: bandee,
+      gains: ['Anthropology', 'Exobiology', 'Treachery'],
+      ids: [card],
+    });
+    expect(discarded(used, card)).toBe(true);
+    expect(skillsGained(used, bandee)).toEqual(['Anthropology', 'Exobiology', 'Treachery']);
+    expect(offersOf(used, KEIKO)).toEqual([]);
+    expect(skillsGained(passDilemma(used), bandee)).toEqual([]);
+  });
+});

@@ -279,3 +279,30 @@ describe('Machinations (#2664)', () => {
     expect(botStartSplits(bot, { type: 'startAttempt', missionIndex: 0, personnel: 2, subtract: 0, botDraw: 2, botSpend: 2 })).toBe(false);
   });
 });
+
+describe('William T. Riker Stirring Confidant (#2915)', () => {
+  // "When you have drawn dilemmas, you may discard a card from hand to download {Second Breakfast}."
+  const riker = () => real('wr', 'William T. Riker Stirring Confidant');
+  const breakfast = () => ({ ...real('sb', 'Second Breakfast'), face: 'down' as const });
+  const drawn = (more: Partial<TableState> = {}) =>
+    drawAll(start(initialGameState(table([riker(), ...team()], { hand: [filler('h1')], drawDeck: [...DECK, breakfast()], ...more })), 3));
+
+  it('is offered from the table once the whole draw is done, and downloads Second Breakfast for a card from hand', () => {
+    const game = drawn();
+    const offer = offerNamed(game, 'William T. Riker');
+    expect(offer?.event).toMatchObject({ kind: 'dilemmasDrawn', step: 'attempt.drawnDilemmas', count: 3 });
+    expect(offer?.row.may).toBe(true);
+    const paid = use(game, 'William T. Riker', { ids: ['h1'] });
+    expect(ids(paid.table.discard)).toEqual(['h1']);
+    const done = step(paid, ['sb']);
+    expect(ids(done.table.hand)).toEqual(['sb']);
+    expect(ids(done.table.drawDeck).sort()).toEqual(['k1', 'k2', 'k3', 'k4']);
+    expect(offerNamed(done, 'William T. Riker')).toBeUndefined();
+  });
+
+  it('is not offered with no card in hand, nor in a bot game', () => {
+    expect(offerNamed(drawn({ hand: [] }), 'William T. Riker')).toBeUndefined();
+    const bot = initialGameState(table([riker(), ...team()], { hand: [filler('h1')], opponent: 'bot' }));
+    expect(botStartSplits(bot, { type: 'startAttempt', missionIndex: 0, personnel: 3, subtract: 0, botDraw: 2, botSpend: 2 })).toBe(false);
+  });
+});
