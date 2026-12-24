@@ -294,7 +294,7 @@ describe('the registries of the ship clauses (#1671)', () => {
 });
 
 describe('the dilemma bot reads no attribute change on Wesley Crusher and Erika Hernandez (#1671)', () => {
-  const facts: BotTableFacts = { completedMissions: [], discardPile: [], coreEvents: 0, commanded: [] };
+  const facts: BotTableFacts = { completedMissions: [], discardPile: [], coreEvents: 0, events: [], commanded: [] };
   const row = (name: string) => data.find((r) => r.originalName === name);
 
   it.each(['Wesley Crusher Battleship Helmsman', 'Erika Hernandez Comparable Captain'])('%s keeps its printed attributes', (name) => {

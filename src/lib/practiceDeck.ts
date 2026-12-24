@@ -295,6 +295,16 @@ export const BOT_ANDROIDS_CREW = ['Soong-type Android', 'Lal Beloved'];
 export const PRACTICE_BOT_ANDROIDS_TSV = [...BOT_ANDROIDS_CREW, 'Data Commanding Officer', 'Data Pinocchio', 'B-4 Dangerous Simpleton']
   .map((title) => `1\t${title}`)
   .join('\n');
+// The card `?fixture=bot-counted` (#2965) adds to the `?fixture=bot` table: Stol Wealthy Cousin at the end of the crew at
+// Bilana System. While the crew attempts the mission he is attributes +1 for each non-Ferengi personnel of the crew
+// (limit +3), so the attempt's totals count his +3.
+export const BOT_COUNTED_CREW = ['Stol Wealthy Cousin'];
+export const PRACTICE_BOT_COUNTED_TSV = BOT_COUNTED_CREW.map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-gains` (#2964) adds to the `?fixture=bot` table: Joe Carey Next In Line and Kasidy Yates Freighter
+// Captain at the end of the crew at Bilana System. The attempt has three or less dilemmas beneath Bilana System and its ship is
+// staffed, so the bot's attempt counts Joe's attributes +1 and Kasidy's attributes +2, Honor and Navigation.
+export const BOT_GAINS_CREW = ['Joe Carey Next In Line', 'Kasidy Yates Freighter Captain'];
+export const PRACTICE_BOT_GAINS_TSV = BOT_GAINS_CREW.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use

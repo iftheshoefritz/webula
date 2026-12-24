@@ -100,6 +100,7 @@ function tableText(t: TableCondition): string {
     return `${range} completed ${t.missiontype === 's' ? 'space ' : t.missiontype === 'p' ? 'planet ' : ''}missions`;
   }
   if (t.count === 'coreEvents') return `${range} events in core`;
+  if (t.count === 'firstCompleted') return `first completed ${t.missiontype === 's' ? 'space' : 'planet'} mission`;
   if (t.count === 'commanded') return `${range} ${t.anyOf!.map(testText).join(' or ')} commanded`;
   return `${range} ${t.anyOf!.map(testText).join(' or ') || 'cards'} in discard`;
 }
@@ -122,6 +123,9 @@ function gainText(gain: PersonnelGain): string {
         m.quadrant ? `[${m.quadrant}q]` : '',
         m.minPoints !== undefined ? `${m.minPoints}+ points` : '',
         m.maxPoints !== undefined ? `${m.maxPoints}- points` : '',
+        ...(m.missionIcons ?? []),
+        m.maxBeneath !== undefined ? `${m.maxBeneath}- beneath` : '',
+        m.staffedShip ? 'staffed ship there' : '',
       ].filter(Boolean)
     : [];
   const head = gain.partner
@@ -129,7 +133,10 @@ function gainText(gain: PersonnelGain): string {
     : gain.table
       ? `while ${tableText(gain.table)}`
       : [gain.condition, ...mission].join(' ');
-  return `${head}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${gain.nextAbility ? ' (next ability)' : ''}`;
+  const per = gain.per
+    ? ` per ${gain.per.anyOf ? `${gain.per.anyOf.map(testText).join(' or ')} ` : ''}${gain.per.count} (limit ${gain.limit})`
+    : '';
+  return `${head}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
 }
 
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
@@ -262,7 +269,8 @@ describe('the gain rows of the card definitions (#2109)', () => {
   ]);
 
   it('opens each clause with "While"', () => {
-    expect(rows.filter((r) => !/^While\b/.test(r.clause))).toEqual([]);
+    // Or "When this personnel is attempting a mission" (#2964), a span as "While" is (Glossary › attempting missions, 5.a, p. 16).
+    expect(rows.filter((r) => !/^While\b/.test(r.clause) && !/^When this personnel is attempting a /.test(r.clause))).toEqual([]);
   });
 
   it('spells each skill gained as `SKILLS` does', () => {
@@ -348,9 +356,11 @@ describe('the gains of the card data', () => {
       'Jadzia Dax Sworn Ally | present with honor klingon: attributes +1; honor',
       'Jean Hajar Nova Squadron Navigator *VP | facing: attributes +1; astrometrics, navigation, physics, security, transporters',
       'Jean Hajar Nova Squadron Navigator | facing: attributes +1; astrometrics, navigation, physics, security, transporters',
+      'Joe Carey Next In Line | attempting 3- beneath: attributes +1',
       'Julian Bashir Visiting Colleague | present with android: engineer, programming',
       'Jural | present with gul: physics',
       'Karen Farris Rigorous Leader | facing: attributes +1; astrometrics, engineer, leadership, officer, security',
+      'Kasidy Yates Freighter Captain | attempting staffed ship there: attributes +2; honor, navigation',
       'Kathryn Janeway Forceful Captain (FOW) | facing [dq]: attributes +4',
       'Kathryn Janeway Forceful Captain *A | facing [dq]: attributes +4',
       'Kathryn Janeway Forceful Captain | facing [dq]: attributes +4',
@@ -358,8 +368,11 @@ describe('the gains of the card data', () => {
       'Kira Nerys Bit of a Fighter | while 10+ cards in discard: cunning +1; diplomacy, leadership, officer',
       'Kulan Militia Soldier | while 1+ navigation personnel in discard: navigation',
       'Kurros Brilliant Tactician | attempting 50+ points: cunning +1; 2 leadership',
+      'Larg Piece of Baktag | attempting: attributes +1 per assault or maneuver coreEvents (limit 3)',
       'Latara | attempting [gq]: honor, security',
       'Locutus Almost Human | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Maxwell Forrest Starfleet Executive | while first completed space mission: attributes +1',
+      "Miles O'Brien Friendly Repairman | attempting [gq]: cunning +1 per equipment (limit 3)",
       'Morak Pilgrim Cynic | facing [dq]: security, transporters, treachery',
       'Motura Eminent Sculptor | while 1- completed missions: attributes +1',
       'Nadia Myers | while 1+ completed space missions: navigation | while 2+ completed space missions: attributes +2',
@@ -374,6 +387,7 @@ describe('the gains of the card data', () => {
       'Rom Diagnostic and Repair Technician | facing: attributes +1; astrometrics, honor, physics',
       'Rom Undercover Spy (SS) | present with dissident: astrometrics, engineer, programming',
       'Rom Undercover Spy | present with dissident: astrometrics, engineer, programming',
+      'Rossi | attempting [sf]: attributes +1 per dilemmasBeneath (limit 5)',
       "S'rrel *VP | present with honor: integrity +2 | present with treachery: strength +2",
       "S'rrel | present with honor: integrity +2 | present with treachery: strength +2",
       'Scout Drone | attempting [aq]: attributes +1',
@@ -389,6 +403,7 @@ describe('the gains of the card data', () => {
       'Six of Ten Korok | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Stefan DeSeve Disillusioned Expatriate *VP | present with dissident or [fed] [cmd]: attributes +1',
       'Stefan DeSeve Disillusioned Expatriate | present with dissident or [fed] [cmd]: attributes +1',
+      'Stol Wealthy Cousin | attempting: attributes +1 per non-ferengi partners (limit 3)',
       'Sullin Gifted Researcher | attempting 50+ points: cunning +1; 2 transporters',
       "T'Pol Subcommander | present with human: diplomacy, exobiology",
       'The Doctor Shmullus | while no completed missions: medical, programming',
@@ -692,6 +707,7 @@ describe('the gains on the player table (#1352)', () => {
     completedMissions: [],
     discardPile: [],
     coreEvents: 0,
+    events: [],
     commanded: [],
     ...overrides,
   });
@@ -765,6 +781,7 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
     completedMissions: [],
     discardPile: [],
     coreEvents: 0,
+    events: [],
     commanded: commanded.map((name) => partnerTraitsOf(byName(name))),
   });
   const DQ = attemptedMissionOf({ missiontype: 'p', quadrant: 'd', points: '35' });

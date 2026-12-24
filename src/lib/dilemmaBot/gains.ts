@@ -31,13 +31,34 @@ export interface MissionCondition {
   quadrant?: 'a' | 'd' | 'g';
   minPoints?: number;
   maxPoints?: number;
+  /**
+   * The mission's icons, lowercased bracket tokens, each of which it must print: "a [SF] mission" is `['[sf]']`. A
+   * mission prints its affiliation icons in its `affiliation` field, "[Fed][SF]" (#2739: a mission's mark is an icon).
+   */
+  missionIcons?: string[];
+  /** "if there are three or less dilemmas beneath that mission": the dilemmas beneath it are at most this many. */
+  maxBeneath?: number;
+  /** "if your staffed ship is at this mission": a ship of the player's with a crew is at the attempted mission. */
+  staffedShip?: true;
 }
 
-/** The fields of the attempted mission's row that a `MissionCondition` reads. */
+/**
+ * The fields of the attempted mission's row that a `MissionCondition` reads, and the facts of the table at it that the
+ * practice attempt adds (`pileAttemptOf`). The dilemma lab has no table and gives none: a condition on one holds, and a
+ * counted gain (`GainCount`) counts 0.
+ */
 export interface AttemptedMission {
   missiontype?: string | number;
   quadrant?: string | number;
   points?: string | number;
+  /** The icons the mission prints, "[Fed][SF]". */
+  affiliation?: string | number;
+  /** The number of dilemmas beneath the mission as the attempt starts, a `GainCount` `dilemmasBeneath` too. Absent: not known. */
+  beneath?: number;
+  /** Whether a ship of the player's with a crew is at the mission. Absent: not known. */
+  staffedShip?: boolean;
+  /** The equipment of the attempting group as the attempt starts (`GainCount` `equipment`). Absent: not known. */
+  equipment?: number;
 }
 
 /**
@@ -92,10 +113,12 @@ export interface PartnerTraits {
  * A condition of a gain on the player's own table (#1352): the number of completed missions (perhaps
  * of one `missiontype`), of the discard pile's cards that pass one of `anyOf`, of the events in the
  * core, or of the personnel the player commands that pass one of `anyOf` (#1360), is at least `min`
- * and at most `max`.
+ * and at most `max`. `'firstCompleted'` (#2964) counts the first mission the player completed this game, 1 when it is
+ * of `missiontype` and 0 otherwise or with none: "if the first mission you completed this game was a space mission"
+ * is `{ count: 'firstCompleted', missiontype: 's', min: 1 }`.
  */
 export interface TableCondition {
-  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded';
+  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded' | 'firstCompleted';
   missiontype?: 'p' | 's';
   /** `'discardPile'` and `'commanded'`: the tests a counted card passes one of. `[{}]` counts every card. */
   anyOf?: PartnerTest[];
@@ -114,16 +137,36 @@ export interface BotTableFacts {
   discardPile: PartnerTraits[];
   /** The number of events in the core. */
   coreEvents: number;
+  /** The printed traits of each event in the core, the events the player commands (`GainCount` `coreEvents`). */
+  events: PartnerTraits[];
   /**
    * The traits of each personnel the player commands (#1360): every away team and every ship's crew,
    * at every mission. The brig does not count. They are the printed traits, after the keyword changes in force on the
    * table (#1363, #2111): `keywordChangesOn` of `src/lib/modifiers`.
    */
   commanded: PartnerTraits[];
+  /** The `missiontype` of the first mission the player completed this game (#2964), from the log. Absent: none known. */
+  firstCompletedMissionType?: string;
+}
+
+/**
+ * What a counted gain counts, "for each …" (#2965): `partners`, the other personnel of the attempting group that pass
+ * one of `anyOf`, settled by the group step; `coreEvents`, the events the player commands that pass one of `anyOf`
+ * (`BotTableFacts.events`); `equipment`, the equipment present with the attempting group; `dilemmasBeneath`, the
+ * dilemmas beneath the attempted mission. Each is read once, as the attempt starts, and a dilemma overcome during the
+ * attempt does not raise it. With no facts or no count, the dilemma lab's case, the count is 0.
+ */
+export interface GainCount {
+  count: 'partners' | 'coreEvents' | 'equipment' | 'dilemmasBeneath';
+  anyOf?: PartnerTest[];
 }
 
 export interface PersonnelGain {
   condition: GainCondition;
+  /** Absent: the gain is its `attrs` once. Present: `attrs` for each one counted, each capped at `limit`. */
+  per?: GainCount;
+  /** The cap of a counted gain's change of each attribute, "(limit +3)". */
+  limit?: number;
   /** Absent: the gain holds at every mission. */
   mission?: MissionCondition;
   /** Absent: the gain needs no partner. Present: the group step `withPartnerGains` settles it. */
@@ -166,11 +209,20 @@ export interface SelfGain {
    */
   skills?: string[];
   attrs?: Partial<Record<PersonnelQuantity, number>>;
+  /** "attributes +1 for each …": `attrs` for each one `per` counts, at most `limit` (#2965). The bot counts it, the table does not. */
+  per?: GainCount;
+  limit?: number;
   mission?: MissionCondition;
   partner?: PartnerRequirement;
   table?: TableCondition;
   /** The gain is the next ability of the card's `SkillLoss`. */
   nextAbility?: true;
+  /**
+   * The gain holds only while the personnel attempts a mission, though no `mission` names a kind of mission (#2964):
+   * "When this personnel is attempting a mission, if the first mission you completed this game was a space mission".
+   * The table, which knows no attempt, does not count it (`tableCountsGain`); the bot counts it as any gain.
+   */
+  attempting?: true;
 }
 
 /**
@@ -240,7 +292,9 @@ export function tableConditionHolds(condition: TableCondition, facts?: BotTableF
         ? facts.discardPile.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
         : condition.count === 'commanded'
           ? facts.commanded.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
-          : facts.coreEvents;
+          : condition.count === 'firstCompleted'
+            ? Number(facts.firstCompletedMissionType !== undefined && facts.firstCompletedMissionType === condition.missiontype)
+            : facts.coreEvents;
   return (condition.min === undefined || n >= condition.min) && (condition.max === undefined || n <= condition.max);
 }
 
@@ -259,13 +313,40 @@ function missionPasses(need: MissionCondition, mission: AttemptedMission): boole
     (!need.missiontype || mission.missiontype === need.missiontype) &&
     (!need.quadrant || mission.quadrant === need.quadrant) &&
     (need.minPoints === undefined || points >= need.minPoints) &&
-    (need.maxPoints === undefined || points <= need.maxPoints)
+    (need.maxPoints === undefined || points <= need.maxPoints) &&
+    (need.maxBeneath === undefined || mission.beneath === undefined || mission.beneath <= need.maxBeneath) &&
+    (!need.staffedShip || mission.staffedShip !== false) &&
+    (!need.missionIcons ||
+      need.missionIcons.every((icon) =>
+        String(mission.affiliation ?? '')
+          .toLowerCase()
+          .includes(icon),
+      ))
   );
 }
 
 /** The fields of a lowercased mission row that the gains read: the table and the lab both pass these. */
 export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
-  return { missiontype: row.missiontype, quadrant: row.quadrant, points: row.points };
+  return { missiontype: row.missiontype, quadrant: row.quadrant, points: row.points, affiliation: row.affiliation };
+}
+
+/**
+ * The number a counted gain counts that the personnel's own row can read (#2965): at `mission`, over `facts`. A
+ * `partners` count needs the group: `partnerGroupOf` counts it.
+ */
+export function gainCountOf(per: GainCount, mission?: AttemptedMission, facts?: BotTableFacts): number {
+  if (per.count === 'dilemmasBeneath') return mission?.beneath ?? 0;
+  if (per.count === 'equipment') return mission?.equipment ?? 0;
+  if (per.count === 'coreEvents')
+    return (facts?.events ?? []).filter((e) => (per.anyOf ?? [{}]).some((t) => passesPartnerTest(t, e))).length;
+  return 0;
+}
+
+/** `gain` counted `n` times, each attribute's change capped at its `limit`: the gain a counted gain gives. */
+export function countedGainOf(gain: PersonnelGain, n: number): PersonnelGain {
+  const capped = (d: number) =>
+    gain.limit === undefined ? d * n : gain.limit >= 0 ? Math.min(d * n, gain.limit) : Math.max(d * n, gain.limit);
+  return { ...gain, skills: gain.skills.map((k) => k * n), attrs: gain.attrs.map(capped) as [number, number, number] };
 }
 
 const CONDITION_OF_SPAN: Record<GainSpan, GainCondition> = { facingDilemma: 'facing', attemptingMission: 'attempting' };
@@ -277,6 +358,8 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
   const attrs = row.attrs ?? {};
   return {
     condition: CONDITION_OF_SPAN[row.span],
+    ...(row.per ? { per: row.per } : {}),
+    ...(row.limit !== undefined ? { limit: row.limit } : {}),
     ...(row.mission ? { mission: row.mission } : {}),
     ...(row.partner ? { partner: row.partner } : {}),
     ...(row.table ? { table: row.table } : {}),

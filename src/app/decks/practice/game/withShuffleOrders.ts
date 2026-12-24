@@ -37,7 +37,7 @@ import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/m
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
 import { type RecordEntry, sameTarget } from './record/entries';
 import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
-import { pendingDiscountsOf, turnPlaysOf, spendPlayAsIfInHand } from './record/facts';
+import { gameCompletionsOf, pendingDiscountsOf, turnPlaysOf, spendPlayAsIfInHand } from './record/facts';
 import type { GameAction } from './state';
 import { availableOrdersOf, effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
@@ -222,6 +222,11 @@ export function withShuffleOrders(
     action.type === 'passTriggers'
   ) {
     return action;
+  }
+  // The missions completed this game, from the log (#2964), stamped on a start so the attempt keeps them: Maxwell
+  // Forrest's "if the first mission you completed this game was a space mission".
+  if ((action.type === 'startAttempt' || action.type === 'botAttempt') && action.completions === undefined && !table.attempt) {
+    return withShuffleOrders(table, { ...action, completions: gameCompletionsOf(log, table) }, log, cardText, checkRules);
   }
   // A change of who makes the faced dilemma's selections (#2528, Overrun) takes the reveal's kept roll again under the
   // new mode: the play's order of random selects shifts with it. The selects that stay random keep their roll's place

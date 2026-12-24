@@ -489,6 +489,10 @@ export interface Attempt {
   // "When you begin a mission attempt here, reduce … for each dilemma beneath your missions until the end of the mission
   // attempt": one placed beneath later does not count. Absent: none, or a save from before.
   beganBeneath?: number;
+  // The mission slots the player completed this game as the attempt began, in order (#2964, `gameCompletionsOf` of the
+  // log), which the game layer stamps on the start (`withShuffleOrders`): Maxwell Forrest's "if the first mission you
+  // completed this game was a space mission". Absent: none known.
+  completions?: number[];
   // The ids of the player's personnel stopped as the attempt began (#2671, `stoppedPersonnelIdsOf`): the attempt's end
   // entries name the personnel stopped at the end and not here, "who became stopped during that mission attempt"
   // (Indomitable). Absent: a save from before, whose end names none.
@@ -1975,6 +1979,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           ...(action.cardText ? { cardText: true as const } : {}),
           began: (attemptingCards(state, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length,
           ...(dilemmasBeneathMissionsOf(state) ? { beganBeneath: dilemmasBeneathMissionsOf(state) } : {}),
+          ...(action.completions?.length ? { completions: action.completions } : {}),
           stoppedAtStart: stoppedPersonnelIdsOf(state),
         },
       };
@@ -1998,7 +2003,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'botAttempt': {
-      const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder } = action;
+      const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder, completions } = action;
       const started = tableReducer(state, {
         type: 'startAttempt',
         missionIndex,
@@ -2010,6 +2015,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         drawCards,
         downloadId,
         downloadOrder,
+        completions,
       });
       if (started === state) return state;
       const drawnState = botDrawInto(started, action);
