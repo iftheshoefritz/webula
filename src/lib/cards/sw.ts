@@ -3,7 +3,7 @@
 import { destroyEvent, download, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
 import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
-import { hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
+import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
 import { distinctTitleCount, hasCaptive } from '../tableView';
 import { keywordEvent, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -18,7 +18,7 @@ import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { presentWithEquipment, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -439,6 +439,27 @@ export const SW: CardDefinition[] = [
         trigger: 'requirements',
         requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Leadership, Officer, Treachery, and Strength>30' },
       },
+    ),
+  ]),
+  defineCard('Ferengi Computer', [
+    // A prevent of the table (#2868, part 5b-1 of #2764), the equipment's own, offered on a dilemma's pending stop of an
+    // unstopped [Fer] personnel present with it (`presentWithEquipment`), for that one personnel (`preventsOne`). "If a
+    // card is aboard a ship, it is present with any other personnel and equipment aboard the same ship." (Other Important
+    // Rules › Present, p. 13) The cost places the equipment beneath the player's mission of the card title Ferenginar,
+    // any subtitle, as Rule of Acquisition #239 reads it; with no such mission it is not offered: "If you meet all the
+    // requirements and pay all the costs for taking an action, you may take that action" (Glossary › actions › Effects,
+    // p. 15).
+    preventAboutTo(
+      'When a [Fer] personnel present is about to be stopped by a dilemma, you may place this equipment beneath your {Ferenginar} to prevent that.',
+      'table',
+      ['stop'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && presentWithEquipment(view, source, p.id) && hasAffiliation(p, 'ferengi');
+        }),
+      [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title: 'Ferenginar' } }],
+      { preventsOne: true },
     ),
   ]),
 ];

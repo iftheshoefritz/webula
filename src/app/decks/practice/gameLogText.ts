@@ -1387,6 +1387,7 @@ function triggerUsedText(entry: TriggerUse): string {
       : []),
     ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
+    ...(typeof cost.placedBeneath === 'string' && cost.placedBeneath ? [`placed it beneath ${cost.placedBeneath}`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

@@ -2,6 +2,8 @@
 //
 // Future Enterprise Displaced Starship: "When your non-Human [SF] personnel at this mission is about to be killed or
 // stopped by a dilemma, you may remove that personnel from the game instead."
+// Ferengi Computer: "When a [Fer] personnel present is about to be stopped by a dilemma, you may place this equipment
+// beneath your {Ferenginar} to prevent that."
 //
 // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma."
 // (Rulebook v4, Glossary › actions › Response actions, p. 15) "Only the word "prevent" will prevent a dilemma effect
@@ -33,6 +35,8 @@ import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTa
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const FUTURE_ENTERPRISE = 'Future Enterprise Displaced Starship';
+const FERENGI_COMPUTER = 'Ferengi Computer';
+const FERENGINAR = 'Ferenginar Financial Hub';
 
 const TITLE = 'Emergency Surgery';
 const FIXTURE = { title: TITLE, collectorsInfo: '67V005' };
@@ -68,6 +72,7 @@ const invented = (name: string, fields: Record<string, string>) => ({
 const COMMON = invented('Invented Common', { icons: '[Stf]' });
 const SF_VULCAN = invented('Invented Vulcan', { affiliation: 'starfleet', species: 'vulcan' });
 const SF_HUMAN = invented('Invented Human', { affiliation: 'starfleet', species: 'human' });
+const FERENGI = invented('Invented Ferengi', { affiliation: 'ferengi', species: 'ferengi' });
 
 const TEXT = (title: string) => cardDefinitionOf(title)!.abilities[0].clause;
 
@@ -110,18 +115,32 @@ const shipAs = (s: GameState, row: object): GameState => {
   );
   return { ...s, table: { ...s.table, missions } };
 };
+// The mission card of the first slot, which no attempt is at, replaced with `row`.
+const firstMissionAs = (s: GameState, row: object): GameState => {
+  const missions = s.table.missions.map((m, i) =>
+    i === 0 ? { ...m, mission: { ...m.mission!, card: { ...m.mission!.card!, ...row } } } : m,
+  );
+  return { ...s, table: { ...s.table, missions } };
+};
+const stoppedOf = (s: GameState, id: string) => !!instanceOf(s, id)?.instance.stopped;
 const prevented = (s: GameState) => s.table.attempt?.revealSnapshot?.preventedActions;
 
 describe('the definitions (#2868)', () => {
-  it.each([[FUTURE_ENTERPRISE, ['stop', 'kill'], { preventsOne: true, instead: 'remove', useCost: [] }]])(
-    "%s: an optional prevent of a dilemma's pending action, quoting the card text",
-    (title, _ops, fields) => {
-      const card = cardData.find((r) => r.originalName === title)!;
-      expect(card.gametext).toContain(TEXT(title).toLowerCase());
-      expect(cardDefinitionOf(title)!.abilities[0]).toMatchObject({ is: 'action', opens: { when: 'dilemma.action' }, response: 'prevent' });
-      expect(triggerRowsOf(title)[0]).toMatchObject({ source: 'table', may: true, event: { kind: 'aboutTo', byDilemma: true }, ...fields });
-    },
-  );
+  it.each([
+    [FUTURE_ENTERPRISE, { preventsOne: true, instead: 'remove', useCost: [] }],
+    [
+      FERENGI_COMPUTER,
+      {
+        preventsOne: true,
+        useCost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title: 'Ferenginar' } }],
+      },
+    ],
+  ])("%s: an optional prevent of a dilemma's pending action, quoting the card text", (title, fields) => {
+    const card = cardData.find((r) => r.originalName === title)!;
+    expect(card.gametext).toContain(TEXT(title).toLowerCase());
+    expect(cardDefinitionOf(title)!.abilities[0]).toMatchObject({ is: 'action', opens: { when: 'dilemma.action' }, response: 'prevent' });
+    expect(triggerRowsOf(title)[0]).toMatchObject({ source: 'table', may: true, event: { kind: 'aboutTo', byDilemma: true }, ...fields });
+  });
 });
 
 describe('Future Enterprise Displaced Starship (#2868)', () => {
@@ -152,5 +171,27 @@ describe('Future Enterprise Displaced Starship (#2868)', () => {
     expect(offerOf(shipAs(deal(kills.models[0], [COMMON, SF_HUMAN]), rowNamed(FUTURE_ENTERPRISE)), FUTURE_ENTERPRISE)).toBeUndefined();
     expect(offerOf(shipAs(deal(kills.models[0], [SF_VULCAN, COMMON]), rowNamed(FUTURE_ENTERPRISE)), FUTURE_ENTERPRISE)).toBeUndefined();
     expect(offerOf(deal(kills.models[0], [COMMON, SF_VULCAN]), FUTURE_ENTERPRISE)).toBeUndefined();
+  });
+});
+
+describe('Ferengi Computer (#2868)', () => {
+  const dealt = (crew: object[]) => firstMissionAs(deal(stops.models[0], crew), rowNamed(FERENGINAR));
+
+  it('places itself beneath Ferenginar to prevent the stop of a [Fer] personnel present', () => {
+    const s = dealt([rowNamed(FERENGI_COMPUTER), FERENGI]);
+    const [computer, ferengi] = [crewId(s, FERENGI_COMPUTER), crewId(s, FERENGI.originalName)];
+    const used = take(s, FERENGI_COMPUTER);
+    expect(used.table.missions[0].underMission.map((c) => c.id)).toContain(computer);
+    expect(prevented(used)).toEqual([expect.objectContaining({ op: 'stop', ids: [ferengi] })]);
+    expect(used.log.map(logEntryText).some((t) => t.includes('placed it beneath Ferenginar'))).toBe(true);
+    expect(stoppedOf(pressAll(used), ferengi)).toBe(false);
+  });
+
+  it('is not offered with no Ferenginar, for a non-[Fer] personnel, or on a kill', () => {
+    expect(offerOf(deal(stops.models[0], [rowNamed(FERENGI_COMPUTER), FERENGI]), FERENGI_COMPUTER)).toBeUndefined();
+    expect(offerOf(dealt([rowNamed(FERENGI_COMPUTER), COMMON]), FERENGI_COMPUTER)).toBeUndefined();
+    expect(
+      offerOf(firstMissionAs(deal(kills.models[0], [rowNamed(FERENGI_COMPUTER), FERENGI]), rowNamed(FERENGINAR)), FERENGI_COMPUTER),
+    ).toBeUndefined();
   });
 });

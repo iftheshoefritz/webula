@@ -258,6 +258,8 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
         : { ...record, killed: true };
     if (step.kind === 'remove') return { ...record, removed: true };
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
+    // Ferengi Computer (#2868): the card itself beneath the mission of the title, "placed it beneath Ferenginar".
+    if (step.kind === 'place' && step.to.kind === 'beneathMission') return { ...record, placedBeneath: step.to.title };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
     if (step.kind === 'score') return { ...record, lostPoints: lostPoints ?? 0 };
     return record;

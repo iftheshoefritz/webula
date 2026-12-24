@@ -347,6 +347,8 @@ export const costPayable = (
   cost.every((step) => {
     const { counts } = opts;
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
+    // Ferengi Computer (#2868): with no mission of the title, there is nowhere to place the card.
+    if (step.kind === 'place' && step.to.kind === 'beneathMission' && missionSlotTitled(table, step.to.title) < 0) return false;
     if (counts) {
       if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
       if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
@@ -687,6 +689,14 @@ export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardI
   table.missions.flatMap((slot) => slot.ships.filter((ship) => downloadTakes({ test }, ship.card)));
 
 /** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
+/**
+ * The first slot of the player's mission of the card title `title`, any subtitle, or -1 with none (#2868, Ferengi
+ * Computer's "beneath your {Ferenginar}"). "When you name a card, you do so by card title only" (Glossary › naming
+ * cards, p. 18).
+ */
+export const missionSlotTitled = (table: TableState, title: string): number =>
+  table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title.toLowerCase());
+
 export const beneathMissionCards = (table: TableState, title: string): CardInstance[] =>
   table.missions.flatMap((slot) =>
     slot.mission?.card && rowCardTitleOf(slot.mission.card) === title.toLowerCase()

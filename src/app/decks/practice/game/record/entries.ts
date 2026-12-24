@@ -966,6 +966,9 @@ export interface TriggerCostRecord {
   lostPoints?: number;
   // The cards of the hand a cost step `place` of `fromHand` to `onThis` placed on the source (#2283, Straight and Steady).
   placedOnThis?: string[];
+  // The card title of the mission a cost step `place` of `thisCard` to `beneathMission` placed the source beneath (#2868,
+  // Ferengi Computer).
+  placedBeneath?: string;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
