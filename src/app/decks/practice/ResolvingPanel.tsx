@@ -332,6 +332,9 @@ export type ResolveStep =
       // A download with steps after it that do not depend on it (#2403, Fajo's Menagerie's "then draw a card for each
       // …"): "Download none" runs those steps, where the panel's Skip would skip them too.
       onNone?: () => void;
+      // Whether the cards picked together keep the download's rule (#2876, Fourth Neonatal Drone's total cost, Gint
+      // Avaricious Author's different titles): a card that would break it cannot be picked.
+      allows?: (cards: CardInstance[]) => boolean;
     };
 
 /**
@@ -2625,9 +2628,23 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
   const ships = step.ships;
   const ship = ships ? (ships.find((s) => s.id === chosenShip) ?? ships[0]) : undefined;
   const noShip = !!ships && ships.length === 0;
+  // A card whose pick the download's rule refuses (#2876), beside the cards picked so far.
+  const refused = (id: string) => {
+    if (!step.allows || picked.includes(id)) return false;
+    const ids = step.max === 1 ? [id] : [...picked, id];
+    return !step.allows(step.cards.filter((c) => ids.includes(c.id)));
+  };
   const toggle = (id: string) =>
     setChosen(
-      picked.includes(id) ? picked.filter((i) => i !== id) : step.max === 1 ? [id] : picked.length < step.max ? [...picked, id] : picked,
+      picked.includes(id)
+        ? picked.filter((i) => i !== id)
+        : refused(id)
+          ? picked
+          : step.max === 1
+            ? [id]
+            : picked.length < step.max
+              ? [...picked, id]
+              : picked,
     );
   const choosesShip = !!ships && ships.length > 1;
   return (
@@ -2644,6 +2661,7 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
             // A "may" download (#2365): "Choose none" is the panel's Skip, which logs the effect as skipped.
             min: carousel.skip || step.onNone ? 0 : 1,
             labelOf: costLabel,
+            ...(step.allows ? { unavailable: (c: CardInstance) => refused(c.id) } : {}),
             confirm: (picks) => (choosesShip ? 'Choose the ship' : `Download ${picks.length || ''}`.trim()),
             onConfirm: (picks) =>
               picks.length === 0
@@ -2684,7 +2702,7 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
                 key={c.id}
                 card={c}
                 on={picked.includes(c.id)}
-                disabled={step.max > 1 && !picked.includes(c.id) && picked.length >= step.max}
+                disabled={(step.max > 1 && !picked.includes(c.id) && picked.length >= step.max) || refused(c.id)}
                 onToggle={() => toggle(c.id)}
               />
             ))}

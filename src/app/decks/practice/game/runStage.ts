@@ -31,6 +31,7 @@ import {
   drawToSpendCount,
   type ChooseValueOf,
   type DownloadRoute,
+  downloadPickAllows,
   type DownloadTest,
   pairedPickFits,
   coverUsers,
@@ -676,6 +677,15 @@ export function runStage(
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
+        return null;
+      // Fourth Neonatal Drone, Gint Avaricious Author (#2876): a rule of the cards picked together.
+      if (
+        !downloadPickAllows(
+          step.pick,
+          ids.map((id) => byId.get(id)!.card),
+          table.hand.length,
+        )
+      )
         return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);

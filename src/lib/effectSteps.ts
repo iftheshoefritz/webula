@@ -400,6 +400,12 @@ export type DownloadOf =
        * passes.
        */
       copyOfRevealed?: true;
+      /**
+       * "a [Bor] personnel whose cost is less than or equal to the number of cards in your hand" (#2876, Third Neonatal
+       * Drone): a card passes only with a printed cost at most the cards of the hand, counted when the stage runs
+       * (`withCardsInHandCost`). The played card has left the hand by then, so it is not counted.
+       */
+      costAtMostCardsInHand?: true;
     }
   | { kind: 'copyOfCommanded' };
 
@@ -412,6 +418,12 @@ export function withRevealedTitles<O extends { test: DownloadTest[]; copyOfRevea
 /** The test of a `namedSkill` download (#2698) with the skill the order's card named: each test with that skill. */
 export function withNamedSkill<O extends { test: DownloadTest[]; namedSkill?: true }>(of: O, named: string | undefined): O {
   return { ...of, test: named ? of.test.map((t) => ({ ...t, skills: [named.toLowerCase()] })) : [] };
+}
+
+/** The test of a `costAtMostCardsInHand` download (#2876) with the cards of the hand: each test of a cost at most that. */
+export function withCardsInHandCost<O extends { test: DownloadTest[]; costAtMostCardsInHand?: true }>(of: O, count: number): O {
+  if (!of.costAtMostCardsInHand) return of;
+  return { ...of, test: of.test.map((t) => ({ ...t, costBelow: Math.min(t.costBelow ?? Infinity, count + 1) })) };
 }
 
 /** The test of a `costOfCardsOnThis` download (#2554) with the count the use recorded: each test of that printed cost. */
@@ -668,6 +680,28 @@ export interface DownloadStep {
    * and go on to the download of Y, the stage after it. A Skip ends the whole effect.
    */
   andOr?: true;
+  /** A rule of the cards picked together (#2876, `downloadPickAllows`). */
+  pick?: DownloadPick;
+}
+
+/**
+ * A rule of the set of cards a download takes, beside the test each card passes (#2876). `totalCostAtMostCardsInHand`:
+ * "up to two events with a total cost less than or equal to the number of cards in your hand" (Fourth Neonatal Drone),
+ * the sum of the printed costs at most the cards of the hand when the stage runs. `differentTitles`: "three different
+ * Commodity events and/or Rule cards" (Gint Avaricious Author), no two of one card title: "Two cards represent the same
+ * thing if they have the same card title" (Other Important Rules › Uniqueness, p. 13).
+ */
+export interface DownloadPick {
+  totalCostAtMostCardsInHand?: true;
+  differentTitles?: true;
+}
+
+/** Whether the picked `cards` keep the download's `pick` rule (#2876), with `cardsInHand` the cards of the hand. */
+export function downloadPickAllows(pick: DownloadPick | undefined, cards: readonly DownloadedCard[], cardsInHand: number): boolean {
+  if (!pick) return true;
+  if (pick.totalCostAtMostCardsInHand && cards.reduce((sum, c) => sum + (Number(c.cost) || 0), 0) > cardsInHand) return false;
+  if (pick.differentTitles && new Set(cards.map((c) => rowCardTitleOf(c))).size !== cards.length) return false;
+  return true;
 }
 
 export interface ShuffleStep {

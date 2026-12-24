@@ -47,6 +47,7 @@ import {
   examineTakes,
   downloadMayTakeNone,
   downloadMost,
+  downloadPickAllows,
   downloadPlaceText,
   downloadTakes,
   exchangeAffiliationOf,
@@ -343,6 +344,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
           ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
+          // A rule of the cards picked together (#2876): the panel refuses a pick that breaks it.
+          ...(step.pick
+            ? {
+                allows: (cards: CardInstance[]) =>
+                  downloadPickAllows(
+                    step.pick,
+                    cards.map((c) => c.card),
+                    table.hand.length,
+                  ),
+              }
+            : {}),
         };
       }
       case 'score':
