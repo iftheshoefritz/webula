@@ -854,6 +854,11 @@ describe('the registries hold the same rows after their move into the card defin
             'Elim Garak Crafty Underling',
             'Martok Welcome Presence',
             'John Harriman Captain of the Enterprise',
+            // The abilities of #2918: `eligibleTargetExclusions.test.ts`.
+            "Arak'Taral Suspicious Second",
+            "Remata'Klan Unit Leader",
+            'Travis Mayweather Opportunistic Sergeant',
+            "L'Kor Ranking Elder",
           ].includes(a.title),
       ),
       {
