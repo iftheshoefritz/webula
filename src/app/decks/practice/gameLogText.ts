@@ -870,6 +870,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'forbid':
         if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
+        if (s.randomSelection)
+          return [
+            s.cards.length
+              ? `${cardsText(s.cards)} excluded from random selections until the end of the mission attempt`
+              : 'named no personnel in play',
+          ];
         return [
           s.cards.length
             ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'} by dilemmas until the end of the turn`
@@ -988,6 +994,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.cards.length ? `placed ${cardsText(s.cards)} in the discard pile` : 'placed no card in the discard pile'];
       case 'inPlayToDeck':
         // Katherine Pulaski Chief Medical Officer (#2880): "placed Invented Officer in the draw deck".
+        // Eleven of Eighteen Augmentation Drone (#2950): "placed Invented Insight on the bottom of the draw deck".
+        if (s.bottom)
+          return [
+            s.cards.length
+              ? `placed ${cardsText(s.cards)} on the bottom of the draw deck`
+              : 'placed no card on the bottom of the draw deck',
+          ];
         return [s.cards.length ? `placed ${cardsText(s.cards)} in the draw deck` : 'placed no card in the draw deck'];
       case 'atHeadquarters': {
         // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed

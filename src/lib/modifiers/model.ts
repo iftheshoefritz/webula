@@ -571,7 +571,8 @@ export interface TimedChange {
   /**
    * The personnel an `excludeChosen` change leaves out of the random selections of the dilemma `targetId` (#2611,
    * Shrouded in Light), by instance id; on the table's `turnTimed` (#2919, Dereth Determined Honatta), of every dilemma
-   * faced this turn. Absent: none.
+   * faced this turn; keyed to that personnel itself (`targetId`) on the attempt (#2950, Fennim Incisive Physician), of
+   * every dilemma of the attempt. Absent: none.
    */
   excluded?: string;
   /**

@@ -38,6 +38,13 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
 }
 
 /**
+ * The personnel of the attempt `at` an event names (#2950, a `played` or a `stopped` event's `attempt`): those unstopped
+ * in its group, the away team at a planet mission or the crew of the attempting ship. None with no attempt.
+ */
+export const attemptingPersonnel = (view: TableView, at: { missionIndex: number; shipId?: string } | undefined): ViewTableCard[] =>
+  at ? personnel(view, { unstopped: true }).filter((p) => p.missionIndex === at.missionIndex && p.shipId === at.shipId) : [];
+
+/**
  * Whether the personnel `id` is present with another personnel of the table that passes `test` (#2616): both
  * unstopped, in one away team or one crew at one mission, as `presentWithSource` reads it, but between two personnel
  * of the table, not against the source, which a hand interrupt is not among. Emergency Treatment's "if your Medical

@@ -131,8 +131,10 @@ export const resolvingExitOf = (of: { removed?: true; removeFromGame?: true; toD
 // there, as Resolved → Remove from game leaves it. One whose exit is `'deckBottom'` (#2689, Warrior's Resolve) goes to
 // the bottom of the draw deck instead. Its record goes with it; the cards beneath keep theirs. Nothing changes when the
 // card is no longer in the zone: a save from before #2595 holds the interrupt in the discard pile.
-export function finishResolving(table: TableState, id: string, removed: ResolvingExit): TableState {
+export function finishResolving(table: TableState, id: string, exit: ResolvingExit): TableState {
   if (!table.resolving.some((c) => c.id === id)) return table;
+  // A response placed it on the bottom of the draw deck (#2950), unless its own text removes it from the game.
+  const removed = exit !== true && table.effect?.resolving?.some((r) => r.id === id && r.toDeckBottom) ? 'deckBottom' : exit;
   const discarded =
     removed === 'deckBottom'
       ? tableReducer(table, { type: 'move', id, to: 'drawDeck', position: 'bottom' })

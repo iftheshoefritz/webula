@@ -195,10 +195,13 @@ export function faceSelectionChangesOf(table: TableState, dilemmaId: string): Se
 
 // The timed changes of the selections of the dilemma `dilemmaId`: those of the attempt keyed to it, and (#2919, Dereth
 // Determined Honatta) each exclusion "until the end of this turn" on the table's `turnTimed`, which reaches every
-// dilemma faced this turn.
+// dilemma faced this turn. An exclusion of the attempt keyed to the personnel itself (#2950, Fennim Incisive
+// Physician's "until the end of the mission attempt") reaches every dilemma of the attempt.
 function selectionTimedOf(table: TableState, dilemmaId: string) {
   return [
-    ...(table.attempt?.timed ?? []).filter((t) => t.targetId === dilemmaId),
+    ...(table.attempt?.timed ?? []).filter(
+      (t) => t.targetId === dilemmaId || (t.selection === 'excludeChosen' && t.excluded === t.targetId && t.untilDilemma === undefined),
+    ),
     ...(table.turnTimed ?? []).filter((t) => t.selection === 'excludeChosen'),
   ];
 }

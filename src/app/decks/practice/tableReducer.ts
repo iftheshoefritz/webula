@@ -315,6 +315,10 @@ export interface ResolvingInProgress {
   driver?: ResolvingDriver;
   use?: ResolvingUse;
   held?: ResolvingHeld;
+  // A response placed the card on the bottom of the draw deck while it resolves (#2950, Eleven of Eighteen
+  // Augmentation Drone's "place that interrupt on the bottom of your deck"): it goes there when its resolve ends, in
+  // place of the discard pile (`finishResolving`).
+  toDeckBottom?: true;
   steps: EffectStepRecord[];
 }
 
