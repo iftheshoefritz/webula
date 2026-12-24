@@ -15,7 +15,7 @@ import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
 import { affiliationOf } from '../keptAffiliation';
-import { personnelCandidateGroups } from '../personnelChoice';
+import { personnelCandidateGroups, presentPersonnelGroups } from '../personnelChoice';
 import { type CardInstance, drawReshuffles, findInstanceAnywhere, type TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import type { ConditionAt } from '../../../../lib/tableView';
@@ -35,6 +35,8 @@ export interface DrawContext {
   picks?: number;
   /** The played card's place (#2874), for a fixed count `instead` while a condition holds "at this mission". */
   at?: ConditionAt;
+  /** The trigger's source card (#2916), for a personnel's cost count of a personnel `present` with it. */
+  sourceId?: string;
 }
 
 /**
@@ -136,13 +138,18 @@ export function runDraw(
   } else if (count.kind === 'personnelCost') {
     // A "may" (#2365): with no personnel chosen ("Choose none") the step draws nothing.
     if (step.may && input.personnelId === undefined) return { table, count: 0, wanted: 0, noneChosen: true };
-    const chosen = personnelCandidateGroups(table)
+    const chosen = (count.present ? presentPersonnelGroups(table, context.sourceId) : personnelCandidateGroups(table))
       .flatMap((g) => g.cards)
       .find((c) => c.id === input.personnelId);
     if (!chosen) return null;
     wanted = printedCost(chosen.card.card);
+    // Jadzia Dax (#2916): "draw cards up to the cost of a personnel present", any number from 0 to that cost.
+    if (count.upTo) {
+      if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
+      wanted = drawUpToCount(wanted, input.count, table.drawDeck.length);
+    }
     picked = chosen.card;
-    personnel = { personnel: chosen.name, personnelCost: wanted };
+    personnel = { personnel: chosen.name, personnelCost: printedCost(chosen.card.card) };
   } else {
     // A count per mission (#2148) reads the missions as the stage starts.
     const reader = count.kind === 'perMission' || (count.kind === 'fixed' && count.instead) ? tableViewOf(table) : undefined;

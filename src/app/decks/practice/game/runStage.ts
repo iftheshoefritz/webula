@@ -79,6 +79,7 @@ import {
   placedShipIdOf,
   runPlace,
   type PlacePick,
+  withDrawnCount,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { beginGroupsOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
@@ -205,8 +206,10 @@ export function runStage(
   const anyCompleted = completedMissions > 0;
   // The trigger's entry, which a selector reads (#2315, `game/select.ts`): none for another subject.
   const triggerEntry = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-  for (const [i, step] of subject.stage.steps.entries()) {
+  for (const [i, stageStep] of subject.stage.steps.entries()) {
     const lead = i === 0;
+    // Jadzia Dax (#2916): a place of "the same number" of cards from hand, as many as the effect's draws drew.
+    const step = withDrawnCount(stageStep, () => recordsSoFar(start, subject));
     if (step.kind === 'draw') {
       // Quantum Incursions (#2569): any number of distinct cards of the hand, none included, set aside for the place after.
       if (step.count.kind === 'setAsideFromHand') {
@@ -219,7 +222,8 @@ export function runStage(
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
       const at = subject.kind === 'play' ? subject.pending.at : undefined;
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at });
+      const sourceId = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at, sourceId });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;

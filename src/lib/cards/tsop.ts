@@ -4,7 +4,17 @@ import { hasTrait, toPlay } from '../modifiers/builders';
 import { aboardSource, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { commands } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { chooseOne, fromDiscardToDeckBottom, namedCannotUseUntilTurnEnd, nameCard, topOnThis } from '../effectSteps';
+import {
+  chooseOne,
+  download,
+  fromDiscardToDeckBottom,
+  fromDiscardToHand,
+  namedCannotUseUntilTurnEnd,
+  nameCard,
+  shuffle,
+  topOnThis,
+} from '../effectSteps';
+import { sourcePicked } from '../triggers/titles/reveal';
 import { triggerRow } from '../triggers/model';
 import { executeOrdersStarts } from '../triggers/titles/turnStart';
 import type { CostStep } from '../costSteps';
@@ -19,6 +29,35 @@ import { hasWholeIcon } from '../modifiers/words';
 const STOP_ONE: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' } };
 
 export const TSOP: CardDefinition[] = [
+  defineCard('Chalan Aroya Accessible Restaurateur', [
+    // (#2916) An offer of the personnel on the table when the revealed dilemma's kept random selections take her
+    // (`sourcePicked`, Glossary › selections, p. 19). Any card of the discard pile.
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When this personnel is randomly selected by a dilemma, you may take a card from your discard pile into hand.',
+        'table',
+        { kind: 'dilemmaRevealed', where: sourcePicked },
+        [fromDiscardToHand(1, 'a card', [{}])],
+        { may: true },
+      ),
+    ),
+  ]),
+  defineCard('Leeta Devoted Wife', [
+    // (#2916) The same event, offered only while the player commands a mission of the card title Ferenginar. Not a
+    // "may": the row is mandatory. The download names its place, so the card goes beneath Ferenginar, not into the hand
+    // (Play and Draw Cards › Important Game Terms › Download, p. 9), and the stage shuffles the deck after it.
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When this personnel is randomly selected by a dilemma, if you command {Ferenginar}, download a card and place it beneath your Ferenginar.',
+        'table',
+        { kind: 'dilemmaRevealed', where: sourcePicked },
+        [{ ...download(1, 'a card', [{}]), to: { kind: 'beneathMission', title: 'Ferenginar' } }, shuffle()],
+        { condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}') },
+      ),
+    ),
+  ]),
   defineCard('Deal With the Count Man', [
     modifier(
       'To play this event, you must command a Thief.',
