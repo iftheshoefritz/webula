@@ -10,14 +10,15 @@ import { MINUS } from '../costModels/titles/common';
 import { byPersonnel, withRows } from '../costModels/rows';
 import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
 import { costAction, costRule } from './costAbilities';
-import { events, missionAt } from '../tableView';
+import { events, missionAt, personnel } from '../tableView';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { idsAtDestination } from '../costModels/titles/tableUse';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { ALWAYS, modifier, selfGain, borgSkillLoss, keywordChange } from './modifierAbilities';
 import { attributes, rowAt } from '../modifiers/builders';
-import { commanded, hasAffiliation, isPersonnel } from '../modifiers/words';
+import { commanded, hasAffiliation, hasKeyword, isPersonnel } from '../modifiers/words';
+import { presentWithSource, preventAboutTo, stoppableFacingDilemma, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { beneathMission, chooseOne, destroyEvent, download, fromDiscardIntoDeck, shuffle } from '../effectSteps';
@@ -142,6 +143,27 @@ export const Unity: CardDefinition[] = [
   ]),
   defineCard('Eight of Eleven Laura', [
     borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
+    // Her next ability (#2850), a prevent of the table, offered on a dilemma's pending kill of an unstopped Dissident
+    // (the keyword) present with her (`presentWithSource`), she too, at a [DQ] mission, the event's, for that one
+    // personnel (`preventsOne`). "Discard a card from hand and stop that personnel" is the cost: the discard, then the
+    // stop of that personnel (`instead: 'stop'` with `insteadIsCost`, as Borg Nanoprobes'); one who cannot be stopped
+    // cannot pay it (Glossary › actions › Effects, p. 15). It is lost with her skills while the player commands a [Bor]
+    // personnel without Dissident, stopped or not: "When your card is stopped, you do not "lose command" of that card."
+    // (Glossary › stopped, p. 19)
+    preventAboutTo(
+      'When your Dissident present is about to be killed by a dilemma at a [DQ] mission, you may discard a card from hand and stop that personnel to prevent that.',
+      'table',
+      ['kill'],
+      (event, { view, source }) =>
+        view.missions[event.missionIndex]?.quadrant === 'd' &&
+        !personnel(view, { unstopped: false }).some((p) => hasAffiliation(p, 'borg') && !hasKeyword(p, 'dissident')) &&
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && hasKeyword(p, 'dissident') && presentWithSource(view, source, p.id) && stoppableFacingDilemma(view, p.id);
+        }),
+      [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      { preventsOne: true, instead: 'stop', insteadIsCost: true },
+    ),
   ]),
   defineCard('Kathryn Janeway Mostly Assimilated', [
     borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.', true),
