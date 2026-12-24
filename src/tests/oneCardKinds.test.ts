@@ -506,7 +506,7 @@ const ALLOWED = new Map<string, string>([
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
-  ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
+  ['take.to discardPile', 'the cards removed from the game, back in the discard pile (#2879)'], // Benjamin Sisko Man of Two Worlds: no second card in the data yet
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144

@@ -98,7 +98,7 @@ describe('the registries as lists of steps (#1863)', () => {
   // Uhura Experienced Technician downloads twice ("and/or"): two stages. First Unstable (#2849) discards at random, and
   // Winn Adami Uneasy Shepherd removes two cards from the game, as the cost, then downloads: two stages. Amaros Freedom
   // Fighter and Regency 1 Alliance Flagship (#2877) discard from hand, then download as many as they count: two stages.
-  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872), Drapanas Outbreak Historian (#2875), Charles Whatley and Jaresh-Inyo (#2878), Amaros Freedom Fighter and Regency 1 Alliance Flagship (#2877) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
+  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872), Drapanas Outbreak Historian (#2875), Charles Whatley and Jaresh-Inyo (#2878), Benjamin Sisko Man of Two Worlds (#2879), Amaros Freedom Fighter and Regency 1 Alliance Flagship (#2877) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([
         model.title,
@@ -115,6 +115,7 @@ describe('the registries as lists of steps (#1863)', () => {
           'Drapanas Outbreak Historian',
           'Charles Whatley Professional Admiral',
           'Jaresh-Inyo Federation President',
+          'Benjamin Sisko Man of Two Worlds',
           'Amaros Freedom Fighter',
           'Regency 1 Alliance Flagship',
         ].includes(model.title)

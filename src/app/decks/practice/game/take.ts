@@ -1,15 +1,16 @@
-// The verb take of the shared interpreter (#2360): the cards of the row's selector (`TakeOf`) into the hand or the draw
-// deck. The hand is not in play, so a take there is no place (Glossary › play and place, p. 18: "When you "place" a
-// card somewhere in play"). A card taken into the hand goes through the show primitive (`showCards`), shown to all
-// players: Glossary › discarding (p. 17), "Whenever you take a card from your discard pile, you must reveal that card to
-// all players." A take into the draw deck goes through the move primitive (`moveCards`); a move out of the discard pile
-// clears the flag of a card removed from the game.
+// The verb take of the shared interpreter (#2360): the cards of the row's selector (`TakeOf`) into the hand, the draw
+// deck, or the discard pile (#2879). The hand is not in play, so a take there is no place (Glossary › play and place,
+// p. 18: "When you "place" a card somewhere in play"). A card taken into the hand goes through the show primitive
+// (`showCards`), shown to all players: Glossary › discarding (p. 17), "Whenever you take a card from your discard pile,
+// you must reveal that card to all players." A take into the draw deck goes through the move primitive (`moveCards`); a
+// move out of the discard pile clears the flag of a card removed from the game.
 //
 // The record keeps the shape the one-card kind `fromDiscardToDeck` wrote, so a saved game's log, its events and its
-// replays read the same: `fromDiscard` with `to: 'hand'` and the cards of the bot's brig named apart (`fromBotBrig`,
-// #2197, U.S.S. Phoenix Wayward Starship, #2264, Kira Nerys Impassioned Major), and `fromDiscard` with no `to` for the
+// replays read the same: `fromDiscard` with `to: 'hand'`, or `to: 'discardPile'` for a take of the cards removed from
+// the game back into the discard pile (#2879), and the cards of the bot's brig named apart (`fromBotBrig`, #2197,
+// U.S.S. Phoenix Wayward Starship, #2264, Kira Nerys Impassioned Major), and `fromDiscard` with no `to` for the
 // cards removed from the game into the draw deck (#2282, Elder T'Pol Displaced Survivor). `takenEventsOf`
-// (`gameEvents.ts`) reads a take into the hand back as `taken`; the take into the draw deck wrote the shape of a place
+// (`gameEvents.ts`) reads a take into the hand or the discard pile back as `taken`; the take into the draw deck wrote the shape of a place
 // into the draw deck (#2359), so it reads back as `placed`.
 //
 // A take of the discard pile into the hand is "about to take" first (#2439, `cards.aboutToTake`): each picked card that
@@ -19,7 +20,7 @@
 import { downloadTakes, type PlaceTo, type TakeOf, type TakeStep } from '../../../../lib/effectSteps';
 import type { TriggerRow } from '../../../../lib/triggers/model';
 import { aboutToTakePreventsOf } from '../triggers';
-import type { CardInstance, TableState } from '../tableReducer';
+import { tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import { moveCards } from './move';
 import type { EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
@@ -66,7 +67,13 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
       ? taken.length
         ? showCards(placed, taken, 'allPlayers', { to: 'hand' })?.table
         : placed
-      : moveCards(table, taken, { to: 'drawDeck' });
+      : step.to.kind === 'discardPile'
+        ? // Benjamin Sisko Man of Two Worlds (#2879): the cards removed from the game lie in the discard pile already, so
+          // the take clears their flag where they lie.
+          taken.length
+          ? tableReducer(table, { type: 'setRemovedFromGame', ids: taken, removedFromGame: false })
+          : table
+        : moveCards(table, taken, { to: 'drawDeck' });
   if (!moved) return null;
   // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
   const fromBrig = taken.filter((id) => table.botBrig.some((c) => c.id === id));
@@ -75,7 +82,7 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
     record: {
       step: 'fromDiscard',
       cards: taken.map((id) => cardName(table, id)),
-      ...(step.to.kind === 'hand' ? { to: 'hand' as const } : {}),
+      ...(step.to.kind === 'hand' ? { to: 'hand' as const } : step.to.kind === 'discardPile' ? { to: 'discardPile' as const } : {}),
       ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
       ...(prevented.length ? { prevented: { by: prevented[0].by, cards: prevented.map((p) => cardName(table, p.id)) } } : {}),
     },

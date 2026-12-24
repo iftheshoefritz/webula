@@ -457,7 +457,8 @@ shown to all players. Its selector is `TakeOf`: `pickedFromSource`, the cards of
 test, 0 to `upTo` and one while one is there (U.S.S. Phoenix's [TNG] card, T'Pol Non-believer's Artifact
 or event, Kira Nerys's personnel with the bot's brig as `orFrom`); and `eachFromSource`, every card of
 the source that passes it, with no pick (Elder T'Pol's non-Human [SF] personnel of the source
-`removedFromGame`). Its destination is `TakeTo`, the `hand` or the `drawDeck`. A take into the hand emits
+`removedFromGame`). Its destination is `TakeTo`, the `hand`, the `drawDeck`, or the `discardPile` (#2879, Benjamin
+Sisko Man of Two Worlds' personnel removed from the game, whose flag the take clears where they lie). A take into the hand emits
 `taken`, with the cards found in the hand. The record stays `fromDiscard`, with `to: 'hand'` and the
 brig's cards in `fromBotBrig`; Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed`.
 
@@ -550,7 +551,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of eventDilemma` | Ambitious Intellect | Sybok Fanatical Missionary |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
-| `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
+| `take.to discardPile` | Benjamin Sisko Man of Two Worlds (#2879) | none in the data yet |
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |

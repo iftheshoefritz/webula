@@ -221,6 +221,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2877: the "When you play" clauses of `whenPlayedCountsAndChoices.test.ts`.
   'Amaros Freedom Fighter': '#2877',
   'Holding Cell': '#2696',
+  // #2879: the "When you play" take of `whenPlayedRemovedBack.test.ts`.
+  'Benjamin Sisko Man of Two Worlds': '#2879',
   'Dukat Cardassian Representative': '#2848',
   'Trellium-D': '#2872',
   'Kathryn Janeway Regretful Leader': '#2848',

@@ -1332,9 +1332,12 @@ export type TakeOf =
 
 /**
  * Where a take puts its cards (#2360): into the `hand`, which is not in play, so a take there is no place (Glossary ›
- * play and place, p. 18); or into the `drawDeck`, at its top, for the row's `shuffle` after it to shuffle in.
+ * play and place, p. 18); or into the `drawDeck`, at its top, for the row's `shuffle` after it to shuffle in; or into
+ * the `discardPile` (#2879), for the cards removed from the game, which the table keeps there flagged: the take clears
+ * the flag, so they are back in the game. Benjamin Sisko Man of Two Worlds' "take each personnel you own that has been
+ * removed from the game and place them in your discard pile".
  */
-export type TakeTo = { kind: 'hand' } | { kind: 'drawDeck' };
+export type TakeTo = { kind: 'hand' } | { kind: 'drawDeck' } | { kind: 'discardPile' };
 
 /**
  * The verb take (#2360, `game/take.ts`): the cards of `of` go to `to`. A card taken from the discard pile into the hand

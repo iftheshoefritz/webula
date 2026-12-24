@@ -735,6 +735,7 @@ function examineReplaceClauses(examined: number, top: number, bottom: number, ta
 const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
   combatResult: 'result of the combat',
   combatEnd: 'end of the combat',
+  fromDiscard: 'move from the discard pile',
 };
 
 // The text of one stage of an effect (#1863), its clauses in order: the stage's own, then its tail. `event` names
@@ -931,6 +932,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             s.cards.length
               ? `placed ${cardsText(s.cards)} from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'} in the mission attempt`
               : `placed no card from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'}`,
+          ];
+        // Benjamin Sisko Man of Two Worlds (#2879): the cards removed from the game, back in the discard pile.
+        if (s.to === 'discardPile')
+          return [
+            s.cards.length
+              ? `placed ${cardsText(s.cards)} removed from the game in the discard pile`
+              : 'placed no card removed from the game in the discard pile',
           ];
         // Second Breakfast (#2657): drawn dilemmas back to the bottom of the dilemma pile.
         if (s.to === 'dilemmaPileBottom')
