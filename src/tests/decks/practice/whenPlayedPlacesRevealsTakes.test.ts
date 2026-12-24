@@ -61,6 +61,10 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
       'Vash Treasure Hunter',
       'When you play this personnel, you may place a card from your discard pile on the bottom of your deck, then draw a card (or, if {Jean-Luc Picard} is at this mission, draw two cards instead).',
     ],
+    [
+      'Rata Profiteer',
+      'When you play this personnel, you may reveal the top card of your deck. If it is an event, you may draw two cards.',
+    ],
   ])('%s quotes its clause in a play ability', (title, clause) => {
     expect(cardDefinitionOf(title)?.abilities.some((a) => a.clause === clause && a.model?.concern === 'play')).toBe(true);
     expect(model(title).condition?.kind ?? 'table').toBe('table');
@@ -107,6 +111,44 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
       expect(ids(skipped.table.hand)).toEqual([]);
       expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
       expect(ids(skipped.table.discard)).toEqual(ids(DISCARD));
+    });
+  });
+
+  describe('Rata Profiteer', () => {
+    const RATA = personnel('rata', 'Rata Profiteer', { title: 'Rata', affiliation: 'ferengi' });
+    const played = (drawDeck = DECK) => play(table([RATA], { drawDeck }), 'rata');
+
+    it('reveals as a "may", and the draw runs with the reveal', () => {
+      expect(stages('Rata Profiteer')).toEqual([{ step: 'revealTop', may: true, steps: 2 }]);
+    });
+
+    it('an event on top: the reveal leaves it there, and the draw takes it and the card under it', () => {
+      const ran = send(played(), { type: 'effectStep' });
+      expect(ids(ran.table.hand)).toEqual(['d1', 'd2']);
+      expect(ids(ran.table.drawDeck)).toEqual(['d3']);
+      expect(ran.table.effect?.plays?.[0].steps).toEqual([{ step: 'revealTop', cards: ['Invented Event'], drew: 2 }]);
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+    });
+
+    it('another card on top: revealed, returned to the top, and no card drawn', () => {
+      const deck = [DECK[1], DECK[0], DECK[2]];
+      const ran = send(played(deck), { type: 'effectStep' });
+      expect(ids(ran.table.hand)).toEqual([]);
+      expect(ids(ran.table.drawDeck)).toEqual(ids(deck));
+      expect(ran.table.effect?.plays?.[0].steps).toEqual([{ step: 'revealTop', cards: ['Invented Interrupt'] }]);
+    });
+
+    it('an empty deck reveals nothing and draws nothing', () => {
+      const ran = send(played([]), { type: 'effectStep' });
+      expect(ids(ran.table.hand)).toEqual([]);
+      expect(ran.table.effect?.plays?.[0].steps).toEqual([{ step: 'revealTop', cards: [] }]);
+    });
+
+    it('a Skip reveals nothing and draws nothing', () => {
+      const skipped = send(played(), { type: 'effectSkip' });
+      expect(pendingPlayEffectOf(skipped)).toBeNull();
+      expect(ids(skipped.table.hand)).toEqual([]);
+      expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
     });
   });
 });

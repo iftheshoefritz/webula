@@ -808,6 +808,9 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
         });
         return [{ kind: 'cardsRevealed', from: 'hand', cards }];
       }
+      case 'revealTop':
+        // The top of the draw deck (#2874, Rata Profiteer), by name: the cards stay where they were.
+        return [{ kind: 'cardsRevealed', from: 'drawDeckTop', cards: names(s.cards).map((name) => ({ name })) }];
       case 'revealDilemmas':
         // The top of the dilemma pile (#2308, Joachim), by name: the cards removed this way have left it, the rest are
         // shuffled in. Field Studies' (#2548): the cards beneath its mission have left it, the rest stay on top.

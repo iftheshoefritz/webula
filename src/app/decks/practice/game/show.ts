@@ -34,7 +34,7 @@ export function shownCardsOf(
 ): CardInstance[] {
   switch (of.kind) {
     case 'drawDeckTop':
-      return table.drawDeck.slice(0, Math.max(0, context.count ?? 0));
+      return table.drawDeck.slice(0, Math.max(0, context.count ?? of.count ?? 0));
     case 'dilemmaStack':
       return of.top ? table.dilemmaStack.slice(0, 1) : of.bottom ? table.dilemmaStack.slice(-1) : table.dilemmaStack;
     case 'unchosenDilemmas': {

@@ -41,7 +41,7 @@ export const examineRecordName = (step: ExamineStep): EffectRecordStepName => {
 
 /** The name a record gives a reveal stage. */
 export const revealRecordName = (step: RevealStep): EffectRecordStepName =>
-  step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : 'revealHand';
+  step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : step.of.kind === 'drawDeckTop' ? 'revealTop' : 'revealHand';
 
 /**
  * Runs an examine that moves nothing (`ExamineInPlaceStep`): the cards of its selector, shown to the player; the record
@@ -180,7 +180,7 @@ export function runDrawDeckExamine(
  * with no record shape.
  */
 export function runReveal(table: TableState, step: RevealStep): { table: TableState; record: EffectStepRecord } | null {
-  if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop') return null;
+  if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop' && step.of.kind !== 'drawDeckTop') return null;
   const ran = showCards(
     table,
     shownCardsOf(table, step.of).map((c) => c.id),
@@ -190,7 +190,14 @@ export function runReveal(table: TableState, step: RevealStep): { table: TableSt
   const cards = ran.shown.ids.map((id) => cardName(table, id));
   return {
     table: ran.table,
-    record: step.of.kind === 'hand' ? { step: 'revealHand', cards } : { step: 'revealDilemmas', cards, removed: [] },
+    // The top of the draw deck (#2874): "If you are not told where to place the card afterward, return it to where it
+    // came from" (Glossary › reveal, p. 19), so it stays on top.
+    record:
+      step.of.kind === 'hand'
+        ? { step: 'revealHand', cards }
+        : step.of.kind === 'drawDeckTop'
+          ? { step: 'revealTop', cards }
+          : { step: 'revealDilemmas', cards, removed: [] },
   };
 }
 

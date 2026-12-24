@@ -186,6 +186,7 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
+  'Rata Profiteer': '#2874',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
   'Jean-Luc Picard Battleship Captain': '#2785',

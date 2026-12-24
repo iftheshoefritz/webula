@@ -238,6 +238,8 @@ export function runStage(
       // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log; Joachim's top of the
       // dilemma pile (#2308).
       revealedThisWay = shownCardsOf(table, step.of);
+      // Rata Profiteer (#2874): one card of the top of the draw deck is the stage's pick, for an `ifPicked` draw after it.
+      if (step.of.kind === 'drawDeckTop' && revealedThisWay.length === 1) picked = revealedThisWay[0];
       const ran = runReveal(table, step);
       if (!ran) return null;
       table = ran.table;

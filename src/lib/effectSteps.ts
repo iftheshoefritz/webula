@@ -493,7 +493,8 @@ export interface DrawStep {
 /**
  * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the effect step and of the attempt
  * ability step alike:
- * - `drawDeckTop`: the top N of the draw deck, N the step's `count`; an `examine` step with no `of` reads it;
+ * - `drawDeckTop`: the top N of the draw deck, N the step's `count`; an `examine` step with no `of` reads it. A reveal
+ *   has no `count` of its own, so its selector names N (#2874, Rata Profiteer's "reveal the top card of your deck");
  * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
  *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor), or
  *   with `bottom` its bottom card alone (#2618, Triquadric Algorithms' "the bottom dilemma in your opponent's dilemma
@@ -505,7 +506,7 @@ export interface DrawStep {
  *   completed mission of the player of a mission type (`ShownCount`), read when the stage runs.
  */
 export type ExamineOf =
-  | { kind: 'drawDeckTop' }
+  | { kind: 'drawDeckTop'; count?: number }
   | { kind: 'dilemmaStack'; top?: true; bottom?: true }
   | { kind: 'unchosenDilemmas' }
   | { kind: 'hand' }
@@ -519,10 +520,16 @@ export type ExamineOf =
  */
 export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' } | { kind: 'discardedCost' };
 
-/** "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log. */
+/**
+ * "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log.
+ * A reveal of one card of the top of the draw deck (#2874) makes it the stage's pick, which a draw after it reads
+ * (`ifPicked`): Rata Profiteer's "you may reveal the top card of your deck. If it is an event, you may draw two cards."
+ * With `may`, the lead of a "may" stage.
+ */
 export interface RevealStep {
   kind: 'reveal';
   of: ExamineOf;
+  may?: boolean;
 }
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
