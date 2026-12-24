@@ -422,6 +422,20 @@ export interface ChangeSelectionStep {
   reveal?: { count: number; keyword: string };
   /** `'dilemma'`: the change lasts until the faced dilemma ends (`TimedChange.untilDilemma`). Absent: the attempt. */
   until?: 'dilemma';
+  /**
+   * An `excludeChosen` change's most personnel left out by one card's uses on the faced dilemma (#2918): "When this
+   * personnel is an eligible target for a random selection, you may exclude a [Cmd] personnel present from that
+   * selection" leaves out one. Absent: no limit.
+   */
+  max?: number;
+  /** An `excludeChosen` change's chosen personnel is not its card (#2918): "exclude another [Dom] personnel". */
+  another?: true;
+  /**
+   * An `excludeChosen` change that goes on with its card's last use on the faced dilemma (#2918): offered only once that
+   * card's uses left out this many personnel whom this row names too. L'Kor Ranking Elder's "exclude a [Rom] personnel
+   * (or two Klingons)": the second Klingon, after a use that chose the first, for the one cost.
+   */
+  after?: number;
 }
 
 /**

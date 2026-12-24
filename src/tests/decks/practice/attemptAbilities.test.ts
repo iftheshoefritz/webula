@@ -71,9 +71,12 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2788: D'Vela, Columbia The Second Warp Five Ship, William T. Riker Exchange Officer, Naomi Wildman
     // Obliging Assistant, Vulcan Tricorder, Deanna Troi Par'Mach'kai, Hugh Rogue Borg, Kasidy Yates Resolute Bride.
     // The abilities of #2914: Elim Garak Crafty Underling, Martok Welcome Presence, John Harriman Captain of the Enterprise.
+    // The abilities of #2918: Arak'Taral Suspicious Second, Remata'Klan Unit Leader, Travis Mayweather Opportunistic
+    // Sergeant, L'Kor Ranking Elder.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
+      "Arak'Taral Suspicious Second",
       'Ascertain',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
@@ -108,6 +111,8 @@ describe('the attempt ability registry (#1835)', () => {
       'John Harriman Captain of the Enterprise',
       'Julian Bashir Displaced Doctor',
       'Kasidy Yates Resolute Bride',
+      "Keiko O'Brien Pah-Wraith Hostage",
+      "L'Kor Ranking Elder",
       'Lingering Grief',
       'Long-Distance Assistance',
       'Lying in Wait',
@@ -125,6 +130,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Reconfigure',
       'Relative Dimensions',
       'Relentless Attacks',
+      "Remata'Klan Unit Leader",
       'Rise to the Occasion',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
@@ -144,6 +150,7 @@ describe('the attempt ability registry (#1835)', () => {
       'The Promise',
       'The Rite of Emergence',
       'Ties of Blood and Water',
+      'Travis Mayweather Opportunistic Sergeant',
       'Triquadric Algorithms',
       'Untapped Influence',
       'Vulcan Mindmeld',

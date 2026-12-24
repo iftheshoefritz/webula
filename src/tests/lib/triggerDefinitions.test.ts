@@ -365,6 +365,8 @@ const ADDED_SINCE = [
   'Second Breakfast',
   // Machinations, a core row on the same step (#2664).
   'Machinations',
+  // A personnel's row on the same step (#2915).
+  'William T. Riker Stirring Confidant',
   // The interrupts of the hand on a stop while attempting and on the end of an attempt (#2643).
   'The First of Many',
   'Data Laughing',
@@ -693,6 +695,8 @@ const FACING_GAIN_SOURCES_SINCE = [
   "Deanna Troi Par'Mach'kai",
   'Hugh Rogue Borg',
   'Kasidy Yates Resolute Bride',
+  // (#2915)
+  "Keiko O'Brien Pah-Wraith Hostage",
 ];
 
 const FAILED_SINCE = [
@@ -856,6 +860,11 @@ describe('the registries hold the same rows after their move into the card defin
             'Elim Garak Crafty Underling',
             'Martok Welcome Presence',
             'John Harriman Captain of the Enterprise',
+            // The abilities of #2918: `eligibleTargetExclusions.test.ts`.
+            "Arak'Taral Suspicious Second",
+            "Remata'Klan Unit Leader",
+            'Travis Mayweather Opportunistic Sergeant',
+            "L'Kor Ranking Elder",
           ].includes(a.title),
       ),
       {
@@ -1016,7 +1025,10 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     // The interrupts of the hand on a solo game's 2.c (#2657), in set order (BoT, En, SL) with the bot's row.
-    ['dilemmasDrawn', ['Frantic Probe', 'Unexpected Difficulties', 'Machinations', 'Second Breakfast']],
+    [
+      'dilemmasDrawn',
+      ['Frantic Probe', 'Unexpected Difficulties', 'Machinations', 'Second Breakfast', 'William T. Riker Stirring Confidant'],
+    ],
     // The rule of the table last (#2188): the removal of damage at a headquarters.
     [
       'turnEnding',
