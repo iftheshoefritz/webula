@@ -776,7 +776,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         prevented?: {
           op: ResolveOp;
           cards: string[];
-          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+          instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
           placedOn?: string;
           // The personnel a `killRandomPresent` prevent killed in the action's place (#2617), by name.
           killedInstead?: string[];
@@ -949,6 +949,8 @@ export interface TriggerTarget {
 // cards of the hand it discarded.
 export interface TriggerCostRecord {
   destroyed?: true;
+  // The cards a cost step `destroy` of `commanded` destroyed, by name (#2868): not the source.
+  destroyedCards?: string[];
   // The source was killed (#1835).
   killed?: true;
   stopped?: true;
@@ -975,6 +977,9 @@ export interface TriggerCostRecord {
   lostPoints?: number;
   // The cards of the hand a cost step `place` of `fromHand` to `onThis` placed on the source (#2283, Straight and Steady).
   placedOnThis?: string[];
+  // The card title of the mission a cost step `place` of `thisCard` to `beneathMission` placed the source beneath (#2868,
+  // Ferengi Computer).
+  placedBeneath?: string;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom

@@ -107,6 +107,8 @@ export interface CostFacts {
   ships?: string[];
   /** The player's score (#1700). Absent is 0. */
   score?: number;
+  /** The counters left this turn, for a play condition alone (#2874): a cost model has none, for its cost makes them. */
+  countersLeft?: number;
   /** The player's mission slots, one entry per slot, in slot order (#1694). */
   missions?: CostMission[];
   /** The pending discounts of the turn, oldest first (`pendingDiscountsOf` in `game/record/facts.ts`, #1656). */

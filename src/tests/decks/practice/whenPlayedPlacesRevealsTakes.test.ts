@@ -6,6 +6,10 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 // Issue #2874 (part of #2787, #2761): three "When you play this personnel" clauses of the shipped decks, a place, a
 // reveal and a take, each with a new count, pick or condition. The titles and their texts are real; every other card is
@@ -54,6 +58,17 @@ const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string) =>
   playStagesOf(model(name)).map((s) => ({ step: recordStepName(s.lead), may: s.may, steps: s.steps.length }));
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
+const panelOf = (game: GameState) =>
+  renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch: jest.fn(),
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  ).result.current.playedStep;
 
 describe('the "when you play" places, reveals and takes of #2874', () => {
   it.each([
@@ -64,6 +79,10 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
     [
       'Rata Profiteer',
       'When you play this personnel, you may reveal the top card of your deck. If it is an event, you may draw two cards.',
+    ],
+    [
+      'Nanu Ari',
+      'When you play this personnel, if you have spent all your counters this turn, you may take a personnel from your discard pile into your hand.',
     ],
   ])('%s quotes its clause in a play ability', (title, clause) => {
     expect(cardDefinitionOf(title)?.abilities.some((a) => a.clause === clause && a.model?.concern === 'play')).toBe(true);
@@ -100,6 +119,25 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
       expect(ids(ran.table.hand)).toEqual(['d1']);
     });
 
+    it('the panel asks for exactly one card of the discard pile', () => {
+      const step = panelOf(played());
+      expect(step).toMatchObject({
+        step: 'orderCost',
+        task: 'Take a card from your discard pile and place it on the bottom of your deck',
+        action: 'Place',
+        count: 1,
+      });
+      expect(step).not.toHaveProperty('upTo');
+    });
+
+    it('with an empty discard pile none is placed, and the draw still runs', () => {
+      const game = play(table([VASH], { discard: [] }), 'vash');
+      expect(panelOf(game)).toMatchObject({ step: 'orderCost', count: 0, upTo: true, cards: [] });
+      const ran = send(game, { type: 'effectStep', ids: [] });
+      expect(ids(ran.table.hand)).toEqual(['d1']);
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+    });
+
     it('a pick must be exactly one card of the discard pile', () => {
       const game = played();
       expect(send(game, { type: 'effectStep', ids: [] }).table).toBe(game.table);
@@ -120,6 +158,16 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
 
     it('reveals as a "may", and the draw runs with the reveal', () => {
       expect(stages('Rata Profiteer')).toEqual([{ step: 'revealTop', may: true, steps: 2 }]);
+    });
+
+    it('the panel confirms the reveal, and names no card before it', () => {
+      expect(panelOf(played())).toMatchObject({
+        step: 'orderCost',
+        task: 'Reveal the top card of your deck',
+        action: 'Reveal',
+        noPick: true,
+        cards: [],
+      });
     });
 
     it('an event on top: the reveal leaves it there, and the draw takes it and the card under it', () => {
@@ -149,6 +197,46 @@ describe('the "when you play" places, reveals and takes of #2874', () => {
       expect(pendingPlayEffectOf(skipped)).toBeNull();
       expect(ids(skipped.table.hand)).toEqual([]);
       expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
+    });
+  });
+
+  describe('Nanu Ari', () => {
+    // The turn's limit is 7 counters, so a cost of 7 spends them all and a cost of 2 does not.
+    const nanu = (cost: string) => personnel('nanu', 'Nanu Ari', { title: 'Nanu Ari', cost });
+    const played = (cost = '7', discard = DISCARD) => play(table([nanu(cost)], { discard }), 'nanu');
+    const status = (game: GameState) => pendingPlayEffectOf(game)?.condition?.status;
+
+    it('takes as a "may", one stage', () => {
+      expect(stages('Nanu Ari')).toEqual([{ step: 'fromDiscard', may: true, steps: 1 }]);
+    });
+
+    it('the condition counts the cost of this play and of the plays before it', () => {
+      expect(status(played('7'))).toBe('met');
+      expect(status(played('2'))).toBe('notMet');
+      const earlier = personnel('e', 'Invented Earlier Personnel', { cost: '5' });
+      const first = play(table([earlier, nanu('2')]), 'e');
+      expect(status(send(first, { type: 'move', id: 'nanu', to: AWAY_TEAM }))).toBe('met');
+    });
+
+    it('the panel lists the personnel of the discard pile alone', () => {
+      const step = panelOf(played());
+      expect(step).toMatchObject({ step: 'orderCost', action: 'Take', count: 1 });
+      if (step?.step === 'orderCost') expect(ids(step.cards)).toEqual(['x1']);
+    });
+
+    it('takes the personnel into hand, and refuses another card', () => {
+      const game = played();
+      expect(send(game, { type: 'effectStep', ids: ['x2'] }).table).toBe(game.table);
+      const ran = send(game, { type: 'effectStep', ids: ['x1'] });
+      expect(ids(ran.table.hand)).toEqual(['x1']);
+      expect(ids(ran.table.discard)).toEqual(['x2']);
+      expect(pendingPlayEffectOf(ran)).toBeNull();
+    });
+
+    it('a Skip takes none', () => {
+      const skipped = send(played(), { type: 'effectSkip' });
+      expect(pendingPlayEffectOf(skipped)).toBeNull();
+      expect(ids(skipped.table.discard)).toEqual(ids(DISCARD));
     });
   });
 });

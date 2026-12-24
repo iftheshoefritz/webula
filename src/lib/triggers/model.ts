@@ -178,8 +178,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   cost's return gives none. No row listens yet;
  * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
  *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
- *   the discard pile holds it flagged, and the `RemoveOf` kind they came from. A card removed from the game is placed in
- *   no discard pile, so it gives no `discarded`. No row listens yet;
+ *   the discard pile holds it flagged, and the `RemoveOf` kind they came from, or `instead` for a prevent's
+ *   removal in a dilemma's place (#2868). A card removed from the game is placed in no discard pile, so it gives no
+ *   `discarded`. No row listens yet;
  * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
  *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
  *   holds it, the ship it left, and where it went. A removal that took no card gives none. No row listens yet;
@@ -353,7 +354,7 @@ type GameEventBody =
   | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
   | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
-  | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
+  | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead'; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
   | { kind: 'downloaded'; cards: GameEventCard[]; to: DownloadedTo }
   | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
@@ -742,8 +743,11 @@ export interface TriggerRow {
    * `killRandomPresent` (#2617), Twist of Fate's "randomly select another of your personnel present to be killed
    * instead": the use kills one other unstopped personnel of the player's in the subject's away team or crew, rolled on
    * the page (`insteadKillCandidatesOf`, `withShuffleOrders`), the card's kill and not the dilemma's.
+   * `remove` (#2868), to the same personnel, Future Enterprise Displaced Starship's "you may remove that personnel from
+   * the game instead": the use removes them from the game (`game/removeFromGame.ts`), the card's removal and not the
+   * dilemma's, which gives the `removedFromGame` event, so the dilemma's later actions skip them.
    */
-  instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+  instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
   /**
    * The stop of `instead: 'stop'` is part of the use's cost, not a replacement (#2458): Borg Nanoprobes' "destroy this
    * equipment and stop that personnel to prevent that". The use stops the same personnel, and its log reads the stop

@@ -467,6 +467,8 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
   'The Doctor Emergency Medical Hologram',
   'U.S.S. Sao Paulo NCC-75633',
 ];
+// The prevents of a pending stop with a new cost or effect (#2868, part 5b-1 of #2764): alg, em, sw.
+const ABOUT_TO_STOP_NEW_COSTS_SINCE = ['Earring of Li Nalas', 'Ferengi Computer', 'Future Enterprise Displaced Starship'];
 // The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
 const STOPPED_RESPONSES_SINCE = [
   'Beverly Crusher Chief Physician',
@@ -758,6 +760,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
+            ...ABOUT_TO_STOP_NEW_COSTS_SINCE,
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
@@ -978,6 +981,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Odo Wayward Link',
         'The Doctor Emergency Medical Hologram',
         'Chakotay Bridge Between Two Crews',
+        'Earring of Li Nalas',
         'Relentless',
         'Precautionary Measures',
         'Emergency Treatment',
@@ -1006,6 +1010,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Tekeny Ghemor Prominent Official',
         'Delegated Assignment',
         'Ira Graves Noted Molecular Cyberneticist',
+        'Ferengi Computer',
         'Odo Stalwart Ally',
         'Jean-Luc Picard Defense Counsel',
         'Ling Herculean Adjutant',
@@ -1019,6 +1024,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
+        'Future Enterprise Displaced Starship',
         'Orb of Contemplation',
         'Julian Bashir Nostalgic Doctor',
         'Eight of Eleven Laura',

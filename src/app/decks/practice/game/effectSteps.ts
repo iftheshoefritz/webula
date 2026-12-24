@@ -6,7 +6,7 @@ import { playStagesOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { removesItselfFromGame } from '../../../../lib/playCost';
-import { discardFromHandOf, stagesOf } from '../../../../lib/effectSteps';
+import { discardFromHandOf, handHasNoneFor, stagesOf } from '../../../../lib/effectSteps';
 import { sameTriggerTarget } from '../triggers';
 import { playPasses, type PlayTest } from '../../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../../lib/missionModels';
@@ -224,7 +224,8 @@ function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps
 
 // Skip and Done of the pending effect (#1800): every stage left is recorded as skipped, so the panel does not
 // open again on a reload. The table does not change. A first stage that is no "may" (#1808, a discard from hand)
-// is not skipped while the hand holds a card; with an empty hand, Done records that it discarded no card.
+// is not skipped while the hand holds a card it may take; with none (`handHasNoneFor`), Done records that it discarded no
+// card.
 export function effectSkipState(state: GameState): GameState {
   // A resolving event has no Skip; an interrupt its order or trigger drives (#2595) skips that effect's stages.
   const driver = resolvingDriverOf(state.table);
@@ -244,7 +245,7 @@ export function effectSkipState(state: GameState): GameState {
   // skipped while the hand holds a card; with an empty hand Done records that it discarded no card.
   const trigger = !driver || driver.kind === 'trigger' ? pendingTriggerOf(state) : null;
   if (trigger) {
-    const handEmpty = state.table.hand.length === 0;
+    const handEmpty = handHasNoneFor(trigger.stage.lead, state.table.hand);
     if (trigger.steps.length === 0 && !trigger.stage.may && !handEmpty) return state;
     const left = triggerStagesOf(trigger.row, trigger.steps).slice(trigger.steps.length);
     const steps = left.map((s, i): EffectStepRecord =>
@@ -257,7 +258,7 @@ export function effectSkipState(state: GameState): GameState {
   if (driver) return state;
   const pending = pendingPlayEffectOf(state);
   if (!pending) return state;
-  const handEmpty = state.table.hand.length === 0;
+  const handEmpty = handHasNoneFor(pending.stage.lead, state.table.hand);
   if (pending.steps.length === 0 && !pending.stage.may && !handEmpty) return state;
   const left = playStagesOf(pending.model, orderChoicesOf(pending.steps)).slice(pending.steps.length);
   const steps = left.map((s, i): EffectStepRecord =>

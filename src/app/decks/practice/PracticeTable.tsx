@@ -109,7 +109,7 @@ import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
 import { targetsChosenPersonnel } from './attemptAbilities';
 import { nameCardTitles, OrderCard, orderCardsOf } from './orders';
-import { type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
+import { handHasNoneFor, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import { CardHoldProvider, PreviewSide, previewCardSelector, swallowClickOf } from './useCardHold';
 import { PlaceOnHoldProvider } from './PlaceOnHoldContext';
 import { flatRowMaxOffset } from './flatRowWidths';
@@ -937,7 +937,9 @@ function PracticeDrawContent() {
   // The same of the trigger taken (#2595), and whether it may end: a first step that is no "may" (Li Nalas's discard) has
   // no Skip; with an empty hand Done ends it.
   const triggerResolving = !!pendingTrigger?.instance && table.resolving.some((c) => c.id === pendingTrigger.instance?.id);
-  const triggerEndable = !!pendingTrigger && (pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || table.hand.length === 0);
+  const triggerEndable =
+    !!pendingTrigger &&
+    (pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || handHasNoneFor(pendingTrigger.stage.lead, table.hand));
   // Whether the order in progress drives the interrupt it played, in the resolving zone (#2595), and its condition line.
   const orderResolving = !!pendingOrder && table.resolving.some((c) => c.id === pendingOrder.id);
   const orderCondition = pendingOrder?.condition ? playConditionLine(pendingOrder.model, pendingOrder.condition) : null;
@@ -2525,8 +2527,11 @@ function PracticeDrawContent() {
                                   played={{
                                     condition: pendingPlay.condition ? playConditionLine(pendingPlay.model, pendingPlay.condition) : null,
                                     started: pendingPlay.steps.length > 0,
-                                    // A first step that is no "may" (#1808) has no Skip; with an empty hand Done ends it.
-                                    endable: pendingPlay.steps.length > 0 || pendingPlay.stage.may || table.hand.length === 0,
+                                    // A first step that is no "may" (#1808) has no Skip; with no card of the hand to take Done ends it.
+                                    endable:
+                                      pendingPlay.steps.length > 0 ||
+                                      pendingPlay.stage.may ||
+                                      handHasNoneFor(pendingPlay.stage.lead, table.hand),
                                     skippable: pendingPlay.stage.may,
                                     onEnd: () => dispatch({ type: 'effectSkip' }),
                                   }}

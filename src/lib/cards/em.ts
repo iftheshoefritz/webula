@@ -6,13 +6,13 @@ import { triggered } from './actionAbilities';
 import { mustCommandPersonnel, rowAt, shipAttributes, toPlay } from '../modifiers/builders';
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { preventRevealed } from '../triggers/titles/aboutTo';
+import { presentWithEquipment, preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { firstRevealedHere } from '../triggers/titles/reveal';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { missions, personnel } from '../tableView';
+import { commands, missions, personnel } from '../tableView';
 
 const ORDER = 'Lose 5 points to unstop up to two stopped Bajoran Resistance personnel present. You may do this only once each turn.';
 
@@ -200,5 +200,62 @@ export const EM: CardDefinition[] = [
       steps: [takeNamedDilemmas({ removeChosen: { losePoints: 5 } })],
       needsOpponentDilemmaPile: true,
     }),
+  ]),
+  defineCard('Broca "Leader" of the Cardassian Union', [
+    // (#2872) "Discard the top six cards of your deck" is the cost, before the word "to" (Glossary › actions, p. 15),
+    // paid in full or not at all: with fewer than six cards in the deck the discard is refused, and Skip scores nothing.
+    // A "may" cost with the score after it, as Pemberton's.
+    whenPlayed(
+      'When you play this personnel, if you command three [Car] personnel, you may discard the top six cards of your deck to score 5 points.',
+      {
+        steps: [
+          { kind: 'discard', of: { kind: 'drawDeckTop', count: 6, cost: true }, may: true },
+          { kind: 'score', points: 5 },
+        ],
+        condition: tableCondition(
+          commands({ of: 'personnel', unstopped: true, affiliation: 'cardassian' }, '[Car] personnel', {
+            min: 3,
+            text: 'you command three [Car] personnel',
+          }),
+        ),
+        text: 'You may discard the top six cards of your deck to score 5 points.',
+      },
+    ),
+  ]),
+  defineCard('Earring of Li Nalas', [
+    // A prevent of the table (#2868, part 5b-1 of #2764), the equipment's own, offered on a dilemma's pending stop of an
+    // unstopped Bajoran Resistance personnel present with it (`presentWithEquipment`), for that one personnel
+    // (`preventsOne`), once each turn. The cost destroys one card the player commands of two scopes (`or`): an event
+    // with the keyword Assault, or an equipment with the keyword Hand Weapon in that personnel's own away team or crew
+    // (`presentWithSubject`), "he or she is equipped with": "If a card is aboard a ship, it is present with any other
+    // personnel and equipment aboard the same ship." (Other Important Rules › Present, p. 13) With neither it is not
+    // offered: "If you meet all the requirements and pay all the costs for taking an action, you may take that action"
+    // (Glossary › actions › Effects, p. 15).
+    preventAboutTo(
+      'When your Bajoran Resistance personnel present is about to be stopped by a dilemma, you may destroy your Assault event or your Hand Weapon he or she is equipped with to prevent that. You may do this only once each turn.',
+      'table',
+      ['stop'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return (
+            !!p &&
+            presentWithEquipment(view, source, p.id) &&
+            downloadTakes({ test: [{ types: ['personnel'], keywords: ['bajoran resistance'] }] }, p.row)
+          );
+        }),
+      [
+        {
+          kind: 'destroy',
+          of: {
+            kind: 'commanded',
+            test: [{ types: ['event'], keywords: ['assault'] }],
+            or: [{ test: [{ types: ['equipment'], keywords: ['hand weapon'] }], presentWithSubject: true }],
+            text: 'your Assault event or your Hand Weapon he or she is equipped with',
+          },
+        },
+      ],
+      { preventsOne: true, limit: ONCE_EACH_TURN },
+    ),
   ]),
 ];

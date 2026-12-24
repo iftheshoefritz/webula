@@ -48,7 +48,8 @@
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
 //   `fromDiscardPile` or `commandedNotOwned` (#2449), or `pickedFromSource` beneath a mission of a title (#2620), to
 //   `drawDeckBottom`, `drawDeckTop` (#2620) or `onThis` (the ability's own card). Cards from the hand go to the bottom
-//   one after another in the order picked, the last picked at the very bottom (#2022). A card placed on this card
+//   one after another in the order picked, the last picked at the very bottom (#2022); or (#2868) `beneathMission` of a
+//   card title, Ferengi Computer's "place this equipment beneath your {Ferenginar}". A card placed on this card
 //   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
 //   failing attempt at random, rolled as `randomFromHand` is.
 // - `return` of `thisCard`: the card itself to its owner's hand, "return this personnel to his owner's hand" (#2021).
@@ -123,9 +124,13 @@ export type CostStopOf =
       recordCost?: true;
     };
 
-/** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`). */
+/** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`; of a destroy, #2868). */
 export const costAnchoredOnSubject = (cost: Cost): boolean =>
-  cost.some((st) => (st.kind === 'stop' || st.kind === 'kill') && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject);
+  cost.some(
+    (st) =>
+      ((st.kind === 'stop' || st.kind === 'kill') && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject) ||
+      (st.kind === 'destroy' && st.of.kind === 'commanded' && destroyScopesOf(st.of).some((o) => o.presentWithSubject)),
+  );
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
@@ -145,8 +150,15 @@ export type CostPlaceOf =
   | { kind: 'pickedFromSource'; source: Extract<CardSource, { kind: 'beneathMission' }>; text: string }
   | { kind: 'randomInvolved' };
 
-/** Where a cost places: the bottom of the draw deck, its top (#2620), or on the ability's own card. */
-export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' }>;
+/**
+ * Where a cost places: the bottom of the draw deck, its top (#2620), on the ability's own card, or (#2868) beneath the
+ * player's mission of a card title, Ferengi Computer's "place this equipment beneath your {Ferenginar}", which cannot be
+ * paid when the player commands no such mission (`costPayable`).
+ */
+export type CostPlaceTo = Extract<
+  PlaceTo,
+  { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' } | { kind: 'beneathMission'; title: string }
+>;
 
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
@@ -211,21 +223,35 @@ export type CostKillOf =
 export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string; count?: number };
 
 /**
- * What a cost destroys besides a selector of the verb destroy (`DestroyOf`): one card the player commands that passes
- * `test` (#2403), of the card selector `commanded` (`commandedCardsOf`). Grav-Plating Trap's "Destroy one of your
- * non-Hand Weapon equipment to destroy an event."; Four of Twelve Standardization Drone's "Destroy one of your equipment
- * present" needs it too.
+ * Which cards a `commanded` destroy cost takes (#2403): those the player commands that pass `test`. With `present`, only
+ * a card of the source's group (`triggerCostGroupOf`), for a trigger of a dilemma's pending action the away team or crew
+ * facing it (#2617, Brutal Experiments' "destroy a non-Hand Weapon equipment present"). With `presentWithSubject`
+ * (#2868), only a card in the same away team or crew as the personnel the use is for, the subject of a prevent
+ * (`targetId` of `costCandidates`), Earring of Li Nalas's "your Hand Weapon he or she is equipped with": "If a card is
+ * aboard a ship, it is present with any other personnel and equipment aboard the same ship." (Other Important Rules ›
+ * Present, p. 13)
  */
-export type CostDestroyOf = {
-  kind: 'commanded';
+export interface CommandedDestroyScope {
   test: DownloadTest[];
-  text: string;
-  /**
-   * Only a card of the source's group (`triggerCostGroupOf`), for a trigger of a dilemma's pending action the away team
-   * or crew facing it (#2617, Brutal Experiments' "destroy a non-Hand Weapon equipment present").
-   */
   present?: true;
+  presentWithSubject?: true;
+}
+
+/**
+ * What a cost destroys besides a selector of the verb destroy (`DestroyOf`): one card the player commands of the scope
+ * (#2403), of the card selector `commanded` (`commandedCardsOf`). Grav-Plating Trap's "Destroy one of your
+ * non-Hand Weapon equipment to destroy an event."; Four of Twelve Standardization Drone's "Destroy one of your equipment
+ * present" needs it too. With `or` (#2868), one card of the scope or of any of those scopes, the player's pick, Earring of
+ * Li Nalas's "destroy your Assault event or your Hand Weapon he or she is equipped with".
+ */
+export type CostDestroyOf = CommandedDestroyScope & {
+  kind: 'commanded';
+  text: string;
+  or?: CommandedDestroyScope[];
 };
+
+/** The scopes of a `commanded` destroy cost (#2868): its own, then those of its `or`. */
+export const destroyScopesOf = (of: CostDestroyOf): CommandedDestroyScope[] => [of, ...(of.or ?? [])];
 
 /**
  * What a cost reveals: the ability's own card, from the hand; or the whole hand (#2555, Signs of Sentience's "Reveal your
@@ -317,6 +343,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     if (step.to.kind === 'drawDeckTop') return { task: `Place ${step.of.text} on top of your draw deck`, action: 'Place on top' };
+    if (step.to.kind === 'beneathMission') return { task: `Place ${step.of.text} beneath your ${step.to.title}`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }
