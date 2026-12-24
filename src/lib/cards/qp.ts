@@ -6,9 +6,18 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { stopEachUser } from '../effectSteps';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 import { atThatMission } from '../triggers/titles/completion';
 
 export const QP: CardDefinition[] = [
+  defineCard('Vash Duplicitous Damsel', [
+    // (#2849) "Each player may": the player's half only. The opponent's is not reachable on the solo table (#2242).
+    whenPlayed(
+      'When you play this personnel, each player may download {Jean-Luc Picard}.',
+      playDownload('Jean-Luc Picard', titled('Jean-Luc Picard')),
+    ),
+  ]),
   defineCard('Christine Chapel Clandestine Vessel', [
     costAction(
       'You may play this personnel at cost +2 to make her gain all skills on a [TOS] personnel at this mission until the end of this turn.',

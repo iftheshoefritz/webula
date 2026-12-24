@@ -1264,6 +1264,11 @@ export type RemoveOf =
 export interface RemoveFromGameStep {
   kind: 'removeFromGame';
   of: RemoveOf;
+  /**
+   * "You may remove two cards in your discard pile from the game to …" (#2849, Winn Adami Uneasy Shepherd): a "may" cost
+   * step, whose Skip leaves the steps after it unrun, as Pemberton's "you may lose 5 points to …".
+   */
+  may?: true;
 }
 
 /** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */

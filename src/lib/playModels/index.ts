@@ -70,8 +70,12 @@ const BY_TITLE = new Map(PLAY_MODELS.map((m) => [m.title.toLowerCase(), m]));
 /** The "when you play" model of the card named `name`, by its title, or undefined. */
 export const playModelOf = (name: string): PlayModel | undefined => BY_TITLE.get(cardTitleOf(name).toLowerCase());
 
-/** The stages of a model, in order (#1863): each the step the player acts on and the automatic steps after it. */
-export const playStagesOf = (model: PlayModel): EffectStage[] => stagesOf(model.steps);
+/**
+ * The stages of a model, in order (#1863): each the step the player acts on and the automatic steps after it, with the
+ * options its `chooseOne` stages picked (#2849, The Doctor Emergency Command Hologram's "choose one - …"), as an order's
+ * (`orderStagesOf`): a choice not made yet ends the stages.
+ */
+export const playStagesOf = (model: PlayModel, choices: number[] = []): EffectStage[] => stagesOf(model.steps, choices);
 
 export type PlayConditionStatus = 'met' | 'notMet' | 'unchecked';
 

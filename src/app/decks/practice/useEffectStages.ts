@@ -501,8 +501,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'removeDamage': {
         // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
-        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
-        const holder = sourceId ?? pendingTrigger?.target.source;
+        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission. A play's
+        // (#2849): the played card.
+        const holder = sourceId ?? played?.id ?? pendingTrigger?.target.source;
         if (!holder) return undefined;
         return {
           step: 'removeDamage',

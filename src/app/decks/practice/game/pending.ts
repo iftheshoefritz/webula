@@ -231,7 +231,7 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
     entryCharges(state.log, target.entry).some((ch) => ch.target.move === target.move && ch.target.card === target.card && ch.choiceTaken)
   )
     return null;
-  const stage = playStagesOf(model)[play.steps.length];
+  const stage = playStagesOf(model, orderChoicesOf(play.steps))[play.steps.length];
   if (!stage) return null;
   const instance = playedCardOnTable(table, name, play.to);
   if (!instance) return null;

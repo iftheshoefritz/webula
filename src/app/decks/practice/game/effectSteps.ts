@@ -259,7 +259,7 @@ export function effectSkipState(state: GameState): GameState {
   if (!pending) return state;
   const handEmpty = state.table.hand.length === 0;
   if (pending.steps.length === 0 && !pending.stage.may && !handEmpty) return state;
-  const left = playStagesOf(pending.model).slice(pending.steps.length);
+  const left = playStagesOf(pending.model, orderChoicesOf(pending.steps)).slice(pending.steps.length);
   const steps = left.map((s, i): EffectStepRecord =>
     i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && pending.steps.length === 0
       ? { step: 'discard', cards: [] }
