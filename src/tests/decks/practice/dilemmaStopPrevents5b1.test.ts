@@ -4,6 +4,9 @@
 // stopped by a dilemma, you may remove that personnel from the game instead."
 // Ferengi Computer: "When a [Fer] personnel present is about to be stopped by a dilemma, you may place this equipment
 // beneath your {Ferenginar} to prevent that."
+// Earring of Li Nalas: "When your Bajoran Resistance personnel present is about to be stopped by a dilemma, you may
+// destroy your Assault event or your Hand Weapon he or she is equipped with to prevent that. You may do this only once
+// each turn."
 //
 // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma."
 // (Rulebook v4, Glossary › actions › Response actions, p. 15) "Only the word "prevent" will prevent a dilemma effect
@@ -26,6 +29,7 @@ import {
 } from '../../../app/decks/practice/tableReducer';
 import { aboutToTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { ONCE_EACH_TURN } from '../../../lib/useLimit';
 import { dilemmaList, D } from '../../../lib/dilemmaBot/pile/define';
 import type { PlayState } from '../../../lib/dilemmaBot/pile/play';
 import { REGISTRY } from '../../../lib/dilemmaBot/pile/registry';
@@ -37,6 +41,9 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 const FUTURE_ENTERPRISE = 'Future Enterprise Displaced Starship';
 const FERENGI_COMPUTER = 'Ferengi Computer';
 const FERENGINAR = 'Ferenginar Financial Hub';
+const EARRING = 'Earring of Li Nalas';
+const PHASER = 'Bajoran Phaser Pistol'; // Hand Weapon.
+const BRUTAL_STRUGGLE = 'Brutal Struggle'; // an event, Assault.
 
 const TITLE = 'Emergency Surgery';
 const FIXTURE = { title: TITLE, collectorsInfo: '67V005' };
@@ -72,6 +79,7 @@ const invented = (name: string, fields: Record<string, string>) => ({
 const COMMON = invented('Invented Common', { icons: '[Stf]' });
 const SF_VULCAN = invented('Invented Vulcan', { affiliation: 'starfleet', species: 'vulcan' });
 const SF_HUMAN = invented('Invented Human', { affiliation: 'starfleet', species: 'human' });
+const RESISTANCE = invented('Invented Resistance', { keywords: 'Bajoran Resistance.' });
 const FERENGI = invented('Invented Ferengi', { affiliation: 'ferengi', species: 'ferengi' });
 
 const TEXT = (title: string) => cardDefinitionOf(title)!.abilities[0].clause;
@@ -135,6 +143,23 @@ describe('the definitions (#2868)', () => {
         useCost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title: 'Ferenginar' } }],
       },
     ],
+    [
+      EARRING,
+      {
+        preventsOne: true,
+        limit: ONCE_EACH_TURN,
+        useCost: [
+          {
+            kind: 'destroy',
+            of: {
+              kind: 'commanded',
+              test: [{ types: ['event'], keywords: ['assault'] }],
+              or: [{ test: [{ types: ['equipment'], keywords: ['hand weapon'] }], presentWithSubject: true }],
+            },
+          },
+        ],
+      },
+    ],
   ])("%s: an optional prevent of a dilemma's pending action, quoting the card text", (title, fields) => {
     const card = cardData.find((r) => r.originalName === title)!;
     expect(card.gametext).toContain(TEXT(title).toLowerCase());
@@ -193,5 +218,46 @@ describe('Ferengi Computer (#2868)', () => {
     expect(
       offerOf(firstMissionAs(deal(kills.models[0], [rowNamed(FERENGI_COMPUTER), FERENGI]), rowNamed(FERENGINAR)), FERENGI_COMPUTER),
     ).toBeUndefined();
+  });
+});
+
+describe('Earring of Li Nalas (#2868)', () => {
+  // The fixture's core without its own Assault events, and `core` at its end.
+  const dealt = (crew: object[], core: object[] = []): GameState => {
+    const s = deal(stops.models[0], crew, [], core);
+    const fixture = s.table.core.slice(0, s.table.core.length - core.length);
+    const kept = fixture.filter((c) => !/assault/i.test(String(c.card?.keywords ?? '')));
+    return { ...s, table: { ...s.table, core: [...kept, ...s.table.core.slice(fixture.length)] } };
+  };
+
+  it('destroys the Hand Weapon he is equipped with to prevent the stop of a Bajoran Resistance personnel present', () => {
+    const s = dealt([rowNamed(EARRING), rowNamed(PHASER), RESISTANCE]);
+    const [phaser, resistance] = [crewId(s, PHASER), crewId(s, RESISTANCE.originalName)];
+    const used = take(s, EARRING, { ids: [phaser], subject: resistance });
+    expect(instanceOf(used, phaser)?.zone).toBe('discard');
+    expect(prevented(used)).toEqual([expect.objectContaining({ op: 'stop', ids: [resistance] })]);
+    expect(used.log.map(logEntryText).some((t) => t.includes(`destroyed ${PHASER}`))).toBe(true);
+    expect(stoppedOf(pressAll(used), resistance)).toBe(false);
+  });
+
+  it('or an Assault event of the core', () => {
+    const s = dealt([rowNamed(EARRING), RESISTANCE], [rowNamed(BRUTAL_STRUGGLE)]);
+    const event = s.table.core.find((c) => c.card?.originalName === BRUTAL_STRUGGLE)!.id;
+    const resistance = crewId(s, RESISTANCE.originalName);
+    const used = take(s, EARRING, { ids: [event], subject: resistance });
+    expect(instanceOf(used, event)?.zone).toBe('discard');
+    expect(prevented(used)).toEqual([expect.objectContaining({ op: 'stop', ids: [resistance] })]);
+  });
+
+  it('takes no Hand Weapon of another group, and is not offered with neither card, or for another personnel', () => {
+    const dealtWith = dealt([rowNamed(EARRING), rowNamed(PHASER), RESISTANCE], [rowNamed(BRUTAL_STRUGGLE)]);
+    const phaser = crewId(dealtWith, PHASER);
+    const s = {
+      ...dealtWith,
+      table: tableReducer(dealtWith.table, { type: 'move', id: phaser, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } }),
+    };
+    expect(take(s, EARRING, { ids: [phaser], subject: crewId(s, RESISTANCE.originalName) })).toBe(s);
+    expect(offerOf(dealt([rowNamed(EARRING), RESISTANCE]), EARRING)).toBeUndefined();
+    expect(offerOf(dealt([rowNamed(EARRING), rowNamed(PHASER), COMMON]), EARRING)).toBeUndefined();
   });
 });

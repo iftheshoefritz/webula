@@ -940,6 +940,8 @@ export interface TriggerTarget {
 // cards of the hand it discarded.
 export interface TriggerCostRecord {
   destroyed?: true;
+  // The cards a cost step `destroy` of `commanded` destroyed, by name (#2868): not the source.
+  destroyedCards?: string[];
   // The source was killed (#1835).
   killed?: true;
   stopped?: true;

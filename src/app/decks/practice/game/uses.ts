@@ -248,6 +248,9 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
       (step.of.kind === 'drawDeckTop' ||
         (step.of.kind === 'fromHandChoice' && step.of.options.some((o) => o.drawDeckTop && o.text === option)));
     if (step.kind === 'discard') return fromTop ? { ...record, discardedTop: names } : discarded(names);
+    // A card the player commands (#2868, Earring of Li Nalas's "your Assault event or your Hand Weapon"), by name.
+    if (step.kind === 'destroy' && step.of.kind === 'commanded')
+      return { ...record, destroyedCards: [...(record.destroyedCards ?? []), ...names] };
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
     if (step.kind === 'kill')

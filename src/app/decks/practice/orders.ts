@@ -26,6 +26,7 @@ import { SKILLS } from '../../../lib/missionRequirements';
 import {
   costOptionsOf,
   costPickCount,
+  destroyScopesOf,
   pickStepsOf,
   stepIsRandom,
   stepNeedsPick,
@@ -263,10 +264,20 @@ export function costCandidates(
   }
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
   // with `present` (#2617, Brutal Experiments), only one of the source's group.
+  // With `presentWithSubject` (#2868, Earring of Li Nalas), only one of the away team or crew of the personnel `targetId`;
+  // with `or`, one of any of its scopes.
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
-    const { test, present } = step.of;
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
-    return commandedCardsOf(table).filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
+    const scopes = destroyScopesOf(step.of);
+    const subjectGroup = new Set(groupHolding(table, targetId).map((c) => c.id));
+    const members = new Set((group ?? []).map((c) => c.id));
+    return commandedCardsOf(table).filter((c) =>
+      scopes.some(
+        ({ test, present, presentWithSubject }) =>
+          (!present || members.has(c.id)) &&
+          (!presentWithSubject || (subjectGroup.has(c.id) && c.id !== targetId)) &&
+          downloadTakes({ test }, c.card),
+      ),
+    );
   }
   // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {
@@ -689,6 +700,12 @@ export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardI
   table.missions.flatMap((slot) => slot.ships.filter((ship) => downloadTakes({ test }, ship.card)));
 
 /** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
+// The away team or the crew that holds the card `id`, every card of it; none when it is in neither.
+const groupHolding = (table: TableState, id: string | undefined): CardInstance[] =>
+  id === undefined
+    ? []
+    : (table.missions.flatMap((m) => [m.awayTeam, ...m.ships.map((sh) => sh.crew ?? [])]).find((g) => g.some((c) => c.id === id)) ?? []);
+
 /**
  * The first slot of the player's mission of the card title `title`, any subtitle, or -1 with none (#2868, Ferengi
  * Computer's "beneath your {Ferenginar}"). "When you name a card, you do so by card title only" (Glossary › naming

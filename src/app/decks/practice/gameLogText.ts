@@ -1372,6 +1372,7 @@ function triggerUsedText(entry: TriggerUse): string {
   const cost = entry.cost ?? {};
   const costParts = [
     ...(cost.destroyed === true ? ['destroyed it'] : []),
+    ...(isNames(cost.destroyedCards) && cost.destroyedCards.length ? [`destroyed ${cardsText(cost.destroyedCards)}`] : []),
     ...(cost.killed === true ? ['killed it'] : []),
     ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
