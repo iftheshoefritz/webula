@@ -240,7 +240,7 @@ describe('John Frederick Paxton Man of His Word (#3023)', () => {
   it('may kill himself, and the replace still happens; the choice of the Resolve no longer offers him', () => {
     const candidates = (g: GameState) => {
       const r = botResolveOf(g.table);
-      return r.resolvable && r.pending ? r.candidates : [];
+      return (r.resolvable && r.pending && r.candidates) || [];
     };
     // He has Leadership, so Command Decisions' "who has Leadership or Officer" may choose him.
     expect(candidates(s)).toContain(paxton);
