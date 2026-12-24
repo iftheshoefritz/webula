@@ -1390,6 +1390,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of a gain to the others present at the end of
   // Bilana System's crew (#2966, `PRACTICE_BOT_GROUP_GAINS_TSV`): their gains count in the crew's totals.
   'bot-group-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // Bynars' Password, "2 Engineer or 2 Programming", as `bot-drills`, with Silik Chameleon at the end of Bilana System's
+  // crew (#2983, `PRACTICE_BOT_REQUIRED_SKILL_TSV`): the attempt strip offers his gain of a skill the dilemma requires.
+  'bot-required-skill': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

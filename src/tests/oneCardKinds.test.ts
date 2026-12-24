@@ -397,6 +397,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       of.kind === 'oneOf' ||
       of.kind === 'namedSkill' ||
       of.kind === 'skillRequiredByCompletedMission' ||
+      of.kind === 'skillRequiredByFacedDilemma' ||
       of.kind === 'removedDilemma'
     ) {
       add('gain.of', of.kind, user);
