@@ -287,6 +287,14 @@ export const PRACTICE_BOT_RITE_TSV = ['The Rite of Emergence', ...BOT_RITE_CREW]
 // the revealed dilemma, the Tricorder offers its gain to Archer alone, for a card of the hand.
 export const BOT_TRICORDER_CREW = ['Vulcan Tricorder', 'Jonathan Archer Headstrong Captain'];
 export const PRACTICE_BOT_TRICORDER_TSV = BOT_TRICORDER_CREW.map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-androids` (#2962) adds to the `?fixture=bot` table: Soong-type Android and Lal Beloved at the end
+// of the crew at Bilana System (`BOT_ANDROIDS_CREW`), and three Androids at the end of the hand. While the crew faces the
+// revealed dilemma, Soong-type Android offers its change, and Lal hers while the crew attempts the mission; the cost of
+// each reveals the three Androids.
+export const BOT_ANDROIDS_CREW = ['Soong-type Android', 'Lal Beloved'];
+export const PRACTICE_BOT_ANDROIDS_TSV = [...BOT_ANDROIDS_CREW, 'Data Commanding Officer', 'Data Pinocchio', 'B-4 Dangerous Simpleton']
+  .map((title) => `1\t${title}`)
+  .join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
