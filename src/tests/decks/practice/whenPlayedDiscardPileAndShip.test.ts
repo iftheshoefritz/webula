@@ -112,7 +112,7 @@ describe('the "when you play" clauses of #2903', () => {
       const done = send(game, { type: 'effectStep', shipId: 'tos', missionIndex: 3 });
       expect(ids(done.table.missions[3].ships)).toEqual(['tos']);
       expect(ids(done.table.missions[0].ships)).toEqual(['tng']);
-      expect(done.turnTimed).toEqual(game.turnTimed);
+      expect(done.table.turnTimed).toEqual(game.table.turnTimed);
       expect(pendingPlayEffectOf(done)).toBeNull();
     });
 
@@ -215,7 +215,7 @@ describe('the "when you play" clauses of #2903', () => {
       expect(ids(placed.table.missions[1].awayTeam)).toEqual(['b1', 'b3']);
       expect(placed.table.missions[0].awayTeam).toEqual([]);
       expect(ids(placed.table.discard)).toEqual(['ev', 'b2', 'f1']);
-      expect(placed.turnTimed).toEqual(lost.turnTimed);
+      expect(placed.table.turnTimed).toEqual(lost.table.turnTimed);
       expect(pendingPlayEffectOf(placed)).toBeNull();
     });
 
