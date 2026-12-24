@@ -562,6 +562,9 @@ const PLAYED_SINCE = ['Keevan Conniving Liar', "The Viceroy Shinzon's Protector"
 // Batch 8c-1 of #2767 (#2960): `skillUsedAndEventToHand.test.ts`, the users of a skill, in set order (SW, CTKR). Sarin
 // Charmer (XX) is among the plays above.
 const SKILL_USED_SINCE = ['Tolian Soran Renegade Scientist', 'William T. Riker Surprised Witness'];
+// Batch 9a-2 of #2795 (#2963): `costsChangePersonnel.test.ts`, the attempt abilities, and Eddington's kill at the end
+// of the turn.
+const COSTS_CHANGE_PERSONNEL_SINCE = ['Michael Eddington Loyal Leader', 'Goval Follower of the One', 'Dukat Anjohl Tennan'];
 const SKILL_GAINED_SINCE = ['Parek Privileged Legate'];
 // Batch 7c-1 of #2766 (#2954): `attemptBeginsRequirements.test.ts`.
 const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander', 'Wixiban Old Friend'];
@@ -871,6 +874,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...SKILL_USED_SINCE,
             ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
+            ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
           ].includes(r.title),
       ),
@@ -927,6 +931,7 @@ describe('the registries hold the same rows after their move into the card defin
             'Rom Professional Soldier',
             // The ability of #2945: `becomeSpecies.test.ts`.
             'Juliana Tainer Unknowing Automaton',
+            ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
           ].includes(a.title),
       ),
@@ -1138,6 +1143,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Meridian Explore Extradimensional World',
         'Meridian Explore Extradimensional World',
         'Tosk Noble Prey',
+        // #2963: Eddington's kill, by set file (SW).
+        'Michael Eddington Loyal Leader',
         'Oo-mox',
         'Tellarite Cargo Lane Automated Repair Station',
         'Duranja',

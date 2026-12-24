@@ -937,4 +937,42 @@ export const NE: CardDefinition[] = [
       text: 'Each player scores 5 points.',
     }),
   ]),
+  defineCard('Goval Follower of the One', [
+    // (#2963, 9a-2 of #2795) A "While … attempting a mission" action, the whole attempt (Glossary › attempting missions,
+    // p. 16), with its own cost each use, as Mardel Overseer's: the discard from hand of an equipment or an event. The
+    // text sets no limit.
+    usedInAttempt({
+      text: 'While this personnel is attempting a mission, you may discard an equipment or event card from hand to make him attributes +2 until end of this mission attempt.',
+      label: 'Attributes +2',
+      cost: [
+        {
+          kind: 'discard',
+          of: { kind: 'fromHand', count: 1, test: [{ types: ['equipment', 'event'] }], text: 'an equipment or event card' },
+        },
+      ],
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }],
+    }),
+  ]),
+  defineCard('Dukat Anjohl Tennan', [
+    // (#2963, 9a-2 of #2795) A "While … facing a dilemma" action, offered at the moments of the facing (Glossary ›
+    // attempting missions, 3.h, p. 17). The cost removes a personnel of the discard pile from the game, the player's
+    // pick, as Covenant's: "do not place it in any discard pile" (Glossary › remove from the game, p. 19). The change
+    // outlasts the dilemma, "until the end of this mission attempt". No limit: each use pays its own cost.
+    usedInAttempt({
+      text: 'While this personnel is facing a dilemma, you may remove an Anthropology or Leadership personnel in your discard pile from the game to make this personnel attributes +1 until the end of this mission attempt.',
+      label: 'Attributes +1',
+      window: 'facingDilemma',
+      cost: [
+        {
+          kind: 'remove',
+          of: {
+            kind: 'fromDiscardPile',
+            test: [{ types: ['personnel'], skills: ['anthropology', 'leadership'] }],
+            text: 'an Anthropology or Leadership personnel',
+          },
+        },
+      ],
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), until: 'attempt' }],
+    }),
+  ]),
 ];

@@ -13,7 +13,7 @@ import { triggerRow } from '../model';
 
 /**
  * The kill at the end of the turn that the card's attempt ability `afterAbility` sets up; `text` is the card's sentence,
- * for a card that writes "she" (Lal Beloved).
+ * for a card that writes "she" (Lal Beloved) or "If you do, …" (Michael Eddington Loyal Leader, #2963).
  */
 export const killedAtEndOfTurn = (afterAbility: number, text = 'If you do this, he is killed at the end of this turn.'): AbilityInput =>
   triggered(
