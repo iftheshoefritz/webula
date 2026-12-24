@@ -275,6 +275,28 @@ export const EM: CardDefinition[] = [
       },
     ),
   ]),
+  defineCard('Surmak Ren Resistance Doctor', [
+    // (#2976) William Telfer Misguided Hypochondriac's row (LD), offered while two other unstopped personnel facing the
+    // dilemma with him have the keyword Bajoran Resistance: those facing it are his away team or crew, so present with
+    // him (Other Important Rules › Present, p. 13). He does not count himself.
+    triggered(
+      { while: 'personnelFacing', during: 'facingDilemma' },
+      triggerRow(
+        'While this personnel is facing a dilemma, if he is present with two Bajoran Resistance personnel, you may lose 5 points to download an interrupt. You may do this only once each turn.',
+        'self',
+        {
+          kind: 'facingDilemma',
+          where: (event, { view, source }) =>
+            event.personnel.filter((c) => {
+              const p = c.id === source?.id ? null : unstoppedPersonnel(view, c.id);
+              return !!p && downloadTakes({ test: [{ types: ['personnel'], keywords: ['bajoran resistance'] }] }, p.row);
+            }).length >= 2,
+        },
+        [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
+        { may: true, useCost: [{ kind: 'score', points: -5 }], limit: ONCE_EACH_TURN },
+      ),
+    ),
+  ]),
   defineCard('Earring of Li Nalas', [
     // A prevent of the table (#2868, part 5b-1 of #2764), the equipment's own, offered on a dilemma's pending stop of an
     // unstopped Bajoran Resistance personnel present with it (`presentWithEquipment`), for that one personnel

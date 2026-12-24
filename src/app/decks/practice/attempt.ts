@@ -86,7 +86,8 @@ import {
   withoutReducedLevels,
   type OwnGains,
 } from '../../../lib/modifiers';
-import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
+import { viewCardTitleOf, type TableView, type ViewMission, type ViewTableCard } from '../../../lib/tableView';
+import { isCommanderOf } from '../../../lib/commander';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
 export type AttemptPanel = { kind: 'awayTeam'; missionIndex: number } | { kind: 'crew'; shipId: string };
@@ -129,8 +130,10 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
+              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText);
               return {
-                card: found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText),
+                // Aboard the ship it is the Commander of (#2973), as the live crew marks it: Tal Celes's partner test reads it.
+                card: row && live.cards.some((c) => c.id === p.id && c.card?.commandsItsShip) ? { ...row, commandsItsShip: true } : row,
                 stopped: p.stopped,
                 id: p.id,
                 ...(found && ownerOf(found) !== 'player' ? { notOwned: true as const } : {}),
@@ -915,6 +918,14 @@ function personnelRowOnTable(
 const withTimedSpecies = (row: CardInstance['card'], species: string | undefined): CardInstance['card'] =>
   row && species !== undefined ? { ...row, species } : row;
 
+// A personnel's row marked aboard the ship it is the Commander of (#2973, `commandsItsShip`), when its group attempts
+// aboard that ship, whatever "Apply card text to attributes" says: the bot reads the own gains either way, and a partner
+// test of the crew reads the mark. An away team is aboard no ship, so none of it is marked.
+const withShipCommand = (row: CardInstance['card'], ship: ViewTableCard | undefined): CardInstance['card'] =>
+  ship && row?.type === 'personnel' && isCommanderOf(String(row.keywords ?? ''), viewCardTitleOf(ship))
+    ? { ...row, commandsItsShip: true }
+    : row;
+
 // A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.
 function shipRowOnTable(
   table: TableState,
@@ -1005,7 +1016,10 @@ export function pileTableInputOf(
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
-      card: withTimedSpecies(personnelRowOnTable(table, instanceOf(c.id), c.row, cardText), timedSpeciesOf(view, c.id)),
+      card: withShipCommand(
+        withTimedSpecies(personnelRowOnTable(table, instanceOf(c.id), c.row, cardText), timedSpeciesOf(view, c.id)),
+        ship,
+      ),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
       // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn"; or a standing

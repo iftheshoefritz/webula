@@ -20,7 +20,13 @@ import { hasTrait, rowAt, slotOf, subtractWhen, toPlay } from '../modifiers/buil
 import { commands, commandsCardTitled, missionAt, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { presentWithSource, preventAboutTo, stoppableFacingDilemma, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import {
+  presentWithEquipment,
+  presentWithSource,
+  preventAboutTo,
+  stoppableFacingDilemma,
+  unstoppedPersonnel,
+} from '../triggers/titles/aboutTo';
 import { hasWord } from '../modifiers/words';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -51,6 +57,27 @@ const NA_GENETICALLY_ENHANCED: DownloadTest[] = [
 ];
 
 export const TM: CardDefinition[] = [
+  defineCard('Orb of the Emissary', [
+    // (#2976) A "While … facing a dilemma" row of the equipment (`table`, in an away team or a crew), offered at the
+    // moments of the facing while one of the unstopped personnel facing the dilemma is present with it: "If a card is on
+    // a planet, it is present with any other personnel and equipment on the same planet. If a card is aboard a ship, it
+    // is present with any other personnel and equipment aboard the same ship." (Other Important Rules › Present, p. 13)
+    // The download takes a card with the keyword Prophet into the hand and shuffles the deck, once each turn. The SS
+    // printing shares the title, and the row.
+    triggered(
+      { while: 'personnelFacing', during: 'facingDilemma' },
+      triggerRow(
+        'While your personnel present is facing a dilemma, you may download a Prophet card. You may do this only once each turn.',
+        'table',
+        {
+          kind: 'facingDilemma',
+          where: (event, { view, source }) => event.personnel.some((c) => presentWithEquipment(view, source, c.id)),
+        },
+        [download(1, 'a Prophet card', [{ keywords: ['prophet'] }]), shuffle()],
+        { may: true, limit: ONCE_EACH_TURN },
+      ),
+    ),
+  ]),
   defineCard('Kasidy Yates Resolute Bride', [
     // A copy of one skill of a [Baj] personnel of the discard pile, read on its printed card.
     usedInAttempt({

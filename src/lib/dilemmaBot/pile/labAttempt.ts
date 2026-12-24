@@ -46,11 +46,18 @@ export interface LabGains {
   loss?: SkillLoss;
 }
 
-/** A lab row as `botPersonnelOf` reads it (#2111): its projected gains and loss, none where absent, never its definition's. */
-export const labRowOf = <R extends LabGains>(row: R): R & { gains: PersonnelGain[]; loss: SkillLoss | null } => ({
+/**
+ * A lab row as `botPersonnelOf` reads it (#2111): its projected gains and loss, none where absent, never its definition's.
+ * The lab has no ship (#2973): a personnel with a "Commander:" keyword is taken to be aboard the ship it commands, with
+ * the crew, so a gain that needs "your corresponding Commander … aboard his or her ship" counts with one in the crew.
+ */
+export const labRowOf = <R extends LabGains & { keywords?: string | number }>(
+  row: R,
+): R & { gains: PersonnelGain[]; loss: SkillLoss | null; commandsItsShip?: boolean } => ({
   ...row,
   gains: row.gains ?? [],
   loss: row.loss ?? null,
+  ...(/\bcommander:/i.test(String(row.keywords ?? '')) ? { commandsItsShip: true } : {}),
 });
 
 /** The lab's attempt of `crew` at `mission`, or null when the bot cannot read the mission's requirements. */

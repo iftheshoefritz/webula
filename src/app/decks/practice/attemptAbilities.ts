@@ -810,6 +810,12 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   let view: ReturnType<typeof tableViewOf> | null = null;
   const missionPasses = (a: AttemptAbility) =>
     !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
+  // "While this personnel is facing a space dilemma" (#2976): the faced dilemma's type, a dual one ("d") for both.
+  const facedDilemmaPasses = (a: AttemptAbility) => {
+    if (!a.facedDilemma) return true;
+    const type = String(facedDilemmaOf(table)?.card?.dilemmatype ?? '').toLowerCase();
+    return type === 'd' || type === a.facedDilemma[0];
+  };
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   // "Present with three of your personnel who each have a cost of 2" (#2194, #2312): the others of the group that pass
   // the card test, read on the printed card: a cost modifier changes the cost of a play, not a card in play.
@@ -822,6 +828,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
+    facedDilemmaPasses(a) &&
     // An interrupt's play requirement (#2611), read at the attempted mission.
     (!a.condition || a.condition.holds((view ??= tableViewOf(table)), { missionIndex, id: source.id })) &&
     presentWithHolds(source, a) &&
@@ -869,7 +876,11 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     )
       return [];
     return personnel.filter(
-      (target) => may(a, target) && !out.some((t) => t.excluded === target.id) && !(selection.another && target.id === card.id),
+      (target) =>
+        may(a, target) &&
+        !out.some((t) => t.excluded === target.id) &&
+        !(selection.another && target.id === card.id) &&
+        !(selection.self && target.id !== card.id),
     );
   };
   for (const card of personnel) {

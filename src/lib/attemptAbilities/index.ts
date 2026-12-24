@@ -488,6 +488,8 @@ export interface ChangeSelectionStep {
   max?: number;
   /** An `excludeChosen` change's chosen personnel is not its card (#2918): "exclude another [Dom] personnel". */
   another?: true;
+  /** An `excludeChosen` change's chosen personnel is its card alone (#2976): "you may exclude him from any random selections". */
+  self?: true;
   /**
    * An `excludeChosen` change that goes on with its card's last use on the faced dilemma (#2918): offered only once that
    * card's uses left out this many personnel whom this row names too. L'Kor Ranking Elder's "exclude a [Rom] personnel
@@ -573,6 +575,12 @@ export interface AttemptAbility {
   label: string;
   /** The attempted mission must pass this query ("a [GQ] mission"); absent: any mission. */
   mission?: MissionQuery;
+  /**
+   * The faced dilemma must be of this type (#2976): "While this personnel is facing a space dilemma" (Khod Conniving
+   * Captain). A dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or space missions." (Types of
+   * Cards › Dilemma, p. 6). Absent: any dilemma.
+   */
+  facedDilemma?: 'planet' | 'space';
   /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
   presentWith?: PresentWith;
   /**

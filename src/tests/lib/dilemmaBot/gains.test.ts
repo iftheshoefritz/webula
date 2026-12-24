@@ -81,6 +81,7 @@ const testText = (t: PartnerTest) =>
     t.title ? `{${t.title}}` : '',
     t.personnel ? 'personnel' : '',
     t.unique ? 'unique' : '',
+    t.commandsItsShip ? 'commander aboard its ship' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -129,11 +130,13 @@ function gainText(gain: PersonnelGain): string {
         m.staffedShip ? 'staffed ship there' : '',
       ].filter(Boolean)
     : [];
+  // A gain against a dilemma that requires a skill (#2973): "facing [dq] requiring officer or security".
+  const requiring = gain.dilemmaRequires ? [`requiring ${gain.dilemmaRequires.map((i) => BOT_SKILLS[i]).join(' or ')}`] : [];
   const head = gain.partner
     ? `${gain.condition === 'facing' ? 'facing with' : 'present with'} ${partnerText(gain.partner)}`
     : gain.table
       ? `while ${tableText(gain.table)}`
-      : [gain.condition, ...mission].join(' ');
+      : [gain.condition, ...mission, ...requiring].join(' ');
   const per = gain.per
     ? ` per ${gain.per.anyOf ? `${gain.per.anyOf.map(testText).join(' or ')} ` : ''}${gain.per.count} (limit ${gain.limit})`
     : '';
@@ -433,11 +436,15 @@ describe('the gains of the card data', () => {
       'Stol Wealthy Cousin | attempting: attributes +1 per non-ferengi partners (limit 3)',
       'Sullin Gifted Researcher | attempting 50+ points: cunning +1; 2 transporters',
       "T'Pol Subcommander | present with human: diplomacy, exobiology",
+      'Tal Celes Imprecise Analyst | facing with commander aboard its ship: attributes +2',
       'The Doctor Shmullus | while no completed missions: medical, programming',
       'Third of Five Altruistic Individual | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Three of Twelve Specialty Drone | attempting to each unique present: attributes +1',
       'Tim Watters Valiant Captain | facing: attributes +1; diplomacy, 2 leadership, officer, physics',
       'Treyam Militia Soldier | while 1+ medical personnel in discard: medical',
+      'Tuvok Chief of Security (FOW) | facing [dq] requiring officer or security: attributes +2; security',
+      'Tuvok Chief of Security *VP | facing [dq] requiring officer or security: attributes +2; security',
+      'Tuvok Chief of Security | facing [dq] requiring officer or security: attributes +2; security',
       'Tuvok Mostly Assimilated | loses skills while 1+ [bor] non-dissident commanded, and next ability | facing [dq]: law, leadership, officer, security (next ability)',
       'Tuvok Undercover *VP | facing with [maq]: attributes +1; intelligence',
       'Tuvok Undercover | facing with [maq]: attributes +1; intelligence',
