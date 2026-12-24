@@ -11,7 +11,7 @@ import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/bot
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
-import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
+import { moveSpanOnceUsed, moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import { commanderInPlayOf, inPlayCards, mayLoseCommandTo, type RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
@@ -245,6 +245,9 @@ export interface TableState {
   // (`moveSpanTotal`, #1635) of every move of the ship from one mission's ship row to another's. Only
   // that `move` adds to it, and `nextTurn` clears it. Absent when no ship has used range.
   rangeUsed?: Record<string, number>;
+  // The "once each turn" span reductions a move used this turn (#2957, Shuttlepod Two), by `spanOnceKeyOf`: a `move`
+  // with the card text on adds them, and `nextTurn` clears them. Absent when there is none.
+  spanOnce?: string[];
   // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
   // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
   turnTimed?: TimedChange[];
@@ -907,7 +910,7 @@ export function moveRangeCost(
   if (typeof from !== 'object' || from.zone !== 'shipRow' || !isShipRowLocation(to) || from.missionIndex === to.missionIndex) {
     return undefined;
   }
-  return moveSpanTotal(state.missions, from.missionIndex, to.missionIndex, ship, state.core, cardText);
+  return moveSpanTotal(state.missions, from.missionIndex, to.missionIndex, ship, state.core, cardText, state.spanOnce);
 }
 
 export const initialTableState: TableState = {
@@ -1659,10 +1662,19 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const orderedDestination = action.position === 'top' ? [...movedCards, ...destination] : [...destination, ...movedCards];
       const placed = withCardsAt(afterRemoval, action.to, orderedDestination);
       const rangeCost = moveRangeCost(state, from, action.to, card, !!action.cardText);
+      // The "once each turn" reductions the move used (#2957), recorded with the range it used.
+      const onceUsed =
+        rangeCost !== undefined && action.cardText && typeof from === 'object' && isShipRowLocation(action.to) && from.zone === 'shipRow'
+          ? moveSpanOnceUsed(state.missions, from.missionIndex, action.to.missionIndex, card, state.core, state.spanOnce)
+          : [];
       const moved =
         rangeCost === undefined
           ? placed
-          : { ...placed, rangeUsed: { ...state.rangeUsed, [action.id]: (state.rangeUsed?.[action.id] ?? 0) + rangeCost } };
+          : {
+              ...placed,
+              rangeUsed: { ...state.rangeUsed, [action.id]: (state.rangeUsed?.[action.id] ?? 0) + rangeCost },
+              ...(onceUsed.length ? { spanOnce: [...(state.spanOnce ?? []), ...onceUsed] } : {}),
+            };
       // The discarded stack is appended after the move, so a card that goes to the discard pile
       // itself lands there first and its cards follow it.
       return discardedOn.length ? { ...moved, discard: [...moved.discard, ...discardedOn] } : moved;
@@ -1873,6 +1885,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       };
       // Every ship has its full range again (#1634).
       delete nextTurn.rangeUsed;
+      // And every "once each turn" span reduction may apply again (#2957).
+      delete nextTurn.spanOnce;
       // A change "until the end of the turn" ends with it (#2398).
       delete nextTurn.turnTimed;
       // So does an addition to the total of a combat that never ended (#2655).

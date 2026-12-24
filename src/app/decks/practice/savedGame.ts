@@ -557,6 +557,9 @@ function repairTable(table: TableState): TableState {
   if (!TURN_SEGMENTS.includes(table.segment)) table.segment = 'playAndDraw';
   // The range the ships used this turn (#1634) loads only as a map of whole numbers of 0 or more.
   if (!isValidRangeUsed(table.rangeUsed)) delete table.rangeUsed;
+  // The "once each turn" span reductions of the turn (#2957) load only as a list of strings.
+  if (table.spanOnce !== undefined && !(Array.isArray(table.spanOnce) && table.spanOnce.every((k) => typeof k === 'string')))
+    delete table.spanOnce;
   // Malformed changes until the end of the turn (#2398) drop alone.
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
   // So do malformed additions to the total of a combat (#2655).

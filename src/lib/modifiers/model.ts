@@ -212,8 +212,12 @@ export interface MoveContext {
   view: TableView;
 }
 
-/** A change of the span total: a reduction, before the floor, or the total a move requires, last. */
-export type SpanChange = { reduce: (m: MoveContext) => number } | { set: (m: MoveContext, total: number) => number };
+/**
+ * A change of the span total: a reduction, before the floor, or the total a move requires, last. A reduction with
+ * `onceEachTurn` ("You may do this only once each turn.") applies to the first move of the turn it reduces, and to none
+ * after it that turn: the move records it (`spanOnceKeyOf` in `TableView.spanOnce`).
+ */
+export type SpanChange = { reduce: (m: MoveContext) => number; onceEachTurn?: true } | { set: (m: MoveContext, total: number) => number };
 
 /** What a change of a play's cost reads (#1888): the play, the facts of the table and their source. */
 export interface CostContext {

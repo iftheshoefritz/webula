@@ -151,6 +151,8 @@ export interface TableView {
   turn: number;
   segment: 'playAndDraw' | 'orders' | 'discard';
   rangeUsed: Record<string, number>;
+  /** The span reductions of "once each turn" applied this turn (#2957), by `spanOnceKeyOf`; absent: none. */
+  spanOnce?: string[];
   botPile?: BotPileInfo;
   /** From the log: the plays of the turn so far (#1703), as the caller gives them. */
   plays: CostTurnPlay[];
