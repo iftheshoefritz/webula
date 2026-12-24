@@ -1,7 +1,8 @@
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
-import { examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { tableViewOf } from './tableView';
+import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import {
@@ -193,7 +194,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                     table,
                     selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
                   )
-                : (drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0),
+                : (drawWanted(step.count, {
+                    anyCompleted: anyMissionCompleted,
+                    // One for each mission (#2875): the count the draw itself reads.
+                    ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+                  }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {
@@ -249,8 +254,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
         const hand = discardableFromHand(step.of, table.hand);
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
-        const of = fromHandWithCount(step.of, pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
+        // Outbreak Historian (#2875): two for each completed mission.
+        const of = fromHandWithCount(step.of, {
+          downloadedCost: pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0,
+          completedMissions: table.missions.filter((s) => s.completed === true).length,
+        });
         return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
       case 'examine': {
@@ -340,6 +349,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
           ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
           ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
+          ...(step.differentSpecies ? { differentSpecies: true as const } : {}),
           ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
           ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
@@ -1274,6 +1284,21 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'reveal': {
         // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
         // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
+        // B'Etor Ambitious Renegade (#2875): the event of the core whose cost is the count; with none, a confirm.
+        if (step.byCoreEventCost) {
+          const events = coreEventsOf(table);
+          return {
+            step: 'orderCost',
+            task: events.length
+              ? `Choose an event in your core: reveal as many cards of your deck as its cost, and take each ${step.takeEach?.testText ?? 'card'}`
+              : 'You have no event in your core: no card is revealed',
+            action: events.length ? 'Reveal' : 'Done',
+            count: Math.min(1, events.length),
+            ...(events.length ? {} : { noPick: true as const }),
+            cards: events,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log.
         if (step.of.kind === 'drawDeckTop')
           return {

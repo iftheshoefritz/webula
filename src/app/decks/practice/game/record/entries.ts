@@ -183,7 +183,8 @@ export type EffectStepRecord = EffectStepTail &
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
     // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
-    | { step: 'revealTop'; cards: string[] }
+    // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
+    | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[] }
     | { step: 'discard'; cards: string[] }
     // The cards of the hand that went to the bottom of the draw deck (#1739).
     | { step: 'bottom'; count: number }
@@ -1340,7 +1341,9 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
   if (s.step === 'bottom') return isIndex(s.count);
-  if (s.step === 'revealHand' || s.step === 'revealTop') return isNames(s.cards);
+  if (s.step === 'revealHand') return isNames(s.cards);
+  if (s.step === 'revealTop')
+    return isNames(s.cards) && (s.byCostOf === undefined || typeof s.byCostOf === 'string') && (s.taken === undefined || isNames(s.taken));
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')

@@ -12,6 +12,7 @@
 // `cardsExamined` and `cardsRevealed`.
 
 import {
+  downloadTakes,
   examineCount,
   examineTakeMax,
   examineTakeMin,
@@ -179,7 +180,12 @@ export function runDrawDeckExamine(
  * records `revealDilemmas`, whose `removed` the `removeFromGame` of the cards revealed this way fills. Null for a selector
  * with no record shape.
  */
-export function runReveal(table: TableState, step: RevealStep): { table: TableState; record: EffectStepRecord } | null {
+export function runReveal(
+  table: TableState,
+  step: RevealStep,
+  input: EffectStepInput = {},
+): { table: TableState; record: EffectStepRecord } | null {
+  if (step.byCoreEventCost || step.takeEach) return runRevealAndTake(table, step, input);
   if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop' && step.of.kind !== 'drawDeckTop') return null;
   const ran = showCards(
     table,
@@ -198,6 +204,52 @@ export function runReveal(table: TableState, step: RevealStep): { table: TableSt
         : step.of.kind === 'drawDeckTop'
           ? { step: 'revealTop', cards }
           : { step: 'revealDilemmas', cards, removed: [] },
+  };
+}
+
+/** The events of the core a `byCoreEventCost` reveal picks among (#2875). */
+export const coreEventsOf = (table: TableState): CardInstance[] =>
+  table.core.filter((c) => !c.notInPlay && c.card?.type?.toLowerCase() === 'event');
+
+/**
+ * Runs a reveal of the top of the draw deck by the cost of an event of the core, and its take (#2875, B'Etor Ambitious
+ * Renegade): the player picks one event (`input.ids`), none only while the core holds none, and each revealed card of the
+ * test goes to the hand. The rest stay on top "in the same order". A deck with fewer cards is revealed whole: "you must
+ * perform as much as you can" (Glossary › actions › Effects, p. 15). Null when the pick does not fit.
+ */
+function runRevealAndTake(
+  table: TableState,
+  step: RevealStep,
+  input: EffectStepInput,
+): { table: TableState; record: EffectStepRecord } | null {
+  if (step.of.kind !== 'drawDeckTop') return null;
+  let count = step.of.count ?? 0;
+  let event: CardInstance | undefined;
+  if (step.byCoreEventCost) {
+    const events = coreEventsOf(table);
+    const ids = input.ids ?? [];
+    if (!Array.isArray(ids) || ids.length !== Math.min(1, events.length)) return null;
+    event = events.find((c) => c.id === ids[0]);
+    if (ids.length && !event) return null;
+    count = Number(event?.card?.cost) || 0;
+  }
+  const cards = shownCardsOf(table, step.of, { count });
+  const ran = showCards(
+    table,
+    cards.map((c) => c.id),
+    'allPlayers',
+  );
+  if (!ran) return null;
+  const { takeEach } = step;
+  const taken = takeEach ? cards.filter((c) => downloadTakes(takeEach, c.card)) : [];
+  return {
+    table: taken.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'hand' }), ran.table),
+    record: {
+      step: 'revealTop',
+      cards: cards.map((c) => cardName(table, c.id)),
+      ...(event ? { byCostOf: cardName(table, event.id) } : {}),
+      ...(takeEach ? { taken: taken.map((c) => cardName(table, c.id)) } : {}),
+    },
   };
 }
 

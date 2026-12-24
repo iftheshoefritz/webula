@@ -718,6 +718,24 @@ export const NE: CardDefinition[] = [
       ),
     ),
   ]),
+  defineCard("B'Etor Ambitious Renegade", [
+    // (#2875) One stage: the player picks an event of the core, as many cards as its printed cost are revealed, each
+    // personnel with Treachery goes to the hand, and the rest stay on top as they were. Not a "may", but with no event in
+    // the core nothing is revealed (Glossary › actions › Effects, p. 15).
+    whenPlayed(
+      'When you play this personnel, reveal cards from the top of your deck equal to the cost of an event in your core. Take each Treachery personnel revealed into your hand. Replace the remaining cards in the same order.',
+      {
+        steps: [
+          {
+            ...revealCards({ kind: 'drawDeckTop' }),
+            byCoreEventCost: true,
+            takeEach: { test: [{ types: ['personnel'], skills: ['treachery'] }], testText: 'Treachery personnel revealed' },
+          },
+        ],
+        text: 'Reveal cards from the top of your deck equal to the cost of an event in your core. Take each Treachery personnel revealed into your hand.',
+      },
+    ),
+  ]),
   defineCard('The Order of Things', [
     // An interrupt (#2617, part 12b of #2361), offered from the hand on a dilemma's pending kill of an unstopped Founder
     // (a keyword or a species, `hasTrait`) or Vorta. The only "about to be killed" the table

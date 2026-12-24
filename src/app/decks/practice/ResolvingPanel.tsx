@@ -53,6 +53,7 @@ import { PANEL_SURFACE_CLASSNAME } from './CardListPanel';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { PersonnelCandidate, PersonnelCandidateGroup } from './personnelChoice';
 import { printedCost } from '../../../lib/playCost';
+import { eachDifferentSpecies } from '../../../lib/effectSteps';
 import { DownloadOption } from './DownloadChoicePanel';
 import PileCarousel, { type CarouselChoice } from './PileCarousel';
 
@@ -327,6 +328,8 @@ export type ResolveStep =
       // Why no card may be taken when `max` is 0 (#2022, a count of completed missions with none completed).
       noneText?: string;
       placeText?: string;
+      // "of different species" (#2875, Crom Open-minded): a card of a species already picked cannot be picked.
+      differentSpecies?: true;
       ships?: CardInstance[];
       onDownload: (ids: string[], shipId?: string) => void;
       // A download with steps after it that do not depend on it (#2403, Fajo's Menagerie's "then draw a card for each
@@ -1174,7 +1177,11 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
   return (
     <div data-testid="resolve-step-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {step.count === 0 ? 'Your hand is empty: nothing to discard.' : `Discard ${step.count} ${what} from your hand`}
+        {step.count === 0
+          ? step.hand.length
+            ? 'No card to discard.'
+            : 'Your hand is empty: nothing to discard.'
+          : `Discard ${step.count} ${what} from your hand`}
       </p>
       <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.hand.map((c) => (
@@ -2625,9 +2632,20 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
   const ships = step.ships;
   const ship = ships ? (ships.find((s) => s.id === chosenShip) ?? ships[0]) : undefined;
   const noShip = !!ships && ships.length === 0;
+  // A card whose species a picked card shares (#2875), with `differentSpecies`: a pick of it would not fit.
+  const sharesSpecies = (c: CardInstance) =>
+    !!step.differentSpecies &&
+    !picked.includes(c.id) &&
+    !eachDifferentSpecies([...picked.map((id) => step.cards.find((x) => x.id === id)?.card), c.card]);
   const toggle = (id: string) =>
     setChosen(
-      picked.includes(id) ? picked.filter((i) => i !== id) : step.max === 1 ? [id] : picked.length < step.max ? [...picked, id] : picked,
+      picked.includes(id)
+        ? picked.filter((i) => i !== id)
+        : step.max === 1
+          ? [id]
+          : picked.length < step.max && !step.cards.some((c) => c.id === id && sharesSpecies(c))
+            ? [...picked, id]
+            : picked,
     );
   const choosesShip = !!ships && ships.length > 1;
   return (
@@ -2644,6 +2662,7 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
             // A "may" download (#2365): "Choose none" is the panel's Skip, which logs the effect as skipped.
             min: carousel.skip || step.onNone ? 0 : 1,
             labelOf: costLabel,
+            ...(step.differentSpecies ? { unavailable: sharesSpecies } : {}),
             confirm: (picks) => (choosesShip ? 'Choose the ship' : `Download ${picks.length || ''}`.trim()),
             onConfirm: (picks) =>
               picks.length === 0
@@ -2684,7 +2703,7 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
                 key={c.id}
                 card={c}
                 on={picked.includes(c.id)}
-                disabled={step.max > 1 && !picked.includes(c.id) && picked.length >= step.max}
+                disabled={step.max > 1 && !picked.includes(c.id) && (picked.length >= step.max || sharesSpecies(c))}
                 onToggle={() => toggle(c.id)}
               />
             ))}
