@@ -47,8 +47,12 @@ const deal = ({ voy = true, doctorAt = 0, score = 10 }: { voy?: boolean; doctorA
   const s = run(s0, botResolveStepOf(s0)!.press);
   const ids = taken(s);
   const doctor: CardInstance = { id: 'doctor', card: rowNamed(DOCTOR), face: 'up' };
+  // The fixture deals at random, and Harry Kim Remorseful Survivor is a [Voy] Treachery personnel of its own, so without
+  // `voy` the taken ones lose their icons.
   const asVoy = (c: CardInstance): CardInstance =>
-    voy && ids.includes(c.id) ? { ...c, card: { ...c.card, icons: '[Voy]', skills: `${c.card?.skills ?? ''} Treachery` } } : c;
+    ids.includes(c.id)
+      ? { ...c, card: { ...c.card, icons: voy ? '[Voy]' : '', skills: voy ? `${c.card?.skills ?? ''} Treachery` : c.card?.skills } }
+      : c;
   const missions = s.table.missions.map((m, i) => ({
     ...m,
     awayTeam: [...m.awayTeam.filter((c) => c.card?.originalName !== NANOPROBES).map(asVoy), ...(i === doctorAt ? [doctor] : [])],
