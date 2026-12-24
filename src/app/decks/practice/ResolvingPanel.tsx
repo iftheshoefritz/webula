@@ -333,7 +333,7 @@ export type ResolveStep =
       // …"): "Download none" runs those steps, where the panel's Skip would skip them too.
       onNone?: () => void;
       // Whether the cards picked together keep the download's rule (#2876, Fourth Neonatal Drone's total cost, Gint
-      // Avaricious Author's different titles): a card that would break it cannot be picked.
+      // Avaricious Author's different titles, Crom Open-minded's different species): a card that would break it cannot be picked.
       allows?: (cards: CardInstance[]) => boolean;
     };
 
@@ -1177,7 +1177,11 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
   return (
     <div data-testid="resolve-step-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
-        {step.count === 0 ? 'Your hand is empty: nothing to discard.' : `Discard ${step.count} ${what} from your hand`}
+        {step.count === 0
+          ? step.hand.length
+            ? 'No card to discard.'
+            : 'Your hand is empty: nothing to discard.'
+          : `Discard ${step.count} ${what} from your hand`}
       </p>
       <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.hand.map((c) => (

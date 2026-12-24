@@ -1,6 +1,6 @@
 // The card definitions of Lineage, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { commands, personnel } from '../tableView';
+import { commands, personnel, requiresSkill } from '../tableView';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
@@ -204,5 +204,26 @@ export const Lineage: CardDefinition[] = [
       ),
       text: 'You may discard a card from hand to draw two cards.',
     }),
+  ]),
+  defineCard('Crom Open-minded', [
+    // (#2875) A mission "requires Strength" when its requirement text names the skill, either side of an "or"
+    // (`requiresSkill`); a headquarters has no requirements. The pick refuses two cards of one species, each card's whole
+    // species value, as Respect in Diversity's unstop.
+    whenPlayed(
+      'When you play this personnel, if you command four missions that require Strength, you may download up to three [Dom] personnel of different species.',
+      {
+        steps: [
+          {
+            ...download(3, 'up to three [Dom] personnel of different species', [{ types: ['personnel'], affiliations: ['dominion'] }]),
+            pick: { differentSpecies: true },
+          },
+          shuffle(),
+        ],
+        condition: tableCondition(
+          commands({ of: 'missions', where: (m) => requiresSkill(m, 'Strength') }, 'missions that require Strength', { min: 4 }),
+        ),
+        text: 'You may download up to three [Dom] personnel of different species.',
+      },
+    ),
   ]),
 ];

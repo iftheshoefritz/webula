@@ -241,7 +241,7 @@ export function runStage(
       revealedThisWay = shownCardsOf(table, step.of);
       // Rata Profiteer (#2874): one card of the top of the draw deck is the stage's pick, for an `ifPicked` draw after it.
       if (step.of.kind === 'drawDeckTop' && revealedThisWay.length === 1) picked = revealedThisWay[0];
-      const ran = runReveal(table, step);
+      const ran = runReveal(table, step, input);
       if (!ran) return null;
       table = ran.table;
       // A reveal of the dilemma pile's top whose stage neither shuffles the pile nor places a card (#2645, And Raise You's
@@ -496,8 +496,12 @@ export function runStage(
         if (!lead || !Array.isArray(input.ids)) return null;
         // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
         const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
-        const of = fromHandWithCount(step.of, subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
+        // Outbreak Historian (#2875): two for each completed mission.
+        const of = fromHandWithCount(step.of, {
+          downloadedCost: subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0,
+          completedMissions,
+        });
         const ran = runDiscardFromHand(table, of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;
         table = ran.table;
@@ -678,7 +682,7 @@ export function runStage(
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
         return null;
-      // Fourth Neonatal Drone, Gint Avaricious Author (#2876): a rule of the cards picked together.
+      // Fourth Neonatal Drone, Gint Avaricious Author (#2876), Crom Open-minded (#2875): a rule of the cards picked together.
       if (
         !downloadPickAllows(
           step.pick,

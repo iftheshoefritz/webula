@@ -328,6 +328,8 @@ export interface PerMissionTest {
   nonHeadquarters?: true;
   /** A skill its requirements name (`requiresSkill`): "that requires Treachery". */
   requires?: string;
+  /** Completed (`true`) or incomplete (`false`) only (#2875): Drapanas Outbreak Historian's "each incomplete … mission". */
+  completed?: boolean;
 }
 
 /** The missions of the player that pass a `perMission` test (#2148), empty slots never. */
@@ -336,7 +338,8 @@ export const missionsCounted = (reader: TableReader, test: PerMissionTest): numb
     where: (m) =>
       (test.minPoints === undefined || m.points >= test.minPoints) &&
       (!test.nonHeadquarters || (m.type !== 'h' && m.type !== '')) &&
-      (test.requires === undefined || requiresSkill(m, test.requires)),
+      (test.requires === undefined || requiresSkill(m, test.requires)) &&
+      (test.completed === undefined || m.completed === test.completed),
   }).length;
 
 /**
@@ -550,6 +553,14 @@ export interface RevealStep {
   kind: 'reveal';
   of: ExamineOf;
   may?: boolean;
+  /**
+   * "Reveal cards from the top of your deck equal to the cost of an event in your core" (#2875, B'Etor Ambitious
+   * Renegade), with a `drawDeckTop` of no `count`: as many as the printed cost of the event of the core the player picks
+   * (`input.ids`). With no event in the core, none.
+   */
+  byCoreEventCost?: true;
+  /** "Take each Treachery personnel revealed into your hand" (#2875): each revealed card of the test goes to the hand. */
+  takeEach?: { test: DownloadTest[]; testText: string };
 }
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
@@ -689,11 +700,13 @@ export interface DownloadStep {
  * "up to two events with a total cost less than or equal to the number of cards in your hand" (Fourth Neonatal Drone),
  * the sum of the printed costs at most the cards of the hand when the stage runs. `differentTitles`: "three different
  * Commodity events and/or Rule cards" (Gint Avaricious Author), no two of one card title: "Two cards represent the same
- * thing if they have the same card title" (Other Important Rules › Uniqueness, p. 13).
+ * thing if they have the same card title" (Other Important Rules › Uniqueness, p. 13). `differentSpecies`: "up to three
+ * [Dom] personnel of different species" (#2875, Crom Open-minded), no two of one species (`eachDifferentSpecies`).
  */
 export interface DownloadPick {
   totalCostAtMostCardsInHand?: true;
   differentTitles?: true;
+  differentSpecies?: true;
 }
 
 /** Whether the picked `cards` keep the download's `pick` rule (#2876), with `cardsInHand` the cards of the hand. */
@@ -701,7 +714,7 @@ export function downloadPickAllows(pick: DownloadPick | undefined, cards: readon
   if (!pick) return true;
   if (pick.totalCostAtMostCardsInHand && cards.reduce((sum, c) => sum + (Number(c.cost) || 0), 0) > cardsInHand) return false;
   if (pick.differentTitles && new Set(cards.map((c) => rowCardTitleOf(c))).size !== cards.length) return false;
-  return true;
+  return !pick.differentSpecies || eachDifferentSpecies(cards);
 }
 
 export interface ShuffleStep {
@@ -740,15 +753,28 @@ export interface FromHand {
    * (`downloadedCost`); `count` is not read. With no download, none. A discard step's only, never a cost's.
    */
   byDownloadedCost?: true;
+  /**
+   * "Then discard two cards from hand for each completed mission you command" (#2875, Drapanas Outbreak Historian): this
+   * many cards for each mission slot of the player marked completed, read when the stage runs; `count` is not read. With
+   * none completed, none. A discard step's only, never a cost's.
+   */
+  perCompletedMission?: number;
 }
 
 /** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
 export const readsDownloadedCost = (steps: readonly EffectStep[]): boolean =>
   steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
 
-/** A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, any other its own. */
-export const fromHandWithCount = (of: FromHand, downloadedCost: number): FromHand =>
-  of.byDownloadedCost ? { ...of, count: downloadedCost } : of;
+/**
+ * A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, `perCompletedMission`
+ * (#2875) that many for each of the `completedMissions`, any other its own.
+ */
+export const fromHandWithCount = (of: FromHand, read: { downloadedCost: number; completedMissions: number }): FromHand =>
+  of.byDownloadedCost
+    ? { ...of, count: read.downloadedCost }
+    : of.perCompletedMission !== undefined
+      ? { ...of, count: of.perCompletedMission * read.completedMissions }
+      : of;
 
 /**
  * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
@@ -2702,17 +2728,24 @@ export function unstopPickFits(
   step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
   cards: (DownloadedCard | null | undefined)[],
 ): boolean {
-  if (step.differentSpecies) {
-    const species = cards
-      .map((c) =>
-        String(c?.species ?? '')
-          .trim()
-          .toLowerCase(),
-      )
-      .filter(Boolean);
-    if (new Set(species).size !== species.length) return false;
-  }
+  if (step.differentSpecies && !eachDifferentSpecies(cards)) return false;
   return pairedPickFits(step, cards);
+}
+
+/**
+ * Whether no two of `cards` share a species (#2507, #2875): each card's whole `species` value, as `score`'s
+ * `perSpeciesOf` counts it. A card with no species shares none. The pick rule of an unstop's and a download's
+ * `differentSpecies`.
+ */
+export function eachDifferentSpecies(cards: readonly (DownloadedCard | null | undefined)[]): boolean {
+  const species = cards
+    .map((c) =>
+      String(c?.species ?? '')
+        .trim()
+        .toLowerCase(),
+    )
+    .filter(Boolean);
+  return new Set(species).size === species.length;
 }
 
 /**

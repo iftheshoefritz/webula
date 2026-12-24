@@ -203,13 +203,17 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Homeward Bound': '#2507',
   'Gint Avaricious Author': '#2876',
   Toq: '#2872',
+  'Crom Open-minded': '#2875',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
+  // #2875: the "When you play" counts of `whenPlayedMissionCoreCounts.test.ts`.
+  "B'Etor Ambitious Renegade": '#2875',
   // All-Out War's "Lose 5 points to play" (#2652): `klingonCombatEvents.test.ts`.
   'All-Out War': '#2652',
   Hophalin: '#2785',
   'Nadirum Grim Reaper': '#2785',
   'Dereth Justifying the Means': '#2785',
+  'Drapanas Outbreak Historian': '#2875',
   'Holding Cell': '#2696',
   'Dukat Cardassian Representative': '#2848',
   'Trellium-D': '#2872',
