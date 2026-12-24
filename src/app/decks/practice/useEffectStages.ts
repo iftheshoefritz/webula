@@ -49,6 +49,7 @@ import {
   downloadMayTakeNone,
   downloadMost,
   downloadNoneText,
+  downloadTakesCount,
   downloadPickAllows,
   downloadPlaceText,
   downloadTakes,
@@ -352,14 +353,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // (#2512) the played card.
         const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
         const to = step.to;
-        const max =
-          to.kind === 'hand' || to.kind === 'each'
-            ? downloadMost(step.upTo, {
-                // Regency 1 Alliance Flagship, Amaros Freedom Fighter (#2877): the missions of a test, the discard's cards.
-                ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-                discarded: discardedCountOf(pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []),
-              })
-            : 1;
+        const max = downloadTakesCount(to)
+          ? downloadMost(step.upTo, {
+              // Regency 1 Alliance Flagship, Amaros Freedom Fighter (#2877): the missions of a test, the discard's cards.
+              ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+              discarded: discardedCountOf(pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []),
+            })
+          : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card) && downloadHeadquartersTakes(table, to, c)),
