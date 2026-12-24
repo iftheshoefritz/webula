@@ -250,6 +250,9 @@ describe('the tags of the card definitions (#1997)', () => {
       expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
     // So is "When your personnel is in combat" (#2655), from the combat's begin until its result.
     else if (/^When [^.,]* is in combat,/.test(clause)) expect(a.opens).toEqual({ while: 'personnelInCombat', during: 'inCombat' });
+    // So is "When you have ten or more cards in your discard pile, this personnel cannot be killed or stopped" (#2920): a
+    // state of the table that a protection stands on, not an event.
+    else if (/^When you have [^.,]*, this personnel cannot be /.test(clause)) expect(kind).toBe('while');
     else if (/^When\b/.test(clause)) expect(kind).toBe('when');
     if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".

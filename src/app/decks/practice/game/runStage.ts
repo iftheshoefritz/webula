@@ -49,6 +49,7 @@ import {
   pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
+import { dilemmasBeneathMissionsTitles } from '../dilemmaTitles';
 import { costFactsOf } from '../costFacts';
 import {
   type EffectRecordStepName,
@@ -968,8 +969,11 @@ export function runStage(
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
+      // A dilemma beneath one of the player's missions (#2920) must be one of them.
+      if (step.of.kind === 'beneathYourMissions' && !dilemmasBeneathMissionsTitles(table).includes(named)) return null;
       const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-      table = tableReducer(table, { type: 'setNamed', id: holder, named });
+      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141).
+      table = tableReducer(table, { type: 'setNamed', id: holder, named, ...(step.until === 'turn' ? { namedTurn: table.turn } : {}) });
       record = { step: 'name', named };
       continue;
     }

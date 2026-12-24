@@ -1,6 +1,7 @@
 // The card definitions of TV, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { triggerRow } from '../triggers/model';
+import { discardPileHolds, type TableReader } from '../tableView';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import {
   bottomFromHand,
@@ -30,6 +31,14 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { twoPaKlingons } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
+
+// "While you have no cards in your discard pile" (Dukat Pah-Wraith Puppet, #2920).
+const NO_CARDS_IN_DISCARD = {
+  holds: (view: TableReader) => !discardPileHolds(1, { text: '' }).holds(view),
+  text: () => 'you have no cards in your discard pile',
+};
+// "When you have ten or more cards in your discard pile" (Mullibok Gnarled and Battered Old Tree, #2920).
+const TEN_IN_DISCARD = discardPileHolds(10, { text: 'you have ten or more cards in your discard pile' });
 
 export const TV: CardDefinition[] = [
   // (#2264) A user of the completion's cover (`cover: 'user'`); the score is mandatory. The play at {Mouth of the
@@ -83,7 +92,8 @@ export const TV: CardDefinition[] = [
     }),
   ]),
   defineCard('Dukat Pah-Wraith Puppet', [
-    // The protection from dilemmas is not modelled here.
+    // The attributes; the protection from dilemmas is its own row, a standing `byDilemmas` (#2920) while the discard pile
+    // is empty, read by the dilemma bot as Mullibok's is.
     modifier(
       'While you have no cards in your discard pile, this personnel is Cunning +4, Strength +4, and cannot be killed by dilemmas.',
       WHILE,
@@ -95,6 +105,23 @@ export const TV: CardDefinition[] = [
           when(({ view }) => view.discard.length === 0, 4),
         ),
       ),
+    ),
+    modifier(
+      'While you have no cards in your discard pile, this personnel is Cunning +4, Strength +4, and cannot be killed by dilemmas.',
+      { while: NO_CARDS_IN_DISCARD },
+      rowAt('self', 'self', { byDilemmas: { kill: true } }, { condition: NO_CARDS_IN_DISCARD }),
+    ),
+  ]),
+  defineCard('Mullibok Gnarled and Battered Old Tree', [
+    // (#2920) "When you have ten or more cards" is read as a standing "While": the protection holds while the discard
+    // pile holds ten cards (`discardPileHolds`), and the dilemma bot then ignores a stop or a kill of him by a dilemma
+    // and does not choose him to be stopped: "When a card is selected to perform an action and that card cannot perform
+    // that action, that action is ignored." (7. Execute Orders › Facing Dilemmas, p. 11) A stop by the failed attempt
+    // is not by a dilemma, and still applies.
+    modifier(
+      'When you have ten or more cards in your discard pile, this personnel cannot be killed or stopped by dilemmas.',
+      { while: TEN_IN_DISCARD },
+      rowAt('self', 'self', { byDilemmas: { stop: true, kill: true } }, { condition: TEN_IN_DISCARD }),
     ),
   ]),
   defineCard('Korax Instigator', [

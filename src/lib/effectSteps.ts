@@ -1629,7 +1629,11 @@ export type NameCardOf =
   | { kind: 'cardTitle'; types?: NameableCardType[] }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
-  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
+  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string }
+  // The card title of a dilemma beneath one of the player's missions (#2920, `dilemmasBeneathMissionsTitles`): "name a
+  // dilemma that is beneath one of your missions" (Two of Two Adaptation Drone). "Each dilemma beneath a mission is an
+  // overcome dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.
+  | { kind: 'beneathYourMissions' };
 
 /**
  * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
@@ -1640,6 +1644,12 @@ export type NameCardOf =
 export interface NameCardStep {
   kind: 'nameCard';
   of: NameCardOf;
+  /**
+   * The name lasts until the end of this turn (#2920): kept with the turn it was named in (`CardInstance.namedTurn`), as
+   * a `nameDilemma` cost choice's (#2141), so a move inside play keeps it and `namedFacedThisTurn` reads it. "This effect
+   * lasts until the end of this turn." (Two of Two Adaptation Drone)
+   */
+  until?: 'turn';
 }
 
 /**
@@ -2646,7 +2656,7 @@ export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'scor
 export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
 export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
-export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
+export const nameCard = (of: NameCardOf, until?: 'turn'): NameCardStep => ({ kind: 'nameCard', of, ...(until ? { until } : {}) });
 /** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
 export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   kind: 'place',
