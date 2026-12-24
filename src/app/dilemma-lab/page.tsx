@@ -33,9 +33,9 @@ export default function DilemmaLabPage() {
   for (const c of data) {
     if (c.type !== 'mission' || c.missiontype === 'h' || missionsByName.has(c.originalName)) continue;
     missionsByName.set(c.originalName, {
+      ...attemptedMissionOf(c),
       name: c.originalName,
       requirements: String(c.skills),
-      ...attemptedMissionOf(c),
       span: Number(c.span) || 0,
       // A Nebula mission, as `pileAttemptOf` reads it (Alternatives to Fighting).
       nebula: /nebula/i.test(String(c.keywords ?? '')) || /nebula/i.test(String(c.name ?? '')),

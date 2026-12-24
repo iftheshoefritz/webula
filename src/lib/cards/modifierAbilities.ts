@@ -39,6 +39,16 @@ export const selfGain = (clause: string, gain: SelfGain): AbilityInput =>
 export const coreAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
   modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('core', 'attempting', { selfGain: gain }));
 
+/**
+ * "While your personnel are attempting a space mission that requires Acquisition or Treachery, each [Fer] personnel
+ * aboard this ship is Cunning +1." (#2967, Kurdon): a ship's gain to each personnel of its crew that passes `who`, of the
+ * same plain data as a personnel's own (`SelfGain`). The practice attempt adds it to the own gains of each attempting
+ * personnel aboard while the ship is unstopped (`shipCrewGainsOf`), so the bot checks its mission condition as it checks
+ * an own gain's; the table shows none of it.
+ */
+export const crewAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
+  modifier(clause, { while: 'personnelAttempting', during: 'attemptingMission' }, rowAt('shipRow', 'crew', { selfGain: gain }));
+
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
