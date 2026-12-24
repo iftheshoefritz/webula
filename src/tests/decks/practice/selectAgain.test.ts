@@ -176,16 +176,23 @@ describe('Dessert Disaster (#1847)', () => {
   const dealWithOptions = () => {
     for (let seed = 1; seed < 200; seed++) {
       const table = dealSelectAgain(true, seed);
-      if (replacePickOptionsOf(table)) return table;
+      if (replacePickOptionsOf(table).length) return table;
     }
     throw new Error('no seed gives Dessert Disaster a swap');
   };
+
+  it('offers each swap once with two copies in the hand (#2917)', () => {
+    const table = dealWithOptions();
+    const options = replacePickOptionsOf(table);
+    const copy = table.hand.find((c) => c.id === options[0].cardId)!;
+    expect(replacePickOptionsOf({ ...table, hand: [...table.hand, { ...copy, id: 'second-copy' }] })).toEqual(options);
+  });
 
   // Issue #2070: the roll stands once a Resolve applied an action, so neither interrupt is offered, and the reducer
   // refuses both.
   it("is absent, with Let's Try That Again, once the dilemma's first action is applied", () => {
     const table = dealWithOptions();
-    const options = replacePickOptionsOf(table)!;
+    const options = replacePickOptionsOf(table)[0];
     const event = selectAgainEventOf(table)!;
     const snapshot = table.attempt!.revealSnapshot!;
     const progressed: TableState = {
@@ -193,7 +200,7 @@ describe('Dessert Disaster (#1847)', () => {
       attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'select', ids: snapshot.picks![0] }] } },
     };
     expect(selectAgainEventOf(progressed)).toBeUndefined();
-    expect(replacePickOptionsOf(progressed)).toBeNull();
+    expect(replacePickOptionsOf(progressed)).toEqual([]);
     expect(tableReducer(progressed, { type: 'selectAgain', eventId: event.id, picks: picksOf(table) })).toBe(progressed);
     expect(tableReducer(progressed, { type: 'replacePick', cardId: options.cardId, from: options.from[0], to: options.to[0] })).toBe(
       progressed,
@@ -202,7 +209,7 @@ describe('Dessert Disaster (#1847)', () => {
 
   it('offers the selected personnel with no staffing icon and the unselected [Stf] ones', () => {
     const table = dealWithOptions();
-    const options = replacePickOptionsOf(table)!;
+    const options = replacePickOptionsOf(table)[0];
     const picked = picksOf(table).flat();
     expect(findInstanceAnywhere(table, options.cardId)?.zone).toBe('hand');
     for (const id of options.from) {
@@ -221,7 +228,7 @@ describe('Dessert Disaster (#1847)', () => {
       cardId,
       from: [from],
       to: [to],
-    } = replacePickOptionsOf(table)!;
+    } = replacePickOptionsOf(table)[0];
     const game = gameReducer(initialGameState(table), { type: 'replacePick', cardId, from, to });
     expect(picksOf(game.table).flat()).toContain(to);
     expect(picksOf(game.table).flat()).not.toContain(from);
@@ -239,9 +246,9 @@ describe('Dessert Disaster (#1847)', () => {
     const {
       cardId,
       to: [to],
-    } = replacePickOptionsOf(table)!;
+    } = replacePickOptionsOf(table)[0];
     expect(tableReducer(table, { type: 'replacePick', cardId, from: to, to })).toBe(table);
-    expect(replacePickOptionsOf(dealSelectAgain(false))).toBeNull();
+    expect(replacePickOptionsOf(dealSelectAgain(false))).toEqual([]);
   });
 
   it('keeps the fixture card pile of the select-again cards apart from the piles deal', () => {

@@ -22,7 +22,7 @@ import {
 } from '../../lib/triggers';
 import { isNebula } from '../../lib/triggers/titles/completion';
 import { playedPersonnel } from '../../lib/triggers/titles/play';
-import { replaceable, rolled } from '../../lib/triggers/titles/reveal';
+import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../../lib/triggers/titles/reveal';
 import { COST_4_OR_MORE } from '../../lib/triggers/titles/turnStart';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';
@@ -42,6 +42,9 @@ const delayed = (title: string): TriggerRow => ({
   }),
   afterAbility: 0,
 });
+
+// Dessert Disaster's step names its tests since #2917.
+const DESSERT_DISASTER = replacePickRow({ replaced: noStaffingIcon, replacement: stfIcon });
 
 const OLD_TRIGGER_ROWS: TriggerRow[] = [
   trigger(
@@ -174,8 +177,8 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     REPLACE_PICK_TITLE,
     'When your personnel who does not have a staffing icon is randomly selected by a dilemma, you may replace him or her with one of your [Stf] personnel present.',
     'hand',
-    { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
-    [{ kind: 'replacePick' }],
+    { kind: 'dilemmaRevealed', where: DESSERT_DISASTER.where },
+    DESSERT_DISASTER.steps,
     // An interrupt has no cost (#2520): the row lost its discard of itself.
     { may: true },
   ),
@@ -414,6 +417,8 @@ const INTERRUPTS_13B1_SINCE = ['Delegated Assignment'];
 const INTERRUPTS_13B1B_SINCE = ['Leap of Faith'];
 // Change of Heart (#2611), the interrupt of the hand that selects again (R2).
 const SELECT_AGAIN_SINCE = ['Change of Heart'];
+// Batch 6b-2 of #2807 (#2917): IMD and In, a personnel present that replaces a randomly selected one with himself.
+const REPLACE_PICK_SINCE = ['Weyoun "Defective" Clone', 'Jack Crusher Beloved Father'];
 // Outlining the Stakes (#2672), the interrupt of the hand at step 5.b, the check of the mission requirements (NE).
 const CHECKING_SINCE = ['Outlining the Stakes'];
 // The interrupts of the hand while facing a dilemma (#2600): a stop of a named personnel (CC) and a [Fer] personnel
@@ -789,6 +794,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...INTERRUPTS_13B1_SINCE,
             ...INTERRUPTS_13B1B_SINCE,
             ...SELECT_AGAIN_SINCE,
+            ...REPLACE_PICK_SINCE,
             ...CHECKING_SINCE,
             ...FACING_SINCE,
             ...INTERRUPTS_13B_SINCE,
@@ -1009,7 +1015,9 @@ describe('the order of the trigger chips (#1999)', () => {
         'Self-Replicating Roadblock',
         SELECT_AGAIN_TITLE,
         REPLACE_PICK_TITLE,
+        // In set order: HaD (#2916), then IMD and In (#2917).
         'Beverly Crusher Principled Physician',
+        ...REPLACE_PICK_SINCE,
         ...SELECT_AGAIN_SINCE,
         'Chalan Aroya Accessible Restaurateur',
         // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
