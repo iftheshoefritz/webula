@@ -17,10 +17,10 @@ import {
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
-import { keywordEvent, WHILE_COST } from './missionAbilities';
+import { keywordEvent, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { modifier, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, WHILE } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -227,5 +227,17 @@ export const MoT: CardDefinition[] = [
       cost: [],
       steps: [fromDiscardToDeckBottom('a Temporal card', [{ keywords: ['temporal'] }])],
     }),
+  ]),
+  // #2861: as Ligon II Obtain Vaccine, when every attempting personnel has the [AU] icon.
+  defineCard('Near Starbase 105 Identify Temporal Disturbance', [
+    missionAbility(
+      'Near Starbase 105',
+      'Your [AU] personnel of any affiliation may attempt this mission, replacing its requirements during that attempt with Leadership, 2 Security, and Strength>32.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', anyAffiliation: true, cardIcon: '[au]', skills: 'Leadership, 2 Security, and Strength>32' },
+      },
+    ),
   ]),
 ];

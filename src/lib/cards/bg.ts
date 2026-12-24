@@ -309,6 +309,18 @@ export const BG: CardDefinition[] = [
       },
     ),
   ]),
+  // #2861: as Ligon II Obtain Vaccine, for personnel that are not [SF].
+  defineCard('Draylax System Investigate Stalled Ship', [
+    missionAbility(
+      'Draylax System',
+      'Your personnel of any affiliation may attempt this mission, replacing its requirements during that attempt with Biology, Officer, 2 Treachery, and Strength>36.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', anyAffiliation: true, skills: 'Biology, Officer, 2 Treachery, and Strength>36' },
+      },
+    ),
+  ]),
   defineCard("That's the Last Time", [
     // "To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards.
     // Destroy this event."

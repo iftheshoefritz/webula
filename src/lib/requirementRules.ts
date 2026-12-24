@@ -10,7 +10,8 @@
 // mission, replacing its requirements during that attempt with …". The bot reads the replacement during an attempt
 // whose every unstopped attempting personnel is of that affiliation (`replacedRequirementsOf`); the deck builder
 // offers it as one more branch of the mission's requirements (`parsedRequirementsOf`). The skills another card
-// adds apply to the replacement too.
+// adds apply to the replacement too. Ligon II Obtain Vaccine (#2861): "Your personnel of any affiliation may attempt
+// this mission, replacing …", read the same way for personnel the mission's own icons do not allow.
 //
 // A card in play that is no mission changes requirements too (#1837): a row of `CARD_REQUIREMENT_ROWS`, by the whole
 // title of a card of the core, a `requirement` ability of its card definition in `src/lib/cards/` (#2002). Renewal
@@ -21,8 +22,8 @@
 
 import { cardTitleOf } from './cardTitle';
 import { indexOf } from './cards';
-import { abilityOf, missionModelOfCard } from './missionModels';
-import { parseMissionRequirements, type ParsedMissionRequirements, type SkillMap } from './missionRequirements';
+import { abilityOf, missionModelOfCard, type RequirementChange } from './missionModels';
+import { AFFILIATION_ABBREVIATIONS, parseMissionRequirements, type ParsedMissionRequirements, type SkillMap } from './missionRequirements';
 
 /** A mission as both the deck builder's rows and the table's cards hold it; the card data is lowercased. */
 export interface RequirementMission {
@@ -115,20 +116,62 @@ export function addedRequirements(
 /** The replacement of a mission's own requirements (#1909), or undefined for a mission with none. */
 export function requirementReplacementOf(
   m: RequirementMission | null | undefined,
-): { icon: string; affiliation: string; skills: string } | undefined {
+): Extract<RequirementChange, { kind: 'replace' }> | undefined {
   const change = abilityOf(missionModelOfCard(m), 'requirements')?.requirements;
-  return change?.kind === 'replace' ? { icon: change.icon, affiliation: change.affiliation, skills: change.skills } : undefined;
+  return change?.kind === 'replace' ? change : undefined;
 }
 
+/** An attempting personnel as the card data has it: "federation/bajoran", "[cmd][au]". */
+export interface AttemptingPersonnel {
+  affiliation?: string;
+  icons?: string;
+}
+
+// The mission's own icons allow a personnel of `affiliation` (rulebook v4, Execute Orders › "Attempt a Mission",
+// p. 7: "the affiliation icon on at least one of the personnel attempting must match one of the icons on that
+// mission"); either half of a dual affiliation does.
+const allowedBy = (m: RequirementMission, affiliation: string | undefined): boolean =>
+  String(affiliation ?? '')
+    .toLowerCase()
+    .split('/')
+    .some((a) => {
+      const icon = AFFILIATION_ABBREVIATIONS[a.trim()];
+      return !!icon && attemptableBy(m, icon);
+    });
+
 /**
- * The requirement text that replaces the mission's own during an attempt by `attempting`, the affiliations of the
- * unstopped attempting personnel as the card data has them (#1909): the replacement when there is at least one and
- * every one has the replacement's affiliation, "federation" in "federation/bajoran" too; undefined otherwise.
+ * The requirement text that replaces the mission's own during an attempt by `attempting`, the unstopped attempting
+ * personnel (#1909): the replacement when there is at least one and every one has the replacement's affiliation,
+ * "federation" in "federation/bajoran" too; undefined otherwise. A replacement for personnel of any affiliation
+ * (#2861, Ligon II) applies when none of them may attempt the mission by its own icons, since one who may lets the
+ * group attempt it as printed (the rule `allowedBy` quotes), and every one has its card icon when it names one
+ * (Near Starbase 105: "Your [AU] personnel of any affiliation").
  */
-export function replacedRequirementsOf(m: RequirementMission | null | undefined, attempting: readonly string[]): string | undefined {
+export function replacedRequirementsOf(
+  m: RequirementMission | null | undefined,
+  attempting: readonly AttemptingPersonnel[],
+): string | undefined {
   const replace = requirementReplacementOf(m);
-  if (!replace || !attempting.length) return undefined;
-  return attempting.every((a) => String(a).toLowerCase().includes(replace.affiliation)) ? replace.skills : undefined;
+  if (!m || !replace || !attempting.length) return undefined;
+  if ('anyAffiliation' in replace) {
+    const { cardIcon } = replace;
+    if (attempting.some((p) => allowedBy(m, p.affiliation))) return undefined;
+    return !cardIcon ||
+      attempting.every((p) =>
+        String(p.icons ?? '')
+          .toLowerCase()
+          .includes(cardIcon),
+      )
+      ? replace.skills
+      : undefined;
+  }
+  return attempting.every((p) =>
+    String(p.affiliation ?? '')
+      .toLowerCase()
+      .includes(replace.affiliation),
+  )
+    ? replace.skills
+    : undefined;
 }
 
 /**

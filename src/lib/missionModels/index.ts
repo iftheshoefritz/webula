@@ -124,7 +124,7 @@ export interface MissionSpendModel {
  * A change of requirements: the skills the mission adds to each of the player's other missions with requirements
  * (Crescent Nebula), or the requirements that replace its own during an attempt by personnel of an affiliation
  * (#1909, Gelyan Moon: "Your [Fed] personnel may attempt this mission, replacing its requirements during that
- * attempt with …").
+ * attempt with …") or of any affiliation (#2861).
  */
 export type RequirementChange =
   | {
@@ -139,6 +139,18 @@ export type RequirementChange =
       icon: string;
       /** The affiliation as the card data names it, lowercased, which `icon` reads: "federation". */
       affiliation: string;
+      /** The requirement text that replaces the printed one, in the form of the card data's `Skills` field. */
+      skills: string;
+    }
+  | {
+      kind: 'replace';
+      /**
+       * "Your personnel of any affiliation may attempt this mission, replacing …" (#2861, Ligon II): personnel no
+       * affiliation of the mission's own icons allows attempt it with the replacement.
+       */
+      anyAffiliation: true;
+      /** A card icon every attempting personnel has, lowercased: "[au]" of "Your [AU] personnel of any affiliation". */
+      cardIcon?: string;
       /** The requirement text that replaces the printed one, in the form of the card data's `Skills` field. */
       skills: string;
     };
