@@ -554,6 +554,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `take.to discardPile` | Benjamin Sisko Man of Two Worlds (#2879) | none in the data yet |
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
+| `chooseValue.of species` | Juliana Tainer Unknowing Automaton | Disarming Dream |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
 | `card.source beneathYourMissions` | Sarek Logical Being (#2912) | The Waters Aid Maritime Sovereignty |

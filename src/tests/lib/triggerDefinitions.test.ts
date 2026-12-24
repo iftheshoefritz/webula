@@ -887,6 +887,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
             'Akorem Laan Misguided Mystic',
             'Rom Professional Soldier',
+            // The ability of #2945: `becomeSpecies.test.ts`.
+            'Juliana Tainer Unknowing Automaton',
           ].includes(a.title),
       ),
       {

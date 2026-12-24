@@ -518,6 +518,8 @@ const ALLOWED = new Map<string, string>([
   ['card.source beneathYourMissions', "the cards beneath each of the player's missions (#2912)"], // Sarek Logical Being; The Waters Aid Maritime Sovereignty
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
   ['gain.of removedDilemma', "a skill required by, or the cost of, an opponent's dilemma removed from the game (#2600)"], // Untapped Influence; Dukat Dominion Puppet
+  // Juliana Tainer Unknowing Automaton (#2945): a species the player names, the value of "become a species of your choice".
+  ['chooseValue.of species', 'a species of the card data, named by the player (#2945)'], // Juliana Tainer Unknowing Automaton; Disarming Dream
   // Symbol of Devotion (#2619): no other card of the data places a personnel the player commands from play; the plan of
   // the issue chose a source of the existing place over a new selector.
   ['card.source commandedPersonnel', 'the personnel the player commands, stopped ones too, a source the player picks from (#2619)'], // Symbol of Devotion: no second card in the data yet
