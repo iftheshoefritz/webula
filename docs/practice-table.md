@@ -561,6 +561,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
+| `return.of yourPersonnel` | Umat'Adan Eager Fifth (#2975) | Locutus' Borg Cube, Pseudopod, Assassination Plot |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `remove.of randomFromSource` | Warrior's Resolve (#2689) | none in the data yet |

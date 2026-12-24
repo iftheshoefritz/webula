@@ -545,6 +545,8 @@ function costStepPaid(
       });
     }
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
+    // Umat'Adan Eager Fifth (#2975): the picked personnel to the hand.
+    if (step.kind === 'return') return changed(tableReducer(start, { type: 'move', id: ids[0], to: 'hand' }), { names });
     // Discreet Inquiry (#2665): the picked cards stay in the hand; only the record changes (Glossary › reveal, p. 19).
     if (step.kind === 'reveal') {
       const revealedTitles = ids.map((id) => rowCardTitleOf(findInstanceAnywhere(start, id)?.instance.card ?? {}));

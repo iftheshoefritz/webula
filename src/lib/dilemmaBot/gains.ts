@@ -1,7 +1,7 @@
 import { cardDefinitionOf } from '../cards';
 import type { Span } from '../cards/model';
 import { cardTitleOf } from '../cardTitle';
-import type { PersonnelQuantity } from '../modifiers/model';
+import type { PersonnelQuantity, SourcePlace, TargetRelation } from '../modifiers/model';
 import type { TraitQuery } from '../tableView';
 import { BOT_SKILLS, SKILL_INDEX } from './requirements';
 
@@ -450,6 +450,14 @@ export function coreAttemptGainsOf(core: ReadonlyArray<{ name: string; originalN
   return core.filter((c) => String(c.type ?? '').toLowerCase() === 'event').flatMap(personnelGainsOf);
 }
 
+/** The gains of the `selfGain` rows of `card`'s definition from `source` to `target` that a personnel with `traits` passes. */
+const gainsTo = (card: { name: string; originalName?: string }, source: SourcePlace, target: TargetRelation, traits: PartnerTraits) =>
+  rowsOf(card).flatMap((r) => {
+    const g = r.source === source && r.target === target ? r.changes.selfGain : undefined;
+    const test = g?.who ?? g?.to;
+    return g && (!test || passesPartnerTest(test, traits)) ? [personnelGainOf({ ...g, to: undefined })] : [];
+  });
+
 /**
  * The gains a ship gives a personnel aboard it in an attempt (#2967): the `selfGain` rows of the ship's definition from
  * its ship row to its crew, those whose `who` the personnel's `traits` pass, in their order. The practice attempt adds
@@ -457,10 +465,25 @@ export function coreAttemptGainsOf(core: ReadonlyArray<{ name: string; originalN
  * checks an own gain's, and the gains end with the attempt, as every gain the bot counts does.
  */
 export function shipCrewGainsOf(ship: { name: string; originalName?: string }, traits: PartnerTraits): PersonnelGain[] {
-  return rowsOf(ship).flatMap((r) => {
-    const g = r.source === 'shipRow' && r.target === 'crew' ? r.changes.selfGain : undefined;
-    return g && (!g.who || passesPartnerTest(g.who, traits)) ? [personnelGainOf(g)] : [];
-  });
+  return gainsTo(ship, 'shipRow', 'crew', traits);
+}
+
+/**
+ * The gains an equipment gives a personnel present with it (#2972, `equipmentFacingGain`): the `selfGain` rows of its
+ * definition to its group whose `who` the personnel's `traits` pass. An equipment is never stopped, so the gain holds
+ * for the whole attempt.
+ */
+export function presentEquipmentGainsOf(equipment: { name: string; originalName?: string }, traits: PartnerTraits): PersonnelGain[] {
+  return gainsTo(equipment, 'group', 'group', traits);
+}
+
+/**
+ * The gains a personnel gives each personnel the player commands that passes its `to` (#2972, `commandedFacingGain`),
+ * as own gains of a personnel with `traits`. The practice attempt reads them of an unstopped source outside the attempting
+ * group; inside it, the group step gives them as a grant (`partnerGroupOf`).
+ */
+export function commandedGainsOf(card: { name: string; originalName?: string }, traits: PartnerTraits): PersonnelGain[] {
+  return gainsTo(card, 'commanded', 'commanded', traits);
 }
 
 /**

@@ -127,12 +127,16 @@ const AMOUNT_PLACES: Record<
   // A personnel's gains and loss of its own (#2109), read by the dilemma bot's `personnelGainsOf` and
   // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110). A
   // core event's gain to each attempting personnel (#2565, `coreAttemptGainsOf`), a ship's gain to its crew (#2967,
-  // `shipCrewGainsOf`) and a personnel's gain to the others present (#2966, `SelfGain.to`) are read by the bot only.
+  // `shipCrewGainsOf`), a personnel's gain to the others present (#2966, `SelfGain.to`), an equipment's to the personnel
+  // present (#2972, `presentEquipmentGainsOf`) and a personnel's to each it commands (#2972, `commandedGainsOf`) are read
+  // by the bot only.
   selfGain: [
     ['self', 'self'],
     ['core', 'attempting'],
     ['shipRow', 'crew'],
     ['unstopped', 'group'],
+    ['group', 'group'],
+    ['commanded', 'commanded'],
   ],
   skillLoss: [['self', 'self']],
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes

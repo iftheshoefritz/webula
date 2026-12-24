@@ -11,6 +11,7 @@
 import { cardTitleOf, rowCardTitleOf } from '../../cardTitle';
 import { personnel, type ViewTableCard } from '../../tableView';
 import type { GameEventOf, RevealedCardStep, TriggerContext } from '../model';
+import { presentWithSource } from './aboutTo';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
 
@@ -38,6 +39,18 @@ export const randomlySelected =
  */
 export const sourcePicked = (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
   !!source && event.picks.some((p) => p.includes(source.id));
+
+/**
+ * "When a [Fer] personnel present is randomly selected by a dilemma" (#2975, Rom Younger Brother): a personnel of the
+ * kept random selections (`picks`, by instance id), present with the source, the source too (Other Important
+ * Rules › Present, p. 13), that passes `test`. A selection the player chooses is no pick, so it never qualifies.
+ */
+export const pickedPresent =
+  (test: (p: ViewTableCard) => boolean) =>
+  (event: GameEventOf<'dilemmaRevealed'>, { view, source }: TriggerContext): boolean => {
+    const picked = new Set(event.picks.flat());
+    return personnel(view, { unstopped: false }).some((p) => picked.has(p.id) && presentWithSource(view, source, p.id) && test(p));
+  };
 
 const iconsOf = (icons: readonly string[]): string => icons.join('').toLowerCase();
 
