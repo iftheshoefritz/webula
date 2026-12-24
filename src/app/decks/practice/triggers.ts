@@ -404,6 +404,17 @@ export function insteadKillCandidatesOf(table: TableState, subjectId: string | u
   );
 }
 
+/**
+ * The personnel "one of your personnel present" may roll (#2960, Tolian Soran Renegade Scientist): the player's unstopped
+ * personnel in the away team or crew of `sourceId`, the source among them, as the text says no "another". None when the
+ * source is in no group.
+ */
+export function presentPersonnelOf(table: TableState, sourceId: string | undefined): string[] {
+  const source = sourceId === undefined ? undefined : findInstanceAnywhere(table, sourceId)?.instance;
+  const others = insteadKillCandidatesOf(table, sourceId);
+  return source && sourceId !== undefined && !source.stopped && source.card?.type === 'personnel' ? [sourceId, ...others] : others;
+}
+
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
 export const randomDiscardsOf = (table: TableState, sourceId: string | undefined): string[] =>
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));

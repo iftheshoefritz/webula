@@ -325,6 +325,9 @@ export interface ResolvingInProgress {
   // Augmentation Drone's "place that interrupt on the bottom of your deck"): it goes there when its resolve ends, in
   // place of the discard pile (`finishResolving`).
   toDeckBottom?: true;
+  // A response put the event in the hand instead of destroying it (#2960, Sarin Charmer): it goes there when its
+  // resolve ends, in place of the discard pile (`finishResolving`).
+  toHand?: true;
   steps: EffectStepRecord[];
 }
 

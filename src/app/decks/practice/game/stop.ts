@@ -31,6 +31,7 @@ import { cardName } from './record/entryFor';
 import { selectedCardsOf } from './select';
 import { requirementSubtractOptionsOf } from '../attempt';
 import { tableViewOf } from '../tableView';
+import { presentPersonnelOf } from '../triggers';
 
 /** A status the set primitive sets. Stopped is the one a verb sets today. */
 export type CardStatus = { stopped: boolean };
@@ -52,8 +53,9 @@ export const setUntil = (table: TableState, change: TimedChange, untilTurnEnd = 
       : table;
 
 /** The name of a stop's record, by its selector: the record name of the one-card kind it replaced. */
-export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 'stopUsers'> => {
+export const stopRecordName = (of: StopStep['of']): Extract<EffectRecordStepName, 'stopUsers'> => {
   switch (of.kind) {
+    case 'randomPresent':
     case 'coverUsers':
     case 'commanded':
     case 'commandedNotOwned':
@@ -69,21 +71,32 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
 
 /**
  * Stops the personnel of the step's selector that are still on the table and unstopped; one already stopped, or gone,
- * is not stopped again. None to stop stops no one, and the record says so.
+ * is not stopped again. None to stop stops no one, and the record says so. `randomPresent` (#2960) stops the one at
+ * `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the unstopped personnel present with
+ * `sourceId`, that one among them, so undo, redo and a reload stop the same one; null with some and no roll.
  */
 export function runStop(
   table: TableState,
   used: RecordEntry | undefined,
   step: StopStep,
   sourceId?: string,
-): { table: TableState; record: EffectStepRecord } {
-  const ids = selectedCardsOf(step.of, used, table, sourceId).filter((id) => {
+  roll?: unknown,
+): { table: TableState; record: EffectStepRecord } | null {
+  if (step.of.kind === 'randomPresent') {
+    const candidates = presentPersonnelOf(table, sourceId);
+    if (!candidates.length) return { table, record: { step: stopRecordName(step.of), cards: [] } };
+    if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
+    const id = candidates[Math.floor(roll * candidates.length)];
+    return { table: setStatus(table, [id], { stopped: true }), record: { step: stopRecordName(step.of), cards: [cardName(table, id)] } };
+  }
+  const of: CardSelector = step.of;
+  const ids = selectedCardsOf(of, used, table, sourceId).filter((id) => {
     const found = findInstanceAnywhere(table, id)?.instance;
     return !!found && found.card?.type === 'personnel' && !found.stopped;
   });
   return {
     table: setStatus(table, ids, { stopped: true }),
-    record: { step: stopRecordName(step.of), cards: ids.map((id) => cardName(table, id)) },
+    record: { step: stopRecordName(of), cards: ids.map((id) => cardName(table, id)) },
   };
 }
 

@@ -104,6 +104,7 @@ import { pendingPlayEffectOf, botRedrawUseOf, playWindowOpen } from './game/pend
 import { resolvingDriverOf } from './game/effectInProgress';
 import { orderCancellable } from './game/uses';
 import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal } from './game/state';
+import { resolvingRespondedExitOf } from './game/resolve';
 import { ChargeTarget } from './game/record/entries';
 import { entryCharges, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
@@ -282,6 +283,8 @@ function PracticeDrawContent() {
   // or trigger drives (#2595) shows in that order's or trigger's panel instead, which is built the same (#2659). While the
   // responses to the card's play stand (#2596), the trigger offers show in its place: its text has not resolved yet.
   const resolvingCard = resolvingDriverOf(table) || playWindowOpen(game) ? null : resolvingTop(table);
+  // A response put the resolving event in the hand instead of destroying it (#2960, Sarin Charmer).
+  const resolvingToHand = !!resolvingCard && resolvingRespondedExitOf(table, resolvingCard.id) === 'hand';
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
   // The counter of the turn's counters (#1607) is a setting of the device, not of the saved game.
@@ -2437,9 +2440,14 @@ function PracticeDrawContent() {
                                       : undefined
                                   }
                                   onDiscard={
-                                    resolvingIsRecalled || resolvesThenCore(resolvingCard.card)
+                                    resolvingIsRecalled || resolvesThenCore(resolvingCard.card) || resolvingToHand
                                       ? undefined
                                       : () => resolvingCard && dispatch({ type: 'move', id: resolvingCard.id, to: 'discard' })
+                                  }
+                                  onHand={
+                                    resolvingToHand && !resolvingIsRecalled
+                                      ? () => resolvingCard && dispatch({ type: 'move', id: resolvingCard.id, to: 'hand' })
+                                      : undefined
                                   }
                                   onRemoveFromGame={
                                     (removesItselfFromGame(resolvingCard.card) && !resolvesThenCore(resolvingCard.card)) ||

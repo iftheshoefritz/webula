@@ -1274,7 +1274,9 @@ export function runStage(
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784).
       const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = runStop(table, triggerEntry, step, source);
+      // Tolian Soran (#2960): one personnel present at random, on the roll the take carried.
+      const ran = runStop(table, triggerEntry, step, source, input.roll);
+      if (!ran) return null;
       table = ran.table;
       record = ran.record;
       continue;
