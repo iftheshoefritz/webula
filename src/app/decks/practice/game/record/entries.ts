@@ -164,7 +164,14 @@ export interface EffectStepTail {
    * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
    * when the pick gave no amount.
    */
-  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string; granted?: true };
+  modified?: {
+    cards: string[];
+    changes: Partial<Record<AmountQuantity, number>>;
+    skills?: string[];
+    from?: string;
+    keywords?: string[];
+    granted?: true;
+  };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -336,12 +343,15 @@ export type EffectStepRecord = EffectStepTail &
     // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
     // card whose printed values it added, none with no card picked. `granted` (#2913, James T. Kirk Experienced
     // Commander): each card gained the text "may be excluded from random selections" until the end of the turn.
+    // `keywords` (#2949, T'Les Syrrannite): the keywords each card gained, lowercased. A `skills` with no `from` (#2949,
+    // Kathryn Janeway Mostly Assimilated): a skill of the player's choice.
     | {
         step: 'modify';
         cards: string[];
         changes: Partial<Record<AmountQuantity, number>>;
         skills?: string[];
         from?: string;
+        keywords?: string[];
         total?: true;
         granted?: true;
       }
@@ -1311,9 +1321,12 @@ const isModified = (value: unknown): boolean => {
   return !!m && typeof m === 'object' && isNames(m.cards) && isChanges(m.changes) && isGainedSkills(m);
 };
 
-// The skills a `modify` gave (#2605), and the name of the card they came from: both absent, or both there.
+// What a `modify` gave: the skills (#2605), the name of the card they came from, none for a skill of the player's choice
+// (#2949, Kathryn Janeway Mostly Assimilated), and the keywords (#2949).
 const isGainedSkills = (m: Record<string, unknown>): boolean =>
-  (m.skills === undefined && m.from === undefined) || (isNames(m.skills) && typeof m.from === 'string' && m.from !== '');
+  (m.skills === undefined || isNames(m.skills)) &&
+  (m.from === undefined || (typeof m.from === 'string' && m.from !== '')) &&
+  (m.keywords === undefined || isNames(m.keywords));
 
 export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   const s = step as Record<string, unknown> | null | undefined;

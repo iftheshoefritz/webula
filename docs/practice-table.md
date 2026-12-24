@@ -597,7 +597,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `card.selector staffedShipsHere` | Sherman's Planet Agricultural Assessment (#2857) | Tash's Station Repair Null Space Catapult |
 | `card.selector awayTeamHere` | Genesis Planet Analyze Unstable World (#2857) | Torman V Conduct "Legitimate" Commerce |
-| `card.selector presentSubject` | George Primmin Starfleet Security (#2869) | T'Les Syrrannite |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
