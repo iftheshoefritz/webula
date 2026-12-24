@@ -577,6 +577,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |
 | `nameCard.of commandedPersonnel` | Roger Korby | Personal Forcefield |
 | `nameCard.of beneathYourMissions` | Two of Two Adaptation Drone (#2920) | none in the data yet |
+| `nameCard.of region` | Wixiban Old Friend (#2954) | none in the data yet |
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |

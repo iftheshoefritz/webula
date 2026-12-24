@@ -3,6 +3,8 @@
 // of the attempting personnel until the end of the attempt (`Attempt.timed`). The two cards are their real rows of the
 // card data; every other card is invented.
 import { coverChoiceOf } from '../../../app/decks/practice/attempt';
+import { skillsNowOf } from '../../../app/decks/practice/attemptAbilities';
+import { nameableRegions } from '../../../app/decks/practice/dilemmaTitles';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
@@ -23,6 +25,7 @@ import { cardData } from '../../fixtures/botFixtureTables';
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const CHAKOTAY = 'Chakotay Steadfast Commander';
+const WIXIBAN = 'Wixiban Old Friend';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
@@ -116,5 +119,66 @@ describe('Chakotay Steadfast Commander (#2954)', () => {
   it('is not offered while the player commands a planet mission, or when he is not in the attempt', () => {
     expect(offerOf(started([real(CHAKOTAY, 'c')], [completedSpace('m1'), { mission: mission('p1') }]), CHAKOTAY)).toBeUndefined();
     expect(offerOf(started([person('p1')], [completedSpace('m1')]), CHAKOTAY)).toBeUndefined();
+  });
+});
+
+describe('Wixiban Old Friend (#2954)', () => {
+  // "When you play this personnel, name a region. When this personnel attempts a mission in that region, add the span of
+  // that mission to his Cunning and he gains one level of each skill in that mission's requirements. These effects last
+  // until the end of the mission attempt."
+  const badlands = mission('m0', { keywords: 'Region: Badlands.', span: '3', skills: '2 Astrometrics, Physics, Cunning>30' });
+  const elsewhere = mission('m1', { keywords: 'Region: Briar Patch.', span: '4' });
+
+  /** Wixiban played to the away team of slot 0, with the region named. */
+  function named(region: string, first = badlands): GameState {
+    const slots = [{ mission: first, awayTeam: [person('p1')] }, { mission: elsewhere }];
+    const table = soloTable(slots, { segment: 'playAndDraw', hand: [real(WIXIBAN, 'w')] });
+    const played = dispatch(initialGameState(table), {
+      type: 'move',
+      id: 'w',
+      to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+    });
+    return dispatch(played, { type: 'effectStep', name: region });
+  }
+  const wixibanIn = (t: TableState): CardInstance => t.missions.flatMap((m) => m.awayTeam).find((c) => c.id === 'w')!;
+  const attempting = (game: GameState, missionIndex = 0): GameState =>
+    dispatch(
+      { ...game, table: { ...game.table, segment: 'orders' } },
+      { type: 'startAttempt', missionIndex, personnel: game.table.missions[missionIndex].awayTeam.length, subtract: 0 },
+    );
+
+  it('names a region of the card data as he is played, and no other text', () => {
+    expect(nameableRegions()).toEqual(expect.arrayContaining(['Badlands', 'Briar Patch', "Qo'noS System"]));
+    const game = named('Badlands');
+    expect(wixibanIn(game.table).named).toBe('Badlands');
+    expect(gameLogText(game.log)).toMatch(/Wixiban.*Badlands/);
+    expect(wixibanIn(named('Nowhere').table).named).toBeUndefined();
+  });
+
+  it('adds the span to his Cunning and one level of each required skill, for the attempt alone', () => {
+    const game = attempting(named('Badlands'));
+    const offer = offerOf(game, WIXIBAN)!;
+    expect(offer.row.may).toBe(false);
+    const used = dispatch(game, { type: 'useTrigger', target: offer.target });
+    expect(used.table.attempt!.timed).toEqual([
+      expect.objectContaining({ targetId: 'w', sourceId: 'w', changes: { cunning: 3 }, skills: ['Astrometrics', 'Physics'] }),
+    ]);
+    expect(skillsNowOf(used.table, 'w')).toContain('Physics');
+    expect(skillsNowOf(ended(used), 'w')).not.toContain('Physics');
+  });
+
+  it('is not offered at a mission of another region, or when he is not among the attempting personnel', () => {
+    expect(offerOf(attempting(named('Briar Patch')), WIXIBAN)).toBeUndefined();
+    const game = named('Badlands');
+    const away = dispatch(game, { type: 'move', id: 'w', to: { zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' } });
+    expect(offerOf(attempting(away), WIXIBAN)).toBeUndefined();
+  });
+
+  it('keeps the region as he moves between two missions, and loses it out of play', () => {
+    const moved = dispatch(named('Briar Patch'), { type: 'move', id: 'w', to: { zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' } });
+    expect(wixibanIn(moved.table).named).toBe('Briar Patch');
+    expect(offerOf(attempting(moved, 1), WIXIBAN)).toBeDefined();
+    const back = dispatch(moved, { type: 'move', id: 'w', to: 'hand' });
+    expect(back.table.hand[0].named).toBeUndefined();
   });
 });

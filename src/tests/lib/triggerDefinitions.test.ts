@@ -549,7 +549,7 @@ const ATTEMPT_GAINS_SINCE = [
 const INTERRUPT_PLAYED_SINCE = ["K'rad", 'Eleven of Eighteen Augmentation Drone'];
 const ATTEMPT_EXCLUDE_SINCE = ['Fennim Incisive Physician'];
 // Batch 7c-1 of #2766 (#2954): `attemptBeginsRequirements.test.ts`.
-const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander'];
+const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander', 'Wixiban Old Friend'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -1194,9 +1194,10 @@ describe('the order of the trigger chips (#1999)', () => {
     [
       'attemptStarted',
       [
-        'New Life',
         // Mandatory, so ahead of the optional rows (`RESPONSE_STAGES`).
-        ...ATTEMPT_REQUIREMENTS_SINCE,
+        'Wixiban Old Friend',
+        'New Life',
+        'Chakotay Steadfast Commander',
         'Hoshi Sato Damaged Linguist',
         'And Raise You',
         ...ATTEMPT_EXCLUDE_SINCE,

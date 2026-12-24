@@ -1655,7 +1655,10 @@ export type NameCardOf =
   // The card title of a dilemma beneath one of the player's missions (#2920, `dilemmasBeneathMissionsTitles`): "name a
   // dilemma that is beneath one of your missions" (Two of Two Adaptation Drone). "Each dilemma beneath a mission is an
   // overcome dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.
-  | { kind: 'beneathYourMissions' };
+  | { kind: 'beneathYourMissions' }
+  // A region (#2954, `nameableRegions`), the name of a "Region: X" keyword of the card data in its printed case: Wixiban
+  // Old Friend's "When you play this personnel, name a region."
+  | { kind: 'region' };
 
 /**
  * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
@@ -1669,9 +1672,11 @@ export interface NameCardStep {
   /**
    * The name lasts until the end of this turn (#2920): kept with the turn it was named in (`CardInstance.namedTurn`), as
    * a `nameDilemma` cost choice's (#2141), so a move inside play keeps it and `namedFacedThisTurn` reads it. "This effect
-   * lasts until the end of this turn." (Two of Two Adaptation Drone)
+   * lasts until the end of this turn." (Two of Two Adaptation Drone) With `inPlay` (#2954), the name lasts while the card
+   * stays in play (`CardInstance.namedInPlay`): a move between two places in play keeps it, and a move out of play clears
+   * it. Wixiban Old Friend's region, which his later attempts read.
    */
-  until?: 'turn';
+  until?: 'turn' | 'inPlay';
 }
 
 /**
@@ -2721,7 +2726,11 @@ export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'scor
 export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
 export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
-export const nameCard = (of: NameCardOf, until?: 'turn'): NameCardStep => ({ kind: 'nameCard', of, ...(until ? { until } : {}) });
+export const nameCard = (of: NameCardOf, until?: NameCardStep['until']): NameCardStep => ({
+  kind: 'nameCard',
+  of,
+  ...(until ? { until } : {}),
+});
 /** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
 export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   kind: 'place',

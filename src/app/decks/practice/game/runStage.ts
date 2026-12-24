@@ -50,7 +50,7 @@ import {
   pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
-import { dilemmasBeneathMissionsTitles } from '../dilemmaTitles';
+import { dilemmasBeneathMissionsTitles, nameableRegions } from '../dilemmaTitles';
 import { costFactsOf } from '../costFacts';
 import {
   type EffectRecordStepName,
@@ -1021,9 +1021,17 @@ export function runStage(
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
       // A dilemma beneath one of the player's missions (#2920) must be one of them.
       if (step.of.kind === 'beneathYourMissions' && !dilemmasBeneathMissionsTitles(table).includes(named)) return null;
+      // A region (#2954) must be one of the card data's.
+      if (step.of.kind === 'region' && !nameableRegions().includes(named)) return null;
       const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141).
-      table = tableReducer(table, { type: 'setNamed', id: holder, named, ...(step.until === 'turn' ? { namedTurn: table.turn } : {}) });
+      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141); one
+      // that lasts while the card is in play (#2954) is marked so.
+      table = tableReducer(table, {
+        type: 'setNamed',
+        id: holder,
+        named,
+        ...(step.until === 'turn' ? { namedTurn: table.turn } : step.until === 'inPlay' ? { namedInPlay: true as const } : {}),
+      });
       record = { step: 'name', named };
       continue;
     }
