@@ -959,6 +959,10 @@ describe('the registries hold the same rows after their move into the card defin
             ...CHANGES_GROUP_SINCE,
             // The ability of #2975: `shippedDecks10c2Table.test.ts`.
             "Umat'Adan Eager Fifth",
+            // The abilities of #2983: `gainFacedDilemmaSkill.test.ts`.
+            'Noah Lessing Driven Officer',
+            'Silik Chameleon',
+            'Jadzia Dax Exhilarated Explorer',
           ].includes(a.title),
       ),
       {

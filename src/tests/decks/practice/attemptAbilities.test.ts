@@ -82,6 +82,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2799: Vorik Unflappable.
     // The ability of #2975: Umat'Adan Eager Fifth.
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
+    // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -121,6 +122,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Infinite Combinations',
       'Interlink Module',
       'Interspatial Fissures',
+      'Jadzia Dax Exhilarated Explorer',
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
       'John Harriman Captain of the Enterprise',
@@ -142,6 +144,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',
+      'Noah Lessing Driven Officer',
       'Orta Resistance Leader',
       'Overrun',
       'Perilous Proposal',
@@ -160,6 +163,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Security Drills',
       'Shady Resources',
       'Shrouded in Light',
+      'Silik Chameleon',
       'Sinaren',
       'Soong-type Android',
       'Standard Punishment',
