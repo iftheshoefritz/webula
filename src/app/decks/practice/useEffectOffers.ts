@@ -332,6 +332,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       if (gains.length >= steps.length) return startAbility(o, use);
       return setAbilityChoice(use);
     }
+    // A cost the player picks (#2963, Goval's discard from hand) opens its pick first.
+    if (o.ability.cost && costNeedsPick(o.ability.cost)) return startAbility(o, { id: o.id, index: o.ability.index, targetId: o.targetId });
     dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
     const top = table.dilemmaStack[0];
     if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id });
