@@ -58,7 +58,7 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-resolve-prevent`: a bot attempt where the mission prevents the dilemma.
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
-- `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew.
+- `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew, then Sybok Fanatical Missionary, who may remove the returning dilemma from the game (#2961).
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.
 - `?fixture=bot-overrun`: `bot-resolve-becalmed` with Overrun in the core and ten [Bor] personnel in the crew, and The First of Many and Data Laughing at the end of the hand. Use it for a random selection made the player's choice, or for a stop of a Borg during an attempt and the end of an attempt that began with six or more personnel.
 - `?fixture=bot-rousing`: a bot attempt where the bot chooses two to stop, with Rousing Reminiscence in the core and three Dissidents in the crew. Use it for the bot's choice made random.
