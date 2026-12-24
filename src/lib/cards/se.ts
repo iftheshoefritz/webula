@@ -89,6 +89,12 @@ const leadershipEngagement = (weapons: number) =>
   });
 
 export const SE: CardDefinition[] = [
+  defineCard('Kathryn Janeway Wry Admiral', [
+    whenPlayed('When you play this personnel, you may download {How Would You Like a Trip to Romulus?}', {
+      ...playDownload('How Would You Like a Trip to Romulus?', titled('How Would You Like a Trip to Romulus?')),
+      text: 'You may download How Would You Like a Trip to Romulus?',
+    }),
+  ]),
   defineCard('Nel Apgar Temperamental Researcher', [
     // "When you play this personnel, you may draw three cards, then place three cards from hand on the bottom of your
     // deck in any order." (#2785) The place belongs to the "may": a Skip of the draw skips the place too (`stagesOf`).
