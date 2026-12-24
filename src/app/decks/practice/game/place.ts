@@ -64,6 +64,7 @@ export const placeRecordName = (
   | 'fromDiscard'
   | 'atHeadquarters'
   | 'inPlayOnThis'
+  | 'inPlayToDiscard'
   | 'dilemmasBeneath'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
@@ -71,7 +72,9 @@ export const placeRecordName = (
     : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
       ? 'dilemmasBeneath'
       : step.of.kind === 'selected'
-        ? 'inPlayOnThis'
+        ? step.to.kind === 'discardPile'
+          ? 'inPlayToDiscard'
+          : 'inPlayOnThis'
         : step.to.kind === 'headquarters' ||
             step.to.kind === 'aboardShipThere' ||
             (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
@@ -514,6 +517,14 @@ export function runPlace(
     const moved = moveCards(table, ids, { to: { zone: 'on', targetId: source } });
     if (!moved) return null;
     return { table: moved, record: { step: 'inPlayOnThis', cards: ids.map((id) => cardName(table, id)), on: cardName(table, source) } };
+  }
+  if (pair === 'selected>discardPile' && step.of.kind === 'selected') {
+    // Genesis Planet (#2857): each card of the selector, the away team on the planet, stopped ones too, into "their
+    // owner's discard pile", with no pick. "Place" is no kill and no destroy. With no card, the place moves nothing.
+    const ids = selectedCardsOf(step.of.of, used, table, source);
+    const moved = ids.length ? moveCards(table, ids, { to: 'discard' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'inPlayToDiscard', cards: ids.map((id) => cardName(table, id)) } };
   }
   if (pair === 'fromSource>headquarters' && step.of.kind === 'fromSource') {
     // Rescue Captives (#2548): the first cards of the source, one for each card the discard before it took (`picks`),

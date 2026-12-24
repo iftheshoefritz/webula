@@ -610,6 +610,19 @@ export function runStage(
       else tail.modified = modified;
       continue;
     }
+    if (step.kind === 'flipMission') {
+      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
+      // table change as the table's flip of a mission, so the stage is one entry and one undo.
+      // An order of the mission card (#2857, Genesis Planet) flips it the same way, after the place that leads its stage.
+      const id = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.mission?.id === id);
+      if (id === undefined || slot < 0) return null;
+      table = tableReducer(table, { type: 'flipMission', id });
+      const flip = { mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
+      if (lead) record = { step: 'flipMission', ...flip };
+      else tail.flippedMission = flip;
+      continue;
+    }
     if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
@@ -1023,16 +1036,6 @@ export function runStage(
       };
       continue;
     }
-    if (step.kind === 'flipMission') {
-      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
-      // table change as the table's flip of a mission, so the stage is one entry and one undo.
-      if (subject.kind !== 'trigger') return null;
-      const slot = table.missions.findIndex((m) => m.mission?.id === subject.pending.target.source);
-      if (slot < 0) return null;
-      table = tableReducer(table, { type: 'flipMission', id: subject.pending.target.source });
-      record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
-      continue;
-    }
     if (step.kind === 'combat') {
       // The verb begin combat (#2649, `game/combat.ts`): each of its stages leads its own, and reads the begin from the
       // effect's records so far.
@@ -1154,6 +1157,7 @@ export function runStage(
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
       ...(tail.modified ? { modified: tail.modified } : {}),
+      ...(tail.flippedMission ? { flippedMission: tail.flippedMission } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),

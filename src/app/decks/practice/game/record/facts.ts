@@ -155,9 +155,14 @@ export function turnMissionFactsOf(log: RecordEntry[], table: TableState): TurnM
     if (entry.kind === 'attemptStarted' || entry.kind === 'botAttempt') slotOf(entry.mission).forEach((i) => attempted.add(i));
     if (entry.kind === 'flipMission' || (entry.kind === 'missionCompleted' && entry.effect?.flipped === true))
       slotOf(entry.mission).forEach((i) => flipped.add(i));
-    if ((entry.kind === 'triggerUsed' || entry.kind === 'triggerEffect') && isPlayEffectRecord(entry.effect))
+    if (
+      (entry.kind === 'triggerUsed' || entry.kind === 'triggerEffect' || entry.kind === 'orderUsed' || entry.kind === 'orderEffect') &&
+      isPlayEffectRecord(entry.effect)
+    )
       entry.effect.steps.forEach((r) => {
-        if (!('skipped' in r) && r.step === 'flipMission') slotOf(r.mission).forEach((i) => flipped.add(i));
+        if ('skipped' in r) return;
+        if (r.step === 'flipMission') slotOf(r.mission).forEach((i) => flipped.add(i));
+        else if (r.flippedMission) slotOf(r.flippedMission.mission).forEach((i) => flipped.add(i));
       });
   }
   return { attempted: [...attempted], flipped: [...flipped] };

@@ -951,6 +951,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'inPlayOnThis':
         // Holding Cell (#2696): "placed Invented Officer from play on Holding Cell".
         return [s.cards.length ? `placed ${cardsText(s.cards)} from play on ${s.on ?? 'this card'}` : 'placed no card from play'];
+      case 'inPlayToDiscard':
+        // Genesis Planet (#2857): "placed Invented Officer in the discard pile".
+        return [s.cards.length ? `placed ${cardsText(s.cards)} in the discard pile` : 'placed no card in the discard pile'];
       case 'atHeadquarters': {
         // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed
         // Invented Officer from play aboard Invented Ship at Invented Planet".
@@ -1141,6 +1144,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : "placed no card from the opponent's brig",
         ]
       : []),
+    ...(s.flippedMission ? [`flipped ${s.flippedMission.mission} to its ${s.flippedMission.flipped ? 'back' : 'front'}`] : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
   ];

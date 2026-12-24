@@ -955,6 +955,11 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         const on = table.core.flatMap((c) => c.placedOn ?? []);
         return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
       }
+      case 'inPlayToDiscard':
+        // Genesis Planet (#2857): the cards of the planet, now in the discard pile.
+        return s.cards.length
+          ? [{ kind: 'placed', cards: namedCards(table, names(s.cards), (f) => f.place === 'discard'), to: 'discardPile' }]
+          : [];
       case 'bottom': {
         // Miracle Working, Optimism (#2354): the cards of the hand on the bottom of the draw deck. The record keeps their
         // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card

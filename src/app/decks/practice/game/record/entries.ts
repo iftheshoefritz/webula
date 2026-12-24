@@ -114,6 +114,7 @@ export type EffectRecordStepName =
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
+  | 'inPlayToDiscard'
   | 'dilemmasBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
@@ -153,6 +154,8 @@ export interface EffectStepTail {
    * and the mission's name, or the ship's they boarded.
    */
   placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
+  /** The mission a `flipMission` after the stage's lead turned over (#2857, Genesis Planet), and whether to its back. */
+  flippedMission?: { mission: string; flipped: boolean };
   /**
    * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
    * when the pick gave no amount.
@@ -289,6 +292,8 @@ export type EffectStepRecord = EffectStepTail &
     // The cards in play a place of a selector put on the ability's own card (#2696, Holding Cell's copies of the named
     // personnel), by name, and that card's name, `on`; none of either when nothing was placed.
     | { step: 'inPlayOnThis'; cards: string[]; on?: string }
+    // The cards in play a place of a selector put in the discard pile (#2857, Genesis Planet's away team), by name.
+    | { step: 'inPlayToDiscard'; cards: string[] }
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
     // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
     // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
@@ -1225,6 +1230,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
+  'inPlayToDiscard',
   'dilemmasBeneath',
   'beneath',
   'unrevealedDilemma',
@@ -1280,6 +1286,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     )
       return false;
   }
+  if (s.flippedMission !== undefined) {
+    const f = s.flippedMission as Record<string, unknown> | null;
+    if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
+  }
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
     return (
@@ -1331,7 +1341,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
   if (s.step === 'forbid') return 'mission' in s ? typeof s.mission === 'string' && s.mission !== '' : isNames(s.cards);
-  if (s.step === 'kill') return isNames(s.cards);
+  if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
