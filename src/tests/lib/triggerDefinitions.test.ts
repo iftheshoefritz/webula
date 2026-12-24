@@ -525,8 +525,11 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
-// Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs.
-const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare'];
+// Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs. Batch 8b-1 of #2767
+// (#2958): IMD, from the draw deck.
+const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare', 'Tuvok Coldly Logical Soldier'];
+// Batch 8b-1 of #2767 (#2958): `deckDiscardAndDeckTrigger.test.ts`, the discards of the top of the draw deck.
+const DISCARDED_TOP_SINCE = ['Four of Twelve Standardization Drone', 'Tajor'];
 // Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
 const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
 const RANDOMLY_SELECTED_SINCE = [
@@ -856,6 +859,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_REQUIREMENTS_SINCE,
             ...ATTEMPT_EXCHANGE_SINCE,
             ...DOWNLOADED_SINCE,
+            ...DISCARDED_TOP_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
       ),
@@ -1227,6 +1231,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['downloaded', DOWNLOADED_SINCE],
+    ['discarded', DISCARDED_TOP_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
     // In definition order: 60S, En, RTS, Sym.

@@ -566,8 +566,14 @@ export function runStage(
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
       // A cost's cards by id (#2910), for Ocett Dogged Rival's "any other card" after it.
-      if (lead) record = { step: 'discard', cards: ran.cards, ...(cost ? { ids: ran.ids } : {}) };
-      else tail.discardedTop = ran.discardedTop;
+      // The names of a discard of the top (#2958), for a row that reads the discarded card (Four of Twelve).
+      const fromTop = step.of.kind === 'drawDeckTop';
+      if (lead)
+        record = { step: 'discard', cards: ran.cards, ...(cost ? { ids: ran.ids } : {}), ...(fromTop ? { fromTop: true as const } : {}) };
+      else {
+        tail.discardedTop = ran.discardedTop;
+        if (fromTop) tail.discardedTopCards = ran.cards;
+      }
       continue;
     }
     if (step.kind === 'modify') {
@@ -1343,6 +1349,7 @@ export function runStage(
       ...(tail.drew !== undefined ? { drew: tail.drew } : {}),
       ...(tail.drewDilemmas !== undefined ? { drewDilemmas: tail.drewDilemmas } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
+      ...(tail.discardedTopCards !== undefined ? { discardedTopCards: tail.discardedTopCards } : {}),
       ...(tail.discardedAtRandom !== undefined ? { discardedAtRandom: tail.discardedAtRandom } : {}),
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),

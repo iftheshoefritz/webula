@@ -248,7 +248,8 @@ describe('the facts of this turn for the conditions (#2189)', () => {
     const game = dispatch(gameOf(table(), [attempted(MERIDIAN, 1), attempted(MOAB, 2)]), { type: 'flipMission', id: 'm3' });
     expect(turnMissionFactsOf(game.log, game.table)).toEqual({ attempted: [1], flipped: [3] });
     const view = triggerViewOf(game.table, game.log);
-    expect(view.thisTurn).toEqual({ attempted: [1], flipped: [3] });
+    // The view adds the card titles downloaded this turn (#2958).
+    expect(view.thisTurn).toEqual({ attempted: [1], flipped: [3], downloaded: [] });
     expect(view.plays).toEqual(turnPlaysOf(game.log, 2));
   });
 });

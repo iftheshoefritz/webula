@@ -8,6 +8,7 @@ import {
   chooseOne,
   destroyEvent,
   download,
+  downloadTakes,
   draw,
   examineReplace,
   exchangeWithTop,
@@ -19,6 +20,7 @@ import {
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
+import { unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -39,6 +41,9 @@ const NO_CARDS_IN_DISCARD = {
 };
 // "When you have ten or more cards in your discard pile" (Mullibok Gnarled and Battered Old Tree, #2920).
 const TEN_IN_DISCARD = discardPileHolds(10, { text: 'you have ten or more cards in your discard pile' });
+
+// Four of Twelve Standardization Drone (#2958): "a non-Artifact equipment card".
+const NON_ARTIFACT_EQUIPMENT = [{ types: ['equipment'], notKeywords: ['artifact'] }];
 
 export const TV: CardDefinition[] = [
   // (#2264) A user of the completion's cover (`cover: 'user'`); the score is mandatory. The play at {Mouth of the
@@ -595,6 +600,34 @@ export const TV: CardDefinition[] = [
           },
         ],
         { may: true, limit: ONCE_EACH_TURN },
+      ),
+    ),
+  ]),
+  defineCard('Four of Twelve Standardization Drone', [
+    // (#2958, batch 8b-1 of #2767) A discard of the top of the draw deck, by a card's effect or a cost, names its cards
+    // (the `discarded` event's `cards`): "Discard means that the card comes from a player's hand or deck" (Play and Draw
+    // Cards › Important Game Terms, p. 9), and "cards are discarded one at a time so all players can see what is being
+    // discarded" (Glossary › discarding, p. 17), so of a discard of several, the use names one non-Artifact equipment
+    // (`eventSubject`). His stop is the cost, so a stopped one is not offered; the place takes that card from the discard
+    // pile to the away team of a headquarters mission (`headquartersDestinationsOf`). With none, the stop is paid and
+    // nothing moves. The Order is not modelled yet.
+    triggered(
+      { when: 'cards.discarded' },
+      triggerRow(
+        'When you discard the top card of your deck, if it is a non-Artifact equipment card, you may stop this personnel to place that card on your headquarters mission.',
+        'table',
+        {
+          kind: 'discarded',
+          where: (event, { view, source }) =>
+            event.from === 'drawDeckTop' &&
+            !!unstoppedPersonnel(view, source?.id) &&
+            (event.cards ?? []).some((c) => {
+              const card = view.discard.find((d) => d.id === c.id);
+              return !!card && downloadTakes({ test: NON_ARTIFACT_EQUIPMENT }, card.row);
+            }),
+        },
+        [{ kind: 'place', of: { kind: 'selected', of: { kind: 'eventSubject' }, text: 'that card' }, to: { kind: 'headquarters' } }],
+        { may: true, useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }] },
       ),
     ),
   ]),

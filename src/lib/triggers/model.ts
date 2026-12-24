@@ -170,9 +170,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `destroyed`, `discarded`: a use of the verb `destroy` or `discard` (#2329, Play and Draw Cards › Important Game
  *   Terms, p. 9), read back from its record (`destroyedEventsOf`, `discardedEventsOf` in `gameEvents.ts`): the cards
  *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
- *   the `DiscardOf` kind they came from, as the record names none; or (#2353) from the `hand`, the player's pick,
+ *   the `DiscardOf` kind they came from, named where the record names them, for the top of the draw deck (#2958,
+ *   Four of Twelve Standardization Drone, Tajor); or (#2353) from the `hand`, the player's pick,
  *   named as its record names them: Glossary › discarding (p. 17), "cards are discarded one at a time so all players
- *   can see what is being discarded". The kill of the verb `kill` is `killed`. No row listens yet;
+ *   can see what is being discarded". The kill of the verb `kill` is `killed`;
  * - `returned`: a use of the effect verb `return` (#2553), read back from its record (`returnedEventsOf` in
  *   `gameEvents.ts`): the events returned to their owner's hand, each with its instance id where the hand holds it. A
  *   cost's return gives none. No row listens yet;
@@ -187,8 +188,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `downloaded`: a use of the verb `download` (#2357, Play and Draw Cards › Important Game Terms, p. 9: "you may search
  *   your deck for that card and put that card into play (or, if stated, into your hand)"), read back from its record
  *   (`downloadedEventsOf` in `gameEvents.ts`): the cards, each with its instance id where the place holds it, and where
- *   they went (`DownloadedTo`, #2358). A download with `play` gives `played` as well, from the move of its play. No row
- *   listens yet;
+ *   they went (`DownloadedTo`, #2358). A download with `play` gives `played` as well, from the move of its play;
  * - `shuffled`: a use of the verb `shuffle` (#2356, Setting Up the Game, p. 6: "Shuffle your dilemma pile … Shuffle your
  *   deck"), read back from its record (`shuffledEventsOf` in `gameEvents.ts`): the pile shuffled, and whether the hand
  *   joined the draw deck before it. No row listens yet;
@@ -371,7 +371,9 @@ type GameEventBody =
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
   | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
-  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
+  // `cards` (#2958): the cards of a discard of the top of the draw deck, where its record names them, so a row reads the
+  // discarded card (Four of Twelve Standardization Drone, Tajor).
+  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number; cards?: GameEventCard[] }
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead'; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
@@ -550,6 +552,9 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'returned':
     case 'aboutToTake':
       return event.cards;
+    case 'discarded':
+      // The discarded cards (#2958), "When you discard this personnel from the top of your deck".
+      return event.cards ?? [];
     case 'cardsRevealed':
     case 'removedFromGame':
     case 'damageRemoved':
@@ -610,7 +615,10 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
 // `beneathMission` (#2568): a card among those beneath one of the player's missions (a slot's `underMission`), with
 // that slot as `sourceSlot`, so a row reads the mission's title in its filter ("if this event is beneath your
 // {Ferenginar}").
+// `drawDeck` (#2958): a card in the player's draw deck, "(This ability may be used while this personnel is in your
+// deck.)" (Tuvok Coldly Logical Soldier). The copies there are one source: their rows are the same.
 export type TriggerSource =
+  | 'drawDeck'
   | 'core'
   | 'missionCard'
   | 'mission'
