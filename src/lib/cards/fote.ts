@@ -4,7 +4,7 @@ import { attributes, rowAt, when } from '../modifiers/builders';
 import { COST_RELATED, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
-import { playDownload, titled } from '../playModels/rows';
+import { downloadSteps, playDownload, titled } from '../playModels/rows';
 import { resolvedAs, whenPlayed } from './effectAbilities';
 import { bottomFromHand, draw } from '../effectSteps';
 import { costAction } from './costAbilities';
@@ -15,6 +15,17 @@ import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 
 export const FotE: CardDefinition[] = [
+  defineCard('Lwaxana Troi Psychic Tutor', [
+    whenPlayed(
+      'When you play this personnel, you may download up to two cards. Those cards must be {Common Ground}, {Disadvantage Into Advantage}, or {New Life}.',
+      {
+        steps: downloadSteps(2, 'Common Ground, Disadvantage Into Advantage, or New Life', [
+          titled('Common Ground', 'Disadvantage Into Advantage', 'New Life'),
+        ]),
+        text: 'You may download up to two cards: Common Ground, Disadvantage Into Advantage, or New Life.',
+      },
+    ),
+  ]),
   defineCard('Martinez', [
     // In a solo game the player is each player: the score counter. The skills are not modelled here.
     modifier(

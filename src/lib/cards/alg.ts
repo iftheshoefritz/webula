@@ -6,7 +6,7 @@ import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { ordered, whenPlayed } from './effectAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
 import { toPlay } from '../modifiers/builders';
-import { removedToDeck, shuffle, unstop } from '../effectSteps';
+import { download, removedToDeck, shuffle, unstop } from '../effectSteps';
 import { MINUS } from '../costModels/titles/common';
 import { costAction } from './costAbilities';
 import { ifChosen } from '../costModels/titles/opponentCost';
@@ -133,6 +133,25 @@ export const Alg: CardDefinition[] = [
       family: 'ownCost',
       playCost: ifChosen(2, 'Opponent commands a Maneuver event', `${MINUS}2 if the opponent commands a Maneuver event`),
     }),
+    // (#2848) The download names its place, so it goes beneath Ferenginar, not into the hand (Play and Draw Cards ›
+    // Important Game Terms › Download, p. 9). With no Ferenginar the card is not downloaded.
+    whenPlayed(
+      'When you play this personnel, you may download an Assault, Maneuver, or a [DS9] card and place that card beneath your {Ferenginar}.',
+      {
+        steps: [
+          {
+            ...download(1, 'an Assault, Maneuver, or a [DS9] card', [
+              { keywords: ['assault'] },
+              { keywords: ['maneuver'] },
+              { icons: ['[ds9]'] },
+            ]),
+            to: { kind: 'beneathMission', title: 'Ferenginar' },
+          },
+          shuffle(),
+        ],
+        text: 'You may download an Assault, Maneuver, or a [DS9] card and place that card beneath your Ferenginar.',
+      },
+    ),
   ]),
   defineCard('U.S.S. Equinox Determined To Get Home', [
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107), with the cards the ship takes.

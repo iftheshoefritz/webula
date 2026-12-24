@@ -181,7 +181,10 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
 // order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
+  'Lwaxana Troi Psychic Tutor': '#2848',
   'Jean-Luc Picard Battleship Captain': '#2785',
+  'Logan Black': '#2848',
   'Homeward Bound': '#2507',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
@@ -191,14 +194,19 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Nadirum Grim Reaper': '#2785',
   'Dereth Justifying the Means': '#2785',
   'Holding Cell': '#2696',
+  'Dukat Cardassian Representative': '#2848',
+  'Kathryn Janeway Regretful Leader': '#2848',
   'Nel Apgar Temperamental Researcher': '#2785',
   'Li Nalas Legend of Bajor': '#2785',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Deal With the Count Man': '#2483',
   Heler: '#2785',
+  'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
   Pemberton: '#2457',
   'Self-Replicating Roadblock': '#2114',
+  'Uhura Experienced Technician': '#2848',
+  'Charles Tucker III Horse Trader': '#2848',
   'Spock Statesman': '#2785',
 };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and
