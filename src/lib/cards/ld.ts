@@ -20,14 +20,14 @@ import {
 } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
-import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, score, unstop } from '../effectSteps';
+import { download, draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, score, shuffle, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
 import { attemptingPersonnel } from '../triggers/titles/aboutTo';
 import { allConditions, commands, completedMissions, personnel, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
-import { ONE_COPY_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_TURN, ONE_COPY_EACH_TURN } from '../useLimit';
 
 // Cold Calculations' play requirement (#2645): three unstopped [Voy] personnel with the skill Treachery.
 const COLD_CALCULATIONS_REQUIREMENT: Condition = commands(
@@ -169,6 +169,20 @@ export const LD: CardDefinition[] = [
     costAction(
       'When you play this personnel, he is cost +2 for each planet mission you command.',
       plusTwoPerPlanet('William Telfer Misguided Hypochondriac', 'William Telfer'),
+    ),
+    // (#2976) A "While … facing a dilemma" row of his own (`self`): the source is one of the unstopped personnel the
+    // event lists as facing it, so it is offered at the moments of the facing (7. Execute Orders › Facing Dilemmas,
+    // p. 11), once each turn. The lost points are the cost, before "to" (Glossary › actions, p. 15); the download takes an
+    // interrupt into the hand and shuffles the deck (Play and Draw Cards › Important Game Terms, p. 9).
+    triggered(
+      { while: 'personnelFacing', during: 'facingDilemma' },
+      triggerRow(
+        'While this personnel is facing a dilemma, you may lose 5 points to download an interrupt. You may do this only once each turn.',
+        'self',
+        { kind: 'facingDilemma' },
+        [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
+        { may: true, useCost: [{ kind: 'score', points: -5 }], limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
   defineCard('Thirst for Knowledge', [
