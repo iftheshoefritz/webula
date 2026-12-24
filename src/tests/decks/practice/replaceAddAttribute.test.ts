@@ -252,4 +252,17 @@ describe("Chang Gorkon's Chief of Staff (#2984)", () => {
     expect(game.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed' });
     expect(skills(game)).toEqual(['Leadership', 'Officer', 'Security', 'Security', 'Diplomacy', 'Law']);
   });
+
+  it("the dilemma's chip offers one pick that gains both skills", () => {
+    let game = s;
+    const dispatch = jest.fn((action: GameAction) => {
+      game = gameReducer(game, action);
+    });
+    const view = renderHook(() => useEffectOffers({ table: game.table, game, dispatch } as never));
+    const picks = view.result.current.facingAbilities.find((a) => a.name.startsWith(CHANG))!.picks;
+    expect(picks.map((p) => p.text)).toEqual([`${CHANG}: Gain Diplomacy and Law`]);
+    act(() => picks[0].onPick());
+    expect(game.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed' });
+    expect(skills(game)).toEqual(['Leadership', 'Officer', 'Security', 'Security', 'Diplomacy', 'Law']);
+  });
 });
