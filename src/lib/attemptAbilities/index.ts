@@ -324,7 +324,9 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
  *   Present, p. 13), as the table reads it;
  * - `atMission` (#2401): an unstopped personnel of any away team or crew at the attempted mission, "your personnel at
  *   that mission", as the table reads it; with `stopped` (#2598), a stopped one there instead and never an unstopped one,
- *   "one of your stopped [Fed] personnel at the same mission" (Mission Briefing), read as the table reads it;
+ *   "one of your stopped [Fed] personnel at the same mission" (Mission Briefing), read as the table reads it; with
+ *   `aboardShip` (#2914), only one of the crew of a ship there, never of an away team, "a [TOS] personnel aboard that
+ *   ship" where "that ship" is "your staffed ship … at this mission" (John Harriman Captain of the Enterprise);
  * - `commanded`: an unstopped personnel the player commands anywhere in play, "one of your personnel", as the table
  *   reads it; with `on` (#2598) `headquartersInOtherQuadrant`, only one of an away team or crew at one of the player's
  *   headquarters missions (`MissionView.type` `h`) whose quadrant is not the attempted mission's, "one of your personnel
@@ -341,7 +343,7 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
 export type GainSource =
   | { kind: 'discardPile'; test: DownloadTest[]; text: string }
   | { kind: 'present'; test: DownloadTest[]; text: string }
-  | { kind: 'atMission'; test: DownloadTest[]; text: string; stopped?: true }
+  | { kind: 'atMission'; test: DownloadTest[]; text: string; stopped?: true; aboardShip?: true }
   | { kind: 'commanded'; test: DownloadTest[]; text: string; on?: 'headquartersInOtherQuadrant' }
   | { kind: 'costCard'; text: string }
   | { kind: 'onThisCard'; text: string }

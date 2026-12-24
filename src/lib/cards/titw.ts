@@ -14,7 +14,7 @@ import {
   subtractWhen,
 } from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, printedOf, vornCrewed } from '../modifiers/words';
-import { commands, type TableView, type ViewCard } from '../tableView';
+import { commands, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
@@ -24,7 +24,7 @@ import { costAction, costRule } from './costAbilities';
 import { countOf, isSpace, ownModel } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
@@ -231,5 +231,27 @@ export const TITW: CardDefinition[] = [
         return n >= 4 ? { cost: play.printed - 3, reason: `you command ${n} space missions` } : null;
       }),
     ),
+  ]),
+  defineCard('John Harriman Captain of the Enterprise', [
+    // (#2914) "Your staffed ship is at this mission" reads as Soltok IV's, of any ship (`staffedShipAtThisMission`): an
+    // unstopped ship of the player's at the attempted mission whose crew holds a personnel. At a space mission the
+    // attempting ship is one. The skill comes from a [TOS] personnel of the crew of such a ship, never of an away team
+    // (`aboardShip`), and never from him. The random discard from the hand is the cost, what comes before "to"
+    // (Glossary › actions, p. 15), rolled on the page as Dimensional Shifting's is.
+    usedInAttempt({
+      text: 'When this personnel is facing a dilemma, if your staffed ship is at this mission, you may discard a random card from hand to make him gain a skill from a [TOS] personnel aboard that ship until the end of that mission attempt.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      condition: staffedShipAtThisMission(null, ''),
+      cost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'self',
+          of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], icons: ['[tos]'] }], where: 'atMission', aboardShip: true },
+          until: 'attempt',
+        },
+      ],
+    }),
   ]),
 ];

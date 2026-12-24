@@ -846,6 +846,10 @@ describe('the registries hold the same rows after their move into the card defin
             'Discreet Inquiry',
             // The abilities of #2788: `facingGainSources.test.ts`.
             ...FACING_GAIN_SOURCES_SINCE,
+            // The abilities of #2914: `facingDilemmaDiscardGains.test.ts`.
+            'Elim Garak Crafty Underling',
+            'Martok Welcome Presence',
+            'John Harriman Captain of the Enterprise',
           ].includes(a.title),
       ),
       {

@@ -1126,12 +1126,15 @@ export type ChooseValueOf =
  * A skill of another of the player's personnel (#2401), for an attempt ability's gain: "he or she gains a skill from your
  * [TNG] personnel present", "one skill from your non-[Car] personnel at that mission". The personnel pass `test` on
  * their printed cards, and are unstopped, other than the target, and `present` with it (its away team or crew) or `at`
- * its mission (any away team or crew there). The player picks one skill among theirs, as the table reads it.
+ * its mission (any away team or crew there). The player picks one skill among theirs, as the table reads it. With
+ * `aboardShip` (#2914), `atMission` reads only the crews of the ships there, "a [TOS] personnel aboard that ship" (John
+ * Harriman Captain of the Enterprise), as a copy's `atMission` source with `aboardShip` reads them.
  */
 export interface SkillOfPersonnel {
   kind: 'skillOfPersonnel';
   test: DownloadTest[];
   where: 'present' | 'atMission';
+  aboardShip?: true;
 }
 
 /** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
