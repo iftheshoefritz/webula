@@ -283,8 +283,9 @@ export function costCandidates(
   if (step.kind === 'kill' && step.of.kind === 'yourPersonnel') {
     const { test, present, presentWithSubject, onPlanet, presentWith } = step.of;
     // John Frederick Paxton Man of His Word (#3023): "your [SF] Dissident personnel present", one of the source's group,
-    // the source too: the text has no "another".
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+    // the source too: the text has no "another". Never a stopped one: "You cannot use another card's text to affect one of
+    // your stopped personnel or ships." (Glossary › stopped, p. 20)
+    const members = present ? new Set((group ?? []).flatMap((c) => (c.stopped ? [] : [c.id]))) : null;
     // Vorta Discipline (#2646): an unstopped one in an away team or crew with another unstopped personnel of the
     // player's that passes `presentWith`; a personnel is never his own partner.
     const partnered = presentWith

@@ -215,6 +215,14 @@ describe('John Frederick Paxton Man of His Word (#3023)', () => {
     expect(costPayable(alone.table, kill, paxton, { handPicks: true, group: crewOf(alone) })).toBe(false);
   });
 
+  it('does not kill a stopped Dissident', () => {
+    // "You cannot use another card's text to affect one of your stopped personnel or ships." (Glossary › stopped, p. 20)
+    const stopped = run(s, { type: 'setStopped', ids: [josiah], stopped: true });
+    expect(offersOf(stopped, PAXTON)).toHaveLength(1);
+    expect(use(stopped, [josiah])).toBe(stopped);
+    expect(findInstanceAnywhere(use(stopped, [paxton]).table, paxton)?.zone).toBe('discard');
+  });
+
   it('kills the Dissident and replaces the skill with 2 Geology; the Resolve no longer names him', () => {
     const used = use(s, [josiah]);
     expect(used).not.toBe(s);
