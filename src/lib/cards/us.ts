@@ -342,7 +342,7 @@ export const US: CardDefinition[] = [
               where: (p) => event.personnel.some((c) => c.id === p.id),
             }).length > 0,
         },
-        [fromDiscardToHand(1, 'a Nucleogenic card', [{ keywords: ['nucleogenic'] }])],
+        [fromDiscardToHand(1, 'Nucleogenic card', [{ keywords: ['nucleogenic'] }])],
         { may: true, useCost: EQUINOX_KILL },
       ),
     ),

@@ -9,6 +9,7 @@ import {
   atOneMissionCandidates,
   atOneMissionShips,
   downloadHeadquartersTakes,
+  headquartersDestinationsOf,
   handPlaceCandidates,
   pickedFromSourceCandidates,
   placedShipCrewCandidates,
@@ -815,7 +816,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
           // Tactician Drone's (#2015) up to four, shuffled into the draw deck, and Duranja's (#2190) "you may take a card
           // from your discard pile and place it on top of your deck", or none.
-          const cards = pickedFromSourceCandidates(table, from);
+          const cards = pickedFromSourceCandidates(table, from, to);
           // Lustful Distraction (#2403): an event in play into the draw deck, shuffled in; none while none is in play.
           if (from.source.kind === 'eventsInPlay' && to.kind === 'drawDeck')
             return {
@@ -839,15 +840,27 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
-          // Ambitious Intellect (#2637): a captive of the player's brig on the first headquarters that admits it.
+          // Ambitious Intellect (#2637): a captive of the player's brig on the first headquarters that admits it. Lojal
+          // Investigative Ambassador (#2903): "up to two", one or two, on a headquarters where each could be played.
           if (to.kind === 'headquarters')
             return {
               step: 'orderCost',
               task: `Place ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} on your headquarters mission`,
               action: 'Place',
               count: Math.min(from.upTo, cards.length),
-              ...(cards.length ? {} : { upTo: true as const }),
+              ...(cards.length && from.upTo === 1 ? {} : { upTo: true as const }),
               cards,
+              ...(cards.length && from.upTo > 1
+                ? {
+                    accepts: (ids: string[]) =>
+                      ids.length > 0 &&
+                      headquartersDestinationsOf(
+                        table,
+                        cards.filter((c) => ids.includes(c.id)),
+                        { whereTheyCouldBePlayed: to.whereCouldBePlayed },
+                      ).length > 0,
+                  }
+                : {}),
               onPay: (ids) => send({ ids }),
             };
           // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.

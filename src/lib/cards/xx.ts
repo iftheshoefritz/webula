@@ -79,7 +79,7 @@ export const XX: CardDefinition[] = [
           self: true,
           where: (event, { view, source }) => (event.op === 'kill' || event.op === 'brig') && !!unstoppedPersonnel(view, source?.id),
         },
-        [fromDiscardToHand(1, 'a [TNG] card', [{ icons: ['[tng]'] }])],
+        [fromDiscardToHand(1, '[TNG] card', [{ icons: ['[tng]'] }])],
         { may: true },
       ),
     ),
