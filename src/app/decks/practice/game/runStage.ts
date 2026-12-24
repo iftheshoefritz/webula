@@ -54,6 +54,7 @@ import {
   type EffectRecordStepName,
   type EffectStepRecord,
   type EffectStepTail,
+  costDiscardedIdsOf,
   discardedCountOf,
   downloadedCostOf,
   isIndex,
@@ -97,7 +98,7 @@ import {
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
-import { runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
+import { returnPersonnelCandidates, runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
@@ -408,7 +409,7 @@ export function runStage(
         if (!lead) return null;
         pick = {
           ids: input.ids,
-          candidates: pickedFromSourceCandidates(table, step.of, step.to),
+          candidates: pickedFromSourceCandidates(table, step.of, step.to, costDiscardedIdsOf(recordsSoFar(start, subject))),
           // Ambitious Intellect (#2637): the headquarters destination the player picks, the first by default.
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };
@@ -546,7 +547,8 @@ export function runStage(
       if (step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count) return null;
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
-      if (lead) record = { step: 'discard', cards: ran.cards };
+      // A cost's cards by id (#2910), for Ocett Dogged Rival's "any other card" after it.
+      if (lead) record = { step: 'discard', cards: ran.cards, ...(step.of.cost ? { ids: ran.ids } : {}) };
       else tail.discardedTop = ran.discardedTop;
       continue;
     }
@@ -631,8 +633,12 @@ export function runStage(
         const ids = Array.isArray(input.ids) ? input.ids : [];
         if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
         targets = ships.filter((c) => c.id === ids[0]);
-      } else if (of.kind === 'thisCard') return null;
-      else
+      } else if (of.kind === 'thisCard') {
+        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; another subject's
+        // own card is not modelled.
+        if (!played) return null;
+        targets = [played.id].flatMap((id) => findInstanceAnywhere(table, id)?.instance ?? []);
+      } else
         targets = personnelCandidateGroups(table)
           .flatMap((g) => g.cards.map((c) => c.card))
           .filter((c) => downloadTakes({ test: of.test }, c.card));
@@ -1051,7 +1057,10 @@ export function runStage(
           ? runReturnSelected(table, selectedCardsOf(step.of, triggerEntry, table))
           : step.of.kind === 'randomPresent'
             ? runReturnRandom(table, source, input.roll)
-            : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
+            : // Willard Decker Recommended Replacement (#2910): one personnel of the test the player commands, his own card too.
+              step.of.kind === 'commandedPersonnel'
+              ? runReturn(table, {}, { ids: input.ids, candidates: returnPersonnelCandidates(table, step.of.test) })
+              : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

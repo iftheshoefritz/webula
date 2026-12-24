@@ -88,7 +88,8 @@ export const placeRecordName = (
               : 'inPlayOnThis'
           : step.to.kind === 'headquarters' ||
               step.to.kind === 'aboardShipThere' ||
-              (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis'))
+              (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
+              (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
             ? 'atHeadquarters'
             : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
               ? 'fromDiscard'
@@ -181,7 +182,7 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
   if (step.of.kind !== 'fromHand') return [];
   const cards = discardableFromHand(step.of, table.hand);
   const to = step.to;
-  if (to.kind === 'aboardShip') return titledShipOf(table, to) ? cards : [];
+  if (to.kind === 'aboardShip') return aboardShipOf(table, to) ? cards : [];
   // Obol (#2909): "beneath your Ferenginar", none with no mission of that title.
   if (to.kind === 'beneathMission' && 'title' in to) return titledMissionOf(table, to.title) >= 0 ? cards : [];
   return to.kind === 'headquarters' ? cards.filter((c) => headquartersDestinationsOf(table, [c], hqOptsOf(to)).length > 0) : cards;
@@ -189,11 +190,14 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
 
 /**
  * The ship a place "aboard your {U.S.S. Equinox}" boards (#2605, `AboardShipTo` with `titled`): the player's first ship of
- * that card title, any subtitle, in slot order; none for a place of an affiliation's ship, a download's pick.
+ * that card title, any subtitle, in slot order; or (#2910) "aboard your Temporal ship", the first ship of the `keyword`.
+ * None for a place of an affiliation's ship, a download's pick.
  */
-export function titledShipOf(table: TableState, to: AboardShipTo): CardInstance | undefined {
+export function aboardShipOf(table: TableState, to: AboardShipTo): CardInstance | undefined {
+  const ships = table.missions.flatMap((slot) => slot.ships);
+  if (to.keyword !== undefined) return ships.find((c) => downloadTakes({ test: [{ types: ['ship'], keywords: [to.keyword!] }] }, c.card));
   const title = to.titled?.toLowerCase();
-  return title === undefined ? undefined : table.missions.flatMap((slot) => slot.ships).find((c) => rowCardTitleOf(c.card) === title);
+  return title === undefined ? undefined : ships.find((c) => rowCardTitleOf(c.card) === title);
 }
 
 /** The slot of the player's first mission of the card title `title`, any subtitle (#2190, #2909); -1 with none. */
@@ -224,9 +228,15 @@ export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, car
   to.kind !== 'headquarters' || headquartersDestinationsOf(table, [card], hqOptsOf(to)).length > 0;
 /**
  * The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. To a headquarters
- * "where they could be played" (#2903, Lojal Investigative Ambassador), only those with such a headquarters.
+ * "where they could be played" (#2903, Lojal Investigative Ambassador), only those with such a headquarters. With
+ * `otherThanCostDiscarded` (#2910), never a card of `costDiscarded`, the ids the effect's cost discarded.
  */
-export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf, to?: PlaceStep['to']): CardInstance[] => {
+export const pickedFromSourceCandidates = (
+  table: TableState,
+  of: PickedFromSourceOf,
+  to?: PlaceStep['to'],
+  costDiscarded: readonly string[] = [],
+): CardInstance[] => {
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
   // A test (#2401) reads the printed card, and "you do not command" the card titles of the player's personnel.
   const commanded = of.notCommanded ? new Set(commandedPersonnelOf(table).map((c) => rowCardTitleOf(c.card!))) : null;
@@ -234,6 +244,8 @@ export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSour
     (c) =>
       (!of.test || downloadTakes({ test: of.test }, c.card)) &&
       (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))) &&
+      (!of.otherThanCostDiscarded || !costDiscarded.includes(c.id)) &&
+      (to?.kind !== 'aboardShip' || !!aboardShipOf(table, to)) &&
       (to?.kind !== 'headquarters' || !to.whereCouldBePlayed || headquartersDestinationsOf(table, [c], hqOptsOf(to)).length > 0),
   );
 };
@@ -774,7 +786,7 @@ export function runPlace(
     const n = handCount(step.of, pick.candidates.length);
     if (ids.length !== pick.ids.length || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
     if (step.of.upTo ? ids.length > n : ids.length !== n) return null;
-    const ship = titledShipOf(table, step.to);
+    const ship = aboardShipOf(table, step.to);
     if (!ids.length || !ship) return { table, record: { step: 'atHeadquarters', cards: [] } };
     const picked = ids as string[];
     const moved = moveCards(table, picked, { to: { zone: 'crew', shipId: ship.id } });
@@ -830,6 +842,25 @@ export function runPlace(
         // Lustful Distraction (#2403): an event from play, not from the discard pile; Symbol of Devotion (#2619): a personnel.
         ...(step.of.source.kind === 'eventsInPlay' || step.of.source.kind === 'commandedPersonnel' ? { fromPlay: true as const } : {}),
       },
+    };
+  }
+  if (pair === 'pickedFromSource>aboardShip' && step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip') {
+    // Juel Ducane Above Reproach (#2910): 0 to `upTo` cards of the source the player picks, aboard the player's ship of
+    // `AboardShipTo` (`aboardShipOf`). With no such ship the candidates are none (`pickedFromSourceCandidates`), and the
+    // place has no effect (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
+    const ship = aboardShipOf(table, step.to);
+    const from = step.of.source.kind === 'discardPile' ? ({ from: 'discardPile' } as const) : {};
+    if (!ids.length || !ship) return { table, record: { step: 'atHeadquarters', cards: [], ...from } };
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: { zone: 'crew', shipId: ship.id } });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: { step: 'atHeadquarters', cards: picked.map((id) => cardName(table, id)), ...from, ship: cardName(table, ship.id) },
     };
   }
   if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource' && step.to.kind === 'headquarters') {
