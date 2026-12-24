@@ -301,7 +301,9 @@ type GameEventBody =
   // `attempt` (#2643): the attempt in progress at the stop, its slot and its ship, so a row hears a stop "while
   // attempting a mission". Absent outside an attempt, and on the stop of a fail (5.c), which comes after it ended.
   | (PersonnelRemovedEvent<'stopped'> & { attempt?: { missionIndex: number; shipId?: string } })
-  | PersonnelRemovedEvent<'killed'>
+  // `attempt` (#2882): as a stop's, the attempt the dilemma's kill came from, so a row reads "present" there (William T.
+  // Riker Skilled Commander), the killed personnel being in the discard pile by then.
+  | (PersonnelRemovedEvent<'killed'> & { attempt?: { missionIndex: number; shipId?: string } })
   | PersonnelRemovedEvent<'brigged'>
   | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
   | {
