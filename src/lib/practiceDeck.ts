@@ -449,6 +449,12 @@ export const PRACTICE_BOT_STOP_PREVENTS_TSV = `1\tCunningham Assigned to the Gal
 export const BOT_WATCH_DOG_CORE = ['Watch Dog'];
 export const PRACTICE_BOT_WATCH_DOG_TSV = '1\tWatch Dog';
 
+// The card the page's `?fixture=bot-responses` adds after those (#2846): Williams Starfleet Commander at the end of the
+// crew. Choosing Cunningham Assigned to the Galley, a [SF] personnel present with him, for Command Decisions offers his
+// "you may stop this personnel to prevent that" before Cunningham's stop.
+export const BOT_SHIPPED_PREVENTS_CREW = ['Williams Starfleet Commander'];
+export const PRACTICE_BOT_SHIPPED_PREVENTS_TSV = '1\tWilliams Starfleet Commander';
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

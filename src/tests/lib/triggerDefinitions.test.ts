@@ -432,8 +432,19 @@ const INTERRUPTS_12B_SINCE = [
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
-// Borg Nanoprobes, an equipment's prevent of a take of command (#2458).
-const TABLE_PREVENTS_SINCE = ['Borg Nanoprobes'];
+// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846:
+// `dilemmaStopPrevents5a1.test.ts`.
+const TABLE_PREVENTS_SINCE = [
+  'Borg Nanoprobes',
+  "T'Pol Overbearing Observer",
+  'Williams Starfleet Commander',
+  'Chakotay Bridge Between Two Crews',
+  'Agonizer',
+  "T'Rul Guarded Attache",
+  'Odo Stalwart Ally',
+  'Kathryn Janeway Mindful Keeper',
+  'Gowron Sole Leader of the Empire',
+];
 // The prevents of a pending kill or capture from a card in play (#2850, batch 4a-1 of #2763): CC, CL, DS, ID, IMD, RtG,
 // TSoP, Unity.
 const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
@@ -912,14 +923,17 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     // Relam's `rank` first, then in the order of the definitions (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636,
-    // #2850).
+    // #2846, #2850).
     [
       'aboutTo',
       [
         'Relam',
         'Slithering Escape',
         'Accumulated Knowledge',
+        "T'Pol Overbearing Observer",
+        'Williams Starfleet Commander',
         'The Doctor Emergency Medical Hologram',
+        'Chakotay Bridge Between Two Crews',
         'Relentless',
         'Precautionary Measures',
         'Emergency Treatment',
@@ -931,17 +945,22 @@ describe('the order of the trigger chips (#1999)', () => {
         'Beverly Crusher Battleship Doctor',
         'Brutal Experiments',
         'Borg Nanoprobes',
+        'Agonizer',
         'The Order of Things',
         'Vorta Discipline',
         'Superior Position',
         "Bridge Officer's Test",
         'The Die Is Cast',
+        "T'Rul Guarded Attache",
         'Escape',
         'Empathic Touch',
         'Twist of Fate',
         'Delegated Assignment',
+        'Odo Stalwart Ally',
         'U.S.S. Sao Paulo NCC-75633',
+        'Kathryn Janeway Mindful Keeper',
         'Dear Friends',
+        'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
         'Julian Bashir Nostalgic Doctor',

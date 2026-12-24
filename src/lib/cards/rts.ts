@@ -32,7 +32,7 @@ import {
 } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
-import { threeFerengi } from '../playModels/rows';
+import { playDownload, threeFerengi } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { forEachChosen, PTOL_REVEALS } from '../costModels/titles/opponentCost';
@@ -264,6 +264,11 @@ export const RTS: CardDefinition[] = [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Engineer or Science, she is cost -4.',
       completedMissionModel('Kathryn Janeway Regretful Leader', 'Kathryn Janeway', 'Engineer', 'Science'),
+    ),
+    // (#2848) "Each player may": the player's half only. The opponent's is not reachable on the solo table (#2242).
+    whenPlayed(
+      'When you play this personnel, each player may download an equipment card or a Temporal card.',
+      playDownload('an equipment card or a Temporal card', { types: ['equipment'] }, { keywords: ['temporal'] }),
     ),
   ]),
   defineCard('William Ross "Temporary" Ally', [

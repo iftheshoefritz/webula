@@ -18,6 +18,7 @@ import {
   BOT_STOP_PREVENTS_CORE,
   BOT_WATCH_DOG_CORE,
   BOT_STOP_PREVENTS_CREW,
+  BOT_SHIPPED_PREVENTS_CREW,
   PRACTICE_60S_CORE,
   PRACTICE_60S_DRAW_TOP,
   PRACTICE_60S_HAND,
@@ -73,6 +74,7 @@ import {
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_BOT_STOP_PREVENTS_TSV,
   PRACTICE_BOT_WATCH_DOG_TSV,
+  PRACTICE_BOT_SHIPPED_PREVENTS_TSV,
   PRACTICE_COMPLETION_CORE,
   PRACTICE_COMPLETION_CREW_TSV,
   PRACTICE_COMPLETION_EXTRAS_TSV,
@@ -425,7 +427,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
             : fixture === 'bot-drills'
               ? `${PRACTICE_BOT_DRILLS_TSV}\n${PRACTICE_BOT_DRILLS_HAND_TSV}\n${PRACTICE_BOT_REQUIREMENTS_TSV}\n${PRACTICE_BOT_FACING_BONUS_TSV}`
               : fixture === 'bot-responses'
-                ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}\n${PRACTICE_BOT_STOP_PREVENTS_TSV}\n${PRACTICE_BOT_WATCH_DOG_TSV}`
+                ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}\n${PRACTICE_BOT_INTERRUPT_PREVENTS_TSV}\n${PRACTICE_BOT_STOP_PREVENTS_TSV}\n${PRACTICE_BOT_WATCH_DOG_TSV}\n${PRACTICE_BOT_SHIPPED_PREVENTS_TSV}`
                 : fixture === 'bot-damar'
                   ? PRACTICE_BOT_DAMAR_TSV
                   : fixture === 'bot-resolve-return'
@@ -875,6 +877,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
             ...BOT_REPLACE_CREW,
             ...BOT_INTERRUPT_PREVENTS_CREW,
             ...BOT_STOP_PREVENTS_CREW,
+            ...BOT_SHIPPED_PREVENTS_CREW,
           ].includes(r.originalName)) ||
         (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName)) ||
         (fixture === 'bot-resolve-return' && BOT_RETURN_CREW.includes(r.originalName)) ||

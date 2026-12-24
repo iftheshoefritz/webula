@@ -1,7 +1,8 @@
 // The card definitions of DS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { defineCard, type CardDefinition } from './model';
-import { ordered } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
+import { playDownload } from '../playModels/rows';
 import { draw, killRandom } from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { preventAboutTo, stoppableFacingDilemma } from '../triggers/titles/aboutTo';
@@ -23,6 +24,10 @@ export const DS: CardDefinition[] = [
     ),
   ]),
   defineCard('Charles Tucker III Horse Trader', [
+    whenPlayed(
+      'When you play this personnel, you may download a non-Artifact equipment.',
+      playDownload('a non-Artifact equipment', { types: ['equipment'], notKeywords: ['artifact'] }),
+    ),
     // "Order - Place your equipment present on the bottom of its owner's deck to draw two cards. You may do this
     // only once each turn."
     ordered({
