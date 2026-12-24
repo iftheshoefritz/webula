@@ -7,6 +7,10 @@ import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { stepOf, type EffectStep } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 // Issue #2849 (part of #2793, #2760): eight "When you play this personnel" downloads of the shipped decks, the second
 // half of #2793, with a "may" cost before the download, or a "choose one" of a play model. The titles and their texts
@@ -128,6 +132,25 @@ describe('the "when you play" downloads of #2849', () => {
       expect(pendingPlayEffectOf(skipped)).toBeNull();
       expect(ids(skipped.table.hand)).toEqual(['h1']);
       expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
+    });
+
+    it('the panel shows the random discard as a confirm, which runs it', () => {
+      const game = played();
+      const dispatch = jest.fn();
+      const { result } = renderHook(() =>
+        useEffectStages({
+          table: game.table,
+          game,
+          data: [],
+          dispatch,
+          nameCardOptionsOf: () => ({ what: '', titles: [] }),
+          setOpenHand: jest.fn(),
+        }),
+      );
+      const step = result.current.playedStep;
+      expect(step).toMatchObject({ step: 'orderCost', task: 'Discard a random card from hand', action: 'Discard', noPick: true });
+      if (step?.step === 'orderCost') step.onPay([]);
+      expect(dispatch).toHaveBeenCalledWith({ type: 'effectStep' });
     });
 
     it('discards the one card of the hand, then downloads an event', () => {

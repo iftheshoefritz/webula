@@ -209,6 +209,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             cards: [],
             onPay: () => send({}),
           };
+        // First Unstable (#2849): a random discard that leads its stage, a "may" cost, is a confirm; the page rolls it.
+        if (step.of.kind === 'randomFromHand')
+          return {
+            step: 'orderCost',
+            task: 'Discard a random card from hand',
+            action: 'Discard',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         if (step.of.kind !== 'fromHand') return undefined;
         // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
         if (step.of.upToSource) {
