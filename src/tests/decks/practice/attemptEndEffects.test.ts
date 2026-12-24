@@ -119,7 +119,7 @@ describe(`${ENTERPRISE_B} (#2943)`, () => {
 describe(`${SHAKAAR} (#2943)`, () => {
   // "When your personnel complete a mission worth 40 or more points, you may unstop each of your stopped [Baj]
   // personnel."
-  const baj = (id: string) => person(id, 'Law', { affiliation: 'Bajoran', icons: '[Baj]' });
+  const baj = (id: string) => person(id, 'Law', { affiliation: 'Bajoran', species: 'Bajoran' });
   const stoppedTable = (points: string) =>
     attempted(complete, [
       { mission: mission('rock', 'Biology', { points }), awayTeam: [person('ann', 'Biology')] },

@@ -297,7 +297,7 @@ export const RTS: CardDefinition[] = [
         'When your personnel complete a mission worth 40 or more points, you may unstop each of your stopped [Baj] personnel.',
         'table',
         { kind: 'missionCompleted', mission: { where: (m) => m.points >= 40 } },
-        [unstop(0, 'stopped [Baj] personnel', [{ types: ['personnel'], icons: ['[baj]'] }], { each: true })],
+        [unstop(0, 'stopped [Baj] personnel', [{ types: ['personnel'], affiliations: ['bajoran'] }], { each: true })],
         { may: true },
       ),
     ),
