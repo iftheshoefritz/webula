@@ -1336,6 +1336,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew and three Androids at the end of the hand (#2962, `PRACTICE_BOT_ANDROIDS_TSV`): each offers its reveal of three
   // Androids.
   'bot-androids': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // Conflict of Interests, as `bot-resolve-noeffect`, with Joe Carey Next In Line and Kasidy Yates Freighter Captain at the
+  // end of Bilana System's crew (#2964, `PRACTICE_BOT_GAINS_TSV`): their own gains count in the attempt's totals.
+  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

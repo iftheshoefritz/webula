@@ -12,6 +12,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { BOT_GAINS_CREW } from '../../../lib/practiceDeck';
 import { personnelGainsOf, tableConditionHolds } from '../../../lib/dilemmaBot/gains';
 import { pileAttemptOf, type PileTableInput } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { attributeOf } from '../../../lib/modifiers';
@@ -164,5 +165,17 @@ describe('Maxwell Forrest Starfleet Executive (#2964)', () => {
     const card = modifierCardOf(findInstanceAnywhere(g.table, id)!.instance);
     expect(attributeOf(view, card, 'cunning')).toBe(Number(find(crewOf(g.table), MAXWELL).card!.cunning));
     expect(tableConditionHolds({ count: 'firstCompleted', missiontype: 's', min: 1 })).toBe(true);
+  });
+});
+
+describe('`?fixture=bot-gains` (#2964)', () => {
+  it('counts Joe Carey and Kasidy Yates in the attempt with three or less dilemmas beneath and a staffed ship', () => {
+    const { table } = dealRevealFixtureWithDeck('bot-gains', false, { crew: rowsOf(...BOT_GAINS_CREW) });
+    const input = liveInput(table);
+    expect(input.underMission.filter((r) => r?.type === 'dilemma').length).toBeLessThanOrEqual(3);
+    const joe = botOf(input, table, 'Joe Carey Next In Line');
+    const kasidy = botOf(input, table, 'Kasidy Yates Freighter Captain');
+    expect(joe.attrs).toEqual(joe.printed.attrs.map((n) => n + 1));
+    expect(kasidy.attrs).toEqual(kasidy.printed.attrs.map((n) => n + 2));
   });
 });
