@@ -24,6 +24,7 @@ import {
   downloadPlayCost,
   downloadTakes,
   downloadMost,
+  downloadTakesCount,
   EffectStage,
   EffectStep,
   examinesDrawDeck,
@@ -676,7 +677,7 @@ export function runStage(
       }
       const ids = [...new Set(input.ids)];
       const to = step.to;
-      const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
+      const most = downloadTakesCount(to) ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
@@ -743,16 +744,17 @@ export function runStage(
           if (!done) return null;
           table = done.table;
           placed.push(done.placed);
-          routes.splice(route, 1);
+          // A route of `each` takes one card; a single destination takes each card (#2878, to a headquarters mission).
+          if (to.kind === 'each') routes.splice(route, 1);
         }
         const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
         record =
-          placed.length === 1 || (placed.length === 2 && placed[1] === 'in the discard pile')
+          placed.length === 1 || to.kind !== 'each' || (placed.length === 2 && placed[1] === 'in the discard pile')
             ? {
                 step: 'download',
                 cards: names,
                 placed: placed[0],
-                ...(placed.length === 2 ? { discarded: names[1] } : {}),
+                ...(placed.length === 2 && placed[1] === 'in the discard pile' ? { discarded: names[1] } : {}),
                 ...forOpponent,
                 ...unshuffled,
               }

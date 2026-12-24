@@ -1,6 +1,6 @@
 // The card definitions of EM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { downloadTakes, score, takeNamedDilemmas, unstop } from '../effectSteps';
+import { download, downloadTakes, losePoints, score, shuffle, takeNamedDilemmas, unstop, type DownloadStep } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { mustCommandPersonnel, rowAt, shipAttributes, toPlay } from '../modifiers/builders';
@@ -12,14 +12,49 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { commands, missions, personnel } from '../tableView';
+import { commands, missions, personnel, scoreAtLeast } from '../tableView';
 
 const ORDER = 'Lose 5 points to unstop up to two stopped Bajoran Resistance personnel present. You may do this only once each turn.';
 
 // Surprise Audit (#2600): "a [Fer] personnel".
 const FER_PERSONNEL = [{ types: ['personnel'], affiliations: ['ferengi'] }];
 
+// Charles Whatley and Jaresh-Inyo (#2878): "you may lose 5 points to download …", Pemberton's shape. The loss is a "may"
+// step with the download after it, so a Skip of the loss runs no download. "If the cost to play a card or perform an
+// action requires the player to lose points and that player does not have any points, that card cannot be played or that
+// action cannot be taken." (Glossary › lose points, p. 17): the condition reads the score. The download places each card
+// on the headquarters mission of the card title, not in the hand (Play and Draw Cards › Important Game Terms, p. 9).
+const LOSE_FIVE_TO_DOWNLOAD = (download: DownloadStep) => ({
+  steps: [{ ...losePoints(5), may: true }, download, shuffle()],
+  condition: { kind: 'table' as const, ...scoreAtLeast(1) },
+});
+
 export const EM: CardDefinition[] = [
+  defineCard('Charles Whatley Professional Admiral', [
+    whenPlayed(
+      'When you play this personnel, you may lose 5 points to download up to two [E] personnel, then place them on your [HQ] {Mouth of the Wormhole}.',
+      {
+        ...LOSE_FIVE_TO_DOWNLOAD({
+          ...download(2, 'up to two [E] personnel', [{ types: ['personnel'], icons: ['[e]'] }]),
+          to: { kind: 'headquarters', titled: 'Mouth of the Wormhole' },
+        }),
+        text: 'You may lose 5 points to download up to two [E] personnel, then place them on your [HQ] {Mouth of the Wormhole}.',
+      },
+    ),
+  ]),
+  defineCard('Jaresh-Inyo Federation President', [
+    // "where each personnel could be played": only a personnel whose reporting rules admit Earth (`whereCouldBePlayed`).
+    whenPlayed(
+      'When you play this personnel, you may lose 5 points to download up to three [DS9] personnel, then place them on your [HQ] {Earth} where each personnel could be played.',
+      {
+        ...LOSE_FIVE_TO_DOWNLOAD({
+          ...download(3, 'up to three [DS9] personnel', [{ types: ['personnel'], icons: ['[ds9]'] }]),
+          to: { kind: 'headquarters', titled: 'Earth', whereCouldBePlayed: true },
+        }),
+        text: 'You may lose 5 points to download up to three [DS9] personnel, then place them on your [HQ] {Earth} where each personnel could be played.',
+      },
+    ),
+  ]),
   defineCard('Quinn', [
     // (#2638) "Order - Lose 5 points to make each player choose two events in play. All other events are destroyed." An
     // interrupt's order, used from the hand (Rulebook v4, 2. Execute Orders, p. 10). "Lose 5 points to …" is the cost:
