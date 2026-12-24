@@ -132,6 +132,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Jadzia Dax Exhilarated Explorer',
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
+      'John Frederick Paxton Man of His Word',
       'John Harriman Captain of the Enterprise',
       'Jonathan Archer Damaged Captain',
       'Julian Bashir Displaced Doctor',
@@ -152,6 +153,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
       'Mortimer Harren Reclusive Genius',
+      'Naomi Wildman Astrometrics Officer',
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',
