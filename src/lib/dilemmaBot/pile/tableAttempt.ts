@@ -38,7 +38,8 @@ export interface PileTableInput {
   /**
    * The attempting cards: the away team, or the crew of the attempting ship. `notOwned`: a card the player commands
    * but does not own (#2462); absent, the player's own. `cannotBeStopped`: a card that cannot be stopped by dilemmas for
-   * a time (#2685, `TimedChange.cannotBeStoppedByDilemmas`); absent, only its own text decides.
+   * a time (#2685, `TimedChange.cannotBeStoppedByDilemmas`); absent, only its own text decides. `cannotBeKilled`: one
+   * that cannot be killed by dilemmas for a time (#2869, `TimedChange.cannotBeKilledByDilemmas`).
    */
   cards: ReadonlyArray<{
     card: PilePersonnelRow | null | undefined;
@@ -46,6 +47,7 @@ export interface PileTableInput {
     id?: string;
     notOwned?: boolean;
     cannotBeStopped?: true;
+    cannotBeKilled?: true;
   }>;
   /** The attempted mission's row. */
   mission: Row;
@@ -150,7 +152,9 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   // The first core event, in core order, of the highest Decay (Compromised Experiment's label, #1575).
   const eventDecayTitle = titleOf(events.find((row) => decayOf(row) === eventDecayMax)) ?? undefined;
   const attempting = input.cards.filter(
-    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean; cannotBeStopped?: true } =>
+    (
+      c,
+    ): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean; cannotBeStopped?: true; cannotBeKilled?: true } =>
       c.card?.type === 'personnel' && !c.stopped,
   );
   // An unstopped attempting personnel that grants each attempting personnel the player commands but does not own its
@@ -164,7 +168,8 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
     ...partnerGroupOf(
       attempting.map((c) => {
         const p = pilePersonnelOf(c.card, attempted, input.facts);
-        return (notOwnedCannotBeStopped && c.notOwned) || c.cannotBeStopped ? { ...p, cannotBeStopped: true as const } : p;
+        const stop = (notOwnedCannotBeStopped && c.notOwned) || c.cannotBeStopped ? { cannotBeStopped: true as const } : {};
+        return { ...p, ...stop, ...(c.cannotBeKilled ? { cannotBeKilled: true as const } : {}) };
       }),
     ),
     requirements: requirements ?? [],

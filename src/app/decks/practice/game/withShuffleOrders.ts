@@ -301,7 +301,10 @@ export function withShuffleOrders(
     }
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
     const next = gameReducer({ table, log, undo: [], redo: [] }, rolled).table;
-    if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return rolled;
+    // A mark that the subject cannot be stopped by dilemmas (#2869, George Primmin naming himself) leaves the pending stop
+    // not performed too, so the "if you cannot" branch may follow it.
+    const marked = offer?.event.kind === 'aboutTo' && offer.row.steps.some((s) => s.kind === 'forbid');
+    if (!marked && (next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return rolled;
     const picks = branchPicksOf(next, Math.random, dilemmaPreventionOf({ table: next, log }));
     return picks ? { ...rolled, picks } : rolled;
   }

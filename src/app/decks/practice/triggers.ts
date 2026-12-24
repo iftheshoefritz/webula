@@ -5,12 +5,14 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { isDamageCard } from '../../../lib/effectSteps';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
-import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
+import { missions, personnel, type TableView, type ViewCard } from '../../../lib/tableView';
+import { presentWithSource } from '../../../lib/triggers/titles/aboutTo';
 import {
   eventMissionIndex,
   eventSubjects,
   namesEventSubject,
   onRevealedCard,
+  presentSubjectOf,
   responseOfRow,
   returnsRevealedDilemma,
   RULE_TRIGGER_ROWS,
@@ -476,10 +478,21 @@ export const triggerCostCandidates = (
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
  * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
  * "that personnel's cost"; and each personnel a `dilemmaRevealed` event's random selections took that passes it alone (#2685),
- * Leap of Faith's "he or she". Empty for an offer of any other event.
+ * Leap of Faith's "he or she". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
+ * unstopped personnel present with the source. Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
   const { event, row, source } = offer;
+  const present = presentSubjectOf(row);
+  if (present) {
+    // George Primmin Starfleet Security (#2869): "name a unique personnel present", of any event, himself too: the
+    // unstopped personnel present with the source (`presentWithSource`), the unique ones with `unique`.
+    const view = tableViewOf(table);
+    const self = source ? viewCardOf(source) : null;
+    return personnel(view, { unstopped: true })
+      .filter((p) => presentWithSource(view, self, p.id) && (!present.unique || p.unique))
+      .map((p) => p.id);
+  }
   if (event.kind === 'facingDilemma' && namesEventSubject(row)) {
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return event.personnel.flatMap((c) => (c.id && eventPasses(row, { ...event, personnel: [c] }, context, source?.id) ? [c.id] : []));

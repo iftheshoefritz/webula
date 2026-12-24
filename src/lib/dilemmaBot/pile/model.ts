@@ -29,6 +29,11 @@ export interface PilePersonnel extends BotPersonnel {
    * choice of a personnel to be stopped offers it (Execute Orders › Facing Dilemmas, p. 11).
    */
   cannotBeStopped?: true;
+  /**
+   * The personnel cannot be killed by dilemmas (#2869, George Primmin Starfleet Security's "cannot be killed or stopped
+   * by dilemmas until the end of turn"): a kill of it is ignored, as a stop of a `cannotBeStopped` one is.
+   */
+  cannotBeKilled?: true;
 }
 
 /** The ship of an attempt at a space mission. */
@@ -395,7 +400,8 @@ export type PlayEffect = {
 } &
   /**
    * `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`;
-   * `cannotBeStopped` (#2167): those of a stop it ignored, out of `ks`, since they cannot be stopped.
+   * `cannotBeStopped` (#2167): those of a stop it ignored, out of `ks`, since they cannot be stopped, or of a kill it
+   * ignored, since they cannot be killed (#2869).
    */
   (
     | { op: PersonnelOp; ks: number[]; prevented?: number[]; cannotBeStopped?: number[] }
@@ -470,6 +476,12 @@ export interface PlayContext {
    * cannot" branch reads. A fork never takes it. The search and the label never set it.
    */
   prevented?: (op: PersonnelOp, k: number) => boolean;
+  /**
+   * The personnel of the player's choice that the Resolve recorded (`RevealSnapshot.chosen`, #2869): a response after it
+   * can make one unable to be stopped, and `PlayState.stoppable` still offers that one, once. A fork never takes it. The
+   * search and the label never set it.
+   */
+  chosenBefore?: ReadonlyArray<number>;
   /**
    * Reports the modifiers once the first dilemma of the stack is faced (#1597), before the next one: what
    * a Resolve keeps on the table. A fork never reports. The search and the label never set it.

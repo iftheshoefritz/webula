@@ -857,7 +857,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'forbid':
         if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
         return [
-          s.cards.length ? `${cardsText(s.cards)} cannot be stopped by dilemmas until the end of the turn` : 'named no personnel in play',
+          s.cards.length
+            ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'} by dilemmas until the end of the turn`
+            : 'named no personnel in play',
         ];
       case 'fromBotBrig':
         return [
