@@ -4,7 +4,7 @@ import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders'
 import type { AmountContext } from '../modifiers/model';
 import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
 import { atHeadquartersMission, commandsKeywordCard, ships, shipWithAboard } from '../tableView';
-import { download, draw, losePoints, shuffle, unstop } from '../effectSteps';
+import { discardFromHand, download, draw, losePoints, shuffle, unstop } from '../effectSteps';
 import type { CostStep } from '../costSteps';
 import { ordered, whenPlayed } from './effectAbilities';
 import { triggerRow } from '../triggers/model';
@@ -43,6 +43,24 @@ export const SOA: CardDefinition[] = [
           shuffle(),
         ],
         text: 'You may remove two cards in your discard pile from the game to download two [TN] cards or Maneuver cards.',
+      },
+    ),
+  ]),
+  defineCard('Regency 1 Alliance Flagship', [
+    // (#2877) A "may" discard of an [AU] card, then a download of one Maneuver event for each mission of the player's
+    // with the keyword Mirror, counted when the download runs. With no [AU] card in the hand the discard cannot be paid,
+    // and a Skip of it runs no download.
+    whenPlayed(
+      'When you play this ship, you may discard an [AU] card from hand to download a Maneuver event for each Mirror mission you command.',
+      {
+        steps: [
+          discardFromHand(1, true, [{ icons: ['[au]'] }]),
+          download({ kind: 'perMission', each: 1, test: { keyword: 'mirror' } }, 'a Maneuver event for each Mirror mission', [
+            { types: ['event'], keywords: ['maneuver'] },
+          ]),
+          shuffle(),
+        ],
+        text: 'You may discard an [AU] card from hand to download a Maneuver event for each Mirror mission you command.',
       },
     ),
   ]),

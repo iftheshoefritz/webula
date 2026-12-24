@@ -135,6 +135,11 @@ function missionOf(slot: MissionSlot, index: number, requirements: string, icons
     span: Number(card?.span) || 0,
     // The Regions in play (#2571): the printed ones and those the cards placed on it give.
     regions: regionsOf(text(slot.mission ? inPlayRowOf(slot.mission)?.keywords : '')),
+    // Its keywords (#2877), "Mirror." read "mirror", for a count of the missions of a keyword.
+    keywords: text(slot.mission ? inPlayRowOf(slot.mission)?.keywords : '')
+      .split('.')
+      .map((k) => k.trim())
+      .filter(Boolean),
     // A card of the bot's beneath the mission (#2624), an overcome dilemma, is marked as a card of the crews is.
     underMission: slot.underMission.map((c) => ({
       ...viewCardOf(c),

@@ -207,6 +207,8 @@ export interface DownloadTest {
   costBelow?: number;
   /** A unique card (#1866): "two unique [Bor] personnel". */
   unique?: true;
+  /** A card that is not unique (#2877, Orfil Quinteros): "download a non-unique ship". */
+  notUnique?: true;
   /** A Damage card (#2153, `isDamageCard`): "download a Damage card". */
   damage?: true;
   /** A personnel whose Commander keyword names a ship of one of these card titles (#2537, `isCommanderOf`). */
@@ -330,6 +332,8 @@ export interface PerMissionTest {
   requires?: string;
   /** Completed (`true`) or incomplete (`false`) only (#2875): Drapanas Outbreak Historian's "each incomplete … mission". */
   completed?: boolean;
+  /** A keyword of the mission card, lowercased (#2877): Regency 1 Alliance Flagship's "each Mirror mission". */
+  keyword?: string;
 }
 
 /** The missions of the player that pass a `perMission` test (#2148), empty slots never. */
@@ -339,15 +343,19 @@ export const missionsCounted = (reader: TableReader, test: PerMissionTest): numb
       (test.minPoints === undefined || m.points >= test.minPoints) &&
       (!test.nonHeadquarters || (m.type !== 'h' && m.type !== '')) &&
       (test.requires === undefined || requiresSkill(m, test.requires)) &&
-      (test.completed === undefined || m.completed === test.completed),
+      (test.completed === undefined || m.completed === test.completed) &&
+      (test.keyword === undefined || (m.keywords ?? []).includes(test.keyword)),
   }).length;
 
 /**
- * The most cards of a download: a fixed number, or `each` for every mission slot of the player marked completed
- * (#2022, "download a Capture or Punishment card for each completed mission you command"). A practice game has no
- * opponent's missions. With none completed the count is 0: the stage has no effect and the player ends it.
+ * The most cards of a download: a fixed number, or `perMission`, `each` for every mission of the player that passes
+ * `test` (`missionsCounted`), read when the stage runs: "download a Capture or Punishment card for each completed mission
+ * you command" (#2022, `completed`), "download a Maneuver event for each Mirror mission you command" (#2877, `keyword`).
+ * A practice game has no opponent's missions. With none the count is 0: the stage has no effect and the player ends it.
+ * `perDiscarded` (#2877, Amaros Freedom Fighter's "discard any number of [Maq] cards from hand to download an equal
+ * number of cards"): as many as the effect's latest discard from the hand took; none discarded, none.
  */
-export type DownloadCount = number | { kind: 'perCompletedMission'; each: number };
+export type DownloadCount = number | { kind: 'perMission'; each: number; test: PerMissionTest } | { kind: 'perDiscarded' };
 
 /**
  * What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746).
@@ -759,6 +767,11 @@ export interface FromHand {
    * none completed, none. A discard step's only, never a cost's.
    */
   perCompletedMission?: number;
+  /**
+   * "discard any number of [Maq] cards from hand" (#2877, Amaros Freedom Fighter): any number of the cards that pass
+   * the test, from 0 up to all of them, the player's pick; `count` is not read. A discard step's only, never a cost's.
+   */
+  anyNumber?: true;
 }
 
 /** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
@@ -2939,9 +2952,23 @@ export function drawWanted(
   return null;
 }
 
-/** The most cards a download of `upTo` takes, with `completed` missions of the player completed (#2022). */
-export const downloadMost = (upTo: DownloadCount, facts: { completed: number }): number =>
-  typeof upTo === 'number' ? upTo : upTo.each * facts.completed;
+/**
+ * The most cards a download of `upTo` takes: with the missions of `reader` for a `perMission` count (#2022, #2877), and
+ * `discarded` the cards the effect's discard took for a `perDiscarded` one (#2877).
+ */
+export const downloadMost = (upTo: DownloadCount, facts: { reader?: TableReader; discarded?: number }): number => {
+  if (typeof upTo === 'number') return upTo;
+  if (upTo.kind === 'perDiscarded') return facts.discarded ?? 0;
+  return facts.reader ? upTo.each * missionsCounted(facts.reader, upTo.test) : 0;
+};
+
+/** The words of a download's count of 0 (#2022, #2877), which the panel shows as it ends the stage. */
+export const downloadNoneText = (upTo: DownloadCount): string =>
+  typeof upTo === 'object' && upTo.kind === 'perDiscarded'
+    ? 'You discarded no card: nothing to download.'
+    : typeof upTo === 'object' && upTo.test.completed === true && Object.keys(upTo.test).length === 1
+      ? 'You command no completed mission: nothing to download.'
+      : 'You command no such mission: nothing to download.';
 
 /** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
 export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));
@@ -2960,7 +2987,7 @@ export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(
  */
 export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead: EffectStep, hand: C[]): boolean => {
   const of = discardFromHandOf(lead);
-  return hand.length === 0 || (!!of && !of.upToSource && discardableFromHand(of, hand).length === 0);
+  return hand.length === 0 || (!!of && !of.upToSource && !of.anyNumber && discardableFromHand(of, hand).length === 0);
 };
 
 /** The discard selector of a step that discards cards of the hand the player picks (#2353), or undefined. */
@@ -3067,6 +3094,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (t.cost === undefined || (Number(card.cost) || 0) === t.cost) &&
     (t.costBelow === undefined || (Number(card.cost) || 0) < t.costBelow) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
+    (!t.notUnique || String(card.unique ?? '').toLowerCase() !== 'y') &&
     (!t.damage || isDamageCard(card)) &&
     (!t.commanderOf || t.commanderOf.some((ship) => isCommanderOf(String(card.keywords ?? ''), ship))) &&
     (!t.shipOf || t.shipOf.some((commander) => isCommanderOf(commander, title)));

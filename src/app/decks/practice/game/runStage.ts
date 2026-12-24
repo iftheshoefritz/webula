@@ -47,7 +47,14 @@ import {
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
-import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, downloadedCostOf, isIndex } from './record/entries';
+import {
+  type EffectRecordStepName,
+  type EffectStepRecord,
+  type EffectStepTail,
+  discardedCountOf,
+  downloadedCostOf,
+  isIndex,
+} from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
@@ -72,6 +79,7 @@ import {
 import { runRemoveDamage } from './removeDamage';
 import { beginGroupsOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
+import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
 import { runSearchDilemmaPile } from './searchDilemmaPile';
@@ -495,7 +503,12 @@ export function runStage(
         // The verb discard on the hand's pick (#2353, `discardFromHand`): the cards the input names.
         if (!lead || !Array.isArray(input.ids)) return null;
         // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
-        const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
+        const most = step.of.upToSource
+          ? sourceCardsOf(table, step.of.upToSource).length
+          : step.of.anyNumber
+            ? // Amaros Freedom Fighter (#2877): any number of the cards that pass the test.
+              table.hand.length
+            : undefined;
         // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
         // Outbreak Historian (#2875): two for each completed mission.
         const of = fromHandWithCount(step.of, {
@@ -676,7 +689,15 @@ export function runStage(
       }
       const ids = [...new Set(input.ids)];
       const to = step.to;
-      const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
+      // Regency 1 Alliance Flagship (#2877): one for each mission that passes a test; Amaros Freedom Fighter: as many as
+      // the effect's discard took.
+      const most =
+        to.kind === 'hand' || to.kind === 'each'
+          ? downloadMost(step.upTo, {
+              ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(start) } : {}),
+              discarded: discardedCountOf(recordsSoFar(start, subject) ?? []),
+            })
+          : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);

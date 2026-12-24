@@ -111,8 +111,9 @@ export function runDiscardFromHand(
 ): { table: TableState; record: EffectStepRecord } | null {
   const picked = [...new Set(ids)];
   const allowed = discardableFromHand(of, table.hand);
-  // With `upToSource` (#2548, Rescue Captives), any number from 0 to `most`, the cards its source holds.
-  const upTo = of.upToSource !== undefined;
+  // With `upToSource` (#2548, Rescue Captives), any number from 0 to `most`, the cards its source holds; with `anyNumber`
+  // (#2877, Amaros Freedom Fighter), any number of the cards that pass the test.
+  const upTo = of.upToSource !== undefined || of.anyNumber === true;
   const n = upTo ? Math.min(most ?? 0, allowed.length) : handCount(of, allowed.length);
   if (
     picked.length !== ids.length ||

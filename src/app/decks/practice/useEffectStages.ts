@@ -3,7 +3,7 @@ import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
-import { downloadedCostOf } from './game/record/entries';
+import { discardedCountOf, downloadedCostOf } from './game/record/entries';
 import { coreExchangeCandidatesOf } from './game/exchange';
 import {
   atOneMissionCandidates,
@@ -48,6 +48,7 @@ import {
   examineTakes,
   downloadMayTakeNone,
   downloadMost,
+  downloadNoneText,
   downloadPickAllows,
   downloadPlaceText,
   downloadTakes,
@@ -229,6 +230,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: () => send({}),
           };
         if (step.of.kind !== 'fromHand') return undefined;
+        // Amaros Freedom Fighter (#2877): any number of the cards of the hand that pass the test.
+        if (step.of.anyNumber) {
+          const cards = discardableFromHand(step.of, table.hand);
+          return {
+            step: 'orderCost',
+            task: 'Discard any number of cards from hand',
+            action: 'Discard',
+            count: cards.length,
+            upTo: true,
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
         if (step.of.upToSource) {
           const most = Math.min(sourceCardsOf(table, step.of.upToSource).length, discardableFromHand(step.of, table.hand).length);
@@ -340,7 +354,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const to = step.to;
         const max =
           to.kind === 'hand' || to.kind === 'each'
-            ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length })
+            ? downloadMost(step.upTo, {
+                // Regency 1 Alliance Flagship, Amaros Freedom Fighter (#2877): the missions of a test, the discard's cards.
+                ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+                discarded: discardedCountOf(pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []),
+              })
             : 1;
         return {
           step: 'downloadCards',
@@ -348,7 +366,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           max,
           testText: of.testText,
           // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
-          ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
+          ...(max === 0 ? { noneText: downloadNoneText(step.upTo) } : {}),
           ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
           ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),

@@ -552,7 +552,7 @@ const ALLOWED = new Map<string, string>([
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
-  ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
+  ['download.upTo perDiscarded', "a count equal to the cards the effect's discard from the hand took (#2877)"], // Amaros Freedom Fighter; Boheeka Clandestine Connection, Hollister (a draw of an equal number)
   // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
   // own, each with one user today and a card of the data whose text needs it too.
   ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
