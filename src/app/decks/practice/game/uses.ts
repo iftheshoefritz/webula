@@ -190,6 +190,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
   stage.lead.kind === 'beginSegment' ||
   stage.lead.kind === 'flipPile' ||
+  // The plays from the discard pile a take opens (#2912), which move no card.
+  stage.lead.kind === 'playAsIfInHand' ||
   stage.lead.kind === 'stop' ||
   // The change of the personnel the use named (#2636, Delegated Assignment).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||

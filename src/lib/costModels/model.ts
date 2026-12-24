@@ -252,6 +252,14 @@ export interface PendingDiscount {
    * one play from the draw deck the table charges. Such a discount never applies to a play from the hand.
    */
   fromDrawDeck?: true;
+  /**
+   * Whether it is no discount but plays from the discard pile "as if they were in your hand" (#2912, Kortar Slayer of
+   * Gods), and how many are left. Such a play is priced as one from the hand (`moveCharge`), a pending discount included,
+   * and its `amount` is 0.
+   */
+  fromDiscardPile?: { left: number };
+  /** The words of the cards those plays take: "Klingon personnel". */
+  testText?: string;
 }
 
 /**
@@ -377,6 +385,8 @@ export interface CostSource {
   choice?: CostChoice;
   /** The play whose pending discount this cost used (#1656). */
   discount?: DiscountOrigin;
+  /** The play whose effect let this card play from the discard pile as if in hand (#2912). */
+  asIfInHand?: DiscountOrigin;
 }
 
 /** The answer of a model: the cost it suggests, with its reason, and a choice when the text says "may". */

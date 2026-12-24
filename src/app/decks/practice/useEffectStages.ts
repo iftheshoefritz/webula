@@ -17,7 +17,7 @@ import {
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
+import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { returnPersonnelCandidates } from './game/returnToHand';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
@@ -405,6 +405,22 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'score':
         return { step: 'score', points: scoreStepPoints(table, step), onScore: () => send({}) };
+      case 'playAsIfInHand': {
+        // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): a confirm that opens the plays; the player then drags
+        // each card out of the discard pile to where it is played, and the table charges it as a play from the hand.
+        const n = playAsIfInHandCandidates(table, step).length;
+        return {
+          step: 'orderCost',
+          task: n
+            ? `Play ${step.upTo > 1 ? 'up to ' : ''}${step.upTo} ${step.testText} from your discard pile as if in hand: after this, drag ${step.upTo > 1 ? 'each' : 'it'} from the discard pile to where you play it`
+            : `Your discard pile has no ${step.testText} to play`,
+          action: n ? 'Play' : 'Done',
+          count: 0,
+          noPick: true,
+          cards: [],
+          onPay: () => send({}),
+        };
+      }
       case 'chooseValue': {
         if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
@@ -922,14 +938,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               cards,
               onPay: (ids) => send({ ids }),
             };
-          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile.
+          // Second Breakfast (#2657): up to `upTo` of the drawn dilemmas back to the dilemma pile. Sarek Logical Being
+          // (#2912): exactly one of the source's that passes the test, while one is there.
           if (to.kind === 'dilemmaPileBottom')
             return {
               step: 'orderCost',
-              task: `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`,
+              task:
+                from.source.kind === 'drawnDilemmas'
+                  ? `Return up to ${from.upTo} of the dilemmas you drew to your dilemma pile`
+                  : `Take ${from.testText ?? 'a dilemma'} from ${cardSourceText(from.source)} and return it to the bottom of your dilemma pile`,
               action: 'Return',
-              count: from.upTo,
-              upTo: true,
+              ...(from.exactly
+                ? { count: Math.min(from.upTo, cards.length), ...(cards.length ? {} : { noPick: true as const }) }
+                : { count: from.upTo, upTo: true as const }),
               cards,
               onPay: (ids) => send({ ids }),
             };

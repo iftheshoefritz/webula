@@ -137,6 +137,13 @@
 // - `flipPile` (#2640): a dilemma pile turned over, its order reversed: "flip your dilemma pile over … (Cards that were
 //   face up on the bottom of your dilemma pile become face down on the top.)" (Temporal Incursion). Quick Trip's order,
 //   and Damar Resourceful Supervisor's "flip any player's dilemma pile over".
+// - `playAsIfInHand` (#2912): a source of a play other than the hand. "you may play up to two Klingon personnel from your
+//   discard pile as if they were in your hand" (Kortar Slayer of Gods), "you may play an Artifact from your discard pile
+//   as if it were in your hand" (Benjamin Sisko Master Chef). The step moves no card: it names the cards of the discard
+//   pile that pass its test, and the record opens up to `upTo` plays of them (`pendingDiscountsOf`, `fromDiscardPile`),
+//   which the player then makes as from the hand, through the table's own play: a drag of one of them out of the
+//   discard pile is charged as a play from the hand (`moveCharge`), its play rules checked, its `played` event and its
+//   "When you play" rows run.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -1745,6 +1752,10 @@ export type CardSource =
   // The player's own brig (#2637), the captives the table reads as the player's, as Face Off and Torture do.
   | { kind: 'brig' }
   | { kind: 'beneathMission'; title: string }
+  // The cards beneath each of the player's missions (#2912), in slot order, a test picking the dilemmas: Sarek Logical
+  // Being's "a Consume or Persistent dilemma he or she owns from beneath a mission". On the solo table each of them came
+  // from the table's one dilemma pile (the bot's in a bot game), which "his or her dilemma pile" reads.
+  | { kind: 'beneathYourMissions' }
   | { kind: 'commandedPersonnel' }
   // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
   | { kind: 'core' };
@@ -1764,6 +1775,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'play';
     case 'beneathMission':
       return `beneath your ${source.title}`;
+    case 'beneathYourMissions':
+      return 'beneath your missions';
     case 'commandedPersonnel':
       return 'the personnel you command';
     case 'drawnDilemmas':
@@ -2248,7 +2261,23 @@ export function pickedAttributeChangesOf(
   return Object.fromEntries(changes.filter(([, n]) => n !== 0));
 }
 
+/**
+ * A play from a source other than the hand, "as if they were in your hand" (#2912, `playAsIfInHand`): up to `upTo` cards
+ * of the discard pile that pass `test`, played through the table's own play while the effect lasts. Only the discard
+ * pile is modelled.
+ */
+export interface PlayAsIfInHandStep {
+  kind: 'playAsIfInHand';
+  source: { kind: 'discardPile' };
+  upTo: number;
+  test: DownloadTest[];
+  /** Its words for the panel and the log: "Klingon personnel". */
+  testText: string;
+  may?: boolean;
+}
+
 export type EffectStep =
+  | PlayAsIfInHandStep
   | ModifyEffectStep
   | PlaceStep
   | ChangeDrawStep
@@ -2501,6 +2530,15 @@ export const discardAwayTeamHere = (): PlaceStep => ({
 });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
+/** Up to `upTo` plays of the cards of the discard pile that pass `test`, as if they were in hand (#2912), a "may". */
+export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandStep => ({
+  kind: 'playAsIfInHand',
+  source: { kind: 'discardPile' },
+  upTo,
+  test,
+  testText,
+  may: true,
+});
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });

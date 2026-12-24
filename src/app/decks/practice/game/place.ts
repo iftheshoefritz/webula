@@ -913,6 +913,8 @@ export function runPlace(
     const ids = [...new Set(pick.ids as unknown[])];
     if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
       return null;
+    // Sarek Logical Being (#2912): exactly one while one is there; with none the place has no effect.
+    if (step.of.exactly && ids.length !== Math.min(step.of.upTo, pick.candidates.length)) return null;
     const picked = ids as string[];
     const moved = picked.length ? moveCards(table, picked, { to: 'dilemmaPile', position: 'bottom' }) : table;
     if (!moved) return null;

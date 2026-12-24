@@ -63,7 +63,7 @@ import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './select';
+import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './select';
 import { runForbid, runLose, runStop, runSubtractRequirement, runUnstop, setUntil, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
@@ -1170,6 +1170,21 @@ export function runStage(
       // number of cards in hand)" lifts the hand limit until the end of the turn, so the segment asks for no discard.
       table = { ...table, segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
       if (lead) record = { step: 'beginSegment', segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
+      continue;
+    }
+    if (step.kind === 'playAsIfInHand') {
+      // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): no card moves. The record names the cards of the
+      // discard pile that pass the test, and opens up to `upTo` plays of them as if from the hand (`pendingDiscountsOf`),
+      // which the player makes with the table's own play. With none there the step has no effect.
+      const cards = playAsIfInHandCandidates(table, step);
+      if (lead)
+        record = {
+          step: 'playAsIfInHand',
+          cards: cards.map((c) => cardName(table, c.id)),
+          ids: cards.map((c) => c.id),
+          upTo: step.upTo,
+          testText: step.testText,
+        };
       continue;
     }
     if (step.kind === 'flipPile') {
