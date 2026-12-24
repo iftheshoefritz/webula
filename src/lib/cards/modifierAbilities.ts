@@ -69,6 +69,33 @@ export const groupFacingGain = (clause: string, gain: Omit<SelfGain, 'span'> & {
     rowAt('unstopped', 'group', { selfGain: { ...gain, span: 'facingDilemma' } }),
   );
 
+/**
+ * "While facing a dilemma, each Android present is Integrity +2 and Cunning -1." (#2972, Data's Emotion Chip): an
+ * equipment's gain to each personnel of its away team or crew that passes `who`, for the time that personnel faces a
+ * dilemma. The practice attempt adds it to the own gains of each attempting personnel present (`presentEquipmentGainsOf`);
+ * the table shows none of it.
+ */
+export const equipmentFacingGain = (clause: string, gain: Omit<SelfGain, 'span'>): AbilityInput =>
+  modifier(
+    clause,
+    { while: 'personnelAttempting', during: 'facingDilemma' },
+    rowAt('group', 'group', { selfGain: { ...gain, span: 'facingDilemma' } }),
+  );
+
+/**
+ * "Each of your Cadets is attributes +1 while he or she is facing a dilemma." (#2972, Boothby Groundskeeper): an
+ * unstopped personnel's gain to each personnel the player commands that passes `gain.to`, wherever the source is. The
+ * dilemma bot's group step gives it to its own attempting group, as a grant it takes away when the source is stopped
+ * (`partnerGroupOf`); the practice attempt adds it to the own gains of each attempting personnel of another group
+ * (`commandedGainsOf`). The table shows none of it.
+ */
+export const commandedFacingGain = (clause: string, gain: Omit<SelfGain, 'span'> & { to: NonNullable<SelfGain['to']> }): AbilityInput =>
+  modifier(
+    clause,
+    { while: 'personnelAttempting', during: 'facingDilemma' },
+    rowAt('commanded', 'commanded', { selfGain: { ...gain, span: 'facingDilemma' } }),
+  );
+
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput =>
   modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
