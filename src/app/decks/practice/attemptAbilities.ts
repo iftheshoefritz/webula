@@ -29,7 +29,9 @@
 // needs that many other unstopped personnel of the group whose printed cards pass its card test (#2312).
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardTitleOf } from '../../../lib/cardTitle';
+import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
+import { isCommanderOf } from '../../../lib/commander';
+import { dilemmaRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import {
   attemptAbilitiesOfTitle,
   changesText,
@@ -87,7 +89,7 @@ import { asIfInHandOf } from './playFrom';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
 import { examinableBottomDilemmaOf } from './game/examine';
-import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf } from './attempt';
+import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf, revealedPileAttemptOf } from './attempt';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
 export interface AttemptAbilityOffer {
@@ -127,7 +129,7 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
       (((s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
       // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
       (s.kind === 'lose' && s.target === 'involved') ||
-      (s.kind === 'changeSelection' && s.to === 'excludeChosen'),
+      (s.kind === 'changeSelection' && s.to === 'excludeChosen' && !s.each),
   );
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
@@ -777,6 +779,49 @@ export function selectionChangeRevealOf(table: TableState, step: ChangeSelection
 }
 
 /**
+ * Whether the faced dilemma requires a skill (#2981), as a "does not require a skill" event reads it
+ * (`dilemmaRequiresSkill`): one that cannot be read against the attempt does. Undefined with no faced dilemma.
+ */
+export function facedDilemmaRequiresSkillOf(table: TableState): boolean | undefined {
+  const dilemma = facedDilemmaOf(table);
+  if (!dilemma) return undefined;
+  const read = revealedPileAttemptOf(table);
+  return !read || dilemmaRequiresSkill(dilemma.card, read);
+}
+
+/**
+ * The personnel one use of an `excludeChosen` row with `each` leaves out of the faced dilemma's random selections
+ * (#2981), by id, in the group's order: each unstopped personnel of the attempting group that the row names (`who`),
+ * the card itself too with `each.card`, only the Commanders of the attempting ship with `each.commanderOfShip`, and
+ * none that is left out already. "Each corresponding Commander present aboard his or her ship": a personnel aboard a
+ * ship is present with the others aboard it (Other Important Rules › Present, p. 13), so the attempting crew is.
+ */
+export function excludedGroupOf(table: TableState, sourceId: string, a: AttemptAbility): string[] {
+  const each = selectionChangeStepOf(a)?.each;
+  const group = attemptingGroupOf(table);
+  const dilemma = facedDilemmaOf(table);
+  if (!each || !group || !dilemma) return [];
+  if (each.commanderOfShip && !group.ship?.card) return [];
+  const out = new Set(
+    [...(table.attempt!.timed ?? []).filter((t) => t.targetId === dilemma.id), ...(table.turnTimed ?? [])].flatMap((t) =>
+      t.selection === 'excludeChosen' && t.excluded ? [t.excluded] : [],
+    ),
+  );
+  const shipTitle = group.ship?.card ? rowCardTitleOf(group.ship.card) : '';
+  return group.cards
+    .filter(
+      (c) =>
+        !c.stopped &&
+        isPersonnelCard(c) &&
+        !out.has(c.id) &&
+        ((each.card && c.id === sourceId) ||
+          ((!a.who || downloadTakes({ test: a.who }, c.card)) &&
+            (!each.commanderOfShip || isCommanderOf(String(c.card?.keywords ?? ''), shipTitle)))),
+    )
+    .map((c) => c.id);
+}
+
+/**
  * The span during which an attempt ability may be used (#2005): the `during` of the "While" that opens its ability in
  * its card's definition, `attemptingMission` or `facingDilemma`. A row with no definition (an invented card of a test)
  * reads its `window`.
@@ -812,9 +857,13 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
   // "While this personnel is facing a space dilemma" (#2976): the faced dilemma's type, a dual one ("d") for both.
   const facedDilemmaPasses = (a: AttemptAbility) => {
-    if (!a.facedDilemma) return true;
+    const test = a.facedDilemma;
+    if (!test) return true;
+    // "That does not require a skill" (#2981).
+    if (test.requiresSkill !== undefined && facedDilemmaRequiresSkillOf(table) !== test.requiresSkill) return false;
+    if (!test.type) return true;
     const type = String(facedDilemmaOf(table)?.card?.dilemmatype ?? '').toLowerCase();
-    return type === 'd' || type === a.facedDilemma[0];
+    return type === 'd' || type === test.type[0];
   };
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   // "Present with three of your personnel who each have a cost of 2" (#2194, #2312): the others of the group that pass
@@ -913,6 +962,13 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // A gained "may be excluded from random selections" (#2913, James T. Kirk Experienced Commander): as Shrouded in
       // Light's, one offer per personnel it names that is not left out yet.
       const selection = selectionChangeStepOf(ability);
+      // "You may exclude each corresponding Commander present aboard his or her ship" (#2981): one offer, to the card,
+      // while one of the group it names is not left out yet, before the dilemma's first action.
+      if (selection?.to === 'excludeChosen' && selection.each) {
+        if (selectionChangeRevealOf(table, selection) && excludedGroupOf(table, card.id, ability).length && open(card, ability))
+          offer(card, ability, card);
+        continue;
+      }
       if (selection?.to === 'excludeChosen') {
         if (open(card, ability)) for (const target of excludable(card, ability, selection)) offer(card, ability, target);
         continue;

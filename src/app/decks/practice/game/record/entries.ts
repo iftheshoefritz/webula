@@ -872,7 +872,8 @@ export interface AttemptAbilityFields {
   ability: number;
   target: string;
   changes: Partial<Record<AmountQuantity, number>>;
-  // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
+  // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`. A group's exclusion
+  // (#2981): the personnel it left out of random selections.
   changed?: string[];
   // An interrupt of the hand played by its use (#2401): to the discard pile. `playedFrom`: the name of the card it
   // was played from on (#2517), absent for a play from the hand.

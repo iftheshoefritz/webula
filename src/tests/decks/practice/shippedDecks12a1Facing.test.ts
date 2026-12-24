@@ -102,7 +102,7 @@ describe('the definitions (#2976)', () => {
     [KRAS, 'planet'],
   ])('%s excludes himself alone while he faces a %s dilemma', (title, type) => {
     const [row] = attemptAbilitiesOfTitle(title);
-    expect(row).toMatchObject({ window: 'facingDilemma', facedDilemma: type, text: CLAUSES[title] });
+    expect(row).toMatchObject({ window: 'facingDilemma', facedDilemma: { type }, text: CLAUSES[title] });
     expect(row.source).toBeUndefined();
     expect(row.steps).toEqual([{ kind: 'changeSelection', to: 'excludeChosen', until: 'dilemma', self: true }]);
     expect(attemptAbilityRowValid(row)).toBe(true);
