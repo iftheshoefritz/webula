@@ -11,6 +11,8 @@
 //
 // The personnel about to be killed is invented, on Anneli's row; the dilemma is an invented model under a real title,
 // as `aboutToKillFromPresent.test.ts` puts one.
+import { act, renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -202,6 +204,33 @@ describe('Emergency Transport Unit (#2881)', () => {
       expect(where(done, subject)?.zone).toEqual({ zone: 'crew', shipId });
       expect(stoppedOf(done, subject)).toBe(true);
     }
+  });
+
+  it('shows a chip for each ship, the one he is aboard marked, and sends the ship picked', () => {
+    const s = withShipAt(deal(kills.models[0], [rowNamed(ETU), COMMON]), 2);
+    const subject = idIn(s, COMMON.originalName);
+    const game = take(s, ETU);
+    const send = jest.fn();
+    const { result } = renderHook(() =>
+      useEffectStages({
+        table: game.table,
+        game,
+        data: [],
+        dispatch: send,
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    );
+    const step = () => result.current.triggerStep as Extract<typeof result.current.triggerStep, { step: 'orderCost' }>;
+    expect(step()).toMatchObject({ step: 'orderCost', action: 'Place', noPick: true });
+    expect(step().options!.map((o) => [o.text.endsWith('(aboard now)'), o.chosen])).toEqual([
+      [false, true],
+      [true, false],
+    ]);
+    act(() => step().options![1].onChoose());
+    act(() => step().onPay([]));
+    const own = game.table.missions[2].ships.find((ship) => ship.crew?.some((c) => c.id === subject))!.id;
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'effectStep', shipId: own }));
   });
 
   it('is not offered with no ship at the mission, on a stop, or with the equipment elsewhere', () => {

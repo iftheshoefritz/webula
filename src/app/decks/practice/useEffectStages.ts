@@ -640,7 +640,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const [id] = selectedCardsOf(step.of.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table);
           const ships = shipsThereFor(table, id);
           const chosen = optionPick !== undefined && ships[optionPick] ? optionPick : 0;
-          const shipText = (p: (typeof ships)[number]) => cardDisplayName(p.ship.card!);
+          // The ship he or she is aboard now is a choice too, told from another copy of it.
+          const shipText = (p: (typeof ships)[number]) =>
+            `${cardDisplayName(p.ship.card!)}${p.ship.crew?.some((c) => c.id === id) ? ' (aboard now)' : ''}`;
           return {
             step: 'orderCost',
             task: `Place ${step.of.text ?? 'that personnel'} aboard ${ships[chosen] ? shipText(ships[chosen]) : 'a ship of yours at this mission'}`,
