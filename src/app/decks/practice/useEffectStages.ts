@@ -48,6 +48,7 @@ import {
   examineTakes,
   downloadMayTakeNone,
   downloadMost,
+  downloadTakesCount,
   downloadPickAllows,
   downloadPlaceText,
   downloadTakes,
@@ -338,10 +339,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // (#2512) the played card.
         const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
         const to = step.to;
-        const max =
-          to.kind === 'hand' || to.kind === 'each'
-            ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length })
-            : 1;
+        const max = downloadTakesCount(to)
+          ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length })
+          : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card) && downloadHeadquartersTakes(table, to, c)),

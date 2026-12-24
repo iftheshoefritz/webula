@@ -184,6 +184,8 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785, and
 // `whenPlayedPlacesRevealsTakes.test.ts` those of #2874.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  // #2878: the "When you play" clauses of `whenPlayedHeadquartersAboardShip.test.ts`.
+  'Leonardo da Vinci Renaissance Man': '#2878',
   // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.
   'Khan Noonien Singh Superior Sleeper': '#2873',
   // #2876: the "When you play" downloads of `whenPlayedPickBounds.test.tsx`.
@@ -192,6 +194,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
   'Rata Profiteer': '#2874',
+  'Charles Whatley Professional Admiral': '#2878',
+  'Jaresh-Inyo Federation President': '#2878',
   // #2872: the "When you play" costs of `whenPlayedCostEffects.test.ts`.
   'Broca "Leader" of the Cardassian Union': '#2872',
   'U.S.S. Enterprise-D Humanitarian Envoy': '#2873',

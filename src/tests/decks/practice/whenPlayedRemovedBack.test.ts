@@ -106,6 +106,7 @@ describe('Benjamin Sisko Man of Two Worlds (#2879)', () => {
     const skipped = send(took, { type: 'effectSkip' });
     expect(pendingPlayEffectOf(skipped)).toBeNull();
     expect(removed(skipped.table)).toEqual(['gone1', 'goneEvent', 'gone2']);
+    expect(gameLogText(skipped.log)).toContain('skipped the move from the discard pile');
   });
 
   it('a Skip of the download runs nothing after it', () => {

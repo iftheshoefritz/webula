@@ -31,6 +31,7 @@ import {
   unchosenTypeTakes,
   type AboardShipTo,
   type AtOneMissionOf,
+  type HeadquartersTo,
   type PickedFromSourceOf,
   type PlaceStep,
   type DownloadTo,
@@ -113,12 +114,13 @@ export type HeadquartersDestination = { kind: 'headquarters'; missionIndex: numb
 export function headquartersDestinationsOf(
   table: TableState,
   cards: CardInstance[],
-  opts: { whereTheyCouldBePlayed?: boolean } = {},
+  opts: { whereTheyCouldBePlayed?: boolean; titled?: string } = {},
 ): HeadquartersDestination[] {
   const headquarters = table.missions.flatMap((slot, missionIndex): HeadquartersDestination[] => {
     const card = slot.mission?.card;
     if (String(card?.missiontype ?? '').toLowerCase() !== 'h') return [];
     const match = cardTitleOf(String(cardDisplayName(card) ?? '')).toLowerCase();
+    if (opts.titled !== undefined && rowCardTitleOf(card) !== opts.titled.toLowerCase()) return [];
     const fits = !opts.whereTheyCouldBePlayed || cards.every((p) => p.card && reportsToMatches(hqRowOf(p.card), match));
     return fits ? [{ kind: 'headquarters', missionIndex }] : [];
   });
@@ -130,6 +132,9 @@ export function headquartersDestinationsOf(
   );
   return [...headquarters, ...(types.length ? ships.map((ship): HeadquartersDestination => ({ kind: 'aboard', shipId: ship.id })) : [])];
 }
+
+/** The options of `headquartersDestinationsOf` a headquarters destination names (#2547, #2878). */
+const hqOptsOf = (to: HeadquartersTo) => ({ whereTheyCouldBePlayed: to.whereCouldBePlayed, titled: to.titled });
 
 /**
  * The personnel a place of `placedShipCrew` may take (#2674, Warp Speed Transfer): the unstopped personnel aboard the
@@ -167,9 +172,7 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
   const cards = discardableFromHand(step.of, table.hand);
   const to = step.to;
   if (to.kind === 'aboardShip') return titledShipOf(table, to) ? cards : [];
-  return to.kind === 'headquarters'
-    ? cards.filter((c) => headquartersDestinationsOf(table, [c], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0)
-    : cards;
+  return to.kind === 'headquarters' ? cards.filter((c) => headquartersDestinationsOf(table, [c], hqOptsOf(to)).length > 0) : cards;
 };
 
 /**
@@ -202,7 +205,7 @@ function commandedByPlayer(table: TableState, ids: readonly string[]): TableStat
  * destination, always.
  */
 export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, card: CardInstance): boolean =>
-  to.kind !== 'headquarters' || headquartersDestinationsOf(table, [card], { whereTheyCouldBePlayed: to.whereCouldBePlayed }).length > 0;
+  to.kind !== 'headquarters' || headquartersDestinationsOf(table, [card], hqOptsOf(to)).length > 0;
 /** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
 export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => {
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
@@ -569,7 +572,7 @@ export function runPlace(
     if (!ids.length) return { table, record: { step: 'atHeadquarters', cards: [] } };
     const picked = ids as string[];
     const cards = picked.map((id) => table.hand.find((c) => c.id === id)!);
-    const destinations = headquartersDestinationsOf(table, cards, { whereTheyCouldBePlayed: step.to.whereCouldBePlayed });
+    const destinations = headquartersDestinationsOf(table, cards, hqOptsOf(step.to));
     const at = pick.at;
     const to =
       at?.missionIndex !== undefined
@@ -854,7 +857,7 @@ export function placeDownloaded(
     // the cards that have one (`downloadHeadquartersTakes`).
     case 'headquarters': {
       const card = table.drawDeck.find((c) => c.id === id);
-      const [dest] = card ? headquartersDestinationsOf(table, [card], { whereTheyCouldBePlayed: to.whereCouldBePlayed }) : [];
+      const [dest] = card ? headquartersDestinationsOf(table, [card], hqOptsOf(to)) : [];
       if (!dest) return null;
       return dest.kind === 'headquarters'
         ? moved(

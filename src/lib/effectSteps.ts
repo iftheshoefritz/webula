@@ -1426,6 +1426,8 @@ export type StopOneCost = Extract<CostStep, { kind: 'stop' }> & { of: { kind: 'y
 export interface ChooseOneStep {
   kind: 'chooseOne';
   options: ChooseOneOption[];
+  /** "you may choose one" (#2878, Leonardo da Vinci Renaissance Man): the choice has a Skip, which runs no option. */
+  may?: true;
 }
 
 /**
@@ -1971,11 +1973,15 @@ export type AboardShipTo = { kind: 'aboardShip'; text: string } & (
  * played, Common Ground's "place a personnel from hand on a headquarters mission where that personnel could be played".
  * The player picks among the destinations, the first by default; with none, the place has no effect (Glossary ›
  * actions › Effects, p. 15). A place is no play: "When you "place" a card somewhere in play … you have not "played" that
- * card" (Glossary › play and place, p. 18), so no cost is paid.
+ * card" (Glossary › play and place, p. 18), so no cost is paid. With `titled` (#2878), only a headquarters mission of that
+ * card title, any subtitle, Charles Whatley's "place them on your [HQ] {Mouth of the Wormhole}": "When you name a card,
+ * you do so by card title only" (Glossary › naming cards, p. 18). A ship a replacement row allows stays a destination:
+ * Finding Our Way's "When a card instructs you to place a personnel on your headquarters mission" covers a titled one.
  */
 export interface HeadquartersTo {
   kind: 'headquarters';
   whereCouldBePlayed?: true;
+  titled?: string;
 }
 
 /**
@@ -3076,10 +3082,14 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
   return of.test.some(passes);
 }
 
-/** Where the played card stands (#1810): the mission slot and its instance id, for "at this mission". */
+/**
+ * Where the played card stands (#1810): the mission slot and its instance id, for "at this mission", and (#2878) the ship
+ * whose crew it joined, for "When you play this personnel aboard your ship".
+ */
 export interface PlayedAt {
   missionIndex?: number;
   id?: string;
+  shipId?: string;
 }
 
 /** A ship of the player as a download destination (#1811): its instance id, its affiliation and its mission slot. */
@@ -3102,6 +3112,13 @@ export function downloadPlaceShips<S extends DownloadShip>(to: DownloadTo, ships
   const own = ships.filter((s) => s.affiliation.toLowerCase().includes(affiliation));
   return [...own.filter((s) => s.missionIndex === played.missionIndex), ...own.filter((s) => s.missionIndex !== played.missionIndex)];
 }
+
+/**
+ * Whether a download to `to` takes its count, `upTo`, rather than one card (#2878): into the hand, by route (`each`), or
+ * to a headquarters mission, Charles Whatley's "download up to two [E] personnel, then place them on your [HQ] {Mouth of
+ * the Wormhole}". Any other place takes one card.
+ */
+export const downloadTakesCount = (to: DownloadTo): boolean => to.kind === 'hand' || to.kind === 'each' || to.kind === 'headquarters';
 
 /** The cost of the play of a download with `play` (#1811): the printed cost less the discount, never below 0. */
 export const downloadPlayCost = (step: Pick<DownloadStep, 'play'>, printed: number): number | null =>
@@ -3149,7 +3166,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
     case 'shipRow':
       return `and place it at ${to.atText}`;
     case 'headquarters':
-      return 'and place it on your headquarters mission';
+      return `and place it on your ${to.titled ?? 'headquarters mission'}`;
     case 'onPlacedShip':
       return 'and place it on that ship';
     case 'aboardShipThere':

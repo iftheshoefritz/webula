@@ -735,6 +735,7 @@ function examineReplaceClauses(examined: number, top: number, bottom: number, ta
 const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
   combatResult: 'result of the combat',
   combatEnd: 'end of the combat',
+  fromDiscard: 'move from the discard pile',
 };
 
 // The text of one stage of an effect (#1863), its clauses in order: the stage's own, then its tail. `event` names
