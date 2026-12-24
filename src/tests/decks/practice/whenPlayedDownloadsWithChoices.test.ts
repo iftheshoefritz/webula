@@ -70,6 +70,17 @@ function table(hand: CardInstance[], opts: { ferenginar?: true; ship?: true; dis
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const AWAY_TEAM = { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } as const;
 const play = (t: TableState, id: string): GameState => send(initialGameState(t), { type: 'move', id, to: AWAY_TEAM });
+const panelOf = (game: GameState, dispatch: jest.Mock = jest.fn()) =>
+  renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch,
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  ).result.current.playedStep;
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string, choices: number[] = []) =>
   playStagesOf(model(name), choices).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
@@ -137,17 +148,7 @@ describe('the "when you play" downloads of #2849', () => {
     it('the panel shows the random discard as a confirm, which runs it', () => {
       const game = played();
       const dispatch = jest.fn();
-      const { result } = renderHook(() =>
-        useEffectStages({
-          table: game.table,
-          game,
-          data: [],
-          dispatch,
-          nameCardOptionsOf: () => ({ what: '', titles: [] }),
-          setOpenHand: jest.fn(),
-        }),
-      );
-      const step = result.current.playedStep;
+      const step = panelOf(game, dispatch);
       expect(step).toMatchObject({ step: 'orderCost', task: 'Discard a random card from hand', action: 'Discard', noPick: true });
       if (step?.step === 'orderCost') step.onPay([]);
       expect(dispatch).toHaveBeenCalledWith({ type: 'effectStep' });
@@ -242,6 +243,12 @@ describe('the "when you play" downloads of #2849', () => {
       expect(pendingPlayEffectOf(skipped)).toBeNull();
       expect(skipped.table.discard.some((c) => c.removedFromGame)).toBe(false);
       expect(ids(skipped.table.drawDeck)).toEqual(ids(DECK));
+    });
+
+    it('the panel asks for two cards, and takes no fewer', () => {
+      const step = panelOf(played(discard));
+      expect(step).toMatchObject({ step: 'orderCost', task: 'Remove 2 cards in your discard pile from the game', count: 2 });
+      expect(step?.step === 'orderCost' && [step.accepts?.(['d1']), step.accepts?.(['d1', 'd2'])]).toEqual([false, true]);
     });
 
     it('removes exactly two cards, then downloads two [TN] or Maneuver cards', () => {

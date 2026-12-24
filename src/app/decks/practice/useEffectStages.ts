@@ -1056,7 +1056,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             task:
               step.of.source.kind === 'drawnDilemmas'
                 ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
-                : `Remove up to ${step.of.upTo} cards in your discard pile from the game`,
+                : // Winn Adami (#2849): "two cards", no fewer.
+                  `Remove ${least === step.of.upTo ? '' : 'up to '}${step.of.upTo} cards in your discard pile from the game`,
             action: 'Remove',
             count: most,
             upTo: true,
