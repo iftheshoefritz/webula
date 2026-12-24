@@ -41,7 +41,13 @@ const rowOf = (name: string) => {
 };
 const PLANET_DQ: AttemptedMission = attemptedMissionOf({ missiontype: 'p', quadrant: 'd', points: 30 });
 const PLANET_AQ: AttemptedMission = attemptedMissionOf({ missiontype: 'p', quadrant: 'a', points: 30 });
-const factsWith = (completedMissions: string[]): BotTableFacts => ({ completedMissions, discardPile: [], coreEvents: 0, commanded: [] });
+const factsWith = (completedMissions: string[]): BotTableFacts => ({
+  completedMissions,
+  discardPile: [],
+  coreEvents: 0,
+  events: [],
+  commanded: [],
+});
 
 // The attempting group of `names` as the bot settles it as the attempt starts, and the change of each member's
 // Integrity, Cunning and Strength from its printed values.
