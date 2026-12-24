@@ -10,7 +10,8 @@ import {
   type MissionSlot,
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
+import { pendingTriggersOf, unpreventableBy, type TriggerOffer } from '../../../app/decks/practice/triggers';
+import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { cardData } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -58,33 +59,27 @@ const run = (game: GameState, ...actions: GameAction[]): GameState => actions.re
 const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
 
 // A bot game attempting the invented mission of slot 0 with an away team of two, `other` in slot 1, the stack of
-// `titles` in place, its top card flipped.
-function revealed(other: CardInstance, titles: string[], otherSlot: Partial<MissionSlot> = {}): GameState {
+// `titles` in place, its top card flipped, and `third`, if any, in slot 2.
+function revealed(other: CardInstance, titles: string[], otherSlot: Partial<MissionSlot> = {}, third?: CardInstance): GameState {
   const team = [person('p1'), person('p2')];
   const stack = titles.map((t, i) => ({ ...dilemma(`d${i + 1}`, t), face: 'down' as const }));
-  const table = soloTable(
-    [
-      { mission: mission('m0'), awayTeam: team },
-      { mission: other, ...otherSlot },
-    ],
-    {
-      opponent: 'bot',
-      dilemmaStack: stack,
-      attempt: {
-        missionIndex: 0,
-        personnel: team.length,
-        subtract: 0,
-        draw: 9,
-        spend: 9,
-        phase: 'face',
-        drawn: 0,
-        botDraw: 9,
-        botSpend: 9,
-        botStack: stack.map((c) => c.id),
-        botRevealed: [],
-      },
+  const table = soloTable([{ mission: mission('m0'), awayTeam: team }, { mission: other, ...otherSlot }, { mission: third ?? null }], {
+    opponent: 'bot',
+    dilemmaStack: stack,
+    attempt: {
+      missionIndex: 0,
+      personnel: team.length,
+      subtract: 0,
+      draw: 9,
+      spend: 9,
+      phase: 'face',
+      drawn: 0,
+      botDraw: 9,
+      botSpend: 9,
+      botStack: stack.map((c) => c.id),
+      botRevealed: [],
     },
-  );
+  });
   const game = initialGameState(table);
   return gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: stack[0].id }));
 }
@@ -120,5 +115,34 @@ describe("Marayna's Nebula Inversion Mystery (#2862)", () => {
     const game = revealed(real('marayna', MARAYNA, { named: 'Racial Tension' }), ['Racial Tension'], { completed: true });
     const used = dispatch(game, { type: 'useTrigger', target: offerOf(game, MARAYNA)!.target });
     expect(used.table.attempt?.revealSnapshot?.preventedBy).toBe(MARAYNA);
+  });
+});
+
+describe('Iota Geminorum IV Relocate Polygeminus Grex (#2862)', () => {
+  // "{Infestation} cannot be prevented."
+  const marayna = (named: string) => real('marayna', MARAYNA, { named });
+  const iota = () => real('iota', IOTA);
+
+  it('takes away every prevent offer of an Infestation, revealed at another mission', () => {
+    expect(offerOf(revealed(marayna('Infestation'), ['Infestation'], { completed: true }), MARAYNA)).toBeDefined();
+    const game = revealed(marayna('Infestation'), ['Infestation'], { completed: true }, iota());
+    expect(offerOf(game, MARAYNA)).toBeUndefined();
+    expect(pendingTriggersOf(game).filter((o) => o.row.event.kind === 'dilemmaRevealed')).toEqual([]);
+  });
+
+  it('leaves the prevent of any other dilemma', () => {
+    expect(offerOf(revealed(marayna('Racial Tension'), ['Racial Tension'], { completed: true }, iota()), MARAYNA)).toBeDefined();
+  });
+
+  it('names the mission for a revealed Infestation and for an action of it, and nothing for an action of the player', () => {
+    const view = tableViewOf(revealed(iota(), ['Infestation']).table);
+    const dilemma = { id: 'd1', name: 'Infestation' };
+    expect(unpreventableBy(view, { kind: 'dilemmaRevealed', dilemma, dilemmaType: 'p', picks: [] })).toBe('Iota Geminorum IV');
+    const aboutTo = { kind: 'aboutTo', op: 'stop', cards: [], dilemma, missionIndex: 0, action: 0 } as const;
+    expect(unpreventableBy(view, { ...aboutTo, byDilemma: true })).toBe('Iota Geminorum IV');
+    expect(unpreventableBy(view, { ...aboutTo, byDilemma: false })).toBeUndefined();
+    expect(
+      unpreventableBy(view, { kind: 'dilemmaRevealed', dilemma: { name: 'Racial Tension' }, dilemmaType: 'p', picks: [] }),
+    ).toBeUndefined();
   });
 });

@@ -55,6 +55,7 @@ import {
   turnPlaysOf,
 } from './game/record/facts';
 import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
+import { missionModelOf } from '../../../lib/missionModels';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { chooseOnePayable, costCandidates, costPayable } from './orders';
@@ -184,6 +185,32 @@ const isRuleRow = (row: TriggerRow): boolean => RULE_TRIGGER_ROWS.includes(row);
  */
 export const offerCardOf = (offer: Pick<TriggerOffer, 'row' | 'name'>): string => (isRuleRow(offer.row) ? offer.row.title : offer.name);
 
+/**
+ * The label of a mission of the player's by which the dilemma of `event` cannot be prevented (#2862, a `noPrevent` row
+ * of the mission registry, Iota Geminorum IV's "{Infestation} cannot be prevented."), or undefined: a revealed dilemma,
+ * or the dilemma of a pending action. Every mission of the solo table is the player's.
+ */
+export function unpreventableBy(view: TableView, event: GameEvent): string | undefined {
+  const dilemma = event.kind === 'dilemmaRevealed' || (event.kind === 'aboutTo' && event.byDilemma) ? event.dilemma : undefined;
+  if (!dilemma) return undefined;
+  const title = (event.kind === 'dilemmaRevealed' && event.cardTitle) || cardTitleOf(dilemma.name);
+  const type = event.kind === 'dilemmaRevealed' ? event.dilemmaType : undefined;
+  for (const m of view.missions) {
+    const model = missionModelOf(m.card?.title);
+    for (const a of model?.abilities ?? []) {
+      if (a.trigger !== 'onDilemmaReveal' || a.reveal.kind !== 'noPrevent') continue;
+      const test = a.reveal.dilemma;
+      if (
+        (test.title === undefined || test.title.toLowerCase() === title.toLowerCase()) &&
+        (test.titleStartsWith === undefined || title.toLowerCase().startsWith(test.titleStartsWith.toLowerCase())) &&
+        (test.kind === undefined || test.kind === type)
+      )
+        return model!.label;
+    }
+  }
+  return undefined;
+}
+
 // Whether the event passes the row's filter, read with the source card.
 function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext, sourceId: string | undefined): boolean {
   const filter = row.event;
@@ -194,6 +221,8 @@ function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext,
     const users = event.kind === 'missionCompleted' ? (event.usedSkills ?? []) : [];
     if (filter.cover === 'user' ? !users.some((u) => u.id === sourceId) : !users.length) return false;
   }
+  // A dilemma that cannot be prevented (#2862) is offered no prevent.
+  if (responseOfRow(row).kind === 'prevent' && unpreventableBy(context.view, event)) return false;
   if (filter.mission) {
     const index = eventMissionIndex(event);
     if (index === undefined || !missions(context.view, { ...filter.mission, index }).length) return false;
