@@ -807,7 +807,8 @@ export function runStage(
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
       // card; the option's steps are the stages after it.
       // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
-      if ((subject.kind !== 'order' && subject.kind !== 'resolving' && subject.kind !== 'trigger') || !isIndex(input.option)) return null;
+      // A play's (#2849, The Doctor Emergency Command Hologram): its options have no cost.
+      if (subject.kind === 'spend' || !isIndex(input.option)) return null;
       const option = step.options[input.option];
       if (!option) return null;
       // An option that begins combat (#2652, All-Out War) only while a group may begin it.
@@ -815,7 +816,11 @@ export function runStage(
       let stopped: string[] | undefined;
       if (option.cost?.length) {
         const sourceId =
-          subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : subject.event.id;
+          subject.kind === 'trigger'
+            ? subject.pending.target.source
+            : subject.kind === 'order' || subject.kind === 'play'
+              ? subject.pending.id
+              : subject.event.id;
         const paid = costStepsPaid(table, option.cost, sourceId, cardName(table, sourceId), () => undefined, {
           ...(input.ids !== undefined ? { ids: input.ids } : {}),
         });
@@ -829,9 +834,10 @@ export function runStage(
     if (step.kind === 'removeDamage') {
       // The verb remove damage (#2297, `game/removeDamage.ts`): B'Elanna Torres Straightforward Engineer (#2019), one
       // Damage card on her ship. A trigger's ship (#2188) is its source: the ship of the removal of damage at a
-      // headquarters, or a ship at Tellarite Cargo Lane's mission.
-      if ((subject.kind !== 'order' && subject.kind !== 'trigger') || !Array.isArray(input.ids)) return null;
-      const sourceId = subject.kind === 'order' ? subject.pending.id : subject.pending.target.source;
+      // headquarters, or a ship at Tellarite Cargo Lane's mission. A play's (#2849, The Doctor Emergency Command
+      // Hologram) is the played card.
+      if ((subject.kind !== 'order' && subject.kind !== 'trigger' && subject.kind !== 'play') || !Array.isArray(input.ids)) return null;
+      const sourceId = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
       const ran = runRemoveDamage(table, step, sourceId, input.ids);
       if (!ran) return null;
       table = ran.table;

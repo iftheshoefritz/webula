@@ -7,7 +7,7 @@ import { defineCard, type CardDefinition } from './model';
 import { usedInAttempt } from './actionAbilities';
 import { limitPerDilemma } from '../useLimit';
 import { modifier, WHILE } from './modifierAbilities';
-import { playDownload, titled } from '../playModels/rows';
+import { downloadSteps, playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { removeDilemmaFromGame } from '../effectSteps';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -16,6 +16,12 @@ import { ownWhen, withRows } from '../costModels/rows';
 import { preventAboutTo, presentWithEquipment, stoppableFacingDilemma } from '../triggers/titles/aboutTo';
 
 export const In: CardDefinition[] = [
+  defineCard('Fontaine Enigmatic Rebel', [
+    whenPlayed('When you play this personnel, you may download up to two non-Artifact Hand Weapons.', {
+      steps: downloadSteps(2, 'non-Artifact Hand Weapons', [{ keywords: ['hand weapon'], notKeywords: ['artifact'] }]),
+      text: 'You may download up to two non-Artifact Hand Weapons.',
+    }),
+  ]),
   defineCard('Naomi Wildman Obliging Assistant', [
     // A personnel's ability to another personnel present (#2788): one offer per unstopped [Voy] personnel of her group,
     // herself too. One use for each dilemma, counted on the faced dilemma.

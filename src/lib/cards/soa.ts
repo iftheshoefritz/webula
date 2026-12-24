@@ -4,9 +4,9 @@ import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders'
 import type { AmountContext } from '../modifiers/model';
 import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
 import { atHeadquartersMission, commandsKeywordCard, ships, shipWithAboard } from '../tableView';
-import { draw, losePoints, unstop } from '../effectSteps';
+import { download, draw, losePoints, shuffle, unstop } from '../effectSteps';
 import type { CostStep } from '../costSteps';
-import { ordered } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -30,6 +30,22 @@ const LEADERSHIP_STOP: CostStep = {
 };
 
 export const SOA: CardDefinition[] = [
+  defineCard('Winn Adami Uneasy Shepherd', [
+    // (#2849) The removal is a "may" cost with the download after it, as Pemberton's: a Skip of it runs no download.
+    // Exactly two cards: with fewer in the discard pile the cost cannot be paid, so the download does not run. Removed
+    // cards stay in the discard pile, flagged (Glossary › remove from the game, p. 19).
+    whenPlayed(
+      'When you play this personnel, you may remove two cards in your discard pile from the game to download two cards. Those cards must be [TN] cards or Maneuver cards.',
+      {
+        steps: [
+          { kind: 'removeFromGame', of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 2, atLeast: 2 }, may: true },
+          download(2, '[TN] cards or Maneuver cards', [{ icons: ['[tn]'] }, { keywords: ['maneuver'] }]),
+          shuffle(),
+        ],
+        text: 'You may remove two cards in your discard pile from the game to download two [TN] cards or Maneuver cards.',
+      },
+    ),
+  ]),
   defineCard('Savar Alien Pawn', [
     // (#2197) After the stop of 5.c (Glossary › attempting missions, p. 16). "Each dilemma beneath a mission is an
     // overcome dilemma." (Glossary › dilemmas, p. 17), the dilemmas the fail put beneath too. "Present": the away team

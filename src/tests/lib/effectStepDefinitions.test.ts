@@ -181,10 +181,13 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
 // order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
+  'First Unstable': '#2849',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
   'Jean-Luc Picard Battleship Captain': '#2785',
   'Logan Black': '#2848',
+  'Fontaine Enigmatic Rebel': '#2849',
   'Homeward Bound': '#2507',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
@@ -196,10 +199,15 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Holding Cell': '#2696',
   'Dukat Cardassian Representative': '#2848',
   'Kathryn Janeway Regretful Leader': '#2848',
+  'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
   'Li Nalas Legend of Bajor': '#2785',
+  'Mark Jameson Senior Mission Specialist': '#2849',
+  'Winn Adami Uneasy Shepherd': '#2849',
+  'Quark True Ferengi': '#2849',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Deal With the Count Man': '#2483',
+  'The Doctor Emergency Command Hologram': '#2849',
   Heler: '#2785',
   'Quark Vastly Outnumbered': '#2848',
   // `removedOnCommandLost.test.tsx` tests it.
@@ -207,6 +215,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Self-Replicating Roadblock': '#2114',
   'Uhura Experienced Technician': '#2848',
   'Charles Tucker III Horse Trader': '#2848',
+  'Vash Duplicitous Damsel': '#2849',
   'Spock Statesman': '#2785',
 };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and

@@ -5,12 +5,15 @@ import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import {
   changeSpend,
   discardFromHand,
+  discardRandomFromHand,
+  download,
   draw,
   maySpendIfCommands,
   overcomeDilemmaToPile,
   removeDamage,
   score,
   shuffleAndReplaceStack,
+  shuffle,
   shuffleDilemmaPile,
   topOnThis,
 } from '../effectSteps';
@@ -33,7 +36,7 @@ import { crewPersonnel, hasAffiliation, hasKeyword, hasSkill, speciesOf } from '
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
-import { ordered, resolvedAs } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
@@ -41,6 +44,14 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
+  defineCard('First Unstable', [
+    // (#2849) The random discard is a "may" cost with the download after it, as Pemberton's: a Skip of the discard runs
+    // no download.
+    whenPlayed('When you play this personnel, you may discard a random card from hand to download an event.', {
+      steps: [{ ...discardRandomFromHand(), may: true }, download(1, 'an event', [{ types: ['event'] }]), shuffle()],
+      text: 'You may discard a random card from hand to download an event.',
+    }),
+  ]),
   defineCard('Vulcan Tricorder', [
     // An equipment's ability (#2788, source `group`): offered from the Tricorder in the attempting away team or crew, one
     // offer per [SF] Leadership personnel there, "personnel present" (Other Important Rules › Present, p. 13). The

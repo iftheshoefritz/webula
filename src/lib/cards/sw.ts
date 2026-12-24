@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
+import { destroyEvent, download, draw, drawPickedCost, exchangeDiscardWithDeck, returnEvent, shuffle } from '../effectSteps';
 import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -98,6 +98,12 @@ export const SW: CardDefinition[] = [
       ALWAYS,
       rowAt('self', 'self', { cunning: ({ view }) => distinctTitleCount(view.core.filter((c) => hasKeyword(c, 'rule'))) }),
     ),
+    // (#2849) Any card of the draw deck. The download names its place, so it goes beneath Ferenginar, not into the hand
+    // (Play and Draw Cards › Important Game Terms › Download, p. 9). With no Ferenginar the card is not downloaded.
+    whenPlayed('When you play this personnel, you may download a card and place that card beneath your {Ferenginar}.', {
+      steps: [{ ...download(1, 'a card', [{}]), to: { kind: 'beneathMission', title: 'Ferenginar' } }, shuffle()],
+      text: 'You may download a card and place that card beneath your Ferenginar.',
+    }),
   ]),
   defineCard('Exceed Engine Output', [
     // (#2559) "Order - Move your ship with your Engineer aboard to a space mission, then place this event on that ship."
