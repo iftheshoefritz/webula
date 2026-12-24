@@ -124,11 +124,15 @@ export type CostStopOf =
       recordCost?: true;
     };
 
-/** Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`; of a destroy, #2868). */
+/**
+ * Whether a cost reads its candidates from the personnel the use is for (#2621, `presentWithSubject`; of a destroy, #2868;
+ * of a hand discard of another species, #2864, Dr. Crell Moset's "a [Voy] personnel of a different species").
+ */
 export const costAnchoredOnSubject = (cost: Cost): boolean =>
   cost.some(
     (st) =>
       ((st.kind === 'stop' || st.kind === 'kill') && st.of.kind === 'yourPersonnel' && !!st.of.presentWithSubject) ||
+      (st.kind === 'discard' && st.of.kind === 'fromHand' && !!st.of.notSpeciesOfTarget) ||
       (st.kind === 'destroy' && st.of.kind === 'commanded' && destroyScopesOf(st.of).some((o) => o.presentWithSubject)),
   );
 

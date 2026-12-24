@@ -314,6 +314,12 @@ type GameEventBody =
       action: number;
       /** The printed cost of the dilemma (#2617), Dear Friends' "by a dilemma that costs 3 or more". */
       dilemmaCost?: number;
+      /**
+       * Whether the dilemma requires a skill (#2864), Neelix "Fearless Warrior"'s "by a dilemma that does not require a
+       * skill": the fact of `RevealedDilemmaFacts.requiresSkill` (`dilemmaRequiresSkill`), read when first asked.
+       * Absent outside a bot attempt, where no row that reads it qualifies.
+       */
+      readonly dilemmaRequiresSkill?: boolean;
     }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }

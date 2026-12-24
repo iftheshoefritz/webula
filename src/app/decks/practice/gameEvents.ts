@@ -588,6 +588,7 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
   if (!attempt || !top) return null;
   const pending = pendingDilemmaActionOf(table, prevented);
   if (!pending?.action.op || attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)) return null;
+  let requires: boolean | undefined;
   return {
     kind: 'aboutTo',
     op: pending.action.op,
@@ -600,6 +601,15 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
     missionIndex: attempt.missionIndex,
     action: pending.index,
     dilemmaCost: Number(top.card?.cost) || 0,
+    // Read once and only when a row asks (#2864), as `revealedDilemmasOf` reads it: a dilemma that cannot be read
+    // against the attempt requires a skill.
+    get dilemmaRequiresSkill() {
+      if (requires === undefined) {
+        const read = revealedPileAttemptOf(table);
+        requires = !read || dilemmaRequiresSkill(top.card, read);
+      }
+      return requires;
+    },
     step: STEP_OF_EVENT.aboutTo,
   };
 }

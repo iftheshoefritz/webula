@@ -19,6 +19,8 @@ import { toPlay } from '../modifiers/builders';
 import { cardTitleOf } from '../cardTitle';
 import { atThatMission } from '../triggers/titles/completion';
 import { fromBotBrigPerUser } from '../effectSteps';
+import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { hasAffiliation, hasWholeIcon } from '../modifiers/words';
 
 // "To play this interrupt, you must command {U.S.S. Equinox}." (#2618) A ship of that card title, any printing.
 const COMMANDS_EQUINOX = commands(
@@ -242,5 +244,59 @@ export const Ctkr: CardDefinition[] = [
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', bottom: true } }],
     }),
+  ]),
+  defineCard('Dr. Crell Moset Medical Consultant Program', [
+    // A prevent of the table (#2864, part 1 of #2805), offered on a dilemma's pending kill of an unstopped [Voy]
+    // personnel present with him (`presentWithSource`), for the one the use names (`preventsOne`), whom the use stops in
+    // its place (`instead: 'stop'`): "Only the word "prevent" will prevent a dilemma effect from occurring in the first
+    // place" (Glossary › instead, p. 17); "instead" replaces the kill. The cost discards a [Voy] personnel of the hand
+    // that shares no species with that personnel (`notSpeciesOfTarget`, read from the subject), so the use names him
+    // first.
+    preventAboutTo(
+      'When your [Voy] personnel present is about to be killed by a dilemma, you may discard a [Voy] personnel of a different species from hand to stop that personnel instead.',
+      'table',
+      ['kill'],
+      (event, { view, source }) =>
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && presentWithSource(view, source, p.id) && hasWholeIcon(p, '[voy]');
+        }),
+      [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [{ types: ['personnel'], icons: ['[voy]'] }],
+            text: 'a [Voy] personnel of a different species',
+            notSpeciesOfTarget: true,
+          },
+        },
+      ],
+      { preventsOne: true, instead: 'stop' },
+    ),
+  ]),
+  defineCard('Neelix "Fearless Warrior"', [
+    // A prevent of the table (#2864, part 1 of #2805), offered at a [DQ] mission (its quadrant, the mission of the
+    // attempt, where the personnel are) on a pending stop by a dilemma that does not require a skill
+    // (`dilemmaRequiresSkill` of the event) of at least one other unstopped [Kli] personnel present with him
+    // (`presentWithSource`). "Any number … prevent that" is the stop of those personnel alone (`preventsEach`). The cost
+    // stops him (`stop` of `thisCard`), so he is never one of those he prevents for. "In the case of dilemmas,
+    // "prevent" response actions can be taken before or after any action of the dilemma." (Glossary › actions ›
+    // Response actions, p. 15)
+    preventAboutTo(
+      'When any number of your [Kli] personnel present at a [DQ] mission are about to be stopped by a dilemma that does not require a skill, you may stop this personnel to prevent that.',
+      'table',
+      ['stop'],
+      (event, { view, source }) =>
+        view.missions[event.missionIndex]?.quadrant === 'd' &&
+        event.dilemmaRequiresSkill === false &&
+        event.cards.some((c) => {
+          const p = unstoppedPersonnel(view, c.id);
+          return !!p && p.id !== source?.id && presentWithSource(view, source, p.id) && hasAffiliation(p, 'klingon');
+        }),
+      [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      { preventsEach: true },
+    ),
   ]),
 ];
