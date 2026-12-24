@@ -21,7 +21,14 @@ import {
   tableReducer,
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { coreAttemptGainsOf, personnelGainsOf, shipCrewGainsOf, type BotTableFacts } from '../../../lib/dilemmaBot/gains';
+import {
+  commandedGainsOf,
+  coreAttemptGainsOf,
+  personnelGainsOf,
+  presentEquipmentGainsOf,
+  shipCrewGainsOf,
+  type BotTableFacts,
+} from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand, requirementProfileOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
@@ -880,7 +887,20 @@ function personnelRowOnTable(
   const ship = view.missions.flatMap((m) => m.ships).find((s) => s.crew.some((c) => c.id === card.id));
   const viewCard = ship?.crew.find((c) => c.id === card.id);
   const shipGains = ship && viewCard && ship.row && !ship.stopped ? shipCrewGainsOf(ship.row, viewCard) : [];
-  const added = [...coreGains, ...shipGains];
+  // The gains of each equipment present (#2972): in its away team or the crew of its ship ("Other Important Rules" ›
+  // Present, p. 13). And the gains of each unstopped personnel the player commands to it (#2972), from outside its
+  // group: a source of its group gives its gain as a grant the group step settles (`partnerGroupOf`), and a stopped
+  // source's game text cannot be used (Glossary › stopped, p. 20).
+  const placed = view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)]);
+  const self = placed.find((c) => c.id === card.id);
+  const presentGains = self
+    ? placed.flatMap((c) => {
+        const present = c.missionIndex === self.missionIndex && c.shipId === self.shipId;
+        if (c.type === 'equipment') return present ? presentEquipmentGainsOf(c.row, self) : [];
+        return c.type === 'personnel' && !present && !c.stopped ? commandedGainsOf(c.row, self) : [];
+      })
+    : [];
+  const added = [...coreGains, ...shipGains, ...presentGains];
   return { ...row, ...attributes, ...skills, ...(added.length ? { gains: [...personnelGainsOf(row), ...added] } : {}) };
 }
 

@@ -273,7 +273,15 @@ describe('the gain rows of the card definitions (#2109)', () => {
 
   it('opens each clause with "While"', () => {
     // Or "When this personnel is attempting a mission" (#2964), a span as "While" is (Glossary › attempting missions, 5.a, p. 16).
-    expect(rows.filter((r) => !/^While\b/.test(r.clause) && !/^When this personnel is attempting a /.test(r.clause))).toEqual([]);
+    // Or a "while" at the end (#2972): "Each of your Cadets is attributes +1 while he or she is facing a dilemma."
+    expect(
+      rows.filter(
+        (r) =>
+          !/^While\b/.test(r.clause) &&
+          !/^When this personnel is attempting a /.test(r.clause) &&
+          !/ while he or she is facing a dilemma\.$/.test(r.clause),
+      ),
+    ).toEqual([]);
   });
 
   it('spells each skill gained as `SKILLS` does', () => {
@@ -333,6 +341,7 @@ describe('the gains of the card data', () => {
       'Beverly Crusher Captain Picard *VP | attempting 40+ points: attributes +1; medical',
       'Beverly Crusher Captain Picard | attempting 40+ points: attributes +1; medical',
       'Bevvox Ancient Intellect | attempting 50+ points: cunning +1; 2 anthropology',
+      'Boothby Groundskeeper | facing to each cadet present: attributes +1',
       'Bronok | attempting 30- points: attributes +1',
       'Bruce Maddox Chair of Robotics | present with android: attributes +1; exobiology, science',
       'Chakotay Freedom Fighter | facing to each other [maq] present: attributes +1',
@@ -350,6 +359,8 @@ describe('the gains of the card data', () => {
       'Eight of Eleven Laura | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Five of Twelve Axum | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Gilora Rejal Subspace Researcher | facing: physics, science',
+      'Harry Kim Eager to Please (FOW) | facing [dq] to each programming present: attributes +1',
+      'Harry Kim Eager to Please | facing [dq] to each programming present: attributes +1',
       'Hideaki Chang Conscientious Corporal | present with 3 maco: attributes +1',
       'Isotope Drone | attempting 50+ points: attributes +2',
       'Jadzia Dax Communications Staffer | present with 3 [pa]: attributes +1; anthropology',

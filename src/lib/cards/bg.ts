@@ -38,7 +38,16 @@ import {
 import { crewPersonnel, hasAffiliation, hasKeyword, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import {
+  ABOUT_TO_MOVE,
+  ALWAYS,
+  commandedFacingGain,
+  equipmentFacingGain,
+  modifier,
+  mustCommand,
+  WHILE,
+  selfGain,
+} from './modifierAbilities';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -395,6 +404,12 @@ export const BG: CardDefinition[] = [
     ),
   ]),
   defineCard("Data's Emotion Chip", [
+    // (#2972) Each Android of its away team or crew, while he faces a dilemma: "Android" is the species. Not "your": the
+    // solo table holds only the player's.
+    equipmentFacingGain('While facing a dilemma, each Android present is Integrity +2 and Cunning -1.', {
+      attrs: { integrity: 2, cunning: -1 },
+      who: { traits: ['android'] },
+    }),
     // (#2784, part 5c of #2764) A response to the stop by a dilemma, not a prevent: the stop stands, as Shran In
     // Archer's Debt's. "Present" after the stop: the Android was in the equipment's away team or crew when the stop
     // came (Other Important Rules › Present, p. 13), so it is read with the stopped personnel (`inOneGroup`). Optional.
@@ -610,6 +625,14 @@ export const BG: CardDefinition[] = [
       limit: ONCE_EACH_TURN,
       cost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
       steps: [{ kind: 'gain', target: 'self', of: { kind: 'skillRequiredByFacedDilemma' }, until: 'turn' }],
+    }),
+  ]),
+  defineCard('Boothby Groundskeeper', [
+    // (#2972) Each Cadet the player commands, Boothby need not attempt; while Boothby is unstopped (Glossary › stopped,
+    // p. 20: "You cannot use the game text … of any of your personnel … that are stopped").
+    commandedFacingGain('Each of your Cadets is attributes +1 while he or she is facing a dilemma.', {
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      to: { traits: ['cadet'] },
     }),
   ]),
 ];
