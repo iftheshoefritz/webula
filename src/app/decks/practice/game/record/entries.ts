@@ -164,7 +164,7 @@ export interface EffectStepTail {
    * A `modify` after the stage's lead (#2689, Warrior's Resolve; #2698, A Royal Welcome): the cards it changed, by name, and the changes, none
    * when the pick gave no amount.
    */
-  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string };
+  modified?: { cards: string[]; changes: Partial<Record<AmountQuantity, number>>; skills?: string[]; from?: string; granted?: true };
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -334,7 +334,8 @@ export type EffectStepRecord = EffectStepTail &
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
     // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
     // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
-    // card whose printed values it added, none with no card picked.
+    // card whose printed values it added, none with no card picked. `granted` (#2913, James T. Kirk Experienced
+    // Commander): each card gained the text "may be excluded from random selections" until the end of the turn.
     | {
         step: 'modify';
         cards: string[];
@@ -342,6 +343,7 @@ export type EffectStepRecord = EffectStepTail &
         skills?: string[];
         from?: string;
         total?: true;
+        granted?: true;
       }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }

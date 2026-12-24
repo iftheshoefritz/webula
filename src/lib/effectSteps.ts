@@ -2224,6 +2224,13 @@ export interface ModifyEffectStep {
    * mission attempt". It lasts for the attempt (`Attempt.timed`), not the turn. With no skill to pick it gains none.
    */
   gainsSkillOfSubject?: true;
+  /**
+   * A gain of a text for the time of the step (#2913), "he gains "This personnel and each [TOS] personnel present who has
+   * a cost of 4 or more may be excluded from random selections" until the end of this turn" (James T. Kirk Experienced
+   * Commander): each target's `TimedChange` has `mayExcludeFromRandomSelections`, which the attempt ability row that
+   * quotes the gained text reads as its condition. It needs no number in `changes`.
+   */
+  grantsExclusionFromRandomSelections?: true;
   /** A "may" (#2902), the lead of its stage: Stadi Focused's "you may make your [Voy] ship Range +2", whose Skip changes none. */
   may?: true;
   /**
