@@ -978,6 +978,8 @@ describe('the registries hold the same rows after their move into the card defin
             'Noah Lessing Driven Officer',
             'Silik Chameleon',
             'Jadzia Dax Exhilarated Explorer',
+            // The ability of #2978: `vidiianHarvester.test.ts`.
+            'Vidiian Harvester',
           ].includes(a.title),
       ),
       {
