@@ -5,7 +5,7 @@ import { destroyEvent, exchangeWithDualUnder, nameCard, type SearchDilemmaPileSt
 import { whenPlayed } from './effectAbilities';
 import { missions } from '../tableView';
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { coreIds } from '../costModels/titles/tableUse';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -126,5 +126,20 @@ export const FTB: CardDefinition[] = [
       (event, context) => !!context.sourceSlot?.completed && isTheNamedCard(event, context),
       { may: true },
     ),
+  ]),
+  defineCard("Arak'Taral Suspicious Second", [
+    // (#2918) "When a card is to be chosen by random selection, shuffle together all eligible cards …" (Glossary ›
+    // selections, p. 19): offered while this personnel faces the dilemma, so is among its eligible personnel, before the
+    // dilemma's first action as Shrouded in Light's (7. Execute Orders › Facing Dilemmas, p. 11). The use leaves the chosen
+    // personnel out of the random selections of the faced dilemma's own text until that dilemma ends (`excludeChosen`),
+    // one personnel for each card (`max`). Not modelled: a selection that this personnel is not eligible for, and a
+    // random selection outside a dilemma's own text.
+    usedInAttempt({
+      text: 'When this personnel is an eligible target for a random selection, you may exclude a [Cmd] personnel present from that selection.',
+      label: 'Exclude from random selections',
+      window: 'facingDilemma',
+      who: [{ types: ['personnel'], icons: ['[cmd]'] }],
+      steps: [{ kind: 'changeSelection', to: 'excludeChosen', until: 'dilemma', max: 1 }],
+    }),
   ]),
 ];
