@@ -366,7 +366,7 @@ export type EffectStepRecord = EffectStepTail &
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
-    | { step: 'option'; option: number; text: string; stopped?: string[] }
+    | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[] }
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
     | { step: 'exchangeTop'; card?: string }
@@ -1467,7 +1467,12 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
           (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
           (s.shipId === undefined || typeof s.shipId === 'string');
   if (s.step === 'option')
-    return isIndex(s.option) && typeof s.text === 'string' && s.text !== '' && (s.stopped === undefined || isNames(s.stopped));
+    return (
+      isIndex(s.option) &&
+      typeof s.text === 'string' &&
+      s.text !== '' &&
+      [s.stopped, s.revealed, s.killed].every((names) => names === undefined || isNames(names))
+    );
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')
     return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));

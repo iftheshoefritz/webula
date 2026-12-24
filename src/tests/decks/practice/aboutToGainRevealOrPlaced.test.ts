@@ -4,10 +4,18 @@
 // Doctor Chaotica Ruler of the Cosmos: "When this personnel is about to be killed, you may place a card from one of your
 // Holoprogram events in its owner's discard pile to stop him instead."
 //
+// Alice 471: "When this personnel is about to be stopped by a dilemma, you may reveal three Androids from hand. If you do
+// not, kill this personnel."
+// Lursa Romulan Conspirator: "When your other [Rom] personnel present is about to be stopped by a dilemma, this personnel
+// may gain one of his or her skills until the end of that mission attempt. You may do this only once each turn."
+//
 // "Only the word "prevent" will prevent a dilemma effect from occurring in the first place" (Rulebook v4, Glossary ›
 // instead, p. 17).
 //
 // The dilemma is an invented model under a real title, as `aboutToKillPlacedInstead.test.ts` puts one.
+import { act, renderHook } from '@testing-library/react';
+import { skillsNowOf } from '../../../app/decks/practice/attemptAbilities';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -20,6 +28,7 @@ import {
   type CardInstance,
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
+import { triggerUseNeedsPick, triggerUseStepOf } from '../../../app/decks/practice/triggerUsePick';
 import { aboutToTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { dilemmaList, D } from '../../../lib/dilemmaBot/pile/define';
@@ -127,6 +136,18 @@ describe('Doctor Chaotica Ruler of the Cosmos (#2865)', () => {
     expect(where(done, chaotica)?.zone).toEqual({ zone: 'crew', shipId: done.table.missions[2].ships[0].id });
   });
 
+  it('asks for the card in the panel of the use', () => {
+    const { game: s, placed } = withCardOnEvent(deal(kills.models[0], [COMMON, rowNamed(CHAOTICA)], [rowNamed(HOLOPROGRAM)]));
+    const offer = offerOf(s, CHAOTICA)!;
+    expect(triggerUseNeedsPick(offer, s.table)).toBe(true);
+    const onUse = jest.fn();
+    const step = triggerUseStepOf(offer, s.table, { target: offer.target }, jest.fn(), onUse)!;
+    expect(step).toMatchObject({ action: 'Place', count: 1 });
+    expect(step.cards.map((c) => c.id)).toEqual([placed]);
+    step.onPay([placed]);
+    expect(onUse).toHaveBeenCalledWith({ type: 'useTrigger', target: offer.target, ids: [placed] });
+  });
+
   it('is not offered with no card on a Holoprogram event, for another personnel, or on a stop', () => {
     expect(offerOf(deal(kills.models[0], [COMMON, rowNamed(CHAOTICA)], [rowNamed(HOLOPROGRAM)]), CHAOTICA)).toBeUndefined();
     expect(
@@ -135,5 +156,167 @@ describe('Doctor Chaotica Ruler of the Cosmos (#2865)', () => {
     expect(
       offerOf(withCardOnEvent(deal(stops.models[0], [COMMON, rowNamed(CHAOTICA)], [rowNamed(HOLOPROGRAM)])).game, CHAOTICA),
     ).toBeUndefined();
+  });
+});
+
+// The panel of the trigger in progress, as the page draws it.
+const panelOf = (game: GameState) => {
+  const send = jest.fn();
+  const { result } = renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch: send,
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  );
+  return { send, result };
+};
+
+describe('Alice 471 (#2865)', () => {
+  const ALICE = 'Alice 471';
+  const TEXT =
+    'When this personnel is about to be stopped by a dilemma, you may reveal three Androids from hand. If you do not, kill this personnel.';
+  const android = { ...rowNamed(ALICE), name: 'invented android', title: 'invented android', originalName: 'Invented Android' };
+  // The hand is `androids` invented Androids after the fixture's own cards.
+  const withAndroids = (s: GameState, androids: number): { game: GameState; ids: string[] } => {
+    const added = Array.from({ length: androids }, (_, i) => ({ ...s.table.hand[0], id: `android-${i}`, card: android }));
+    return { game: { ...s, table: { ...s.table, hand: [...s.table.hand, ...added] as CardInstance[] } }, ids: added.map((c) => c.id) };
+  };
+  const taken = (androids: number, group: object[] = [COMMON, rowNamed(ALICE)]) => {
+    const { game, ids } = withAndroids(deal(stops.models[0], group), androids);
+    const used = dispatch(game, { type: 'useTrigger', target: offerOf(game, ALICE)!.target });
+    return { game, ids, used, alice: idIn(game, ALICE) };
+  };
+
+  it('is a mandatory response to her own pending stop, not a prevent, with one option for each clause', () => {
+    const ability = cardDefinitionOf(ALICE)!.abilities.find((a) => a.clause === TEXT)!;
+    expect(ability).toMatchObject({ is: 'action', opens: { when: 'dilemma.action' } });
+    expect((ability as { response?: string }).response).not.toBe('prevent');
+    expect(triggerRowsOf(ALICE).find((r) => r.text === TEXT)).toMatchObject({ may: false, event: { kind: 'aboutTo', self: true } });
+  });
+
+  it('reveals three Androids of the hand, and the stop then happens', () => {
+    const { used, ids, alice } = taken(3);
+    const refused = [ids.slice(0, 2), [ids[0], ids[1], used.table.hand[0].id], undefined];
+    for (const pick of refused) expect(dispatch(used, { type: 'effectStep', option: 0, ...(pick ? { ids: pick } : {}) })).toBe(used);
+    const revealed = dispatch(used, { type: 'effectStep', option: 0, ids });
+    expect(ids.every((id) => where(revealed, id)?.zone === 'hand')).toBe(true);
+    expect(gameLogText(revealed.log)).toMatch(/revealed .*Invented Android.* from the hand/i);
+    expect(stoppedOf(revealed, alice)).toBe(false);
+    const done = pressAll(revealed);
+    expect(stoppedOf(done, alice)).toBe(true);
+    expect(where(done, alice)?.zone).not.toBe('discard');
+  });
+
+  it('kills her when the player does not reveal, and the dilemma goes on', () => {
+    const { used, alice } = taken(3);
+    const killed = dispatch(used, { type: 'effectStep', option: 1 });
+    expect(where(killed, alice)?.zone).toBe('discard');
+    expect(gameLogText(killed.log)).toMatch(/killed Alice 471/);
+    const done = pressAll(killed);
+    expect(done.table.attempt?.revealSnapshot?.resolved).toBe(true);
+    expect(where(done, alice)?.zone).toBe('discard');
+  });
+
+  it('offers only the kill with fewer than three Androids in the hand', () => {
+    const { used, alice } = taken(2);
+    const { result, send } = panelOf(used);
+    const step = () => result.current.triggerStep as Extract<typeof result.current.triggerStep, { step: 'orderCost' }>;
+    expect(step().options!.map((o) => o.text)).toEqual(['kill this personnel']);
+    act(() => step().onPay([]));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'effectStep', option: 1 }));
+    expect(where(dispatch(used, { type: 'effectStep', option: 1 }), alice)?.zone).toBe('discard');
+  });
+
+  it('shows the reveal and its three cards first, and the kill as a confirm', () => {
+    const { used, ids } = taken(3);
+    const { result, send } = panelOf(used);
+    const step = () => result.current.triggerStep as Extract<typeof result.current.triggerStep, { step: 'orderCost' }>;
+    expect(step()).toMatchObject({ count: 3, action: 'Reveal', task: 'Choose one, and reveal three Androids from your hand' });
+    expect(step().cards.map((c) => c.id)).toEqual(ids);
+    act(() => step().options![1].onChoose());
+    expect(step()).toMatchObject({ task: 'Choose one', noPick: true, cards: [] });
+    act(() => step().onPay([]));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }));
+  });
+
+  it('is not offered on a kill, or on the stop of another personnel', () => {
+    expect(offerOf(deal(kills.models[0], [COMMON, rowNamed(ALICE)]), ALICE)).toBeUndefined();
+    expect(offerOf(deal(stops.models[0], [rowNamed(ALICE), COMMON]), ALICE)).toBeUndefined();
+  });
+});
+
+describe('Lursa Romulan Conspirator (#2865)', () => {
+  const LURSA = 'Lursa Romulan Conspirator';
+  const ROM = { ...COMMON, affiliation: 'Romulan', skills: 'Astrometrics 2 Honor' };
+  const both = dilemmaList();
+  both.dilemma(TITLE, D, 1, 'invented', (s: PlayState) => {
+    s.stop(s.unstopped().slice(-2));
+  });
+  const take = (s: GameState, name = ROM.originalName) => {
+    const offer = offerOf(s, LURSA)!;
+    return dispatch(s, { type: 'useTrigger', target: offer.target, subject: idIn(s, name) });
+  };
+
+  it('is an optional response, once each turn, not a prevent', () => {
+    const row = triggerRowsOf(LURSA)[0];
+    expect(row).toMatchObject({ source: 'table', may: true, event: { kind: 'aboutTo', byDilemma: true } });
+    expect(cardDefinitionOf(LURSA)!.abilities[0]).toMatchObject({ is: 'action', opens: { when: 'dilemma.action' } });
+  });
+
+  it('gains the picked skill of the personnel for the attempt, whose stop then happens', () => {
+    const s = deal(stops.models[0], [rowNamed(LURSA), ROM]);
+    const lursa = idIn(s, LURSA);
+    const rom = idIn(s, ROM.originalName);
+    const used = take(s);
+    expect(skillsNowOf(used.table, rom)).toEqual(['Astrometrics', 'Honor']);
+    expect(dispatch(used, { type: 'effectStep' })).toBe(used);
+    expect(dispatch(used, { type: 'effectStep', skill: 'Medical' })).toBe(used);
+    const gained = dispatch(used, { type: 'effectStep', skill: 'Honor' });
+    expect(gained.table.attempt!.timed).toEqual([expect.objectContaining({ targetId: lursa, sourceId: lursa, skills: ['Honor'] })]);
+    expect(gained.table.turnTimed ?? []).toEqual([]);
+    expect(skillsNowOf(gained.table, lursa)).toContain('Honor');
+    expect(gameLogText(gained.log)).toMatch(/made Lursa.* gain Honor from Invented Common/i);
+    // Once each turn.
+    expect(offerOf(gained, LURSA)).toBeUndefined();
+    const done = pressAll(gained);
+    expect(stoppedOf(done, rom)).toBe(true);
+    expect(stoppedOf(done, lursa)).toBe(false);
+  });
+
+  it('asks for the skill in the panel, of the named personnel', () => {
+    const used = take(deal(stops.models[0], [rowNamed(LURSA), ROM]));
+    const { result, send } = panelOf(used);
+    const step = result.current.triggerStep as Extract<typeof result.current.triggerStep, { step: 'chooseSkill' }>;
+    expect(step).toMatchObject({ step: 'chooseSkill', skills: ['Astrometrics', 'Honor'] });
+    expect(step.card?.card?.originalName).toBe(ROM.originalName);
+    act(() => step.onChoose('Honor'));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'effectStep', skill: 'Honor' }));
+  });
+
+  it('gains none of a personnel with no skill', () => {
+    const used = take(deal(stops.models[0], [rowNamed(LURSA), { ...ROM, skills: '' }]));
+    const { result } = panelOf(used);
+    expect(result.current.triggerStep).toMatchObject({ step: 'orderCost', noPick: true });
+    const done = dispatch(used, { type: 'effectStep' });
+    expect(done).not.toBe(used);
+    expect(done.table.attempt!.timed ?? []).toEqual([]);
+  });
+
+  it('is offered when she is about to be stopped with the other, and never names herself', () => {
+    const s = deal(both.models[0], [rowNamed(LURSA), ROM]);
+    const offer = offerOf(s, LURSA)!;
+    expect(offer).toBeDefined();
+    expect(dispatch(s, { type: 'useTrigger', target: offer.target, subject: idIn(s, LURSA) })).toBe(s);
+    expect(take(s)).not.toBe(s);
+  });
+
+  it('is not offered on her own stop, on a kill, or for a personnel that is not [Rom]', () => {
+    expect(offerOf(deal(stops.models[0], [ROM, rowNamed(LURSA)]), LURSA)).toBeUndefined();
+    expect(offerOf(deal(kills.models[0], [rowNamed(LURSA), ROM]), LURSA)).toBeUndefined();
+    expect(offerOf(deal(stops.models[0], [rowNamed(LURSA), { ...ROM, affiliation: 'Klingon' }]), LURSA)).toBeUndefined();
   });
 });

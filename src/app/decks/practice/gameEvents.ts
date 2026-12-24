@@ -1038,7 +1038,8 @@ export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null
  * deck (`discardedTop`, Quintessence), by count; one `discarded` from the `hand` for each `discard` record that names
  * a card (#2353, the hand's pick, `discardFromHand`), and for each record's `discardedAtRandom` (#2531), each found in
  * the discard pile; and one `killed` for each random
- * kill (`killRandom`, Empok Nor) and each picked kill of an order (`kill`, #2696), not by a dilemma. A record that moved no card, or skipped, gives none.
+ * kill (`killRandom`, Empok Nor), each picked kill of an order (`kill`, #2696) and each kill an option's cost paid (`option`,
+ * #2865), not by a dilemma. A record that moved no card, or skipped, gives none.
  */
 export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
@@ -1078,6 +1079,10 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
         : []),
       ...(s.step === 'killRandom' && cards.length
         ? [{ kind: 'killed' as const, cards: namedCards(table, cards, inDiscard), byDilemma: false }]
+        : []),
+      // Alice 471 (#2865): the kill of herself an option's cost paid.
+      ...(s.step === 'option' && names(s.killed).length
+        ? [{ kind: 'killed' as const, cards: namedCards(table, names(s.killed), inDiscard), byDilemma: false }]
         : []),
     ];
   });

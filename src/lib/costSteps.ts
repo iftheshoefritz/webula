@@ -326,6 +326,10 @@ export function costPickCount(step: CostStep, option?: number): number {
   return 1;
 }
 
+// `count` cards in the words of `text`: "2 × a card", or the text itself when it says the number, "three Androids" (#2865).
+const countedText = (count: number, text: string): string =>
+  count === 1 || /^(two|three|four|five|six)\b/.test(text) ? text : `${count} × ${text}`;
+
 /**
  * The words of the pick of a cost step (#1866): the task and the button. A step with options (#2016) names the chosen
  * option, or every option while none is chosen.
@@ -333,7 +337,7 @@ export function costPickCount(step: CostStep, option?: number): number {
 export function costStepWords(step: CostStep, option?: number): { task: string; action: string } {
   if (step.kind === 'discard' && step.of.kind === 'fromHand') {
     const { count, text } = step.of;
-    return { task: `Discard ${count === 1 ? text : `${count} × ${text}`} from your hand`, action: 'Discard' };
+    return { task: `Discard ${countedText(count, text)} from your hand`, action: 'Discard' };
   }
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice') {
     const chosen = option === undefined ? undefined : step.of.options[option];
@@ -342,7 +346,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   }
   if (step.kind === 'reveal' && step.of.kind === 'fromHand') {
     const { count, text } = step.of;
-    return { task: `Reveal ${count === 1 ? text : `${count} × ${text}`} from your hand`, action: 'Reveal' };
+    return { task: `Reveal ${countedText(count, text)} from your hand`, action: 'Reveal' };
   }
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
@@ -359,7 +363,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   }
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
     return {
-      task: `Remove ${(step.of.count ?? 1) === 1 ? step.of.text : `${step.of.count} × ${step.of.text}`} in your discard pile from the game`,
+      task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} in your discard pile from the game`,
       action: 'Remove',
     };
   if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };

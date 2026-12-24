@@ -1080,7 +1080,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : ["shuffled the bot's dilemma pile"]),
         ];
       case 'option':
-        return [`chose to ${s.text}`, ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : [])];
+        return [
+          `chose to ${s.text}`,
+          ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : []),
+          ...(s.revealed?.length ? [`revealed ${cardsText(s.revealed)} from the hand`] : []),
+          ...(s.killed?.length ? [`killed ${cardsText(s.killed)}`] : []),
+        ];
       case 'exchangeTop':
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
       case 'attemptChange':
