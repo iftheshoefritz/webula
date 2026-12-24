@@ -881,6 +881,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`began the Discard Excess Cards segment${s.handLimit === 'any' ? ', keeping any number of cards in hand' : ''}`];
       case 'flipPile':
         return [`flipped the dilemma pile over (${cardsCountText(s.count)})`];
+      // Kortar Slayer of Gods (#2912): "may play up to 2 Klingon personnel from the discard pile as if in hand: Worf, Kurn".
+      case 'playAsIfInHand':
+        return [
+          s.cards.length
+            ? `may play up to ${s.upTo} ${s.testText} from the discard pile as if in hand: ${cardsText(s.cards)}`
+            : `has no ${s.testText} in the discard pile to play`,
+        ];
       case 'exchange':
         // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
         return s.replaced === true

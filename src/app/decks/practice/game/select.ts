@@ -3,7 +3,7 @@
 // flow over them: Hostile Takeover's stop, Risa Shore Leave's score per species and Building a Bridge's draw per Vorta
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
-import { downloadTakes, type CardSelector, type CardSource, type DownloadTest } from '../../../../lib/effectSteps';
+import { downloadTakes, type CardSelector, type CardSource, type DownloadTest, type PlayAsIfInHandStep } from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { timedCannotUseOf } from '../../../../lib/modifiers';
 import { beneathMissionCards, destroyEventCandidates } from '../orders';
@@ -25,6 +25,13 @@ export const gainsSkillsCandidates = (table: TableState, of: { source: CardSourc
  */
 export const modifyPickCandidates = (table: TableState, of: { source: CardSource; test: DownloadTest[] }): CardInstance[] =>
   sourceCardsOf(table, of.source).filter((c) => downloadTakes({ test: of.test }, c.card));
+
+/**
+ * The cards of the discard pile a `playAsIfInHand` step lets the player play as if in hand (#2912): those of its source
+ * that pass its test, in the pile's order.
+ */
+export const playAsIfInHandCandidates = (table: TableState, step: PlayAsIfInHandStep): CardInstance[] =>
+  sourceCardsOf(table, step.source).filter((c) => downloadTakes({ test: step.test }, c.card));
 
 /**
  * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has

@@ -394,6 +394,22 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'score':
         return { step: 'score', points: scoreStepPoints(table, step), onScore: () => send({}) };
+      case 'playAsIfInHand': {
+        // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): a confirm that opens the plays; the player then drags
+        // each card out of the discard pile to where it is played, and the table charges it as a play from the hand.
+        const n = playAsIfInHandCandidates(table, step).length;
+        return {
+          step: 'orderCost',
+          task: n
+            ? `Play up to ${step.upTo} ${step.testText} from your discard pile as if in hand: after this, drag each from the discard pile to where you play it`
+            : `Your discard pile has no ${step.testText} to play`,
+          action: n ? 'Play' : 'Done',
+          count: 0,
+          noPick: true,
+          cards: [],
+          onPay: () => send({}),
+        };
+      }
       case 'chooseValue': {
         if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
