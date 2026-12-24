@@ -956,10 +956,14 @@ reads), and, from the drawer's side and so only in a solo game (`event.bot !== t
 Like to Lose, Temporal Delineation and Not Easily Avoided. Their shapes: a `shuffle` with `pile: 'dilemmaPile'`,
 which a use runs at once in the order the `useTrigger` action carries; the builder `drawToSpend`, an `upTo` `changeDraw` (k
 off the draw, capped at the draw) and a `perDrawLost` `changeSpend` (the same k onto the spend, #2333); `searchDilemmaPile` (one dilemma on top of the shuffled rest); a "may" `changeSpend`
-with `ifCommands`; and the use costs, a discard of the card itself then of the top of the deck, and a discard with options. Argratha
-Rehabilitate Convict and The Manheim Effect are not modelled: Argratha changes the bot's own choice of dilemmas,
-not a response, and The Manheim Effect takes a dilemma from an opponent's completed mission, which neither the bot
-nor a solo game has. `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
+with `ifCommands`; and the use costs, a discard of the card itself then of the top of the deck, and a discard with options. The Manheim
+Effect is not modelled: it takes a dilemma from an opponent's completed mission, which neither the bot nor a solo game
+has. Argratha Rehabilitate Convict (#2907) changes the bot's own draw, not a response: a `drawDilemmas` mission row,
+which `useBotAttemptStart` reads (`dilemmasChosenFromPileBy`). When the player began the attempt with fewer than six
+personnel, the bot searches its whole pile for as many dilemmas as it would draw (`TableSearchRequest.choose`): no
+stack is longer, and the beam grows with the best `CHOOSE_TITLES` titles of one dilemma, so the search stays near the
+time of a draw. The rest of the pile is shuffled face down, and the log says "chose … from its dilemma pile with
+Argratha". `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
 System, for a bot attempt with a 2.a offer.
 
 Attempt done on a mission that is not completed fails the attempt (#2195, 5.c). The player completes

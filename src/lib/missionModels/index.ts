@@ -13,6 +13,8 @@
 //   (#2862, `noPrevent`): no prevent offer for it, at any mission (`unpreventableBy` of `practice/triggers.ts`).
 // - `spend`: `missionSpendOffersOf` in `game/effectSteps.ts`, an action that spends counters, one offer, one picker and one
 //   `missionSpend` entry for every row (#2098).
+// - `drawDilemmas`: the bot's draw of a bot game (`dilemmasChosenFromPileBy` of `practice/useBotAttemptStart.ts`), a
+//   change of how the dilemmas are drawn (#2907).
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
 //   definition (#2001); this registry lists their titles.
 // - `requirements`: `requirementRules.ts`, the requirements the mission adds to other missions.
@@ -108,6 +110,13 @@ export type DilemmaReveal =
   | { kind: 'noPrevent'; dilemma: RevealedDilemmaTest };
 
 /**
+ * A change of how a player draws dilemmas for an attempt (#2907). `chooseFromPile`: "if the player on their right began
+ * that mission attempt with fewer than `fewerThan` personnel, they may search their dilemma pile to choose those dilemmas
+ * instead, then shuffle and replace their dilemma pile". The drawer chooses as many dilemmas as it would have drawn.
+ */
+export type DilemmaDrawChange = { kind: 'chooseFromPile'; fewerThan: number };
+
+/**
  * An action that spends counters: its cost, its condition, its limit and its effect steps. `playedHereThisTurn`
  * holds after this turn's play of a card that passes `play` into the mission's away team or onto its mission card,
  * never into a crew there; `notCommanding` while no mission slot of the player's holds a mission titled `title`.
@@ -162,6 +171,7 @@ export type MissionAbility =
   | { trigger: 'onAttemptStart'; text: string; condition: AttemptCondition; change: AttemptStartChange; anywhere?: true }
   | { trigger: 'onDilemmaReveal'; text: string; reveal: DilemmaReveal }
   | { trigger: 'spend'; text: string; spend: MissionSpendModel }
+  | { trigger: 'drawDilemmas'; text: string; draw: DilemmaDrawChange }
   | { trigger: 'standingCost'; text: string }
   | { trigger: 'requirements'; text: string; requirements: RequirementChange }
   | { trigger: 'attributes'; text: string };
@@ -182,6 +192,7 @@ export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   onAttemptStart: 'attemptMissionRules',
   onDilemmaReveal: 'missionCostOf, unpreventableBy',
   spend: 'missionSpendOffersOf',
+  drawDilemmas: 'dilemmasChosenFromPileBy',
   standingCost: 'missionCostsOf',
   requirements: 'addedRequirements',
   attributes: 'the modifier rows of the mission source place',
