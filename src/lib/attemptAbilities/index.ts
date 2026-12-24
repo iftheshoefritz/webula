@@ -480,6 +480,14 @@ export interface ChangeSelectionStep {
   /** An `excludeChosen` change's chosen personnel is its card alone (#2976): "you may exclude him from any random selections". */
   self?: true;
   /**
+   * An `excludeChosen` change of a whole group in one use (#2981), one offer to its card: each unstopped personnel of the
+   * attempting group that the row names (`who`) and that is not left out yet, one timed change each. `card`: the card
+   * itself too, whatever `who` reads ("exclude him and each of your [SF] personnel present"). `commanderOfShip`: only one
+   * that is the Commander of the attempting ship (`isCommanderOf`), "each corresponding Commander present aboard his or
+   * her ship"; an away team is aboard no ship, so it has none. Absent: one chosen personnel each use.
+   */
+  each?: { card?: true; commanderOfShip?: true };
+  /**
    * An `excludeChosen` change that goes on with its card's last use on the faced dilemma (#2918): offered only once that
    * card's uses left out this many personnel whom this row names too. L'Kor Ranking Elder's "exclude a [Rom] personnel
    * (or two Klingons)": the second Klingon, after a use that chose the first, for the one cost.
@@ -565,11 +573,13 @@ export interface AttemptAbility {
   /** The attempted mission must pass this query ("a [GQ] mission"); absent: any mission. */
   mission?: MissionQuery;
   /**
-   * The faced dilemma must be of this type (#2976): "While this personnel is facing a space dilemma" (Khod Conniving
-   * Captain). A dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or space missions." (Types of
-   * Cards › Dilemma, p. 6). Absent: any dilemma.
+   * The faced dilemma must pass this test. `type` (#2976): of this type, "While this personnel is facing a space
+   * dilemma" (Khod Conniving Captain); a dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or
+   * space missions." (Types of Cards › Dilemma, p. 6). `requiresSkill` (#2981): `false`, "facing a dilemma that does not
+   * require a skill" (Jonathan Archer Damaged Captain), read as a "does not require a skill" event reads it
+   * (`dilemmaRequiresSkill`: the bot's model where one exists, its requirements otherwise). Absent: any dilemma.
    */
-  facedDilemma?: 'planet' | 'space';
+  facedDilemma?: { type?: 'planet' | 'space'; requiresSkill?: boolean };
   /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
   presentWith?: PresentWith;
   /**

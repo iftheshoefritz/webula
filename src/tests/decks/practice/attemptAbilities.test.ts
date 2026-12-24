@@ -84,6 +84,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
     // The abilities of #2976: Khod Conniving Captain, Kras Merciless Officer.
     // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
+    // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -127,6 +128,7 @@ describe('the attempt ability registry (#1835)', () => {
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
       'John Harriman Captain of the Enterprise',
+      'Jonathan Archer Damaged Captain',
       'Julian Bashir Displaced Doctor',
       'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
@@ -144,6 +146,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Means of Control',
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
+      'Mortimer Harren Reclusive Genius',
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',

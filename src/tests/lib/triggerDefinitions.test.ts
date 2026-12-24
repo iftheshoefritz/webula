@@ -975,6 +975,9 @@ describe('the registries hold the same rows after their move into the card defin
             'Noah Lessing Driven Officer',
             'Silik Chameleon',
             'Jadzia Dax Exhilarated Explorer',
+            // The abilities of #2981: `shippedDecks12c1Exclude.test.ts`.
+            'Jonathan Archer Damaged Captain',
+            'Mortimer Harren Reclusive Genius',
           ].includes(a.title),
       ),
       {
