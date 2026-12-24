@@ -76,6 +76,8 @@ export type GameAction =
       option?: number;
       order?: string[];
       insteadId?: string;
+      // The page's roll of a random stop of the row's effect (#2960, Tolian Soran), from 0 to 1.
+      roll?: number;
     }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }

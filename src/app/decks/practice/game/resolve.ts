@@ -118,8 +118,15 @@ export function withResolvingSettled(before: GameState, action: GameAction, afte
 }
 
 // Where a card goes when its resolve ends (#2689): `false` the discard pile, `true` out of the game, `'deckBottom'` the
-// bottom of the draw deck.
-export type ResolvingExit = boolean | 'deckBottom';
+// bottom of the draw deck, `'hand'` the hand (#2960).
+export type ResolvingExit = boolean | 'deckBottom' | 'hand';
+
+// The exit a response gave the resolving card `id` (#2950, #2960): the bottom of the draw deck, or the hand. Undefined
+// with none, so the card leaves as its own text says.
+export const resolvingRespondedExitOf = (table: TableState, id: string): 'deckBottom' | 'hand' | undefined => {
+  const own = table.effect?.resolving?.find((r) => r.id === id);
+  return own?.toDeckBottom ? 'deckBottom' : own?.toHand ? 'hand' : undefined;
+};
 
 // The exit of a use's interrupt, or of an order's or a trigger's (#2689): "Place this interrupt on the bottom of your
 // deck." (Warrior's Resolve), or "Remove this interrupt from the game.".
@@ -133,12 +140,15 @@ export const resolvingExitOf = (of: { removed?: true; removeFromGame?: true; toD
 // card is no longer in the zone: a save from before #2595 holds the interrupt in the discard pile.
 export function finishResolving(table: TableState, id: string, exit: ResolvingExit): TableState {
   if (!table.resolving.some((c) => c.id === id)) return table;
-  // A response placed it on the bottom of the draw deck (#2950), unless its own text removes it from the game.
-  const removed = exit !== true && table.effect?.resolving?.some((r) => r.id === id && r.toDeckBottom) ? 'deckBottom' : exit;
+  // A response placed it on the bottom of the draw deck (#2950), or put it in the hand (#2960), unless its own text
+  // removes it from the game.
+  const removed = exit !== true ? (resolvingRespondedExitOf(table, id) ?? exit) : exit;
   const discarded =
     removed === 'deckBottom'
       ? tableReducer(table, { type: 'move', id, to: 'drawDeck', position: 'bottom' })
-      : tableReducer(table, { type: 'move', id, to: 'discard' });
+      : removed === 'hand'
+        ? tableReducer(table, { type: 'move', id, to: 'hand' })
+        : tableReducer(table, { type: 'move', id, to: 'discard' });
   if (discarded === table) return table;
   const left = removed === true ? tableReducer(discarded, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : discarded;
   // The card beneath, the top again, takes back the effect in progress it held (#2675).

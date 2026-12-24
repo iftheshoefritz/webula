@@ -668,7 +668,11 @@ export function triggerUseState(
  * only while the trigger's entry is the last of the log; once a window closes, only from the first stage, so a stage the
  * player ran is never followed by one run here.
  */
-export function withNoInputStages(state: GameState, input: { order?: string[]; ids?: string[] } = {}, fresh = false): GameState {
+export function withNoInputStages(
+  state: GameState,
+  input: { order?: string[]; ids?: string[]; roll?: number } = {},
+  fresh = false,
+): GameState {
   let next = state;
   for (let ran = 0; ; ran++) {
     const pending = pendingTriggerOf(next);
@@ -681,7 +685,10 @@ export function withNoInputStages(state: GameState, input: { order?: string[]; i
         ? { order: input.order }
         : pending.stage.lead.kind === 'kill' && input.ids
           ? { ids: input.ids }
-          : {};
+          : // A random stop (#2960, Tolian Soran) takes the roll of the take.
+            pending.stage.lead.kind === 'stop' && pending.stage.lead.of.kind === 'randomPresent' && input.roll !== undefined
+            ? { roll: input.roll }
+            : {};
     const stage = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, stageInput);
     if (!stage) break;
     next = withTriggerSteps(next, pending, [stage.record], stage.table);

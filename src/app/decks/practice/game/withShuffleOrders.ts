@@ -286,6 +286,10 @@ export function withShuffleOrders(
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
     if (rolled.picks) return rolled;
+    // A random stop of a personnel present (#2960, Tolian Soran) carries the roll, so undo, redo and a reload stop the
+    // same one.
+    if (rolled.roll === undefined && offer?.row.steps.some((s) => s.kind === 'stop' && s.of.kind === 'randomPresent'))
+      return { ...rolled, roll: Math.random() };
     // A 3.g response (#2185) rolls its random kill, and the kept roll again over the group it leaves.
     const facing = offer?.event.kind === 'aboutToFaceDilemma' ? offer : undefined;
     if (facing) return withFaceRolls(table, log, rolled, facing);
