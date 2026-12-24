@@ -554,6 +554,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
+| `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
@@ -566,7 +567,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
 | `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
-| `draw.count perSourceCard` | Rebuilding the Fleet (#2639) | none in the data yet |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |

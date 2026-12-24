@@ -5,7 +5,7 @@ import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQuadrant } from '../modifiers/words';
 import { distinctTitleCount, hasCaptive } from '../tableView';
-import { keywordEvent } from './missionAbilities';
+import { keywordEvent, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
@@ -421,6 +421,18 @@ export const SW: CardDefinition[] = [
         },
       ],
       { preventsOne: true, limit: ONCE_EACH_TURN },
+    ),
+  ]),
+  // As Rura Penthe Escape Gulag. The clause quotes the card data's "withs" as printed.
+  defineCard('Crensen Gap Protect the Escapees', [
+    missionAbility(
+      'Crensen Gap',
+      'Your [Kli] personnel may attempt this mission, replacing its requirements during that attempt withs Leadership, Officer, Treachery, and Strength>30.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Leadership, Officer, Treachery, and Strength>30' },
+      },
     ),
   ]),
 ];
