@@ -319,6 +319,12 @@ export const PRACTICE_BOT_GROUP_GAINS_TSV = BOT_GROUP_GAINS_CREW.map((title) => 
 // Programming, a skill the dilemma requires, until the end of the turn.
 export const BOT_REQUIRED_SKILL_CREW = ['Silik Chameleon'];
 export const PRACTICE_BOT_REQUIRED_SKILL_TSV = BOT_REQUIRED_SKILL_CREW.map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-mission-skills` (#2985) adds to the `?fixture=bot` table: Melora Pazlar Independent Personality
+// and Richard Galen Legendary Archaeologist at the end of the crew at Bilana System, facing Bynars' Password. Each loses
+// 5 points to gain: two different skills or an attribute of a personnel present for her, the skills of Bilana System's
+// requirements for a personnel present for him. The score starts at 0: raise it first.
+export const BOT_MISSION_SKILLS_CREW = ['Melora Pazlar Independent Personality', 'Richard Galen Legendary Archaeologist'];
+export const PRACTICE_BOT_MISSION_SKILLS_TSV = BOT_MISSION_SKILLS_CREW.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use
