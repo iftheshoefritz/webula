@@ -52,7 +52,7 @@ import { missionName } from './entryFor';
  * Takes one of the plays from the discard pile as if in hand (#2912) that the play at `origin` opened off `open`, and the
  * whole of it with its last one.
  */
-export function usePlayAsIfInHand(open: PendingDiscount[], origin: ChargeTarget): void {
+export function spendPlayAsIfInHand(open: PendingDiscount[], origin: ChargeTarget): void {
   const i = open.findIndex((d) => d.fromDiscardPile && sameTarget(d.origin, origin));
   if (i < 0) return;
   const left = open[i].fromDiscardPile!.left - 1;
@@ -134,7 +134,7 @@ export function pendingDiscountsOf(log: RecordEntry[], turn: number): PendingDis
     }
     for (const charge of withChoicesTaken(log, chargesOf(entry, i))) {
       if (charge.source?.discount) close(charge.source.discount);
-      if (charge.source?.asIfInHand) usePlayAsIfInHand(open, charge.source.asIfInHand);
+      if (charge.source?.asIfInHand) spendPlayAsIfInHand(open, charge.source.asIfInHand);
       if (entry.kind === 'move' && charge.card && isIndex(charge.target.move) && isIndex(charge.target.card))
         open.push(...asIfInHandOf(charge.card, charge.target, moveEffects(entry.moves[charge.target.move])[charge.target.card] ?? null));
       const made = charge.card && !charge.choiceTaken ? pendingDiscountOf(charge.card, charge.target) : null;

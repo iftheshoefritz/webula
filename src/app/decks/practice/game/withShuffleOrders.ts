@@ -37,7 +37,7 @@ import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/m
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
 import { type RecordEntry, sameTarget } from './record/entries';
 import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
-import { pendingDiscountsOf, turnPlaysOf, usePlayAsIfInHand } from './record/facts';
+import { pendingDiscountsOf, turnPlaysOf, spendPlayAsIfInHand } from './record/facts';
 import type { GameAction } from './state';
 import { availableOrdersOf, effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
@@ -137,7 +137,7 @@ function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts
       const usedDiscount = discount ? pending.findIndex((d) => sameTarget(d.origin, discount)) : -1;
       if (usedDiscount >= 0) pending.splice(usedDiscount, 1);
       const permission = charge.source.asIfInHand;
-      if (permission) usePlayAsIfInHand(pending, permission);
+      if (permission) spendPlayAsIfInHand(pending, permission);
       return [{ ...action, cost: charge.cost, costSource: charge.source, ...uses, ...reveal }, ...toBottom];
     }
     if (charge) return [{ ...action, cost: charge.cost, ...uses, ...reveal }, ...toBottom];
