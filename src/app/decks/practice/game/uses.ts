@@ -94,6 +94,7 @@ import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
 import { moveCards } from './move';
+import { removeFromGame } from './removeFromGame';
 import { shipRangeOnTable } from '../shipRange';
 import { shipAttributesOnTable } from '../attributeModels';
 
@@ -394,7 +395,7 @@ export function triggerUseState(
     | {
         op: ResolveOp;
         cards: string[];
-        instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent';
+        instead?: 'stop' | 'overcome' | 'placeOnThis' | 'killRandomPresent' | 'remove';
         placedOn?: string;
         killedInstead?: string[];
         asCost?: true;
@@ -417,7 +418,10 @@ export function triggerUseState(
           : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
     const instead =
-      offer.row.instead === 'stop' || offer.row.instead === 'placeOnThis' || offer.row.instead === 'killRandomPresent'
+      offer.row.instead === 'stop' ||
+      offer.row.instead === 'placeOnThis' ||
+      offer.row.instead === 'killRandomPresent' ||
+      offer.row.instead === 'remove'
         ? { instead: offer.row.instead }
         : {};
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
@@ -458,6 +462,13 @@ export function triggerUseState(
       if (ids.length !== 1 || victim === undefined || !insteadKillCandidatesOf(start, ids[0]).includes(victim)) return state;
       table = killMoves([victim]).reduce(tableReducer, table);
       killedInstead = [cardName(start, victim)];
+    }
+    // Future Enterprise Displaced Starship's "you may remove that personnel from the game instead" (#2868): the same path,
+    // with the verb remove from the game in the stop's place, the card's removal and not the dilemma's.
+    if (offer.row.instead === 'remove') {
+      const removed = removeFromGame(table, ids);
+      if (!removed) return state;
+      table = removed;
     }
     prevented = {
       op: preventing.op,
