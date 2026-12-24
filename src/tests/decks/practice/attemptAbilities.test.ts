@@ -80,6 +80,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
     // The abilities of #2970: Fiona McKenzie Experienced Corporal, The Sirah The Storyteller.
     // The ability of #2799: Vorik Unflappable.
+    // The ability of #2975: Umat'Adan Eager Fifth.
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -176,6 +177,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Ties of Blood and Water',
       'Travis Mayweather Opportunistic Sergeant',
       'Triquadric Algorithms',
+      "Umat'Adan Eager Fifth",
       'Untapped Influence',
       'Vorik Unflappable',
       'Vulcan Mindmeld',

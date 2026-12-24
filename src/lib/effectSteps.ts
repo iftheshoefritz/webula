@@ -2348,9 +2348,11 @@ export interface ModifyEffectStep {
   gainsRequirementSkillsOfAttemptedMission?: true;
   /**
    * The change lasts until the end of the attempt (#2949), on `Attempt.timed`, which `endAttempt` clears: "until the end
-   * of that mission attempt". Absent: until the end of the turn, on `turnTimed`.
+   * of that mission attempt". `'dilemma'` (#2975): until the end of the faced dilemma, on `Attempt.timed` keyed to it
+   * (`TimedChange.untilDilemma`), Rom Younger Brother's "make that personnel attributes +1 until the end of the
+   * dilemma". Absent: until the end of the turn, on `turnTimed`.
    */
-  until?: 'attempt';
+  until?: 'attempt' | 'dilemma';
   /**
    * A gain of a text for the time of the step (#2913), "he gains "This personnel and each [TOS] personnel present who has
    * a cost of 4 or more may be excluded from random selections" until the end of this turn" (James T. Kirk Experienced

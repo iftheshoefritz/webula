@@ -169,8 +169,12 @@ export type CostPlaceTo = Extract<
   { kind: 'drawDeckBottom' | 'drawDeckTop' | 'onThis' | 'discardPile' } | { kind: 'beneathMission'; title: string }
 >;
 
-/** What a cost returns to its owner's hand: the ability's own card. */
-export type CostReturnOf = { kind: 'thisCard' };
+/**
+ * What a cost returns to its owner's hand: the ability's own card, or (#2975) one of the player's unstopped personnel
+ * that passes `test`, never the ability's own card, the player's pick; with `present`, of the source's own group, Umat'Adan
+ * Eager Fifth's "return your non-Alpha Jem'Hadar present to its owner's hand".
+ */
+export type CostReturnOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
 
 /**
  * Whom a cost kills: the ability's own card, one of the personnel facing the dilemma at random, or one of the player's
@@ -303,7 +307,8 @@ export const stepNeedsPick = (step: CostStep): boolean =>
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
   (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) ||
-  (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
+  (step.kind === 'stop' && step.of.kind === 'yourPersonnel') ||
+  (step.kind === 'return' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
 export const pickStepsOf = (cost: Cost): CostStep[] => cost.filter(stepNeedsPick);
@@ -350,6 +355,8 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   }
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
+  if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
+    return { task: `Return ${step.of.text} to its owner's hand`, action: 'Return' };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
   if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
     return { task: `Kill ${step.of.text}`, action: 'Kill' };

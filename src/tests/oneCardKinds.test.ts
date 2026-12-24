@@ -540,6 +540,10 @@ const ALLOWED = new Map<string, string>([
   // beneath a mission of a title.
   ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
+  [
+    'return.of yourPersonnel',
+    "one of the player's personnel that passes a test, returned to the hand as a cost, the player's pick (#2975)",
+  ], // Umat'Adan Eager Fifth; Locutus' Borg Cube, Pseudopod, Assassination Plot
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
