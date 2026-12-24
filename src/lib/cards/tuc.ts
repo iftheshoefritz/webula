@@ -1,6 +1,6 @@
 // The card definitions of TUC, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { ABOUT_TO_MOVE, modifier } from './modifierAbilities';
+import { ABOUT_TO_MOVE, groupAttemptGain, modifier } from './modifierAbilities';
 import { rowAt, shipsAt, subtractWhen } from '../modifiers/builders';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { COMPLETED, missionAbility, REVEALED } from './missionAbilities';
@@ -173,6 +173,15 @@ export const TUC: CardDefinition[] = [
           text: "if that card was a [Kli] personnel, add that personnel's cost to the attributes of each of your [Kli] ships until the end of turn",
         },
       ],
+    }),
+  ]),
+  defineCard('Three of Twelve Specialty Drone', [
+    // (#2966) Each unique personnel of her attempting group, she too, for the span of the attempt (Glossary › attempting
+    // missions, p. 16).
+    groupAttemptGain('While this personnel is attempting a mission, each of your unique personnel present is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      to: { unique: true },
     }),
   ]),
 ];

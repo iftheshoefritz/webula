@@ -85,6 +85,8 @@ export interface PartnerTest {
   title?: string;
   /** The card is a personnel: "personnel" in a test of the discard pile, which holds every type. */
   personnel?: boolean;
+  /** "each of your unique personnel" (#2966): the card is unique, its `Unique` column `Y`. */
+  unique?: true;
 }
 
 /** "present with <partner>": `count` different other personnel, each passing one of `anyOf`. */
@@ -107,6 +109,8 @@ export interface PartnerTraits {
   skills: number[];
   /** The card type, for a card of the discard pile (`BotTableFacts`); a `personnel` test reads it. */
   type?: string;
+  /** Whether the card is unique; a `unique` test reads it. */
+  unique?: boolean;
 }
 
 /**
@@ -179,6 +183,11 @@ export interface PersonnelGain {
   attrs: [number, number, number];
   /** The gain is the "next ability" of a `SkillLoss`: it is lost with the skills while the loss holds. */
   nextAbility?: true;
+  /**
+   * The gain is the personnel's grant to the others present (#2966), `SelfGain.to`: the group step `partnerGroupOf`
+   * gives it to each personnel of the attempting group that passes this test, the source too if it passes.
+   */
+  grant?: PartnerTest;
 }
 
 /**
@@ -223,6 +232,15 @@ export interface SelfGain {
    * The table, which knows no attempt, does not count it (`tableCountsGain`); the bot counts it as any gain.
    */
   attempting?: true;
+  /**
+   * The gain goes to each personnel of the source's attempting group that passes this test, the source too if it passes,
+   * not to the source alone (#2966): "While this personnel is attempting a mission, each of your unique personnel present
+   * is attributes +1" is `{ span: 'attemptingMission', attrs, to: { unique: true } }`, and "each of your personnel
+   * present" `to: {}`. Its `mission` and `table` read the source's attempt, as an own gain's do. Personnel "present" are
+   * those on the same planet or aboard the same ship ("Other Important Rules" › Present, p. 13): the attempting group. The gain holds while the
+   * source is unstopped: a source stopped during the attempt gives no more. The table shows none of it.
+   */
+  to?: PartnerTest;
 }
 
 /**
@@ -278,7 +296,8 @@ export function passesPartnerTest(test: PartnerTest, traits: PartnerTraits): boo
     (!test.notTraits || !test.notTraits.some((word) => traits.keywords.includes(word) || traits.species.includes(word))) &&
     (!test.skills || test.skills.every((i) => traits.skills[i] > 0)) &&
     (!test.title || (traits.cardTitle ?? cardTitleOf(traits.name)) === test.title) &&
-    (!test.personnel || traits.type === 'personnel')
+    (!test.personnel || traits.type === 'personnel') &&
+    (!test.unique || traits.unique === true)
   );
 }
 
@@ -366,6 +385,7 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
     skills,
     attrs: [attrs.integrity ?? 0, attrs.cunning ?? 0, attrs.strength ?? 0],
     ...(row.nextAbility ? { nextAbility: true as const } : {}),
+    ...(row.to ? { grant: row.to } : {}),
   };
 }
 
