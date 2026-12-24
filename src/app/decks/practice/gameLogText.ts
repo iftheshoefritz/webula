@@ -885,7 +885,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'playAsIfInHand':
         return [
           s.cards.length
-            ? `may play up to ${s.upTo} ${s.testText} from the discard pile as if in hand: ${cardsText(s.cards)}`
+            ? `may play ${s.upTo > 1 ? 'up to ' : ''}${s.upTo} ${s.testText} from the discard pile as if in hand: ${cardsText(s.cards)}`
             : `has no ${s.testText} in the discard pile to play`,
         ];
       case 'exchange':

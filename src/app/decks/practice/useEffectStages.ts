@@ -401,7 +401,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return {
           step: 'orderCost',
           task: n
-            ? `Play up to ${step.upTo} ${step.testText} from your discard pile as if in hand: after this, drag each from the discard pile to where you play it`
+            ? `Play ${step.upTo > 1 ? 'up to ' : ''}${step.upTo} ${step.testText} from your discard pile as if in hand: after this, drag ${step.upTo > 1 ? 'each' : 'it'} from the discard pile to where you play it`
             : `Your discard pile has no ${step.testText} to play`,
           action: n ? 'Play' : 'Done',
           count: 0,
