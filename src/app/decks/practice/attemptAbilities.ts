@@ -82,7 +82,7 @@ import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
-import { beneathMissionCards, costPayable, discardPileCards } from './orders';
+import { beneathMissionCards, costPayable, discardPileCards, skillLevelsOnTableOf } from './orders';
 import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
@@ -177,23 +177,9 @@ const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.
 
 /**
  * The skills of a personnel on the table, lowercased: its printed ones, those the table gives it (`skillsGainedOf`,
- * #1836) and those an earlier use gave it (`timedSkillsOf`).
+ * #1836) and those an earlier use gave it (`timedSkillsOf`), without those it lost (`skillLevelsOnTableOf`).
  */
-function skillTextOf(table: TableState, card: CardInstance): string {
-  const { view } = tableReadOf(table);
-  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none.
-  if (timedSkillLossOf(view, card.id)) return '';
-  const text = [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ');
-  // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained.
-  const lost = timedLostSkillsOf(view, card.id);
-  return (
-    lost.length
-      ? skillLevelsOf(text)
-          .filter((k) => !lost.includes(k))
-          .join(' ')
-      : text
-  ).toLowerCase();
-}
+const skillTextOf = (table: TableState, card: CardInstance): string => skillLevelsOnTableOf(table, card.id).join(' ').toLowerCase();
 
 const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(text));
 
@@ -367,11 +353,7 @@ function characteristicsOf(
   const place = groupOf(view, card.id);
   return {
     attributes,
-    skills: timedSkillLossOf(view, card.id)
-      ? []
-      : [...printed, ...skillsGainedOf(view, target), ...timedSkillsOf(view, card.id)].filter(
-          (k) => !timedLostSkillsOf(view, card.id).includes(k),
-        ),
+    skills: skillLevelsOnTableOf(table, card.id),
     keywords: place ? keywordsOf(view, place.card) : printedKeywordsOf(card),
   };
 }
@@ -433,6 +415,27 @@ function copyOptionsOf(
         },
       ];
     }
+    // "Replace his Integrity with the Integrity of …" (#2984): the source's attribute minus the target's printed one, so
+    // the target's other changes stay on top of the replaced value (Glossary › modifications, 2, p. 18).
+    if ('replace' in take) {
+      const q = take.replace;
+      const printed = Number(findInstanceAnywhere(table, targetId)?.instance.card?.[q]) || 0;
+      // An earlier replace by the same card still counts on the table, so the new one takes its place, not its sum.
+      const earlier = (tableReadOf(table).view.timed ?? [])
+        .filter((t) => t.targetId === targetId && t.sourceId === (sourceId ?? targetId))
+        .reduce((sum, t) => sum + (t.changes[q] ?? 0), 0);
+      const own = printed + earlier;
+      return [
+        {
+          key: card.id,
+          text: `${QUANTITY_NAME[q]} ${has.attributes[q]} (${name})`,
+          changes: { [q]: has.attributes[q] - own },
+          skills: [],
+          keywords: [],
+          from: name,
+        },
+      ];
+    }
     if ('one' in take && take.one === 'attribute') {
       return PERSONNEL_QUANTITIES.map((q) => ({
         key: `${card.id}:${q}`,
@@ -486,6 +489,7 @@ export function deferredGainPrompt(step: ValuePickStep, name: string, targetName
 function copyWords(from: CopyFrom): string {
   const take = from.take;
   if ('each' in take) return 'a skill';
+  if ('replace' in take) return QUANTITY_NAME[take.replace];
   if (!('all' in take)) return take.one;
   const parts = take.all;
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
@@ -627,6 +631,14 @@ function valueOptionsOf(
   if (of.kind === 'everySkillItHas') {
     const has = gainSkillOptionsOf(table, targetId);
     return has.length ? [{ key: 'every', text: `gains ${has.join(', ')}`, changes: {}, skills: has, keywords: [] }] : [];
+  }
+  // "Add that personnel's Strength to his or her Cunning" (#2984): its Strength on the table now, as the table reads it.
+  if (of.kind === 'addAttribute') {
+    const card = attemptingGroupOf(table)?.cards.find((c) => c.id === targetId);
+    if (!card?.card || !isPersonnelCard(card)) return [];
+    const n = characteristicsOf(table, card, true).attributes[of.attribute];
+    const changes = { [of.to]: n };
+    return [{ key: of.to, text: `is ${changesText(changes)} (its ${QUANTITY_NAME[of.attribute]})`, changes, skills: [], keywords: [] }];
   }
   if (of.kind === 'attributes') {
     const changes = { ...of.changes };

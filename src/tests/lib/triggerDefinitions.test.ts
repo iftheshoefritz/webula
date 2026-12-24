@@ -981,6 +981,10 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2981: `shippedDecks12c1Exclude.test.ts`.
             'Jonathan Archer Damaged Captain',
             'Mortimer Harren Reclusive Genius',
+            // The abilities of #2984: `replaceAddAttribute.test.ts`.
+            'Resistance Rifle',
+            'Razka Karn Scavenger',
+            "Chang Gorkon's Chief of Staff",
             // The ability of #2978: `vidiianHarvester.test.ts`.
             'Vidiian Harvester',
           ].includes(a.title),

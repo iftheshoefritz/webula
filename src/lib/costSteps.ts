@@ -59,6 +59,9 @@
 //   points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards › Paying Costs, p.
 //   8). A score from 1 to N−1 pays it and falls to 0. A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is
 //   still offered and paid at 0, losing 0, as before the steps.
+// - `lose` of a skill (#2984): "have him lose 2 Treachery", `level` levels of the skill off the card itself until the end
+//   of the turn (`TimedChange.reducedSkills`), a reduction by a specific amount (Glossary › modifications, 3, p. 18).
+//   It needs that many levels on the table: a cost is paid whole or not at all (Play and Draw Cards › Paying Costs, p. 8).
 // "No cost" is the empty list.
 //
 // Each step is paid on the table the steps before it left (#2012), so a later step never takes a card an earlier one
@@ -286,7 +289,12 @@ export type CostStep =
   | { kind: 'remove'; of: CostRemoveOf }
   | { kind: 'reveal'; of: CostRevealOf }
   /** A counter change of the score: a cost only loses points, `points` below 0. */
-  | { kind: 'score'; points: number };
+  | { kind: 'score'; points: number }
+  /**
+   * The verb lose on the ability's own card (#2984): `level` levels of `skill`, as `SKILLS` spells it, until the end of the
+   * turn, Chang Gorkon's Chief of Staff's "have him lose 2 Treachery".
+   */
+  | { kind: 'lose'; skill: string; level: number };
 
 /** A cost: its steps, paid in their order; none for no cost. */
 export type Cost = CostStep[];
