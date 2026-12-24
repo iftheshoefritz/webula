@@ -496,8 +496,12 @@ export function runStage(
         if (!lead || !Array.isArray(input.ids)) return null;
         // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
         const most = step.of.upToSource ? sourceCardsOf(table, step.of.upToSource).length : undefined;
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
-        const of = fromHandWithCount(step.of, subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
+        // Outbreak Historian (#2875): two for each completed mission.
+        const of = fromHandWithCount(step.of, {
+          downloadedCost: subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0,
+          completedMissions,
+        });
         const ran = runDiscardFromHand(table, of, input.ids, subject.stage.steps.length > 1, most);
         if (!ran) return null;
         table = ran.table;

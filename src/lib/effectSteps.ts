@@ -322,6 +322,8 @@ export interface PerMissionTest {
   nonHeadquarters?: true;
   /** A skill its requirements name (`requiresSkill`): "that requires Treachery". */
   requires?: string;
+  /** Completed (`true`) or incomplete (`false`) only (#2875): Drapanas Outbreak Historian's "each incomplete … mission". */
+  completed?: boolean;
 }
 
 /** The missions of the player that pass a `perMission` test (#2148), empty slots never. */
@@ -330,7 +332,8 @@ export const missionsCounted = (reader: TableReader, test: PerMissionTest): numb
     where: (m) =>
       (test.minPoints === undefined || m.points >= test.minPoints) &&
       (!test.nonHeadquarters || (m.type !== 'h' && m.type !== '')) &&
-      (test.requires === undefined || requiresSkill(m, test.requires)),
+      (test.requires === undefined || requiresSkill(m, test.requires)) &&
+      (test.completed === undefined || m.completed === test.completed),
   }).length;
 
 /**
@@ -705,15 +708,28 @@ export interface FromHand {
    * (`downloadedCost`); `count` is not read. With no download, none. A discard step's only, never a cost's.
    */
   byDownloadedCost?: true;
+  /**
+   * "Then discard two cards from hand for each completed mission you command" (#2875, Drapanas Outbreak Historian): this
+   * many cards for each mission slot of the player marked completed, read when the stage runs; `count` is not read. With
+   * none completed, none. A discard step's only, never a cost's.
+   */
+  perCompletedMission?: number;
 }
 
 /** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
 export const readsDownloadedCost = (steps: readonly EffectStep[]): boolean =>
   steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
 
-/** A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, any other its own. */
-export const fromHandWithCount = (of: FromHand, downloadedCost: number): FromHand =>
-  of.byDownloadedCost ? { ...of, count: downloadedCost } : of;
+/**
+ * A hand discard's selector with its count read (#2603): `byDownloadedCost` takes `downloadedCost`, `perCompletedMission`
+ * (#2875) that many for each of the `completedMissions`, any other its own.
+ */
+export const fromHandWithCount = (of: FromHand, read: { downloadedCost: number; completedMissions: number }): FromHand =>
+  of.byDownloadedCost
+    ? { ...of, count: read.downloadedCost }
+    : of.perCompletedMission !== undefined
+      ? { ...of, count: of.perCompletedMission * read.completedMissions }
+      : of;
 
 /**
  * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as

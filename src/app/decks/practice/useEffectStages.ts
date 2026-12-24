@@ -249,8 +249,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
         const hand = discardableFromHand(step.of, table.hand);
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took.
-        const of = fromHandWithCount(step.of, pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0);
+        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
+        // Outbreak Historian (#2875): two for each completed mission.
+        const of = fromHandWithCount(step.of, {
+          downloadedCost: pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0,
+          completedMissions: table.missions.filter((s) => s.completed === true).length,
+        });
         return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
       case 'examine': {
