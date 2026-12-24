@@ -73,7 +73,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2914: Elim Garak Crafty Underling, Martok Welcome Presence, John Harriman Captain of the Enterprise.
     // The abilities of #2918: Arak'Taral Suspicious Second, Remata'Klan Unit Leader, Travis Mayweather Opportunistic
     // Sergeant, L'Kor Ranking Elder.
-    // The abilities of #2919: Dereth Determined Honatta, Sinaren.
+    // The abilities of #2919: Dereth Determined Honatta, Sinaren. Of #2945: Juliana Tainer Unknowing Automaton.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -112,6 +112,7 @@ describe('the attempt ability registry (#1835)', () => {
       'James T. Kirk Experienced Commander',
       'John Harriman Captain of the Enterprise',
       'Julian Bashir Displaced Doctor',
+      'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
       "L'Kor Ranking Elder",

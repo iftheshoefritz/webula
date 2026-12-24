@@ -871,6 +871,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2919: `pointsPerCompletedMission.test.ts`.
             'Dereth Determined Honatta',
             'Sinaren',
+            // The ability of #2945: `becomeSpecies.test.ts`.
+            'Juliana Tainer Unknowing Automaton',
           ].includes(a.title),
       ),
       {
