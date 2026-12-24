@@ -128,8 +128,10 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
+              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText);
               return {
-                card: found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText),
+                // Aboard the ship it is the Commander of (#2973), as the live crew marks it: Tal Celes's partner test reads it.
+                card: row && live.cards.some((c) => c.id === p.id && c.card?.commandsItsShip) ? { ...row, commandsItsShip: true } : row,
                 stopped: p.stopped,
                 id: p.id,
                 ...(found && ownerOf(found) !== 'player' ? { notOwned: true as const } : {}),

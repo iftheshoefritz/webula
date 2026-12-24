@@ -9,7 +9,7 @@
 // mission, he is attributes +2 and gains Security." A `dilemmaRequires` gain: the play settles it as it faces each
 // dilemma, from the skills that dilemma's own checks read (`requiredSkillsOf`).
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { pileTableInputOf } from '../../../app/decks/practice/attempt';
+import { botResolveOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
 import type { CardInstance, TableState } from '../../../app/decks/practice/tableReducer';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { attemptedMissionOf, personnelGainsOf } from '../../../lib/dilemmaBot/gains';
@@ -112,6 +112,54 @@ describe('Tal Celes Imprecise Analyst (#2973)', () => {
     it('gains nothing aboard a ship no personnel of the crew is the Commander of', () => {
       expect(talOf(withShip(base, GALAXY)).facing).toEqual(NONE);
       expect(talOf(withShip(base, GALAXY), false).facing).toEqual(NONE);
+    });
+  });
+
+  // The Resolve rebuilds the crew from the reveal's snapshot, and keeps the mark of a Commander aboard his ship. On
+  // `?fixture=bot-resolve-noeffect`, Conflict of Interests asks Integrity>36 of a crew of U.S.S. Relativity: 36 without her
+  // gain, 38 with Anthony Braxton, its Commander; 36 with Kargan Rash Captain, whose ship is I.K.S. Pagh, and of the same
+  // Integrity as Braxton.
+  describe('in the Resolve of the revealed dilemma (?fixture=bot-resolve-noeffect)', () => {
+    const BRAXTON = 'Anthony Braxton Forward-thinking Recruiter'; // Commander: U.S.S. Relativity.
+    const KARGAN = 'Kargan Rash Captain'; // Commander: I.K.S. Pagh.
+    // Integrity 1, 5, 6, 6 (7 at a mission worth 40 or more), 6; one Archaeology, so the check reads Integrity alone.
+    const CREW = [
+      'Revised Janeway Cold-Blooded Killer *VP',
+      'Seven of Nine Undercover Operative',
+      'Simmons',
+      'Beverly Crusher Captain Picard *VP',
+      'Data Lucasian Chair *VP',
+    ];
+    const previewWith = (commander: string) => {
+      const extra = [TAL, commander];
+      const rows = extractDrawDeck(deckFromTsv(extra.map((n) => `1\t${n}`).join('\n'), cardData));
+      const t: TableState = dealRevealFixtureWithDeck('bot-resolve-noeffect', false, { crew: rows }).table;
+      const { missionIndex: slot, shipId } = t.attempt!;
+      const names = [...CREW, ...extra];
+      const crew = t.missions[slot].ships
+        .find((s) => s.id === shipId)!
+        .crew!.filter(
+          (c, i, all) => names.includes(c.card?.originalName) && all.findIndex((d) => d.card?.originalName === c.card?.originalName) === i,
+        );
+      expect(crew).toHaveLength(names.length);
+      const trimmed: TableState = {
+        ...t,
+        missions: t.missions.map((m, i) => (i !== slot ? m : { ...m, ships: m.ships.map((s) => (s.id === shipId ? { ...s, crew } : s)) })),
+        attempt: {
+          ...t.attempt!,
+          revealSnapshot: { ...t.attempt!.revealSnapshot!, personnel: crew.map((c) => ({ id: c.id, stopped: false })) },
+        },
+      };
+      const resolve = botResolveOf(trimmed);
+      return resolve.resolvable ? resolve.preview : null;
+    };
+
+    it('counts her +2 with the Commander of the attempting ship in the crew', () => {
+      expect(previewWith(BRAXTON)).toBe('No effect');
+    });
+
+    it('does not count it with the Commander of another ship', () => {
+      expect(previewWith(KARGAN)).toBe('Stops all');
     });
   });
 });
