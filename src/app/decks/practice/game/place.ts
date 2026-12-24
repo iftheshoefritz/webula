@@ -17,6 +17,8 @@
 // Duranja, #2359, the kind `fromDiscardToDeck` wrote, or on its bottom with `to: 'deckBottom'`, #2402, Old Feelings).
 // `handOnThis` (the cards of the hand the player picks on the ability's own card in the core, #2516, Watch Dog) is the
 // one shape the verb wrote first. A pair with no record shape is not modelled yet, and its stage is refused.
+// `cardsBeneath` (the cards of the hand or of the top of the draw deck beneath the player's mission of a card title,
+// #2909, Obol, Kol) is the record of a place with no one-card kind before it.
 // `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
@@ -70,36 +72,40 @@ export const placeRecordName = (
   | 'inPlayToDiscard'
   | 'inPlayToDeck'
   | 'dilemmasBeneath'
+  | 'cardsBeneath'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
     ? 'handOnThis'
-    : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
-      ? 'dilemmasBeneath'
-      : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
-        ? step.to.kind === 'discardPile'
-          ? 'inPlayToDiscard'
-          : step.to.kind === 'drawDeck'
-            ? 'inPlayToDeck'
-            : 'inPlayOnThis'
-        : step.to.kind === 'headquarters' ||
-            step.to.kind === 'aboardShipThere' ||
-            ((step.of.kind === 'fromHand' || step.of.kind === 'pickedFromSource') && step.to.kind === 'aboardShip')
-          ? 'atHeadquarters'
-          : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
-            ? 'fromDiscard'
-            : step.to.kind === 'shipRow'
-              ? 'place'
-              : step.to.kind === 'drawDeckBottom'
-                ? 'bottom'
-                : step.to.kind === 'beneathMission'
-                  ? 'beneath'
-                  : step.to.kind === 'dilemmaPileBottom'
-                    ? 'overcomeToPile'
-                    : step.to.kind === 'aboardShipHere'
-                      ? 'fromBotBrig'
-                      : step.of.kind === 'unchosenDilemmas'
-                        ? 'unchosenOnThis'
-                        : 'topOnThis';
+    : (step.of.kind === 'fromHand' || step.of.kind === 'drawDeckTop') && step.to.kind === 'beneathMission' && 'title' in step.to
+      ? 'cardsBeneath'
+      : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
+        ? 'dilemmasBeneath'
+        : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
+          ? step.to.kind === 'discardPile'
+            ? 'inPlayToDiscard'
+            : step.to.kind === 'drawDeck'
+              ? 'inPlayToDeck'
+              : 'inPlayOnThis'
+          : step.to.kind === 'headquarters' ||
+              step.to.kind === 'aboardShipThere' ||
+              (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
+              (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
+            ? 'atHeadquarters'
+            : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
+              ? 'fromDiscard'
+              : step.to.kind === 'shipRow'
+                ? 'place'
+                : step.to.kind === 'drawDeckBottom' || (step.of.kind === 'fromHand' && step.to.kind === 'drawDeckTop')
+                  ? 'bottom'
+                  : step.to.kind === 'beneathMission'
+                    ? 'beneath'
+                    : step.to.kind === 'dilemmaPileBottom'
+                      ? 'overcomeToPile'
+                      : step.to.kind === 'aboardShipHere'
+                        ? 'fromBotBrig'
+                        : step.of.kind === 'unchosenDilemmas'
+                          ? 'unchosenOnThis'
+                          : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -177,6 +183,8 @@ export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardIns
   const cards = discardableFromHand(step.of, table.hand);
   const to = step.to;
   if (to.kind === 'aboardShip') return aboardShipOf(table, to) ? cards : [];
+  // Obol (#2909): "beneath your Ferenginar", none with no mission of that title.
+  if (to.kind === 'beneathMission' && 'title' in to) return titledMissionOf(table, to.title) >= 0 ? cards : [];
   return to.kind === 'headquarters' ? cards.filter((c) => headquartersDestinationsOf(table, [c], hqOptsOf(to)).length > 0) : cards;
 };
 
@@ -191,6 +199,10 @@ export function aboardShipOf(table: TableState, to: AboardShipTo): CardInstance 
   const title = to.titled?.toLowerCase();
   return title === undefined ? undefined : ships.find((c) => rowCardTitleOf(c.card) === title);
 }
+
+/** The slot of the player's first mission of the card title `title`, any subtitle (#2190, #2909); -1 with none. */
+const titledMissionOf = (table: TableState, title: string): number =>
+  table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title.toLowerCase());
 
 /**
  * "You now command that personnel" (#2605, `PlaceStep.takesCommand`): each card of `ids` in an away team or a crew gets
@@ -338,8 +350,7 @@ export function runPlace(
   if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission' && 'title' in step.to) {
     // Oo-mox: the trigger's card, while in the core, beneath the first slot of the player's mission of that title.
     if (source === undefined) return null;
-    const title = step.to.title.toLowerCase();
-    const slot = table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title);
+    const slot = titledMissionOf(table, step.to.title);
     const moved =
       slot >= 0 && table.core.some((c) => c.id === source)
         ? moveCards(table, [source], { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } })
@@ -520,6 +531,77 @@ export function runPlace(
         ship: cardName(table, shipId),
         mission: missionName(table, missionIndex),
       },
+    };
+  }
+  if (pair === 'drawDeckTop>beneathMission' && step.of.kind === 'drawDeckTop' && step.to.kind === 'beneathMission' && 'title' in step.to) {
+    // Kol (#2909): "place the top card of your deck beneath your {Ferenginar}", the top `count` cards beneath the first
+    // slot of the player's mission of that card title, as Oo-mox's place. With no such mission, or an empty draw deck,
+    // nothing moves (Glossary › actions › Effects, p. 15).
+    const slot = titledMissionOf(table, step.to.title);
+    const ids = slot >= 0 ? table.drawDeck.slice(0, step.of.count).map((c) => c.id) : [];
+    const moved = ids.length ? moveCards(table, ids, { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } }) : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'cardsBeneath',
+        cards: ids.map((id) => cardName(table, id)),
+        ...(slot >= 0 ? { mission: missionName(table, slot) } : {}),
+      },
+    };
+  }
+  if (pair === 'fromHand>beneathMission' && step.of.kind === 'fromHand' && step.to.kind === 'beneathMission' && 'title' in step.to) {
+    // Obol (#2909): "place a card from hand beneath your Ferenginar", the cards the player picks, 0 to `count` with
+    // `upTo`, beneath the first slot of the player's mission of that card title. With none, the hand offers no candidate
+    // and the place has no effect (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (step.of.upTo ? ids.length > n : ids.length !== n) return null;
+    const slot = titledMissionOf(table, step.to.title);
+    const picked = slot >= 0 ? (ids as string[]) : [];
+    const moved = picked.length
+      ? moveCards(table, picked, { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } })
+      : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'cardsBeneath',
+        cards: picked.map((id) => cardName(table, id)),
+        ...(slot >= 0 ? { mission: missionName(table, slot) } : {}),
+      },
+    };
+  }
+  if (pair === 'fromHand>drawDeckTop' && step.of.kind === 'fromHand') {
+    // William Gardner (#2909): "place a card from hand on top of its owner's deck", the cards the player picks, `count`
+    // of them or the whole hand when it holds fewer, the first picked on top. The hand's cards are the player's own.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || ids.length !== n || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const moved = n ? placeOnDrawDeckTop(table, ids as string[]) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'bottom', count: n, top: true } };
+  }
+  if (pair === 'fromHand>aboardThis' && step.of.kind === 'fromHand') {
+    // U.S.S. Voyager Home Away From Home, U.S.S. Bellerophon Conference Host (#2909): "When you play this ship, you may
+    // place … from your hand aboard this ship", the cards the player picks, 0 to `count` with `upTo`, into the crew of
+    // the played ship. A place is no play (Glossary › play and place, p. 18): no cost. With the ship gone, nothing moves.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (step.of.upTo ? ids.length > n : ids.length !== n) return null;
+    const ship = source === undefined ? undefined : table.missions.flatMap((slot) => slot.ships).find((c) => c.id === source);
+    if (!ids.length || !ship) return { table, record: { step: 'atHeadquarters', cards: [] } };
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: { zone: 'crew', shipId: ship.id } });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: { step: 'atHeadquarters', cards: picked.map((id) => cardName(table, id)), ship: cardName(table, ship.id) },
     };
   }
   if (pair === 'fromHand>drawDeckBottom' && step.of.kind === 'fromHand') {

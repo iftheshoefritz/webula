@@ -798,6 +798,40 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
+        // U.S.S. Voyager, U.S.S. Bellerophon (#2909): cards of the hand aboard the played ship. Obol (#2909): beneath the
+        // player's mission of a card title; with none, no card. William Gardner (#2909): on top of the draw deck.
+        if (
+          step.of.kind === 'fromHand' &&
+          (to.kind === 'aboardThis' || to.kind === 'drawDeckTop' || (to.kind === 'beneathMission' && 'title' in to))
+        ) {
+          const cards = handPlaceCandidates(table, step);
+          const where =
+            to.kind === 'aboardThis'
+              ? 'aboard this ship'
+              : to.kind === 'drawDeckTop'
+                ? 'on top of your deck'
+                : `beneath your ${'title' in to ? to.title : ''}`;
+          return {
+            step: 'orderCost',
+            task: `Place ${step.of.text} from hand ${where}`,
+            action: 'Place',
+            count: handCount(step.of, cards.length),
+            ...(step.of.upTo || !cards.length ? { upTo: true as const } : {}),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
+        // Kol (#2909): the top of the draw deck beneath the player's mission of a card title, a confirm.
+        if (step.of.kind === 'drawDeckTop' && to.kind === 'beneathMission' && 'title' in to)
+          return {
+            step: 'orderCost',
+            task: `Place the top ${step.of.count === 1 ? 'card' : `${step.of.count} cards`} of your deck beneath your ${to.title}`,
+            action: 'Place',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         const from = step.of;
         if (from.kind === 'placedShipCrew') {
           // Warp Speed Transfer (#2674): one unstopped personnel aboard the ship the effect placed, to join the attempt.

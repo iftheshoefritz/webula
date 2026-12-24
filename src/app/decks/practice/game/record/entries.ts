@@ -118,6 +118,7 @@ export type EffectRecordStepName =
   | 'inPlayToDiscard'
   | 'inPlayToDeck'
   | 'dilemmasBeneath'
+  | 'cardsBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
   | 'examineStack'
@@ -188,8 +189,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[] }
     // `ids` (#2910): the cards a cost's discard of the top of the draw deck took, for a pick of "any other card" after it.
     | { step: 'discard'; cards: string[]; ids?: string[] }
-    // The cards of the hand that went to the bottom of the draw deck (#1739).
-    | { step: 'bottom'; count: number }
+    // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
+    // top.
+    | { step: 'bottom'; count: number; top?: true }
     // The examine of the top of the draw deck (#1809): the names of the cards it took into hand, and how many it
     // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
     // has none.
@@ -314,6 +316,9 @@ export type EffectStepRecord = EffectStepTail &
     // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
     // `mission` when none was placed.
     | { step: 'dilemmasBeneath'; cards: string[]; mission?: string }
+    // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
+    // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
+    | { step: 'cardsBeneath'; cards: string[]; mission?: string }
     // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
     // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
@@ -1261,6 +1266,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'inPlayToDiscard',
   'inPlayToDeck',
   'dilemmasBeneath',
+  'cardsBeneath',
   'beneath',
   'unrevealedDilemma',
   'examineStack',
@@ -1363,7 +1369,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'searchDilemmas')
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
-  if (s.step === 'bottom') return isIndex(s.count);
+  if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'revealTop')
     return isNames(s.cards) && (s.byCostOf === undefined || typeof s.byCostOf === 'string') && (s.taken === undefined || isNames(s.taken));
@@ -1419,7 +1425,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
-  if (s.step === 'dilemmasBeneath')
+  if (s.step === 'dilemmasBeneath' || s.step === 'cardsBeneath')
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));

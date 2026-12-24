@@ -1990,7 +1990,8 @@ export interface UnchosenDilemmasOf {
  * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect;
- * - `drawDeckTop` (#2320): on top of the draw deck, with no shuffle (#2359, Duranja);
+ * - `drawDeckTop` (#2320): on top of the draw deck, with no shuffle (#2359, Duranja), the hand's cards too (#2909, William
+ *   Gardner);
  * - `joinsAttempt` (#2401): into the attempting group of the attempt in progress, the away team at a planet mission or
  *   the crew of the attempting ship, so the card "joins the mission attempt" (Accession; Warp Speed Transfer and Lending
  *   a Hand need it too). With no attempt the place has no effect;
@@ -2001,7 +2002,7 @@ export interface UnchosenDilemmasOf {
  * - `core` (#2320): in the core;
  * - `presentWithThis` (#2320): into the away team or crew of the trigger's own card;
  * - `aboardShip` (#2320): aboard one of the player's ships of an affiliation, which the player picks. `text` names it;
- * - `aboardThis` (#2320): aboard the played ship;
+ * - `aboardThis` (#2320): aboard the played ship; a place of `fromHand` (#2909, U.S.S. Voyager Home Away From Home) too;
  * - `shipRow` (#2021, #2347): the ship row of a mission the player picks, never the one the ship is at. With `at`, only
  *   a mission with that quadrant letter and of that type: Harry Kim's "one of those missions", his four [DQ] space
  *   missions. `atText` names the missions for the panel: "your mission", "one of those missions". A placement is not a

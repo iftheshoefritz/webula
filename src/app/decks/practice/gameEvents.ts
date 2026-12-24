@@ -896,8 +896,10 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].underMission, s.card)], to: 'beneathMission', missionIndex: slot }]
           : [];
       }
-      case 'dilemmasBeneath': {
-        // A British Tar (#2644): the top of the dilemma pile beneath the mission the record names.
+      case 'dilemmasBeneath':
+      case 'cardsBeneath': {
+        // A British Tar (#2644): the top of the dilemma pile beneath the mission the record names. Obol, Kol (#2909): a
+        // card of the hand or of the draw deck.
         const cards = names(s.cards);
         const slot =
           typeof s.mission === 'string' && cards.length
@@ -979,10 +981,11 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       case 'bottom': {
         // Miracle Working, Optimism (#2354): the cards of the hand on the bottom of the draw deck. The record keeps their
         // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card
-        // gives none.
+        // gives none. William Gardner (#2909): on its top, the top cards.
         const count = isIndex(s.count) ? Math.min(s.count, table.drawDeck.length) : 0;
+        const cards = s.top ? table.drawDeck.slice(0, count) : table.drawDeck.slice(-count);
         return count
-          ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }]
+          ? [{ kind: 'placed', cards: cards.map((c) => ({ id: c.id, name: nameOf(c) })), to: s.top ? 'drawDeckTop' : 'drawDeckBottom' }]
           : [];
       }
       case 'fromDiscard': {

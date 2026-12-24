@@ -194,6 +194,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
   'Rata Profiteer': '#2874',
+  // #2909: the "When you play" places of `whenPlayedPlaceFromHandAndDeck.test.ts`.
+  'U.S.S. Voyager Home Away From Home': '#2909',
   // #2902: the "When you play" changes and score of `whenPlayedTurnChangesAndScore.test.ts`.
   'Stadi Focused': '#2902',
   'Charles Whatley Professional Admiral': '#2878',
@@ -234,6 +236,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Kathryn Janeway Regretful Leader': '#2848',
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
   'Kira Nerys Lela': '#2903',
+  'U.S.S. Bellerophon Conference Host': '#2909',
   'Lojal Investigative Ambassador': '#2903',
   'Kathryn Janeway Wry Admiral': '#2849',
   'Nel Apgar Temperamental Researcher': '#2785',
@@ -244,10 +247,12 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   "Nu'Daq Tenacious Rival": '#2903',
   'Ocett Dogged Rival': '#2910',
   'Mark Jameson Senior Mission Specialist': '#2849',
+  'William Gardner': '#2909',
   'Winn Adami Uneasy Shepherd': '#2849',
   'Regency 1 Alliance Flagship': '#2877',
   'Quark True Ferengi': '#2849',
   'Ruk Old One Servitor': '#2902',
+  Kol: '#2909',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
@@ -264,6 +269,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   Pemberton: '#2457',
   'Self-Replicating Roadblock': '#2114',
   'Uhura Experienced Technician': '#2848',
+  Obol: '#2909',
   'Charles Tucker III Horse Trader': '#2848',
   'Kira Nerys Defiant Leader': '#2873',
   'Vash Duplicitous Damsel': '#2849',
