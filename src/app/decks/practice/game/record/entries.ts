@@ -859,6 +859,8 @@ export interface AttemptAbilityFields {
   keywords?: string[];
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
+  // The species the target became until the use's end (#2945, Juliana Tainer Unknowing Automaton).
+  species?: string;
   // A lose of a named value (#2610, Reconfigure): the skills and keywords lost, by the words of the pick, until the use's
   // end, by `target`, or by each of `changed` for an `involved` one.
   lost?: string[];

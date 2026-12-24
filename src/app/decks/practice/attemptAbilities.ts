@@ -75,7 +75,7 @@ import {
 } from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { isPersonnelOf, personnelAtAnotherMissionOf, personnelCandidateGroups } from './personnelChoice';
-import { KEYWORDS, SKILLS } from '../../../lib/missionRequirements';
+import { KEYWORDS, SKILLS, SPECIES } from '../../../lib/missionRequirements';
 import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
@@ -260,7 +260,12 @@ export interface GainOption {
   /** The skills and keywords a lose of a named value takes away (#2610): every level of each; absent: none. */
   lostSkills?: string[];
   lostKeywords?: string[];
+  /** The species a `species` value makes the target become (#2945), replacing its own; absent: none. */
+  species?: string;
 }
+
+/** Each species of the card data once (#2945), a compound species ("Alien/Human") split into its parts, sorted. */
+const SPECIES_NAMES = [...new Set(SPECIES.flatMap((k) => k.split('/').map((x) => x.trim())))].filter(Boolean).sort();
 
 const QUANTITY_NAME: Record<PersonnelQuantity, string> = { integrity: 'Integrity', cunning: 'Cunning', strength: 'Strength' };
 
@@ -560,6 +565,10 @@ function valueOptionsOf(
     return [{ key: of.skill, text: `gains ${level} ${of.skill}`, changes: {}, skills: Array<string>(level).fill(of.skill), keywords: [] }];
   }
   if (of.kind === 'skillItHas' || of.kind === 'skillOfPersonnel') return gainSkillOptionsOf(table, targetId, of).map(skill);
+  // "Become a species of your choice" (#2945): one species of the card data, each part of a compound one on its own.
+  if (of.kind === 'species') {
+    return SPECIES_NAMES.map((k): GainOption => ({ key: k, text: `becomes ${k}`, changes: {}, skills: [], keywords: [], species: k }));
+  }
   if (of.kind === 'skill') {
     // "Name a skill that none of your personnel facing that dilemma has" (#2399): the unstopped attempting personnel.
     const held = of.noneFacingHas

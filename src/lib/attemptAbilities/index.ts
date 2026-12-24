@@ -283,8 +283,10 @@ export type GainUntil = 'dilemma' | 'attempt' | 'turn';
  * skill of another personnel that passes a test (`skillOfPersonnel`), the shared "choose a value" (`ChooseValueOf`); or
  * `copy`, the skills, attributes or keywords of another personnel, "he or she gains all skills and attributes on a [Kli]
  * personnel in your discard pile". A `skillOfPersonnel` reads its personnel as a copy's `GainSource` of its `where`.
+ * A `species` (#2945) is no gain in the rulebook's sense: "become a species of your choice" replaces the target's
+ * species until the change ends (`TimedChange.species`), and adds none.
  */
-export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' }> | CopyOf | GainValue;
+export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' | 'species' }> | CopyOf | GainValue;
 
 /**
  * The values of a gain that are no "choose a value" and no copy (#2399):

@@ -75,6 +75,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Sergeant, L'Kor Ranking Elder.
     // The abilities of #2919: Dereth Determined Honatta, Sinaren.
     // The abilities of #2921: Akorem Laan Misguided Mystic, Rom Professional Soldier.
+    // The ability of #2945: Juliana Tainer Unknowing Automaton.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -114,6 +115,7 @@ describe('the attempt ability registry (#1835)', () => {
       'James T. Kirk Experienced Commander',
       'John Harriman Captain of the Enterprise',
       'Julian Bashir Displaced Doctor',
+      'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
       "L'Kor Ranking Elder",
