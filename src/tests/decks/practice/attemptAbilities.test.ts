@@ -76,6 +76,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2919: Dereth Determined Honatta, Sinaren.
     // The abilities of #2921: Akorem Laan Misguided Mystic, Rom Professional Soldier.
     // The ability of #2945: Juliana Tainer Unknowing Automaton.
+    // The abilities of #2963: Michael Eddington Loyal Leader, Goval Follower of the One, Dukat Anjohl Tennan.
     // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -100,9 +101,11 @@ describe('the attempt ability registry (#1835)', () => {
       'Discreet Inquiry',
       'Dominion Hierarchy',
       'Driven',
+      'Dukat Anjohl Tennan',
       'Elim Garak Crafty Underling',
       'Explicit Orders',
       'Fitting In',
+      'Goval Follower of the One',
       'He Speaks in Shale',
       'Helping Hand',
       'Honatta',
@@ -128,6 +131,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Mardel Overseer',
       'Martok Welcome Presence',
       'Means of Control',
+      'Michael Eddington Loyal Leader',
       'Mission Briefing',
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
