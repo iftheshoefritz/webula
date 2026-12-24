@@ -561,4 +561,30 @@ export const SW: CardDefinition[] = [
       ),
     ),
   ]),
+  defineCard('Noonien Soong Often-Wrong', [
+    // (#2956, 8a-1 of #2767) The second clause. "When you play" is step 8 of Glossary › playing a card (p. 18), the
+    // `played` event of an Android: the species or the keyword, as `hasTrait` reads it. The discard is the use's cost,
+    // what comes before "to" (Glossary › actions, p. 15); the download shuffles the rest of the deck (Play and Draw
+    // Cards › Download, p. 9). His first clause, the play of Androids on his planet or ship, is not modelled.
+    triggered(
+      { when: 'play.played' },
+      triggerRow(
+        'When you play an Android, you may discard a card from hand to download an Android.',
+        'table',
+        {
+          kind: 'played',
+          where: (event) =>
+            event.type === 'personnel' && (!!event.traits?.species?.includes('android') || !!event.traits?.keywords?.includes('android')),
+        },
+        [
+          download(1, 'an Android', [
+            { types: ['personnel'], species: ['android'] },
+            { types: ['personnel'], keywords: ['android'] },
+          ]),
+          shuffle(),
+        ],
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
+    ),
+  ]),
 ];

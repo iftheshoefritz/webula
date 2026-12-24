@@ -552,7 +552,9 @@ export interface TimedChange {
    * (#2609): the attribute requirements on `attributes` met with `with`, each spelled Integrity, Cunning or Strength.
    * Its subtract form (#2672): one level of the skill `subtract` lost from the requirements of the mission card
    * `targetId`, to the end of the attempt (`coverChoiceOf`). Its reduce form (#2919, Sinaren): each attribute requirement
-   * of the dilemma `targetId` changed by `reduceAttributes` (negative: reduced), keyed to that dilemma. Absent: none.
+   * of the dilemma `targetId` changed by `reduceAttributes` (negative: reduced), keyed to that dilemma; keyed to a mission card
+   * (#2954, Chakotay Steadfast Commander), each attribute requirement of that mission, to the end of the attempt
+   * (`requirementAttributesReductionOf`). Absent: none.
    */
   requirement?:
     | { skill: string; with: string; level: number }

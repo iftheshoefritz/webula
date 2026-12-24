@@ -125,14 +125,16 @@ const renderPage = async () => {
 };
 
 // Deals the attempt fixture, an attempt at Bilana System (slot 2) with its crewed ship, and with
-// `planet` turns the save into an attempt at the planet mission of slot 0 before a remount.
-const dealAttempt = async (planet = false) => {
+// `planet` turns the save into an attempt at the planet mission of slot 0 before a remount. `teamSize`
+// keeps only that many cards in its away team, the rest in the brig.
+const dealAttempt = async (planet = false, teamSize?: number) => {
   mockSearchParamsValue = new URLSearchParams('fixture=attempt&reset=1');
   const first = await renderPage();
   if (!planet) return;
   first.unmount();
   const save = JSON.parse(localStorage.getItem(KEY)!);
   const team: SavedCardInstance[] = save.table.missions[0].awayTeam;
+  if (teamSize !== undefined) save.table.brig.push(...team.splice(teamSize));
   save.table.attempt = { missionIndex: 0, personnel: team.length, subtract: 0 };
   localStorage.setItem(KEY, JSON.stringify(save));
   mockSearchParamsValue = new URLSearchParams('fixture=attempt');
@@ -254,8 +256,12 @@ describe('the row of the attempting personnel (#1165)', () => {
   });
 
   it('shows no Shuffle on an empty row (#1179)', async () => {
-    await dealAttempt(true);
-    for (const c of savedTable().missions[0].awayTeam) await drag(c.id, 'brig');
+    // One card in the row: a drag of each of the fixture's away team came near the 5 s limit of a test.
+    await dealAttempt(true, 1);
+    const [last] = savedTable().missions[0].awayTeam;
+    expect(rowIds(attemptAwayTeamDropId(0))).toEqual([last.id]);
+    expect(screen.getByTestId('attempt-row-shuffle')).toBeInTheDocument();
+    await drag(last.id, 'brig');
     expect(rowIds(attemptAwayTeamDropId(0))).toEqual([]);
     expect(screen.queryByTestId('attempt-row-shuffle')).toBeNull();
   });

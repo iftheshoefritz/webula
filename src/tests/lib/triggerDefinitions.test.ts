@@ -550,6 +550,11 @@ const ATTEMPT_GAINS_SINCE = [
 // Batch 7b-2 of #2766 (#2950): `interruptPlayedWhileAttempting.test.ts`.
 const INTERRUPT_PLAYED_SINCE = ["K'rad", 'Eleven of Eighteen Augmentation Drone'];
 const ATTEMPT_EXCLUDE_SINCE = ['Fennim Incisive Physician'];
+// Batch 8a-1 of #2767 (#2956): `playedAndSkillGainedResponses.test.ts`, the plays in set order (CA, SE, SW).
+const PLAYED_SINCE = ['Keevan Conniving Liar', "The Viceroy Shinzon's Protector", 'Noonien Soong Often-Wrong'];
+const SKILL_GAINED_SINCE = ['Parek Privileged Legate'];
+// Batch 7c-1 of #2766 (#2954): `attemptBeginsRequirements.test.ts`.
+const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander', 'Wixiban Old Friend'];
 // Batch 7c-2 of #2766 (#2955): `orbOfProphecyAndChange.test.ts`, the exchange of a personnel present with the discard pile.
 const ATTEMPT_EXCHANGE_SINCE = ['Orb of Prophecy and Change'];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
@@ -846,6 +851,9 @@ describe('the registries hold the same rows after their move into the card defin
             ...ATTEMPT_GAINS_SINCE,
             ...INTERRUPT_PLAYED_SINCE,
             ...ATTEMPT_EXCLUDE_SINCE,
+            ...PLAYED_SINCE,
+            ...SKILL_GAINED_SINCE,
+            ...ATTEMPT_REQUIREMENTS_SINCE,
             ...ATTEMPT_EXCHANGE_SINCE,
             ...DOWNLOADED_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
@@ -1033,11 +1041,16 @@ describe('the order of the trigger chips (#1999)', () => {
       'played',
       [
         'Neutral Sector Support Gorkon Initiative',
-        ...INTERRUPT_PLAYED_SINCE,
+        "K'rad",
+        // Keevan's draw ranks by its response stage (#2956, `inChipOrder`), before the downloads and examines.
+        'Keevan Conniving Liar',
+        'Eleven of Eighteen Augmentation Drone',
         'Enrique Muniz Dependable Troubleshooter',
         'VIP Welcome',
         'Ohhhh! Nothing Happened!',
         'Noble Intentions',
+        "The Viceroy Shinzon's Protector",
+        'Noonien Soong Often-Wrong',
       ],
     ],
     ['turnStarted', TURN_STARTED()],
@@ -1197,7 +1210,10 @@ describe('the order of the trigger chips (#1999)', () => {
     [
       'attemptStarted',
       [
+        // Mandatory, so ahead of the optional rows (`RESPONSE_STAGES`).
+        'Wixiban Old Friend',
         'New Life',
+        'Chakotay Steadfast Commander',
         'Hoshi Sato Damaged Linguist',
         'And Raise You',
         ...ATTEMPT_EXCLUDE_SINCE,
