@@ -1134,19 +1134,24 @@ export const hasCommanderAboard = (ship: ViewShip): boolean =>
 
 /**
  * "If your staffed [Maq] ship is at this mission" (#2150, Soltok IV): a ship with the icon `icon` ("maq") on the ship
- * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it.
+ * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it. With
+ * `icon` null (#2914), any ship: "if your staffed ship is at this mission" (John Harriman Captain of the Enterprise). A
+ * stopped ship is none: "you cannot use stopped cards to satisfy a command requirement" (Glossary › stopped, pp. 19–20).
  */
-export function staffedShipAtThisMission(icon: string, what: string, options: ConditionOptions = {}): Condition {
+export function staffedShipAtThisMission(icon: string | null, what: string, options: ConditionOptions = {}): Condition {
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
     return (reader.missions[at.missionIndex]?.ships ?? []).some(
       (ship) =>
-        String(ship.row?.icons ?? '')
-          .toLowerCase()
-          .includes(`[${icon}]`) && ship.crew.some((c) => c.type === 'personnel'),
+        !ship.stopped &&
+        (icon === null ||
+          String(ship.row?.icons ?? '')
+            .toLowerCase()
+            .includes(`[${icon}]`)) &&
+        ship.crew.some((c) => c.type === 'personnel'),
     );
   };
-  return condition(found, () => `your staffed ${what} ship is at this mission`, options);
+  return condition(found, () => `your staffed ${what === '' ? '' : `${what} `}ship is at this mission`, options);
 }
 
 /** The mission slot of the condition's own slot, `at.missionIndex`, with a mission card in it. */
