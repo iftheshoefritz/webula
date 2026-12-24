@@ -79,9 +79,11 @@ import {
   cannotBeKilledByDilemmasOf,
   cannotBeStoppedByDilemmasOf,
   timedLostSkillsOf,
+  timedReducedSkillsOf,
   timedSkillLossOf,
   timedSkillsOf,
   timedSpeciesOf,
+  withoutReducedLevels,
   type OwnGains,
 } from '../../../lib/modifiers';
 import { viewCardTitleOf, type TableView, type ViewMission, type ViewTableCard } from '../../../lib/tableView';
@@ -870,15 +872,18 @@ function personnelRowOnTable(
   const lost = timedSkillLossOf(view, card.id);
   // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained, listed or not.
   const named = timedLostSkillsOf(view, card.id);
+  // A number of levels it lost for a time (#2984, Chang Gorkon's Chief of Staff's "lose 2 Treachery"), one each.
+  const reduced = timedReducedSkillsOf(view, card.id);
   const kept = (text: string) =>
-    named.length
-      ? skillLevelsOf(text)
-          .filter((k) => !named.includes(k))
-          .join(' ')
+    named.length || reduced.length
+      ? withoutReducedLevels(
+          skillLevelsOf(text).filter((k) => !named.includes(k)),
+          reduced,
+        ).join(' ')
       : text;
   const skills = lost
     ? { skills: '', listedSkills: '' }
-    : gained.length || named.length
+    : gained.length || named.length || reduced.length
       ? { skills: kept([printed, ...gained].filter(Boolean).join(' ')), listedSkills: kept(printed) }
       : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));

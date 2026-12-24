@@ -53,6 +53,7 @@ import {
   modifyStepOf,
   replaceOptionsOf,
   exchangeOptionsOf,
+  excludedGroupOf,
   handExchangeOptionsOf,
   requirementPickable,
   requirementSkillOptionsOf,
@@ -1132,23 +1133,26 @@ function attemptAbilityChange(
   // Rousing Reminiscence's (#2524) lasts until that dilemma ends, and its cost reveals the personnel it names.
   const selection = selectionChangeStepOf(offer.ability);
   const revealed = selection && facedNow ? (selectionChangeRevealOf(on, selection) ?? []) : [];
+  // A group's exclusion (#2981, `each`): each personnel of the group, read before the change, one change each.
+  const excludedGroup = selection?.each && facedNow ? excludedGroupOf(on, offer.id, offer.ability) : undefined;
   if (selection && facedNow) {
     // Dereth Determined Honatta's (#2919) lasts "until the end of this turn", on the table's `turnTimed`, so it reaches
     // every dilemma faced this turn (`faceExcludedOf`).
-    changed = setUntil(
-      changed,
-      {
-        title: offer.ability.title,
-        sourceId: offer.id,
-        targetId: facedNow.id,
-        changes: {},
-        selection: selection.to,
-        // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
-        ...(selection.to === 'excludeChosen' ? { excluded: offer.targetId } : {}),
-        ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
-      },
-      selection.until === 'turn',
-    );
+    for (const excluded of excludedGroup ?? [selection.to === 'excludeChosen' ? offer.targetId : undefined])
+      changed = setUntil(
+        changed,
+        {
+          title: offer.ability.title,
+          sourceId: offer.id,
+          targetId: facedNow.id,
+          changes: {},
+          selection: selection.to,
+          // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
+          ...(excluded !== undefined ? { excluded } : {}),
+          ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
+        },
+        selection.until === 'turn',
+      );
     const kept = changed.attempt?.revealSnapshot;
     if (kept && kept.dilemmaId === facedNow.id && choices.revealPicks) {
       const { picks: _old, ...rest } = kept;
@@ -1220,6 +1224,7 @@ function attemptAbilityChange(
       target: shipOfTarget ? cardName(on, shipOfTarget.id) : offer.targetName,
       changes: { ...changes },
       ...(involved ? { changed: involved.map((id) => cardName(on, id)) } : {}),
+      ...(excludedGroup ? { changed: excludedGroup.map((id) => cardName(on, id)) } : {}),
       ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
       ...(keywords.length ? { keywords } : {}),
       ...(lose?.of === 'allSkills' ? { lostSkills: true as const } : {}),

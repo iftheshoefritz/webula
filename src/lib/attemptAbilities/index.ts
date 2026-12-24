@@ -322,6 +322,10 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  *   Influence's "choose a dilemma an opponent owns that has been removed from the game. That personnel may gain a skill
  *   required by that dilemma or add that dilemma's cost to his or her attributes". The option names the dilemma, which
  *   is face up out of the game.
+ * - `addAttribute` (#2984): the target's own `attribute` added to its `to`, read on the table when the ability is used,
+ *   so the change keeps that number until it ends. Resistance Rifle's "add that personnel's Strength to his or her
+ *   Cunning or Integrity" is a `oneOf` of two. "Add" is a modification by a specific amount (Glossary › modifications,
+ *   3, p. 18), so the number goes in the change's `changes`.
  * - `oneOf`: "choose one", the values of each of `of` in one pick (Driven: "he or she is attributes +5 …; or he or she
  *   gains a skill of your choice"; Melora Pazlar Independent Personality). Rule of Acquisition #33's "choose one" is
  *   between two verbs, so it is two rows (#2400).
@@ -333,6 +337,7 @@ export type GainValue =
   | { kind: 'skillRequiredByFacedDilemma' }
   | { kind: 'removedDilemma' }
   | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
+  | { kind: 'addAttribute'; attribute: PersonnelQuantity; to: PersonnelQuantity }
   | { kind: 'oneOf'; of: GainOf[] };
 
 /**
@@ -356,9 +361,15 @@ export interface CopyFrom {
  * skill at its level, each attribute added to the target's; or `one` skill or attribute the player picks ("an attribute
  * from …", "a skill that one of your personnel has"); or (#2563) `each`, one skill of each source, the player's pick per
  * personnel, "a skill from each personnel on this event": one option per combination, its key the skills joined by "|"
- * in the order of the sources.
+ * in the order of the sources; or (#2984) `replace`, the source's printed attribute in the place of the target's own,
+ * Razka Karn Scavenger's "replace his Integrity with the Integrity of a [Baj] personnel in your discard pile".
+ * A replace is applied before the modifiers (Glossary › modifications, p. 18: "2) Replace: Any effects that use some form
+ * of the verbs "to replace" or "to become" occur."), so the target's other changes stay on top of it: the change is the
+ * source's printed attribute minus the target's printed one, a number of the change's `changes`. A later replace by the
+ * same card takes the place of its earlier one.
  */
-export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' } | { each: 'skill' };
+export type CopyTake =
+  { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' } | { each: 'skill' } | { replace: PersonnelQuantity };
 
 /**
  * The personnel a copy reads (#2398), each passing `test` (`DownloadTest`, OR-ed), never the target itself:
@@ -480,6 +491,14 @@ export interface ChangeSelectionStep {
   /** An `excludeChosen` change's chosen personnel is its card alone (#2976): "you may exclude him from any random selections". */
   self?: true;
   /**
+   * An `excludeChosen` change of a whole group in one use (#2981), one offer to its card: each unstopped personnel of the
+   * attempting group that the row names (`who`) and that is not left out yet, one timed change each. `card`: the card
+   * itself too, whatever `who` reads ("exclude him and each of your [SF] personnel present"). `commanderOfShip`: only one
+   * that is the Commander of the attempting ship (`isCommanderOf`), "each corresponding Commander present aboard his or
+   * her ship"; an away team is aboard no ship, so it has none. Absent: one chosen personnel each use.
+   */
+  each?: { card?: true; commanderOfShip?: true };
+  /**
    * An `excludeChosen` change that goes on with its card's last use on the faced dilemma (#2918): offered only once that
    * card's uses left out this many personnel whom this row names too. L'Kor Ranking Elder's "exclude a [Rom] personnel
    * (or two Klingons)": the second Klingon, after a use that chose the first, for the one cost.
@@ -565,11 +584,13 @@ export interface AttemptAbility {
   /** The attempted mission must pass this query ("a [GQ] mission"); absent: any mission. */
   mission?: MissionQuery;
   /**
-   * The faced dilemma must be of this type (#2976): "While this personnel is facing a space dilemma" (Khod Conniving
-   * Captain). A dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or space missions." (Types of
-   * Cards › Dilemma, p. 6). Absent: any dilemma.
+   * The faced dilemma must pass this test. `type` (#2976): of this type, "While this personnel is facing a space
+   * dilemma" (Khod Conniving Captain); a dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or
+   * space missions." (Types of Cards › Dilemma, p. 6). `requiresSkill` (#2981): `false`, "facing a dilemma that does not
+   * require a skill" (Jonathan Archer Damaged Captain), read as a "does not require a skill" event reads it
+   * (`dilemmaRequiresSkill`: the bot's model where one exists, its requirements otherwise). Absent: any dilemma.
    */
-  facedDilemma?: 'planet' | 'space';
+  facedDilemma?: { type?: 'planet' | 'space'; requiresSkill?: boolean };
   /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
   presentWith?: PresentWith;
   /**

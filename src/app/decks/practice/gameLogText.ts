@@ -1313,6 +1313,10 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
       ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`]
       : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
+    // "lost 2 Treachery" (#2984, Chang Gorkon's Chief of Staff).
+    ...(cost.lostSkill && typeof cost.lostSkill === 'object' && typeof cost.lostSkill.skill === 'string' && isIndex(cost.lostSkill.level)
+      ? [`lost ${cost.lostSkill.level === 1 ? '' : `${cost.lostSkill.level} `}${cost.lostSkill.skill}`]
+      : []),
     // "revealed Data from the hand" (#2665, Discreet Inquiry).
     ...(isNames(cost.revealed) && cost.revealed.length ? [`revealed ${cardsText(cost.revealed)} from the hand`] : []),
     // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).
@@ -1433,6 +1437,12 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
           : '';
   // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
   const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
+  const excludedText =
+    isNames(entry.changed) && entry.changed.length
+      ? cardsText(entry.changed)
+      : typeof entry.target === 'string' && entry.target
+        ? entry.target
+        : 'the personnel';
   const selection =
     entry.selection === 'randomIsPlayerChoice'
       ? `made each random selection of ${dilemma} your choice until the end of this mission attempt`
@@ -1441,9 +1451,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
         : entry.selection === 'excludeChosen'
           ? // "excluded Ikat'ika from the random selections of Becalmed until the end of that dilemma" (#2611).
             // "… from random selections until the end of this turn" (#2919, Dereth Determined Honatta).
+            // A group's (#2981) names each personnel it left out: "excluded Chakotay and Kathryn Janeway from …".
             entry.untilTurnEnd === true
-            ? `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from random selections until the end of this turn`
-            : `excluded ${typeof entry.target === 'string' && entry.target ? entry.target : 'the personnel'} from the random selections of ${dilemma} until the end of that dilemma`
+            ? `excluded ${excludedText} from random selections until the end of this turn`
+            : `excluded ${excludedText} from the random selections of ${dilemma} until the end of that dilemma`
           : entry.selection === 'excludeThenBotChooses'
             ? // "made the next random selection of Becalmed an exclusion, then the opponent's choice" (#2690).
               `made the next random selection of ${dilemma} an exclusion, then the opponent's choice`

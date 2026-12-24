@@ -872,7 +872,8 @@ export interface AttemptAbilityFields {
   ability: number;
   target: string;
   changes: Partial<Record<AmountQuantity, number>>;
-  // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
+  // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`. A group's exclusion
+  // (#2981): the personnel it left out of random selections.
   changed?: string[];
   // An interrupt of the hand played by its use (#2401): to the discard pile. `playedFrom`: the name of the card it
   // was played from on (#2517), absent for a play from the hand.
@@ -1080,6 +1081,8 @@ export interface OrderCostRecord {
   discardedTop?: string[];
   // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.
   lostPoints?: number;
+  // The levels of a skill a `lose` part took off the ability's own card (#2984, "lose 2 Treachery").
+  lostSkill?: { skill: string; level: number };
   // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
   // place of the cost's ship after it (`costShip`, #2347); no `aboard` when it was not aboard a ship.
   returned?: string[];
