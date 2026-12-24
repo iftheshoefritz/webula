@@ -1348,7 +1348,13 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       : entry.untilAttempt !== true && typeof entry.dilemma === 'string' && entry.dilemma
         ? entry.dilemma
         : 'this mission attempt';
-  const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
+  // "exchanged Kira Nerys with Odo" (#2921), as Glossary › exchange (p. 17) words it.
+  const replaced =
+    typeof entry.replacement === 'string' && entry.replacement
+      ? isNames(entry.fromHand) && entry.fromHand.length
+        ? `exchanged ${cardsText(entry.fromHand)} in hand with ${entry.replacement}`
+        : `${entry.exchanged === true ? 'exchanged' : 'replaced'} ${target} with ${entry.replacement}`
+      : '';
   // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
   // "Triquadric Algorithms: examined the bottom card of the dilemma stack" (#2618), never naming it either.
   const examined =

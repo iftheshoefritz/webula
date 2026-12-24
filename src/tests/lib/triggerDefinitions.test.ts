@@ -876,6 +876,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2919: `pointsPerCompletedMission.test.ts`.
             'Dereth Determined Honatta',
             'Sinaren',
+            // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
+            'Akorem Laan Misguided Mystic',
+            'Rom Professional Soldier',
           ].includes(a.title),
       ),
       {
