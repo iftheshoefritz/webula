@@ -126,10 +126,12 @@ const AMOUNT_PLACES: Record<
   ],
   // A personnel's gains and loss of its own (#2109), read by the dilemma bot's `personnelGainsOf` and
   // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110). A
-  // core event's gain to each attempting personnel (#2565, `coreAttemptGainsOf`) is read by the bot only.
+  // core event's gain to each attempting personnel (#2565, `coreAttemptGainsOf`) and a personnel's gain to the others
+  // present (#2966, `SelfGain.to`) are read by the bot only.
   selfGain: [
     ['self', 'self'],
     ['core', 'attempting'],
+    ['unstopped', 'group'],
   ],
   skillLoss: [['self', 'self']],
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
@@ -462,7 +464,7 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
  * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not.
  */
 export const tableCountsGain = (g: SelfGain): boolean =>
-  g.span === 'attemptingMission' && !g.mission && !g.per && !g.attempting && (g.partner !== undefined || g.table !== undefined);
+  g.span === 'attemptingMission' && !g.mission && !g.per && !g.attempting && !g.to && (g.partner !== undefined || g.table !== undefined);
 
 /**
  * Whether the table counts the personnel's own gains, `selfGain` rows (#2110): yes by default. `personnelRowOnTable`
