@@ -6,6 +6,7 @@ import {
   Attempt,
   attemptingCards,
   CardInstance,
+  dilemmasBeneathMissionsOf,
   FaceHookStop,
   findInstanceAnywhere,
   FIXTURE_DILEMMA_STACK,
@@ -64,6 +65,7 @@ import {
   PERSONNEL_QUANTITIES,
   attributeOf,
   consumeChangeAt,
+  requirementAttributesReductionOf,
   skillsGainedOf,
   tableFactsOf,
   timedCannotBeKilledOf,
@@ -895,7 +897,11 @@ function missionRowOnTable(
     view.missions.map((m) => m.card?.row),
     view.core,
   )[missionIndex];
-  const skills = replacedRequirementsOf(card, attempting) ?? String(card.skills ?? '');
+  const replaced = replacedRequirementsOf(card, attempting) ?? String(card.skills ?? '');
+  // The reductions of its attribute requirements (#2928, Norcadia Prime): the number after each `>`, floored at 0, after
+  // the Replace step (Glossary › modifications, p. 18: "2) Replace … 3) Modify … 5) Zero").
+  const reduction = requirementAttributesReductionOf(view, mission);
+  const skills = reduction ? replaced.replace(/>\s*(\d+)/g, (_, n: string) => `>${Math.max(0, Number(n) - reduction)}`) : replaced;
   return added.length || skills !== String(card.skills ?? '') ? { ...card, skills: requirementTextWith(skills, added) } : card;
 }
 
@@ -916,10 +922,13 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
 export function pileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
   // The bot builds its stack before the attempt is on the table, so the view gets the attempt here (#2926): Bilana System's
   // "While your personnel are attempting this mission" holds as the bot chooses, as it holds when the dilemmas are faced.
-  // Its `began` (#2927) is the count the start will record, so System J-25's "involving ten or more personnel" holds too.
+  // Its `began` (#2927) is the count the start will record, so System J-25's "involving ten or more personnel" holds too,
+  // and its `beganBeneath` (#2928), so Terra Nova's "for each dilemma beneath your missions" does.
   const began = (attemptingCards(table, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
   const view: TableView = tableViewOfInput(
-    table.attempt ? table : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began } },
+    table.attempt
+      ? table
+      : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began, beganBeneath: dilemmasBeneathMissionsOf(table) } },
   );
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);

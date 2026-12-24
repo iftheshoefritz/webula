@@ -1,6 +1,6 @@
 // The card definitions of ATtS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
+import { ATTEMPT_BEGINS, COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, selfGain, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -11,6 +11,7 @@ import { costFactsSource } from '../costModels/factsSource';
 import { hasIcon, ownModel, plural } from '../costModels/titles/missionCount';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasAffiliation } from '../modifiers/words';
+import { counted } from '../modifiers/model';
 import {
   hasKeyword,
   isCompleted,
@@ -36,6 +37,24 @@ const EMERGENCY_REPAIRS_REQUIREMENT: Condition = {
 const SHIP_AT_SPAN_4: YourShipOf = { kind: 'yourShip', atMissionMinSpan: 4, text: 'your ship at a mission with span 4 or more' };
 
 export const ATtS: CardDefinition[] = [
+  // (#2928) "When you begin a mission attempt here" (Glossary › attempting missions, p. 16, 1.b: "\"When . . . begins a
+  // mission attempt\" triggers process."), as it opens: the dilemmas beneath the player's missions counted as the attempt
+  // began (`Attempt.beganBeneath`), so one overcome later changes nothing. Read where the practice attempt builds the
+  // attempted mission's row (`requirementAttributesReductionOf`), so the bot's search and the cover step read the reduced
+  // numbers after each `>`; it ends with the attempt, as the view's `attempt` does.
+  defineCard('Terra Nova Reestablish Communications', [
+    modifier(
+      'When you begin a mission attempt here, reduce the attribute requirements of this mission by 1 (limit 10) for each dilemma beneath your missions until the end of the mission attempt.',
+      ATTEMPT_BEGINS,
+      rowAt('mission', 'self', {
+        requirementAttributes: counted(
+          ({ view, slot }) => (view.attempt?.missionIndex === slot.index ? (view.attempt.beganBeneath ?? 0) : 0),
+          1,
+          10,
+        ),
+      }),
+    ),
+  ]),
   defineCard('Regula Exact Vengeance', [
     // (#2926) Read where the table view builds its missions (`pointsChangeOf`): while this mission is complete, each
     // mission in the player's slots with a printed span of 4 or more, this one too, is worth 5 more, so the point box and

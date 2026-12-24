@@ -184,7 +184,7 @@ const eventsOf = (table: Pick<TableState, 'core' | 'missions'>): ViewEvent[] => 
 export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig'> &
   Partial<
     Pick<TableState, 'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'turnTimed'>
-  > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed' | 'began'> | null };
+  > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed' | 'began' | 'beganBeneath'> | null };
 
 /** The table view of a part of the table: the piles it lacks are empty, its turn 1 in play and draw, its score 0. */
 export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
@@ -222,6 +222,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
             missionIndex: table.attempt.missionIndex,
             ...(table.attempt.shipId ? { shipId: table.attempt.shipId } : {}),
             ...(typeof table.attempt.began === 'number' ? { began: table.attempt.began } : {}),
+            ...(typeof table.attempt.beganBeneath === 'number' ? { beganBeneath: table.attempt.beganBeneath } : {}),
           },
         }
       : {}),
