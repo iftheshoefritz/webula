@@ -101,8 +101,11 @@ describe('Thirst for Knowledge (#2565)', () => {
     const saavik = find(crewOf(t), 'Saavik Protegee').id;
     return attempt.personnel[personnelIds.indexOf(saavik)].attrs;
   };
-  const base = withCompletedSpace(dealTable({ crew: CREW }));
-  const thirst = withCompletedSpace(dealTable({ crew: CREW, core: ['Thirst for Knowledge'] }));
+  // The attempt is at Bilana System aboard a ship with a printed attribute over 8, so the mission is worth 10 more than its
+  // printed points (#2926): a printed 25 makes it worth 35.
+  const at35 = (t: TableState) => withPoints(t, '25');
+  const base = at35(withCompletedSpace(dealTable({ crew: CREW })));
+  const thirst = at35(withCompletedSpace(dealTable({ crew: CREW, core: ['Thirst for Knowledge'] })));
 
   it('quotes its clause, a core gain to each attempting personnel; its cost model stays', () => {
     const abilities = cardDefinitionOf('Thirst for Knowledge')!.abilities;
@@ -117,12 +120,14 @@ describe('Thirst for Knowledge (#2565)', () => {
   });
 
   it('gives nothing with no completed space mission', () => {
-    const none = dealTable({ crew: CREW, core: ['Thirst for Knowledge'] });
-    expect(botAttrsOf(none)).toEqual(botAttrsOf(dealTable({ crew: CREW })));
+    const none = at35(dealTable({ crew: CREW, core: ['Thirst for Knowledge'] }));
+    expect(botAttrsOf(none)).toEqual(botAttrsOf(at35(dealTable({ crew: CREW }))));
   });
 
   it('gives nothing at a mission worth more than 35 points', () => {
     expect(botAttrsOf(withPoints(thirst, '40'))).toEqual(botAttrsOf(withPoints(base, '40')));
+    // Bilana System as printed, 30 points, is worth 40 in this attempt (#2926).
+    expect(botAttrsOf(withPoints(thirst, '30'))).toEqual(botAttrsOf(withPoints(base, '30')));
   });
 
   it('does not change the attributes the table shows', () => {

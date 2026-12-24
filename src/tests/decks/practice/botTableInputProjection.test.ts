@@ -28,9 +28,17 @@ function oldShipRow(table: TableState, ship: CardInstance, cardText: boolean): C
   return { ...ship.card, range: shipRangeOnTable(table, ship, true), ...shipAttributesOnTable(table, ship, true) };
 }
 
-function oldMissionRow(table: TableState, missionIndex: number): CardInstance['card'] | undefined {
-  const card = table.missions[missionIndex]?.mission?.card;
-  if (!card) return card;
+// The points of the fixtures' one mission whose text changes them (#2926): Bilana System is worth 10 more, 40, in an attempt
+// aboard a ship with a printed attribute over 8, U.S.S. Relativity's Weapons 9. Written out here, not read from its row.
+function withBilanaPoints(card: CardInstance['card'], ship: CardInstance | undefined): CardInstance['card'] {
+  const over = !!ship?.card && [ship.card.range, ship.card.weapons, ship.card.shields].some((n) => Number(n) > 8);
+  return over && card.originalName === 'Bilana System Evaluate Soliton Wave' ? { ...card, points: '40' } : card;
+}
+
+function oldMissionRow(table: TableState, missionIndex: number, ship: CardInstance | undefined): CardInstance['card'] | undefined {
+  const printed = table.missions[missionIndex]?.mission?.card;
+  if (!printed) return printed;
+  const card = withBilanaPoints(printed, ship);
   const added = addedRequirements(table.missions.map((s) => s.mission?.card))[missionIndex];
   return added.length ? { ...card, skills: requirementTextWith(String(card.skills ?? ''), added) } : card;
 }
@@ -67,7 +75,7 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) =>
       cardText ? { ...c, card: oldPersonnelRow(table, c, true) } : c,
     ),
-    mission: oldMissionRow(table, missionIndex),
+    mission: oldMissionRow(table, missionIndex, ship),
     ship: ship && oldShipRow(table, ship, cardText),
     placedOn: (slot?.mission?.placedOn ?? []).map((c) => c.card),
     // The cards on the attempting ship (#2187), read straight from the ship.
