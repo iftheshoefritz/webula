@@ -135,6 +135,7 @@ function modifiedText(m: {
   keywords?: string[];
   total?: true;
   granted?: true;
+  requirementAttributes?: number;
 }): string {
   // Vision of Violence (#2655): "added 6 Strength of Kira Nerys to the total of the combat".
   if (m.total) {
@@ -143,6 +144,9 @@ function modifiedText(m: {
     return `added ${added.length ? added.join(' and ') : 'nothing'} of ${m.from} to the total of the combat`;
   }
   if (!m.cards.length) return 'changed no card';
+  // Chakotay Steadfast Commander (#2954): "reduced each attribute requirement of Moab IV by 4".
+  if (m.requirementAttributes)
+    return `${m.requirementAttributes < 0 ? 'reduced' : 'raised'} each attribute requirement of ${cardsText(m.cards)} by ${Math.abs(m.requirementAttributes)}`;
   const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
   const skills = m.skills?.length ? [`gain ${cardsText(m.skills)}${m.from ? ` from ${m.from}` : ''}`] : [];
   // T'Les Syrrannite (#2949): "made Invented Vulcan gain Dissident".

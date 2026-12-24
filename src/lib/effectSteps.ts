@@ -2241,6 +2241,9 @@ export type ModifyOf =
   // The personnel present the trigger's use names (#2949, `presentSubject`), T'Les Syrrannite's "you may choose a
   // personnel present. That personnel gains Dissident until the end of this turn".
   | Extract<CardSelector, { kind: 'presentSubject' }>
+  // The mission of the attempt in progress (#2954), with `requirementAttributes`: Chakotay Steadfast Commander's "reduce all
+  // attribute requirements of that mission".
+  | { kind: 'attemptedMission' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf
   | { kind: 'commandedShips'; test: DownloadTest[] }
@@ -2295,6 +2298,24 @@ export interface ModifyEffectStep {
   gainsSkillsOfPicked?: DownloadTest[];
   /** The keywords each target gains (#2949), lowercased as `keywordsOf` reads them: T'Les Syrrannite's "gains Dissident". */
   gainsKeywords?: string[];
+  /**
+   * A change of each attribute requirement of the attempted mission (`attemptedMission`, #2954), `by` (negative: reduced)
+   * for each of the player's completed missions of the mission type `perCompletedMission` ("p" or "s"), a `TimedChange`
+   * with a `reduceAttributes` `requirement` keyed to the mission card, which `requirementAttributesReductionOf` reads.
+   * Chakotay Steadfast Commander's "reduce all attribute requirements of that mission by 2 for each of your completed
+   * space missions". A change of 0 adds no entry. It needs no input, so a take runs it at once.
+   */
+  requirementAttributes?: { by: number; perCompletedMission: 'p' | 's' };
+  /**
+   * Each quantity of the list changes by the printed span of the attempted mission (#2954), Wixiban Old Friend's "add the
+   * span of that mission to his Cunning"; none with no attempt.
+   */
+  bySpanOfAttemptedMission?: AmountQuantity[];
+  /**
+   * A gain of one level of each skill the attempted mission's requirements name (#2954), over every branch, as the cards
+   * in play change them: Wixiban Old Friend's "he gains one level of each skill in that mission's requirements".
+   */
+  gainsRequirementSkillsOfAttemptedMission?: true;
   /**
    * The change lasts until the end of the attempt (#2949), on `Attempt.timed`, which `endAttempt` clears: "until the end
    * of that mission attempt". Absent: until the end of the turn, on `turnTimed`.
