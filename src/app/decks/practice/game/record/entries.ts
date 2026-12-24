@@ -187,7 +187,8 @@ export type EffectStepRecord = EffectStepTail &
     // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
     // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
     | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[] }
-    | { step: 'discard'; cards: string[] }
+    // `ids` (#2910): the cards a cost's discard of the top of the draw deck took, for a pick of "any other card" after it.
+    | { step: 'discard'; cards: string[]; ids?: string[] }
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
@@ -308,7 +309,8 @@ export type EffectStepRecord = EffectStepTail &
     // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
     // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
     // `from: 'play'` (#2623, Invasive Transporters): the cards at a mission placed aboard a ship there, which names both.
-    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' }
+    // `from: 'discardPile'` (#2910, Juel Ducane Above Reproach): a card of the discard pile aboard the player's ship.
+    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' | 'discardPile' }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
     // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
@@ -1196,6 +1198,10 @@ export const discardedCountOf = (steps: readonly EffectStepRecord[]): number => 
   return last && last.step === 'discard' && 'cards' in last && Array.isArray(last.cards) ? last.cards.length : 0;
 };
 
+/** The cards the cost discards of an effect's records took (#2910, Ocett Dogged Rival's "any other card"), by id. */
+export const costDiscardedIdsOf = (steps: readonly EffectStepRecord[]): string[] =>
+  steps.flatMap((s) => (s.step === 'discard' && 'ids' in s && isNames(s.ids) ? s.ids : []));
+
 export const sameTarget = (a: ChargeTarget, b: ChargeTarget): boolean => a.entry === b.entry && a.move === b.move && a.card === b.card;
 
 // The cards of an `eventsDownloaded` entry (#1762), the malformed ones dropped.
@@ -1383,7 +1389,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.cards) &&
       (s.mission === undefined || typeof s.mission === 'string') &&
       (s.ship === undefined || typeof s.ship === 'string') &&
-      (s.from === undefined || s.from === 'brig' || s.from === 'play')
+      (s.from === undefined || s.from === 'brig' || s.from === 'play' || s.from === 'discardPile')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');

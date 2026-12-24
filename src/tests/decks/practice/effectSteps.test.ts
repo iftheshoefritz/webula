@@ -100,7 +100,7 @@ describe('the registries as lists of steps (#1863)', () => {
   // Fighter and Regency 1 Alliance Flagship (#2877) discard from hand, then download as many as they count: two stages.
   // Nu'Daq Tenacious Rival (#2903) discards from hand, then takes; Lojal Investigative Ambassador loses 5 points, then
   // places: two stages.
-  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872), Drapanas Outbreak Historian (#2875), Charles Whatley and Jaresh-Inyo (#2878), Benjamin Sisko Man of Two Worlds (#2879), Amaros Freedom Fighter and Regency 1 Alliance Flagship (#2877), Nu\'Daq Tenacious Rival and Lojal Investigative Ambassador (#2903) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
+  it('keeps the stages of before: Tain, Pemberton (#2457), Nel Apgar and Simmons (#2785), Logan Black and Uhura (#2848), First Unstable and Winn Adami (#2849), Broca "Leader" of the Cardassian Union (#2872), Drapanas Outbreak Historian (#2875), Charles Whatley and Jaresh-Inyo (#2878), Benjamin Sisko Man of Two Worlds (#2879), Amaros Freedom Fighter and Regency 1 Alliance Flagship (#2877), Nu\'Daq Tenacious Rival and Lojal Investigative Ambassador (#2903), Ocett Dogged Rival (#2910) 2, the others 1; These Are The Voyages, Miracle Working, Christening, Invocation of Kosst Amojan, Disruptive Presence and Field Studies 2, the other events 1', () => {
     for (const model of PLAY_MODELS)
       expect([model.title, stageCount(model.steps)]).toEqual([
         model.title,
@@ -122,6 +122,7 @@ describe('the registries as lists of steps (#1863)', () => {
           'Regency 1 Alliance Flagship',
           "Nu'Daq Tenacious Rival",
           'Lojal Investigative Ambassador',
+          'Ocett Dogged Rival',
         ].includes(model.title)
           ? 2
           : 1,

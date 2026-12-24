@@ -1314,6 +1314,11 @@ export interface DestroyStep {
  * `eventSubject` (#2880): the personnel the trigger's use named (`CardSelector`), each still in play, to the hand, with
  * no pick: Phlox Damaged Doctor's "return that personnel to his or her owner's hand", Elim Garak Plain, Simple Tailor's
  * "take this personnel into your hand". With none in play the step has no effect.
+ *
+ * `commandedPersonnel` (#2910): one unstopped personnel the player commands that passes `test`, the player's pick, Willard
+ * Decker Recommended Replacement's "return your [TOS] personnel who has a cost of 4 or more to his or her owner's hand":
+ * the played card itself may be the one. Not a "may": with a candidate the player must pick one; with none the step has
+ * no effect. "You cannot use another card's text to affect one of your stopped personnel" (Glossary › stopped, p. 20).
  */
 export interface ReturnStep {
   kind: 'return';
@@ -1321,7 +1326,11 @@ export interface ReturnStep {
 }
 
 /** The selectors of the effect's verb return (`ReturnStep`). */
-export type ReturnOf = EventsInPlayOf | { kind: 'randomPresent' } | { kind: 'eventSubject' };
+export type ReturnOf =
+  | EventsInPlayOf
+  | { kind: 'randomPresent' }
+  | { kind: 'eventSubject' }
+  | { kind: 'commandedPersonnel'; test: DownloadTest[]; testText: string };
 
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
@@ -1943,6 +1952,11 @@ export interface PickedFromSourceOf {
    */
   notCommanded?: true;
   /**
+   * "Any other card" (#2910, Ocett Dogged Rival's "you may discard the top card of your deck to place any other card from
+   * your discard pile on top of your deck"): never a card the effect's cost discarded (the `ids` of its `discard` record).
+   */
+  otherThanCostDiscarded?: true;
+  /**
    * As many cards of the pick must pass this test as do not (#2620, Lasting Peace's "an equal number of [Baj] personnel
    * and non-[Baj] personnel"), with none of each allowed. With `upTo` of `Infinity` the count is the player's.
    */
@@ -2028,10 +2042,13 @@ export type PlaceTo =
  * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
  * or (#2605) a place of the hand's, of the card title `titled`, any subtitle, Forcing Their Way's "aboard your {U.S.S.
  * Equinox}": the first such ship, with no pick ("When you name a card, you do so by card title only", Glossary › naming
- * cards, p. 18). With no such ship the place has no effect. `text` names the ship.
+ * cards, p. 18); or (#2910) of a ship of the `keyword`, Juel Ducane Above Reproach's "aboard your Temporal ship", the first
+ * such ship too. With no such ship the place has no effect. `text` names the ship.
  */
 export type AboardShipTo = { kind: 'aboardShip'; text: string } & (
-  { affiliation: string; titled?: never } | { titled: string; affiliation?: never }
+  | { affiliation: string; titled?: never; keyword?: never }
+  | { titled: string; affiliation?: never; keyword?: never }
+  | { keyword: string; affiliation?: never; titled?: never }
 );
 
 /**
@@ -2131,7 +2148,8 @@ export interface PlaceStep {
 export type ModifyOf =
   | { kind: 'costShip' }
   | { kind: 'eventSubject' }
-  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOfSubject`.
+  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOfSubject`;
+  // of a play (#2910), the played card, Koral Dour Smuggler's "he is attributes +2 until the end of this turn".
   | { kind: 'thisCard' }
   | { kind: 'commandedPersonnel'; test: DownloadTest[] }
   | YourShipOf

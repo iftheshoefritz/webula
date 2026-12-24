@@ -77,7 +77,7 @@ export function runDiscard(
   table: TableState,
   step: DiscardStep,
   downloaded: readonly CardInstance[],
-): { table: TableState; discardedTop: number; cards: string[] } {
+): { table: TableState; discardedTop: number; cards: string[]; ids: string[] } {
   const cards = discardedCardsOf(table, step.of, downloaded);
   return {
     table: toDiscardPile(
@@ -86,6 +86,7 @@ export function runDiscard(
     ),
     discardedTop: cards.length,
     cards: cards.map((c) => cardName(table, c.id)),
+    ids: cards.map((c) => c.id),
   };
 }
 

@@ -979,7 +979,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'atHeadquarters': {
         // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed
         // Invented Officer from play aboard Invented Ship at Invented Planet".
-        const from = s.from === 'brig' ? 'the brig' : (s.from ?? 'hand');
+        const from = s.from === 'brig' ? 'the brig' : s.from === 'discardPile' ? 'the discard pile' : (s.from ?? 'hand');
         return [
           s.cards.length
             ? `placed ${cardsText(s.cards)} from ${from} ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}${s.ship && s.mission ? ` at ${s.mission}` : ''}`

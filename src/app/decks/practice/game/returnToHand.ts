@@ -5,8 +5,9 @@
 // (`gameEvents.ts`) reads it back as the game event `returned`. A cost's return of the card itself is the cost step's
 // (`costStepPaid`).
 
-import type { EventsInPlayOf } from '../../../../lib/effectSteps';
-import type { TableState } from '../tableReducer';
+import { downloadTakes, type DownloadTest, type EventsInPlayOf } from '../../../../lib/effectSteps';
+import type { CardInstance, TableState } from '../tableReducer';
+import { personnelCandidateGroups } from '../personnelChoice';
 import type { EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
@@ -20,7 +21,7 @@ import { insteadKillCandidatesOf } from '../triggers';
  */
 export function runReturn(
   table: TableState,
-  of: EventsInPlayOf,
+  of: Pick<EventsInPlayOf, 'exactly'>,
   pick: DestroyPick,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (!Array.isArray(pick.ids)) return null;
@@ -32,6 +33,15 @@ export function runReturn(
   if (!moved) return null;
   return { table: moved, record: { step: 'return', cards: picked.map((id) => cardName(table, id)) } };
 }
+
+/**
+ * The personnel a return of `commandedPersonnel` may take (#2910, Willard Decker Recommended Replacement): each unstopped
+ * personnel the player commands that passes `test`, of the away teams and the crews.
+ */
+export const returnPersonnelCandidates = (table: TableState, test: DownloadTest[]): CardInstance[] =>
+  personnelCandidateGroups(table)
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => downloadTakes({ test }, c.card));
 
 /**
  * Returns to the hand each card of `ids` still in play (#2880, the selector `eventSubject`), with no pick: Phlox Damaged
