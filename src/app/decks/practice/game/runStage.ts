@@ -24,6 +24,7 @@ import {
   downloadPlayCost,
   downloadTakes,
   downloadMost,
+  eachDifferentSpecies,
   EffectStage,
   EffectStep,
   examinesDrawDeck,
@@ -677,6 +678,8 @@ export function runStage(
       const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(table, to, byId.get(id)!)))
         return null;
+      // Crom Open-minded (#2875): "of different species", no two of the pick of one species.
+      if (step.differentSpecies && !eachDifferentSpecies(ids.map((id) => byId.get(id)!.card))) return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
       // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".

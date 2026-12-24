@@ -662,6 +662,11 @@ export interface DownloadStep {
    * and go on to the download of Y, the stage after it. A Skip ends the whole effect.
    */
   andOr?: true;
+  /**
+   * "Download up to three [Dom] personnel of different species" (#2875, Crom Open-minded): no two cards of the pick share
+   * a species (`eachDifferentSpecies`), as an unstop's `differentSpecies`.
+   */
+  differentSpecies?: true;
 }
 
 export interface ShuffleStep {
@@ -2648,17 +2653,24 @@ export function unstopPickFits(
   step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
   cards: (DownloadedCard | null | undefined)[],
 ): boolean {
-  if (step.differentSpecies) {
-    const species = cards
-      .map((c) =>
-        String(c?.species ?? '')
-          .trim()
-          .toLowerCase(),
-      )
-      .filter(Boolean);
-    if (new Set(species).size !== species.length) return false;
-  }
+  if (step.differentSpecies && !eachDifferentSpecies(cards)) return false;
   return pairedPickFits(step, cards);
+}
+
+/**
+ * Whether no two of `cards` share a species (#2507, #2875): each card's whole `species` value, as `score`'s
+ * `perSpeciesOf` counts it. A card with no species shares none. The pick rule of an unstop's and a download's
+ * `differentSpecies`.
+ */
+export function eachDifferentSpecies(cards: (DownloadedCard | null | undefined)[]): boolean {
+  const species = cards
+    .map((c) =>
+      String(c?.species ?? '')
+        .trim()
+        .toLowerCase(),
+    )
+    .filter(Boolean);
+  return new Set(species).size === species.length;
 }
 
 /**

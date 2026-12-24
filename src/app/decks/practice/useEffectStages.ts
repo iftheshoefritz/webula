@@ -340,6 +340,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
           ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
           ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
+          ...(step.differentSpecies ? { differentSpecies: true as const } : {}),
           ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
           ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
