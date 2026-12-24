@@ -160,6 +160,11 @@ export interface ModifyStep {
    * attempting group that passes the ability's `who`, "each of your [AU][Pa] personnel".
    */
   target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved' | 'chosenPersonnelShip';
+  /**
+   * An `involved` change that leaves the ability's own card out (#2970): "each of your other [Baj] personnel present". The
+   * change names its personnel before the cost is paid, so a card its cost stops is still among them without it.
+   */
+  another?: true;
   changes: Partial<Record<AmountQuantity, number>>;
   /**
    * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
