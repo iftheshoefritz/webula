@@ -18,7 +18,7 @@ const ORDER_FREE =
 
 // The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109) and the keyword changes
 // (#2111), which came later, are not among the rows of the move.
-// The "about to move" span rows of #2154 came later too: `aboutToMoveSpan.test.ts` tests them. So did the stop
+// The "about to move" span rows of #2154 and #2957 came later too: `aboutToMoveSpan.test.ts` tests them. So did the stop
 // immunity of #2167 (Lore The One), which `cannotBeStopped.test.ts` tests, and the guard of command of #2448 (They're
 // Still Coming Through!), which `ownership.test.ts` tests, and the Consume count of #2485 (Debate Over Dinner), which
 // `consume.test.ts` tests, and the attempt permission of an event on a mission card of #2481 (Biogenic Weapon), which
@@ -32,7 +32,9 @@ const LATER_MOVE_ROWS = new Set([
   'Kovalaan Nebula Navigate Xindi Corridor',
   'Roganil Nebula Collect Omicron Particles',
   'Shuttlepod One Reliable Transport',
+  'Shuttlepod Two Landing Craft',
   "U.S.S. Enterprise Earth's Savior",
+  'U.S.S. Enterprise Superior Starship',
   'U.S.S. Rio Grande Built to Last',
   'U.S.S. Yangtzee Kiang Modified Transport',
   'Wormhole Terminus Protect Wormhole',

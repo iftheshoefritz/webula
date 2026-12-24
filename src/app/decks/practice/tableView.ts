@@ -184,7 +184,10 @@ const eventsOf = (table: Pick<TableState, 'core' | 'missions'>): ViewEvent[] => 
  */
 export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig'> &
   Partial<
-    Pick<TableState, 'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'turnTimed'>
+    Pick<
+      TableState,
+      'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'spanOnce' | 'turnTimed'
+    >
   > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed' | 'began' | 'beganBeneath'> | null };
 
 /** The table view of a part of the table: the piles it lacks are empty, its turn 1 in play and draw, its score 0. */
@@ -212,6 +215,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
     turn: table.turn ?? 1,
     segment: table.segment ?? 'playAndDraw',
     rangeUsed: table.rangeUsed ?? {},
+    ...(table.spanOnce?.length ? { spanOnce: table.spanOnce } : {}),
     ...(table.botPile ? { botPile: table.botPile } : {}),
     // The changes an ability made for the rest of the attempt (#1835), then those until the end of the turn (#2398).
     ...(table.attempt?.timed?.length || table.turnTimed?.length

@@ -3,7 +3,7 @@
 // own, with no import of `tableReducer.ts`, so `MissionRow` reads it without loading the reducer and
 // its `@dnd-kit/sortable` import.
 
-import { QUADRANT_SPAN as SPAN_BETWEEN_QUADRANTS, rangeOf, spanOf } from '../../../lib/modifiers';
+import { QUADRANT_SPAN as SPAN_BETWEEN_QUADRANTS, rangeOf, spanOf, spanOnceUsedBy } from '../../../lib/modifiers';
 import type { CardInstance, MissionSlot } from './tableReducer';
 import type { RangeTable } from './rangeModels';
 import { modifierCardOf, type TableRead, tableReadOf, tableViewOfInput, viewCardOf } from './tableView';
@@ -26,7 +26,8 @@ export const QUADRANT_SPAN = SPAN_BETWEEN_QUADRANTS;
 // the two missions, the ship, its crew and the player's mission cards (#2154) take their reductions off it, which
 // never goes below 0, the rulebook's order (#1945): `spanOf` of `src/lib/modifiers` (#1887). With
 // `cardText` false, the setting "Apply card text to attributes" off (#1668), no row applies: the
-// printed spans, the 2 between quadrants and the 2 of a shared Region, rules of the game.
+// printed spans, the 2 between quadrants and the 2 of a shared Region, rules of the game. A "once each turn" reduction
+// in `spanOnce` (#2957) applies no more this turn.
 export function moveSpanTotal(
   missions: MissionSlot[],
   fromIndex: number,
@@ -34,13 +35,29 @@ export function moveSpanTotal(
   ship: CardInstance,
   core: CardInstance[] = [],
   cardText = true,
+  spanOnce?: string[],
 ): number {
   const from = missions[fromIndex]?.mission ?? null;
   const to = missions[toIndex]?.mission ?? null;
   if (!cardText) return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), [], false);
   // The table the rows read (#2154): the slots and the core, before the ship moves.
-  const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [] });
+  const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [], spanOnce });
   return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, true, view);
+}
+
+// The "once each turn" span reductions the move of `moveSpanTotal` uses (#2957), which the move records.
+export function moveSpanOnceUsed(
+  missions: MissionSlot[],
+  fromIndex: number,
+  toIndex: number,
+  ship: CardInstance,
+  core: CardInstance[],
+  spanOnce?: string[],
+): string[] {
+  const from = missions[fromIndex]?.mission ?? null;
+  const to = missions[toIndex]?.mission ?? null;
+  const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [], spanOnce });
+  return spanOnceUsedBy(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, true, view);
 }
 
 // A ship's Range on the table as it stands (#1635): its printed Range, plus the modifier rows of the ship

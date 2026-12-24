@@ -817,6 +817,37 @@ export function spanOf(
   cardText: boolean,
   view: TableView = viewOfCore(core),
 ): number {
+  return spanPartsOf(from, to, ship, core, cardText, view).total;
+}
+
+/** The key a move records for a "once each turn" span reduction (#2957): its source card and the row's place among its title's rows. */
+export const spanOnceKeyOf = (source: ViewCard, row: ModifierRow): string =>
+  `${source.id}:${modifierRowsOf(rowTitleKey(source.row)).indexOf(row)}`;
+
+/**
+ * The "once each turn" span reductions a move uses (#2957), by `spanOnceKeyOf`: those that took something off its
+ * total. The move records them in `TableState.spanOnce`, and none of them applies again that turn (Shuttlepod Two's
+ * "You may do this only once each turn.").
+ */
+export function spanOnceUsedBy(
+  from: ViewCard | null,
+  to: ViewCard | null,
+  ship: ModifierCard,
+  core: readonly ViewCard[],
+  cardText: boolean,
+  view: TableView = viewOfCore(core),
+): string[] {
+  return spanPartsOf(from, to, ship, core, cardText, view).once;
+}
+
+function spanPartsOf(
+  from: ViewCard | null,
+  to: ViewCard | null,
+  ship: ModifierCard,
+  core: readonly ViewCard[],
+  cardText: boolean,
+  view: TableView,
+): { total: number; once: string[] } {
   const quadrant = (c: ViewCard) =>
     String(c.row?.quadrant ?? '')
       .trim()
@@ -833,7 +864,8 @@ export function spanOf(
     if (!waived) total += QUADRANT_SPAN;
   }
   if (from && to && shareRegion(from, to)) total -= REGION_SPAN;
-  if (!from || !to || !cardText) return Math.max(0, total);
+  const once: string[] = [];
+  if (!from || !to || !cardText) return { total: Math.max(0, total), once };
   // Every place a span row stands (#2154): the core, in core order, then the two missions of the move, the ship,
   // each personnel aboard it, and the mission card of each of the player's slots. A stopped personnel's rows apply
   // nowhere (#1942).
@@ -854,10 +886,15 @@ export function spanOf(
   for (const [source, place] of sources) {
     for (const r of rows(source, place, 'span')) {
       const change = r.changes.span;
-      if (change && 'reduce' in change) total -= change.reduce({ source, from, to, ship, view });
+      if (!change || !('reduce' in change)) continue;
+      const key = change.onceEachTurn ? spanOnceKeyOf(source, r) : undefined;
+      if (key && view.spanOnce?.includes(key)) continue;
+      const reduced = change.reduce({ source, from, to, ship, view });
+      total -= reduced;
+      if (key && reduced > 0) once.push(key);
     }
   }
-  return Math.max(0, total);
+  return { total: Math.max(0, total), once };
 }
 
 // The view `spanOf` reads when its caller gives none: the core alone, no slot.
