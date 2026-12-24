@@ -35,6 +35,16 @@ function withBilanaPoints(card: CardInstance['card'], ship: CardInstance | undef
   return over && card.originalName === 'Bilana System Evaluate Soliton Wave' ? { ...card, points: '40' } : card;
 }
 
+// The mark of #2973 on a personnel aboard the ship its "Commander:" keyword names. Written out here on the printed keywords
+// and the ship's title, not read from `isCommanderOf`.
+function withCommand(card: CardInstance['card'], ship: CardInstance | undefined): CardInstance['card'] {
+  if (!ship?.card || card?.type !== 'personnel') return card;
+  const named = String(card.keywords ?? '')
+    .toLowerCase()
+    .match(/commander:\s*([^,]*?)\.?\s*$/)?.[1];
+  return named && rowCardTitleOf(ship.card).replace(/\.$/, '') === named ? { ...card, commandsItsShip: true } : card;
+}
+
 function oldMissionRow(table: TableState, missionIndex: number, ship: CardInstance | undefined): CardInstance['card'] | undefined {
   const printed = table.missions[missionIndex]?.mission?.card;
   if (!printed) return printed;
@@ -73,9 +83,10 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
   const slot = table.missions[missionIndex];
   const ship = slot?.ships.find((s) => s.id === shipId);
   return {
-    cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) =>
-      cardText ? { ...c, card: oldPersonnelRow(table, c, true) } : c,
-    ),
+    cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) => ({
+      ...c,
+      card: withCommand(oldPersonnelRow(table, c, cardText), ship),
+    })),
     mission: oldMissionRow(table, missionIndex, ship),
     ship: ship && oldShipRow(table, ship, cardText),
     placedOn: (slot?.mission?.placedOn ?? []).map((c) => c.card),
