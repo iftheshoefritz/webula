@@ -432,8 +432,8 @@ const INTERRUPTS_12B_SINCE = [
 // The events of the core that prevent a stop by a dilemma (#2499, part A of #2474; #2504), and Medical Teams, which
 // places a personnel about to be killed on it instead (#2505): ATtS, FT, SB.
 const CORE_PREVENTS_SINCE = ['Accumulated Knowledge', 'Unyielding', 'Medical Teams', 'The Die Is Cast'];
-// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846:
-// `dilemmaStopPrevents5a1.test.ts`.
+// Borg Nanoprobes, an equipment's prevent of a take of command (#2458). The prevents of a dilemma's stop of #2846 and
+// #2847: `dilemmaStopPrevents5a1.test.ts`, `dilemmaStopPrevents5a2.test.ts`.
 const TABLE_PREVENTS_SINCE = [
   'Borg Nanoprobes',
   "T'Pol Overbearing Observer",
@@ -444,6 +444,14 @@ const TABLE_PREVENTS_SINCE = [
   'Odo Stalwart Ally',
   'Kathryn Janeway Mindful Keeper',
   'Gowron Sole Leader of the Empire',
+  'Dukat Prefect of Bajor',
+  'Ira Graves Noted Molecular Cyberneticist',
+  'Mareth',
+  'Orb of Contemplation',
+  'Rayna Kapec Developing Android',
+  'Tekeny Ghemor Prominent Official',
+  'Worf Chief of Security',
+  "Worf Governor of H'atoria",
 ];
 // The "When … moves" responses of #2153, modelled after the move too.
 // Where My Heart Will Take Me (#2645), an interrupt of the hand of 60S, first in set order.
@@ -909,12 +917,13 @@ describe('the order of the trigger chips (#1999)', () => {
         ...PLACED_DILEMMAS_SINCE,
       ],
     ],
-    // Relam's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636, #2846): 60S, ATtS, BG, CL, En,
-    // FT, IMD, In, ND, PP, RTS, SB, SE, SW, TM, VP, Alg, X.
+    // Relam's and Mareth's `rank` first, then in set order (#2397, #2499, #2504, #2505, #2458, #2621, #2616, #2636, #2846,
+    // #2847): 60S, ATtS, BG, CL, En, FT, IMD, In, ND, PP, RTS, SB, SE, SW, TM, TSOP, VP, WYLB, Alg, X, RtG.
     [
       'aboutTo',
       [
         'Relam',
+        'Mareth',
         'Slithering Escape',
         'Accumulated Knowledge',
         "T'Pol Overbearing Observer",
@@ -925,6 +934,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Emergency Treatment',
         'Unyielding',
         'Medical Teams',
+        'Dukat Prefect of Bajor',
         'Immoral Choice',
         'Revised Chakotay Imposturous First Officer',
         'Brutal Experiments',
@@ -939,13 +949,19 @@ describe('the order of the trigger chips (#1999)', () => {
         'Escape',
         'Empathic Touch',
         'Twist of Fate',
+        'Tekeny Ghemor Prominent Official',
         'Delegated Assignment',
+        'Ira Graves Noted Molecular Cyberneticist',
         'Odo Stalwart Ally',
+        'Rayna Kapec Developing Android',
         'Kathryn Janeway Mindful Keeper',
+        'Worf Chief of Security',
+        "Worf Governor of H'atoria",
         'Dear Friends',
         'Gowron Sole Leader of the Empire',
         'The Central Command',
         'Genetronic Treatment',
+        'Orb of Contemplation',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
