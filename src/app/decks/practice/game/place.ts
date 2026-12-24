@@ -66,6 +66,7 @@ export const placeRecordName = (
   | 'atHeadquarters'
   | 'inPlayOnThis'
   | 'inPlayToDiscard'
+  | 'inPlayToDeck'
   | 'dilemmasBeneath'
 > =>
   step.of.kind === 'fromHand' && step.to.kind === 'onThis'
@@ -75,7 +76,9 @@ export const placeRecordName = (
       : step.of.kind === 'selected'
         ? step.to.kind === 'discardPile'
           ? 'inPlayToDiscard'
-          : 'inPlayOnThis'
+          : step.to.kind === 'drawDeck'
+            ? 'inPlayToDeck'
+            : 'inPlayOnThis'
         : step.to.kind === 'headquarters' ||
             step.to.kind === 'aboardShipThere' ||
             (step.of.kind === 'fromHand' && step.to.kind === 'aboardShip')
@@ -528,6 +531,15 @@ export function runPlace(
     const moved = ids.length ? moveCards(table, ids, { to: 'discard' }) : table;
     if (!moved) return null;
     return { table: moved, record: { step: 'inPlayToDiscard', cards: ids.map((id) => cardName(table, id)) } };
+  }
+  if (pair === 'selected>drawDeck' && step.of.kind === 'selected') {
+    // Katherine Pulaski Chief Medical Officer (#2880): each personnel of the selector still in an away team or a crew into
+    // the draw deck, with no pick, which the row's `shuffle` after it shuffles. With none there, the place moves nothing.
+    const groups = table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])]);
+    const ids = selectedCardsOf(step.of.of, used, table, source).filter((id) => groups.some((c) => c.id === id));
+    const moved = ids.length ? moveCards(table, ids, { to: 'drawDeck' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'inPlayToDeck', cards: ids.map((id) => cardName(table, id)) } };
   }
   if (pair === 'fromSource>headquarters' && step.of.kind === 'fromSource') {
     // Rescue Captives (#2548): the first cards of the source, one for each card the discard before it took (`picks`),

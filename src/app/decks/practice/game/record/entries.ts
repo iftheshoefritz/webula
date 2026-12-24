@@ -116,6 +116,7 @@ export type EffectRecordStepName =
   | 'handOnThis'
   | 'inPlayOnThis'
   | 'inPlayToDiscard'
+  | 'inPlayToDeck'
   | 'dilemmasBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
@@ -299,6 +300,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'inPlayOnThis'; cards: string[]; on?: string }
     // The cards in play a place of a selector put in the discard pile (#2857, Genesis Planet's away team), by name.
     | { step: 'inPlayToDiscard'; cards: string[] }
+    // Katherine Pulaski Chief Medical Officer (#2880): the personnel the prevent was for, into the draw deck.
+    | { step: 'inPlayToDeck'; cards: string[] }
     // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
     // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
     // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
@@ -1245,6 +1248,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'handOnThis',
   'inPlayOnThis',
   'inPlayToDiscard',
+  'inPlayToDeck',
   'dilemmasBeneath',
   'beneath',
   'unrevealedDilemma',
@@ -1360,7 +1364,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return 'mission' in s
       ? typeof s.mission === 'string' && s.mission !== ''
       : isNames(s.cards) && (s.kill === undefined || s.kill === true);
-  if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
+  if (s.step === 'kill' || s.step === 'inPlayToDiscard' || s.step === 'inPlayToDeck') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')

@@ -1050,6 +1050,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
         // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.
         const of = step.of;
+        // Phlox Damaged Doctor (#2880): the personnel the trigger's use named, which a take returns with no input.
+        if (of.kind === 'eventSubject') return undefined;
         // Rachel Garrett (#2784): a confirm, then the page rolls the personnel; with none present none returns.
         if (of.kind === 'randomPresent')
           return {
