@@ -70,6 +70,16 @@ export function presentWithEquipment(view: TableView, source: TriggerContext['so
 }
 
 /**
+ * Whether the personnel `id` is aboard the source card when that card is a ship (#2850, U.S.S. Sao Paulo's "your [DS9]
+ * personnel aboard this ship"): an unstopped personnel of its crew. "If a card is aboard a ship, it is present with any
+ * other personnel and equipment aboard the same ship." (Other Important Rules › Present, p. 13)
+ */
+export function aboardSource(view: TableView, source: TriggerContext['source'], id: string | undefined): boolean {
+  const other = unstoppedPersonnel(view, id);
+  return !!other && source?.id !== undefined && other.shipId === source.id;
+}
+
+/**
  * Whether the personnel `id`, facing a dilemma, may be stopped (#2458): not one whose own text forbids it, "While this
  * personnel is facing a dilemma, he cannot be stopped." (Lore The One, `cannotBeStoppedOf`). A cost that stops him
  * cannot be paid: "If you meet all the requirements and pay all the costs for taking an action, you may take that
