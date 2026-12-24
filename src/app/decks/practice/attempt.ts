@@ -916,7 +916,11 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
 export function pileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
   // The bot builds its stack before the attempt is on the table, so the view gets the attempt here (#2926): Bilana System's
   // "While your personnel are attempting this mission" holds as the bot chooses, as it holds when the dilemmas are faced.
-  const view: TableView = tableViewOfInput(table.attempt ? table : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}) } });
+  // Its `began` (#2927) is the count the start will record, so System J-25's "involving ten or more personnel" holds too.
+  const began = (attemptingCards(table, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
+  const view: TableView = tableViewOfInput(
+    table.attempt ? table : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began } },
+  );
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
   // The instances the attribute models read, by id, only with `cardText` on.
