@@ -2,6 +2,8 @@ import {
   AttemptedMission,
   BotTableFacts,
   PartnerTraits,
+  countedGainOf,
+  gainCountOf,
   PersonnelGain,
   SkillLoss,
   gainHoldsAt,
@@ -185,11 +187,12 @@ export function botPersonnelOf(
       grants.push(gain);
       continue;
     }
-    if (gain.partner) {
+    if (gain.partner || gain.per?.count === 'partners') {
       partnerGains.push(gain);
       continue;
     }
-    for (const profile of gain.condition === 'attempting' ? [facing, requirement] : [facing]) addGain(profile, gain);
+    const counted = gain.per ? countedGainOf(gain, gainCountOf(gain.per, mission, facts)) : gain;
+    for (const profile of gain.condition === 'attempting' ? [facing, requirement] : [facing]) addGain(profile, counted);
   }
   return {
     name: card.originalName ?? card.name,
@@ -221,7 +224,8 @@ export function partnerGainEntriesOf(group: ReadonlyArray<BotPersonnel>): Partne
   const entries: PartnerGainEntry[] = [];
   group.forEach((p, k) => {
     for (const gain of p.partnerGains ?? []) {
-      const partner = gain.partner!;
+      if (!gain.partner) continue;
+      const partner = gain.partner;
       const partners: number[] = [];
       group.forEach((other, j) => {
         if (j !== k && other.traits && partner.anyOf.some((test) => passesPartnerTest(test, other.traits!))) partners.push(j);
@@ -256,7 +260,8 @@ export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainE
  * unstopped personnel before each dilemma. Call it once per group: the table's `pileAttemptOf` and the
  * lab both do.
  */
-export function partnerGroupOf<P extends BotPersonnel>(group: P[]): { personnel: P[]; livePartners?: LivePartnerProfile[] } {
+export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel: P[]; livePartners?: LivePartnerProfile[] } {
+  const group = withCountedPartnerGains(input);
   const met = [...partnerGainEntriesOf(group), ...grantEntriesOf(group)].filter((e) => e.partners.length >= e.count);
   if (!met.length) return { personnel: group };
   const out = group.slice();
@@ -284,6 +289,28 @@ export function partnerGroupOf<P extends BotPersonnel>(group: P[]): { personnel:
       .gains.push({ skills: gain.skills.slice(), attrs: [...gain.attrs] as [number, number, number], attempting, partners, count });
   }
   return { personnel: out, livePartners: Array.from(live.values()) };
+}
+
+/**
+ * `group` with each counted gain of `partners` (#2965) counted in its personnel's profiles: "attributes +1 for each
+ * non-Ferengi personnel present (limit +3)", over the other members as the attempt starts, never settled again when one
+ * is stopped. A personnel is never its own partner.
+ */
+function withCountedPartnerGains<P extends BotPersonnel>(group: P[]): P[] {
+  if (!group.some((p) => p.partnerGains?.some((g) => g.per?.count === 'partners'))) return group;
+  return group.map((p, k) => {
+    const counted = (p.partnerGains ?? []).filter((g) => g.per?.count === 'partners');
+    if (!counted.length) return p;
+    const requirement = requirementProfileOf(p);
+    const facing: Profile = { skills: p.skills.slice(), attrs: [...p.attrs] as [number, number, number] };
+    const required: Profile = { skills: requirement.skills.slice(), attrs: [...requirement.attrs] as [number, number, number] };
+    for (const gain of counted) {
+      const anyOf = gain.per!.anyOf ?? [{}];
+      const n = group.filter((other, j) => j !== k && other.traits && anyOf.some((test) => passesPartnerTest(test, other.traits!))).length;
+      for (const profile of gain.condition === 'attempting' ? [facing, required] : [facing]) addGain(profile, countedGainOf(gain, n));
+    }
+    return { ...p, attrs: facing.attrs, skills: facing.skills, requirementProfile: required };
+  });
 }
 
 /** The personnel of `partnerGroupOf(group)`: the partner gains settled as the attempt starts. */
