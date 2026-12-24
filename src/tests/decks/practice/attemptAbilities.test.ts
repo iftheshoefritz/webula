@@ -78,6 +78,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2945: Juliana Tainer Unknowing Automaton.
     // The abilities of #2963: Michael Eddington Loyal Leader, Goval Follower of the One, Dukat Anjohl Tennan.
     // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
+    // The ability of #2799: Vorik Unflappable.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -169,6 +170,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Travis Mayweather Opportunistic Sergeant',
       'Triquadric Algorithms',
       'Untapped Influence',
+      'Vorik Unflappable',
       'Vulcan Mindmeld',
       'Vulcan Tricorder',
       'We Are Klingon',

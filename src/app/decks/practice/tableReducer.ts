@@ -364,6 +364,8 @@ export interface AttemptAbilityChoices {
   gains: string[];
   costIds: string[];
   discardedCost: number;
+  /** The cards that were on the cards its cost took (#2799), counted before the payment; absent with none. */
+  onPaid?: number;
   replacementId?: string;
   handIds?: string[];
   requirementSkill?: string;

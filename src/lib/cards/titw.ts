@@ -25,7 +25,7 @@ import {
   vornCrewed,
 } from '../modifiers/words';
 import { scoreOnCompletion } from '../triggers/titles/completion';
-import { commands, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
+import { commands, ownTimedChangeTotal, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
@@ -35,8 +35,8 @@ import { costAction, costRule } from './costAbilities';
 import { countOf, isSpace, ownModel } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
 import { triggerRow } from '../triggers/model';
-import { unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { triggered, usedInAttempt } from './actionAbilities';
+import { attemptingPersonnel, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
@@ -316,6 +316,38 @@ export const TITW: CardDefinition[] = [
         },
         [{ kind: 'removeFromGame', of: { kind: 'eventDilemma' } }],
         { may: true, limit: ONCE_EACH_TURN },
+      ),
+    ),
+  ]),
+  defineCard('Tugat', [
+    // (#2799, 9d of #2768) "While this personnel is attempting a mission" is the whole attempt (Glossary › attempting
+    // missions, p. 16), the span of the row: it hears a discard from the hand (`cards.discarded`) of a ship, read in the
+    // discard pile, while he is among the unstopped attempting personnel, as a stopped card cannot use its game text
+    // (Glossary › stopped, p. 20). "Reveal him" shows a card already face up in play, so it costs nothing. "(limit +4)"
+    // bounds the total, not the uses: each use is +1 until the end of the turn, so the row is offered while his own
+    // changes of the turn and the attempt total less than +4 (`ownTimedChangeTotal`).
+    triggered(
+      { while: 'selfAttempting', during: 'attemptingMission' },
+      triggerRow(
+        'While this personnel is attempting a mission, if you discard a ship from hand, you may reveal him to make him attributes +1 until the end of the turn (limit +4).',
+        'table',
+        {
+          kind: 'discarded',
+          where: (event, { view, source }) =>
+            event.from === 'hand' &&
+            attemptingPersonnel(view, view.attempt).some((p) => p.id === source?.id) &&
+            ownTimedChangeTotal(view, source?.id, 'strength') < 4 &&
+            (event.cards ?? []).some((c) => view.discard.find((d) => d.id === c.id)?.type === 'ship'),
+        },
+        [
+          {
+            kind: 'modify',
+            of: { kind: 'thisCard' },
+            changes: PERSONNEL_PLUS(1),
+            text: 'make him attributes +1 until the end of the turn',
+          },
+        ],
+        { may: true },
       ),
     ),
   ]),
