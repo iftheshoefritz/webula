@@ -138,7 +138,7 @@ describe('Iota Geminorum IV Relocate Polygeminus Grex (#2862)', () => {
     const view = tableViewOf(revealed(iota(), ['Infestation']).table);
     const dilemma = { id: 'd1', name: 'Infestation' };
     expect(unpreventableBy(view, { kind: 'dilemmaRevealed', dilemma, dilemmaType: 'p', picks: [] })).toBe('Iota Geminorum IV');
-    const aboutTo = { kind: 'aboutTo', op: 'stop', cards: [], dilemma, missionIndex: 0, action: 0 } as const;
+    const aboutTo = { kind: 'aboutTo' as const, op: 'stop' as const, cards: [], dilemma, missionIndex: 0, action: 0 };
     expect(unpreventableBy(view, { ...aboutTo, byDilemma: true })).toBe('Iota Geminorum IV');
     expect(unpreventableBy(view, { ...aboutTo, byDilemma: false })).toBeUndefined();
     expect(
