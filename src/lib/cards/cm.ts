@@ -6,6 +6,7 @@ import { ABOUT_TO_DRAW_DILEMMAS, ATTEMPT_BEGINS, CHECKING_REQUIREMENTS, missionA
 import { defineCard, type CardDefinition } from './model';
 import { modifier } from './modifierAbilities';
 import { rowAt } from '../modifiers/builders';
+import { counted } from '../modifiers/model';
 import { costAction } from './costAbilities';
 import { countOf, inRegion, ownModel } from '../costModels/titles/missionCount';
 
@@ -21,13 +22,14 @@ export const CM: CardDefinition[] = [
       "When you check if this mission's requirements can be met, reduce its attribute requirements by 2 (limit 10) for each dual dilemma beneath this mission until the end of that mission attempt.",
       CHECKING_REQUIREMENTS,
       rowAt('mission', 'self', {
-        requirementAttributes: ({ view, slot }) =>
-          view.attempt?.missionIndex === slot.index
-            ? Math.min(
-                10,
-                2 * slot.underMission.filter((c) => c.type === 'dilemma' && String(c.row?.dilemmatype ?? '').toLowerCase() === 'd').length,
-              )
-            : 0,
+        requirementAttributes: counted(
+          ({ view, slot }) =>
+            view.attempt?.missionIndex === slot.index
+              ? slot.underMission.filter((c) => c.type === 'dilemma' && String(c.row?.dilemmatype ?? '').toLowerCase() === 'd').length
+              : 0,
+          2,
+          10,
+        ),
       }),
     ),
   ]),

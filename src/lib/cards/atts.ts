@@ -11,6 +11,7 @@ import { costFactsSource } from '../costModels/factsSource';
 import { hasIcon, ownModel, plural } from '../costModels/titles/missionCount';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasAffiliation } from '../modifiers/words';
+import { counted } from '../modifiers/model';
 import {
   hasKeyword,
   isCompleted,
@@ -46,8 +47,11 @@ export const ATtS: CardDefinition[] = [
       'When you begin a mission attempt here, reduce the attribute requirements of this mission by 1 (limit 10) for each dilemma beneath your missions until the end of the mission attempt.',
       ATTEMPT_BEGINS,
       rowAt('mission', 'self', {
-        requirementAttributes: ({ view, slot }) =>
-          view.attempt?.missionIndex === slot.index ? Math.min(10, view.attempt.beganBeneath ?? 0) : 0,
+        requirementAttributes: counted(
+          ({ view, slot }) => (view.attempt?.missionIndex === slot.index ? (view.attempt.beganBeneath ?? 0) : 0),
+          1,
+          10,
+        ),
       }),
     ),
   ]),

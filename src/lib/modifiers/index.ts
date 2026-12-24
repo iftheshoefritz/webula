@@ -553,7 +553,7 @@ export function pointsChangeOf(view: TableView, mission: ViewMission): number {
 export function requirementAttributesReductionOf(view: TableView, mission: ViewMission): number {
   if (!mission.card || mission.type === 'h') return 0;
   return rowsAt(view, mission.card, 'mission', 'self', 'requirementAttributes').reduce(
-    (sum, r) => sum + r.changes.requirementAttributes!({ view, source: mission.card!, slot: mission, mission }),
+    (sum, r) => sum + countedAmount(r.changes.requirementAttributes!, { view, source: mission.card!, slot: mission, mission }),
     0,
   );
 }

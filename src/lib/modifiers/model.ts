@@ -335,10 +335,10 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
   /**
    * The reduction of each attribute requirement of a mission, the number after `>` (#2928), "reduce its attribute
    * requirements by 2 (limit 10)", read by `requirementAttributesReductionOf` where the practice attempt builds the
-   * attempted mission's row (`missionRowOnTable`), so the bot's search and the cover step read it. The row caps its own
-   * "limit"; one "until the end of that mission attempt" reads the view's `attempt`.
+   * attempted mission's row (`missionRowOnTable`), so the bot's search and the cover step read it. A counted change, so
+   * its "limit" caps it (`rowLimits`); one "until the end of that mission attempt" counts nothing outside the attempt.
    */
-  requirementAttributes?: (c: PointsContext) => number;
+  requirementAttributes?: CountedChange<PointsContext>;
 }
 
 /** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */
@@ -458,6 +458,7 @@ export function rowLimits(r: Pick<ModifierRow, 'changes'>): number[] {
   const limits = amounts.flatMap((q) => deltaLimits(r.changes[q]));
   const cost = r.changes.cost;
   if (typeof cost === 'function' && cost.counted?.limit !== undefined) limits.push(cost.counted.limit);
+  if (r.changes.requirementAttributes?.limit !== undefined) limits.push(r.changes.requirementAttributes.limit);
   return limits;
 }
 

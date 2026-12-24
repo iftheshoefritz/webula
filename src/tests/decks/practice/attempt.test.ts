@@ -91,6 +91,8 @@ describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
       drawn: 0,
       // The unstopped personnel of the crew as it began (#2643), not the number given.
       began: 2,
+      // The dilemmas beneath the player's missions as it began (#2928).
+      beganBeneath: 2,
       // The stopped personnel of the table as it began (#2671), of every away team and crew.
       stoppedAtStart: ['a2', 's1-p2', 's2-p2', 's3-p2'],
     });
@@ -378,6 +380,7 @@ describe('the attempt of ?fixture=attempt (#1169)', () => {
       phase: 'choose',
       drawn: 0,
       began: 12,
+      beganBeneath: 3,
       stoppedAtStart: [],
     });
     expect(drawSpend(attempt!.personnel, attempt!.subtract)).toBe(FIXTURE_CREW - 3);
