@@ -94,6 +94,7 @@ import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
 import { moveCards } from './move';
+import { placeWaitsForShip } from './place';
 import { removeFromGame } from './removeFromGame';
 import { shipRangeOnTable } from '../shipRange';
 import { shipAttributesOnTable } from '../attributeModels';
@@ -645,7 +646,7 @@ export function withNoInputStages(state: GameState, input: { order?: string[]; i
   let next = state;
   for (let ran = 0; ; ran++) {
     const pending = pendingTriggerOf(next);
-    if (!pending || !stageNeedsNoInput(pending.stage)) break;
+    if (!pending || !stageNeedsNoInput(pending.stage) || placeWaitsForShip(next.table, pending.stage.lead, next.log[pending.entry])) break;
     if (fresh ? pending.entry !== next.log.length - 1 : pending.steps.length !== ran) break;
     const subject = effectSubjectOf(next);
     if (subject?.kind !== 'trigger' || subject.pending.entry !== pending.entry) break;
