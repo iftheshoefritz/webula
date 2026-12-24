@@ -2,12 +2,29 @@
 
 import { attributes, rowAt, shipAttributes, movesBetween, subtractWhen } from '../modifiers/builders';
 import { hasAffiliation, hasWord, isPersonnel, rowIsNamed } from '../modifiers/words';
-import { distinctTitleCount, keywordCards, playedThisTurn, type TableView } from '../tableView';
+import {
+  allConditions,
+  distinctTitleCount,
+  keywordCards,
+  playedThisTurn,
+  thisMissionComplete,
+  thisMissionShowsFront,
+  type TableView,
+} from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { chooseOne, draw, fromDiscardToHand, preventAndOvercomeUnrevealed, topOnThis } from '../effectSteps';
+import { ordered } from './effectAbilities';
+import {
+  chooseOne,
+  discardAwayTeamHere,
+  draw,
+  flipThisMission,
+  fromDiscardToHand,
+  preventAndOvercomeUnrevealed,
+  topOnThis,
+} from '../effectSteps';
 
 // The cards the player commands with the keyword `word`, by distinct title (#1683, `keywordCards`).
 const titlesWith = (view: TableView, keyword: string): number => distinctTitleCount(keywordCards(view, { keyword }));
@@ -120,5 +137,16 @@ export const Ge: CardDefinition[] = [
         partner: { anyOf: [{ icons: ['[maq]'] }], count: 1 },
       },
     ),
+  ]),
+  defineCard('Genesis Planet Analyze Unstable World', [
+    // (#2857) The order of the mission card, on its front face only. "Lose 5 points to …" is the cost: "that action
+    // cannot be taken" with no points (Glossary › lose points, p. 17). The table knows whether the mission is complete,
+    // so the order is not offered before. "On this planet" is the away team here; the ships and their crews stay.
+    ordered({
+      text: "If this mission is complete, lose 5 points to place each personnel and equipment on this planet into their owner's discard pile. Then, flip this mission.",
+      cost: [{ kind: 'score', points: -5 }],
+      offeredWhile: allConditions(thisMissionShowsFront(), thisMissionComplete()),
+      steps: [discardAwayTeamHere(), flipThisMission()],
+    }),
   ]),
 ];

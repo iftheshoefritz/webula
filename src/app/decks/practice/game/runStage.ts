@@ -85,7 +85,7 @@ import {
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
-import { runReturn } from './returnToHand';
+import { runReturn, runReturnRandom } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
@@ -610,6 +610,19 @@ export function runStage(
       else tail.modified = modified;
       continue;
     }
+    if (step.kind === 'flipMission') {
+      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
+      // table change as the table's flip of a mission, so the stage is one entry and one undo.
+      // An order of the mission card (#2857, Genesis Planet) flips it the same way, after the place that leads its stage.
+      const id = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.mission?.id === id);
+      if (id === undefined || slot < 0) return null;
+      table = tableReducer(table, { type: 'flipMission', id });
+      const flip = { mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
+      if (lead) record = { step: 'flipMission', ...flip };
+      else tail.flippedMission = flip;
+      continue;
+    }
     if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
@@ -948,8 +961,13 @@ export function runStage(
     }
     if (step.kind === 'return') {
       // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
-      // "Return a Rule to its owner's hand.", the order's own card a candidate.
-      const ran = runReturn(table, step, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
+      // "Return a Rule to its owner's hand.", the order's own card a candidate; or (#2784) one personnel at random present
+      // with the ability's own card, on the page's roll.
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran =
+        step.of.kind === 'randomPresent'
+          ? runReturnRandom(table, source, input.roll)
+          : runReturn(table, step.of, { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) });
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
@@ -1021,16 +1039,6 @@ export function runStage(
         cards: copies.map((c) => cardName(start, c.id)),
         ...(copies.length ? { mission: cardName(start, table.missions[missionIndex!].mission!.id) } : {}),
       };
-      continue;
-    }
-    if (step.kind === 'flipMission') {
-      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
-      // table change as the table's flip of a mission, so the stage is one entry and one undo.
-      if (subject.kind !== 'trigger') return null;
-      const slot = table.missions.findIndex((m) => m.mission?.id === subject.pending.target.source);
-      if (slot < 0) return null;
-      table = tableReducer(table, { type: 'flipMission', id: subject.pending.target.source });
-      record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
       continue;
     }
     if (step.kind === 'combat') {
@@ -1155,6 +1163,7 @@ export function runStage(
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
       ...(tail.modified ? { modified: tail.modified } : {}),
+      ...(tail.flippedMission ? { flippedMission: tail.flippedMission } : {}),
       ...shuffledTail,
     },
     ...(played ? { played } : {}),

@@ -2,10 +2,13 @@
 //
 // "When your card is stopped, you do not "lose command" of that card." (Rulebook v4, Glossary › stopped, p. 19) The
 // stop stands; each row answers it. The cards are invented, with the titles of the shipped cards.
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
-import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { returnedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { type PlayEffectRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
@@ -173,5 +176,62 @@ describe('Larson Security Team Member (#2784)', () => {
     const elsewhere: TableState = table([larson()]);
     elsewhere.missions[1] = { ...elsewhere.missions[1], mission: planet, awayTeam: [voy()] };
     expect(offerOf(send(initialGameState(elsewhere), stop('voy')), LARSON)).toBeUndefined();
+  });
+});
+
+describe('Rachel Garrett Displaced Captain (#2784)', () => {
+  const RACHEL = 'Rachel Garrett Displaced Captain';
+  const TEXT = "When this personnel is stopped by a dilemma, randomly return one of your personnel present to his or her owner's hand.";
+  const rachel = (stopped = true) => person('rac', RACHEL, { icons: '[Cmd][E][Pa]' }, stopped ? { stopped: true } : {});
+  const others = [
+    person('o1', 'One'),
+    person('o2', 'Two', {}, { stopped: true }),
+    card('eq', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder', cost: '1' }),
+    person('o3', 'Three'),
+  ];
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is offered, as a must, on her stop by a dilemma, quoting the card, and not on a stop by the player', () => {
+    const offer = offerOf(stoppedByDilemma(table([rachel(), ...others]), RACHEL), RACHEL)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(false);
+    expect(offerOf(send(initialGameState(table([rachel(false), ...others])), stop('rac')), RACHEL)).toBeUndefined();
+  });
+
+  it('shows a confirm with no pick', () => {
+    const game = use(stoppedByDilemma(table([rachel(), ...others]), RACHEL), RACHEL);
+    const { result } = renderHook(() =>
+      useEffectStages({
+        table: game.table,
+        game,
+        data: [],
+        dispatch: jest.fn(),
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    );
+    expect(result.current.triggerStep).toMatchObject({ step: 'orderCost', action: 'Return', count: 0, noPick: true });
+  });
+
+  it.each([
+    [0, 'o1', 'One'],
+    [0.99, 'o3', 'Three'],
+  ])('returns the unstopped personnel present of the roll %d, never her, a stopped one or an equipment', (roll, id, name) => {
+    jest.spyOn(Math, 'random').mockReturnValue(roll);
+    const start = stoppedByDilemma(table([rachel(), ...others]), RACHEL);
+    const returned = send(use(start, RACHEL), { type: 'effectStep' });
+    expect(returned.table.hand.map((c) => c.id)).toEqual([id]);
+    expect(returned.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['rac', 'o1', 'o2', 'eq', 'o3'].filter((c) => c !== id));
+    expect(returnedEventsOf(returned.table, (returned.log.at(-1) as { effect: PlayEffectRecord }).effect)).toMatchObject([
+      { kind: 'returned', to: 'hand', cards: [{ id }] },
+    ]);
+    expect(logEntryText(returned.log.at(-1)!)).toBe(`${RACHEL}: returned ${name} to hand`);
+    expect(offerOf(returned, RACHEL)).toBeUndefined();
+  });
+
+  it('returns no one when no other unstopped personnel is present', () => {
+    const used = send(use(stoppedByDilemma(table([rachel(), others[1], others[2]]), RACHEL), RACHEL), { type: 'effectStep' });
+    expect(used.table.hand).toEqual([]);
+    expect(logEntryText(used.log.at(-1)!)).toBe(`${RACHEL}: returned no personnel`);
   });
 });

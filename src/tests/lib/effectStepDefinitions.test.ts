@@ -176,6 +176,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Enduring Love 0': '#2623',
   'Emergency Repairs 1': '#2623',
   'Emergency Repairs 2': '#2623',
+  // The order of a mission card: `missionsShippedDecks17a2.test.ts`.
+  'Genesis Planet Analyze Unstable World 0': '#2857',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

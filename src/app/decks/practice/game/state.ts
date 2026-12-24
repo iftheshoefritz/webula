@@ -190,7 +190,7 @@ export interface EffectStepInput {
   opponentPrevents?: boolean;
   /**
    * The page's roll, from 0 to 1, of a `randomFromHand` discard of the stage (#2531, `withShuffleOrders`), or of a
-   * `randomFromSource` removal (#2689).
+   * `randomFromSource` removal (#2689), or of a `randomPresent` return (#2784).
    */
   roll?: number;
 }

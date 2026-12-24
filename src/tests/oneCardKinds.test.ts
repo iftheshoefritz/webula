@@ -133,11 +133,12 @@ const VOCABULARIES = {
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostPlaceTo' }],
   },
-  // The selector of the verb return, a cost's (#2296).
+  // The selector of the verb return, a cost's (#2296) and an effect's (#2784).
   'return.of': {
     file: 'src/lib/costSteps.ts',
     type: 'CostReturnOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/effectSteps.ts', type: 'ReturnOf' }],
   },
   // The selector and the destination of the verb take (#2360).
   'take.of': {
@@ -298,6 +299,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
       if (step.kind === 'forbid') add('card.selector', step.of.kind, user);
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
+      if (step.kind === 'return') add('return.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
       if (step.kind === 'removeFromGame') {
@@ -519,7 +521,6 @@ const ALLOWED = new Map<string, string>([
   // Holding Cell (#2696): "each player places each copy of that personnel they command on this event", each card of a
   // selector placed with no pick.
   ['place.of placedShipCrew', 'one personnel picked from the crew of the ship the effect placed (#2674)'], // Warp Speed Transfer; none in the data yet
-  ['place.of selected', 'each card a selector names, placed with no pick (#2696)'], // Holding Cell; Sent Back
   // Exceed Engine Output (#2559): its "then place this event on that ship".
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
   // A British Tar (#2644): "place the top two cards of the opponent on your left's dilemma pile face up beneath that
@@ -605,7 +606,11 @@ const ALLOWED = new Map<string, string>([
   // Terms, p. 9). Biological Distinctiveness's order (#2448) places one; Grid 532 Assimilate Species 10026 places them too.
   // One With the Borg's order (#2461) counts them; Borg Queen Perfectionist ("each personnel you command but do not own
   // cannot be stopped") is the selector's second candidate.
+  ['return.of eventsInPlay', 'an event in play, returned by an effect (Glossary › return, #2553)'], // Rule of Acquisition #76; Turan'Ekan
+  ['return.of randomPresent', 'one other personnel present at random, rolled by the page (#2784)'], // Rachel Garrett Displaced Captain; none in the data yet
   ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // One With the Borg; Borg Queen Perfectionist
+  ['card.selector staffedShipsHere', "the staffed ships at the source's mission (#2857)"], // Sherman's Planet Agricultural Assessment; Tash's Station Repair Null Space Catapult
+  ['card.selector awayTeamHere', "the personnel and equipment on the source's planet (#2857)"], // Genesis Planet Analyze Unstable World; Torman V Conduct "Legitimate" Commerce
   ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness; Grid 532 Assimilate Species 10026
   // A segment of the turn begun, and a dilemma pile flipped over (#2640). The Clown: Celebration ("begin your Discard
   // Excess Cards segment", the bot's pile model today) and Damar Resourceful Supervisor ("flip any player's dilemma pile

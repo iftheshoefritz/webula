@@ -10,6 +10,7 @@ import { beneathMissionCards, destroyEventCandidates } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
+import { isStaffed } from './staffed';
 
 /**
  * The cards of a `modify` step's `gainsSkillsOf` source the player picks one of (#2605, Torture's "one of your
@@ -93,7 +94,24 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
         .filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && rowCardTitleOf(c.card) === named.toLowerCase())
         .map((c) => c.id);
     }
+    case 'staffedShipsHere':
+      // Sherman's Planet (#2857): the staffed ships the player commands at the source's mission.
+      return (sourceSlotOf(table, used, sourceId)?.ships ?? [])
+        .filter((ship) => !ship.notInPlay && commanderInPlayOf(ship) === 'player' && isStaffed(ship))
+        .map((ship) => ship.id);
+    case 'awayTeamHere':
+      // Genesis Planet (#2857): the away team at the source's mission, the cards "on this planet".
+      return (sourceSlotOf(table, used, sourceId)?.awayTeam ?? []).filter((c) => !c.notInPlay).map((c) => c.id);
   }
+}
+
+/**
+ * The mission slot whose mission card is the source of a selector (#2857): `sourceId`, or the source the use recorded,
+ * a trigger's `target.source` or an order's card. Undefined when the source is no mission card.
+ */
+function sourceSlotOf(table: TableState, used: RecordEntry | undefined, sourceId: string | undefined) {
+  const id = sourceId ?? (used?.kind === 'triggerUsed' ? used.target.source : used?.kind === 'orderUsed' ? used.id : undefined);
+  return id === undefined ? undefined : table.missions.find((m) => m.mission?.id === id);
 }
 
 /**

@@ -287,6 +287,12 @@ export type DrawCount =
  *   None for an entry with no subject.
  * - `thisCard` (#2784): the ability's own card, the source of the trigger or of the order, wherever it is now: Larson
  *   Security Team Member's "stop this personnel". None with no source.
+ * - `staffedShipsHere` (#2857): the ships the player commands on the ship row of the source's mission, "here", that are
+ *   staffed (`isStaffed`, the staffing rule of Execute Orders › Move Ships, p. 10). Sherman's Planet's "draw a card for
+ *   each staffed ship they command here". The source is the mission card, the trigger's or the order's.
+ * - `awayTeamHere` (#2857): the cards of the away team at the source's mission, stopped ones too, the personnel and the
+ *   equipment "on this planet": a ship's crew is aboard the ship, not on the planet. Genesis Planet's "each personnel
+ *   and equipment on this planet".
  */
 export type CardSelector =
   | { kind: 'coverUsers' }
@@ -294,7 +300,9 @@ export type CardSelector =
   | { kind: 'commandedNotOwned' }
   | { kind: 'namedPersonnel' }
   | { kind: 'eventSubject' }
-  | { kind: 'thisCard' };
+  | { kind: 'thisCard' }
+  | { kind: 'staffedShipsHere' }
+  | { kind: 'awayTeamHere' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -1142,11 +1150,19 @@ export interface DestroyStep {
  * fewer candidates than `count`, every one, so with none the step has no effect: "you may take that action even if it
  * will have no effect." (Glossary › actions › Effects, p. 15). The cards placed on an event go to the discard pile, as
  * a destroy's do. A cost's return is the cost step's (`CostReturnOf`). Its event is `returned`.
+ *
+ * `randomPresent` (#2784, Rachel Garrett Displaced Captain's "randomly return one of your personnel present to his or her
+ * owner's hand"): one other unstopped personnel of the player's in the away team or crew of the ability's own card, which
+ * the page rolls (`withShuffleOrders`), with no pick. "You cannot use another card's text to affect one of your stopped
+ * personnel" (Glossary › stopped, p. 20). With none left the step has no effect.
  */
 export interface ReturnStep {
   kind: 'return';
-  of: EventsInPlayOf;
+  of: ReturnOf;
 }
+
+/** The selectors of the effect's verb return (`ReturnStep`). */
+export type ReturnOf = EventsInPlayOf | { kind: 'randomPresent' };
 
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
@@ -1641,11 +1657,13 @@ export interface PlacedShipCrewOf {
 
 /**
  * Each card a selector names (#2696, `PlaceOf`), read when the stage runs, with no pick: Holding Cell's "each player
- * places each copy of that personnel they command on this event", the selector `namedPersonnel`.
+ * places each copy of that personnel they command on this event", the selector `namedPersonnel`; Genesis Planet's "each
+ * personnel and equipment on this planet" (#2857), the selector `awayTeamHere`. `text` names the cards for the panel.
  */
 export interface SelectedOf {
   kind: 'selected';
   of: CardSelector;
+  text?: string;
 }
 
 /**
@@ -2232,6 +2250,12 @@ export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptStep => ({
   of: { kind: 'eventMission' },
   until: 'turn',
 });
+/** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
+export const discardAwayTeamHere = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'selected', of: { kind: 'awayTeamHere' }, text: 'each personnel and equipment on this planet' },
+  to: { kind: 'discardPile' },
+});
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
@@ -2268,6 +2292,13 @@ export const fromBotBrigPerUser = (): PlaceStep => ({
 });
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
 export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
+/** "draw a card for each staffed ship they command here" (#2857, Sherman's Planet): a "may" draw, one per staffed ship. */
+export const drawPerStaffedShipHere = (): DrawStep => ({
+  kind: 'draw',
+  count: { kind: 'perUser', of: { kind: 'staffedShipsHere' }, test: [{ types: ['ship'] }] },
+  may: true,
+});
+
 /** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
 export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
   kind: 'draw',
@@ -2343,6 +2374,8 @@ export const returnEvent = (testText: string, test: DownloadTest[]): ReturnStep 
   kind: 'return',
   of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
 });
+/** "Randomly return one of your personnel present to his or her owner's hand" (#2784): the verb return, on the page's roll. */
+export const returnRandomPresent = (): ReturnStep => ({ kind: 'return', of: { kind: 'randomPresent' } });
 export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
 export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({

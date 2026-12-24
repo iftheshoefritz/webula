@@ -1705,6 +1705,8 @@ export function MissionCard({
                 completed={completed}
                 onSetCompleted={onSetMissionCompleted}
               />
+              {/* An order of the mission card itself (#2857, Genesis Planet). */}
+              <TableCardUseBadge id={mission.id} />
               <MissionHalfTarget
                 setNodeRef={setOnNodeRef}
                 isOver={onIsOver}

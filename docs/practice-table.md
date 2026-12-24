@@ -556,7 +556,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
-| `place.of selected` | Holding Cell (#2696) | Sent Back |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
@@ -592,12 +591,17 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
+| `return.of eventsInPlay` | Rule of Acquisition #76 (#2553) | Turan'Ekan |
+| `return.of randomPresent` | Rachel Garrett Displaced Captain (#2784) | none in the data yet |
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
+| `card.selector staffedShipsHere` | Sherman's Planet Agricultural Assessment (#2857) | Tash's Station Repair Null Space Catapult |
+| `card.selector awayTeamHere` | Genesis Planet Analyze Unstable World (#2857) | Torman V Conduct "Legitimate" Commerce |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
 
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
+Genesis Planet (#2857) gave `place.of selected` its second user, and took it off this list.
 Leap of Faith (#2685) gave `card.selector eventSubject` its second user, the selector of its `forbid`, and took it
 off the list.
 Flaw in the Plan (#2696) gave `kill.of picked` its second user, and Holding Cell `card.selector namedPersonnel`; both

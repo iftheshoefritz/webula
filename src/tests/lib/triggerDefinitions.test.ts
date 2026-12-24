@@ -381,6 +381,8 @@ const ADDED_SINCE = [
   'Kurn Squadron Commander',
   // The core row on the result of combat or an engagement, its kill by hand (#2735).
   'Ferocity',
+  // The draw for each staffed ship at the mission at the start of the turn (#2857).
+  "Sherman's Planet Agricultural Assessment",
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -465,6 +467,14 @@ const ABOUT_TO_KILL_FROM_PLAY_SINCE = [
   'The Doctor Emergency Medical Hologram',
   'U.S.S. Sao Paulo NCC-75633',
 ];
+// The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
+const STOPPED_RESPONSES_SINCE = [
+  'Beverly Crusher Chief Physician',
+  "Data's Emotion Chip",
+  'Larson Security Team Member',
+  'Rachel Garrett Displaced Captain',
+  'Tom Paris "Starfleet Observer"',
+];
 // Batch 4a-2 of #2763 (#2851): CA, FBtS, QP, RoF, SE, TM, WYLB.
 const ABOUT_TO_KILL_FROM_PRESENT_SINCE = [
   'Jean-Luc Picard Defense Counsel',
@@ -523,6 +533,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Six of Ten Invalidation Drone',
   'Briori Sector Investigate Corrosion',
   'Obrist Temporal Tactician',
+  "Sherman's Planet Agricultural Assessment",
   'Curnab Sector Prevent Historical Disruption',
   'Rule of Acquisition #141',
   'U.S.S. Oberth',
@@ -747,6 +758,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...CORE_PREVENTS_SINCE,
             ...TABLE_PREVENTS_SINCE,
             ...ABOUT_TO_KILL_FROM_PLAY_SINCE,
+            ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ATTEMPT_STARTED_SINCE,
           ].includes(r.title),
