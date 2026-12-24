@@ -3,7 +3,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { isDamageCard } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard } from '../../../lib/effectSteps';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { missions, personnel, type TableView, type ViewCard } from '../../../lib/tableView';
 import { presentWithSource } from '../../../lib/triggers/titles/aboutTo';
@@ -521,8 +521,10 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
     // unstopped personnel present with the source (`presentWithSource`), the unique ones with `unique`.
     const view = tableViewOf(table);
     const self = source ? viewCardOf(source) : null;
+    // Hoshi Sato Damaged Linguist (#2949): of the selector's `test`, "a non-Human present", read on the card's row.
+    const passes = (id: string) => !present.test || downloadTakes({ test: present.test }, findInstanceAnywhere(table, id)?.instance.card);
     return personnel(view, { unstopped: true })
-      .filter((p) => presentWithSource(view, self, p.id) && (!present.unique || p.unique))
+      .filter((p) => presentWithSource(view, self, p.id) && (!present.unique || p.unique) && passes(p.id))
       .map((p) => p.id);
   }
   if (event.kind === 'facingDilemma' && namesEventSubject(row)) {

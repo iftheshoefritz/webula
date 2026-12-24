@@ -3,6 +3,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
+import { SKILLS } from '../../../../lib/missionRequirements';
 import { skillLevelsOf } from '../../../../lib/attemptAbilities';
 import { skillsNowOf } from '../attemptAbilities';
 import {
@@ -569,22 +570,28 @@ export function runStage(
       // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
       // lead it has none.
       const of = step.of;
-      if (step.gainsSkillOfSubject) {
+      if (step.gainsSkillOf) {
         // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named, the player's pick, on her own card
-        // for the attempt; a subject with no skill gives none.
+        // for the attempt; a subject with no skill gives none. Hoshi Sato Damaged Linguist (#2949): of the personnel
+        // present the use named; Kathryn Janeway Mostly Assimilated (#2949): any skill.
         if (!lead || subject.kind !== 'trigger') return null;
         const { source } = subject.pending.target;
-        const [from] = selectedCardsOf({ kind: 'eventSubject' }, state.log[subject.pending.entry], table);
-        const options = skillsNowOf(table, from);
+        const gainOf = step.gainsSkillOf;
+        const [from] = gainOf.kind === 'anySkill' ? [] : selectedCardsOf(gainOf, state.log[subject.pending.entry], table);
+        const options = gainOf.kind === 'anySkill' ? SKILLS : skillsNowOf(table, from);
         if (options.length ? typeof input.skill !== 'string' || !options.includes(input.skill) : input.skill !== undefined) return null;
         const skills = input.skill !== undefined ? [input.skill] : [];
         if (skills.length)
-          table = setUntil(table, { title: subject.pending.name, sourceId: source, targetId: source, changes: {}, skills });
+          table = setUntil(
+            table,
+            { title: subject.pending.name, sourceId: source, targetId: source, changes: {}, skills },
+            step.until !== 'attempt',
+          );
         record = {
           step: 'modify',
           cards: skills.length ? [cardName(table, source)] : [],
           changes: {},
-          ...(skills.length ? { skills, from: cardName(table, from) } : {}),
+          ...(skills.length ? { skills, ...(from !== undefined ? { from: cardName(table, from) } : {}) } : {}),
         };
         continue;
       }
@@ -613,10 +620,16 @@ export function runStage(
         record = { step: 'modify', cards: [], changes, total: true, ...(source ? { from: cardName(table, source.id) } : {}) };
         continue;
       }
-      const follows = step.byPickedCost !== undefined || of.kind === 'downloaded';
+      // Arridor "Great Sage" (#2949): the skills of the card the reveal before it revealed, with the reveal.
+      const afterPick = step.byPickedCost !== undefined || step.gainsSkillsOfPicked !== undefined;
+      const follows = afterPick || of.kind === 'downloaded';
       // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
+      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card.
       const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
-      const trigger = subject.kind === 'trigger' && of.kind === 'eventSubject' ? subject.pending : null;
+      const trigger =
+        subject.kind === 'trigger' && (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard')
+          ? subject.pending
+          : null;
       // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
       const played = subject.kind === 'play' && of.kind !== 'eventSubject' && of.kind !== 'costShip' ? subject.pending : null;
       const by = order
@@ -625,11 +638,11 @@ export function runStage(
           ? { title: played.name, sourceId: played.id }
           : trigger && { title: trigger.name, sourceId: trigger.target.source };
       if (!by) return null;
-      if (lead ? step.byPickedCost !== undefined : !follows) return null;
+      if (lead ? afterPick : !follows) return null;
       let targets: CardInstance[];
       if (of.kind === 'costShip') targets = table.missions.flatMap((s) => s.ships).filter((c) => c.id === order?.ship);
       else if (of.kind === 'commandedShips') targets = commandedShipsOf(table, of.test);
-      else if (of.kind === 'eventSubject') {
+      else if (of.kind === 'eventSubject' || of.kind === 'presentSubject') {
         const named = trigger ? selectedCardsOf(of, state.log[trigger.entry], table) : [];
         targets = personnelCandidateGroups(table)
           .flatMap((g) => g.cards.map((c) => c.card))
@@ -642,9 +655,10 @@ export function runStage(
         targets = ships.filter((c) => c.id === ids[0]);
       } else if (of.kind === 'thisCard') {
         // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; another subject's
-        // own card is not modelled.
-        if (!played) return null;
-        targets = [played.id].flatMap((id) => findInstanceAnywhere(table, id)?.instance ?? []);
+        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card.
+        const id = played ? played.id : trigger?.target.source;
+        if (id === undefined) return null;
+        targets = [id].flatMap((c) => findInstanceAnywhere(table, c)?.instance ?? []);
       } else
         targets = personnelCandidateGroups(table)
           .flatMap((g) => g.cards.map((c) => c.card))
@@ -663,11 +677,18 @@ export function runStage(
           from = cardName(table, source.id);
         }
       }
+      // Arridor "Great Sage" (#2949): the printed skills of the revealed card, when it passes the test.
+      if (step.gainsSkillsOfPicked && picked && downloadTakes({ test: step.gainsSkillsOfPicked }, picked.card)) {
+        skills = skillLevelsOf(picked.card?.skills);
+        from = cardName(table, picked.id);
+      }
       // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
       const changes = modifyChangesOf(step, picked?.card);
       // A gained text (#2913, Kirk's "may be excluded from random selections") is a change with no number.
       const grants = step.grantsExclusionFromRandomSelections === true;
-      const changed = Object.keys(changes).length || skills.length || grants ? targets : [];
+      // T'Les Syrrannite (#2949): a gained keyword is a change with no number too.
+      const keywords = step.gainsKeywords ?? [];
+      const changed = Object.keys(changes).length || skills.length || grants || keywords.length ? targets : [];
       for (const target of changed)
         table = setUntil(
           table,
@@ -676,15 +697,17 @@ export function runStage(
             targetId: target.id,
             changes: { ...changes },
             ...(skills.length ? { skills: [...skills] } : {}),
+            ...(keywords.length ? { keywords: [...keywords] } : {}),
             ...(grants ? { mayExcludeFromRandomSelections: true as const } : {}),
           },
-          true,
+          step.until !== 'attempt',
         );
       const modified = {
         cards: changed.map((c) => cardName(table, c.id)),
         changes,
         ...(skills.length ? { skills } : {}),
         ...(from ? { from } : {}),
+        ...(keywords.length && changed.length ? { keywords } : {}),
         ...(grants && changed.length ? { granted: true as const } : {}),
       };
       if (lead) record = { step: 'modify', ...modified };

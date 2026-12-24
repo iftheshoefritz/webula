@@ -538,6 +538,13 @@ const KILLED_JOINS_SINCE = ['Laavros Kreetassan Civil Servant'];
 const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
 // Batch 6d-1 of #2809 (#2920): FTB, the personnel that names a dilemma beneath a mission and may prevent it.
 const TWO_OF_TWO_SINCE = ['Two of Two Adaptation Drone'];
+// Batch 7b-1 of #2766 (#2949): the gains of an attempt's start, in set order (ATtS, RTS, SW, Unity).
+const ATTEMPT_GAINS_SINCE = [
+  'Hoshi Sato Damaged Linguist',
+  "T'Les Syrrannite",
+  'Arridor "Great Sage"',
+  'Kathryn Janeway Mostly Assimilated',
+];
 // The responses with a skill gain, a reveal or a place of their own (#2865, part 2 of #2805): NE, TM, CTKR.
 const ABOUT_TO_GAIN_REVEAL_PLACE_SINCE = ['Lursa Romulan Conspirator', 'Alice 471', 'Doctor Chaotica Ruler of the Cosmos'];
 // The "When … moves" responses of #2153, modelled after the move too.
@@ -829,6 +836,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...KILLED_JOINS_SINCE,
             ...MISSIONS_17B2_SINCE,
             ...TWO_OF_TWO_SINCE,
+            ...ATTEMPT_GAINS_SINCE,
             ...DOWNLOADED_SINCE,
             ...RANDOMLY_SELECTED_SINCE,
           ].includes(r.title),
@@ -884,6 +892,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
             'Akorem Laan Misguided Mystic',
             'Rom Professional Soldier',
+            // The ability of #2945: `becomeSpecies.test.ts`.
+            'Juliana Tainer Unknowing Automaton',
           ].includes(a.title),
       ),
       {
@@ -1171,7 +1181,21 @@ describe('the order of the trigger chips (#1999)', () => {
         'Sito Jaxa Undercover "Terrorist"',
       ],
     ],
-    ['attemptStarted', [...ATTEMPT_STARTED_SINCE, ...TWO_OF_TWO_SINCE]],
+    // The chips of the attempt's start, in set order (#2949).
+    [
+      'attemptStarted',
+      [
+        'New Life',
+        'Hoshi Sato Damaged Linguist',
+        'And Raise You',
+        'Alvera Tree Ritual',
+        "T'Les Syrrannite",
+        'Arridor "Great Sage"',
+        'Accession',
+        'Kathryn Janeway Mostly Assimilated',
+        ...TWO_OF_TWO_SINCE,
+      ],
+    ],
     ['downloaded', DOWNLOADED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],

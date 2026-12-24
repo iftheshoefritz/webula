@@ -1,3 +1,4 @@
+import { SKILLS } from '../../../lib/missionRequirements';
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
@@ -438,9 +439,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onChoose: (skill) => send({ skill }),
           };
         }
-        // A skill the target has (#2331), or another personnel's (#2401), is the value of an attempt ability's gain: an
-        // effect has no target.
-        if (step.of.kind === 'skillItHas' || step.of.kind === 'skillOfPersonnel') return undefined;
+        // A skill the target has (#2331), or another personnel's (#2401), or a species it becomes (#2945), is the value of
+        // an attempt ability's gain: an effect has no target.
+        if (step.of.kind === 'skillItHas' || step.of.kind === 'skillOfPersonnel' || step.of.kind === 'species') return undefined;
         // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
         const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
         return {
@@ -1125,10 +1126,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'modify': {
+        // Kathryn Janeway Mostly Assimilated (#2949): any skill.
+        if (step.gainsSkillOf?.kind === 'anySkill')
+          return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills: SKILLS, onChoose: (skill) => send({ skill }) };
         // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named; with none, a confirm that gains none.
-        if (step.gainsSkillOfSubject) {
+        // Hoshi Sato Damaged Linguist (#2949): of the personnel present the use named.
+        if (step.gainsSkillOf) {
           const used = pendingTrigger ? game.log[pendingTrigger.entry] : undefined;
-          const from = selectedCardsOf({ kind: 'eventSubject' }, used, table)[0];
+          const from = selectedCardsOf(step.gainsSkillOf, used, table)[0];
           const card = from === undefined ? undefined : findInstanceAnywhere(table, from)?.instance;
           const skills = skillsNowOf(table, from);
           if (skills.length) return { step: 'chooseSkill', ...(card ? { card } : {}), skills, onChoose: (skill) => send({ skill }) };

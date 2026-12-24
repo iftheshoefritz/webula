@@ -590,6 +590,10 @@ export const timedOf = (view: TableView, id: string, quantity: AmountQuantity): 
 export const timedSkillsOf = (view: TableView, id: string): string[] =>
   (view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.skills ?? []) : []));
 
+/** The species a timed change made the card `id` become (#2945), the latest one's; undefined: its printed species. */
+export const timedSpeciesOf = (view: Pick<TableView, 'timed'>, id: string): string | undefined =>
+  (view.timed ?? []).reduce<string | undefined>((species, t) => (t.targetId === id && t.species ? t.species : species), undefined);
+
 /** Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none. */
 export const timedSkillLossOf = (view: TableView, id: string): boolean =>
   (view.timed ?? []).some((t) => t.targetId === id && (t.losesSkills === true || t.cannotUse === true));

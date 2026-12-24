@@ -554,6 +554,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `take.to discardPile` | Benjamin Sisko Man of Two Worlds (#2879) | none in the data yet |
 | `card.source beneathMission` | Surprise Audit | Rule of Acquisition #144 |
 | `gain.of removedDilemma` | Untapped Influence | Dukat Dominion Puppet |
+| `chooseValue.of species` | Juliana Tainer Unknowing Automaton | Disarming Dream |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
 | `card.source beneathYourMissions` | Sarek Logical Being (#2912) | The Waters Aid Maritime Sovereignty |
@@ -596,7 +597,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.selector commandedNotOwned` | One With the Borg (#2461) | Borg Queen Perfectionist |
 | `card.selector staffedShipsHere` | Sherman's Planet Agricultural Assessment (#2857) | Tash's Station Repair Null Space Catapult |
 | `card.selector awayTeamHere` | Genesis Planet Analyze Unstable World (#2857) | Torman V Conduct "Legitimate" Commerce |
-| `card.selector presentSubject` | George Primmin Starfleet Security (#2869) | T'Les Syrrannite |
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |

@@ -499,6 +499,12 @@ export interface TimedChange {
   /** The keywords it gains (#2398), lowercased, as `keywordsOf` reads them; absent: none. */
   keywords?: string[];
   /**
+   * The species the target becomes while it lasts (#2945, Juliana Tainer Unknowing Automaton's "become a species of
+   * your choice until the end of that dilemma"), spelled as the card data spells it ("Romulan"). It replaces the printed
+   * species and adds none; the latest such change wins (`timedSpeciesOf`). Absent: none.
+   */
+  species?: string;
+  /**
    * The target loses all of its skills while it lasts (#2399, Stricken Dumb): printed, given by the table and gained, so
    * the readers of its skills read none. Absent: none lost.
    */

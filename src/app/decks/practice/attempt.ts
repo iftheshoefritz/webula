@@ -73,6 +73,7 @@ import {
   timedLostSkillsOf,
   timedSkillLossOf,
   timedSkillsOf,
+  timedSpeciesOf,
   type OwnGains,
 } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
@@ -873,6 +874,12 @@ function personnelRowOnTable(
   return { ...row, ...attributes, ...skills, ...(coreGains.length ? { gains: [...personnelGainsOf(row), ...coreGains] } : {}) };
 }
 
+// A personnel's row with the species a timed change made it become (#2945, Juliana Tainer Unknowing Automaton's "become
+// a species of your choice until the end of that dilemma"), whatever "Apply card text to attributes" says, as Leap of
+// Faith's protection is read: the species replaces the printed one, so the bot's species tests read it alone.
+const withTimedSpecies = (row: CardInstance['card'], species: string | undefined): CardInstance['card'] =>
+  row && species !== undefined ? { ...row, species } : row;
+
 // A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.
 function shipRowOnTable(
   table: TableState,
@@ -951,7 +958,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
-      card: personnelRowOnTable(table, instanceOf(c.id), c.row, cardText),
+      card: withTimedSpecies(personnelRowOnTable(table, instanceOf(c.id), c.row, cardText), timedSpeciesOf(view, c.id)),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
       // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn"; or a standing

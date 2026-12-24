@@ -202,6 +202,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'stop' ||
   // The change of the personnel the use named (#2636, Delegated Assignment).
   (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
+  // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
+  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'presentSubject' && !stage.lead.gainsSkillOf) ||
   // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
   (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
   // The personnel the use named marked (#2685, Leap of Faith).
@@ -985,7 +987,14 @@ function attemptAbilityChange(
   let changed: TableState = base;
   const set = (
     changes: Partial<Record<AmountQuantity, number>>,
-    more: { skills?: string[]; keywords?: string[]; losesSkills?: true; lostSkills?: string[]; lostKeywords?: string[] },
+    more: {
+      skills?: string[];
+      keywords?: string[];
+      losesSkills?: true;
+      lostSkills?: string[];
+      lostKeywords?: string[];
+      species?: string;
+    },
     until: GainUntil,
     targetId = offer.targetId,
   ) => {
@@ -995,7 +1004,8 @@ function attemptAbilityChange(
       !more.keywords?.length &&
       !more.losesSkills &&
       !more.lostSkills?.length &&
-      !more.lostKeywords?.length
+      !more.lostKeywords?.length &&
+      !more.species
     )
       return;
     changed = setUntil(
@@ -1010,6 +1020,7 @@ function attemptAbilityChange(
         ...(more.losesSkills ? { losesSkills: true as const } : {}),
         ...(more.lostSkills?.length ? { lostSkills: [...more.lostSkills] } : {}),
         ...(more.lostKeywords?.length ? { lostKeywords: [...more.lostKeywords] } : {}),
+        ...(more.species ? { species: more.species } : {}),
         ...(until === 'dilemma' && faced ? { untilDilemma: faced.id } : {}),
       },
       until === 'turn',
@@ -1017,7 +1028,13 @@ function attemptAbilityChange(
   };
   // The gains first, then the change, to each personnel it names for an `involved` one (#2401).
   for (const { option, until, involved: each } of gained) {
-    const more = { skills: option.skills, keywords: option.keywords, lostSkills: option.lostSkills, lostKeywords: option.lostKeywords };
+    const more = {
+      skills: option.skills,
+      keywords: option.keywords,
+      lostSkills: option.lostSkills,
+      lostKeywords: option.lostKeywords,
+      species: option.species,
+    };
     if (each && involved) for (const id of involved) set(option.changes, more, until, id);
     else set(option.changes, more, until);
   }
@@ -1098,6 +1115,7 @@ function attemptAbilityChange(
   const skills = gained.flatMap((g) => g.option.skills);
   const keywords = gained.flatMap((g) => g.option.keywords);
   const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));
+  const species = gained.find((g) => g.option.species)?.option.species;
   // One skill and nothing more keeps the record of a `skillItHas` gain from before #2398.
   const oneSkill = skills.length === 1 && !keywords.length && !from.length && gained.every((g) => !Object.keys(g.option.changes).length);
   const untils = new Set([
@@ -1153,6 +1171,7 @@ function attemptAbilityChange(
       ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
       ...(keywords.length ? { keywords } : {}),
       ...(lose?.of === 'allSkills' ? { lostSkills: true as const } : {}),
+      ...(species ? { species } : {}),
       ...(lost.length ? { lost } : {}),
       ...(replaced ? { requirement: { ...replaced } } : {}),
       ...(selection && facedNow ? { selection: selection.to } : {}),

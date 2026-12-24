@@ -389,7 +389,8 @@ export const costPayable = (
     // card on a Holoprogram event.
     if (step.kind === 'place' && (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents'))
       return costCandidates(table, step, sourceId ?? '').length > 0;
-    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
+    // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").
+    if (opts.handPicks && (step.kind === 'discard' || step.kind === 'reveal') && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
     // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two); so does
     // the top of the deck its count of cards.
