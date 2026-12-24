@@ -180,4 +180,20 @@ describe('Parek Privileged Legate (#2956)', () => {
     expect(offered(done)).toEqual([]);
     expect(offered(gained(done, PAREK, 'Law'))).toEqual([]);
   });
+
+  // Torture: "Each of your Intelligence personnel gains that captive's skills until the end of your turn."
+  it('is offered once for an order that gives him several skills, and one skip ends the offer', () => {
+    const parek = real('pk', PAREK);
+    parek.card = { ...parek.card, skills: `${parek.card.skills}, Intelligence` };
+    const torture = real('tor', 'Torture');
+    const captive = person('cap', { skills: 'Honor, Medical, Science' });
+    const game = initialGameState(table([{ awayTeam: [parek] }], { segment: 'orders', hand: [torture], brig: [captive] }));
+    const done = send(send(game, { type: 'useOrder', id: 'tor', order: 0 }), { type: 'effectStep', ids: ['cap'] });
+    expect(skillsNowOf(done.table, 'pk')).toEqual(expect.arrayContaining(['Honor', 'Medical', 'Science']));
+    expect(offered(done)).toEqual([PAREK]);
+    expect(offered(send(done, { type: 'skipTrigger', target: offerOf(done, PAREK)!.target }))).toEqual([]);
+    const taken = send(take(done, PAREK), { type: 'effectStep', skill: 'Navigation' });
+    expect(skillsNowOf(taken.table, 'pk')).toContain('Navigation');
+    expect(offered(taken)).toEqual([]);
+  });
 });
