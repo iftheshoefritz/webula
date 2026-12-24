@@ -1414,13 +1414,13 @@ export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEv
 }
 
 // A stop while an attempt is in progress names it (#2643): the table after the entry still holds the attempt, which the
-// end of the attempt has cleared before its fail's stop. A dilemma's kill names it too (#2866): the personnel it killed
-// stood in that group.
+// end of the attempt has cleared before its fail's stop. A kill names it too (#2866, #2882): the personnel a
+// dilemma killed stood in that group.
 function withAttemptOfRemovals(table: TableState, events: GameEvent[]): GameEvent[] {
   const { attempt } = table;
   if (!attempt) return events;
   const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
-  return events.map((e) => (e.kind === 'stopped' || (e.kind === 'killed' && e.byDilemma) ? { ...e, attempt: at } : e));
+  return events.map((e) => (e.kind === 'stopped' || e.kind === 'killed' ? { ...e, attempt: at } : e));
 }
 
 // The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.

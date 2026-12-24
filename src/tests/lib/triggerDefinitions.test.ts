@@ -473,6 +473,8 @@ const ABOUT_TO_STOP_NEW_COSTS_SINCE = ['Earring of Li Nalas', 'Ferengi Computer'
 const ABOUT_TO_STOP_5B2_SINCE = ['George Primmin Starfleet Security', 'Telari'];
 // The unstops at a pending stop or removal of the source (#2870, part 5b-3 of #2764): alg, ne.
 const ABOUT_TO_UNSTOP_5B3_SINCE = ["B'Etor Romulan Conspirator", 'Lorian Displaced Descendant'];
+// The responses to a kill that do not prevent it (#2882, part 4b-3 of #2803): dm, xx.
+const NOT_PREVENT_4B3_SINCE = ['Sito Jaxa Undercover "Terrorist"', 'William T. Riker Skilled Commander'];
 // The responses after a stop (#2784, part 5c of #2764): bg, cl, ge, ne.
 const STOPPED_RESPONSES_SINCE = [
   'Beverly Crusher Chief Physician',
@@ -781,6 +783,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_STOP_NEW_COSTS_SINCE,
             ...ABOUT_TO_STOP_5B2_SINCE,
             ...ABOUT_TO_UNSTOP_5B3_SINCE,
+            ...NOT_PREVENT_4B3_SINCE,
             ...STOPPED_RESPONSES_SINCE,
             ...ABOUT_TO_KILL_FROM_PRESENT_SINCE,
             ...ABOUT_TO_KILL_MOVED_SINCE,
@@ -948,7 +951,14 @@ describe('the order of the trigger chips (#1999)', () => {
     ['turnStarted', TURN_STARTED()],
     [
       'killed',
-      ['Li Nalas Legend of Bajor', "We're Everywhere", 'Laavros Kreetassan Civil Servant', 'Shri-tal', 'Sonak Recommended Science Officer'],
+      [
+        'Li Nalas Legend of Bajor',
+        "We're Everywhere",
+        'William T. Riker Skilled Commander',
+        'Laavros Kreetassan Civil Servant',
+        'Shri-tal',
+        'Sonak Recommended Science Officer',
+      ],
     ],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     // Adapt (#2397) and Knowledge and Experience (#2462), optional prevents, after the mandatory ones, then the return,
@@ -1071,6 +1081,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'George Primmin Starfleet Security',
         "B'Etor Romulan Conspirator",
         'Lorian Displaced Descendant',
+        'Sito Jaxa Undercover "Terrorist"',
       ],
     ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
