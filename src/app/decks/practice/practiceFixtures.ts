@@ -66,6 +66,8 @@ import {
   BOT_GROUP_GAINS_CREW,
   PRACTICE_BOT_REQUIRED_SKILL_TSV,
   BOT_REQUIRED_SKILL_CREW,
+  PRACTICE_BOT_MISSION_SKILLS_TSV,
+  BOT_MISSION_SKILLS_CREW,
   PRACTICE_BOT_ROUSING_TSV,
   PRACTICE_BOT_CHANGE_OF_HEART_TSV,
   PRACTICE_BOT_LEAP_OF_FAITH_TSV,
@@ -476,7 +478,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                   ? PRACTICE_BOT_GROUP_GAINS_TSV
                                                   : fixture === 'bot-required-skill'
                                                     ? PRACTICE_BOT_REQUIRED_SKILL_TSV
-                                                    : null;
+                                                    : fixture === 'bot-mission-skills'
+                                                      ? PRACTICE_BOT_MISSION_SKILLS_TSV
+                                                      : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -888,6 +892,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // Centaur the crewed ship.
     // `?fixture=bot-group-gains` (#2966): Three of Twelve and Leonard H. McCoy Remarkable Man at the end of the crew.
     // `?fixture=bot-required-skill` (#2983): Silik Chameleon at the end of the crew, facing Bynars' Password.
+    // `?fixture=bot-mission-skills` (#2985): Melora Pazlar and Richard Galen at the end of the crew, facing Bynars' Password.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -924,7 +929,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         (fixture === 'bot-counted' && BOT_COUNTED_CREW.includes(r.originalName)) ||
         (fixture === 'bot-gains' && BOT_GAINS_CREW.includes(r.originalName)) ||
         (fixture === 'bot-group-gains' && BOT_GROUP_GAINS_CREW.includes(r.originalName)) ||
-        (fixture === 'bot-required-skill' && BOT_REQUIRED_SKILL_CREW.includes(r.originalName));
+        (fixture === 'bot-required-skill' && BOT_REQUIRED_SKILL_CREW.includes(r.originalName)) ||
+        (fixture === 'bot-mission-skills' && BOT_MISSION_SKILLS_CREW.includes(r.originalName));
       const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
       return {
         hand: [] as any[],
