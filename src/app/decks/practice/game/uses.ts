@@ -53,6 +53,7 @@ import {
   modifyStepOf,
   replaceOptionsOf,
   exchangeOptionsOf,
+  excludedGroupOf,
   handExchangeOptionsOf,
   requirementPickable,
   requirementSkillOptionsOf,
@@ -828,7 +829,9 @@ export function attemptAbilityUseState(
   const replacement = replace
     ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId)
     : exchange
-      ? exchangeOptionsOf(state.table, exchange).find((c) => c.id === action.replacementId)
+      ? exchangeOptionsOf(state.table, exchange, findInstanceAnywhere(state.table, offer.targetId)?.instance).find(
+          (c) => c.id === action.replacementId,
+        )
       : handExchange
         ? handExchangeOptionsOf(state.table, handExchange).find((c) => c.id === action.replacementId)
         : undefined;
@@ -1130,23 +1133,26 @@ function attemptAbilityChange(
   // Rousing Reminiscence's (#2524) lasts until that dilemma ends, and its cost reveals the personnel it names.
   const selection = selectionChangeStepOf(offer.ability);
   const revealed = selection && facedNow ? (selectionChangeRevealOf(on, selection) ?? []) : [];
+  // A group's exclusion (#2981, `each`): each personnel of the group, read before the change, one change each.
+  const excludedGroup = selection?.each && facedNow ? excludedGroupOf(on, offer.id, offer.ability) : undefined;
   if (selection && facedNow) {
     // Dereth Determined Honatta's (#2919) lasts "until the end of this turn", on the table's `turnTimed`, so it reaches
     // every dilemma faced this turn (`faceExcludedOf`).
-    changed = setUntil(
-      changed,
-      {
-        title: offer.ability.title,
-        sourceId: offer.id,
-        targetId: facedNow.id,
-        changes: {},
-        selection: selection.to,
-        // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
-        ...(selection.to === 'excludeChosen' ? { excluded: offer.targetId } : {}),
-        ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
-      },
-      selection.until === 'turn',
-    );
+    for (const excluded of excludedGroup ?? [selection.to === 'excludeChosen' ? offer.targetId : undefined])
+      changed = setUntil(
+        changed,
+        {
+          title: offer.ability.title,
+          sourceId: offer.id,
+          targetId: facedNow.id,
+          changes: {},
+          selection: selection.to,
+          // Shrouded in Light's (#2611) leaves the chosen personnel out of that dilemma's random selections.
+          ...(excluded !== undefined ? { excluded } : {}),
+          ...(selection.until === 'dilemma' ? { untilDilemma: facedNow.id } : {}),
+        },
+        selection.until === 'turn',
+      );
     const kept = changed.attempt?.revealSnapshot;
     if (kept && kept.dilemmaId === facedNow.id && choices.revealPicks) {
       const { picks: _old, ...rest } = kept;
@@ -1181,7 +1187,9 @@ function attemptAbilityChange(
     choices.replacementId === undefined
       ? undefined
       : presentExchange
-        ? exchangeOptionsOf(base, presentExchange).find((c) => c.id === choices.replacementId)
+        ? exchangeOptionsOf(base, presentExchange, findInstanceAnywhere(base, offer.targetId)?.instance).find(
+            (c) => c.id === choices.replacementId,
+          )
         : handExchange
           ? handExchangeOptionsOf(base, handExchange).find((c) => c.id === choices.replacementId)
           : base.discard.find((c) => c.id === choices.replacementId);
@@ -1191,9 +1199,9 @@ function attemptAbilityChange(
     ? changed
     : handExchange
       ? handExchangedTable(changed, fromHand, replacement.id)
-      : presentExchange
+      : presentExchange?.replacement.place.kind === 'commandedPersonnel'
         ? exchangedTable(changed, offer.targetId, replacement.id)
-        : replacedTable(changed, offer.targetId, replacement.id);
+        : replacedTable(changed, offer.targetId, replacement.id, presentExchange?.replacement.place.kind === 'hand' ? 'hand' : 'discard');
   if (!afterReplace) return null;
   // The place after the change (#2665, Discreet Inquiry's "Place the revealed personnel on top of your deck"): the cards
   // the cost revealed, which a reveal leaves in the hand, to the top of the draw deck, the first picked on top. A card
@@ -1216,6 +1224,7 @@ function attemptAbilityChange(
       target: shipOfTarget ? cardName(on, shipOfTarget.id) : offer.targetName,
       changes: { ...changes },
       ...(involved ? { changed: involved.map((id) => cardName(on, id)) } : {}),
+      ...(excludedGroup ? { changed: excludedGroup.map((id) => cardName(on, id)) } : {}),
       ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
       ...(keywords.length ? { keywords } : {}),
       ...(lose?.of === 'allSkills' ? { lostSkills: true as const } : {}),
@@ -1321,12 +1330,18 @@ function discardedCostOf(before: TableState, after: TableState): number {
 }
 
 // A `replace` (#2085): the card `replacementId` leaves the discard pile and takes the place of `replacedId` in its away
-// team or crew, unstopped, and `replacedId` goes to the discard pile. "Any effects that were about to happen to the
+// team or crew, unstopped, and `replacedId` goes to the discard pile. An exchange with a card of the hand or the discard
+// pile (#2980) is the same move from `from`, and the original goes there. "Any effects that were about to happen to the
 // original card are transferred to the replacement" (Glossary › replace, p. 19): every pending reference of the
 // revealed dilemma's snapshot names the replacement, so the rest of its Resolve acts on it. Null when `replacedId` is
 // in no group.
-function replacedTable(table: TableState, replacedId: string, replacementId: string): TableState | null {
-  const replacement = table.discard.find((c) => c.id === replacementId);
+function replacedTable(
+  table: TableState,
+  replacedId: string,
+  replacementId: string,
+  from: 'discard' | 'hand' = 'discard',
+): TableState | null {
+  const replacement = table[from].find((c) => c.id === replacementId);
   if (!replacement) return null;
   const { notInPlay: _notInPlay, ...card } = { ...replacement, stopped: false };
   let found = false;
@@ -1344,8 +1359,8 @@ function replacedTable(table: TableState, replacedId: string, replacementId: str
   }));
   if (!found) return null;
   const moved = tableReducer(
-    { ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) },
-    { type: 'move', id: replacedId, to: 'discard' },
+    { ...table, missions, [from]: table[from].filter((c) => c.id !== replacementId) },
+    { type: 'move', id: replacedId, to: from },
   );
   return transferredTo(moved, replacedId, replacementId);
 }

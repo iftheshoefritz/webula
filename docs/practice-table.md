@@ -535,7 +535,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 
 | Entry | Its user | A second card |
 |---|---|---|
-| `exchange.place beneathMission` | Telle Macet's Aide | Worf Conn Officer |
 | `exchange.place dilemmaPileTop` | The Trial Never Ended | Antarian Sector Host Trans-stellar Rally |
 | `exchange.place drawDeckTop` | Seven of Nine Efficient Analyst | Khazara, Ishka Moogie |
 | `exchange.place drawDeck` | Observation Drone | Quark Cordial Host |

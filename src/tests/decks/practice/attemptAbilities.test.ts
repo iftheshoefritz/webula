@@ -84,13 +84,16 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
     // The abilities of #2976: Khod Conniving Captain, Kras Merciless Officer.
     // The abilities of #2983: Noah Lessing Driven Officer, Silik Chameleon, Jadzia Dax Exhilarated Explorer.
+    // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
     // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
+    // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
+      'Alyssa Ogawa Chief Medical Officer',
       "Arak'Taral Suspicious Second",
       'Ascertain',
       'B-4 Dangerous Simpleton',
@@ -131,6 +134,7 @@ describe('the attempt ability registry (#1835)', () => {
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
       'John Harriman Captain of the Enterprise',
+      'Jonathan Archer Damaged Captain',
       'Julian Bashir Displaced Doctor',
       'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
@@ -149,6 +153,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Melora Pazlar Independent Personality',
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
+      'Mortimer Harren Reclusive Genius',
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',
@@ -201,6 +206,7 @@ describe('the attempt ability registry (#1835)', () => {
       'We Are Klingon',
       'We Require Your Expertise',
       'William T. Riker Exchange Officer',
+      'Worf First Officer',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {

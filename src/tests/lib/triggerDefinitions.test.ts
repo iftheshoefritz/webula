@@ -978,6 +978,9 @@ describe('the registries hold the same rows after their move into the card defin
             'Noah Lessing Driven Officer',
             'Silik Chameleon',
             'Jadzia Dax Exhilarated Explorer',
+            // The abilities of #2981: `shippedDecks12c1Exclude.test.ts`.
+            'Jonathan Archer Damaged Captain',
+            'Mortimer Harren Reclusive Genius',
             // The abilities of #2984: `replaceAddAttribute.test.ts`.
             'Resistance Rifle',
             'Razka Karn Scavenger',
@@ -987,6 +990,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2985: `missionSkillsAndSkillPair.test.ts`.
             'Melora Pazlar Independent Personality',
             'Richard Galen Legendary Archaeologist',
+            // The abilities of #2980: `sameCostExchanges.test.ts`.
+            'Worf First Officer',
+            'Alyssa Ogawa Chief Medical Officer',
           ].includes(a.title),
       ),
       {
