@@ -13,7 +13,7 @@
 // Next, for the orders still in the backlog: Borg Queen's Vessel Borg Flagship counts "Persistent dilemmas you own
 // beneath an opponent's missions", and the bot has no missions, so its count is always 0 (#2026): it stays unmodelled.
 //
-// The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
+// The condition is shown and never enforced; an `offeredWhile` (#2857) is enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
 //
 // It imports no React and no reducer.
@@ -23,6 +23,7 @@ import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { EffectStage, EffectStep, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
+import type { Condition } from '../tableView';
 import { UseLimit } from '../useLimit';
 
 /** An order: the card's title, its place among the card's orders, its text, cost, condition, limit and steps. */
@@ -61,6 +62,11 @@ export interface OrderModel {
    * (#2689), "Place this interrupt on the bottom of your deck." (Warrior's Resolve), as `removeFromGame` removes it.
    */
   toDeckBottom?: true;
+  /**
+   * The order is offered only while this holds at the mission the card is or stands at (#2857, Genesis Planet's "If this
+   * mission is complete"). Unlike `condition`, this is enforced.
+   */
+  offeredWhile?: Condition;
 }
 
 /**

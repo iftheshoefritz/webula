@@ -1646,11 +1646,13 @@ export interface PlacedShipCrewOf {
 
 /**
  * Each card a selector names (#2696, `PlaceOf`), read when the stage runs, with no pick: Holding Cell's "each player
- * places each copy of that personnel they command on this event", the selector `namedPersonnel`.
+ * places each copy of that personnel they command on this event", the selector `namedPersonnel`; Genesis Planet's "each
+ * personnel and equipment on this planet" (#2857), the selector `awayTeamHere`. `text` names the cards for the panel.
  */
 export interface SelectedOf {
   kind: 'selected';
   of: CardSelector;
+  text?: string;
 }
 
 /**
@@ -2237,6 +2239,12 @@ export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptStep => ({
   of: { kind: 'eventMission' },
   until: 'turn',
 });
+/** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
+export const discardAwayTeamHere = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'selected', of: { kind: 'awayTeamHere' }, text: 'each personnel and equipment on this planet' },
+  to: { kind: 'discardPile' },
+});
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
@@ -2271,7 +2279,6 @@ export const fromBotBrigPerUser = (): PlaceStep => ({
 });
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
 export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
-/** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
 /** "draw a card for each staffed ship they command here" (#2857, Sherman's Planet): a "may" draw, one per staffed ship. */
 export const drawPerStaffedShipHere = (): DrawStep => ({
   kind: 'draw',
@@ -2279,6 +2286,7 @@ export const drawPerStaffedShipHere = (): DrawStep => ({
   may: true,
 });
 
+/** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
 export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
   kind: 'draw',
   count: { kind: 'perUser', of: { kind: 'commanded' }, test },

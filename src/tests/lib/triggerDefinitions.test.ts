@@ -381,6 +381,8 @@ const ADDED_SINCE = [
   'Kurn Squadron Commander',
   // The core row on the result of combat or an engagement, its kill by hand (#2735).
   'Ferocity',
+  // The draw for each staffed ship at the mission at the start of the turn (#2857).
+  "Sherman's Planet Agricultural Assessment",
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -512,6 +514,7 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Six of Ten Invalidation Drone',
   'Briori Sector Investigate Corrosion',
   'Obrist Temporal Tactician',
+  "Sherman's Planet Agricultural Assessment",
   'Curnab Sector Prevent Historical Disruption',
   'Rule of Acquisition #141',
   'U.S.S. Oberth',

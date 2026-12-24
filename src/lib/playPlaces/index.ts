@@ -160,7 +160,7 @@ export interface PlaceModel {
   /** The places the played card's own text adds. */
   places?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
   /**
-   * The places a card of this title in the core adds for the played card `card` (#2481): "You may play a Commander that
+   * The places a card of this title in the core, or a mission of the player's (#2857, Obatta Cluster), adds for the played card `card` (#2481): "You may play a Commander that
    * corresponds with your ship aboard that ship." (Captain on the Bridge). Each copy adds the same places.
    */
   grants?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
@@ -244,7 +244,9 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
   // "Personnel, Ships, and Equipment are played at a headquarters mission if that mission's game text allows those
   // cards to be played there." (Playing and Drawing Cards › Playing Specific Kinds of Cards, p. 9) A card of the core
   // may allow another place, as its text says (#2481).
-  for (const title of new Set(table.core.map((c) => titleOf(c)))) modelOf(title)?.grants?.(card, table, add);
+  // So may a mission (#2857).
+  const granting = [...table.core, ...table.slots.flatMap((s) => (s.mission ? [s.mission] : []))];
+  for (const title of new Set(granting.map((c) => titleOf(c)))) modelOf(title)?.grants?.(card, table, add);
 
   table.slots.forEach((slot, i) => {
     const here = hostClausesOf(slot.mission, 'here');
