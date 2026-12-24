@@ -1079,8 +1079,9 @@ export function runStage(
       continue;
     }
     if (step.kind === 'stop') {
-      // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263).
-      const ran = runStop(table, triggerEntry, step);
+      // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runStop(table, triggerEntry, step, source);
       table = ran.table;
       record = ran.record;
       continue;

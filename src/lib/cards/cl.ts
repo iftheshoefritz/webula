@@ -13,6 +13,7 @@ import {
   revealCards,
   shuffle,
   shuffleDilemmaPile,
+  stopThis,
 } from '../effectSteps';
 import {
   attributes,
@@ -27,7 +28,7 @@ import {
   subtractWhen,
 } from '../modifiers/builders';
 import { hasAffiliation, hasWholeIcon, rowIsNamed } from '../modifiers/words';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { inOneGroup, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { commands, commandsNone, drawDeckHolds, missions as viewMissions, personnel, scoreAtLeast, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -129,6 +130,30 @@ export const CL: CardDefinition[] = [
         }),
         afterAbility: 0,
       },
+    ),
+  ]),
+  defineCard('Larson Security Team Member', [
+    // (#2784, part 5c of #2764) After any stop, by a dilemma or not, of one of the player's [Voy] personnel other than
+    // Larson, who was in his away team or crew when the stop came (`inOneGroup`, Other Important Rules › Present, p. 13).
+    // Mandatory, with no "may". Larson must be unstopped: "You cannot use the game text … of any of your personnel …
+    // that are stopped" (Glossary › stopped, p. 20). So the stop of 5.c, which stops the whole group in one event with
+    // him in it, gives no offer.
+    triggered(
+      { when: 'stopped' },
+      triggerRow(
+        'When your [Voy] personnel present is stopped, stop this personnel.',
+        'table',
+        {
+          kind: 'stopped',
+          where: (event, { view, source }) =>
+            !!unstoppedPersonnel(view, source?.id) &&
+            event.cards.some((c) => {
+              const p = personnel(view, { unstopped: false }).find((q) => q.id === c.id);
+              return !!p && p.id !== source?.id && hasWholeIcon(p, '[voy]') && inOneGroup(view, source?.id, p.id);
+            }),
+        },
+        [stopThis()],
+      ),
     ),
   ]),
   defineCard("Caretaker's Array Protect Ocampa", [

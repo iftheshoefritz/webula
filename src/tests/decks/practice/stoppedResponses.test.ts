@@ -143,3 +143,35 @@ describe('Tom Paris "Starfleet Observer" (#2784)', () => {
     expect(send(chosen, { type: 'effectStep', ids: ['maq'] }).table.hand.map((c) => c.id)).toEqual(['maq']);
   });
 });
+
+describe('Larson Security Team Member (#2784)', () => {
+  const LARSON = 'Larson Security Team Member';
+  const TEXT = 'When your [Voy] personnel present is stopped, stop this personnel.';
+  const larson = (stopped = false) => person('lar', LARSON, { icons: '[Stf][Voy]' }, stopped ? { stopped: true } : {});
+  const voy = (stopped = false) => person('voy', 'Harry', { icons: '[Voy]' }, stopped ? { stopped: true } : {});
+  const tng = person('tng', 'Geordi', { icons: '[TNG]' });
+
+  it('is offered, as a must, on a stop by the player of a [Voy] personnel present, quoting the card', () => {
+    const offer = offerOf(send(initialGameState(table([larson(), voy()])), stop('voy')), LARSON)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(false);
+  });
+
+  it('stops Larson, and nobody else', () => {
+    const game = stoppedByDilemma(table([larson(), voy(true), tng]), 'Harry');
+    const used = use(game, LARSON);
+    const team = used.table.missions[0].awayTeam;
+    expect(team.filter((c) => c.stopped).map((c) => c.id)).toEqual(['lar', 'voy']);
+    expect(offerOf(used, LARSON)).toBeUndefined();
+    expect(logEntryText(used.log.at(-1)!)).toBe('Larson Security Team Member: stopped Larson Security Team Member');
+  });
+
+  it('is not offered on his own stop, a stop of the group with him in it, a non-[Voy] stop, or a [Voy] elsewhere', () => {
+    expect(offerOf(send(initialGameState(table([larson(), voy()])), stop('lar')), LARSON)).toBeUndefined();
+    expect(offerOf(send(initialGameState(table([larson(), voy()])), stop('lar', 'voy')), LARSON)).toBeUndefined();
+    expect(offerOf(send(initialGameState(table([larson(), tng])), stop('tng')), LARSON)).toBeUndefined();
+    const elsewhere: TableState = table([larson()]);
+    elsewhere.missions[1] = { ...elsewhere.missions[1], mission: planet, awayTeam: [voy()] };
+    expect(offerOf(send(initialGameState(elsewhere), stop('voy')), LARSON)).toBeUndefined();
+  });
+});

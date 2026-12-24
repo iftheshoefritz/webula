@@ -285,9 +285,16 @@ export type DrawCount =
  *   (#2637), that passes the row's filter. Are You Brain Dead?!'s "While your personnel is facing a dilemma, stop that
  *   personnel.", Shri-tal's "that personnel's cost". With one such personnel, the use names him or her with no pick.
  *   None for an entry with no subject.
+ * - `thisCard` (#2784): the ability's own card, the source of the trigger or of the order, wherever it is now: Larson
+ *   Security Team Member's "stop this personnel". None with no source.
  */
 export type CardSelector =
-  { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' } | { kind: 'namedPersonnel' } | { kind: 'eventSubject' };
+  | { kind: 'coverUsers' }
+  | { kind: 'commanded' }
+  | { kind: 'commandedNotOwned' }
+  | { kind: 'namedPersonnel' }
+  | { kind: 'eventSubject' }
+  | { kind: 'thisCard' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -2234,6 +2241,8 @@ export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
 export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
+/** "Stop this personnel." (#2784, Larson Security Team Member): the verb stop on the ability's own card. */
+export const stopThis = (): StopStep => ({ kind: 'stop', of: { kind: 'thisCard' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
 export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicStep => ({
   kind: 'lose',
