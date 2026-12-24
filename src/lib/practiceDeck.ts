@@ -282,6 +282,11 @@ export const PRACTICE_BOT_LEAP_OF_FAITH_TSV = ['Leap of Faith', ...BOT_LEAP_OF_F
 // attempt strip offers the interrupt, whose cost discards two random cards of the hand.
 export const BOT_RITE_CREW = ['Jadzia Dax Problem Solver'];
 export const PRACTICE_BOT_RITE_TSV = ['The Rite of Emergence', ...BOT_RITE_CREW].map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-tricorder` (#2788) adds to the `?fixture=bot` table: Vulcan Tricorder, an equipment, and Jonathan
+// Archer Headstrong Captain, a [SF] Leadership personnel, at the end of the crew at Bilana System. While the crew faces
+// the revealed dilemma, the Tricorder offers its gain to Archer alone, for a card of the hand.
+export const BOT_TRICORDER_CREW = ['Vulcan Tricorder', 'Jonathan Archer Headstrong Captain'];
+export const PRACTICE_BOT_TRICORDER_TSV = BOT_TRICORDER_CREW.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use

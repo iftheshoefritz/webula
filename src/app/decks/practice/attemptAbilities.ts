@@ -15,6 +15,9 @@
 // is offered as the same interrupt in the hand would be, and its use plays it from where it stands. A gain's values (#2398) are `gainOptionsOf`: a skill, or a copy of
 // another personnel's skills, attributes or keywords.
 //
+// Since #2788 a `self` row may go to a chosen personnel present, one offer each, and a `group` row is offered from the
+// attempting ship or an equipment of the group, to a chosen personnel of it.
+//
 // A `gain` row (#1958, #2331) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
 // has on the table now, which the reducer checks the pick against. A `replace` row (#2085) is offered once per
 // unstopped personnel of the group with its keyword, while the discard pile holds one to replace it with
@@ -760,11 +763,23 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     (!examineStepOf(a) ||
       (examinesTopDilemma(a) && !!aboutToRevealEventOf(table)) ||
       (examinesBottomDilemma(a) && !!examinableBottomDilemmaOf(table))) &&
-    (!a.cost || costPayable(table, a.cost, source.id, { handPicks: true })) &&
+    // A cost of a card present (#2788, Hugh's "your equipment present") reads the attempting group.
+    (!a.cost || costPayable(table, a.cost, source.id, { handPicks: true, group: group.cards })) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const offers: AttemptAbilityOffer[] = [];
   const offer = (card: CardInstance, ability: AttemptAbility, target: CardInstance) =>
     offers.push({ id: card.id, name: nameOf(card), ability, targetId: target.id, targetName: nameOf(target) });
+  // "Your [Kli] personnel" (#2398): the target of a row of the core or the hand passes the row's card test, if any.
+  const may = (a: AttemptAbility, target: CardInstance) =>
+    (!a.who || downloadTakes({ test: a.who }, target.card)) && targetPresentWithHolds(target, a);
+  // A chosen personnel of the group (#2788): one that the row names, with a value to gain and a card to pay the cost for it.
+  const chosenTargets = (card: CardInstance, a: AttemptAbility) =>
+    personnel.filter(
+      (target) =>
+        may(a, target) &&
+        gainPickable(table, a, target.id) &&
+        (!a.cost || costPayable(table, a.cost, card.id, { handPicks: true, targetId: target.id, group: group.cards })),
+    );
   for (const card of personnel) {
     // A personnel that cannot use its abilities for a time offers none (#2483); it is still present.
     if (cannotUseOnTable(table, card.id)) continue;
@@ -777,15 +792,27 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         for (const target of personnel) if (hasKeywordOnTable(table, target.id, replace.keyword)) offer(card, ability, target);
         continue;
       }
+      // "While a personnel present is facing a dilemma" (#2788): one offer per personnel present it names, itself too.
+      if (targetsChosenPersonnel(ability)) {
+        if (open(card, ability)) for (const target of chosenTargets(card, ability)) offer(card, ability, target);
+        continue;
+      }
       const step = modifyStepOf(ability);
       const target = step?.target === 'itsShip' ? group.ship : card;
       if (!target || !open(card, ability)) continue;
       offer(card, ability, target);
     }
   }
-  // "Your [Kli] personnel" (#2398): the target of a row of the core or the hand passes the row's card test, if any.
-  const may = (a: AttemptAbility, target: CardInstance) =>
-    (!a.who || downloadTakes({ test: a.who }, target.card)) && targetPresentWithHolds(target, a);
+  // A ship or an equipment of the group (#2788): the attempting ship, "a personnel aboard this ship", and each equipment
+  // of the away team or the crew, "your … personnel present", each to a chosen personnel of the group.
+  const equipment = group.cards.filter((c) => !!c.card && String(c.card.type ?? '').toLowerCase() === 'equipment');
+  for (const card of [...(group.ship ? [group.ship] : []), ...equipment]) {
+    if (!card.card || cannotUseOnTable(table, card.id)) continue;
+    for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
+      if (sourceOf(ability) !== 'group' || !open(card, ability)) continue;
+      for (const target of chosenTargets(card, ability)) offer(card, ability, target);
+    }
+  }
   for (const card of table.core) {
     if (!card.card) continue;
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {

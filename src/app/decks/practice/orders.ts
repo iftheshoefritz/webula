@@ -342,7 +342,7 @@ export const costPayable = (
   table: TableState,
   cost: Cost,
   sourceId?: string,
-  opts: { handPicks?: boolean; counts?: CostCounts; targetId?: string } = {},
+  opts: { handPicks?: boolean; counts?: CostCounts; targetId?: string; group?: CardInstance[] } = {},
 ): boolean =>
   cost.every((step) => {
     const { counts } = opts;
@@ -372,8 +372,9 @@ export const costPayable = (
     if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
       return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
     // A destroy of a card the player commands (#2599, Advanced Tactical Training's "destroy one of your events") needs one.
+    // With `present` (#2788, Hugh Rogue Borg's "your equipment present"), one of the source's `group`.
     if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
-      return costCandidates(table, step, sourceId ?? '').length > 0;
+      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand"; #2604, Improved
     // Scenery's order) need a card each, never the card of the ability itself.

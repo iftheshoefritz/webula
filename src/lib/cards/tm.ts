@@ -41,6 +41,47 @@ const CRYPTIC_REVELATION_REQUIREMENT: Condition = commands(commandedPersonnel({ 
 });
 
 export const TM: CardDefinition[] = [
+  defineCard('Kasidy Yates Resolute Bride', [
+    // A copy of one skill of a [Baj] personnel of the discard pile, read on its printed card.
+    usedInAttempt({
+      text: 'While this personnel is facing a dilemma, you may discard a Prophet card from hand to make her gain a skill on a [Baj] personnel in your discard pile until the end of that mission attempt.',
+      label: 'Gain a skill of a [Baj] personnel',
+      window: 'facingDilemma',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['prophet'] }], text: 'a Prophet card' } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'self',
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: {
+                  kind: 'discardPile',
+                  test: [{ types: ['personnel'], affiliations: ['bajoran'] }],
+                  text: 'a [Baj] personnel in your discard pile',
+                },
+                take: { one: 'skill' },
+              },
+            ],
+          },
+          until: 'attempt',
+        },
+      ],
+    }),
+  ]),
+  defineCard("Deanna Troi Par'Mach'kai", [
+    // A personnel's ability to another personnel present (#2788): one offer per unstopped [AU][TNG] personnel of her
+    // group who costs 3 or more, herself too (she costs 4). The cost destroys the player's Quantum Incursions, by title.
+    usedInAttempt({
+      text: 'While your [AU][TNG] personnel present who costs 3 or more is facing a dilemma, you may destroy your {Quantum Incursions} to have him or her gain a skill of your choice until the end of that dilemma.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      who: [{ types: ['personnel'], allIcons: ['[au]', '[tng]'], costAtLeast: 3 }],
+      cost: [{ kind: 'destroy', of: { kind: 'commanded', test: [{ titles: ['quantum incursions'] }], text: 'your {Quantum Incursions}' } }],
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skill', exclude: [] }, until: 'dilemma' }],
+    }),
+  ]),
   defineCard('Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue', [
     // "When you play this personnel, if you command three Androids, you may download a ship." (#2785)
     whenPlayed('When you play this personnel, if you command three Androids, you may download a ship.', {
