@@ -195,6 +195,8 @@ export interface PersonnelGain {
    * gives it to each personnel of the attempting group that passes this test, the source too if it passes.
    */
   grant?: PartnerTest;
+  /** The grant leaves its source out (#2971), `SelfGain.others`. */
+  grantOthers?: true;
 }
 
 /**
@@ -253,6 +255,8 @@ export interface SelfGain {
    * source is unstopped: a source stopped during the attempt gives no more. The table shows none of it.
    */
   to?: PartnerTest;
+  /** With `to`, the source is not one of them (#2971): "each of your other [Maq] personnel present is attributes +1." */
+  others?: true;
 }
 
 /**
@@ -406,7 +410,7 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
     skills,
     attrs: [attrs.integrity ?? 0, attrs.cunning ?? 0, attrs.strength ?? 0],
     ...(row.nextAbility ? { nextAbility: true as const } : {}),
-    ...(row.to ? { grant: row.to } : {}),
+    ...(row.to ? { grant: row.to, ...(row.others ? { grantOthers: true as const } : {}) } : {}),
   };
 }
 

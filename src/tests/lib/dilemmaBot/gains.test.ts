@@ -138,7 +138,7 @@ function gainText(gain: PersonnelGain): string {
     ? ` per ${gain.per.anyOf ? `${gain.per.anyOf.map(testText).join(' or ')} ` : ''}${gain.per.count} (limit ${gain.limit})`
     : '';
   // A gain to the others present (#2966): "to each [sf] human present".
-  const to = gain.grant ? ` to each ${[testText(gain.grant), 'present'].filter(Boolean).join(' ')}` : '';
+  const to = gain.grant ? ` to each ${[gain.grantOthers ? 'other' : '', testText(gain.grant), 'present'].filter(Boolean).join(' ')}` : '';
   return `${head}${to}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
 }
 
@@ -335,6 +335,7 @@ describe('the gains of the card data', () => {
       'Bevvox Ancient Intellect | attempting 50+ points: cunning +1; 2 anthropology',
       'Bronok | attempting 30- points: attributes +1',
       'Bruce Maddox Chair of Robotics | present with android: attributes +1; exobiology, science',
+      'Chakotay Freedom Fighter | facing to each other [maq] present: attributes +1',
       'Charles Tucker III "Trip" (Promo) | facing: leadership, security',
       'Charles Tucker III "Trip" | facing: leadership, security',
       'Cyber Drone | attempting [dq]: attributes +2',
@@ -362,6 +363,8 @@ describe('the gains of the card data', () => {
       'Joe Carey Next In Line | attempting 3- beneath: attributes +1',
       'Julian Bashir Visiting Colleague | present with android: engineer, programming',
       'Jural | present with gul: physics',
+      'Kang Vigilant Commander *A | facing to each klingon present: integrity +2',
+      'Kang Vigilant Commander | facing to each klingon present: integrity +2',
       'Karen Farris Rigorous Leader | facing: attributes +1; astrometrics, engineer, leadership, officer, security',
       'Kasidy Yates Freighter Captain | attempting staffed ship there: attributes +2; honor, navigation',
       'Kathryn Janeway Forceful Captain (FOW) | facing [dq]: attributes +4',
@@ -371,6 +374,10 @@ describe('the gains of the card data', () => {
       'Kira Nerys Bit of a Fighter | while 10+ cards in discard: cunning +1; diplomacy, leadership, officer',
       'Kohlar Pilgrim Commander (FOW) | attempting [dq] to each klingon present: attributes +1',
       'Kohlar Pilgrim Commander | attempting [dq] to each klingon present: attributes +1',
+      'Koloth Ingratiating Captain *A | facing to each klingon present: cunning +2',
+      'Koloth Ingratiating Captain | facing to each klingon present: cunning +2',
+      'Kor Courageous Governor *A | facing to each klingon present: strength +1',
+      'Kor Courageous Governor | facing to each klingon present: strength +1',
       'Kulan Militia Soldier | while 1+ navigation personnel in discard: navigation',
       'Kurros Brilliant Tactician | attempting 50+ points: cunning +1; 2 leadership',
       'Larg Piece of Baktag | attempting: attributes +1 per assault or maneuver coreEvents (limit 3)',

@@ -24,7 +24,7 @@ import { unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, iconChange, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, groupFacingGain, iconChange, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -393,6 +393,11 @@ export const TV: CardDefinition[] = [
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
       withRows({ title: 'Kang Vigilant Commander', label: 'Kang', family: 'ownCost' }, twoPaKlingons(2)),
     ),
+    // (#2971) Each Klingon of his attempting group, he too, whatever the affiliation: "Klingons" is the species.
+    groupFacingGain('While facing a dilemma, each of your Klingons present is Integrity +2.', {
+      attrs: { integrity: 2 },
+      to: { traits: ['klingon'] },
+    }),
   ]),
   defineCard('Khod Conniving Captain', [
     costAction(
@@ -405,12 +410,22 @@ export const TV: CardDefinition[] = [
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
       withRows({ title: 'Koloth Ingratiating Captain', label: 'Koloth', family: 'ownCost' }, twoPaKlingons(2)),
     ),
+    // (#2971) As Kang's.
+    groupFacingGain('While facing a dilemma, each of your Klingons present is Cunning +2.', {
+      attrs: { cunning: 2 },
+      to: { traits: ['klingon'] },
+    }),
   ]),
   defineCard('Kor Courageous Governor', [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
       withRows({ title: 'Kor Courageous Governor', label: 'Kor', family: 'ownCost' }, twoPaKlingons(2)),
     ),
+    // (#2971) As Kang's.
+    groupFacingGain('While facing a dilemma, each of your Klingons present is Strength +1.', {
+      attrs: { strength: 1 },
+      to: { traits: ['klingon'] },
+    }),
   ]),
   defineCard('Kras Merciless Officer', [
     costAction(

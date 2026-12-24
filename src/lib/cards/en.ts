@@ -4,7 +4,7 @@ import { rowAt } from '../modifiers/builders';
 import { hasAffiliation, hasSkill, hasWholeIcon } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
+import { groupFacingGain, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { inCombatInvolving, wonInvolving } from '../triggers/titles/combat';
 import { ONCE_PER_GAME } from '../useLimit';
@@ -631,5 +631,13 @@ export const En: CardDefinition[] = [
       [],
       { self: true, may: false, instead: 'topOfDeck' },
     ),
+  ]),
+  defineCard('Chakotay Freedom Fighter', [
+    // (#2971) [Maq] is an icon. "Other": never himself, though he has it.
+    groupFacingGain('While this personnel is facing a dilemma, each of your other [Maq] personnel present is attributes +1.', {
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      to: { icons: ['[maq]'] },
+      others: true,
+    }),
   ]),
 ];

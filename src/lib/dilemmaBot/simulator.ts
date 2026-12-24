@@ -238,7 +238,7 @@ export function partnerGainEntriesOf(group: ReadonlyArray<BotPersonnel>): Partne
 
 /**
  * The grants of `group` (#2966): each gain a member gives the others present, as an entry of each member that passes its
- * test, the source too if it passes, with the source as its one partner. So the gain counts while the source is
+ * test, the source too if it passes (never for "each of your other …", #2971), with the source as its one partner. So the gain counts while the source is
  * unstopped, and `playPileStack` takes it away when a dilemma stops the source, as it settles a partner gain.
  */
 export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainEntry[] {
@@ -246,6 +246,7 @@ export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainE
   group.forEach((source, s) => {
     for (const gain of source.grants ?? [])
       group.forEach((p, k) => {
+        if (gain.grantOthers && k === s) return;
         if (p.traits && passesPartnerTest(gain.grant!, p.traits)) entries.push({ personnel: k, gain, partners: [s], count: 1 });
       });
   });
