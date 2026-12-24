@@ -29,6 +29,8 @@ import {
   segmentCounters,
   segmentTotalText,
 } from '../../../app/decks/practice/gameLogText';
+import { cardDefinitionOf } from '../../../lib/cards';
+import { abilityOfClause, clauseTextsOf } from '../../../lib/modelCoverage';
 
 jest.mock('../../../app/decks/deckBuilderUtils', () => ({
   ...jest.requireActual('../../../app/decks/deckBuilderUtils'),
@@ -1203,6 +1205,21 @@ describe("McCoy's choice and his pending discount (#1699)", () => {
   const toAway = (id: string): GameAction => ({ type: 'move', id, to: awayTeam });
   const origin = { entry: 0, move: 0, card: 0 };
   const takeChoice = (state: GameState): GameState => play(state, { type: 'correctCharge', target: origin, cost: 2, source: 'McCoy' });
+
+  it('quotes both clauses of his text in his one cost ability (#2904)', () => {
+    const text =
+      'You may play this personnel at cost -2 to ignore his next ability. When you play this personnel, the next [TOS] personnel you play this turn is cost -3.';
+    const definition = cardDefinitionOf('Leonard H. McCoy Experienced Advisor');
+    const clauses = clauseTextsOf(text);
+    expect(clauses).toHaveLength(2);
+    for (const clause of clauses) expect(abilityOfClause(definition, clause)).toMatchObject({ clause: text, is: 'action' });
+  });
+
+  it('ends his discount with the turn', () => {
+    const next = play(initialGameState(start()), toAway('k1'), { type: 'nextTurn' });
+    expect(pendingDiscountsOf(next.log, next.table.turn)).toEqual([]);
+    expect(turnCharges(play(next, toAway('k2')).log, next.table.turn)[0]).toEqual(expect.objectContaining({ cost: 3 }));
+  });
 
   it('opens his discount, and a taken choice closes it until an undo', () => {
     const played = play(initialGameState(start()), toAway('k1'));

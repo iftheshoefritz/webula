@@ -6,7 +6,7 @@ import { modifier, PLAYED, selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
 import { CostMission } from '../costModels/model';
-import { costAction, costRule } from './costAbilities';
+import { costAction } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { hasIcon, ownModel, plural } from '../costModels/titles/missionCount';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
@@ -181,10 +181,10 @@ export const ATtS: CardDefinition[] = [
     ),
   ]),
   defineCard('Danica Erickson Well Read', [
-    // "When you play this personnel, you may choose a [SF] mission you command. If you do, she is cost -1
-    // for each dilemma beneath that mission." The table takes the one with the most, the first on a tie.
-    costRule(
-      'This personnel is cost -1 for each dilemma beneath that mission.',
+    // The table chooses the [SF] mission with the most dilemmas beneath it, the first on a tie: always the player's
+    // best choice (#2904).
+    costAction(
+      'When you play this personnel, choose a [SF] mission you command. This personnel is cost -1 for each dilemma beneath that mission.',
       ownModel('Danica Erickson Well Read', 'Danica Erickson', ({ play, facts }) => {
         const best = (facts.missions ?? [])
           .filter(hasIcon('[sf]'))
