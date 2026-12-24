@@ -1,4 +1,6 @@
+import { cardDefinitionOf } from '../../lib/cards';
 import { costModelOf } from '../../lib/costModels/registry';
+import { abilityOfClause, clauseTextsOf } from '../../lib/modelCoverage';
 import { CostFacts, CostMission } from '../../lib/costModels/model';
 import { moveCharge } from '../../lib/playCost';
 import { costFactsOf } from '../../app/decks/practice/costFacts';
@@ -134,6 +136,14 @@ describe('the cost models that count missions (#1696)', () => {
   });
 
   describe('Danica Erickson Well Read', () => {
+    const TEXT =
+      'When you play this personnel, choose a [SF] mission you command. This personnel is cost -1 for each dilemma beneath that mission.';
+
+    it('quotes the whole clause in one cost action (#2904)', () => {
+      expect(clauseTextsOf(TEXT)).toEqual([TEXT]);
+      expect(abilityOfClause(cardDefinitionOf('Danica Erickson Well Read'), TEXT)).toMatchObject({ clause: TEXT, is: 'action' });
+    });
+
     it('takes the [SF] mission with the most dilemmas beneath it, and names it', () => {
       const f = facts(
         planet({ name: 'Invented Alpha', icons: ['[sf]'], dilemmasUnder: 1 }),
