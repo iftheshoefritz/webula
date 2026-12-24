@@ -219,6 +219,15 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
     !stage.lead.gainsSkillsOf &&
     !stage.lead.byPickedAttributeOf &&
     Object.keys(stage.lead.changes).length > 0) ||
+  // Set numbers on each personnel of a test the player commands (#2974, Karyn Archer Displaced Descendant).
+  (stage.lead.kind === 'modify' &&
+    stage.lead.of.kind === 'commandedPersonnel' &&
+    !stage.lead.may &&
+    !stage.lead.gainsSkillOf &&
+    !stage.lead.gainsSkillsOf &&
+    !stage.lead.byPickedAttributeOf &&
+    !stage.lead.byPickedCost &&
+    Object.keys(stage.lead.changes).length > 0) ||
   // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
   (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
   // The personnel the use named marked (#2685, Leap of Faith).
