@@ -17,13 +17,13 @@ import {
 } from '../effectSteps';
 import type { DownloadTest } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
-import { commands, type Condition } from '../tableView';
+import { attemptingPersonnelAt, commands, type Condition } from '../tableView';
 import { attributes, completedCount, others, rowAt, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { hasAffiliation, hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, ABOUT_TO_MOVE, WHILE } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -73,6 +73,34 @@ const WILL_OF_THE_COLLECTIVE_BY_HAND =
   "randomly select an opponent's personnel involved, take command of that personnel, and place him or her aboard your [Bor] ship at that mission";
 
 export const CA: CardDefinition[] = [
+  // (#2927) The replacement as Rura Penthe Escape Gulag's: the bot reads it during an attempt whose every unstopped
+  // attempting personnel is Borg (`replacedRequirementsOf`). "Making it worth 35 points" during that same attempt, by the
+  // same test (`requirementRules.ts` imports the card definitions, so this file cannot import it): read
+  // where the table view builds its missions (`pointsChangeOf`), the change from the printed points to 35, so the point
+  // box and every "worth 40 or more" reader read 35 until the attempt ends. Another card's change of its points adds to
+  // the 35. Scoring stays manual. The affiliation line, "Any affiliation (except [Bor]) may attempt this mission.", is not
+  // modelled.
+  defineCard('Grid 986 Destroy Transwarp Hub', [
+    missionAbility(
+      'Grid 986',
+      'Your [Bor] personnel may attempt this mission, making it worth 35 points and replacing its requirements during that attempt with Engineer, Programming, 2 Security, and Cunning>34.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: { kind: 'replace', icon: '[bor]', affiliation: 'borg', skills: 'Engineer, Programming, 2 Security, and Cunning>34' },
+      },
+    ),
+    modifier(
+      'Your [Bor] personnel may attempt this mission, making it worth 35 points and replacing its requirements during that attempt with Engineer, Programming, 2 Security, and Cunning>34.',
+      WHILE,
+      rowAt('mission', 'self', {
+        points: ({ view, slot }) => {
+          const attempting = attemptingPersonnelAt(view, slot.index);
+          return attempting.length && attempting.every((p) => hasAffiliation(p, 'borg')) ? 35 - slot.points : 0;
+        },
+      }),
+    ),
+  ]),
   defineCard('Analyze', [
     // An interrupt (#2621, batch 13a of #2361), offered from the hand while the faced dilemma's Resolve is about to
     // return it to the dilemma pile (`aboutToReturn`) and an unstopped [Bor] personnel (of the Borg affiliation, as Adapt
