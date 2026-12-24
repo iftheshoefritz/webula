@@ -705,7 +705,6 @@ function yourShipMissionTakes(card: Record<string, unknown> | null | undefined, 
 export const commandedShipsOf = (table: TableState, test: DownloadTest[]): CardInstance[] =>
   table.missions.flatMap((slot) => slot.ships.filter((ship) => downloadTakes({ test }, ship.card)));
 
-/** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
 // The away team or the crew that holds the card `id`, every card of it; none when it is in neither.
 const groupHolding = (table: TableState, id: string | undefined): CardInstance[] =>
   id === undefined
@@ -720,6 +719,7 @@ const groupHolding = (table: TableState, id: string | undefined): CardInstance[]
 export const missionSlotTitled = (table: TableState, title: string): number =>
   table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title.toLowerCase());
 
+/** The player's own cards beneath the player's missions of the card title `title` (#2624), in slot order. */
 export const beneathMissionCards = (table: TableState, title: string): CardInstance[] =>
   table.missions.flatMap((slot) =>
     slot.mission?.card && rowCardTitleOf(slot.mission.card) === title.toLowerCase()
