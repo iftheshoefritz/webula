@@ -1,24 +1,33 @@
 // Issue #2977 (12a-2 of #2816, of #2771): three "While this personnel is facing a dilemma" actions, each with a part of
 // the engine of its own: a requirement replace with a condition of the game's completions (Charles Tucker III Chief
-// Engineer). `?fixture=bot-drills` faces Bynars' Password, "2 Engineer or 2 Programming".
+// Engineer), and a lost level of a skill of his own (Cal Hudson Nostalgic Rebel). `?fixture=bot-drills` faces Bynars'
+// Password, "2 Engineer or 2 Programming".
+//
+// Cal Hudson Nostalgic Rebel (44V008): "While this personnel is facing a dilemma, you may discard a card from hand to
+// make him lose a skill until the end of that dilemma. You may do this only once each dilemma."
 //
 // Charles Tucker III Chief Engineer (10R103): "While this personnel is facing a dilemma and the first mission you
 // completed this game was a space mission, you may stop this personnel to replace all levels of any one skill in that
 // dilemma's requirements with 2 Engineer. You may do this only once each turn."
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { facingDilemmaOffersOf, requirementSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
+import { facingDilemmaOffersOf, gainOptionsOfOffer, requirementSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
+import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
-import { type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { skillLevelsOnTableOf } from '../../../app/decks/practice/orders';
+import { type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf } from '../../../lib/cards';
-import { ONCE_EACH_TURN } from '../../../lib/useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const TUCKER = 'Charles Tucker III Chief Engineer';
+const HUDSON = 'Cal Hudson Nostalgic Rebel'; // Diplomacy Law Navigation Officer Treachery
+const EVENT = 'Martial Law';
+const INTERRUPT = 'Alternate Identity';
 
 const rowsOf = (...names: string[]) => extractDrawDeck(deckFromTsv(names.map((n) => `1\t${n}`).join('\n'), cardData));
 
@@ -45,8 +54,21 @@ const inPlay = (s: GameState, name: string) => find(crewOf(s), name);
 const offersOf = (s: GameState, title: string) => facingDilemmaOffersOf(s).filter((o) => o.name.startsWith(title));
 const gametextOf = (title: string) => cardData.find((r) => r.originalName === title)!.gametext;
 const rowOf = (title: string) => ATTEMPT_ABILITIES.find((a) => a.title === title)!;
+const resolve = (s: GameState): GameState => {
+  const r = botResolveOf(s.table);
+  if (!r.resolvable) throw new Error('not resolvable');
+  const action: TableAction = {
+    type: 'resolveDilemma',
+    dilemmaId: s.table.dilemmaStack[0].id,
+    dilemma: "Bynars' Password",
+    changes: r.changes,
+    notes: r.notes,
+    ...(r.move ? { move: r.move } : {}),
+  };
+  return run(s, action);
+};
 
-describe.each([TUCKER])('the row of %s (#2977)', (title) => {
+describe.each([TUCKER, HUDSON])('the row of %s (#2977)', (title) => {
   it('quotes its game text', () => {
     const row = rowOf(title);
     expect(gametextOf(title)).toContain(row.text.toLowerCase());
@@ -96,5 +118,50 @@ describe('Charles Tucker III Chief Engineer (#2977)', () => {
     // Once each turn, and he is stopped.
     expect(offersOf(used, TUCKER)).toEqual([]);
     expect(use(used, 'Engineer')).toBe(used);
+  });
+});
+
+describe('Cal Hudson Nostalgic Rebel (#2977)', () => {
+  const s = deal([HUDSON], { hand: [EVENT, INTERRUPT] });
+  const hudson = inPlay(s, HUDSON).id;
+  const [first, second] = s.table.hand.map((c) => c.id);
+  const use = (g: GameState, skill: string, ids = [first]) =>
+    run(g, { type: 'useAttemptAbility', id: hudson, index: rowOf(HUDSON).index, targetId: hudson, ids, gains: [skill] });
+  const skills = (g: GameState) => skillLevelsOnTableOf(g.table, hudson);
+  // A timed change that gave him `more` levels of skills until the end of the turn.
+  const gaining = (g: GameState, more: string[]): GameState => ({
+    ...g,
+    table: {
+      ...g.table,
+      turnTimed: [...(g.table.turnTimed ?? []), { title: 'Test', sourceId: hudson, targetId: hudson, changes: {}, skills: more }],
+    },
+  });
+
+  it('is his own row, once each dilemma, offering the skills he has', () => {
+    expect(rowOf(HUDSON)).toMatchObject({ limit: ONCE_PER_DILEMMA });
+    const offers = offersOf(s, HUDSON);
+    expect(offers.map((o) => o.targetId)).toEqual([hudson]);
+    expect(gainOptionsOfOffer(s.table, offers[0])).toEqual(
+      expect.arrayContaining(['Diplomacy', 'Law', 'Navigation', 'Officer', 'Treachery']),
+    );
+    // With no card in hand, none.
+    expect(offersOf(deal([HUDSON]), HUDSON)).toEqual([]);
+  });
+
+  it('discards a card and he loses the skill until the end of the dilemma, once each dilemma', () => {
+    const used = use(s, 'Treachery');
+    expect(used.table.discard.map((c) => c.id)).toContain(first);
+    expect(skills(used)).not.toContain('Treachery');
+    expect(skills(used)).toEqual(expect.arrayContaining(['Diplomacy', 'Law', 'Navigation', 'Officer']));
+    expect(gameLogText(used.log)).toContain('Treachery');
+    expect(offersOf(used, HUDSON)).toEqual([]);
+    expect(use(used, 'Law', [second])).toBe(used);
+    expect(skills(resolve(used))).toEqual(skills(s));
+  });
+
+  it('loses one level of a skill he has at two levels', () => {
+    const two = gaining(s, ['Diplomacy']);
+    expect(skills(two).filter((k) => k === 'Diplomacy')).toHaveLength(2);
+    expect(skills(use(two, 'Diplomacy')).filter((k) => k === 'Diplomacy')).toEqual(['Diplomacy']);
   });
 });

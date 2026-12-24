@@ -252,6 +252,8 @@ export interface GainOption {
   /** The skills and keywords a lose of a named value takes away (#2610): every level of each; absent: none. */
   lostSkills?: string[];
   lostKeywords?: string[];
+  /** The skills a lose of one level takes one level of (#2977), as `TimedChange.reducedSkills`; absent: none. */
+  reducedSkills?: string[];
   /** The species a `species` value makes the target become (#2945), replacing its own; absent: none. */
   species?: string;
 }
@@ -509,7 +511,7 @@ export function gainOptionsOf(
   costIds?: readonly string[],
   sourceId?: string,
 ): GainOption[] {
-  if (step.kind === 'lose') return loseOptionsOf(table, step.of, targetId);
+  if (step.kind === 'lose') return loseOptionsOf(table, step.of, targetId, step.oneLevel);
   if (!gainStepActive(table, step)) return [];
   return valueOptionsOf(table, step.of, targetId, costIds, sourceId);
 }
@@ -521,7 +523,7 @@ export function gainOptionsOf(
  * keyword's its name and " (keyword)", so a skill and a keyword of the same word stay apart, and the pick reads either. The values that an unstopped
  * personnel of the attempting group has, as the table reads it, come first, then the others, each list in its order.
  */
-function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOption[] {
+function loseOptionsOf(table: TableState, of: LoseOf, targetId: string, oneLevel?: true): GainOption[] {
   const group = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
   const heldSkills = new Set(skillsIn(group.map((c) => skillTextOf(table, c)).join(' ')));
   const { view } = tableReadOf(table);
@@ -531,7 +533,15 @@ function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOpt
       return place ? keywordsOf(view, place.card) : printedKeywordsOf(c);
     }),
   );
-  const skill = (k: string): GainOption => ({ key: k, text: `loses ${k}`, changes: {}, skills: [], keywords: [], lostSkills: [k] });
+  // A lose of one level (#2977) takes one level of the skill, the others stay.
+  const skill = (k: string): GainOption => ({
+    key: k,
+    text: `loses ${k}`,
+    changes: {},
+    skills: [],
+    keywords: [],
+    ...(oneLevel ? { reducedSkills: [k] } : { lostSkills: [k] }),
+  });
   const keyword = (k: string): GainOption => ({
     key: `${k} (keyword)`,
     text: `loses ${k} (keyword)`,
@@ -541,7 +551,8 @@ function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOpt
     lostKeywords: [k.toLowerCase()],
   });
   const held = (o: GainOption) =>
-    (o.lostSkills ?? []).some((k) => heldSkills.has(k)) || (o.lostKeywords ?? []).some((k) => heldKeywords.has(k));
+    [...(o.lostSkills ?? []), ...(o.reducedSkills ?? [])].some((k) => heldSkills.has(k)) ||
+    (o.lostKeywords ?? []).some((k) => heldKeywords.has(k));
   const all = (v: LoseOf): GainOption[] =>
     v.kind === 'skill'
       ? SKILLS.filter((k) => !v.exclude.includes(k)).map(skill)

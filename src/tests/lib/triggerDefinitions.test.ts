@@ -989,6 +989,7 @@ describe('the registries hold the same rows after their move into the card defin
             'Vidiian Harvester',
             // The abilities of #2977: `facingLostSkillRequirements.test.ts`.
             'Charles Tucker III Chief Engineer',
+            'Cal Hudson Nostalgic Rebel',
           ].includes(a.title),
       ),
       {

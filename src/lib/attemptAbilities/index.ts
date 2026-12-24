@@ -434,11 +434,19 @@ export interface LoseStep {
    * The chosen personnel, or (#2610) `involved`: "that personnel and each [Bor] personnel present", each unstopped
    * personnel of the attempting group that passes the row's `who`, read before the use. "That personnel" is one of
    * them, so the offer still chooses the personnel facing the dilemma, and a `skillItHas` value reads its skills.
+   * `self` (#2977): the row's own personnel, "make him lose a skill" (Cal Hudson Nostalgic Rebel).
    */
-  target: 'chosenPersonnel' | 'involved';
+  target: 'chosenPersonnel' | 'involved' | 'self';
   /** `allSkills`, every skill; or (#2610) one value the player names (`LoseOf`). */
   of: 'allSkills' | LoseOf;
   until?: GainUntil;
+  /**
+   * A named skill loses one level of it (#2977), not every level (`TimedChange.reducedSkills`): "When a skill is lost
+   * (subtracted), only one level of that skill is lost. However, when all of a personnel's skills are lost
+   * (subtracted), all levels of those skills are lost." (Glossary › skills, p. 19). Absent: every level, the reading
+   * of the rows of #2610.
+   */
+  oneLevel?: true;
 }
 
 /**

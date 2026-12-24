@@ -87,7 +87,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
-    // The abilities of #2977: Charles Tucker III Chief Engineer.
+    // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -96,6 +96,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Ascertain',
       'B-4 Dangerous Simpleton',
       'Borg Queen Guardian of the Hive',
+      'Cal Hudson Nostalgic Rebel',
       'Cavit Apprehensive First Officer',
       "Chang Gorkon's Chief of Staff",
       'Charles Tucker III Chief Engineer',
