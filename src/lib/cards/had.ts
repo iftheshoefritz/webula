@@ -1,19 +1,40 @@
 // The card definitions of HaD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { draw, fromDiscardToHand, kill, scorePerPick } from '../effectSteps';
+import { draw, fromDiscardToHand, kill, removeSourceFromGame, scorePerPick } from '../effectSteps';
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { str, titleMatches } from '../playPlaces/words';
 import type { ViewCard } from '../tableView';
 import { hasSkill, hasWholeIcon, isPersonnel, speciesOf } from '../modifiers/words';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { COMPLETED, missionAbility } from './missionAbilities';
-import { defineCard, type CardDefinition } from './model';
+import { defineCard, type AbilityInput, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustPlayToBakuPlanet } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { sourcePicked } from '../triggers/titles/reveal';
+
+/**
+ * "At the start of your turn, if this personnel is not on Ba'ku Planet, remove him from the game." (#2975): a mandatory
+ * response to the start of the turn of each of the three natives in an away team or crew. On the planet is in the away
+ * team of the mission titled Ba'ku Planet: one aboard a ship at a planet mission is "present only with the cards on that
+ * ship, not with the cards on that planet" (Other Important Rules › Present, p. 13).
+ */
+const removedUnlessOnBakuPlanet = (pronoun: 'him' | 'her'): AbilityInput =>
+  triggered(
+    { turn: 'start' },
+    triggerRow(
+      `At the start of your turn, if this personnel is not on Ba'ku Planet, remove ${pronoun} from the game.`,
+      'table',
+      {
+        kind: 'turnStarted',
+        where: (_event, { source, sourceSlot }) =>
+          sourceSlot?.cardTitle !== "ba'ku planet" || !sourceSlot.awayTeam.some((p) => p.id === source?.id),
+      },
+      [removeSourceFromGame()],
+    ),
+  );
 
 const isUnique = (p: ViewCard) => String(p.row?.unique ?? '').toLowerCase() === 'y';
 
@@ -42,9 +63,11 @@ export const HaD: CardDefinition[] = [
       rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && isUnique(target), 1))),
     ),
     mustPlayToBakuPlanet(),
+    removedUnlessOnBakuPlanet('him'),
   ]),
   defineCard('Anij Guiding Light', [
     mustPlayToBakuPlanet(),
+    removedUnlessOnBakuPlanet('her'),
     // "Order - Stop one of your personnel present to draw a card." (#1960) Present: in her away team or crew, she too.
     ordered({
       text: 'Stop one of your personnel present to draw a card.',
@@ -59,6 +82,7 @@ export const HaD: CardDefinition[] = [
   ]),
   defineCard('Sojef Pacifistic Luddite', [
     mustPlayToBakuPlanet(),
+    removedUnlessOnBakuPlanet('him'),
     whenPlayed(
       "When you play this personnel, you may download a Dissident or a Son'a.",
       playDownload("a Dissident or a Son'a", { keywords: ['dissident'] }, { species: ["son'a"] }),

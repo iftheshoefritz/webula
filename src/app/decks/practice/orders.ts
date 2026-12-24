@@ -223,6 +223,22 @@ export function costCandidates(
           (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)),
       );
   }
+  // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
+  // that passes the test, with `present` of the source's own group, never the source itself.
+  if (step.kind === 'return' && step.of.kind === 'yourPersonnel') {
+    const { test, present } = step.of;
+    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+    return personnelCandidateGroups(table)
+      .flatMap((g) => g.cards.map((c) => c.card))
+      .filter(
+        (c) =>
+          c.id !== sourceId &&
+          !c.stopped &&
+          (!members || members.has(c.id)) &&
+          commanderInPlayOf(c) === 'player' &&
+          downloadTakes({ test }, c.card),
+      );
+  }
   // Discreet Inquiry (#2665): "reveal a personnel from hand", the cards of the hand that pass the test.
   if (step.kind === 'reveal' && step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
   // Face Off (#2557): "your captive", a personnel in the player's brig.
@@ -389,6 +405,9 @@ export const costPayable = (
     // card on a Holoprogram event.
     if (step.kind === 'place' && (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents'))
       return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered.
+    if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
+      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
     // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").
     if (opts.handPicks && (step.kind === 'discard' || step.kind === 'reveal') && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
