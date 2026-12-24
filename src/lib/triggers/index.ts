@@ -106,9 +106,12 @@ const AT_STEP = new Map<string, readonly TriggerRow[]>();
  * of the facing are the only times a facing response may be used ("2. Execute Orders" › "Facing Dilemmas", p. 11).
  * Such a row has no once-per-dilemma limit (`openedWhile`).
  */
-// An ability opened `while` a `Condition` of the table holds, with no span.
+// An ability opened `while` a `Condition` of the table holds, with no span, or during the attempt of its own personnel
+// (#2799).
 const openedWhileCondition = (ability: Ability): boolean =>
-  'while' in ability.opens && typeof ability.opens.while === 'object' && ability.opens.during === undefined;
+  'while' in ability.opens &&
+  ((typeof ability.opens.while === 'object' && ability.opens.during === undefined) ||
+    (ability.opens.while === 'selfAttempting' && ability.opens.during === 'attemptingMission'));
 
 export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): readonly TriggerRow[] {
   const key = `${step} ${kind}`;
@@ -122,7 +125,9 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
     // "When your personnel is in combat" (#2655), a span, offered at the moments of the combat in progress.
     ...(step === 'combat.inProgress' ? abilitiesOpenedBy('while', 'inCombat') : []),
     // A "While" of a table condition and no span (#2856, Neutral Sector's "While you command a Maneuver event, flip this
-    // mission."): its row is checked at the step of its own event, the moment the condition can come to hold.
+    // mission."): its row is checked at the step of its own event, the moment the condition can come to hold. So is a row of
+    // a personnel's own attempt (#2799, Tugat's "While this personnel is attempting a mission, if you discard a ship from
+    // hand"), whose `where` tests the attempt.
     ...(STEP_OF_EVENT[kind] === step ? abilitiesOpenedBy('while').filter(({ ability }) => openedWhileCondition(ability)) : []),
   ];
   const rows = abilities

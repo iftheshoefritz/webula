@@ -284,7 +284,12 @@ describe('a log written before the cost steps (#2296)', () => {
       entry: MUSTER_ENTRY,
       actions: [{ type: 'useOrder', id: 'muster', order: 0, picks: [['h1'], ['p1']] }] as GameAction[],
       text: "Used Invented Muster's order: discarded Deck h1, stopped Crewman p1",
-      events: [{ kind: 'stopped', cards: [{ id: 'p1', name: 'Crewman p1' }], byDilemma: false, step: 'stopped' }, ...segment],
+      // The cost's discard from the hand gives `discarded` from the hand (#2799), after the stop.
+      events: [
+        { kind: 'stopped', cards: [{ id: 'p1', name: 'Crewman p1' }], byDilemma: false, step: 'stopped' },
+        { kind: 'discarded', from: 'hand', count: 1, cards: [{ id: 'h1', name: 'Deck h1' }], step: 'cards.discarded' },
+        ...segment,
+      ],
     },
   ];
 

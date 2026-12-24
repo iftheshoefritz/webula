@@ -18,7 +18,7 @@ import { SKILL_INDEX } from './dilemmaBot/requirements';
 import type { PartnerTraits } from './dilemmaBot/gains';
 import type { BotPileInfo } from './dilemmaBot/botPiles';
 import { differentAffiliations, type CostTurnPlay, type PendingDiscount } from './costModels/model';
-import type { TimedChange } from './modifiers/model';
+import type { AmountQuantity, TimedChange } from './modifiers/model';
 
 /** A row of the card data, lowercased by `parseCardData`, with its `originalName`. */
 /** Every "Region: <name>." clause of a mission's keywords, lowercased (#1696): "Region: Bajor System." gives "bajor system". */
@@ -1035,6 +1035,18 @@ export function playedThisTurn(
     options,
   );
 }
+
+/**
+ * The total of `quantity` of the timed changes the card `sourceId` made to itself (#2799): the changes of its abilities
+ * that last until the end of the turn or of the attempt, on the view's `timed`. Tugat's "make him attributes +1 until the
+ * end of the turn (limit +4)" reads it for its limit. 0 with none.
+ */
+export const ownTimedChangeTotal = (view: TableView, sourceId: string | undefined, quantity: AmountQuantity): number =>
+  sourceId === undefined
+    ? 0
+    : (view.timed ?? [])
+        .filter((t) => t.sourceId === sourceId && t.targetId === sourceId)
+        .reduce((n, t) => n + (t.changes[quantity] ?? 0), 0);
 
 /**
  * A text the card `at.id` gained for a time (#2913, James T. Kirk Experienced Commander's "he gains "… may be excluded

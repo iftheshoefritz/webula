@@ -565,6 +565,9 @@ const SKILL_USED_SINCE = ['Tolian Soran Renegade Scientist', 'William T. Riker S
 // Batch 9a-2 of #2795 (#2963): `costsChangePersonnel.test.ts`, the attempt abilities, and Eddington's kill at the end
 // of the turn.
 const COSTS_CHANGE_PERSONNEL_SINCE = ['Michael Eddington Loyal Leader', 'Goval Follower of the One', 'Dukat Anjohl Tennan'];
+// Batch 9d of #2768 (#2799): `changeSetOffByEvent.test.ts`, the responses to a discard and a kill, and Vorik's ability.
+const CHANGE_SET_OFF_SINCE = ['Tugat', 'Richard Castillo Assuming Command'];
+const CHANGE_SET_OFF_ABILITIES_SINCE = ['Vorik Unflappable'];
 const SKILL_GAINED_SINCE = ['Parek Privileged Legate'];
 // Batch 7c-1 of #2766 (#2954): `attemptBeginsRequirements.test.ts`.
 const ATTEMPT_REQUIREMENTS_SINCE = ['Chakotay Steadfast Commander', 'Wixiban Old Friend'];
@@ -876,6 +879,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...RANDOMLY_SELECTED_SINCE,
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
+            ...CHANGE_SET_OFF_SINCE,
           ].includes(r.title),
       ),
       {
@@ -933,6 +937,7 @@ describe('the registries hold the same rows after their move into the card defin
             'Juliana Tainer Unknowing Automaton',
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
+            ...CHANGE_SET_OFF_ABILITIES_SINCE,
           ].includes(a.title),
       ),
       {
@@ -1087,6 +1092,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Li Nalas Legend of Bajor',
         "We're Everywhere",
         'William T. Riker Skilled Commander',
+        'Richard Castillo Assuming Command',
         'Laavros Kreetassan Civil Servant',
         'Shri-tal',
         'Sonak Recommended Science Officer',
@@ -1259,7 +1265,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['downloaded', DOWNLOADED_SINCE],
-    ['discarded', DISCARDED_TOP_SINCE],
+    ['discarded', ['Tugat', ...DISCARDED_TOP_SINCE]],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
     // In definition order: 60S, En, RTS, Sym.
