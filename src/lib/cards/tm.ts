@@ -16,7 +16,7 @@ import {
 } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
-import { hasTrait, rowAt, toPlay } from '../modifiers/builders';
+import { hasTrait, rowAt, slotOf, subtractWhen, toPlay } from '../modifiers/builders';
 import { commands, commandsCardTitled, missionAt, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -24,7 +24,7 @@ import { presentWithSource, preventAboutTo, stoppableFacingDilemma, unstoppedPer
 import { hasWord } from '../modifiers/words';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -477,5 +477,21 @@ export const TM: CardDefinition[] = [
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['prophet'] }], text: 'a Prophet card' } }],
       steps: [exchangePresentWithAnotherMission('bajoran')],
     }),
+  ]),
+  defineCard('U.S.S. Enterprise Superior Starship', [
+    // (#2957) The mission it leaves is a planet mission the player completed: every slot of the table is the player's.
+    // The move reads the table before the ship moves, so `from` is where it stands.
+    modifier(
+      'When this ship is about to move from your completed planet mission, subtract 2 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen((m) => {
+          const slot = slotOf(m, m.from);
+          return !!slot?.completed && slot.type === 'p';
+        }, 2),
+      ),
+    ),
   ]),
 ];

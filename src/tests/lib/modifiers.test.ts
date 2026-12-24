@@ -1,7 +1,8 @@
 // Issue #1887: the static modifiers. The rows give, on the fixture tables and on 200 seeded random tables of the
 // modelled cards, every value the hook readers gave on `main` before them (`modifierEquivalence.json`, recorded again
 // for #1941, whose shared Region takes 2 off a span total, for #1942, whose stopped personnel and ships are the
-// source of no row, and for #2154, whose "about to move" rows change the span totals of the random tables' cards;
+// source of no row, for #2154, whose "about to move" rows change the span totals of the random tables' cards, and for
+// #2957, Shuttlepod Two's "about to move" row;
 // each changes only the random tables' digests); the registry refuses a row no evaluator reads;
 // and Biological Distinctiveness, a new row, is data only. The tables are built from the card data, so an update of
 // `cards_with_processed_columns.txt` changes them: check the change, then record the values of the rows again with
@@ -50,7 +51,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
   });
 
   // The others: the personnel whose own gain of attributes the table counts (#2110), a gain row with no function row,
-  // and the "about to move" span rows of #2154.
+  // and the "about to move" span rows of #2154 and #2957.
   it('indexes the titles of the hook registries, and the later ones', () => {
     const now = [...new Set([...ATTRIBUTE_REGISTRY.keys(), ...RANGE_SPAN_REGISTRY.keys()])].sort();
     expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual([
@@ -68,6 +69,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'precise attack',
       'roganil nebula collect omicron particles',
       "u.s.s. enterprise earth's savior",
+      'u.s.s. enterprise superior starship',
       'u.s.s. yangtzee kiang modified transport',
       'weyoun faithful servant',
       'weyoun instrument of the founders',
