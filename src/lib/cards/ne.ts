@@ -1,6 +1,6 @@
 // The card definitions of NE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, hasTrait, mustCommandPersonnel, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { attributes, hasTrait, mustCommandClause, mustCommandPersonnel, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import {
@@ -200,6 +200,7 @@ export const NE: CardDefinition[] = [
     ),
   ]),
   defineCard('Biological Distinctiveness', [
+    modifier(mustCommandClause('event', 3, '[Bor]'), PLAYED, toPlay(mustCommandPersonnel(3, '[Bor]'))),
     // The personnel placed on it in the core (#1887).
     modifier(
       'Each of your [Bor] personnel is attributes +1 for each personnel on this event.',

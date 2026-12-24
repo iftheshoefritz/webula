@@ -186,7 +186,17 @@ export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'di
   Partial<
     Pick<
       TableState,
-      'drawDeck' | 'dilemmaPile' | 'score' | 'turn' | 'segment' | 'opponent' | 'botPile' | 'rangeUsed' | 'spanOnce' | 'turnTimed'
+      | 'drawDeck'
+      | 'dilemmaPile'
+      | 'score'
+      | 'turn'
+      | 'segment'
+      | 'opponent'
+      | 'botPile'
+      | 'rangeUsed'
+      | 'spanOnce'
+      | 'turnTimed'
+      | 'completions'
     >
   > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed' | 'began' | 'beganBeneath'> | null };
 
@@ -217,6 +227,8 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
     rangeUsed: table.rangeUsed ?? {},
     ...(table.spanOnce?.length ? { spanOnce: table.spanOnce } : {}),
     ...(table.botPile ? { botPile: table.botPile } : {}),
+    // The missions completed this game, in order (#2968), as the reducer keeps them.
+    ...(table.completions?.length ? { completions: table.completions } : {}),
     // The changes an ability made for the rest of the attempt (#1835), then those until the end of the turn (#2398).
     ...(table.attempt?.timed?.length || table.turnTimed?.length
       ? { timed: [...(table.attempt?.timed ?? []), ...(table.turnTimed ?? [])] }

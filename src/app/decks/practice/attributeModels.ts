@@ -14,7 +14,7 @@ import { modifierCardOf, type TableRead, tableReadOf } from './tableView';
 // The readers build the table view of it once (#1878), and the modifier rows read the view.
 // The attempt carries the changes an ability made for the rest of it (#1835).
 export type AttributeTable = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig' | 'score' | 'rangeUsed'> &
-  Partial<Pick<TableState, 'attempt' | 'turnTimed'>>;
+  Partial<Pick<TableState, 'attempt' | 'turnTimed' | 'completions'>>;
 
 export interface PersonnelAttributes {
   integrity: number;
