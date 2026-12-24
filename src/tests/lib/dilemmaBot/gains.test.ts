@@ -80,6 +80,7 @@ const testText = (t: PartnerTest) =>
     ...(t.notTraits ?? []).map((w) => `non-${w}`),
     t.title ? `{${t.title}}` : '',
     t.personnel ? 'personnel' : '',
+    t.unique ? 'unique' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -132,7 +133,9 @@ function gainText(gain: PersonnelGain): string {
     : gain.table
       ? `while ${tableText(gain.table)}`
       : [gain.condition, ...mission].join(' ');
-  return `${head}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${gain.nextAbility ? ' (next ability)' : ''}`;
+  // A gain to the others present (#2966): "to each [sf] human present".
+  const to = gain.grant ? ` to each ${[testText(gain.grant), 'present'].filter(Boolean).join(' ')}` : '';
+  return `${head}${to}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${gain.nextAbility ? ' (next ability)' : ''}`;
 }
 
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
@@ -362,9 +365,14 @@ describe('the gains of the card data', () => {
       'Kathryn Janeway Forceful Captain | facing [dq]: attributes +4',
       'Kathryn Janeway Mostly Assimilated | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Kira Nerys Bit of a Fighter | while 10+ cards in discard: cunning +1; diplomacy, leadership, officer',
+      'Kohlar Pilgrim Commander (FOW) | attempting [dq] to each klingon present: attributes +1',
+      'Kohlar Pilgrim Commander | attempting [dq] to each klingon present: attributes +1',
       'Kulan Militia Soldier | while 1+ navigation personnel in discard: navigation',
       'Kurros Brilliant Tactician | attempting 50+ points: cunning +1; 2 leadership',
       'Latara | attempting [gq]: honor, security',
+      'Leonard H. McCoy Remarkable Man (Promo) | while no completed missions to each present: attributes +2',
+      'Leonard H. McCoy Remarkable Man *VP | while no completed missions to each present: attributes +2',
+      'Leonard H. McCoy Remarkable Man | while no completed missions to each present: attributes +2',
       'Locutus Almost Human | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Maxwell Forrest Starfleet Executive | while first completed space mission: attributes +1',
       'Morak Pilgrim Cynic | facing [dq]: security, transporters, treachery',
@@ -392,6 +400,7 @@ describe('the gains of the card data', () => {
       'Seven of Nine Representative of the Hive (FOW) | facing: strength +2; security',
       'Seven of Nine Representative of the Hive (Promo) | facing: strength +2; security',
       'Seven of Nine Representative of the Hive | facing: strength +2; security',
+      'Shran Exchange Officer | attempting to each [sf] human present: integrity +1',
       'Sito Jaxa Nova Squadron Pilot | facing: attributes +1; engineer, navigation, programming, science, transporters',
       'Six of Ten Korok | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Stefan DeSeve Disillusioned Expatriate *VP | present with dissident or [fed] [cmd]: attributes +1',
@@ -400,6 +409,7 @@ describe('the gains of the card data', () => {
       "T'Pol Subcommander | present with human: diplomacy, exobiology",
       'The Doctor Shmullus | while no completed missions: medical, programming',
       'Third of Five Altruistic Individual | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Three of Twelve Specialty Drone | attempting to each unique present: attributes +1',
       'Tim Watters Valiant Captain | facing: attributes +1; diplomacy, 2 leadership, officer, physics',
       'Treyam Militia Soldier | while 1+ medical personnel in discard: medical',
       'Tuvok Mostly Assimilated | loses skills while 1+ [bor] non-dissident commanded, and next ability | facing [dq]: law, leadership, officer, security (next ability)',

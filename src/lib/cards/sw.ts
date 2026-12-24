@@ -16,7 +16,7 @@ import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQua
 import { distinctTitleCount, hasCaptive } from '../tableView';
 import { keywordEvent, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, ON_PLACE, PLAYED, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, ON_PLACE, PLAYED, selfGain, groupAttemptGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -660,5 +660,18 @@ export const SW: CardDefinition[] = [
         { kind: 'gain', target: 'self', of: { kind: 'skill', exclude: [] }, until: 'dilemma' },
       ],
     }),
+  ]),
+  defineCard('Leonard H. McCoy Remarkable Man', [
+    // (#2966) "While this personnel is attempting a mission" is the span of the attempt (Glossary › attempting missions,
+    // p. 16), and his personnel present are his attempting group, he too ("Other Important Rules" › Present, p. 13).
+    groupAttemptGain(
+      'While this personnel is attempting a mission, if you have completed no missions, each of your personnel present is attributes +2.',
+      {
+        span: 'attemptingMission',
+        attrs: { integrity: 2, cunning: 2, strength: 2 },
+        table: { count: 'completedMissions', max: 0 },
+        to: {},
+      },
+    ),
   ]),
 ];

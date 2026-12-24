@@ -36,6 +36,8 @@ export interface BotPersonnel {
   traits?: PartnerTraits;
   /** The gains that need a partner and hold at the attempted mission: `withPartnerGains` settles them. */
   partnerGains?: PersonnelGain[];
+  /** The gains it gives the others present that pass a test (#2966), holding at the attempted mission: `partnerGroupOf` gives them. */
+  grants?: PersonnelGain[];
 }
 
 /** The profile of `p` that the mission-requirements check reads. */
@@ -106,6 +108,7 @@ export interface TraitsRow {
   species?: string | number;
   keywords?: string | number;
   icons?: string | number;
+  unique?: string | number;
 }
 
 /** The levels of the printed skills of a card row, indexed as `BOT_SKILLS`. */
@@ -133,6 +136,7 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
         .toLowerCase()
         .match(/\[[a-z0-9]+\]/g) ?? [],
     skills,
+    unique: String(card.unique ?? '').toLowerCase() === 'y',
   };
 }
 
@@ -170,12 +174,17 @@ export function botPersonnelOf(
   const facing = { skills: skills.slice(), attrs: [...attrs] as [number, number, number] };
   const requirement = { skills: skills.slice(), attrs: [...attrs] as [number, number, number] };
   const partnerGains: PersonnelGain[] = [];
+  const grants: PersonnelGain[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
   const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
   for (const gain of card.gains ?? personnelGainsOf(card)) {
     if (lost && loss.nextAbility && gain.nextAbility) continue;
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
+    if (gain.grant) {
+      grants.push(gain);
+      continue;
+    }
     if (gain.partner) {
       partnerGains.push(gain);
       continue;
@@ -190,6 +199,7 @@ export function botPersonnelOf(
     requirementProfile: requirement,
     traits: partnerTraitsOf(card, skills),
     ...(partnerGains.length ? { partnerGains } : {}),
+    ...(grants.length ? { grants } : {}),
   };
 }
 
@@ -223,6 +233,22 @@ export function partnerGainEntriesOf(group: ReadonlyArray<BotPersonnel>): Partne
 }
 
 /**
+ * The grants of `group` (#2966): each gain a member gives the others present, as an entry of each member that passes its
+ * test, the source too if it passes, with the source as its one partner. So the gain counts while the source is
+ * unstopped, and `playPileStack` takes it away when a dilemma stops the source, as it settles a partner gain.
+ */
+export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainEntry[] {
+  const entries: PartnerGainEntry[] = [];
+  group.forEach((source, s) => {
+    for (const gain of source.grants ?? [])
+      group.forEach((p, k) => {
+        if (p.traits && passesPartnerTest(gain.grant!, p.traits)) entries.push({ personnel: k, gain, partners: [s], count: 1 });
+      });
+  });
+  return entries;
+}
+
+/**
  * The group step (#1356, #1357): `personnel` is `group` with each partner gain whose count of partners
  * is met counted in the profiles its condition names, against the whole group as the attempt starts,
  * every personnel unstopped. `livePartners` keeps, for `playPileStack`, the base profiles and the gains
@@ -231,7 +257,7 @@ export function partnerGainEntriesOf(group: ReadonlyArray<BotPersonnel>): Partne
  * lab both do.
  */
 export function partnerGroupOf<P extends BotPersonnel>(group: P[]): { personnel: P[]; livePartners?: LivePartnerProfile[] } {
-  const met = partnerGainEntriesOf(group).filter((e) => e.partners.length >= e.count);
+  const met = [...partnerGainEntriesOf(group), ...grantEntriesOf(group)].filter((e) => e.partners.length >= e.count);
   if (!met.length) return { personnel: group };
   const out = group.slice();
   const live = new Map<number, LivePartnerProfile>();

@@ -1339,6 +1339,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of an own gain at the end of Bilana System's crew
   // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals.
   'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
+  // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of a gain to the others present at the end of
+  // Bilana System's crew (#2966, `PRACTICE_BOT_GROUP_GAINS_TSV`): their gains count in the crew's totals.
+  'bot-group-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },
