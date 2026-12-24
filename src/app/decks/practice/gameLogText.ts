@@ -765,7 +765,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'discard':
         return [`discarded ${s.cards.length ? cardsText(s.cards) : 'no card'}`];
       case 'bottom':
-        return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
+        return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
       case 'examine':
         // Tampering With Time (#2567): the bot's dilemmas counted, never named (#1561).
         if (s.dilemmaPile)
@@ -990,6 +990,15 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // A British Tar (#2644): "placed Invented Dilemma and Other Dilemma beneath Moab IV".
         return [
           s.mission && s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'placed no dilemma beneath that mission',
+        ];
+      case 'cardsBeneath':
+        // Obol, Kol (#2909): "placed Invented Card beneath Ferenginar".
+        return [
+          s.mission
+            ? s.cards.length
+              ? `placed ${cardsText(s.cards)} beneath ${s.mission}`
+              : `placed no card beneath ${s.mission}`
+            : 'placed no card, with no mission of that title to place it beneath',
         ];
       case 'beneath':
         return [
