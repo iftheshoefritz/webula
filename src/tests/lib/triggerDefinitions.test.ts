@@ -991,6 +991,9 @@ describe('the registries hold the same rows after their move into the card defin
             'Charles Tucker III Chief Engineer',
             'Cal Hudson Nostalgic Rebel',
             'Azeni Meressa Resistance Spy',
+            // The abilities of #2985: `missionSkillsAndSkillPair.test.ts`.
+            'Melora Pazlar Independent Personality',
+            'Richard Galen Legendary Archaeologist',
             // The abilities of #2980: `sameCostExchanges.test.ts`.
             'Worf First Officer',
             'Alyssa Ogawa Chief Medical Officer',

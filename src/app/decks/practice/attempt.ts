@@ -1403,6 +1403,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Bynars' Password, "2 Engineer or 2 Programming", as `bot-drills`, with Silik Chameleon at the end of Bilana System's
   // crew (#2983, `PRACTICE_BOT_REQUIRED_SKILL_TSV`): the attempt strip offers his gain of a skill the dilemma requires.
   'bot-required-skill': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
+  // Bynars' Password, as `bot-required-skill`, with the two personnel of `PRACTICE_BOT_MISSION_SKILLS_TSV` at the end of
+  // the crew (#2985): the attempt strip offers their gains once the score is above 0.
+  'bot-mission-skills': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },

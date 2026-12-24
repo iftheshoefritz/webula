@@ -89,6 +89,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2978: Vidiian Harvester.
     // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel, Azeni
     // Meressa Resistance Spy.
+    // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
     // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -154,6 +155,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Mardel Overseer',
       'Martok Welcome Presence',
       'Means of Control',
+      'Melora Pazlar Independent Personality',
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
       'Mortimer Harren Reclusive Genius',
@@ -173,6 +175,7 @@ describe('the attempt ability registry (#1835)', () => {
       "Remata'Klan Unit Leader",
       'Resistance Rifle',
       'Revised Neelix Hedgehog Ops Officer',
+      'Richard Galen Legendary Archaeologist',
       'Rise to the Occasion',
       'Rom Professional Soldier',
       'Rousing Reminiscence',
