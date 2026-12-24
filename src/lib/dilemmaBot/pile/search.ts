@@ -226,11 +226,33 @@ export interface BeamOptions {
 /** The narrowest setting the beam pilot tried lost no P(fail) and at most 0.02 damage, at a quarter of the cost of 80×64 (#1320). */
 export const BEAM_DEFAULTS: BeamOptions = { width: 20, plays: 32, finalists: 6, finalPlays: 400 };
 
+/**
+ * The most different titles the beam grows with when the bot chooses its dilemmas from its whole pile (#2907): the
+ * titles of the best stacks of one dilemma, by the beam's own rule. A whole pile holds three or four times the titles
+ * of a draw, and every one multiplies the stacks of each length.
+ */
+export const CHOOSE_TITLES = 10;
+
 /** The attempt the search plays at N (#1555): the cost rule applies at every reveal. Built once per search, since `profilesOf` caches per attempt. */
 export const attemptAtSpend = (attempt: PileAttempt, n: number): PileAttempt => (attempt.spend === n ? attempt : { ...attempt, spend: n });
 
 /** A stack the bot may choose: no fetching dilemma in it fetched nothing (#1555). */
 const fetchesSomething = (s: PileStackScore) => s.fetchedNothing === 0;
+
+/**
+ * The `width` stacks the beam keeps of one length. Half the beam is the best by rank. The other half is the stacks that
+ * take the most personnel out of the attempt, stops included, which rank no better: a stop does no lasting damage, but a
+ * later "unless" dilemma fires only once enough personnel are stopped.
+ */
+function keptScores(scores: PileStackScore[], width: number): Set<PileStackScore> {
+  const kept = new Set(rankPileScores(scores).ranked.slice(0, Math.ceil(width / 2)));
+  const bySetup = scores.slice().sort((a, b) => b.stopped + b.damage - (a.stopped + a.damage) || a.under - b.under);
+  for (const sc of bySetup) {
+    if (kept.size >= width) break;
+    kept.add(sc);
+  }
+  return kept;
+}
 
 /**
  * The beam search: build the stacks one dilemma at a time. Score every stack of one dilemma, keep the
@@ -247,11 +269,16 @@ export function beamPileSearch(
   n: number,
   seed = 1,
   options: Partial<BeamOptions> = {},
+  choose?: number,
 ): PileSearchResult {
   const { width, plays, finalists, finalPlays } = { ...BEAM_DEFAULTS, ...options };
   attempt = attemptAtSpend(attempt, n);
-  const stackOpts = stackOptions(attempt, drawn);
-  const score = (stack: string[]) => scorePileStack(attempt, stack, plays, seed, drawn.length);
+  let stackOpts = stackOptions(attempt, drawn);
+  // A choice from the whole pile (#2907): the bot takes `choose` dilemmas, so no stack is longer, and the chosen
+  // dilemmas the stack leaves out return to the pile as the unchosen of a draw do.
+  const drawnCount = choose ?? drawn.length;
+  const longest = choose ?? Infinity;
+  const score = (stack: string[]) => scorePileStack(attempt, stack, plays, seed, drawnCount);
   const lead = leadOf(attempt, drawn, n);
   const start = lead ? [lead.title] : [];
   const candidates: PileStackScore[] = [score(start)];
@@ -267,6 +294,7 @@ export function beamPileSearch(
     const next: { stack: string[] }[] = [];
     const seen = new Set<string>();
     for (const { stack } of beam) {
+      if (stack.length >= longest) continue;
       const models = stack.map((t) => REGISTRY.get(t)!);
       for (const o of stackOpts) {
         if (stack.filter((t) => t === o.title).length >= o.max) continue;
@@ -285,26 +313,25 @@ export function beamPileSearch(
     total += next.length * plays;
     stackCount += next.length;
     candidates.push(...scored.map((x) => x.score));
-    // Half the beam is the best by rank. The other half is the stacks that take the most personnel out
-    // of the attempt, stops included, which rank no better: a stop does no lasting damage, but a later
-    // "unless" dilemma fires only once enough personnel are stopped.
     const scores = scored.map((x) => x.score);
-    const kept = new Set(rankPileScores(scores).ranked.slice(0, Math.ceil(width / 2)));
-    const bySetup = scores.slice().sort((a, b) => b.stopped + b.damage - (a.stopped + a.damage) || a.under - b.under);
-    for (const sc of bySetup) {
-      if (kept.size >= width) break;
-      kept.add(sc);
-    }
+    // The first length of a choice from the whole pile keeps the best `CHOOSE_TITLES` titles, and the beam grows with
+    // those alone.
+    const first = choose !== undefined && beam.every((b) => b.stack.length === start.length);
+    const kept = keptScores(scores, first ? Math.min(width, CHOOSE_TITLES) : width);
     beam = scored.filter((x) => kept.has(x.score));
+    if (first) {
+      const titles = new Set(beam.map((x) => x.stack.find((t, i) => i >= start.length)));
+      stackOpts = stackOpts.filter((o) => titles.has(o.title));
+    }
   }
   const top = rankPileScores(candidates)
     .ranked.slice(0, finalists)
     .map((c) => c.stack);
-  let finals = top.map((stack) => scorePileStack(attempt, stack, finalPlays, seed, drawn.length)).filter(fetchesSomething);
+  let finals = top.map((stack) => scorePileStack(attempt, stack, finalPlays, seed, drawnCount)).filter(fetchesSomething);
   total += top.length * finalPlays;
   // A finalist can fetch nothing in a play its shorter scoring did not make: the start stack fetches nothing.
   if (!finals.length) {
-    finals = [scorePileStack(attempt, start, finalPlays, seed, drawn.length)];
+    finals = [scorePileStack(attempt, start, finalPlays, seed, drawnCount)];
     total += finalPlays;
   }
   const { mode, ranked } = rankPileScores(finals);
@@ -314,10 +341,10 @@ export function beamPileSearch(
 /**
  * The bot's choice: the beam search, for every draw. It lost no P(fail) against a search of every legal
  * stack at any N of the beam pilot, 2 to 12, and its slowest search at N = 12 took under a second
- * (#1320, #1503).
+ * (#1320, #1503). With `choose` (#2907), `drawn` is the whole pile, and the bot chooses that many of its dilemmas.
  */
-export function choosePileStack(attempt: PileAttempt, drawn: string[], n: number, seed = 1): PileSearchResult {
-  return beamPileSearch(attempt, drawn, n, seed);
+export function choosePileStack(attempt: PileAttempt, drawn: string[], n: number, seed = 1, choose?: number): PileSearchResult {
+  return beamPileSearch(attempt, drawn, n, seed, {}, choose);
 }
 
 /** The baseline of #1282: a random legal stack. */

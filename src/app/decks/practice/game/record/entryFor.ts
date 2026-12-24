@@ -320,6 +320,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.random ? { random: true as const } : {}),
         ...(returned ? { returned, unchosen } : {}),
         ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
+        ...(action.chosenBy ? { chose: action.chosenBy } : {}),
       };
     }
     case 'endAttempt':
@@ -383,6 +384,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.random ? { random: true as const } : {}),
         ...(returned ? { returned, unchosen } : {}),
         ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
+        ...(action.chosenBy ? { chose: action.chosenBy } : {}),
         ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
       };
     }

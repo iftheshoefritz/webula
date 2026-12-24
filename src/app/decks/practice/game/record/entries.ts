@@ -625,6 +625,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         unchosen?: string[];
         redrew?: number;
         trigger?: BotDeckUse;
+        // The label of the mission that let the bot search its dilemma pile for the dilemmas it drew (#2907).
+        chose?: string;
         // The rules the attempt broke as it began (#1917).
         warnings?: RuleWarning[];
       }
@@ -642,6 +644,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         unchosen?: string[];
         redrew?: number;
         trigger?: BotDeckUse;
+        chose?: string;
       }
     // The effects of a bot game's revealed dilemma (#1587): the cards of each op the table applied, in
     // the action's order, and the notes the page gave.
