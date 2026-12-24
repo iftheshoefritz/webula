@@ -33,6 +33,7 @@ import {
   type AtOneMissionOf,
   type HeadquartersTo,
   type PickedFromSourceOf,
+  type EffectStep,
   type PlaceStep,
   type DownloadTo,
   type PlaceTo,
@@ -40,6 +41,7 @@ import {
 } from '../../../../lib/effectSteps';
 import { headquartersPlacementsOf } from '../../../../lib/modifiers';
 import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
+import { commanderInPlayOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
@@ -73,7 +75,7 @@ export const placeRecordName = (
     ? 'handOnThis'
     : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
       ? 'dilemmasBeneath'
-      : step.of.kind === 'selected'
+      : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
         ? step.to.kind === 'discardPile'
           ? 'inPlayToDiscard'
           : step.to.kind === 'drawDeck'
@@ -287,6 +289,25 @@ export function placeOnDrawDeckTop(table: TableState, ids: readonly string[]): T
   }
   return next;
 }
+
+/**
+ * The ships a `selected` place `aboardShipThere` may put its personnel aboard (#2881, Emergency Transport Unit's "your
+ * ship at this mission"): each ship the player commands at the mission he or she is at, another than the one he or she is
+ * aboard first. The player picks when there are several (`placeWaitsForShip`).
+ */
+export function shipsThereFor(table: TableState, id: string | undefined): { missionIndex: number; ship: CardInstance }[] {
+  const holds = (ship: CardInstance) => !!ship.crew?.some((c) => c.id === id);
+  const missionIndex = table.missions.findIndex((m) => m.awayTeam.some((c) => c.id === id) || m.ships.some(holds));
+  const ships = (table.missions[missionIndex]?.ships ?? []).filter((s) => !s.notInPlay && commanderInPlayOf(s) === 'player');
+  return [...ships.filter((s) => !holds(s)), ...ships.filter(holds)].map((ship) => ({ missionIndex, ship }));
+}
+
+/** Whether a place with no pick of its cards waits for the player's pick of a ship (#2881, `shipsThereFor`). */
+export const placeWaitsForShip = (table: TableState, step: EffectStep, used: RecordEntry | undefined): boolean =>
+  step.kind === 'place' &&
+  step.of.kind === 'selected' &&
+  step.to.kind === 'aboardShipThere' &&
+  shipsThereFor(table, selectedCardsOf(step.of.of, used, table)[0]).length > 1;
 
 export function runPlace(
   table: TableState,
@@ -540,6 +561,55 @@ export function runPlace(
     const moved = ids.length ? moveCards(table, ids, { to: 'drawDeck' }) : table;
     if (!moved) return null;
     return { table: moved, record: { step: 'inPlayToDeck', cards: ids.map((id) => cardName(table, id)) } };
+  }
+  if (pair === 'selected>headquarters' && step.of.kind === 'selected' && step.to.kind === 'headquarters') {
+    // Phlox Alien Physiologist (#2881): the personnel of the trigger's event the use named (`eventSubject`), out of the
+    // group he or she is in, on the first headquarters destination that admits him or her (`headquartersDestinationsOf`), as Common
+    // Ground's place from hand goes to the first. A place, not a play: no cost. With no destination nothing moves.
+    const ids = selectedCardsOf(step.of.of, used, table, source);
+    const cards = ids.flatMap((id) => findInstanceAnywhere(table, id)?.instance ?? []);
+    const [to] = cards.length ? headquartersDestinationsOf(table, cards, hqOptsOf(step.to)) : [];
+    if (!to) return { table, record: { step: 'atHeadquarters', cards: [], from: 'play' } };
+    const moved = moveCards(table, ids, {
+      to:
+        to.kind === 'headquarters'
+          ? { zone: 'missionPile', missionIndex: to.missionIndex, pile: 'awayTeam' }
+          : { zone: 'crew', shipId: to.shipId },
+    });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: ids.map((id) => cardName(table, id)),
+        from: 'play',
+        ...(to.kind === 'headquarters' ? { mission: missionName(table, to.missionIndex) } : { ship: cardName(table, to.shipId) }),
+      },
+    };
+  }
+  if (pair === 'selected>aboardShipThere' && step.of.kind === 'selected') {
+    // Emergency Transport Unit (#2881): the personnel of the trigger's event the use named, aboard a ship the player
+    // commands at the mission he or she is at (`shipsThereFor`): the one there, or the player's pick of several (`at`).
+    // A place, so no Range is used (Glossary › play and place, p. 18). With no such ship nothing moves.
+    const [id] = selectedCardsOf(step.of.of, used, table, source);
+    const ships = shipsThereFor(table, id);
+    if (!ships.length) return { table, record: { step: 'atHeadquarters', cards: [], from: 'play' } };
+    const shipId = pick && 'ids' in pick ? pick.at?.shipId : undefined;
+    const to = shipId === undefined && ships.length === 1 ? ships[0] : ships.find((s) => s.ship.id === shipId);
+    if (!to) return null;
+    const aboard = to.ship.crew?.some((c) => c.id === id);
+    const moved = aboard ? table : moveCards(table, [id], { to: { zone: 'crew', shipId: to.ship.id } });
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: [cardName(table, id)],
+        from: 'play',
+        ship: cardName(table, to.ship.id),
+        mission: missionName(table, to.missionIndex),
+      },
+    };
   }
   if (pair === 'fromSource>headquarters' && step.of.kind === 'fromSource') {
     // Rescue Captives (#2548): the first cards of the source, one for each card the discard before it took (`picks`),

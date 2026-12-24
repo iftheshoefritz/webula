@@ -14,6 +14,7 @@ import {
   placedShipCrewCandidates,
   placedShipIdOf,
   revealedBeneathCandidates,
+  shipsThereFor,
 } from './game/place';
 import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
@@ -631,6 +632,28 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => {
               setOptionPick(undefined);
               send({ ids, missionIndex: at.missionIndex, shipId: at.ship.id });
+            },
+          };
+        }
+        if (step.of.kind === 'selected' && to.kind === 'aboardShipThere') {
+          // Emergency Transport Unit (#2881): the ship of the player's at the mission, a chip for each of several.
+          const [id] = selectedCardsOf(step.of.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table);
+          const ships = shipsThereFor(table, id);
+          const chosen = optionPick !== undefined && ships[optionPick] ? optionPick : 0;
+          const shipText = (p: (typeof ships)[number]) => cardDisplayName(p.ship.card!);
+          return {
+            step: 'orderCost',
+            task: `Place ${step.of.text ?? 'that personnel'} aboard ${ships[chosen] ? shipText(ships[chosen]) : 'a ship of yours at this mission'}`,
+            action: 'Place',
+            count: 0,
+            noPick: true,
+            cards: [],
+            ...(ships.length > 1
+              ? { options: ships.map((p, i) => ({ text: shipText(p), chosen: i === chosen, onChoose: () => setOptionPick(i) })) }
+              : {}),
+            onPay: () => {
+              setOptionPick(undefined);
+              send(ships[chosen] ? { shipId: ships[chosen].ship.id } : {});
             },
           };
         }

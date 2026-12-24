@@ -413,7 +413,10 @@ export function runStage(
         pick =
           !placeNeedsNoPick(step) && subject.kind === 'trigger'
             ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) }
-            : undefined;
+            : // Emergency Transport Unit (#2881): the ship the player picks when several are there.
+              step.to.kind === 'aboardShipThere'
+              ? { ids: [], candidates: [], at: { shipId: input.shipId } }
+              : undefined;
       }
       // The ability's own card: the trigger's, the order's (#2516, Watch Dog's place on this event), or the played card's
       // (#2696, Holding Cell's place of the named personnel on itself).
