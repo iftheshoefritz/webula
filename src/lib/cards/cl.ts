@@ -31,7 +31,16 @@ import {
 } from '../modifiers/builders';
 import { hasAffiliation, hasWholeIcon, rowIsNamed } from '../modifiers/words';
 import { inOneGroup, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { commands, commandsNone, drawDeckHolds, missions as viewMissions, personnel, scoreAtLeast, type Condition } from '../tableView';
+import {
+  commands,
+  commandsNone,
+  drawDeckHolds,
+  firstCompletedMissionType,
+  missions as viewMissions,
+  personnel,
+  scoreAtLeast,
+  type Condition,
+} from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
@@ -70,10 +79,17 @@ export const CL: CardDefinition[] = [
     ),
   ]),
   defineCard('Columbia The Second Warp Five Ship', [
+    modifier(
+      'While the first mission you completed this game was a space mission, this ship is attributes +1.',
+      WHILE,
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(({ view }) => (firstCompletedMissionType(view) === 's' ? 1 : 0)),
+      ),
+    ),
     // A ship's ability (#2788, source `group`): offered while Columbia is the attempting ship, one offer per unstopped
-    // personnel of its crew. A personnel of the ship in an away team on a planet is not "aboard this ship". The first
-    // sentence, "While the first mission you completed this game was a space mission, this ship is attributes +1", is not
-    // modelled here.
+    // personnel of its crew. A personnel of the ship in an away team on a planet is not "aboard this ship".
     usedInAttempt({
       text: 'While a personnel aboard this ship is facing a dilemma, you may discard a card from hand to have that personnel gain Astrometrics or Science until the end of the mission attempt.',
       label: 'Gain Astrometrics or Science',

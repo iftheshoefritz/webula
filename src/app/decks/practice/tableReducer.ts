@@ -254,6 +254,10 @@ export interface TableState {
   // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
   // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
   turnTimed?: TimedChange[];
+  // The mission slots the player completed this game, in order (#2968): `setMissionCompleted` adds a slot and removes it
+  // again, so the attribute readers, which have no log, read Columbia's "the first mission you completed this game".
+  // The trigger views read `gameCompletionsOf` of the log instead. Absent when there is none.
+  completions?: number[];
   // The additions to the player's total of a combat or engagement in progress (#2655, `game/combat.ts`), each keyed to
   // its combat by `combatKeyOf`: the combat's end removes them, and so does `nextTurn`. Absent when there is none.
   combatTotals?: CombatTotalAddition[];
@@ -1853,7 +1857,10 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const slot = state.missions[action.missionIndex];
       if (!slot?.mission) return state;
       const missions = state.missions.map((s, i) => (i === action.missionIndex ? { ...s, completed: action.completed } : s));
-      return { ...state, missions };
+      const others = (state.completions ?? []).filter((i) => i !== action.missionIndex);
+      const completions = action.completed ? [...others, action.missionIndex] : others;
+      const { completions: _old, ...rest } = state;
+      return { ...rest, missions, ...(completions.length ? { completions } : {}) };
     }
 
     case 'nextTurn': {

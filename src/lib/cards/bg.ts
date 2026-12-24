@@ -455,6 +455,16 @@ export const BG: CardDefinition[] = [
       ),
     ),
   ]),
+  defineCard('Travis Mayweather Space Boomer', [
+    // [SF] is the ship's affiliation (#2739).
+    modifier(
+      'While this personnel is aboard your [SF] ship and the first mission you completed this game was a space mission, that ship is Range +2.',
+      WHILE,
+      rowAt('aboard', 'itsShip', {
+        range: ({ view, target }) => (hasAffiliation(target, 'starfleet') && firstCompletedMissionType(view) === 's' ? 2 : 0),
+      }),
+    ),
+  ]),
   defineCard('Sito Jaxa Nova Squadron Pilot', [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Engineer, Navigation, Programming, Science, and Transporters.',

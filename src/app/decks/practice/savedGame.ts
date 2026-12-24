@@ -560,6 +560,9 @@ function repairTable(table: TableState): TableState {
   // The "once each turn" span reductions of the turn (#2957) load only as a list of strings.
   if (table.spanOnce !== undefined && !(Array.isArray(table.spanOnce) && table.spanOnce.every((k) => typeof k === 'string')))
     delete table.spanOnce;
+  // The order of the completed missions (#2968) loads only as a list of whole numbers.
+  if (table.completions !== undefined && !(Array.isArray(table.completions) && table.completions.every((i) => Number.isInteger(i))))
+    delete table.completions;
   // Malformed changes until the end of the turn (#2398) drop alone.
   if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
   // So do malformed additions to the total of a combat (#2655).

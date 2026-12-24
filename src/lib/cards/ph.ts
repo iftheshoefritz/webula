@@ -13,7 +13,17 @@ import {
   fromDiscardIntoDeck,
   shuffle,
 } from '../effectSteps';
-import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when, otherEnd, quadrantOf } from '../modifiers/builders';
+import {
+  attributes,
+  completedCount,
+  incompleteNonHeadquarters,
+  rowAt,
+  shipAttributes,
+  vidiian,
+  when,
+  otherEnd,
+  quadrantOf,
+} from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
 import { titleMatches } from '../playPlaces/words';
@@ -236,6 +246,10 @@ export const Ph: CardDefinition[] = [
       // The discard picked in the hand arc, on the prompt (#2463).
       { prompt: 'inPlace' },
     ),
+  ]),
+  defineCard('Vidiian Grappling Claw', [
+    // Only the Damage clause: the core row on an opponent's ships and the move at the end of their turn are not modelled.
+    modifier('Damage - This ship is attributes -2.', ALWAYS, rowAt('placedOnShip', 'itsShip', shipAttributes(-2))),
   ]),
   defineCard('Vidiian Organ Bank', [
     resolvedAs(
