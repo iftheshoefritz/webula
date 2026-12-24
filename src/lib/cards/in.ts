@@ -2,7 +2,7 @@
 
 import { rowAt } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
-import { commands, missions as viewMissions } from '../tableView';
+import { commands, missions as viewMissions, scoreAtLeast } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { hasAffiliation } from '../modifiers/words';
@@ -12,7 +12,7 @@ import { limitPerDilemma } from '../useLimit';
 import { modifier, WHILE } from './modifierAbilities';
 import { downloadSteps, playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { removeDilemmaFromGame } from '../effectSteps';
+import { removeDilemmaFromGame, removeSourceFromGame } from '../effectSteps';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
@@ -20,6 +20,9 @@ import { preventAboutTo, presentWithEquipment, stoppableFacingDilemma } from '..
 
 // Jack Crusher Beloved Father's swap (#2917): a picked [Fed] personnel present, for himself.
 const JACK_CRUSHER_REPLACES = replacePickRow({ replaced: (p) => hasAffiliation(p, 'federation'), replacement: 'thisCard' });
+
+const TIMICIN = 'When a mission attempt involving this personnel ends, if you have more than 60 points, remove him from the game.';
+const MORE_THAN_60 = scoreAtLeast(61, { text: 'you have more than 60 points' });
 
 export const In: CardDefinition[] = [
   defineCard('Fontaine Enigmatic Rebel', [
@@ -124,6 +127,31 @@ export const In: CardDefinition[] = [
         { kind: 'dilemmaRevealed', where: JACK_CRUSHER_REPLACES.where },
         JACK_CRUSHER_REPLACES.steps,
         { may: true },
+      ),
+    ),
+  ]),
+  // (#2943) "When a mission attempt … ends": its fail (5.c) or its completion (5.a, Glossary › attempting missions, p. 16),
+  // one row each, as Indomitable's. "Involving this personnel": he is among the event's involved personnel. "More than
+  // 60 points": 61 or more, read when the end is offered. "Remove him": the trigger's own card (`removeSourceFromGame`).
+  defineCard('Timicin Irresolute Scientist', [
+    triggered(
+      { when: 'attempt.failed' },
+      triggerRow(
+        TIMICIN,
+        'table',
+        { kind: 'attemptFailed', where: (event, { source }) => event.involved.some((c) => c.id === source?.id) },
+        [removeSourceFromGame()],
+        { condition: MORE_THAN_60 },
+      ),
+    ),
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        TIMICIN,
+        'table',
+        { kind: 'missionCompleted', where: (event, { source }) => !!source && event.involved.includes(source.id) },
+        [removeSourceFromGame()],
+        { condition: MORE_THAN_60 },
       ),
     ),
   ]),

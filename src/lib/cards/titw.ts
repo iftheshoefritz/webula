@@ -13,7 +13,18 @@ import {
   movesBetween,
   subtractWhen,
 } from '../modifiers/builders';
-import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, printedOf, vornCrewed } from '../modifiers/words';
+import {
+  crewPersonnel,
+  hasAffiliation,
+  hasIcon,
+  hasSkill,
+  hasWholeIcon,
+  hereAt,
+  isPersonnel,
+  printedOf,
+  vornCrewed,
+} from '../modifiers/words';
+import { scoreOnCompletion } from '../triggers/titles/completion';
 import { commands, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
@@ -41,6 +52,24 @@ const attemptAboardPrintedOver = (view: TableView, index: number, n: number): bo
 const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
+  // (#2943) Three [TOS] personnel of the crews of the ships at the completed mission, stopped or not: "aboard" reads no
+  // stop. The stop of this ship is the use's cost, which a stopped ship cannot pay; the ship need not be at that mission,
+  // which the text does not ask.
+  defineCard('U.S.S. Enterprise-B Ill-Prepared Successor', [
+    scoreOnCompletion(
+      'When your complete a mission, if three of youe [TOS] personnel are aboard at that mission, you may stop this ship to score 10 points.',
+      'table',
+      {
+        where: (event, { view }) =>
+          view.missions
+            .filter((m) => m.index === event.missionIndex)
+            .flatMap((m) => m.ships.flatMap(crewPersonnel))
+            .filter((c) => hasWholeIcon(c, '[tos]')).length >= 3,
+      },
+      10,
+      { may: true, useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }] },
+    ),
+  ]),
   defineCard('Bilana System Evaluate Soliton Wave', [
     // (#2926) Read where the table view builds its missions (`pointsChangeOf`): while the attempt here is aboard a ship
     // whose printed Range, Weapons or Shields is more than 8, the view's points of this mission are 10 more, so the point

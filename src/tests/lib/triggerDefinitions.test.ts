@@ -393,6 +393,11 @@ const ADDED_SINCE = [
   'Kira Nerys Pious Major',
   'U.S.S. Enterprise-D Diplomatic Envoy',
   'U.S.S. Enterprise-D Federation Flagship',
+  // A completion with a stop, an unstop, a shuffle, and the end of an attempt (#2943).
+  'U.S.S. Enterprise-B Ill-Prepared Successor',
+  'Shakaar Edon First Minister of Bajor',
+  'Danara Pel Ethical Hematologist',
+  'Timicin Irresolute Scientist',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -957,6 +962,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'U.S.S. Enterprise-D Diplomatic Envoy',
         // His mandatory score when he is in the cover (#2282): IMD.
         'Jonathan Archer Covetous Commander',
+        // His mandatory removal when the attempt he is involved in ends (#2943): In.
+        'Timicin Irresolute Scientist',
         'Mission Accomplished',
         // The rows that count or read the cover (#2283), mandatory, take their places by set file: NE, Ctkr, RtG, Leg.
         'Solbor Faithful Attendant',
@@ -994,10 +1001,15 @@ describe('the order of the trigger chips (#1999)', () => {
         "Telek R'Mor Anachronistic Visitor",
         // An interrupt of the hand (#2671): NE.
         'Indomitable',
+        // The optional rows of #2943, in set order: Ph, RtS.
+        'Danara Pel Ethical Hematologist',
+        'Shakaar Edon First Minister of Bajor',
         'Neelix Culinary Usurper',
         // An interrupt of the hand, in set order (#2643): SL.
         'Data Laughing',
         'Observation Drone',
+        // An optional row with a stop as its cost (#2943): TITW.
+        'U.S.S. Enterprise-B Ill-Prepared Successor',
         'Debate Over Dinner',
         // An optional row of a user of the cover (#2284): TUC.
         'Kes Experienced Ocampa',
