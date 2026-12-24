@@ -61,6 +61,7 @@ import {
   BOT_COUNTED_CREW,
   PRACTICE_BOT_GAINS_TSV,
   BOT_GAINS_CREW,
+  BOT_GAINS_SHIP,
   PRACTICE_BOT_GROUP_GAINS_TSV,
   BOT_GROUP_GAINS_CREW,
   PRACTICE_BOT_ROUSING_TSV,
@@ -879,7 +880,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-tricorder` (#2788): Vulcan Tricorder and a [SF] Leadership personnel at the end of the crew.
     // `?fixture=bot-androids` (#2962): Soong-type Android and Lal Beloved at the end of the crew, three Androids at the end of the hand.
     // `?fixture=bot-counted` (#2965): Stol Wealthy Cousin at the end of the crew.
-    // `?fixture=bot-gains` (#2964): Joe Carey and Kasidy Yates Freighter Captain at the end of the crew.
+    // `?fixture=bot-gains` (#2964): Joe Carey and Kasidy Yates Freighter Captain at the end of the crew, and (#2967) U.S.S.
+    // Centaur the crewed ship.
     // `?fixture=bot-group-gains` (#2966): Three of Twelve and Leonard H. McCoy Remarkable Man at the end of the crew.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
@@ -922,7 +924,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         hand: [] as any[],
         crew: rows.filter(inCrew),
         core: rows.filter(inCore),
-        lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r)),
+        // The deck's ship of `?fixture=bot-gains` (#2967) is dealt to the ship row, never to the hand.
+        lateHand: rows.filter(
+          (r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r) && !(fixture === 'bot-gains' && r.originalName === BOT_GAINS_SHIP),
+        ),
         discard: rows.filter(inDiscard),
       };
     };
@@ -963,7 +968,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isVortaDisciplineFixture) return { ...deck, ...deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data) };
       if (isBarBrawlFixture) return { ...deck, ...deckFromTsv(PRACTICE_BAR_BRAWL_TSV, data) };
       if (!isBotFixture) return deck;
-      const botDeck = {
+      const botDeck: DeckList = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
         ...(botExtraTsv ? deckFromTsv(botExtraTsv, data) : {}),
       };
@@ -979,7 +984,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const placed = botRevealFixture?.placed
         ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.placed!.collectorsInfo))
         : undefined;
+      // `?fixture=bot-gains` (#2967): U.S.S. Centaur first, so the deal makes it the crewed ship at Bilana System.
+      const shipFirst = Object.fromEntries(
+        Object.entries(botDeck).filter(([, entry]) => fixture === 'bot-gains' && entry.row.originalName === BOT_GAINS_SHIP),
+      );
       const dealt: DeckList = {
+        ...shipFirst,
         ...botDeck,
         // Two copies for a fixture with one beneath the attempted mission (#2397).
         ...(labelled

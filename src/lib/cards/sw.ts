@@ -16,7 +16,17 @@ import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, rowQua
 import { distinctTitleCount, hasCaptive } from '../tableView';
 import { keywordEvent, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, ON_PLACE, PLAYED, selfGain, groupAttemptGain } from './modifierAbilities';
+import {
+  ABOUT_TO_MOVE,
+  ALWAYS,
+  crewAttemptGain,
+  groupAttemptGain,
+  modifier,
+  mustCommand,
+  ON_PLACE,
+  PLAYED,
+  selfGain,
+} from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -36,6 +46,19 @@ const BRUNT_ORDER =
   "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
 
 export const SW: CardDefinition[] = [
+  // (#2967) The ship's gain to each personnel of the Ferengi affiliation in its crew while the crew attempts a space
+  // mission whose requirements, as the cards in play change them, name Acquisition or Treachery.
+  defineCard('Kurdon', [
+    crewAttemptGain(
+      'While your personnel are attempting a space mission that requires Acquisition or Treachery, each [Fer] personnel aboard this ship is Cunning +1.',
+      {
+        span: 'attemptingMission',
+        attrs: { cunning: 1 },
+        mission: { missiontype: 's', requiresAnySkill: ['acquisition', 'treachery'] },
+        who: { affiliation: 'ferengi' },
+      },
+    ),
+  ]),
   // (#2568) "Plays in your core." The start-of-turn row's source is the card beneath one of the player's missions
   // (`beneathMission`), and its filter reads that mission's title: Oo-mox and Ferenginar Financial Hub put cards there.
   // The exchange puts this event in the core and the Rule the player picks beneath that mission; with no Rule in the

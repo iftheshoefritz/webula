@@ -304,7 +304,11 @@ export const PRACTICE_BOT_COUNTED_TSV = BOT_COUNTED_CREW.map((title) => `1\t${ti
 // Captain at the end of the crew at Bilana System. The attempt has three or less dilemmas beneath Bilana System and its ship is
 // staffed, so the bot's attempt counts Joe's attributes +1 and Kasidy's attributes +2, Honor and Navigation.
 export const BOT_GAINS_CREW = ['Joe Carey Next In Line', 'Kasidy Yates Freighter Captain'];
-export const PRACTICE_BOT_GAINS_TSV = BOT_GAINS_CREW.map((title) => `1\t${title}`).join('\n');
+// The ship of the deck that `?fixture=bot-gains` deals as the crewed ship at Bilana System (#2967), in place of U.S.S.
+// Relativity: while its crew attempts a mission with fewer than four dilemmas beneath it, each [DS9] personnel of the
+// crew is attributes +1, Kasidy Yates among them, so her gain in the attempt's totals is attributes +3.
+export const BOT_GAINS_SHIP = 'U.S.S. Centaur Patrolling Ship';
+export const PRACTICE_BOT_GAINS_TSV = [...BOT_GAINS_CREW, BOT_GAINS_SHIP].map((title) => `1\t${title}`).join('\n');
 // The cards `?fixture=bot-group-gains` (#2966) adds to the `?fixture=bot` table: Three of Twelve Specialty Drone and Leonard
 // H. McCoy Remarkable Man at the end of the crew at Bilana System. The player has completed no missions, so the bot's attempt
 // counts McCoy's attributes +2 to each personnel of the crew, and Three of Twelve's attributes +1 to each unique one.
