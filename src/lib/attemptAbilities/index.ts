@@ -118,7 +118,9 @@
 // is a ship or an equipment of the attempting group, never a personnel: the attempting ship itself, "a personnel aboard
 // this ship" (Columbia The Second Warp Five Ship), or an equipment of the away team or the crew, "your [SF] Leadership
 // personnel present" (Vulcan Tricorder), "one personnel or equipment card refers to other personnel and equipment cards"
-// (p. 13). Its change goes to a chosen personnel of the group, one offer per one that passes `who`.
+// (p. 13). Its change goes to a chosen personnel of the group, one offer per one that passes `who`. Since #2969 a `self`
+// row's change may go to each personnel of the group that passes `who` (`involved`), the card itself among them if it
+// passes: "each of your Treachery personnel present" (Revised Neelix Hedgehog Ops Officer). One offer, to the card.
 //
 // The window (#1956), as the Glossary times both in step 3h of "attempting missions" (p. 17): `attempting`, the whole
 // attempt, the default; or `facingDilemma`, "While your personnel is facing a dilemma, you may …", from the reveal of
@@ -158,6 +160,11 @@ export interface ModifyStep {
    * attempting group that passes the ability's `who`, "each of your [AU][Pa] personnel".
    */
   target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved' | 'chosenPersonnelShip';
+  /**
+   * An `involved` change that leaves the ability's own card out (#2970): "each of your other [Baj] personnel present". The
+   * change names its personnel before the cost is paid, so a card its cost stops is still among them without it.
+   */
+  another?: true;
   changes: Partial<Record<AmountQuantity, number>>;
   /**
    * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
@@ -611,8 +618,9 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   if (sourceOf(a) === 'group') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel');
   return sourceOf(a) === 'core'
     ? targets.every((t) => t === 'chosenPersonnel' || t === 'involved' || t === 'chosenPersonnelShip')
-    : // A personnel's change goes to itself, its ship, or (#2788) a chosen personnel present, never to the card and another.
-      !targets.includes('involved') && !(targets.includes('chosenPersonnel') && targets.some((t) => t !== 'chosenPersonnel'));
+    : // A personnel's change goes to itself, its ship, (#2788) a chosen personnel present, or (#2969) each personnel present
+      // its `who` names, Orta Resistance Leader's "each Bajoran Resistance personnel present"; never to the card and another.
+      !(['chosenPersonnel', 'involved'] as const).some((only) => targets.includes(only) && targets.some((t) => t !== only));
 }
 
 /**

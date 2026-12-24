@@ -529,6 +529,9 @@ const ABOUT_TO_DILEMMA_FACTS_SINCE = [
 ];
 // Batch 4b-2 of #2763 (#2881): NE, BG, the personnel placed aboard a ship or on a headquarters.
 const ABOUT_TO_KILL_PLACED_SINCE = ['Emergency Transport Unit', 'Phlox Alien Physiologist'];
+// Batch 10a-3 of #2842 (#2970): `othersPresentPreventedStop.test.ts`, a prevented stop and two attempt abilities.
+const PREVENTED_STOP_CHANGE_SINCE = ['Burrows Diagnostic Tech'];
+const OTHERS_PRESENT_SINCE = ['Fiona McKenzie Experienced Corporal', 'The Sirah The Storyteller'];
 // Batch 17b-3 of #2776 (#2863): Unity, the discard a download of an event or an interrupt costs. Batch 8b-1 of #2767
 // (#2958): IMD, from the draw deck.
 const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare', 'Tuvok Coldly Logical Soldier'];
@@ -813,6 +816,8 @@ const COVER_SINCE = [
 ];
 // The abilities of #2962, three Androids revealed, and Lal Beloved's delayed kill: `androidReveals.test.ts`.
 const ANDROID_REVEALS_SINCE = ['B-4 Dangerous Simpleton', 'Lal Beloved', 'Soong-type Android'];
+// Batch 10a-2 of #2842 (#2969): `facingDilemmaChangesGroup.test.ts`, the attempt abilities.
+const CHANGES_GROUP_SINCE = ['Kravin', 'Orta Resistance Leader', 'Revised Neelix Hedgehog Ops Officer'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -861,6 +866,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_KILL_MOVED_SINCE,
             ...ABOUT_TO_DILEMMA_FACTS_SINCE,
             ...ABOUT_TO_KILL_PLACED_SINCE,
+            ...PREVENTED_STOP_CHANGE_SINCE,
             ...ABOUT_TO_GAIN_REVEAL_PLACE_SINCE,
             ...ATTEMPT_STARTED_SINCE,
             ...KILLED_JOINS_SINCE,
@@ -930,6 +936,7 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2919: `pointsPerCompletedMission.test.ts`.
             'Dereth Determined Honatta',
             'Sinaren',
+            ...OTHERS_PRESENT_SINCE,
             // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
             'Akorem Laan Misguided Mystic',
             'Rom Professional Soldier',
@@ -938,6 +945,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...COSTS_CHANGE_PERSONNEL_SINCE,
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_ABILITIES_SINCE,
+            ...CHANGES_GROUP_SINCE,
           ].includes(a.title),
       ),
       {
@@ -1171,6 +1179,7 @@ describe('the order of the trigger chips (#1999)', () => {
         "T'Pol Overbearing Observer",
         'Williams Starfleet Commander',
         'Phlox Alien Physiologist',
+        'Burrows Diagnostic Tech',
         'Odo Wayward Link',
         'Elim Garak Plain, Simple Tailor',
         'The Doctor Emergency Medical Hologram',

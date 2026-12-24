@@ -78,7 +78,9 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2945: Juliana Tainer Unknowing Automaton.
     // The abilities of #2963: Michael Eddington Loyal Leader, Goval Follower of the One, Dukat Anjohl Tennan.
     // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
+    // The abilities of #2970: Fiona McKenzie Experienced Corporal, The Sirah The Storyteller.
     // The ability of #2799: Vorik Unflappable.
+    // The abilities of #2969: Kravin, Orta Resistance Leader, Revised Neelix Hedgehog Ops Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Advanced Tactical Training',
@@ -105,6 +107,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Dukat Anjohl Tennan',
       'Elim Garak Crafty Underling',
       'Explicit Orders',
+      'Fiona McKenzie Experienced Corporal',
       'Fitting In',
       'Goval Follower of the One',
       'He Speaks in Shale',
@@ -124,6 +127,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
       "Keiko O'Brien Pah-Wraith Hostage",
+      'Kravin',
       "L'Kor Ranking Elder",
       'Lal Beloved',
       'Lingering Grief',
@@ -137,6 +141,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',
+      'Orta Resistance Leader',
       'Overrun',
       'Perilous Proposal',
       'Power Shift',
@@ -145,6 +150,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Relative Dimensions',
       'Relentless Attacks',
       "Remata'Klan Unit Leader",
+      'Revised Neelix Hedgehog Ops Officer',
       'Rise to the Occasion',
       'Rom Professional Soldier',
       'Rousing Reminiscence',
@@ -166,6 +172,7 @@ describe('the attempt ability registry (#1835)', () => {
       'The Founder is Wise',
       'The Promise',
       'The Rite of Emergence',
+      'The Sirah The Storyteller',
       'Ties of Blood and Water',
       'Travis Mayweather Opportunistic Sergeant',
       'Triquadric Algorithms',
