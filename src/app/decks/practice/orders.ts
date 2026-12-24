@@ -40,9 +40,21 @@ import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
-import { tableViewOf } from './tableView';
+import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
-import { attributeOf, beneathRulesOf, headquartersPlacementMissionsOf, shipOnRow } from '../../../lib/modifiers';
+import {
+  attributeOf,
+  beneathRulesOf,
+  headquartersPlacementMissionsOf,
+  shipOnRow,
+  skillsGainedOf,
+  timedLostSkillsOf,
+  timedReducedSkillsOf,
+  timedSkillLossOf,
+  timedSkillsOf,
+  withoutReducedLevels,
+} from '../../../lib/modifiers';
+import { skillLevelsOf } from '../../../lib/attemptAbilities';
 import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import type { RecordEntry } from './game/record/entries';
@@ -342,6 +354,29 @@ function killYourPersonnelCandidates(
 }
 
 /**
+ * The skills of the card `id` on the table now (#2984), each spelled as `SKILLS` spells it, once per level: its printed
+ * ones, those the table gives it (`skillsGainedOf`) and those an ability made it gain for a time (`timedSkillsOf`),
+ * without those it lost for a time, all of them (#2399), every level of one (#2610) or a number of levels (#2984,
+ * `timedReducedSkillsOf`). None for a card that is not on the table.
+ */
+export function skillLevelsOnTableOf(table: TableState, id: string): string[] {
+  const card = findInstanceAnywhere(table, id)?.instance;
+  if (!card) return [];
+  const { view } = tableReadOf(table);
+  if (timedSkillLossOf(view, id)) return [];
+  const lost = timedLostSkillsOf(view, id).map((k) => k.toLowerCase());
+  const levels = [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, id)];
+  return withoutReducedLevels(
+    levels.filter((k) => !lost.includes(k.toLowerCase())),
+    timedReducedSkillsOf(view, id),
+  );
+}
+
+/** The levels of `skill` the card `id` has on the table now (#2984), as `skillLevelsOnTableOf` reads them. */
+export const skillLevelOnTableOf = (table: TableState, id: string, skill: string): number =>
+  skillLevelsOnTableOf(table, id).filter((k) => k.toLowerCase() === skill.toLowerCase()).length;
+
+/**
  * The options of the step `step` the hand can pay (#2016), by index: those with at least their count of candidates.
  * "You cannot play these cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8), so an
  * option the hand cannot pay is not offered. None for a step with no options.
@@ -383,6 +418,8 @@ export const costPayable = (
   cost.every((step) => {
     const { counts } = opts;
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
+    // Chang Gorkon's Chief of Staff (#2984): "lose 2 Treachery" needs 2 Treachery on the table to lose.
+    if (step.kind === 'lose') return sourceId !== undefined && skillLevelOnTableOf(table, sourceId, step.skill) >= step.level;
     // Ferengi Computer (#2868): with no mission of the title, there is nowhere to place the card.
     if (step.kind === 'place' && step.to.kind === 'beneathMission' && missionSlotTitled(table, step.to.title) < 0) return false;
     if (counts) {

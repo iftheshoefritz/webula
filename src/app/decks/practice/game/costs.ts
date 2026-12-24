@@ -14,7 +14,8 @@ import {
   type CostPlaceTo,
   type CostStep,
 } from '../../../../lib/costSteps';
-import { costCandidates, missionSlotTitled, shipAboardOf } from '../orders';
+import { costCandidates, missionSlotTitled, shipAboardOf, skillLevelOnTableOf } from '../orders';
+import { setUntil } from './stop';
 import { killMoves } from './toDiscardPile';
 import { moveCards } from './move';
 import { downloadTakes } from '../../../../lib/effectSteps';
@@ -419,6 +420,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
     return paid.revealedCount !== undefined
       ? { revealedCount: paid.revealedCount, ...(paid.revealedOf ? { revealedOf: paid.revealedOf } : {}) }
       : {};
+  // Chang Gorkon's Chief of Staff (#2984): "lost 2 Treachery".
+  if (step.kind === 'lose') return { lostSkill: { skill: step.skill, level: step.level } };
   return { lostPoints: paid.lostPoints ?? 0 };
 }
 
@@ -610,6 +613,15 @@ function costStepPaid(
     if (step.of.count < 1 || top.length < step.of.count) return null;
     const table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), start);
     return changed(table, { names: top.map((c) => cardName(start, c.id)) });
+  }
+  // "Have him lose 2 Treachery" (#2984): the levels off the card itself until the end of the turn, on the set primitive;
+  // refused with fewer levels on the table, "You cannot play these cards unless you pay all of their costs".
+  if (step.kind === 'lose') {
+    if (skillLevelOnTableOf(start, sourceId, step.skill) < step.level) return null;
+    const title = rowCardTitleOf(findInstanceAnywhere(start, sourceId)?.instance.card ?? {});
+    const reducedSkills = Array<string>(step.level).fill(step.skill);
+    const table = setUntil(start, { title, sourceId, targetId: sourceId, changes: {}, reducedSkills }, true);
+    return { table, paid: { step, names } };
   }
   // "Lose 5 points" (#2020): refused at a score of 0, "you must have points to lose to pay this cost" (Play and Draw
   // Cards › Paying Costs, p. 8); a lower score pays it and falls to 0.

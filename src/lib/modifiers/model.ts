@@ -538,6 +538,13 @@ export interface TimedChange {
   /** The keywords the target loses while it lasts (#2610), lowercased, as `keywordsOf` reads them; absent: none. */
   lostKeywords?: string[];
   /**
+   * The levels of skills the target loses while it lasts (#2984, Chang Gorkon's Chief of Staff's "have him lose 2
+   * Treachery"), each spelled as `SKILLS` spells it, once per level: one level of the skill gone for each, printed,
+   * given by the table or gained. "When a skill is lost (subtracted), only one level of that skill is lost." (Glossary ›
+   * skills, p. 19). A loss of a specific amount is a reduction (Glossary › modifications, 3, p. 18). Absent: none.
+   */
+  reducedSkills?: string[];
+  /**
    * The target cannot use its abilities, attributes and skills while it lasts (#2483, Deal With the Count Man): its
    * modifier rows apply nowhere, it offers no order, attempt ability or trigger, its Integrity, Cunning and Strength are
    * 0 and it has no skill, as for `losesSkills`. Its other characteristics stay usable. The nearest rule is Glossary ›

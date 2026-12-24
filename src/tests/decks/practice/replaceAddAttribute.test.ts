@@ -9,10 +9,17 @@
 //
 // Razka Karn Scavenger (4C107): "While this personnel is facing a dilemma, you may discard an event from hand to replace
 // his Integrity with the Integrity of a [Baj] personnel in your discard pile until the end of that dilemma."
+//
+// Chang Gorkon's Chief of Staff (14U090): "While this personnel is facing a dilemma, you may have him lose 2 Treachery
+// to make him gain Diplomacy and Law until the end of this turn."
+import { act, renderHook } from '@testing-library/react';
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { facingDilemmaOffersOf, gainOptionsOfOffer } from '../../../app/decks/practice/attemptAbilities';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { gameLogText } from '../../../app/decks/practice/gameLogText';
+import { skillLevelsOnTableOf } from '../../../app/decks/practice/orders';
+import { useEffectOffers } from '../../../app/decks/practice/useEffectOffers';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { type CardInstance, type TableAction } from '../../../app/decks/practice/tableReducer';
 import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';
@@ -32,6 +39,7 @@ const INTENDANT = 'Kira Nerys The Intendant'; // [Baj], Integrity 2
 const WORF = 'Worf Son of Mogh'; // [Kli]
 const EVENT = 'Martial Law';
 const INTERRUPT = 'Alternate Identity';
+const CHANG = "Chang Gorkon's Chief of Staff"; // Leadership Officer 2 Security 2 Treachery
 
 const rowsOf = (...names: string[]) => extractDrawDeck(deckFromTsv(names.map((n) => `1\t${n}`).join('\n'), cardData));
 
@@ -71,7 +79,7 @@ const resolve = (s: GameState): GameState => {
   return run(s, action);
 };
 
-describe.each([RIFLE, RAZKA])('the row of %s (#2984)', (title) => {
+describe.each([RIFLE, RAZKA, CHANG])('the row of %s (#2984)', (title) => {
   it('quotes its game text', () => {
     const row = rowOf(title);
     expect(gametextOf(title)).toContain(row.text.toLowerCase());
@@ -156,6 +164,20 @@ describe('Razka Karn Scavenger (#2984)', () => {
     expect(use(s, bareil, [find(s.table.hand, INTERRUPT).id])).toBe(s);
   });
 
+  it('a second use replaces the first, and does not add to it', () => {
+    const two = deal([RAZKA], { hand: [EVENT, 'Days of Atonement'], discard: [BAREIL, INTENDANT] });
+    const [first, second] = two.table.hand.filter((c) => c.card!.type === 'event').map((c) => c.id);
+    expect(second).toBeDefined();
+    const pick = (name: string) => find(two.table.discard, name).id;
+    const id = inPlay(two, RAZKA).id;
+    const useOf = (g: GameState, name: string, cost: string) =>
+      run(g, { type: 'useAttemptAbility', id, index: rowOf(RAZKA).index, targetId: id, ids: [cost], gains: [pick(name)] });
+    const once = useOf(two, BAREIL, first);
+    expect(attr(once, RAZKA, 'integrity')).toBe(printed(BAREIL, 'integrity'));
+    const twice = useOf(once, INTENDANT, second);
+    expect(attr(twice, RAZKA, 'integrity')).toBe(printed(INTENDANT, 'integrity'));
+  });
+
   it('keeps his other changes on top of the replaced Integrity', () => {
     const plus: GameState = {
       ...s,
@@ -163,10 +185,71 @@ describe('Razka Karn Scavenger (#2984)', () => {
         ...s.table,
         attempt: {
           ...s.table.attempt!,
-          timed: [...(s.table.attempt!.timed ?? []), { title: 'Test', sourceId: razka, targetId: razka, changes: { integrity: 2 } }],
+          timed: [...(s.table.attempt!.timed ?? []), { title: 'Test', sourceId: bareil, targetId: razka, changes: { integrity: 2 } }],
         },
       },
     };
     expect(attr(use(plus, bareil), RAZKA, 'integrity')).toBe(printed(BAREIL, 'integrity') + 2);
+  });
+});
+
+describe("Chang Gorkon's Chief of Staff (#2984)", () => {
+  const s = deal([CHANG]);
+  const chang = inPlay(s, CHANG).id;
+  const use = (g: GameState) =>
+    run(g, { type: 'useAttemptAbility', id: chang, index: rowOf(CHANG).index, targetId: chang, gains: ['Diplomacy', 'Law'] });
+  const skills = (g: GameState) => skillLevelsOnTableOf(g.table, chang);
+  const endTurn = (g: GameState): GameState => {
+    let end = run(g, { type: 'endAttempt' });
+    for (let i = 0; i < 8 && end.table.turn === g.table.turn; i++) end = run(end, { type: 'advanceSegment' });
+    return end;
+  };
+  // A timed change that gave him `more` levels of skills until the end of the turn.
+  const gaining = (g: GameState, more: string[]): GameState => ({
+    ...g,
+    table: {
+      ...g.table,
+      turnTimed: [...(g.table.turnTimed ?? []), { title: 'Test', sourceId: chang, targetId: chang, changes: {}, skills: more }],
+    },
+  });
+
+  it('is offered while he has 2 Treachery on the table', () => {
+    expect(skills(s)).toEqual(['Leadership', 'Officer', 'Security', 'Security', 'Treachery', 'Treachery']);
+    expect(offersOf(s, CHANG).map((o) => o.targetId)).toEqual([chang]);
+  });
+
+  it('loses 2 Treachery and gains Diplomacy and Law until the end of the turn', () => {
+    const used = use(s);
+    expect(skills(used)).toEqual(['Leadership', 'Officer', 'Security', 'Security', 'Diplomacy', 'Law']);
+    expect(gameLogText(used.log)).toContain('lost 2 Treachery');
+    // With no Treachery left, no second use.
+    expect(offersOf(used, CHANG)).toEqual([]);
+    expect(use(used)).toBe(used);
+    // Both outlast the dilemma and the attempt, and end with the turn.
+    expect(skills(resolve(used))).toEqual(skills(used));
+    expect(skills(run(used, { type: 'endAttempt' }))).toEqual(skills(used));
+    expect(skillLevelsOnTableOf(endTurn(used).table, chang)).toEqual(skills(s));
+  });
+
+  it('may be used again while 2 Treachery are left, and not with 1', () => {
+    const twice = use(use(gaining(s, ['Treachery', 'Treachery'])));
+    expect(skills(twice).filter((k) => k === 'Treachery')).toEqual([]);
+    expect(skills(twice).filter((k) => k === 'Law')).toHaveLength(2);
+    const once = use(gaining(s, ['Treachery']));
+    expect(skills(once).filter((k) => k === 'Treachery')).toEqual(['Treachery']);
+    expect(offersOf(once, CHANG)).toEqual([]);
+  });
+
+  it('his button pays the cost and gains both skills with no pick', () => {
+    let game = s;
+    const dispatch = jest.fn((action: GameAction) => {
+      game = gameReducer(game, action);
+    });
+    const view = renderHook(() => useEffectOffers({ table: game.table, game, dispatch } as never));
+    const offer = view.result.current.abilityOffers.find((o) => o.name.startsWith(CHANG))!;
+    act(() => view.result.current.takeStripAbility(offer));
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(game.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed' });
+    expect(skills(game)).toEqual(['Leadership', 'Officer', 'Security', 'Security', 'Diplomacy', 'Law']);
   });
 });

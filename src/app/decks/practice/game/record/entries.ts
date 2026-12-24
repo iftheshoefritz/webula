@@ -1080,6 +1080,8 @@ export interface OrderCostRecord {
   discardedTop?: string[];
   // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.
   lostPoints?: number;
+  // The levels of a skill a `lose` part took off the ability's own card (#2984, "lose 2 Treachery").
+  lostSkill?: { skill: string; level: number };
   // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
   // place of the cost's ship after it (`costShip`, #2347); no `aboard` when it was not aboard a ship.
   returned?: string[];

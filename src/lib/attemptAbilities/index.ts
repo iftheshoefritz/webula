@@ -363,9 +363,10 @@ export interface CopyFrom {
  * personnel, "a skill from each personnel on this event": one option per combination, its key the skills joined by "|"
  * in the order of the sources; or (#2984) `replace`, the source's printed attribute in the place of the target's own,
  * Razka Karn Scavenger's "replace his Integrity with the Integrity of a [Baj] personnel in your discard pile".
- * "Replace" is a modification that comes before the others (Glossary › modifications, 2, p. 18: "Any effects that
- * replace or swap one or more aspects of a card"), so the target's other changes stay on top of it: the change is the
- * source's printed attribute minus the target's printed one, a number of the change's `changes`.
+ * A replace is applied before the modifiers (Glossary › modifications, p. 18: "2) Replace: Any effects that use some form
+ * of the verbs "to replace" or "to become" occur."), so the target's other changes stay on top of it: the change is the
+ * source's printed attribute minus the target's printed one, a number of the change's `changes`. A later replace by the
+ * same card takes the place of its earlier one.
  */
 export type CopyTake =
   { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' } | { each: 'skill' } | { replace: PersonnelQuantity };
