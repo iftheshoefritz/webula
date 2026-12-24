@@ -72,7 +72,15 @@ describe('?fixture=bot-about-to-face: Empok Nor Deadly Salvage at 3.g (#2185)', 
     expect(logEntryText(used.log[used.log.length - 1])).toMatch(/killed .+ at random/);
     // The verb kill (#2329) emits a kill, not by a dilemma, of the personnel in the discard pile.
     const kills = gameEventsOf(used.log[used.log.length - 1], used.table).filter((e) => e.kind === 'killed');
-    expect(kills).toEqual([{ kind: 'killed', cards: [expect.objectContaining({ id: killed[0] })], byDilemma: false, step: 'killed' }]);
+    expect(kills).toEqual([
+      {
+        kind: 'killed',
+        cards: [expect.objectContaining({ id: killed[0] })],
+        byDilemma: false,
+        attempt: { missionIndex: 0 },
+        step: 'killed',
+      },
+    ]);
     // Once per dilemma: the offer is gone, and the Resolve may start.
     expect(aboutToFaceTriggersOf(used)).toEqual([]);
     expect(botResolveStepOf(used)).toBeTruthy();
