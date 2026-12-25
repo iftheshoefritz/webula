@@ -900,6 +900,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`began the Discard Excess Cards segment${s.handLimit === 'any' ? ', keeping any number of cards in hand' : ''}`];
       case 'flipPile':
         return [`flipped the dilemma pile over (${cardsCountText(s.count)})`];
+      // Kes Getting Back (#2982): the attempt ended, its stack back in the dilemma pile.
+      case 'endAttempt':
+        return s.mission
+          ? [
+              `ended the mission attempt at ${s.mission}${s.returned.length ? `, returning ${cardsText(s.returned)} to the dilemma pile` : ''}`,
+            ]
+          : ['ended no mission attempt'];
       // Kortar Slayer of Gods (#2912): "may play up to 2 Klingon personnel from the discard pile as if in hand: Worf, Kurn".
       case 'playAsIfInHand':
         return [
