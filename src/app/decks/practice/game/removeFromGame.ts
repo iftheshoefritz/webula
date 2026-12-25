@@ -21,7 +21,7 @@ import { finishResolving } from './resolve';
 import { moveCards } from './move';
 import type { EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
-import { sourceCardsOf } from './select';
+import { commandedCardsOf, sourceCardsOf } from './select';
 
 /**
  * Removes the cards `ids` from the game, in order: each to the discard pile (the move primitive), then flagged. Null when
@@ -38,7 +38,9 @@ export function removeFromGame(table: TableState, ids: readonly string[]): Table
  * The interrupt an order played, out of the game (#2697, Historical Monitor's "remove this interrupt from the game"): it
  * leaves the resolving zone removed (`finishResolving`), or, in the discard pile already, is flagged there. An event an
  * order used in the core (#2653, Point Blank Strike's "If you win, place this event on an opponent's ship involved")
- * leaves the core removed. The table and its name, none when it is gone or removed already. Null when the move does not
+ * leaves the core removed. A personnel's order (#3043, Borum Selfless Hero) removes it from the discard pile, where its
+ * exchange put it, or from play with no exchange: "you must perform as much as you can and ignore the rest" (Glossary ›
+ * actions › Effects, p. 15). The table and its name, none when it is gone or removed already. Null when the move does not
  * happen.
  */
 export function removeOrderCard(table: TableState, id: string): { table: TableState; removed: string[] } | null {
@@ -47,7 +49,11 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
     const next = finishResolving(table, id, true);
     return next === table ? null : { table: next, removed: [name] };
   }
-  if (!table.core.some((c) => c.id === id) && !table.discard.some((c) => c.id === id && !c.removedFromGame)) return { table, removed: [] };
+  const here =
+    table.core.some((c) => c.id === id) ||
+    table.discard.some((c) => c.id === id && !c.removedFromGame) ||
+    commandedCardsOf(table, { stopped: true }).some((c) => c.id === id);
+  if (!here) return { table, removed: [] };
   const next = removeFromGame(table, [id]);
   return next ? { table: next, removed: [name] } : null;
 }

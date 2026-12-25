@@ -218,9 +218,19 @@ export const killPickCount = (of: KillPickedOf, candidates: number): number | un
  * to face the dilemma (`faceKillCandidatesOf`); null for a roll that is not one of them. With none to kill the stage
  * kills no one. An order's pick of the player (`picked`, #2696, Flaw in the Plan) kills `ids`, distinct candidates of
  * `orderKillCandidatesOf`, as many as `killPickCount` asks, or up to `upTo`. A completion's pick (Ba'ku Planet) runs in
- * the completion's panel, on `killMoves`.
+ * the completion's panel, on `killMoves`. The ability's own card (`thisCard`, #3043) is `source`, killed while it is in
+ * play; otherwise the stage kills no one.
  */
-export function runKill(table: TableState, of: KillOf, ids: readonly string[]): { table: TableState; record: EffectStepRecord } | null {
+export function runKill(
+  table: TableState,
+  of: KillOf,
+  ids: readonly string[],
+  source?: string,
+): { table: TableState; record: EffectStepRecord } | null {
+  if (of.kind === 'thisCard') {
+    const here = source !== undefined && commandedCardsOf(table, { stopped: true }).some((c) => c.id === source);
+    return { table: here ? toDiscardPile(table, [source]) : table, record: { step: 'kill', cards: here ? [cardName(table, source)] : [] } };
+  }
   if (of.kind === 'picked') {
     const candidates = orderKillCandidatesOf(table, of).map((c) => c.id);
     const picked = [...new Set(ids)];

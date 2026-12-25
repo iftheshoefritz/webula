@@ -23,7 +23,7 @@ import {
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { isCommanderOf } from '../../../lib/commander';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
-import { SKILLS } from '../../../lib/missionRequirements';
+import { AFFILIATIONS, SKILLS } from '../../../lib/missionRequirements';
 import { costFactsOf } from './costFacts';
 import {
   costOptionsOf,
@@ -654,6 +654,8 @@ export function chooseSkillOptions(table: TableState, sourceId: string, of: Extr
  * reads it, so the order's own card counts with its kept affiliation. Lowercased as the card data writes them, sorted.
  */
 export function chooseAffiliationOptions(table: TableState, of: Extract<ChooseValueOf, { kind: 'affiliation' }>): string[] {
+  // Sector 21396 Commandeer Prototype (#2823): any affiliation, as the card data writes it.
+  if (of.anyOn) return AFFILIATIONS.map((a) => a.value.toLowerCase()).sort();
   const counts = new Map<string, number>();
   for (const { card } of personnelCandidateGroups(table).flatMap((g) => g.cards)) {
     const affiliation = affiliationOf(card);

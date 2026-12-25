@@ -508,6 +508,8 @@ const ALLOWED = new Map<string, string>([
   ['exchange.place sourceCard', "the ability's own card where it lies, beneath one of your missions (#2568)"], // Rule of Acquisition #141: no second card in the data yet
   ['exchange.place core', "a card of the player's core, the player's pick (#2568)"], // Rule of Acquisition #141: no second card in the data yet
   ['exchange.filter keyword', 'a card with a keyword, "a Rule" (#2568)'], // Rule of Acquisition #141: no second card in the data yet
+  // Borum Selfless Hero (#3043): "Exchange this personnel with …", the card itself in play.
+  ['exchange.place thisCard', "the ability's own card in play, exchanged with another card"], // Borum Selfless Hero: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
@@ -602,7 +604,6 @@ const ALLOWED = new Map<string, string>([
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.
-  ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its values and the personnel a copy
   // reads (#2398), each with one user today and a card of the data whose text needs it too.
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
@@ -648,6 +649,7 @@ const ALLOWED = new Map<string, string>([
   // over") are their second candidates.
   ['effectStep beginSegment', 'a segment of the turn begun, with a hand limit for the rest of the turn (Discard Excess Cards, p. 13)'], // Quick Trip; The Clown: Celebration
   ['effectStep flipPile', 'a dilemma pile turned over, its bottom card on top'], // Quick Trip; Damar Resourceful Supervisor
+  ['effectStep restoreRange', 'the Range ships used this turn restored'], // Monac Shipyards Honor the Fallen; Cavalry Raid
 ]);
 
 /**

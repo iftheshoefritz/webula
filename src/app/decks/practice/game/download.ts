@@ -11,8 +11,9 @@
 // `download` with the cards, and `placed`, `copyOf` or `discarded` as before, and `downloadedEventsOf` (`gameEvents.ts`)
 // reads the event `downloaded` back from it.
 
-import { type TableAction, type TableState, tableReducer } from '../tableReducer';
+import { type CardInstance, type TableAction, type TableState, tableReducer } from '../tableReducer';
 import { moveCards } from './move';
+import type { EffectStepRecord } from './record/entries';
 
 /** The record's `placed` of a download onto the top of the draw deck, which the log prints. */
 export const ON_TOP_OF_THE_DRAW_DECK = 'on top of the draw deck';
@@ -62,4 +63,13 @@ export function downloadAboard(
   if (play.id !== id || typeof play.to !== 'object' || play.to.zone !== 'crew' || play.to.shipId !== shipId) return null;
   const boarded = tableReducer(table, play);
   return boarded === table ? null : boarded;
+}
+
+/**
+ * The ship the last download of `records` placed on a ship row (#2823, the record's `shipId`), still on the table, or
+ * undefined: "download a ship, place it here, and name an affiliation. That ship becomes that affiliation."
+ */
+export function downloadedShipOf(table: TableState, records: readonly EffectStepRecord[]): CardInstance | undefined {
+  const id = records.flatMap((r) => (r.step === 'download' && 'shipId' in r && typeof r.shipId === 'string' ? [r.shipId] : [])).at(-1);
+  return id === undefined ? undefined : table.missions.flatMap((m) => m.ships).find((sh) => sh.id === id);
 }

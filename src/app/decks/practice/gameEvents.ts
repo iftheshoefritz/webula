@@ -770,6 +770,13 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
           ? [exchangedEvent([heldCard(table.core, s.card)], [heldCard(under, s.took)], 'sourceCard', 'core')]
           : [];
       case 'exchangeDiscard':
+        if (typeof s.card !== 'string' || typeof s.took !== 'string') return [];
+        // Ke Hovath The Sirah (#3043): the hand card to the discard pile, the discard pile's into the hand.
+        if (s.into === 'hand')
+          return [exchangedEvent([heldCard(table.discard, s.card)], [heldCard(table.hand, s.took)], 'hand', 'discardPile')];
+        // Borum Selfless Hero (#3043): the ability's own card to the discard pile, the discard pile's into its place.
+        if (s.into === 'play')
+          return [exchangedEvent([heldCard(table.discard, s.card)], [heldCard(onTableCards, s.took)], 'thisCard', 'discardPile')];
         // Orb of Prophecy and Change (#2955): the personnel present to the discard pile, the discard pile's into the attempt.
         return typeof s.card === 'string' && typeof s.took === 'string'
           ? [exchangedEvent([heldCard(table.discard, s.card)], [heldCard(onTableCards, s.took)], 'commandedPersonnel', 'discardPile')]
@@ -1175,6 +1182,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));
     // The cost of an option (#2822, Sha Ka Ree's ship of the discard pile).
     if (s.step === 'option') return event('pickedFromSource', names(s.removed));
+    // Borum Selfless Hero (#3043): the order's own card, after its exchange.
+    if (s.step === 'exchangeDiscard') return event('thisCard', names(s.removed));
     return [];
   });
 }

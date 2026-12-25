@@ -111,6 +111,7 @@ export type EffectRecordStepName =
   | 'flipMission'
   | 'beginSegment'
   | 'flipPile'
+  | 'restoreRange'
   | 'endAttempt'
   | 'playAsIfInHand'
   | 'killRandom'
@@ -238,6 +239,8 @@ export type EffectStepRecord = EffectStepTail &
         forOpponent?: true;
         /** The printed cost of the cards taken (#2603), kept only where a discard of a later stage reads it. */
         cost?: number;
+        /** The id of the ship it placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it. */
+        shipId?: string;
       }
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
@@ -252,6 +255,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
     // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
     | { step: 'flipPile'; count: number }
+    // The ships a `restoreRange` step gave their full Range again (#2823), none when no ship had used any.
+    | { step: 'restoreRange'; ships: string[] }
     // The attempt an `endAttempt` step ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
     // returned to the bottom of the dilemma pile, the faced one first; no mission when there was no attempt.
     | { step: 'endAttempt'; mission?: string; returned: string[] }
@@ -437,8 +442,11 @@ export type EffectStepRecord = EffectStepTail &
     // the one it `took` now beneath the mission. None of the three with no exchange.
     | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string }
     // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
-    // one it `took` now in the attempt at `mission`. None of the three with no exchange.
-    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string }
+    // one it `took` now in the attempt at `mission`. None of the three with no exchange. With `into` (#3043): `hand`, a
+    // card of the hand with one of the discard pile, which it `took` into the hand, with no `mission`; `play`, the
+    // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
+    // stage then removed it from the game (Borum Selfless Hero).
+    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
     // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
@@ -1325,6 +1333,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'flipMission',
   'beginSegment',
   'flipPile',
+  'restoreRange',
   'endAttempt',
   'playAsIfInHand',
   'killRandom',
@@ -1399,6 +1408,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
+  if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
     return (
@@ -1430,6 +1440,15 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
+  if (s.step === 'exchangeDiscard' && s.into !== undefined) {
+    if (s.into !== 'hand' && s.into !== 'play') return false;
+    if (s.removed !== undefined && (s.into !== 'play' || !isNames(s.removed))) return false;
+    return s.card === undefined
+      ? s.took === undefined && s.mission === undefined
+      : typeof s.card === 'string' &&
+          typeof s.took === 'string' &&
+          (s.into === 'hand' ? s.mission === undefined : typeof s.mission === 'string');
+  }
   if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath' || s.step === 'exchangeDiscard') {
     return s.card === undefined
       ? s.took === undefined && s.mission === undefined
@@ -1469,6 +1488,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
   if (s.step === 'flipPile') return isIndex(s.count);
+  if (s.step === 'restoreRange') return isNames(s.ships);
   if (s.step === 'endAttempt') return isNames(s.returned) && (s.mission === undefined || typeof s.mission === 'string');
   if (s.step === 'playAsIfInHand')
     return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';

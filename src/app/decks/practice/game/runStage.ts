@@ -73,6 +73,7 @@ import {
   runStop,
   runSubtractRequirement,
   runUnstop,
+  setStatus,
   setUntil,
   stopRecordName,
 } from './stop';
@@ -107,6 +108,7 @@ import {
   downloadIntoAwayTeam,
   downloadIntoHand,
   downloadOntoDrawDeck,
+  downloadedShipOf,
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
@@ -470,7 +472,8 @@ export function runStage(
       // exchange, with no pick, may follow another step.
       if ((step.original.pick || step.replacement.pick) && !lead) return null;
       const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const ran = runExchange(table, state.log, used, step, input);
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runExchange(table, state.log, used, step, input, source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
@@ -498,14 +501,18 @@ export function runStage(
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
       // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another step too.
-      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !lead) return null;
+      // An order's own card after its exchange (#3043) is the third.
+      const ownAfter = step.of.kind === 'thisCard' && subject.kind === 'order';
+      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !ownAfter && !lead) return null;
       // The interrupt an order played (#2697, Historical Monitor): out of the game at once, as its record names it.
-      if (step.of.kind === 'thisCard' && subject.kind === 'order') {
-        if (!lead) return null;
+      if (ownAfter) {
+        // After an exchange of the card itself (#3043, Borum Selfless Hero) the exchange's record names it.
+        const exchanged = !lead && record?.step === 'exchangeDiscard' && 'into' in record && record.into === 'play' ? record : undefined;
+        if (!lead && !exchanged) return null;
         const ran = removeOrderCard(table, subject.pending.id);
         if (!ran) return null;
         table = ran.table;
-        record = { step: 'remove', ownCard: ran.removed };
+        record = exchanged ? { ...exchanged, removed: ran.removed } : { step: 'remove', ownCard: ran.removed };
         removedCount = ran.removed.length;
         continue;
       }
@@ -875,6 +882,8 @@ export function runStage(
         const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
         const routes: DownloadRoute[] = to.kind === 'each' ? [...to.to] : [{ to }];
         const placed: string[] = [];
+        // A ship placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it.
+        let shipId: string | undefined;
         for (const id of ids) {
           const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
           const at = routes[route];
@@ -884,9 +893,12 @@ export function runStage(
           if (!done) return null;
           table = done.table;
           placed.push(done.placed);
+          shipId = done.shipId ?? shipId;
           // A route of `each` takes one card; a single destination takes each card (#2878, to a headquarters mission).
           if (to.kind === 'each') routes.splice(route, 1);
         }
+        // "(It is stopped.)" (#2823): each card placed in play arrives stopped.
+        if (step.stopped) table = setStatus(table, ids, { stopped: true });
         const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
         record =
           placed.length === 1 || to.kind !== 'each' || (placed.length === 2 && placed[1] === 'in the discard pile')
@@ -895,6 +907,7 @@ export function runStage(
                 cards: names,
                 placed: placed[0],
                 ...(placed.length === 2 && placed[1] === 'in the discard pile' ? { discarded: names[1] } : {}),
+                ...(shipId ? { shipId } : {}),
                 ...forOpponent,
                 ...unshuffled,
               }
@@ -951,6 +964,16 @@ export function runStage(
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
+      continue;
+    }
+    if (step.kind === 'chooseValue' && step.of.kind === 'affiliation' && step.of.anyOn) {
+      // Sector 21396 Commandeer Prototype (#2823): any affiliation, kept on the ship the download before it placed, which
+      // the download's stage always places.
+      const ship = downloadedShipOf(table, recordsSoFar(start, subject));
+      if (!ship || typeof input.affiliation !== 'string' || !chooseAffiliationOptions(table, step.of).includes(input.affiliation))
+        return null;
+      table = tableReducer(table, { type: 'setKeptAffiliation', id: ship.id, affiliation: input.affiliation });
+      record = { step: 'affiliation', card: cardName(start, ship.id), affiliation: input.affiliation };
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
@@ -1052,8 +1075,9 @@ export function runStage(
     }
     if (step.kind === 'kill') {
       // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled; an
-      // order's pick (#2696, Flaw in the Plan), the personnel the player picked.
-      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : []);
+      // order's pick (#2696, Flaw in the Plan), the personnel the player picked; the ability's own card (#3043).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : [], source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
@@ -1284,6 +1308,19 @@ export function runStage(
       const order = [...table.dilemmaPile].reverse().map((c) => c.id);
       table = tableReducer(table, { type: 'shuffle', location: step.pile, order });
       if (lead) record = { step: 'flipPile', count: order.length };
+      continue;
+    }
+    if (step.kind === 'restoreRange') {
+      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
+      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
+      const ships = commandedShipsOf(table, step.of.test).filter((sh) => (table.rangeUsed?.[sh.id] ?? 0) > 0);
+      if (ships.length) {
+        const rangeUsed = { ...table.rangeUsed };
+        for (const sh of ships) delete rangeUsed[sh.id];
+        const { rangeUsed: _used, ...rest } = table;
+        table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
+      }
+      if (lead) record = { step: 'restoreRange', ships: ships.map((sh) => cardName(start, sh.id)) };
       continue;
     }
     if (step.kind === 'endAttempt') {
