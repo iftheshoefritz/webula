@@ -6,8 +6,8 @@
 // mission." (Playing Specific Kinds of Cards, p. 9; #2106). Pure text:
 // no table, no React. `index.ts` reads a table with it.
 //
-// A clause with a leading condition the parser cannot read ("While you command {Qo'noS} and no other [AQ]
-// missions, …") is unread: it adds no place, and the coverage lists it as `unread`.
+// A clause with a leading condition the parser cannot read is unread: it adds no place, and the coverage lists it as
+// `unread`. "While A and B, …" is both conditions (`conditionsOf`).
 
 /** A card as the parse and the model read it: a card data row, its fields in any case. */
 export type PlaceCardRow = Record<string, unknown>;
@@ -20,7 +20,14 @@ export type PlaceCondition =
   | { kind: 'shipAtIcon'; icon: string }
   | { kind: 'shipAtRegion'; region: string }
   | { kind: 'shipAtMissionType'; missionType: 'space' | 'planet' }
-  | { kind: 'missionComplete' };
+  | { kind: 'missionComplete' }
+  /** "While you command a completed Region: Delphic Expanse mission" (#3074, Enterprise Damaged Starship). */
+  | { kind: 'commandsCompletedRegion'; region: string }
+  /**
+   * "While you command {Qo'noS} and no other [AQ] missions" (#3074, I.K.S. Voq'leng Ship of Prophecy): exactly one mission
+   * of the quadrant `icon`, completed or not, a headquarters too, and it is `title`.
+   */
+  | { kind: 'commandsOnlyMission'; title: string; icon: string };
 
 /** One kind of card a host's text lets the player play: icons, a qualifier ("treachery", "breen") and a type. */
 export interface CardSpec {
@@ -84,11 +91,27 @@ export function conditionOf(text: string): PlaceCondition | null {
     return { kind: 'commandsIcons', icons: iconsOf(m[1]), type: m[2] as 'personnel' | 'ship' };
   if ((m = text.match(/^while you command \{([^}]+)\}$/))) return { kind: 'commandsTitle', title: m[1].trim() };
   if ((m = text.match(/^while this ship is at an? (\[[a-z0-9]+\]) mission$/))) return { kind: 'shipAtIcon', icon: m[1] };
-  if ((m = text.match(/^while this ship is at a region: (.+) mission$/))) return { kind: 'shipAtRegion', region: m[1].trim() };
+  if ((m = text.match(/^while this ship is at a region: ((?:(?! mission\b).)+) mission$/)))
+    return { kind: 'shipAtRegion', region: m[1].trim() };
   if ((m = text.match(/^while this ship is at a (space|planet) mission$/)))
     return { kind: 'shipAtMissionType', missionType: m[1] as 'space' | 'planet' };
   if (/^while this mission is complete$/.test(text)) return { kind: 'missionComplete' };
+  if ((m = text.match(/^while you command a completed region: ((?:(?! mission\b).)+) mission$/)))
+    return { kind: 'commandsCompletedRegion', region: m[1].trim() };
+  if ((m = text.match(/^while you command \{([^}]+)\} and no other (\[[adgm]q\]) missions$/)))
+    return { kind: 'commandsOnlyMission', title: m[1].trim(), icon: m[2] };
   return null;
+}
+
+/**
+ * The conditions of a clause's opening, "while A" or "while A and B" (#3074), all of which must hold, or null when the
+ * parser cannot read one. The whole is tried first, as the "and" may be inside one condition ("and no other … missions").
+ */
+export function conditionsOf(text: string): PlaceCondition[] | null {
+  const whole = conditionOf(text);
+  if (whole) return [whole];
+  const parts = text.split(' and ').map((part, i) => conditionOf(i ? `while ${part}` : part));
+  return parts.length > 1 && parts.every((c) => c !== null) ? parts : null;
 }
 
 /** One place of the played card's own text, or null for one the parser does not read. */
@@ -176,9 +199,9 @@ export function classifySentence(sentence: string): SentenceClass {
   const readConditions = (): boolean => {
     if (!prefix) return true;
     if (!prefix.startsWith('while ')) return false;
-    const condition = conditionOf(prefix);
-    if (!condition) return false;
-    conditions.push(condition);
+    const read = conditionsOf(prefix);
+    if (!read) return false;
+    conditions.push(...read);
     return true;
   };
 
@@ -260,4 +283,14 @@ export function hostCardsOf(text: string): CardSpec[] {
   const cards = placeClausesOf(text).flatMap((c) => (c.kind === 'own' ? [] : c.cards));
   if (!cards.length) throw new Error(`no host clause: "${text}"`);
   return cards;
+}
+
+/**
+ * The places of the played card's own clause in `text`, "you may play this ship at your [DQ] mission" (#3074); it throws on
+ * a text with none, so a definition cannot quote one the parser does not read.
+ */
+export function ownPlacesOf(text: string): OwnPlace[] {
+  const places = placeClausesOf(text).flatMap((c) => (c.kind === 'own' ? c.places : []));
+  if (!places.length) throw new Error(`no own place clause: "${text}"`);
+  return places;
 }

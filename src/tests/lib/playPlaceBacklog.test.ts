@@ -32,6 +32,9 @@ describe('the play-place coverage', () => {
     ['Yelsar'],
     ['Odo Bajoran Representative'],
     ['Kira Nerys Starfleet Emissary'],
+    // Conditions joined by "and", a completed mission of a region, and the only mission of a quadrant (#3074).
+    ['Enterprise Damaged Starship'],
+    ["I.K.S. Voq'leng Ship of Prophecy"],
   ])('parses %s', (title) => {
     expect(coverage.parsed).toContain(title);
   });
@@ -44,7 +47,6 @@ describe('the play-place coverage', () => {
     expect(coverage.costOnly).toContain('Montgomery Scott Chief Engineer');
     expect(coverage.notAPlace).toContain('Bashir Founder Imperturbable Infiltrator');
     expect(coverage.registry).toContain("Cousteau Captain's Yacht");
-    expect(coverage.unread).toContain("I.K.S. Voq'leng Ship of Prophecy");
   });
 
   it('lists the unread backlog, most played first', () => {
