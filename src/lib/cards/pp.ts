@@ -49,6 +49,7 @@ import {
 } from '../effectSteps';
 import type { CostStep } from '../costSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { hostRule } from './placeAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costAction } from './costAbilities';
 import { inRegion, ownModel, perMission, plural } from '../costModels/titles/missionCount';
@@ -604,6 +605,15 @@ export const PP: CardDefinition[] = [
       },
       [],
       { preventsOne: true, steps: [{ kind: 'return', of: { kind: 'eventSubject' } }] },
+    ),
+  ]),
+  // Enterprise Damaged Starship (#3074): both clauses are read from the game text (`playPlaces/parse.ts`). The [NA] clause's
+  // completed mission may be any Delphic Expanse mission of the player's, not only the one the ship is at.
+  defineCard('Enterprise Damaged Starship', [
+    hostRule('While this ship is at a Region: Delphic Expanse mission, you may play [SF] personnel and equipment aboard this ship.', WHILE),
+    hostRule(
+      'While you command a completed Region: Delphic Expanse mission and this ship is at a Region: Delphic Expanse mission, you may play [NA] personnel aboard this ship.',
+      WHILE,
     ),
   ]),
 ];

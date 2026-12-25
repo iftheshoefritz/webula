@@ -3,7 +3,7 @@
 // [Kli] cards, [NA] cards, and equipment at this mission." (Playing and Drawing Cards › Playing Specific Kinds of
 // Cards, p. 9). `playPlaces/headquarters.ts` reads the rules.
 
-import { atThisMissionCardsOf, hostCardsOf } from '../playPlaces/parse';
+import { atThisMissionCardsOf, hostCardsOf, ownPlacesOf } from '../playPlaces/parse';
 import type { NoHeadquartersOption } from '../playPlaces';
 import { commandsNone } from '../tableView';
 import type { AbilityInput, Opener } from './model';
@@ -31,6 +31,17 @@ export const hostRule = (clause: string, opens: Opener): AbilityInput => ({
   is: 'continuous',
   opens,
   model: { concern: 'place', row: { hosts: hostCardsOf(clause) } },
+});
+
+/**
+ * A clause of the card's own play that the parser reads from the game text, "While …, you may play this ship at your [DQ]
+ * mission." (#3074). It throws on a clause the parser does not read.
+ */
+export const ownPlaceRule = (clause: string, opens: Opener): AbilityInput => ({
+  clause,
+  is: 'continuous',
+  opens,
+  model: { concern: 'place', row: { own: ownPlacesOf(clause) } },
 });
 
 /** "While you do not command a headquarters mission, …". */

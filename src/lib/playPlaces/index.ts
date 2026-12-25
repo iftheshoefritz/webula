@@ -80,6 +80,7 @@ const GAME_CONDITIONS: ReadonlySet<PlaceCondition['kind']> = new Set([
   'shipAtRegion',
   'shipAtMissionType',
   'missionComplete',
+  'commandsCompletedRegion',
 ]);
 
 function conditionHolds(c: PlaceCondition, { table, slot }: ConditionScope): boolean {
@@ -99,6 +100,12 @@ function conditionHolds(c: PlaceCondition, { table, slot }: ConditionScope): boo
       return !!slot && str(slot.mission?.missiontype ?? slot.mission?.mission) === (c.missionType === 'space' ? 's' : 'p');
     case 'missionComplete':
       return !!slot?.completed;
+    case 'commandsCompletedRegion':
+      return table.slots.some((s) => s.completed && str(s.mission?.keywords).includes(`region: ${c.region}`));
+    case 'commandsOnlyMission': {
+      const ofQuadrant = table.slots.filter((s) => hasIcon(s.mission, c.icon));
+      return ofQuadrant.length === 1 && titleMatches(ofQuadrant[0].mission, c.title);
+    }
   }
 }
 
@@ -172,6 +179,11 @@ export interface PlaceModel {
    * the definition's record that the parser reads the clause it quotes.
    */
   hosts?: CardSpec[];
+  /**
+   * The places of the card's own clause the parser reads, "you may play this ship at your [DQ] mission" (#3074, the same
+   * ship): a record for the definition, as `hosts` is.
+   */
+  own?: OwnPlace[];
   /** A headquarters mission's rule (#2106): the cards it lets the player play there (`headquarters.ts`). */
   headquarters?: CardSpec[];
   /** The icons a card gains while a headquarters' rule reads it: Bajor Terok Nor's "[AU]". */
