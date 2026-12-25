@@ -418,14 +418,17 @@ export type EffectStepRecord = EffectStepTail &
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
-    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string }
+    // `becomes` (#3056, Joaquin Superhuman Lieutenant): the affiliation the ship now keeps, from a ship of the discard pile.
+    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string; becomes?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
     | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[]; removed?: string[] }
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
-    | { step: 'exchangeTop'; card?: string }
+    // With `hand` (#3055, Yelgrun Blunt Negotiator): the cards of the hand put on the bottom of the draw deck, in their
+    // shuffled order, for as many from its bottom, not named either; empty, no card was exchanged. No `card` then.
+    | { step: 'exchangeTop'; card?: string; hand?: string[] }
     // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
     // no attempt was in progress.
     | { step: 'attemptChange' }
@@ -1607,7 +1610,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       : typeof s.ship === 'string' &&
           typeof s.mission === 'string' &&
           (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
-          (s.shipId === undefined || typeof s.shipId === 'string');
+          (s.shipId === undefined || typeof s.shipId === 'string') &&
+          (s.becomes === undefined || (typeof s.becomes === 'string' && s.becomes !== ''));
   if (s.step === 'option')
     return (
       isIndex(s.option) &&
@@ -1615,6 +1619,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       s.text !== '' &&
       [s.stopped, s.revealed, s.killed, s.removed].every((names) => names === undefined || isNames(names))
     );
+  if (s.step === 'exchangeTop' && s.hand !== undefined) return s.card === undefined && isNames(s.hand);
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')
     return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));

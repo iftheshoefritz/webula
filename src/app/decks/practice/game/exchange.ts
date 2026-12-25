@@ -9,7 +9,8 @@
 // the top of the draw deck), `exchange` (a personnel the player commands with one of the hand) and `fromDiscard` with
 // `fromDeck` (cards of the discard pile with as many of the draw deck, #2303). `exchangeDiscard` (#2955) is the shape of
 // a personnel present with one of the discard pile, and (#3043) with `into` of a hand card or the ability's own card with
-// one of the discard pile. A pair with no record shape is not
+// one of the discard pile. `exchangeTop` with `hand` (#3055) is the shape of the whole hand with as many cards of the
+// bottom of the draw deck. A pair with no record shape is not
 // modelled yet, and its stage is refused. `exchangedEventsOf` (`gameEvents.ts`) reads these records back as the
 // exchange event.
 
@@ -214,6 +215,8 @@ function placeTarget(
       return { to: 'dilemmaPile', position: 'top' };
     case 'drawDeckTop':
       return { to: 'drawDeck', position: 'top' };
+    case 'drawDeckBottom':
+      return { to: 'drawDeck', position: 'bottom' };
     case 'hand':
       return { to: 'hand' };
     case 'commandedPersonnel':
@@ -294,6 +297,16 @@ export function runExchange(
       original = [picked.id];
       replacement = [table.drawDeck[0].id];
     }
+  } else if (pair === 'hand>drawDeckBottom' && step.original.all) {
+    // Yelgrun Blunt Negotiator (#3055): the whole hand in the shuffled order the page rolled (`order`, else as it lies),
+    // for as many cards of the bottom of the draw deck, read before either move, so no card of the hand comes back:
+    // "exchange" (Glossary › exchange, p. 17). With fewer cards in the deck, only as many of the hand as it holds.
+    const hand = table.hand.map((c) => c.id);
+    const order = Array.isArray(input.order) ? input.order : hand;
+    if (order.length !== hand.length || !hand.every((id) => order.includes(id))) return null;
+    const n = Math.min(hand.length, table.drawDeck.length);
+    original = order.slice(0, n);
+    replacement = table.drawDeck.slice(table.drawDeck.length - n).map((c) => c.id);
   } else if (pair === 'commandedPersonnel>hand') {
     const { hand, groups } = exchangeCandidatesOf(table, affiliation);
     const from = groups.find((g) => g.cards.some((c) => c.id === input.tableId));
@@ -409,6 +422,8 @@ export function runExchange(
       };
     case 'hand>drawDeckTop':
       return { table: next, record: { step: 'exchangeTop', ...(went ? { card: cardName(table, original[0]) } : {}) } };
+    case 'hand>drawDeckBottom':
+      return { table: next, record: { step: 'exchangeTop', hand: names(original) } };
     case 'sourceCard>core':
       return {
         table: next,

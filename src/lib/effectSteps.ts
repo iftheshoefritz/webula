@@ -48,8 +48,8 @@
 //   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
 // - `exchange` (#2302): the verb of Glossary › exchange (p. 17), "any effects that were about to happen to the original
 //   card are transferred to the replacement." Two places, one per side (`ExchangePlace`): the dilemma the trigger's
-//   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top of the draw
-//   deck, a personnel the player commands, the discard pile, the draw deck; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
+//   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top or (#3055) the
+//   bottom of the draw deck, a personnel the player commands, the discard pile, the draw deck; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
 //   goes to the replacement's place (or `originalTo`), the replacement to the original's, through the interpreter's
 //   move primitive (`game/move.ts`), which no row names. Telle Macet's Aide (the dilemma about to be faced with a dual
 //   one beneath the mission), The Trial Never Ended (the dilemma about to be overcome with the top of the dilemma pile,
@@ -907,7 +907,9 @@ export interface DrawDeckBottomDiscard {
 /** The top of the draw deck a discard takes (`DiscardOf`). */
 export interface DrawDeckTopDiscard {
   kind: 'drawDeckTop';
-  count: number | { kind: 'downloadedCost' };
+  // `perPick` (#3056, Robin Lefler Mission Specialist's "Discard a card from the top of your deck for each personnel
+  // beamed this way"): one for each card the stage's lead moved, as many as the deck holds.
+  count: number | { kind: 'downloadedCost' } | { kind: 'perPick' };
   /**
    * A cost (#2872, Broca "Leader" of the Cardassian Union's "you may discard the top six cards of your deck to score 5
    * points"): "The costs for an action are usually listed before the word 'to'" (Glossary › actions, p. 15), and a cost
@@ -1082,6 +1084,8 @@ export type ExchangePlace =
   | { kind: 'dilemmaPileTop' }
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
+  // The bottom cards of the draw deck (#3055), as many as the other side gives, with no pick.
+  | { kind: 'drawDeckBottom' }
   // `at` (#2921): of an attempt ability, `present` the personnel of the attempting group the use chooses, `anotherMission`
   // one the player commands in an away team or crew at a mission other than the attempted one. Of a trigger (#2955),
   // `present` one of the attempting group the player picks.
@@ -1123,6 +1127,11 @@ export interface ExchangeSide {
   /** What a card picked there must be (#2921, "an interrupt"), and its words. */
   test?: DownloadTest[];
   testText?: string;
+  /**
+   * Every card of the place, with no pick (#3055, Yelgrun Blunt Negotiator's "shuffle his or her hand and exchange it"):
+   * of the hand, in a shuffled order the page rolls (`withShuffleOrders`).
+   */
+  all?: true;
 }
 
 /**
@@ -2055,6 +2064,13 @@ export interface AtOneMissionOf {
   test: DownloadTest[];
   /** Its words for the panel: "your Jem'Hadar and equipment". */
   text: string;
+  /**
+   * "at this mission" (#3056, Robin Lefler Mission Specialist): only the mission the order's own card is at, in its away
+   * team or aboard a ship there; with the card at no mission, none.
+   */
+  here?: true;
+  /** "your stopped personnel" (#3056, Robin Lefler Mission Specialist): only the cards that are stopped. */
+  stopped?: true;
 }
 
 /**
@@ -2272,8 +2288,11 @@ export type PlaceTo =
   // its `placedOn`; with no ship placed, the card stays where it is.
   | { kind: 'onPlacedShip' }
   // "aboard a ship at the same mission" (#2623, `AtOneMissionOf`): the crew of the ship the player picks at the mission
-  // of the picked cards.
-  | { kind: 'aboardShipThere' };
+  // of the picked cards. With `orDown`, the verb beam (#3056, Robin Lefler Mission Specialist's "beam any number of
+  // your stopped personnel at this mission"): aboard a ship there, from the away team or another ship, or down from the
+  // ships to the mission when it is a planet or headquarters mission: "Beaming cannot be used to move from one mission
+  // to another mission." (2. Execute Orders › Order – Beam Personnel, p. 10).
+  | { kind: 'aboardShipThere'; orDown?: true };
 
 /**
  * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
@@ -2359,7 +2378,9 @@ export interface ShipRowTo {
   notHeadquarters?: true;
   /**
    * "place it here" (#2823, Sector 21396 Commandeer Prototype): the ship row of the mission whose card is the trigger's
-   * own, with no pick. Only a download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`).
+   * own, with no pick. A download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`). A place
+   * of a ship the player picks from a source (#3056, Joaquin Superhuman Lieutenant's "take a ship from your discard pile
+   * and place it at this mission") reads it as the mission the order's own card is at.
    */
   here?: true;
 }
@@ -2386,6 +2407,14 @@ export interface PlaceStep {
    * mission reads it.
    */
   takesCommand?: true;
+  /**
+   * "You now command that ship (it becomes [NA])" (#3056, Joaquin Superhuman Lieutenant): the affiliation, lowercased as
+   * the card data writes it, kept on each card the place puts in play (`CardInstance.keptAffiliation`), which replaces
+   * its own: "When a card becomes a different affiliation, it loses its previous affiliation." (How the Card Types Fit
+   * Together › Affiliations, p. 6). Other texts say it too: "You now command that ship (it becomes [Kli])", "(It becomes
+   * [Bor].)". Only the place of a `pickedFromSource` on a ship row reads it.
+   */
+  becomes?: string;
   /**
    * A "may" (#2874), the lead of its stage: Vash Treasure Hunter's "you may place a card from your discard pile on the
    * bottom of your deck, then draw a card", whose Skip skips the draw after it too.
@@ -3755,6 +3784,6 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
     case 'onPlacedShip':
       return 'and place it on that ship';
     case 'aboardShipThere':
-      return 'and place it aboard a ship at the same mission';
+      return to.orDown ? 'and beam it at the same mission' : 'and place it aboard a ship at the same mission';
   }
 }

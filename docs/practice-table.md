@@ -509,11 +509,12 @@ or now has two users fails too, so the list only shrinks. It does not cover the 
 **The audit of the allow list.** The final audit of #2266 (#2335). The sub-issues #2292 to #2297 decided
 every entry of `ALLOWED`, and no entry waits for a later issue. An entry is kept only for a rulebook term
 that a second card of the data needs too, so the kind is not one card's wording; it leaves the list when
-that card gets a definition. Nine have no second card yet: the dual and the "not faced this turn" filters
+that card gets a definition. Ten have no second card yet: the dual and the "not faced this turn" filters
 of an exchange of dilemmas, the card itself revealed from the hand as a cost, Exceed Engine Output's
 pick of "your ship with your Engineer aboard", which the owner chose to model with its entry (#2473),
 Rule of Acquisition #141's exchange of itself beneath a mission with a Rule of the core (#2568),
-Borum Selfless Hero's exchange of itself in play (#3043), and
+Borum Selfless Hero's exchange of itself in play (#3043), Yelgrun Blunt Negotiator's exchange of the hand with the bottom of
+the draw deck (#3055), and
 Quantum Incursions' draw of as many cards as the hand set aside (#2569).
 
 `attemptAbilityStep replace` stays its own kind (#2335). Glossary › replace (p. 19): "When one card
@@ -548,6 +549,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place thisCard` | Borum Selfless Hero | none in the data yet |
+| `exchange.place drawDeckBottom` | Yelgrun Blunt Negotiator | none in the data yet |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |

@@ -938,12 +938,28 @@ export const PRACTICE_SELF_CHANGE_ORDERS_CREW = [
   'Four of Twelve Standardization Drone',
   'Engineering Kit',
 ];
+// The cards `?fixture=beam-orders` (#3056) adds to the `?fixture=piles` table: Robin Lefler Mission Specialist and
+// Joaquin Superhuman Lieutenant at the end of the crew of the ship at Bilana System, and U.S.S. Centaur Patrolling Ship
+// in the discard pile. Joaquin's order places the Centaur on the ship row of Bilana System, Non-Aligned; Robin's order
+// stops her and beams stopped personnel of that mission aboard a ship there.
+export const PRACTICE_BEAM_ORDERS_TSV = `1\tRobin Lefler Mission Specialist
+1\tJoaquin Superhuman Lieutenant
+1\tU.S.S. Centaur Patrolling Ship`;
+export const PRACTICE_BEAM_ORDERS_CREW = ['Robin Lefler Mission Specialist', 'Joaquin Superhuman Lieutenant'];
+export const PRACTICE_BEAM_ORDERS_DISCARD = ['U.S.S. Centaur Patrolling Ship'];
 // The cards `?fixture=kept-choice-orders` (#3054) adds to the `?fixture=piles` table, at the end of the crew of the ship
 // at Bilana System: Benjamin Sisko Outlaw, whose order chooses Honor or Treachery personnel present to be Cunning +1, and
 // Marouk Placing Orders, whose order names one of the unique personnel present, both until the order is executed again.
 export const PRACTICE_KEPT_CHOICE_ORDERS_TSV = `1\tBenjamin Sisko Outlaw
 1\tMarouk Placing Orders`;
 export const PRACTICE_KEPT_CHOICE_ORDERS_CREW = ['Benjamin Sisko Outlaw', 'Marouk Placing Orders'];
+// The cards `?fixture=captive-orders` (#3055) adds to the `?fixture=piles` table, at the end of the crew of the ship at
+// Bilana System, a non-headquarters mission: Yelgrun Blunt Negotiator, a [Dom] non-Changeling, so his order may kill
+// himself to exchange the hand for as many cards of the bottom of the draw deck; and Markus Forbes Extraction
+// Specialist, whose order places a captive of the brig present with him.
+export const PRACTICE_CAPTIVE_ORDERS_TSV = `1\tYelgrun Blunt Negotiator
+1\tMarkus Forbes Extraction Specialist`;
+export const PRACTICE_CAPTIVE_ORDERS_CREW = ['Yelgrun Blunt Negotiator', 'Markus Forbes Extraction Specialist'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of
