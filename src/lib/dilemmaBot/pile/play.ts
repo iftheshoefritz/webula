@@ -588,7 +588,8 @@ export class PlayState {
         let count = 0;
         for (const j of gain.partners) count += present[j];
         if (count < gain.count) continue;
-        for (let i = 0; i < gain.skills.length; i++) to.skills[i] += gain.skills[i];
+        // A lost level (#2837) takes one the personnel has.
+        for (let i = 0; i < gain.skills.length; i++) to.skills[i] = Math.max(0, to.skills[i] + gain.skills[i]);
         for (let a = 0; a < 3; a++) to.attrs[a] += gain.attrs[a];
         noSkills ||= !!gain.noSkills;
       }

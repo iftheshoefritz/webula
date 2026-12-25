@@ -10,8 +10,10 @@
 import { indexOf } from '../cards';
 import {
   attemptedMissionOf,
+  gainHoldsAt,
   keywordChangeHolds,
   passesPartnerTest,
+  personnelGainOf,
   tableConditionHolds,
   withKeywordChanges,
   type AttemptedMission,
@@ -118,11 +120,13 @@ const AMOUNT_PLACES: Record<
   ],
   spendToDraw: [['core', 'turnLimit']],
   // The skill gains (#1836), read by `skillsGainedOf`: an equipment or a personnel of a group gives its group ("your
-  // personnel present"), a ship its crew ("aboard this ship"), and a core event every personnel.
+  // personnel present"), a ship its crew ("aboard this ship"), a core event every personnel, and a personnel every
+  // personnel at its mission (#2837, "While a Gatherer is at this mission").
   skills: [
     ['group', 'group'],
     ['shipRow', 'crew'],
     ['core', 'any'],
+    ['commanded', 'atMission'],
   ],
   // A personnel's gains and loss of its own (#2109), read by the dilemma bot's `personnelGainsOf` and
   // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110). A
@@ -140,10 +144,11 @@ const AMOUNT_PLACES: Record<
   ],
   skillLoss: [['self', 'self']],
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
-  // every personnel the player commands.
-  // A personnel changes its own (#2838).
+  // every personnel the player commands, and a personnel (#2837) every personnel at its mission or
+  // its own (#2838).
   keywords: [
     ['shipRow', 'commanded'],
+    ['commanded', 'atMission'],
     ['self', 'self'],
   ],
   // The icon changes (#2570), read by `iconChangesOfCore` while the table view is built: a core card changes every
@@ -470,10 +475,16 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
 /**
  * Whether the table counts a personnel's own gain (#2110): those with no span of their own (`attemptingMission`) and
  * no kind of mission, whose partner or table term the table can test. A gain only while facing a dilemma, only while
- * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not.
+ * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not. A gain
+ * "While this personnel is at" some mission (#2837, `here`) needs no attempt, so the table counts it.
  */
 export const tableCountsGain = (g: SelfGain): boolean =>
-  g.span === 'attemptingMission' && !g.mission && !g.per && !g.attempting && !g.to && (g.partner !== undefined || g.table !== undefined);
+  g.span === 'attemptingMission' &&
+  (!g.mission || g.here === true) &&
+  !g.per &&
+  !g.attempting &&
+  !g.to &&
+  (g.partner !== undefined || g.table !== undefined || g.here === true);
 
 /**
  * Whether the table counts the personnel's own gains, `selfGain` rows (#2110): yes by default. `personnelRowOnTable`
@@ -484,17 +495,33 @@ export interface OwnGains {
   gains?: boolean;
 }
 
+// Whether the personnel at `place` is at a mission of the gain's `mission` (#2837, `SelfGain.here`). A planet mission asks
+// for an away team: "If a card is on a planet, it is present with any other personnel and equipment" there, and one aboard
+// a ship with those aboard it (Other Important Rules › Present, p. 13).
+const isAt = (g: SelfGain, place: { slot: ViewMission; ship?: ViewShip }): boolean => {
+  const row = place.slot.card?.row;
+  return (
+    !!row &&
+    !(g.mission?.missiontype === 'p' && place.ship) &&
+    gainHoldsAt(personnelGainOf(g), attemptedMissionOf({ ...row, points: place.slot.points }))
+  );
+};
+
 /**
  * The gains to itself (#2110) of the unstopped personnel `place.card` that the table counts (`tableCountsGain`) and
  * that hold on `view`: each partner term over the printed traits of the other personnel of its group, a stopped one
  * too (#1667, `othersIn`), and each table term over the facts of the view (`tableFactsOf`).
  */
-function selfGainsOn(view: TableView, place: { card: ViewTableCard; group: ViewTableCard[] }): SelfGain[] {
+function selfGainsOn(
+  view: TableView,
+  place: { slot: ViewMission; card: ViewTableCard; group: ViewTableCard[]; ship?: ViewShip },
+): SelfGain[] {
   let facts: BotTableFacts | undefined;
   const others = place.group.filter((p) => p.id !== place.card.id && isPersonnel(p) && p.row).map((p) => partnerTraitsOf(p.row));
   return rowsAt(view, place.card, 'self', 'self', 'selfGain').flatMap((r) => {
     const g = r.changes.selfGain!;
     if (!tableCountsGain(g)) return [];
+    if (g.here && !isAt(g, place)) return [];
     if (g.partner && others.filter((t) => g.partner!.anyOf.some((test) => passesPartnerTest(test, t))).length < g.partner.count) return [];
     if (g.table && !tableConditionHolds(g.table, (facts ??= tableFactsOf(view)))) return [];
     return [g];
@@ -728,8 +755,21 @@ export function skillsGainedOf(view: TableView, target: ModifierCard, own: OwnGa
   for (const source of place.group) if (isPersonnel(source) || isEquipment(source)) add(source, 'group', 'group');
   if (place.ship) add(place.ship, 'shipRow', 'crew');
   for (const event of view.core) add(event, 'core', 'any');
+  for (const source of atMissionOf(place.slot)) if (isPersonnel(source)) add(source, 'commanded', 'atMission');
   if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained.push(...(g.skills ?? []));
   return gained;
+}
+
+/** The cards at a mission of the view: its away team and the crew of each ship there. */
+const atMissionOf = (slot: ViewMission): ViewTableCard[] => [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew)];
+
+/**
+ * The skills `target` loses by its own text on the table (#2837), one level each: the `loses` of its own gains the table
+ * counts (`selfGainsOn`), "he loses Honor and gains …". The bot's rows leave them out, as they leave out its own gains.
+ */
+export function skillsLostOf(view: TableView, target: ModifierCard): string[] {
+  const place = groupOf(view, target.id);
+  return place && isPersonnel(place.card) ? selfGainsOn(view, place).flatMap((g) => g.loses ?? []) : [];
 }
 
 // The fields of each mission of the view's slots that a keyword change's condition reads, its points the current ones
@@ -759,6 +799,15 @@ export function keywordChangesOn(view: TableView, target: ModifierCard, own = tr
           return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
         }),
       ),
+    ),
+    // A personnel at its mission (#2837, Marouk Sovereign of Acamar): each row of an unstopped one there.
+    ...atMissionOf(place.slot).flatMap((source) =>
+      isPersonnel(source)
+        ? rowsAt(view, source, 'commanded', 'atMission', 'keywords').flatMap((r) => {
+            const k = r.changes.keywords!;
+            return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
+          })
+        : [],
     ),
     ...(own
       ? rowsAt(view, place.card, 'self', 'self', 'keywords').flatMap((r) => {
@@ -833,7 +882,8 @@ export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>
 /**
  * The keyword changes in force for a deck with no table (#2111), the dilemma lab's fact: the `keywords` rows of each
  * title of `titles` (the deck's list, each less its version suffix) whose condition holds over `missions`, the
- * deck's missions, the headquarters too. A personnel's change of its own keywords (#2838) reads the table, so it is left out.
+ * deck's missions, the headquarters too. A change of the personnel at a mission (#2837) needs a table, and a personnel's
+ * change of its own keywords (#2838) reads one, so both are left out.
  */
 export function keywordChangesInForce(titles: readonly string[], missions: readonly AttemptedMission[]): KeywordChange[] {
   return titles.flatMap((title) =>

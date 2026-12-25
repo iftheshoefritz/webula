@@ -688,4 +688,22 @@ export const CL: CardDefinition[] = [
       nextAbility: false,
     }),
   ]),
+  defineCard('Marie Kaplan Observant Officer', [
+    // (#2837) "At a [DQ] mission", attempting it or not (`here`), so the table shows the skills too. Her Medical becomes 2.
+    selfGain('While this personnel is at a [DQ] mission, she gains Biology and Medical.', {
+      span: 'attemptingMission',
+      skills: ['Biology', 'Medical'],
+      mission: { quadrant: 'd' },
+      here: true,
+    }),
+  ]),
+  defineCard('Grebnedlog Pakled Captain', [
+    // (#2837) One level of Honor lost: "only one level of that skill is lost" (Glossary › skills, p. 19).
+    selfGain('While present with a non-[NA] personnel, this personnel loses Honor and gains Transporters and Treachery.', {
+      span: 'attemptingMission',
+      skills: ['Transporters', 'Treachery'],
+      loses: ['Honor'],
+      partner: { anyOf: [{ notAffiliation: 'non-aligned' }], count: 1 },
+    }),
+  ]),
 ];

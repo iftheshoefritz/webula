@@ -95,6 +95,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #3016: Gannet Brooks Undercover Operative, Elim Garak Agent of the Obsidian Order, Aamin Marritza
     // Honorable Patriot.
     // The abilities of #3019: U.S.S. Pasteur Medical Ship, T'Greth Pilgrim Contender.
+    // The ability of #3021: Benjamin Maxwell Misguided Maverick.
     // The abilities of #3018: Tasha Yar Tactical Officer, Rudolph Ransom Devious Captain.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
@@ -106,6 +107,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Ascertain',
       'Azeni Meressa Resistance Spy',
       'B-4 Dangerous Simpleton',
+      'Benjamin Maxwell Misguided Maverick',
       'Borg Queen Guardian of the Hive',
       'Cal Hudson Nostalgic Rebel',
       'Cavit Apprehensive First Officer',
