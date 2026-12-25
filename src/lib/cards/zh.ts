@@ -3,7 +3,7 @@
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { staffedShipAtThisMission } from '../tableView';
-import { chooseOne, draw, drawPerMission, examineReplace } from '../effectSteps';
+import { chooseOne, draw, drawPerMission, examineReplace, fromDiscardToHand } from '../effectSteps';
 import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
@@ -11,8 +11,42 @@ import { costAction } from './costAbilities';
 import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { own, withRows } from '../costModels/rows';
+import { wonInvolving, wonInvolvingThis } from '../triggers/titles/combat';
+
+// The win of an engagement (#3062): "The player with the higher total is the winner. If the totals are tied, there is no
+// winner." (Other Important Rules › Combat and Engagements, p. 14.) "The player to your left's dilemma pile" is the
+// table's, the bot's (#2361), as Ja'chuq's is; in a solo game it is the one dilemma pile there is. "A dilemma being placed
+// beneath a mission for any reason is being overcome" (Glossary › dilemmas, p. 17).
+const DELTA_PAVONIS =
+  'When you win an engagement, the player to your left places the top card of his or her dilemma pile face up beneath this mission.';
+const NINE_OF_SEVENTEEN =
+  'When you win an engagement involving this personnel, the opponent on your left must place the top card of his or her dilemma pile beneath your mission worth 50 or more points.';
 
 export const ZH: CardDefinition[] = [
+  defineCard('Delta Pavonis Secure Expansion', [
+    // (#3062) A row of the mission card: the win of an engagement at any mission, since the text names none. Not a "may":
+    // the top dilemma goes beneath this mission itself (`here`), with no pick.
+    triggered(
+      { when: 'engagement.result' },
+      triggerRow(DELTA_PAVONIS, 'mission', { kind: 'engagementResult', where: wonInvolving() }, [
+        { kind: 'place', of: { kind: 'dilemmaPileTop', count: 1 }, to: { kind: 'beneathMission', atText: 'this mission', here: true } },
+      ]),
+    ),
+  ]),
+  defineCard('Nine of Seventeen Multiplexor Drone', [
+    // (#3062) Not a "may": the player picks among their missions worth 50 or more points (`minPoints`); with none, nothing
+    // is placed: "perform as much as you can" (Glossary › actions › Effects, p. 15).
+    triggered(
+      { when: 'engagement.result' },
+      triggerRow(NINE_OF_SEVENTEEN, 'table', { kind: 'engagementResult', where: wonInvolvingThis }, [
+        {
+          kind: 'place',
+          of: { kind: 'dilemmaPileTop', count: 1 },
+          to: { kind: 'beneathMission', atText: 'your mission worth 50 or more points', minPoints: 50 },
+        },
+      ]),
+    ),
+  ]),
   defineCard('Heler', [
     // "When you play this personnel, you may draw a card for each mission you command that requires Strength." (#2785)
     whenPlayed('When you play this personnel, you may draw a card for each mission you command that requires Strength.', {
@@ -109,5 +143,20 @@ export const ZH: CardDefinition[] = [
       ],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Treachery', level: 2 } }],
     }),
+  ]),
+  defineCard('Okala Ahnlo Unsung Hero', [
+    // (#3061) As Day Kannu Field Colonel: a personnel in play at the result of a combat that involves him, the player's
+    // win (Other Important Rules › Combat and Engagements, p. 14; only the player begins combat on the solo table, #2242).
+    // The take is the verb take of The Prophets' Guidance, one personnel of the discard pile into the hand.
+    triggered(
+      { when: 'combat.result' },
+      triggerRow(
+        'When you win combat involving this personnel, you may take a personnel from your discard pile into hand.',
+        'table',
+        { kind: 'combatResult', where: wonInvolvingThis },
+        [fromDiscardToHand(1, 'personnel', [{ types: ['personnel'] }])],
+        { may: true },
+      ),
+    ),
   ]),
 ];

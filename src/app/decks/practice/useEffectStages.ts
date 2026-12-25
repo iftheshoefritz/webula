@@ -790,7 +790,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // picks, the attempted mission by default. Ja'chuq (#2734): the top of the dilemma pile, face down until placed.
           const pileTop = step.of.kind === 'dilemmaPileTop';
           const top = pileTop ? table.dilemmaPile[0] : table.dilemmaStack[0];
-          const missions = placeBeneathMissionsOf(table, to, pendingOrder?.id).map((index) => ({
+          const missions = placeBeneathMissionsOf(table, to, pendingOrder?.id ?? pendingTrigger?.target.source).map((index) => ({
             index,
             mission: table.missions[index].mission!,
           }));
@@ -952,7 +952,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // from your discard pile and place it on top of your deck", or none.
           // Ocett Dogged Rival (#2910): "any other card", never the one the cost discarded.
           const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? pendingPlay?.steps ?? [];
-          const cards = pickedFromSourceCandidates(table, from, to, costDiscardedIdsOf(records));
+          // Solace Bio-Matter Collector (#3061): a source that reads the mission of the ability's own card.
+          const sourceId = pendingOrder ? pendingOrder.id : pendingTrigger ? pendingTrigger.target.source : undefined;
+          const cards = pickedFromSourceCandidates(table, from, to, costDiscardedIdsOf(records), sourceId);
           // Lustful Distraction (#2403): an event in play into the draw deck, shuffled in; none while none is in play.
           if (from.source.kind === 'eventsInPlay' && to.kind === 'drawDeck')
             return {

@@ -448,7 +448,13 @@ export function runStage(
         if (!lead) return null;
         pick = {
           ids: input.ids,
-          candidates: pickedFromSourceCandidates(table, step.of, step.to, costDiscardedIdsOf(recordsSoFar(start, subject))),
+          candidates: pickedFromSourceCandidates(
+            table,
+            step.of,
+            step.to,
+            costDiscardedIdsOf(recordsSoFar(start, subject)),
+            subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined,
+          ),
           // Ambitious Intellect (#2637): the headquarters destination the player picks, the first by default.
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };

@@ -398,6 +398,10 @@ const ADDED_SINCE = [
   'Shakaar Edon First Minister of Bajor',
   'Danara Pel Ethical Hematologist',
   'Timicin Irresolute Scientist',
+  // The personnel and the ship on the result of combat or an engagement (#3061).
+  'Day Kannu Field Colonel',
+  'Okala Ahnlo Unsung Hero',
+  'Solace Bio-Matter Collector',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -877,6 +881,8 @@ const ANDROID_REVEALS_SINCE = ['B-4 Dangerous Simpleton', 'Lal Beloved', 'Soong-
 const CHANGES_GROUP_SINCE = ['Kravin', 'Orta Resistance Leader', 'Revised Neelix Hedgehog Ops Officer'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
+// A win of an engagement places the top dilemma beneath a mission (#3062): `engagementWinBeneath.test.ts`.
+const ENGAGEMENT_WIN_BENEATH_SINCE = ['Delta Pavonis Secure Expansion', 'Nine of Seventeen Multiplexor Drone', 'Kerla Military Advisor'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
@@ -897,6 +903,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ABOUT_TO_MOVE_SINCE,
             ...RETURN_SINCE,
             ...CHOSEN_SINCE,
+            ...ENGAGEMENT_WIN_BENEATH_SINCE,
             ...ABOUT_TO_FACE_SINCE,
             ...ABOUT_TO_REVEAL_SINCE,
             ...FAILED_SINCE,
