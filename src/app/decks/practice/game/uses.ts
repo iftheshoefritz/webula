@@ -202,6 +202,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
   stage.lead.kind === 'beginSegment' ||
   stage.lead.kind === 'flipPile' ||
+  // The Range of the player's ships, restored (#2823).
+  stage.lead.kind === 'restoreRange' ||
   // The end of the attempt, its stack back to the dilemma pile (#2982).
   stage.lead.kind === 'endAttempt' ||
   // The plays from the discard pile a take opens (#2912), which move no card.

@@ -94,7 +94,8 @@
 //     `forOpponent` the record says the player named it for the opponent.
 //   - `affiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which the
 //     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
-//     executed again or the card leaves play. `affiliationOf` reads it.
+//     executed again or the card leaves play. `affiliationOf` reads it. With `anyOn` (#2823, Sector 21396), any
+//     affiliation, kept on the ship the download before it placed.
 // - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
 //   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
 //   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
@@ -137,6 +138,9 @@
 // - `flipPile` (#2640): a dilemma pile turned over, its order reversed: "flip your dilemma pile over … (Cards that were
 //   face up on the bottom of your dilemma pile become face down on the top.)" (Temporal Incursion). Quick Trip's order,
 //   and Damar Resourceful Supervisor's "flip any player's dilemma pile over".
+// - `restoreRange` (#2823): the Range the ships of a selector used this turn, restored before the end of the turn, as the
+//   turn's end restores it for every ship: "this Range is not restored until the end of your turn" (Execute Orders › Order –
+//   Move a Ship, p. 10). Monac Shipyards Honor the Fallen's "restore all Range your ships have used this turn".
 // - `endAttempt` (#2982): the attempt in progress ends, and its faced dilemma and the rest of the stack go back to the
 //   dilemma pile. Kes Getting Back's "end your mission attempt. That dilemma and all remaining dilemmas in the dilemma
 //   stack are returned to their owner's dilemma pile."
@@ -751,6 +755,11 @@ export interface DownloadStep {
   andOr?: true;
   /** A rule of the cards picked together (#2876, `downloadPickAllows`). */
   pick?: DownloadPick;
+  /**
+   * "(It is stopped.)" (#2823, Sector 21396 Commandeer Prototype): each card the download places in play is stopped as it
+   * arrives (Glossary › stopped, p. 19).
+   */
+  stopped?: true;
 }
 
 /**
@@ -1163,6 +1172,17 @@ export type ChooseValueOf =
       kind: 'affiliation';
       /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
       min: number;
+      anyOn?: never;
+    }
+  | {
+      kind: 'affiliation';
+      /**
+       * Any affiliation (#2823, `AFFILIATIONS`), kept on the ship a download before it placed on a ship row, not on the
+       * order's card: Sector 21396 Commandeer Prototype's "name an affiliation. That ship becomes that affiliation." With
+       * no such ship there is nothing to name.
+       */
+      anyOn: 'downloadedShip';
+      min?: never;
     }
   | { kind: 'skillItHas' }
   | { kind: 'species' }
@@ -1219,6 +1239,19 @@ export interface BeginSegmentStep {
 export interface FlipPileStep {
   kind: 'flipPile';
   pile: 'dilemmaPile';
+}
+
+/**
+ * "restore all Range your ships have used this turn" (#2823, Monac Shipyards Honor the Fallen): each ship of `of` has its
+ * full Range again, its entry of the table's `rangeUsed` cleared, as `nextTurn` clears them all: "A portion of a ship's
+ * Range is used each time you move it, and this Range is not restored until the end of your turn." (Execute Orders › Order –
+ * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the step runs; two more
+ * cards print "restore all Range those ships have used this turn", which another selector would name. It needs no
+ * input, so a take runs it at once.
+ */
+export interface RestoreRangeStep {
+  kind: 'restoreRange';
+  of: { kind: 'commandedShips'; test: DownloadTest[] };
 }
 
 /**
@@ -2258,6 +2291,11 @@ export interface ShipRowTo {
   attempted?: true;
   /** Never a headquarters mission (#2738, Silent Strike's "a non-headquarters mission"). */
   notHeadquarters?: true;
+  /**
+   * "place it here" (#2823, Sector 21396 Commandeer Prototype): the ship row of the mission whose card is the trigger's
+   * own, with no pick. Only a download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`).
+   */
+  here?: true;
 }
 
 /**
@@ -2470,6 +2508,7 @@ export type EffectStep =
   | FlipMissionStep
   | BeginSegmentStep
   | FlipPileStep
+  | RestoreRangeStep
   | EndAttemptStep
   | StopStep
   | LoseStep
@@ -3276,6 +3315,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipMission' ||
   step.kind === 'beginSegment' ||
   step.kind === 'flipPile' ||
+  step.kind === 'restoreRange' ||
   step.kind === 'endAttempt' ||
   step.kind === 'stop' ||
   (step.kind === 'kill' && step.of.kind === 'thisCard') ||

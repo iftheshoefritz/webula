@@ -1160,7 +1160,7 @@ export function placeDownloaded(
   id: string,
   to: PlaceTo | { kind: 'hand' },
   holder: string | undefined,
-): { table: TableState; placed: string } | null {
+): { table: TableState; placed: string; shipId?: string } | null {
   const at = holder === undefined ? null : findInstanceAnywhere(table, holder);
   const moved = (next: TableState | null, placed: string) => (next ? { table: next, placed } : null);
   switch (to.kind) {
@@ -1201,6 +1201,13 @@ export function placeDownloaded(
             `at ${missionName(table, dest.missionIndex)}`,
           )
         : moved(moveCards(table, [id], { to: { zone: 'crew', shipId: dest.shipId } }), `aboard ${cardName(table, dest.shipId)}`);
+    }
+    // Sector 21396 Commandeer Prototype (#2823): "place it here", the ship row of the trigger's own mission.
+    case 'shipRow': {
+      const slot = to.here ? table.missions.findIndex((m) => m.mission?.id === holder) : -1;
+      if (slot < 0) return null;
+      const next = moveCards(table, [id], { to: { zone: 'shipRow', missionIndex: slot } });
+      return next ? { table: next, placed: `at ${missionName(table, slot)}`, shipId: id } : null;
     }
     case 'presentWithThis': {
       const group = at && typeof at.zone === 'object' && (at.zone.zone === 'crew' || at.zone.zone === 'missionPile') ? at.zone : null;

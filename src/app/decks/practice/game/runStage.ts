@@ -73,6 +73,7 @@ import {
   runStop,
   runSubtractRequirement,
   runUnstop,
+  setStatus,
   setUntil,
   stopRecordName,
 } from './stop';
@@ -107,6 +108,7 @@ import {
   downloadIntoAwayTeam,
   downloadIntoHand,
   downloadOntoDrawDeck,
+  downloadedShipOf,
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
@@ -880,6 +882,8 @@ export function runStage(
         const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
         const routes: DownloadRoute[] = to.kind === 'each' ? [...to.to] : [{ to }];
         const placed: string[] = [];
+        // A ship placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it.
+        let shipId: string | undefined;
         for (const id of ids) {
           const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
           const at = routes[route];
@@ -889,9 +893,12 @@ export function runStage(
           if (!done) return null;
           table = done.table;
           placed.push(done.placed);
+          shipId = done.shipId ?? shipId;
           // A route of `each` takes one card; a single destination takes each card (#2878, to a headquarters mission).
           if (to.kind === 'each') routes.splice(route, 1);
         }
+        // "(It is stopped.)" (#2823): each card placed in play arrives stopped.
+        if (step.stopped) table = setStatus(table, ids, { stopped: true });
         const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
         record =
           placed.length === 1 || to.kind !== 'each' || (placed.length === 2 && placed[1] === 'in the discard pile')
@@ -900,6 +907,7 @@ export function runStage(
                 cards: names,
                 placed: placed[0],
                 ...(placed.length === 2 && placed[1] === 'in the discard pile' ? { discarded: names[1] } : {}),
+                ...(shipId ? { shipId } : {}),
                 ...forOpponent,
                 ...unshuffled,
               }
@@ -956,6 +964,16 @@ export function runStage(
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
+      continue;
+    }
+    if (step.kind === 'chooseValue' && step.of.kind === 'affiliation' && step.of.anyOn) {
+      // Sector 21396 Commandeer Prototype (#2823): any affiliation, kept on the ship the download before it placed, which
+      // the download's stage always places.
+      const ship = downloadedShipOf(table, recordsSoFar(start, subject));
+      if (!ship || typeof input.affiliation !== 'string' || !chooseAffiliationOptions(table, step.of).includes(input.affiliation))
+        return null;
+      table = tableReducer(table, { type: 'setKeptAffiliation', id: ship.id, affiliation: input.affiliation });
+      record = { step: 'affiliation', card: cardName(start, ship.id), affiliation: input.affiliation };
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
@@ -1290,6 +1308,19 @@ export function runStage(
       const order = [...table.dilemmaPile].reverse().map((c) => c.id);
       table = tableReducer(table, { type: 'shuffle', location: step.pile, order });
       if (lead) record = { step: 'flipPile', count: order.length };
+      continue;
+    }
+    if (step.kind === 'restoreRange') {
+      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
+      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
+      const ships = commandedShipsOf(table, step.of.test).filter((sh) => (table.rangeUsed?.[sh.id] ?? 0) > 0);
+      if (ships.length) {
+        const rangeUsed = { ...table.rangeUsed };
+        for (const sh of ships) delete rangeUsed[sh.id];
+        const { rangeUsed: _used, ...rest } = table;
+        table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
+      }
+      if (lead) record = { step: 'restoreRange', ships: ships.map((sh) => cardName(start, sh.id)) };
       continue;
     }
     if (step.kind === 'endAttempt') {
