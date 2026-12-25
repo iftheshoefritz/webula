@@ -8,7 +8,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
-import { iconChangesOfCore, pointsChangeOf, withIconChanges, type IconChange } from '../../../lib/modifiers';
+import { iconChangesOfCore, iconChangesOfShip, pointsChangeOf, withIconChanges, type IconChange } from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
@@ -65,7 +65,7 @@ const pileCardOf = (c: CardInstance): ViewPileCard => ({ ...viewCardOf(c), ...(c
 
 /**
  * A card of an away team, a crew or a ship row with a row; a card with no row is left out. A personnel's icons are
- * after the icon changes of the core (#2570, Condition Red), in its traits and its row alike, so every reader of the
+ * after the icon changes of the core (#2570, Condition Red) and of its ship (#2840), in its traits and its row alike, so every reader of the
  * view (`traitTest`, `hasIcon`, the cost facts, the bot's rows) sees them. The instance's `card` stays printed.
  */
 function tableCardOf(c: CardInstance, missionIndex: number, shipId: string | undefined, icons: readonly IconChange[]): ViewTableCard[] {
@@ -93,11 +93,12 @@ function iconsRowOf(row: any, icons: readonly string[]): any {
 }
 
 /**
- * The row of a personnel in play with the icons the core's cards change (#2570): `inPlayRowOf`, then the icon
- * changes of `core`. A reader of a `CardInstance` in play that builds a bot row calls it in place of `inPlayRowOf`.
+ * The row of a personnel in play with the icons the core's cards (#2570) and the ship it is aboard (#2840) change:
+ * `inPlayRowOf`, then the icon changes. A reader of a `CardInstance` in play that builds a bot row calls it in place of `inPlayRowOf`.
  */
-export function personnelRowInPlay(c: CardInstance, core: readonly CardInstance[]): CardInstance['card'] {
-  const icons = iconChangesOfCore(core.map((k) => k.card));
+export function personnelRowInPlay(c: CardInstance, table: Pick<TableState, 'core' | 'missions'>): CardInstance['card'] {
+  const ship = table.missions.flatMap((m) => m.ships).find((s) => s.crew?.some((p) => p.id === c.id));
+  const icons = [...iconChangesOfCore(table.core.map((k) => k.card)), ...(ship ? crewIconChangesOf(ship) : [])];
   return icons.length ? (tableCardOf(c, -1, undefined, icons)[0]?.row ?? inPlayRowOf(c)) : inPlayRowOf(c);
 }
 
@@ -110,12 +111,23 @@ export const modifierCardOf = (c: CardInstance): ViewCard & { crew: ViewTableCar
   crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, -1, c.id, [])),
 });
 
-const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] =>
-  tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
+// The icon changes an unstopped ship gives its crew (#2840, Rokassa Tampering Vessel).
+const crewIconChangesOf = (ship: CardInstance): IconChange[] =>
+  ship.card && !ship.stopped
+    ? iconChangesOfShip(
+        ship.card,
+        (ship.crew ?? []).flatMap((p) => (p.card && !p.stopped && text(p.card.type) === 'personnel' ? [p.card] : [])),
+      )
+    : [];
+
+const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] => {
+  const crewIcons = [...icons, ...crewIconChangesOf(c)];
+  return tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
     ...ship,
     ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
-    crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id, icons)),
+    crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id, crewIcons)),
   }));
+};
 
 function missionOf(slot: MissionSlot, index: number, requirements: string, icons: readonly IconChange[]): ViewMission {
   const card = slot.mission?.card;
