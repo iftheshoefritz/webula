@@ -939,6 +939,18 @@ export function completedMissions(options: ConditionOptions & { min?: number; ma
 }
 
 /**
+ * "The first mission you completed this game was a space mission" (#2977): `firstCompletedMissionType` of a table view
+ * is `type` ("s"). A source that is no view knows no completions, so it never holds there.
+ */
+export function firstCompletedMissionWas(type: 'p' | 's', options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader) => !isSource(reader) && firstCompletedMissionType(reader) === type,
+    () => `the first mission you completed this game was a ${type === 's' ? 'space' : 'planet'} mission`,
+    options,
+  );
+}
+
+/**
  * "You completed <name> (requires <skill>)" (`ifCompletedRequiring` of `completedMission.ts`): a completed
  * mission requires one of `skills`. Its words name the first such mission and skill.
  */
