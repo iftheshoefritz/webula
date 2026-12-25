@@ -109,6 +109,22 @@ const skillsOf = (branches: RequirementBranch[]) =>
   Array.from(new Set(branches.flatMap((b) => b.skills.flatMap((n, i) => (n ? [i] : [])))));
 
 /**
+ * The attempted mission of `input` for the conditions of the gains: its fields, with the facts of the table at it: the
+ * dilemmas beneath it (#2964, Joe Carey's "if there are three or less dilemmas beneath that mission"; #2965, Rossi's "for
+ * each dilemma beneath this mission"), whether a staffed ship of the player's is there (Kasidy Yates's "if your staffed
+ * ship is at this mission"), staffed when it has a crew, as `shipsAtMission` reads it, and the equipment of the attempting
+ * group (#2965, Glossary › equipped with, p. 17).
+ */
+export function attemptedMissionAt(input: PileTableInput): AttemptedMission {
+  return {
+    ...attemptedMissionOf(input.mission ?? {}),
+    beneath: input.underMission.filter((row) => row?.type === 'dilemma').length,
+    ...(input.shipsAtMission ? { staffedShip: input.shipsAtMission.some((s) => s.staffed) } : {}),
+    equipment: input.cards.filter((c) => c.card?.type === 'equipment').length,
+  };
+}
+
+/**
  * The `PileAttempt` of an attempt on the table: the unstopped personnel of `cards` (equipment and every
  * other type left out), each with the gains it has at the mission, the requirements, the mission, the
  * ship at a space mission, and the player's table with the dilemmas placed on the mission (`onMission`).
@@ -120,16 +136,7 @@ const skillsOf = (branches: RequirementBranch[]) =>
 export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; random: boolean; personnelIds: (string | undefined)[] } {
   const mission: PileCardRow = input.mission ?? {};
   const requirements = parseRequirementBranches(String(mission.skills ?? ''));
-  // The mission's fields, with the facts of the table at it: the dilemmas beneath it (#2964, Joe Carey's "if there are three
-  // or less dilemmas beneath that mission"; #2965, Rossi's "for each dilemma beneath this mission"), whether a staffed ship
-  // of the player's is there (Kasidy Yates's "if your staffed ship is at this mission"), staffed when it has a crew, as
-  // `shipsAtMission` reads it, and the equipment of the attempting group (#2965, Glossary › equipped with, p. 17).
-  const attempted: AttemptedMission = {
-    ...attemptedMissionOf(mission),
-    beneath: input.underMission.filter((row) => row?.type === 'dilemma').length,
-    ...(input.shipsAtMission ? { staffedShip: input.shipsAtMission.some((s) => s.staffed) } : {}),
-    equipment: input.cards.filter((c) => c.card?.type === 'equipment').length,
-  };
+  const attempted = attemptedMissionAt(input);
   const kind = mission.missiontype === 's' ? 'space' : 'planet';
   const affiliationIcons = (String(mission.affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
   const ship: PileShip | undefined =

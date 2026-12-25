@@ -456,7 +456,7 @@ export function gainHoldsAt(gain: PersonnelGain, mission?: AttemptedMission): bo
 }
 
 /** Whether `mission` passes each field set of `need`. */
-function missionPasses(need: MissionCondition, mission: AttemptedMission): boolean {
+export function missionPasses(need: MissionCondition, mission: AttemptedMission): boolean {
   const points = Number(mission.points);
   return (
     (!need.missiontype || mission.missiontype === need.missiontype) &&

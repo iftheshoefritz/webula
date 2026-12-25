@@ -4,7 +4,7 @@
 
 import { mustCommandClause, mustCommandPersonnel, rowAt, toPlay, type ModifierRowInput } from '../modifiers/builders';
 import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
-import type { IconChange } from '../modifiers/model';
+import type { FacedSelection, IconChange } from '../modifiers/model';
 import type { AbilityInput, Opener } from './model';
 
 /** A clause with no condition: "Each of your …", "This ship is Range +1 for each …". */
@@ -57,6 +57,13 @@ export const crewAttemptGain = (clause: string, gain: SelfGain): AbilityInput =>
  */
 export const groupAttemptGain = (clause: string, gain: SelfGain & { to: NonNullable<SelfGain['to']> }): AbilityInput =>
   modifier(clause, { while: 'selfAttempting', during: 'attemptingMission' }, rowAt('unstopped', 'group', { selfGain: gain }));
+
+/**
+ * "While this personnel is facing a dilemma that requires Honor or Officer, he and each Honor personnel present cannot be
+ * randomly selected by that dilemma." (#2827): the personnel's standing change of the selections of each dilemma it faces.
+ */
+export const changesFacedSelections = (clause: string, facedSelection: FacedSelection): AbilityInput =>
+  modifier(clause, { while: 'selfAttempting', during: 'facingDilemma' }, rowAt('self', 'self', { facedSelection }));
 
 /**
  * "While facing a dilemma, each of your Klingons present is Integrity +2." (#2971): `groupAttemptGain` for the time its
