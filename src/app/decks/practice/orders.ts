@@ -906,7 +906,7 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
 }
 
 /** The slot a ship, a personnel or an equipment is at, on the ship row, aboard or in the away team; undefined for none. */
-const missionOfCard = (table: TableState, id: string): number | undefined => {
+export const missionOfCard = (table: TableState, id: string): number | undefined => {
   const at = (c: CardInstance) => c.id === id;
   const slot = table.missions.findIndex((m) => m.awayTeam.some(at) || m.ships.some((s) => at(s) || (s.crew ?? []).some(at)));
   return slot >= 0 ? slot : undefined;

@@ -408,7 +408,7 @@ export function runStage(
           // Common Ground (#2547): the headquarters destination the player picks, the first by default.
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };
-      } else if (step.to.kind === 'shipRow') {
+      } else if (step.to.kind === 'shipRow' && step.of.kind !== 'pickedFromSource') {
         // Warp Speed Transfer (#2674): a trigger's place of the player's ship, which comes from `yourShip`, never a cost;
         // Hikaru Sulu Experienced Helmsman (#2903): a played card's.
         if (subject.kind !== 'order' && !((subject.kind === 'trigger' || subject.kind === 'play') && step.of.kind === 'yourShip'))
@@ -473,7 +473,9 @@ export function runStage(
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
-      if (step.of.kind === 'pickedFromSource' && pick && 'ids' in pick && Array.isArray(pick.ids)) removedCount = pick.ids.length;
+      // Robin Lefler Mission Specialist (#3056): the cards a beam moved, for a discard "for each personnel beamed this way".
+      if ((step.of.kind === 'pickedFromSource' || step.of.kind === 'atOneMission') && pick && 'ids' in pick && Array.isArray(pick.ids))
+        removedCount = pick.ids.length;
       // The ship a place to a ship row placed (#2559), for "that ship" of a place after it.
       if (pick && 'ship' in pick && ran.record.step === 'place' && 'ship' in ran.record && ran.record.ship) placedShip = pick.ship;
       if (lead) record = ran.record;
@@ -594,7 +596,7 @@ export function runStage(
       // Kira Nerys Rescuer (#2911): the bottom of the draw deck, as it holds.
       const cost = step.of.kind === 'drawDeckTop' && step.of.cost;
       if (cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count) return null;
-      const ran = runDiscard(table, step, downloaded);
+      const ran = runDiscard(table, step, downloaded, removedCount);
       table = ran.table;
       // A cost's cards by id (#2910), for Ocett Dogged Rival's "any other card" after it.
       // The names of a discard of the top (#2958), for a row that reads the discarded card (Four of Twelve).

@@ -206,6 +206,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',
   'Kilana Dissembling Envoy 0': '#3051',
+  // Orders with a beam and a ship from the discard pile (#3056): `beamAndDiscardShipOrders.test.ts`.
+  'Robin Lefler Mission Specialist 0': '#3056',
+  'Joaquin Superhuman Lieutenant 0': '#3056',
   // Orders with a choice kept until the order is executed again (#3054): `keptChoiceOrders.test.ts`.
   'Benjamin Sisko Outlaw 0': '#3054',
   'Marouk Placing Orders 0': '#3054',
