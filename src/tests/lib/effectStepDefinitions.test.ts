@@ -183,6 +183,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Macius 0': '#3043',
   'Ke Hovath The Sirah 0': '#3043',
   'Borum Selfless Hero 0': '#3043',
+  // Orders each turn: a removal, a Damage card, a card on the deck (#3044): `ordersEachTurn18a3.test.ts`.
+  'Dukat Pah-Wraith Puppet 0': '#3044',
+  'Charles Tucker III Damaged Engineer 0': '#3044',
+  'U.S.S. Defiant Stolen Warship 0': '#3044',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

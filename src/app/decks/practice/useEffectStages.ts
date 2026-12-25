@@ -1322,14 +1322,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const cards = sourceCardsOf(table, step.of.source);
           const most = Math.min(step.of.upTo, cards.length);
           // Frantic Probe (#2657): "one or more of those dilemmas", at least `atLeast` of the drawn dilemmas.
-          const least = step.of.atLeast ?? 0;
+          // Dukat Pah-Wraith Puppet (#3044): with `orEach`, each card when the source holds fewer.
+          const least = step.of.orEach ? Math.min(step.of.atLeast ?? 0, cards.length) : (step.of.atLeast ?? 0);
           return {
             step: 'orderCost',
             task:
               step.of.source.kind === 'drawnDilemmas'
                 ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
                 : // Winn Adami (#2849): "two cards", no fewer.
-                  `Remove ${least === step.of.upTo ? '' : 'up to '}${step.of.upTo} cards in your discard pile from the game`,
+                  `Remove ${step.of.atLeast === step.of.upTo ? '' : 'up to '}${step.of.upTo} cards in your discard pile from the game`,
             action: 'Remove',
             count: most,
             upTo: true,

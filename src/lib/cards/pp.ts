@@ -41,12 +41,14 @@ import {
   eventInPlayToDeck,
   fromDiscardToDeckTop,
   nameCard,
+  removeDamage,
   shuffle,
   shuffleDilemmaPile,
   unstop,
   type DownloadTest,
 } from '../effectSteps';
 import type { CostStep } from '../costSteps';
+import { ONCE_EACH_TURN } from '../useLimit';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costAction } from './costAbilities';
 import { inRegion, ownModel, perMission, plural } from '../costModels/titles/missionCount';
@@ -77,6 +79,21 @@ const RULING_COUNCIL_REQUIREMENT: Condition = allConditions(
 const FED_CARD: DownloadTest[] = [{ affiliations: ['federation'] }];
 
 export const PP: CardDefinition[] = [
+  defineCard('Charles Tucker III Damaged Engineer', [
+    // (#3044) The row of B'Elanna Torres Straightforward Engineer (`cl.ts`), with the region named in a condition that is
+    // shown, not checked. The step offers only the Damage cards on the ship he is aboard (`removeDamageCandidates`).
+    ordered({
+      text: 'If this personnel is aboard your ship at a Region: Delphic Expanse mission, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
+      condition: {
+        kind: 'unchecked',
+        needs: 'a check of his ship and its mission',
+        text: 'this personnel is aboard your ship at a Region: Delphic Expanse mission',
+      },
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      limit: ONCE_EACH_TURN,
+      steps: [removeDamage()],
+    }),
+  ]),
   defineCard("T'Pol Damaged Science Officer", [
     // Step 3.g of a bot attempt (#2185): `faced` counts the dilemmas the attempt faced, this one included. "Stop her"
     // is the stop of her own card, as the cost step `stop` of `thisCard` does it; the row has no step of its own.
