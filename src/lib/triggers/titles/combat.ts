@@ -27,8 +27,8 @@ export const wonInvolving =
       involvedPersonnelOf(event, view).filter((c) => downloadTakes({ test: involving.test }, c.row)).length >= involving.count);
 
 /**
- * "When you win combat involving this personnel" (#3061): the player won, and the source is one of the involved
- * personnel of the event, of an away team or a crew.
+ * "When you win combat involving this personnel" (#3061), or "an engagement" (#3062): the player won, and the source is
+ * one of the involved personnel of the event, of an away team or a crew.
  */
 export const wonInvolvingThis = (event: ResultEvent, { source }: TriggerContext): boolean =>
   event.result === 'won' && !!source && event.personnel.some((c) => c.id === source.id);

@@ -23,6 +23,7 @@ import type {
 import { inPlayRowOf } from './keptAffiliation';
 import { isStaffed } from './game/staffed';
 import { facedDilemmaOf } from './facedDilemma';
+import { involvedInProgressOf } from './game/combatsInProgress';
 import type { Attempt, CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
@@ -222,6 +223,7 @@ export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'di
       | 'spanOnce'
       | 'turnTimed'
       | 'completions'
+      | 'effect'
     >
   > & { attempt?: Pick<Attempt, 'missionIndex' | 'shipId' | 'timed' | 'began' | 'beganBeneath'> | null };
 
@@ -236,6 +238,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
   );
   // The icon changes of the core (#2570), applied to each personnel in play as the view builds it.
   const icons = iconChangesOfCore((table.core ?? []).map((c) => c.card));
+  const involved = involvedInProgressOf({ effect: table.effect, missions: table.missions });
   const view: TableView = {
     missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]), icons)),
     core,
@@ -268,6 +271,9 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
           },
         }
       : {}),
+    // The cards of the combat and the engagement in progress (#3066), apart.
+    ...(involved.combat ? { inCombat: involved.combat } : {}),
+    ...(involved.engagement ? { inEngagement: involved.engagement } : {}),
     plays,
     pending,
   };
