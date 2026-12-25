@@ -1902,6 +1902,8 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),
         ...costTopDiscards(table, entry.cost),
         ...costHandDiscards(table, entry.cost, entry.card),
+        // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
+        ...costKills(table, entry.cost?.killedPersonnel),
       ];
     case 'triggerUsed':
       return [

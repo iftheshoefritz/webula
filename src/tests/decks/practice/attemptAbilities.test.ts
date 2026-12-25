@@ -78,6 +78,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The ability of #2945: Juliana Tainer Unknowing Automaton.
     // The abilities of #2963: Michael Eddington Loyal Leader, Goval Follower of the One, Dukat Anjohl Tennan.
     // The abilities of #2962: B-4 Dangerous Simpleton, Lal Beloved, Soong-type Android.
+    // The ability of #2841: Lyndsay Ballard Back From the Dead.
     // The abilities of #2970: Fiona McKenzie Experienced Corporal, The Sirah The Storyteller.
     // The ability of #2799: Vorik Unflappable.
     // The ability of #2975: Umat'Adan Eager Fifth.
@@ -165,6 +166,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Lingering Grief',
       'Long-Distance Assistance',
       'Lying in Wait',
+      'Lyndsay Ballard Back From the Dead',
       'Mardel Overseer',
       'Martok Welcome Presence',
       'Means of Control',

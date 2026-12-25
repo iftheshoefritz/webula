@@ -6,11 +6,12 @@
 // card is shown to all players. … If you are not told where to place the card afterward, return it to where it came
 // from." So by default nothing moves; an "afterwards" goes through the move primitive (`moveCards`).
 
-import type { ExamineOf, ShownCount } from '../../../../lib/effectSteps';
+import { downloadTakes, type ExamineOf, type ShownCount } from '../../../../lib/effectSteps';
 import { completedPlanetMissionCount, presentPersonnelCount } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 import { moveCards, type MovePlace } from './move';
+import { commandedCardsOf } from './select';
 
 /** To whom the cards are shown: the player alone (examine), or all players (reveal). */
 export type ShownTo = 'player' | 'allPlayers';
@@ -50,18 +51,23 @@ export function shownCardsOf(
 }
 
 /**
- * The cards a `ShownCount` shows on `table` (#2308): its number, the player's completed missions of its type, or
- * `discardedCost`, the printed cost of the card the order's cost discarded (#2604), or (#3051) the personnel of a test
- * present with the ability's card `sourceId`, none with no source.
+ * The cards a `ShownCount` shows on `table` (#2308): its number, the player's completed missions of its type,
+ * `discardedCost`, the printed cost of the card the order's cost discarded (#2604), the unstopped personnel the player
+ * commands that pass a test, up to its `max` (#2841, `commandedCardsOf`: "you command" counts the unstopped ones),
+ * or (#3051) the personnel of a test present with the ability's card `sourceId`, none with no source.
  */
-export const shownCountOf = (table: TableState, count: ShownCount, context: { discardedCost?: number; sourceId?: string } = {}): number =>
-  typeof count === 'number'
-    ? Math.max(0, count)
-    : count.kind === 'discardedCost'
-      ? Math.max(0, context.discardedCost ?? 0)
-      : count.kind === 'personnelPresent'
-        ? presentPersonnelCount(table, context.sourceId, count.test)
-        : completedPlanetMissionCount(table);
+export const shownCountOf = (table: TableState, count: ShownCount, context: { discardedCost?: number; sourceId?: string } = {}): number => {
+  if (typeof count === 'number') return Math.max(0, count);
+  if (count.kind === 'discardedCost') return Math.max(0, context.discardedCost ?? 0);
+  if (count.kind === 'personnelYouCommand') {
+    const n = commandedCardsOf(table).filter(
+      (c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && downloadTakes({ test: count.test }, c.card),
+    ).length;
+    return count.max === undefined ? n : Math.min(n, count.max);
+  }
+  if (count.kind === 'personnelPresent') return presentPersonnelCount(table, context.sourceId, count.test);
+  return completedPlanetMissionCount(table);
+};
 
 /**
  * Shows the cards `ids` to `to`, then, with `afterwards`, moves them there (`moveCards`); with none they stay where they

@@ -649,9 +649,11 @@ export interface AttemptAbility {
    * dilemma" (Khod Conniving Captain); a dual dilemma counts for both: "*Dual* dilemmas may be used at planet missions or
    * space missions." (Types of Cards › Dilemma, p. 6). `requiresSkill` (#2981): `false`, "facing a dilemma that does not
    * require a skill" (Jonathan Archer Damaged Captain), read as a "does not require a skill" event reads it
-   * (`dilemmaRequiresSkill`: the bot's model where one exists, its requirements otherwise). Absent: any dilemma.
+   * (`dilemmaRequiresSkill`: the bot's model where one exists, its requirements otherwise). `last` (#2841): no dilemma is
+   * left in the stack below it, "facing the last dilemma on your opponent's dilemma stack" (Lyndsay Ballard Back From the
+   * Dead). Absent: any dilemma.
    */
-  facedDilemma?: { type?: 'planet' | 'space'; requiresSkill?: boolean };
+  facedDilemma?: { type?: 'planet' | 'space'; requiresSkill?: boolean; last?: true };
   /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
   presentWith?: PresentWith;
   /**
