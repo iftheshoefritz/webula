@@ -1055,7 +1055,11 @@ function attemptAbilityChange(
   if (gainSteps.length !== choices.gains.length) return null;
   const gained: { option: GainOption; until: GainUntil; involved?: true }[] = [];
   for (const [i, st] of gainSteps.entries()) {
-    const option = gainOptionsOf(base, st, offer.targetId, choices.costIds, offer.id).find((o) => o.key === choices.gains[i]);
+    const options = gainOptionsOf(base, st, offer.targetId, choices.costIds, offer.id);
+    // A copy of the cost's card that has no skill (#3016, a discarded personnel with none) gives nothing: the cost is
+    // paid, and the use goes on with no gain, its key empty as the page sends it.
+    if (deferredGain(st) && !options.length && choices.gains[i] === '') continue;
+    const option = options.find((o) => o.key === choices.gains[i]);
     if (!option) return null;
     gained.push({ option, until: gainUntilOf(offer.ability, st), ...(st.target === 'involved' ? { involved: true as const } : {}) });
   }

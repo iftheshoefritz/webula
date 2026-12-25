@@ -693,9 +693,9 @@ of them or one the player picks (`gainOptionsOf`). A gain lasts `until` the end 
 (the table's `turnTimed`), and a `condition` skips it ("if you do not command a completed mission").
 Since #2399 a `GainOf` may also be a `GainValue`: `everySkillItHas` ("one level of every skill he or she already has", no
 pick), `attributes` (a change of numbers as a value of a pick) and `oneOf` ("choose one" of several values, Driven); a
-`skill` with `noneFacingHas` leaves out the skills of the facing personnel (Natural Instincts). A `modify` lasts its own
-`until`, and its `by` may be a `ModifyCount`: the different affiliations present (Common Enemy) or an attribute of the
-ship the group is aboard (Relative Dimensions). The verb `lose` sets a `TimedChange` with `losesSkills`: the target has
+`skill` with `noneFacingHas` leaves out the skills of the facing personnel (Natural Instincts), and with `notTargetHas`
+those the target has (Aamin Marritza, #3016). A `modify` lasts its own `until`, and its `by` may be a `ModifyCount`: the
+different affiliations present (Common Enemy) or an attribute of the ship the group is aboard (Relative Dimensions). The verb `lose` sets a `TimedChange` with `losesSkills`: the target has
 no skill while it lasts (Stricken Dumb). A cost's `fromHand` with `notSpeciesOfTarget` picks only a card that shares no
 species with the use's target (Infinite Combinations).
 Since #2400 the verb replace also takes a skill of the faced dilemma's requirements (`ReplaceRequirementStep`, Ascertain,
