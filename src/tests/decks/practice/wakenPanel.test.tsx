@@ -105,3 +105,10 @@ it('goes on from a take of no card', () => {
   panel.onPay([]);
   expect(panelOf(next()).panel?.step).toBe('chooseOne');
 });
+
+it('gives the event a place in the order of the shuffle (#3072)', () => {
+  const confirm = choose(noDownload(true), SHUFFLE);
+  const action = withShuffleOrders(confirm.table, { type: 'effectStep' }, confirm.log) as { order?: string[] };
+  expect([...(action.order ?? [])].sort()).toEqual(['d1', 'ev']);
+  expect(gameReducer(confirm, { type: 'effectStep', order: ['ev', 'd1'] }).table.drawDeck.map((c) => c.id)).toEqual(['ev', 'd1']);
+});
