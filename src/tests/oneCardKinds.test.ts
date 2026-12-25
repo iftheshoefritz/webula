@@ -593,6 +593,7 @@ const ALLOWED = new Map<string, string>([
   ['triggerRowField botPolicy', 'when the bot uses a row of its deck on its drawn dilemmas'], // Unexpected Difficulties; Second Breakfast
   // Kes Getting Back (#2982): the end of the attempt in progress, its dilemma stack back in the dilemma pile.
   ['effectStep endAttempt', 'the mission attempt ended, its dilemmas returned to their dilemma pile'], // Kes Getting Back: no second card in the data yet
+  ['card.selector thisAndPresent', 'the card of the ability and each unstopped personnel present, stopped as a cost'], // Kes Getting Back: no second card in the data yet
   ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
