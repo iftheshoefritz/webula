@@ -462,7 +462,7 @@ export function AttemptStrip({
       className={`flex flex-row items-center gap-1 rounded bg-black/40 px-2 text-text-primary ${highlightClassName(stripHighlight)}`}
       style={{ height: ATTEMPT_STRIP_HEIGHT, marginLeft: ATTEMPT_STRIP_GUTTER }}
     >
-      <span data-testid="attempt-status" className="min-w-0 truncate text-xs">
+      <span data-testid="attempt-status" className="min-w-0 shrink-[1000] truncate text-xs">
         Attempting {missionName}
         {ship && ` with ${cardDisplayName(ship.card)}`}
       </span>
@@ -474,19 +474,25 @@ export function AttemptStrip({
           <IconText text={modifiersText} />
         </span>
       )}
-      {abilities.map((a) => (
-        <button
-          key={a.key}
-          type="button"
-          data-testid="attempt-ability"
-          data-source-id={a.cardId}
-          title={a.title}
-          onClick={a.onUse}
-          className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
-        >
-          <IconText text={a.label} />
-        </button>
-      ))}
+      {/* One button per personnel an ability may name can fill the strip many times over (#3019): they scroll in a box of
+          their own, so the attempt's buttons after them stay on the screen. The mission's name gives way first. */}
+      {abilities.length > 0 && (
+        <div data-testid="attempt-abilities" className="flex min-w-0 flex-row gap-1 overflow-x-auto">
+          {abilities.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              data-testid="attempt-ability"
+              data-source-id={a.cardId}
+              title={a.title}
+              onClick={a.onUse}
+              className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+            >
+              <IconText text={a.label} />
+            </button>
+          ))}
+        </div>
+      )}
       {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
       {botGame && attempt.phase === 'choose' && onBotDraw && (
         <button
