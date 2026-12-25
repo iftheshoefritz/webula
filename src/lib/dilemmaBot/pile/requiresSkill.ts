@@ -41,3 +41,27 @@ export function dilemmaRequiresSkill(row: ({ originalName?: string } & DilemmaTe
   const model = row?.originalName ? modelOf(row.originalName) : undefined;
   return model ? modelRequiresSkill(model, attempt) : textRequiresSkill(row);
 }
+
+/**
+ * Whether the play of `model`, alone, against the group of `attempt`, makes a check of the group's requirements that the
+ * unstopped personnel do not meet (#3024, James T. Kirk Living Legend's "a dilemma that has requirements you cannot
+ * meet"): the check the bot's Resolve makes (`has`), with the player's changes of the faced dilemma's requirements and the
+ * personnel's gains. The play is the label's seeded play, as `modelRequiresSkill`'s, and changes no table. A dilemma
+ * with no check of the group's requirements has none you cannot meet.
+ */
+export function modelRequirementsUnmet(model: DilemmaModel, attempt: PileAttempt): boolean {
+  let unmet = false;
+  playPileStack({ ...attempt, spend: undefined }, [model], seededRandom(LABEL_SEED), undefined, 0, {
+    requirementsChecked: (met) => (unmet ||= !met),
+  });
+  return unmet;
+}
+
+/**
+ * Whether the dilemma of `row` has requirements the group cannot meet (#3024): its model's play when the registry holds
+ * its title. A dilemma the bot has no model of is read as having none, since no check of the bot's reads it.
+ */
+export function dilemmaRequirementsUnmet(row: { originalName?: string } | null | undefined, attempt: PileAttempt): boolean {
+  const model = row?.originalName ? modelOf(row.originalName) : undefined;
+  return model ? modelRequirementsUnmet(model, attempt) : false;
+}
