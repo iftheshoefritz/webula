@@ -47,7 +47,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { groupFacingGain, modifier, ON_PLACE, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { groupFacingGain, modifier, ON_PLACE, PLAYED, WHILE, selfGain, skillLoss, ABOUT_TO_MOVE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
@@ -679,6 +679,13 @@ export const CL: CardDefinition[] = [
       cost: [{ kind: 'stop', of: { kind: 'thisCard' } }],
       limit: ONCE_EACH_TURN,
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Engineer', level: 2 } }],
+    }),
+  ]),
+  defineCard('Zayra Bigoted Witness', [
+    // (#2838) "Cannot use his skills" is read as the loss of all of them, for every check of a skill.
+    skillLoss('While this personnel is present with your non-[Baj] personnel, he cannot use his skills.', {
+      partner: { anyOf: [{ notAffiliation: 'bajoran' }], count: 1 },
+      nextAbility: false,
     }),
   ]),
   defineCard('Marie Kaplan Observant Officer', [

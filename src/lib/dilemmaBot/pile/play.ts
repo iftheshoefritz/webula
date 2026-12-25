@@ -582,6 +582,7 @@ export class PlayState {
       const to = requirement ? this.requirementProfiles[k] : this.group[k];
       for (let i = 0; i < from.skills.length; i++) to.skills[i] = from.skills[i];
       for (let a = 0; a < 3; a++) to.attrs[a] = from.attrs[a];
+      let noSkills = false;
       for (const gain of gains) {
         if (requirement && !gain.attempting) continue;
         let count = 0;
@@ -590,7 +591,9 @@ export class PlayState {
         // A lost level (#2837) takes one the personnel has.
         for (let i = 0; i < gain.skills.length; i++) to.skills[i] = Math.max(0, to.skills[i] + gain.skills[i]);
         for (let a = 0; a < 3; a++) to.attrs[a] += gain.attrs[a];
+        noSkills ||= !!gain.noSkills;
       }
+      if (noSkills) to.skills.fill(0);
     }
   }
 

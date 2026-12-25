@@ -8,7 +8,8 @@ import { ONCE_EACH_ATTEMPT, ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { selfGain } from './modifierAbilities';
+import { modifier, selfGain, WHILE } from './modifierAbilities';
+import { rowAt } from '../modifiers/builders';
 
 export const WNOHGB: CardDefinition[] = [
   defineCard('Worf Honorable Explorer', [
@@ -150,5 +151,27 @@ export const WNOHGB: CardDefinition[] = [
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       steps: [{ kind: 'gain', target: 'self', of: { kind: 'skillRequiredByFacedDilemma' }, until: 'attempt' }],
     }),
+  ]),
+  defineCard('Soto (Klingon)', [
+    selfGain('While you command an Assault or Maneuver event, this personnel gains Geology and Treachery.', {
+      span: 'attemptingMission',
+      skills: ['Geology', 'Treachery'],
+      table: { count: 'coreEvents', anyOf: [{ traits: ['assault'] }, { traits: ['maneuver'] }], min: 1 },
+    }),
+  ]),
+  defineCard('Orum Awoken From the Nightmare', [
+    // (#2838) "Interlink: <skill>" is a keyword of the card data ("Drone. Interlink: Geology."), so this is a keyword he
+    // gains, which a count of Interlink personnel reads. The table does not model the use of an Interlink skill.
+    modifier(
+      'While you do not command a [Bor] non-Dissident personnel, this personnel gains Interlink: Telepathy.',
+      WHILE,
+      rowAt('self', 'self', {
+        keywords: {
+          who: {},
+          gain: ['interlink: telepathy'],
+          table: { count: 'commanded', anyOf: [{ affiliation: 'borg', notTraits: ['dissident'] }], max: 0 },
+        },
+      }),
+    ),
   ]),
 ];

@@ -78,6 +78,8 @@ const facts = (events: BotTableFacts['events']): BotTableFacts => ({
   coreEvents: events.length,
   events,
   commanded: [],
+  hand: 0,
+  captives: 0,
 });
 
 describe('Stol Wealthy Cousin (#2965)', () => {
