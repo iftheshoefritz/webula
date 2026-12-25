@@ -6,6 +6,7 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { groupFacingGain, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
+import { completedWithHere, onThisCompleted } from '../triggers/titles/completion';
 import { inCombatInvolving, wonInvolving } from '../triggers/titles/combat';
 import { ONCE_EACH_TURN, ONCE_PER_GAME } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -17,8 +18,11 @@ import {
   discardRandomFromHand,
   download,
   draw,
+  exchangeThisWithDiscard,
+  fromCompletedMissionToDiscard,
   fromDiscardOrBotBrigToHand,
   fromDiscardToHand,
+  removeThisFromGame,
   shuffle,
 } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
@@ -33,6 +37,9 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
+
+// Beta Cassius (#2822): "your Medical personnel".
+const MEDICAL_PERSONNEL = [{ types: ['personnel'], skills: ['medical'] }];
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
 const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
@@ -689,5 +696,30 @@ export const En: CardDefinition[] = [
         ]),
       ],
     }),
+  ]),
+  defineCard('Borum Selfless Hero', [
+    // (#3043) The exchange puts him in the discard pile and the picked personnel in his place, "any effects that were
+    // about to happen to the original card are transferred to the replacement" (Glossary › exchange, p. 17). Then he
+    // leaves the game from the discard pile. With no such personnel there, the rest still happens: "you must perform as
+    // much as you can and ignore the rest" (Glossary › actions › Effects, p. 15).
+    ordered({
+      text: 'Exchange this personnel with a [Baj] Leadership personnel in your discard pile, then remove this personnel from the game.',
+      cost: [],
+      steps: [
+        exchangeThisWithDiscard('a [Baj] Leadership personnel', [
+          { types: ['personnel'], affiliations: ['bajoran'], skills: ['leadership'] },
+        ]),
+        removeThisFromGame(),
+      ],
+    }),
+  ]),
+  defineCard('Beta Cassius Treat Plague Ship', [
+    // (#2822) Mandatory: one personnel with Medical at the mission, stopped ones too, in an away team or a crew. "Place"
+    // is no kill. With none there the clause has no effect (Glossary › actions › Effects, p. 15), so nothing opens.
+    onThisCompleted(
+      "When you complete this mission, place one of your Medical personnel here in their owner's discard pile.",
+      [fromCompletedMissionToDiscard(1, 'one of your Medical personnel', MEDICAL_PERSONNEL, { exactly: true })],
+      { where: completedWithHere(MEDICAL_PERSONNEL) },
+    ),
   ]),
 ];

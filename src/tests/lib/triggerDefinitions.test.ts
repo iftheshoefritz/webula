@@ -673,6 +673,17 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
 const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicating Roadblock'];
 // The rows of mission abilities that became trigger rows since the move: Sigma Iotia II's prevent (#2140).
 const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
+// Completion effects of missions (#2822).
+const COMPLETIONS_16A_SINCE = [
+  'Beta Cassius Treat Plague Ship',
+  'Cardassian Outskirts Kressari Rendezvous',
+  'Miesiac Purchase Moon',
+  'Nudios Reestablish Neural Cooperative',
+  'Pullock V Off-World Raid',
+  'Sha Ka Ree Quest for Infinite Knowledge',
+  'The Celestial Temple Seek Prophetic Guidance',
+  'Torga IV Strained Negotiations',
+];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
 const ABOUT_TO_DRAW_SINCE = [
   'Damar Useful Adjutant',
@@ -860,6 +871,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...TURN_START_SINCE,
             ...MODULE_ROWS_SINCE,
             ...MISSION_ROWS_SINCE,
+            ...COMPLETIONS_16A_SINCE,
             ...ABOUT_TO_DRAW_SINCE,
             ...OVERCOME_SINCE,
             ...ABOUT_TO_MOVE_SINCE,
@@ -1091,6 +1103,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'U.S.S. Enterprise-D Diplomatic Envoy',
         'U.S.S. Enterprise-D Diplomatic Envoy',
         // His mandatory score when he is in the cover (#2282): IMD.
+        'Beta Cassius Treat Plague Ship',
         'Jonathan Archer Covetous Commander',
         // His mandatory removal when the attempt he is involved in ends (#2943): In.
         'Timicin Irresolute Scientist',
@@ -1109,12 +1122,14 @@ describe('the order of the trigger chips (#1999)', () => {
         'Daneeka Reassuring Physician',
         'Kira Nerys Pious Major',
         'Bejal Otner Wormhole Theorist',
+        'Torga IV Strained Negotiations',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
         // The shuffle of a user of the cover into the deck (#2960), mandatory: CTKR.
         'William T. Riker Surprised Witness',
         'Akritirian Detention Facility Prison Break',
         'Parada II Expose Security Threat',
+        'Sha Ka Ree Quest for Infinite Knowledge',
         // Its name of a dilemma (#2862), mandatory: FTB.
         "Marayna's Nebula Inversion Mystery",
         // The bot's dilemma placed on the mission (#2263), mandatory: QP.
@@ -1128,6 +1143,7 @@ describe('the order of the trigger chips (#1999)', () => {
         // The optional rows that read the cover (#2264, #2282, #2283), in set order with Debate Over Dinner.
         'Building a Bridge',
         "T'Pol Non-believer",
+        'Pullock V Off-World Raid',
         'Kira Nerys Impassioned Major',
         "Erika Benteen Leyton's Adjunct",
         // An interrupt of the hand (#2644): LD.
@@ -1138,17 +1154,21 @@ describe('the order of the trigger chips (#1999)', () => {
         // The optional rows of #2943, in set order: Ph, RtS.
         'Danara Pel Ethical Hematologist',
         'Shakaar Edon First Minister of Bajor',
+        'Nudios Reestablish Neural Cooperative',
+        'Cardassian Outskirts Kressari Rendezvous',
         'Neelix Culinary Usurper',
         // An interrupt of the hand, in set order (#2643): SL.
         'Data Laughing',
         'Observation Drone',
         // An optional row with a stop as its cost (#2943): TITW.
         'U.S.S. Enterprise-B Ill-Prepared Successor',
+        'The Celestial Temple Seek Prophetic Guidance',
         'Debate Over Dinner',
         // An optional row of a user of the cover (#2284): TUC.
         'Kes Experienced Ocampa',
         'Azetbur Visionary Chancellor',
         'Straight and Steady',
+        'Miesiac Purchase Moon',
         'Arctus Baran Treasure Seeker',
         'Krem Unidentified Pirate',
         "Elder T'Pol Displaced Survivor",

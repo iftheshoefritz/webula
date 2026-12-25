@@ -16,6 +16,7 @@ import {
   examineReplace,
   exchangePersonnelFromHand,
   equallyFromDiscardToDeckTop,
+  fromCompletedMissionToDiscard,
   fromDiscardToDeckTop,
   fromDiscardToHand,
   joinEngagement,
@@ -23,6 +24,7 @@ import {
   removeDamage,
   removeFromDiscardUpTo,
   removeThisFromGame,
+  scorePerPick,
   shuffle,
 } from '../effectSteps';
 import { attributes, hasTrait, mustCommandPersonnel, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
@@ -35,7 +37,7 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
-import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
+import { atThatMission, completedWithAboard, onThisCompleted, scoreOnCompletion } from '../triggers/titles/completion';
 import { engagementBeganAboard } from '../triggers/titles/combat';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import {
@@ -89,6 +91,9 @@ const leadershipEngagement = (weapons: number) =>
     byHand: "place this event on an opponent's ship involved",
     otherwise: [destroyThis()],
   });
+
+// Cardassian Outskirts (#2822): "your Hand Weapons", equipment with the keyword.
+const HAND_WEAPON = [{ types: ['equipment'], keywords: ['hand weapon'] }];
 
 export const SE: CardDefinition[] = [
   defineCard('Kathryn Janeway Wry Admiral', [
@@ -1174,6 +1179,15 @@ export const SE: CardDefinition[] = [
         skills: { gain: ['Geology'], who: { keyword: 'gatherer' } },
         keywords: { who: { keyword: 'gatherer' }, lose: ['thief'] },
       }),
+    ),
+  ]),
+  defineCard('Cardassian Outskirts Kressari Rendezvous', [
+    // (#2822) 0 to 3 of the equipment aboard the ship whose crew completed it, then 5 points for each. "Place" is no
+    // discard and no destroy. Offered only with a Hand Weapon aboard that ship.
+    onThisCompleted(
+      "When you complete this mission, you may place up to three of your Hand Weapons aboard the completing ship in their owners' discard piles. Score 5 points for each.",
+      [fromCompletedMissionToDiscard(3, 'up to three Hand Weapons', HAND_WEAPON, { aboardCompletingShip: true }), scorePerPick(5)],
+      { may: true, where: completedWithAboard(HAND_WEAPON) },
     ),
   ]),
 ];

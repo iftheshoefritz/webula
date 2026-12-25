@@ -8,6 +8,8 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { isEffectStepRecord } from '../../../app/decks/practice/game/record/entries';
+import { removedFromGameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -190,5 +192,57 @@ describe('Ke Hovath The Sirah (#3043)', () => {
     expect(none).not.toBe(used);
     expect(none.table.hand.map((c) => c.id)).toEqual(['other']);
     expect(gameLogText(none.log)).toMatch(/exchanged no card/);
+  });
+});
+
+describe('Borum Selfless Hero (#3043)', () => {
+  const BORUM = 'Borum Selfless Hero';
+  const leader = person('leader', 'Bajoran', { skills: 'Leadership Physics' });
+  const noLeader = person('kira', 'Bajoran');
+  const klingonLeader = person('martok', 'Klingon', { species: 'Klingon', skills: 'Leadership' });
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(BORUM).map((m) => m.text)).toEqual([
+      'Exchange this personnel with a [Baj] Leadership personnel in your discard pile, then remove this personnel from the game.',
+    ]);
+  });
+
+  it('puts the picked personnel in his place in the away team, and removes him from the game', () => {
+    const s = initialGameState(table([real(BORUM, 'bo'), person('ro', 'Bajoran')], { discard: [leader, noLeader, klingonLeader] }));
+    const used = run(s, { type: 'useOrder', id: 'bo', order: 0 });
+    const step = panelOf(used);
+    expect(step).toMatchObject({ step: 'orderCost', action: 'Exchange', count: 1 });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['leader']);
+    // Not a [Baj] Leadership personnel, or no pick with one to take: refused.
+    expect(run(used, { type: 'effectStep', ids: ['kira'] })).toBe(used);
+    expect(run(used, { type: 'effectStep', ids: ['martok'] })).toBe(used);
+    expect(run(used, { type: 'effectStep', ids: [] })).toBe(used);
+    const done = run(used, { type: 'effectStep', ids: ['leader'] });
+    expect(done.table.missions[0].awayTeam.map((c) => c.id).sort()).toEqual(['leader', 'ro']);
+    expect(done.table.discard.find((c) => c.id === 'bo')).toMatchObject({ removedFromGame: true });
+    expect(done.table.discard.filter((c) => !c.removedFromGame).map((c) => c.id)).toEqual(['kira', 'martok']);
+    expect(gameLogText(done.log)).toMatch(
+      /exchanged Borum Selfless Hero with leader from the discard pile; leader takes that place at Mission 0.*removed Borum Selfless Hero from the game/,
+    );
+    const records = done.log.flatMap((e) => ('effect' in e && e.effect && 'steps' in e.effect ? e.effect.steps : []));
+    expect(records).toHaveLength(1);
+    expect(records.every(isEffectStepRecord)).toBe(true);
+    expect(removedFromGameEventsOf(done.table, { steps: records } as never)).toMatchObject([{ kind: 'removedFromGame', from: 'thisCard' }]);
+  });
+
+  it("aboard a ship, the picked personnel joins the ship's crew", () => {
+    const s = initialGameState(table([], { discard: [leader] }, [real(BORUM, 'bo')]));
+    const done = run(s, { type: 'useOrder', id: 'bo', order: 0 }, { type: 'effectStep', ids: ['leader'] });
+    expect(done.table.missions[1].ships[0].crew!.map((c) => c.id)).toEqual(['leader']);
+  });
+
+  it('with no such personnel in the discard pile, is only removed from the game', () => {
+    const s = initialGameState(table([real(BORUM, 'bo')], { discard: [noLeader] }));
+    const used = run(s, { type: 'useOrder', id: 'bo', order: 0 });
+    expect(panelOf(used)).toMatchObject({ step: 'orderCost', count: 0, noPick: true });
+    const done = run(used, { type: 'effectStep', ids: [] });
+    expect(done.table.missions[0].awayTeam).toEqual([]);
+    expect(done.table.discard.find((c) => c.id === 'bo')).toMatchObject({ removedFromGame: true });
   });
 });

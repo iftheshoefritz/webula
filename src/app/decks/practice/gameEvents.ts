@@ -1180,6 +1180,10 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
     }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));
+    // The cost of an option (#2822, Sha Ka Ree's ship of the discard pile).
+    if (s.step === 'option') return event('pickedFromSource', names(s.removed));
+    // Borum Selfless Hero (#3043): the order's own card, after its exchange.
+    if (s.step === 'exchangeDiscard') return event('thisCard', names(s.removed));
     return [];
   });
 }

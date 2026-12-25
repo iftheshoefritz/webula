@@ -65,6 +65,19 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
       return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
     case 'core':
       return table.core;
+    case 'atCompletedMission': {
+      // Beta Cassius, Cardassian Outskirts (#2822): the mission the player completed last, the one the trigger is for.
+      const index = table.completions?.at(-1);
+      const slot = index === undefined ? undefined : table.missions[index];
+      if (!slot) return [];
+      if (!source.aboardCompletingShip) return [...slot.awayTeam, ...slot.ships.flatMap((s) => s.crew ?? [])];
+      const attempt = table.attempt?.missionIndex === index ? table.attempt : undefined;
+      const involved = slot.involved ?? [];
+      const ship = attempt
+        ? slot.ships.find((s) => s.id === attempt.shipId)
+        : slot.ships.find((s) => s.crew?.some((c) => involved.includes(c.id)));
+      return ship?.crew ?? [];
+    }
     case 'drawnDilemmas': {
       // "those dilemmas" (#2657): the dilemma hand of a solo attempt in its choice; a bot's draw is not the player's.
       const attempt = table.attempt;

@@ -310,9 +310,9 @@ export function runExchange(
     }
   } else if (pair === 'thisCard>discardPile') {
     // Borum Selfless Hero (#3043): the ability's own card in its away team or crew, and one of the discard pile (`ids`),
-    // or none, for a stage with no card to take.
+    // or none, only for a stage with no card to take: the exchange is no "may".
     const ids = Array.isArray(input.ids) ? input.ids : [];
-    if (ids.length > 1) return null;
+    if (ids.length !== Math.min(1, thisDiscardExchangeCandidatesOf(table, step, source).length)) return null;
     if (ids.length === 1) {
       const from = presentPersonnelGroups(table, source)[0];
       if (!from || !source || !thisDiscardExchangeCandidatesOf(table, step, source).some((c) => c.id === ids[0])) return null;

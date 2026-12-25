@@ -983,6 +983,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 ),
               onPay: (ids) => send({ ids }),
             };
+          // Beta Cassius, Cardassian Outskirts (#2822): cards at the mission just completed, or aboard the completing ship.
+          if (to.kind === 'discardPile') {
+            const most = Math.min(from.upTo, cards.length);
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'a card'} ${'aboardCompletingShip' in from.source ? 'aboard' : 'at'} ${cardSourceText(from.source)} in ${from.upTo === 1 ? "their owner's discard pile" : "their owners' discard piles"}`,
+              action: 'Place',
+              count: most,
+              ...(from.exactly && most ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
+          }
           // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.
           const end = to.kind === 'drawDeckBottom' ? 'on the bottom of' : 'on top of';
           // Symbol of Devotion (#2619): a personnel the player commands, from play, exactly one while one is there.
@@ -998,8 +1011,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             };
           return {
             step: 'orderCost',
-            task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it ${end} your deck`,
+            // Nudios (#2822): "up to three … in any order", placed one after another, so the last one is at the very bottom.
+            task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place ${from.upTo > 1 ? 'them' : 'it'} ${end} your deck${from.upTo > 1 && to.kind === 'drawDeckBottom' ? ', in the order you pick them: the last one is the bottom card' : ''}`,
             action: 'Place',
+            ...(from.upTo > 1 && to.kind === 'drawDeckBottom' ? { numbered: true as const } : {}),
             // Exactly as many as the text names while the source holds them (#2874, Vash Treasure Hunter).
             count: from.exactly ? Math.min(from.upTo, cards.length) : from.upTo,
             ...(from.exactly && cards.length ? {} : { upTo: true as const }),
@@ -1376,14 +1391,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         if (step.original.place.kind === 'thisCard' && step.replacement.place.kind === 'discardPile') {
-          // Borum Selfless Hero (#3043): one card of the discard pile for the ability's own card, or none.
+          // Borum Selfless Hero (#3043): one card of the discard pile for the ability's own card; none only with none there.
           const cards = thisDiscardExchangeCandidatesOf(table, step, sourceId);
           return {
             step: 'orderCost',
             task: `Exchange this personnel with ${step.replacement.testText ?? 'a card'} in your discard pile`,
             action: 'Exchange',
-            count: 1,
-            upTo: true,
+            count: Math.min(1, cards.length),
+            ...(cards.length ? {} : { noPick: true as const }),
             cards,
             onPay: (ids) => send({ ids }),
           };

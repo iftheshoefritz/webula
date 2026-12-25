@@ -150,6 +150,8 @@ export interface EffectStepTail {
   discardedTopCards?: string[];
   /** The card a `randomFromHand` discard after the stage's lead took from the hand, none or one (#2531). */
   discardedAtRandom?: string[];
+  /** The points a `score` for each card of the stage's lead gave after it (#2822, Cardassian Outskirts). */
+  scored?: number;
   /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
   drawChange?: number;
   spendChange?: number;
@@ -406,7 +408,7 @@ export type EffectStepRecord = EffectStepTail &
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
-    | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[] }
+    | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[]; removed?: string[] }
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
     | { step: 'exchangeTop'; card?: string }
@@ -437,8 +439,9 @@ export type EffectStepRecord = EffectStepTail &
     // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
     // one it `took` now in the attempt at `mission`. None of the three with no exchange. With `into` (#3043): `hand`, a
     // card of the hand with one of the discard pile, which it `took` into the hand, with no `mission`; `play`, the
-    // ability's own card, whose away team or crew at `mission` the one it `took` joins.
-    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play' }
+    // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
+    // stage then removed it from the game (Borum Selfless Hero).
+    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
     // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
@@ -1378,6 +1381,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
   if (s.discardedTopCards !== undefined && !isNames(s.discardedTopCards)) return false;
   if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
+  if (s.scored !== undefined && !Number.isInteger(s.scored)) return false;
   if (s.modified !== undefined && !isModified(s.modified)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
@@ -1429,6 +1433,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'exchangeDiscard' && s.into !== undefined) {
     if (s.into !== 'hand' && s.into !== 'play') return false;
+    if (s.removed !== undefined && (s.into !== 'play' || !isNames(s.removed))) return false;
     return s.card === undefined
       ? s.took === undefined && s.mission === undefined
       : typeof s.card === 'string' &&
@@ -1572,7 +1577,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isIndex(s.option) &&
       typeof s.text === 'string' &&
       s.text !== '' &&
-      [s.stopped, s.revealed, s.killed].every((names) => names === undefined || isNames(names))
+      [s.stopped, s.revealed, s.killed, s.removed].every((names) => names === undefined || isNames(names))
     );
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')
