@@ -1183,19 +1183,30 @@ export const hasCommanderAboard = (ship: ViewShip): boolean =>
  * "If your staffed [Maq] ship is at this mission" (#2150, Soltok IV): a ship with the icon `icon` ("maq") on the ship
  * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it. With
  * `icon` null (#2914), any ship: "if your staffed ship is at this mission" (John Harriman Captain of the Enterprise). A
- * stopped ship is none: "you cannot use stopped cards to satisfy a command requirement" (Glossary › stopped, pp. 19–20).
+ * ship of an affiliation is `{ affiliation: 'federation' }` (#3021), as an affiliation is no icon (#2739): "your staffed
+ * [Fed] ship" (Benjamin Maxwell Misguided Maverick). A stopped ship is none: "you cannot use stopped cards to satisfy a
+ * command requirement" (Glossary › stopped, pp. 19–20).
  */
-export function staffedShipAtThisMission(icon: string | null, what: string, options: ConditionOptions = {}): Condition {
+export function staffedShipAtThisMission(
+  icon: string | { affiliation: string } | null,
+  what: string,
+  options: ConditionOptions = {},
+): Condition {
+  const passes = (row: ViewShip['row']): boolean => {
+    if (icon === null) return true;
+    if (typeof icon === 'string')
+      return String(row?.icons ?? '')
+        .toLowerCase()
+        .includes(`[${icon}]`);
+    return String(row?.affiliation ?? '')
+      .toLowerCase()
+      .split('/')
+      .some((a) => a.trim() === icon.affiliation);
+  };
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
     return (reader.missions[at.missionIndex]?.ships ?? []).some(
-      (ship) =>
-        !ship.stopped &&
-        (icon === null ||
-          String(ship.row?.icons ?? '')
-            .toLowerCase()
-            .includes(`[${icon}]`)) &&
-        ship.crew.some((c) => c.type === 'personnel'),
+      (ship) => !ship.stopped && passes(ship.row) && ship.crew.some((c) => c.type === 'personnel'),
     );
   };
   return condition(found, () => `your staffed ${what === '' ? '' : `${what} `}ship is at this mission`, options);
