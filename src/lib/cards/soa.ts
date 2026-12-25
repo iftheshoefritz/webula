@@ -1,8 +1,8 @@
 // The card definitions of SOA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
+import { rowAt, shipAttributes, weaponsAndShields, when } from '../modifiers/builders';
 import type { AmountContext } from '../modifiers/model';
-import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
+import { commanded, hasIcon, hasWord, inEngagement, isPersonnel, isShip } from '../modifiers/words';
 import { atHeadquartersMission, commandsKeywordCard, ships, shipWithAboard } from '../tableView';
 import { discardFromHand, download, draw, losePoints, shuffle, unstop } from '../effectSteps';
 import type { CostStep } from '../costSteps';
@@ -119,6 +119,17 @@ export const SOA: CardDefinition[] = [
       'While you command a Maneuver event, this ship is attributes +1.',
       { while: MANEUVER_EVENT },
       rowAt('self', 'self', shipAttributes(1), { condition: MANEUVER_EVENT }),
+    ),
+    // (#3067) While the ship is one of those an engagement in progress involves (`inEngagement`), from its begin to its
+    // end (Other Important Rules › Engagements, p. 14), so the player's total, "the WEAPONS of all your ships involved",
+    // reads it (`engagementTotalOf`). A combat is not an engagement. The row of the clause before changes Weapons from
+    // `self`, and a title has one such row, so this one is of its ship row, to itself alone.
+    modifier(
+      'While this ship is in an engagement, it is Weapons +1.',
+      WHILE,
+      rowAt('shipRow', 'any', {
+        weapons: when(({ view, source, target }) => target.id === source.id && isShip(target) && inEngagement(view, target), 1),
+      }),
     ),
   ]),
   defineCard('Code of the Ushaan', [

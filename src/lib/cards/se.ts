@@ -26,6 +26,7 @@ import {
   removeThisFromGame,
   scorePerPick,
   shuffle,
+  addToCombatTotal,
 } from '../effectSteps';
 import {
   attributes,
@@ -48,7 +49,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, completedWithAboard, onThisCompleted, scoreOnCompletion } from '../triggers/titles/completion';
-import { engagementBeganAboard } from '../triggers/titles/combat';
+import { engagementBeganAboard, inCombatInvolving } from '../triggers/titles/combat';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import {
   presentWithPersonnel,
@@ -1238,6 +1239,28 @@ export const SE: CardDefinition[] = [
       "When you complete this mission, you may place up to three of your Hand Weapons aboard the completing ship in their owners' discard piles. Score 5 points for each.",
       [fromCompletedMissionToDiscard(3, 'up to three Hand Weapons', HAND_WEAPON, { aboardCompletingShip: true }), scorePerPick(5)],
       { may: true, where: completedWithAboard(HAND_WEAPON) },
+    ),
+  ]),
+  // I.K.S. Lukara (#3067): a "may" row of the ship on the table, on the span `inCombat`, as Vision of Violence's, while a
+  // combat a card's text began involves a [Kli] personnel of the player's at the mission whose ship row holds this ship
+  // (Other Important Rules › Combat, pp. 13–14). The use adds this ship's Weapons as the table reads them to the total of
+  // that combat, once each combat (`inCombatTriggersOf`). An engagement is not a combat: "Total the Weapons of all your
+  // ships involved" (p. 14) counts the ship there already.
+  defineCard('I.K.S. Lukara', [
+    triggered(
+      { while: 'personnelInCombat', during: 'inCombat' },
+      triggerRow(
+        "While your [Kli] personnel at this mission is in combat, you may add this ship's Weapons to your total Strength.",
+        'table',
+        {
+          kind: 'inCombat',
+          where: (event, context) =>
+            (context.view.missions[event.missionIndex]?.ships ?? []).some((s) => s.id === context.source?.id) &&
+            inCombatInvolving([{ types: ['personnel'], affiliations: ['klingon'] }])(event, context),
+        },
+        [addToCombatTotal('strength', { own: 'weapons' }, "add this ship's Weapons to your total Strength")],
+        { may: true },
+      ),
     ),
   ]),
 ];

@@ -157,6 +157,18 @@ export const combatAddedOf = (table: TableState, begin: CombatBeginRecord): numb
 export const beginTotalOf = (table: TableState, begin: CombatBeginRecord): number =>
   (begin.ships ? engagementTotalOf(table, begin.ships) : combatTotalOf(table, begin.involved, begin.compare)) + combatAddedOf(table, begin);
 
+/**
+ * The value of `quantity` of the card `id` in play, as the table reads it now (#3067, I.K.S. Lukara's "this ship's
+ * Weapons"): a ship's Weapons or Shields, a personnel's Integrity, Cunning or Strength, every change in effect. 0 for a
+ * card no longer in play, or a quantity it has not.
+ */
+export function ownAttributeOf(table: TableState, id: string, quantity: string): number {
+  const ship = shipsInPlay(table).get(id);
+  if (ship) return (shipAttributesOnTable(table, ship) as unknown as Record<string, number>)[quantity] ?? 0;
+  const p = personnelInPlay(table).get(id);
+  return p ? ((personnelAttributesOnTable(table, p) as unknown as Record<string, number>)[quantity] ?? 0) : 0;
+}
+
 /** The table with an addition of `amount` to the total of the combat `begin` began (#2655), by the card of `by`. */
 export const withCombatAddition = (
   table: TableState,

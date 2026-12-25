@@ -9,18 +9,18 @@ import { aboardKlingonOutsideAlpha, isShipTitled, shipOf } from '../costModels/t
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { own, withRows } from '../costModels/rows';
-import { borgSkillLoss, modifier, PLAYED, immuneToDilemmas } from './modifierAbilities';
+import { borgSkillLoss, modifier, PLAYED, immuneToDilemmas, WHILE } from './modifierAbilities';
 import { download, losePoints, removeSourceFromGame, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
 import { commands, eachOtherMissionNonHeadquartersIn, scoreAtLeast } from '../tableView';
-import { toPlay } from '../modifiers/builders';
+import { rowAt, strengthInCombat, toPlay } from '../modifiers/builders';
 import { cardTitleOf } from '../cardTitle';
 import { atThatMission } from '../triggers/titles/completion';
 import { fromBotBrigPerUser } from '../effectSteps';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { hasAffiliation, hasWholeIcon } from '../modifiers/words';
+import { hasAffiliation, hasWholeIcon, hasWord } from '../modifiers/words';
 
 // "To play this interrupt, you must command {U.S.S. Equinox}." (#2618) A ship of that card title, any printing.
 const COMMANDS_EQUINOX = commands(
@@ -341,5 +341,24 @@ export const Ctkr: CardDefinition[] = [
       stop: true,
       when: { mission: { quadrant: 'd' }, shipAffiliation: 'klingon' },
     }),
+  ]),
+  defineCard("Satan's Robot Dangerous Minion", [
+    // (#3067) As the Hand Weapons' of #3066: each Hologram of its group that a combat in progress involves, itself too when
+    // it is involved, for "each of your Holograms present" leaves no one out.
+    modifier(
+      'While in combat, each of your Holograms present is Strength +1.',
+      WHILE,
+      strengthInCombat((p) => hasWord(p.row?.species, 'hologram')),
+    ),
+    // A plain gain of its own, in or out of combat, of the keyword Hand Weapon. "If a card is on a planet, it is present
+    // with any other personnel and equipment on that planet" (Other Important Rules › Present, p. 13): the three are other
+    // Holograms of its away team or crew, a stopped one too, as for a partner gain the table counts (`selfGainsOn`).
+    modifier(
+      'If this personnel is present with three or more Holograms, it gains Hand Weapon.',
+      WHILE,
+      rowAt('self', 'self', {
+        keywords: { who: {}, gain: ['hand weapon'], partner: { anyOf: [{ traits: ['hologram'] }], count: 3 } },
+      }),
+    ),
   ]),
 ];

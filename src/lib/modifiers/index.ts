@@ -526,6 +526,10 @@ const isAt = (g: SelfGain, place: { slot: ViewMission; ship?: ViewShip }): boole
   );
 };
 
+// The printed traits of the other personnel of the group of `place.card`, a stopped one too (#1667): those a partner term reads.
+const partnersOf = (place: { card: ViewTableCard; group: ViewTableCard[] }) =>
+  place.group.filter((p) => p.id !== place.card.id && isPersonnel(p) && p.row).map((p) => partnerTraitsOf(p.row));
+
 /**
  * The gains to itself (#2110) of the unstopped personnel `place.card` that the table counts (`tableCountsGain`) and
  * that hold on `view`: each partner term over the printed traits of the other personnel of its group, a stopped one
@@ -536,7 +540,7 @@ function selfGainsOn(
   place: { slot: ViewMission; card: ViewTableCard; group: ViewTableCard[]; ship?: ViewShip },
 ): SelfGain[] {
   let facts: BotTableFacts | undefined;
-  const others = place.group.filter((p) => p.id !== place.card.id && isPersonnel(p) && p.row).map((p) => partnerTraitsOf(p.row));
+  const others = partnersOf(place);
   return rowsAt(view, place.card, 'self', 'self', 'selfGain').flatMap((r) => {
     const g = r.changes.selfGain!;
     if (!tableCountsGain(g)) return [];
@@ -838,6 +842,7 @@ export function keywordChangesOn(view: TableView, target: ModifierCard, own = tr
     ...(own
       ? rowsAt(view, place.card, 'self', 'self', 'keywords').flatMap((r) => {
           const k = r.changes.keywords!;
+          if (k.partner && !partnersMeet(k.partner, partnersOf(place))) return [];
           return !k.table || tableConditionHolds(k.table, tableFactsOf(view)) ? [k] : [];
         })
       : []),

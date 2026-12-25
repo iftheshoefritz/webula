@@ -402,6 +402,8 @@ const ADDED_SINCE = [
   'Day Kannu Field Colonel',
   'Okala Ahnlo Unsung Hero',
   'Solace Bio-Matter Collector',
+  // The ship's addition of its Weapons to a combat in progress (#3067).
+  'I.K.S. Lukara',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
