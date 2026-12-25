@@ -644,4 +644,11 @@ export const BG: CardDefinition[] = [
       partner: { anyOf: [{ traits: ['cadet'] }], count: 1 },
     }),
   ]),
+  defineCard('Hoshi Sato Uneasy Educator', [
+    // (#2826) The skills count again for the mission's requirements: only a dilemma is faced.
+    selfGain('While facing a dilemma, this personnel loses Anthropology and Science.', {
+      span: 'facingDilemma',
+      loses: ['Anthropology', 'Science'],
+    }),
+  ]),
 ];

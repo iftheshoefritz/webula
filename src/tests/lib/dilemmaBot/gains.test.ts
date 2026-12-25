@@ -130,6 +130,7 @@ function gainText(gain: PersonnelGain): string {
         m.minPoints !== undefined ? `${m.minPoints}+ points` : '',
         m.maxPoints !== undefined ? `${m.maxPoints}- points` : '',
         ...(m.missionIcons ?? []),
+        m.minBeneath !== undefined ? `${m.minBeneath}+ beneath` : '',
         m.maxBeneath !== undefined ? `${m.maxBeneath}- beneath` : '',
         m.staffedShip ? 'staffed ship there' : '',
       ].filter(Boolean)
@@ -142,15 +143,16 @@ function gainText(gain: PersonnelGain): string {
       ? `while ${tableText(gain.table)}`
       : [gain.condition, ...mission, ...requiring].join(' ');
   const per = gain.per
-    ? ` per ${gain.per.anyOf ? `${gain.per.anyOf.map(testText).join(' or ')} ` : ''}${gain.per.count} (limit ${gain.limit})`
+    ? ` per ${gain.per.anyOf ? `${gain.per.anyOf.map(testText).join(' or ')} ` : ''}${gain.per.count}${gain.limit === undefined ? '' : ` (limit ${gain.limit})`}`
     : '';
   // A gain to the others present (#2966): "to each [sf] human present".
   const to = gain.grant ? ` to each ${[gain.grantOthers ? 'other' : '', testText(gain.grant), 'present'].filter(Boolean).join(' ')}` : '';
   // An attribute requirement met with another attribute (#3020): "integrity requirements with strength".
   const meets = gain.meets
-    ? `${ATTRIBUTE_NAMES[gain.meets.required]} requirements with ${gain.meets.who ? `${testText(gain.meets.who)} ` : ''}${ATTRIBUTE_NAMES[gain.meets.by]}`
+    ? `${gain.meets.missionOnly ? 'mission ' : ''}${gain.meets.required.map((a) => ATTRIBUTE_NAMES[a]).join(' and ')} requirements with ${gain.meets.who ? `${gain.meets.each ? 'each ' : ''}${[gain.meets.who].flat().map(testText).join(' or ')} ` : ''}${ATTRIBUTE_NAMES[gain.meets.by]}`
     : '';
-  return `${head}${to}: ${[attrs.join(', '), skills.join(', '), meets].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
+  const adds = gain.adds ? `${ATTRIBUTE_NAMES[gain.adds.to]} + own ${ATTRIBUTE_NAMES[gain.adds.from]}` : '';
+  return `${head}${to}: ${[attrs.join(', '), skills.join(', '), meets, adds].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
 }
 
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
@@ -382,6 +384,8 @@ describe('the gains of the card data', () => {
       'Harry Kim Eager to Please (FOW) | facing [dq] to each programming present: attributes +1',
       'Harry Kim Eager to Please | facing [dq] to each programming present: attributes +1',
       'Hideaki Chang Conscientious Corporal | present with 3 maco: attributes +1',
+      'Hoshi Sato Uneasy Educator *VP | facing: loses anthropology, loses science',
+      'Hoshi Sato Uneasy Educator | facing: loses anthropology, loses science',
       'Isotope Drone | attempting 50+ points: attributes +2',
       'Jadzia Dax Communications Staffer | present with 3 [pa]: attributes +1; anthropology',
       'Jadzia Dax Science Officer (SS) | facing: geology, physics',
@@ -409,6 +413,7 @@ describe('the gains of the card data', () => {
       'Koloth Ingratiating Captain | facing to each klingon present: cunning +2',
       'Kor Courageous Governor *A | facing to each klingon present: strength +1',
       'Kor Courageous Governor | facing to each klingon present: strength +1',
+      'Korinas Observer from the Obsidian Order | facing to each [car] intelligence present: integrity + own cunning',
       'Kulan Militia Soldier | while 1+ navigation personnel in discard: navigation',
       'Kurros Brilliant Tactician | attempting 50+ points: cunning +1; 2 leadership',
       'Larg Piece of Baktag | attempting: attributes +1 per assault or maneuver coreEvents (limit 3)',
@@ -418,8 +423,10 @@ describe('the gains of the card data', () => {
       'Leonard H. McCoy Remarkable Man | while no completed missions to each present: attributes +2',
       'Locutus Almost Human | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Marie Kaplan Observant Officer | attempting [dq]: biology, medical',
+      'Marquay | attempting 3+ beneath: security, treachery',
       'Martok Founder False Flag Officer | attempting: integrity requirements with strength',
       'Maxwell Forrest Starfleet Executive | while first completed space mission: attributes +1',
+      "Miles O'Brien Conn Officer | attempting: attributes +1 per missionSpan",
       "Miles O'Brien Friendly Repairman | attempting [gq]: cunning +1 per equipment (limit 3)",
       'Morak Pilgrim Cynic | facing [dq]: security, transporters, treachery',
       'Motura Eminent Sculptor | while no completed missions: anthropology, archaeology, diplomacy, honor, law, science | while 1- completed missions: attributes +1',
@@ -428,6 +435,8 @@ describe('the gains of the card data', () => {
       'Neelix Morale Officer | facing [dq]: acquisition, honor',
       'Nicholas Locarno Nova Squadron Leader | facing: diplomacy, leadership, navigation, officer, treachery',
       'One Peerless | loses skills while 1+ [bor] non-dissident commanded',
+      'Opaka Healer *VP | attempting [gq]: mission cunning and strength requirements with each kai or prylar or vedek integrity',
+      'Opaka Healer | attempting [gq]: mission cunning and strength requirements with each kai or prylar or vedek integrity',
       'Quark Little Green Man *VP | present with [pa]: attributes +1; acquisition, diplomacy, treachery',
       'Quark Little Green Man | present with [pa]: attributes +1; acquisition, diplomacy, treachery',
       'Riley Shepard Confident Cadet | facing: attributes +1; biology, 2 navigation, programming, security',

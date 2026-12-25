@@ -21,7 +21,8 @@ import type { CostStep } from '../costSteps';
 import { ordered, whenPlayed } from './effectAbilities';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { modifier, PLAYED } from './modifierAbilities';
+import { modifier, PLAYED, selfGain } from './modifierAbilities';
+import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { hasWholeIcon } from '../modifiers/words';
@@ -306,5 +307,16 @@ export const TSOP: CardDefinition[] = [
         },
       ],
     }),
+  ]),
+  defineCard('Korinas Observer from the Obsidian Order', [
+    // (#2826) She is a [Car] Intelligence personnel herself, so the gain reaches her as it does the others present.
+    selfGain(
+      'While this personnel is facing a dilemma, she and each [Car] Intelligence personnel present adds his or her Cunning to his or her Integrity.',
+      {
+        span: 'facingDilemma',
+        adds: { from: 'cunning', to: 'integrity' },
+        to: { affiliation: 'cardassian', skills: [SKILL_INDEX.intelligence] },
+      },
+    ),
   ]),
 ];

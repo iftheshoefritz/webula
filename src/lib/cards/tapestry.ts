@@ -3,7 +3,7 @@
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasIcon, isPersonnel, rowIsNamed } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE, borgSkillLoss } from './modifierAbilities';
+import { modifier, WHILE, borgSkillLoss, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
@@ -55,5 +55,13 @@ export const Tapestry: CardDefinition[] = [
   ]),
   defineCard('Locutus Almost Human', [
     borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true),
+  ]),
+  defineCard("Miles O'Brien Conn Officer", [
+    // (#2826) Each attribute +1 for each point of the span.
+    selfGain("While this personnel is attempting a mission, add the span of that mission to this personnel's attributes.", {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      per: { count: 'missionSpan' },
+    }),
   ]),
 ];
