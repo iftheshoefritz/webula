@@ -3,7 +3,8 @@
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { staffedShipAtThisMission } from '../tableView';
-import { chooseOne, draw, drawPerMission, examineReplace } from '../effectSteps';
+import { chooseOne, draw, drawPerMission, examineReplace, fromDiscardToHand } from '../effectSteps';
+import { wonInvolvingThis } from '../triggers/titles/combat';
 import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
@@ -109,5 +110,20 @@ export const ZH: CardDefinition[] = [
       ],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Treachery', level: 2 } }],
     }),
+  ]),
+  defineCard('Okala Ahnlo Unsung Hero', [
+    // (#3061) As Day Kannu Field Colonel: a personnel in play at the result of a combat that involves him, the player's
+    // win (Other Important Rules › Combat and Engagements, p. 14; only the player begins combat on the solo table, #2242).
+    // The take is the verb take of The Prophets' Guidance, one personnel of the discard pile into the hand.
+    triggered(
+      { when: 'combat.result' },
+      triggerRow(
+        'When you win combat involving this personnel, you may take a personnel from your discard pile into hand.',
+        'table',
+        { kind: 'combatResult', where: wonInvolvingThis },
+        [fromDiscardToHand(1, 'personnel', [{ types: ['personnel'] }])],
+        { may: true },
+      ),
+    ),
   ]),
 ];
