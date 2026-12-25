@@ -1943,8 +1943,10 @@ export type CardSource =
   | { kind: 'beneathMission'; title: string }
   // The cards beneath each of the player's missions (#2912), in slot order, a test picking the dilemmas: Sarek Logical
   // Being's "a Consume or Persistent dilemma he or she owns from beneath a mission". On the solo table each of them came
-  // from the table's one dilemma pile (the bot's in a bot game), which "his or her dilemma pile" reads.
-  | { kind: 'beneathYourMissions' }
+  // from the table's one dilemma pile (the bot's in a bot game), which "his or her dilemma pile" reads. With `here`
+  // (#3061), only those beneath the mission the ability's own card is at, in an away team, a ship row or a crew: Solace
+  // Bio-Matter Collector's "a dilemma beneath this mission".
+  | { kind: 'beneathYourMissions'; here?: true }
   | { kind: 'commandedPersonnel' }
   // The cards "here" of a mission's "When you complete this mission" (#2822): those of the away team and the crews at the
   // mission the player completed last, stopped ones too. With `aboardCompletingShip`, only the crew and the equipment of
@@ -1975,7 +1977,7 @@ export const cardSourceText = (source: CardSource): string => {
     case 'beneathMission':
       return `beneath your ${source.title}`;
     case 'beneathYourMissions':
-      return 'beneath your missions';
+      return source.here ? 'beneath this mission' : 'beneath your missions';
     case 'commandedPersonnel':
       return 'the personnel you command';
     case 'drawnDilemmas':
