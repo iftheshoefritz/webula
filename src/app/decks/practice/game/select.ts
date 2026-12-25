@@ -65,6 +65,11 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
       return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
     case 'core':
       return table.core;
+    case 'onYourEvents':
+      // Susan Khouri Humane Caregiver (#3053): the cards placed on the player's events of the core that pass the test.
+      return table.core
+        .filter((e) => String(e.card?.type ?? '').toLowerCase() === 'event' && downloadTakes({ test: source.test }, e.card))
+        .flatMap((e) => e.placedOn ?? []);
     case 'atCompletedMission': {
       // Beta Cassius, Cardassian Outskirts (#2822): the mission the player completed last, the one the trigger is for.
       const index = table.completions?.at(-1);

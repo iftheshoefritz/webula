@@ -206,7 +206,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'revealHand'; cards: string[] }
     // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
     // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
-    | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[] }
+    // Edward Jellico Brusque Martinet's (#3053) names the revealed cards it discarded, `discarded`.
+    | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[]; discarded?: string[] }
     // `ids` (#2910): the cards a cost's discard of the top of the draw deck took, for a pick of "any other card" after it.
     // `fromTop` (#2958): a discard of the top of the draw deck, not of the hand, so its event says so.
     | { step: 'discard'; cards: string[]; ids?: string[]; fromTop?: true }
@@ -324,6 +325,9 @@ export type EffectStepRecord = EffectStepTail &
         // `fromMission` (#2982, Jeremiah Hayes Diligent Major): the name of the mission the personnel left for the
         // attempt, "" with none.
         fromMission?: string;
+        // `fromEvent` (#3053, Susan Khouri Humane Caregiver): the name of the event of the core the card was returned from
+        // to its owner's hand, "" with none.
+        fromEvent?: string;
         // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
         // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
         prevented?: { by: string; cards: string[] };
@@ -1482,7 +1486,12 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'revealTop')
-    return isNames(s.cards) && (s.byCostOf === undefined || typeof s.byCostOf === 'string') && (s.taken === undefined || isNames(s.taken));
+    return (
+      isNames(s.cards) &&
+      (s.byCostOf === undefined || typeof s.byCostOf === 'string') &&
+      (s.taken === undefined || isNames(s.taken)) &&
+      (s.discarded === undefined || isNames(s.discarded))
+    );
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')

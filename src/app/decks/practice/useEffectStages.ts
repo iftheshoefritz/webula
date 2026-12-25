@@ -1105,6 +1105,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes. Invocation of Kosst
         // Amojan (#2531): exactly two, or each when fewer.
         const exactly = of.exactly ? Math.min(of.upTo, cards.length) : undefined;
+        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
+        if (of.source.kind === 'onYourEvents' && step.to.kind === 'hand')
+          return {
+            step: 'orderCost',
+            task: `Return ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} on ${of.source.text} to its owner's hand`,
+            action: 'Return',
+            count: of.upTo,
+            ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
         return {
           step: 'orderCost',
           task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : step.to.kind === 'discardPile' ? 'into your discard pile' : 'into your deck'}`,
@@ -1368,6 +1379,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'removeDilemma',
           cards: removableDilemmasOf(table, step.of),
           placeOf: (id) => inPlayPlaceOf(table, id),
+          ...(step.of.onMission
+            ? {
+                what: {
+                  task: `Choose ${step.of.onMission.testText} on a mission to remove from the game`,
+                  none: `No ${step.of.onMission.testText.replace(/^an? /, '')} is on a mission: nothing to remove.`,
+                },
+              }
+            : {}),
           onRemove: (id) => send({ ids: [id] }),
         };
       case 'exchange': {
@@ -1644,11 +1663,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
-        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log.
+        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log. Edward
+        // Jellico Brusque Martinet (#3053): the discard of the revealed cards of a test runs with it.
         if (step.of.kind === 'drawDeckTop')
           return {
             step: 'orderCost',
-            task: (step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`,
+            task: `${(step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`}${
+              step.discardEach ? ` and discard each ${step.discardEach.testText} revealed` : ''
+            }`,
             action: 'Reveal',
             count: 0,
             noPick: true,

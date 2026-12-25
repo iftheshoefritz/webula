@@ -15,7 +15,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { chooseOne, download, removeDamage, shuffle, topOnThis } from '../effectSteps';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 
 export const ALPU: CardDefinition[] = [
   defineCard('Leonardo da Vinci Renaissance Man', [
@@ -159,5 +159,58 @@ export const ALPU: CardDefinition[] = [
         },
       },
     ),
+  ]),
+  defineCard('Susan Khouri Humane Caregiver', [
+    // (#3053) The card data prints "retun", quoted as printed. The cost stops her (`stop` `thisCard`). The cards on the
+    // player's {Humanity's Worst Enemy} are those placed on it in the core (`onYourEvents`, the source of the cost's place
+    // of Doctor Chaotica), which its start-of-turn trigger puts there; a dilemma among them is not offered. The hand is
+    // not in play, so the card is taken there, not placed (Glossary › play and place, p. 18). With no such card, the effect
+    // does nothing (Glossary › actions › Effects, p. 15).
+    ordered({
+      text: "Stop this personnel to retun a non-dilemma card on your {Humanity's Worst Enemy} to its owner's hand.",
+      cost: [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      steps: [
+        {
+          kind: 'take',
+          of: {
+            kind: 'pickedFromSource',
+            source: { kind: 'onYourEvents', test: [{ titles: ["humanity's worst enemy"] }], text: "your {Humanity's Worst Enemy}" },
+            upTo: 1,
+            test: [{ notTypes: ['dilemma'] }],
+            testText: 'non-dilemma card',
+          },
+          to: { kind: 'hand' },
+        },
+      ],
+    }),
+  ]),
+  defineCard('Edward Jellico Brusque Martinet', [
+    // (#3053) "This mission" is the mission he is at, and a skill "required by" it is one its requirements name
+    // (`skillRequiredHere`); he may be the personnel stopped. "Each player": the opponent's draw deck is not on the solo
+    // table (#2242, #1758), so only the player reveals. The cards that are not interrupts stay on top in the same order
+    // (Glossary › reveal, p. 19).
+    ordered({
+      text: 'Stop your personnel present with a skill required by this mission to make each player reveal the top three cards of their deck. Discard all interrupts revealed this way. You may do this only once each turn.',
+      cost: [
+        {
+          kind: 'stop',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'] }],
+            text: 'your personnel present with a skill required by this mission',
+            present: true,
+            skillRequiredHere: true,
+          },
+        },
+      ],
+      limit: ONCE_EACH_TURN,
+      steps: [
+        {
+          kind: 'reveal',
+          of: { kind: 'drawDeckTop', count: 3 },
+          discardEach: { test: [{ types: ['interrupt'] }], testText: 'interrupt' },
+        },
+      ],
+    }),
   ]),
 ];

@@ -826,6 +826,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           const cards = `revealed the top of the draw deck for the cost of ${s.byCostOf}: ${cardsText(s.cards)}`;
           return [cards, s.taken.length ? `took ${cardsText(s.taken)} into hand` : 'took none'];
         }
+        // Edward Jellico Brusque Martinet (#3053): the revealed cards of a test discarded.
+        if (s.discarded) {
+          if (!s.cards.length) return ['revealed no card: the draw deck is empty'];
+          return [
+            `revealed the top of the draw deck: ${cardsText(s.cards)}`,
+            s.discarded.length ? `discarded ${cardsText(s.discarded)}` : 'discarded none',
+          ];
+        }
         return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
@@ -958,6 +966,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : 'exchanged no card',
           ];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
+        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
+        if (s.fromEvent !== undefined)
+          return [s.cards.length ? `returned ${cardsText(s.cards)} from ${s.fromEvent} to its owner's hand` : 'returned no card to hand'];
         // Warp Speed Transfer (#2674): a personnel from aboard a ship.
         if (s.to === 'attempt' && s.fromShip !== undefined)
           return [
