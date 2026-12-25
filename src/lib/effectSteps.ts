@@ -2506,9 +2506,12 @@ export interface ModifyEffectStep {
    * - `presentSubject` (#2949): those the personnel present the use named has now, Hoshi Sato Damaged Linguist's "she
    *   may gain a skill from a non-Human present until the end of the mission attempt";
    * - `anySkill` (#2949): every skill of `SKILLS`, Kathryn Janeway Mostly Assimilated's "gain a skill of your choice".
+   * - `itsMission` (#3073): those the requirements of the mission the card is at name (`skillsRequiredBy`), Brathaw
+   *   First Mate's "gain a skill required by this mission until the end of this turn".
    * With no skill to pick it gains none.
    */
-  gainsSkillOf?: { kind: 'eventSubject' } | Extract<CardSelector, { kind: 'presentSubject' }> | { kind: 'anySkill' };
+  gainsSkillOf?:
+    { kind: 'eventSubject' } | Extract<CardSelector, { kind: 'presentSubject' }> | { kind: 'anySkill' } | { kind: 'itsMission' };
   /**
    * A gain of the printed skills, each at its level, of the card the reveal before it revealed (#2949), when that card
    * passes `test`: Arridor "Great Sage"'s "reveal the top card of your deck. If it is a personnel, make this personnel
