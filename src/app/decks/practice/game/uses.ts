@@ -78,7 +78,7 @@ import {
   requirementSubtractOf,
   requirementSkillReplaceOf,
   scoreStepOf,
-  forbidStepOf,
+  forbidsStopOfCostCards,
   unstopsCostCards,
   selectionChangeStepOf,
   sourceOf,
@@ -1275,14 +1275,12 @@ function attemptAbilityChange(
   const afterUnstop = unstopped.length ? withJoinedFacing(setStatus(table, unstopped, { stopped: false }), unstopped) : table;
   // "Prevent one of your personnel present from being stopped by dilemmas until the end of this turn" (#3018), the change
   // the effect steps' forbid sets (`runForbid`).
-  const forbid = forbidStepOf(offer.ability);
-  const done = forbid
-    ? setUntil(
-        afterUnstop,
-        { title: offer.ability.title, sourceId: offer.id, targetId: offer.targetId, changes: {}, cannotBeStoppedByDilemmas: true },
-        true,
-      )
-    : afterUnstop;
+  const kept = forbidsStopOfCostCards(offer.ability) ? choices.costIds : [];
+  const done = kept.reduce(
+    (t, targetId) =>
+      setUntil(t, { title: offer.ability.title, sourceId: offer.id, targetId, changes: {}, cannotBeStoppedByDilemmas: true }, true),
+    afterUnstop,
+  );
   return {
     table: done,
     fields: {
@@ -1314,7 +1312,7 @@ function attemptAbilityChange(
       ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
       ...(lostPoints !== undefined ? { lostPoints } : {}),
       ...(unstopped.length ? { unstopped: unstopped.map((id) => cardName(base, id)) } : {}),
-      ...(forbid ? { cannotBeStopped: true as const } : {}),
+      ...(kept.length ? { cannotBeStopped: kept.map((id) => cardName(base, id)) } : {}),
     },
   };
 }

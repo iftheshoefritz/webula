@@ -945,8 +945,8 @@ export interface AttemptAbilityFields {
   placedOnTop?: string[];
   // The personnel the cost chose that the use unstopped (#3018, Rudolph Ransom Devious Captain), by name.
   unstopped?: string[];
-  // The target cannot be stopped by dilemmas until the end of the turn (#3018, Tasha Yar Tactical Officer).
-  cannotBeStopped?: true;
+  // The personnel the cost chose that dilemmas cannot stop until the end of the turn (#3018, Tasha Yar Tactical Officer).
+  cannotBeStopped?: string[];
 }
 
 // The fields of a `dilemmaResolved` entry, and of its continuation (#2069).

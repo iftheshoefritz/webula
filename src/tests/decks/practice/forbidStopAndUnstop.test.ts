@@ -92,15 +92,16 @@ describe.each([TASHA, RANSOM])('%s (#3018)', (title) => {
 
 describe('Tasha Yar Tactical Officer (#3018)', () => {
   const team = () => [real('tasha', TASHA), one('data'), one('stopped', { stopped: true })];
-  const use = (s: GameState, targetId = 'data') =>
-    run(s, { type: 'useAttemptAbility', id: 'tasha', index: offersOf(s, 'tasha')[0].ability.index, targetId });
+  const use = (s: GameState, picked = 'data') =>
+    run(s, { type: 'useAttemptAbility', id: 'tasha', index: offersOf(s, 'tasha')[0].ability.index, targetId: 'tasha', ids: [picked] });
 
-  it('offers each other unstopped personnel present, never herself, and nothing while she is stopped or alone', () => {
-    expect(offersOf(deal(team()), 'tasha').map((o) => o.targetId)).toEqual(['data']);
+  it('is one offer, to an unstopped Tasha with another unstopped personnel present, whom alone she may name', () => {
+    expect(offersOf(deal(team()), 'tasha').map((o) => o.targetId)).toEqual(['tasha']);
     expect(offersOf(deal([real('tasha', TASHA, true), one('data')]), 'tasha')).toEqual([]);
-    expect(offersOf(deal([real('tasha', TASHA)]), 'tasha')).toEqual([]);
+    expect(offersOf(deal([real('tasha', TASHA), one('stopped', { stopped: true })]), 'tasha')).toEqual([]);
     const s = deal(team());
     expect(use(s, 'tasha')).toBe(s);
+    expect(use(s, 'stopped')).toBe(s);
   });
 
   it('places her on top of the draw deck and keeps the chosen personnel from the stop of the dilemma', () => {
@@ -113,7 +114,7 @@ describe('Tasha Yar Tactical Officer (#3018)', () => {
     expect(awayTeam(used).map((c) => c.id)).toEqual(['data', 'stopped']);
     expect(facing(used)).toEqual({ data: false, stopped: true });
     expect(stoppedIn(resolved(used))).toEqual(['stopped']);
-    expect(logEntryText(used.log.at(-1)!)).toContain('from being stopped by dilemmas until the end of this turn');
+    expect(logEntryText(used.log.at(-1)!)).toContain('prevented Invented data from being stopped by dilemmas until the end of this turn');
     expect(isRecordEntry(JSON.parse(JSON.stringify(used.log.at(-1))))).toBe(true);
     expect(run(used, { type: 'undo' }).table).toEqual(s.table);
   });

@@ -579,7 +579,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |
-| `effectStep choose` | Rudolph Ransom Devious Captain (#3018) | Horga'hn |
 | `effectStep endAttempt` | Kes Getting Back (#2982) | none in the data yet |
 | `card.selector thisAndPresent` | Kes Getting Back (#2982) | none in the data yet |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |

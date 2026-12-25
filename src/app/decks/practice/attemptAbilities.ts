@@ -43,7 +43,6 @@ import {
   losesNamedFromAll,
   valuePickStepsOf,
   replaceStepOf,
-  forbidStepOf,
   requirementModifyOf,
   requirementSubtractOf,
   requirementAttributesReplaceOf,
@@ -129,8 +128,7 @@ export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
     (s) =>
       (s.kind === 'replace' && 'keyword' in s) ||
       (s.kind === 'exchange' && s.original.place.kind === 'commandedPersonnel') ||
-      (((s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose' || s.kind === 'forbid') &&
-        s.target === 'chosenPersonnel') ||
+      (((s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel') ||
       // "That [Bor] personnel and each [Bor] personnel present" (#2610): the offer chooses the personnel facing it.
       (s.kind === 'lose' && s.target === 'involved') ||
       (s.kind === 'changeSelection' && s.to === 'excludeChosen' && !s.each),
@@ -1005,8 +1003,6 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     personnel.filter(
       (target) =>
         may(a, target) &&
-        // Tasha Yar Tactical Officer (#3018): the others present, since her cost takes her out of the group.
-        !(forbidStepOf(a) && target.id === card.id) &&
         gainPickable(table, a, target.id) &&
         (!a.cost || costPayable(table, a.cost, card.id, { handPicks: true, targetId: target.id, group: group.cards })),
     );

@@ -71,7 +71,7 @@
 //   that dilemma reads (`PileAttempt.faceRequirementChanges`), as it reads a requirement replace.
 //   Its skill form (#2977, `ModifyRequirementSkillStep`): "subtract one level of that skill from that dilemma's
 //   requirements" (Azeni Meressa Resistance Spy), on a skill the requirements name at `atLeast` levels or more.
-// - `forbid` (#3018): the verb stop forbidden of the effect steps, on a chosen personnel present other than the card,
+// - `forbid` (#3018): the verb stop forbidden of the effect steps, on the personnel the cost chose (`CostChooseOf`),
 //   "prevent one of your personnel present from being stopped by dilemmas until the end of this turn";
 // - `unstop` (#3018): the verb unstop on the personnel the cost chose (`CostChooseOf`), who then attempt;
 // - `score` (#2919): the verb score of the effect steps (`ScoreStep`) after the change, "then lose 5 points for each
@@ -590,11 +590,11 @@ export type AttemptExchangeStep = PresentExchangeStep | HandBeneathExchangeStep;
 export type AttemptScoreStep = Pick<ScoreStep, 'kind' | 'points' | 'perCompletedMission' | 'ifCommandsMission'>;
 
 /**
- * The verb stop of the effect steps, forbidden for a time (#3018, `ForbidStopStep`), on a chosen personnel present other
- * than the card itself: Tasha Yar Tactical Officer's "prevent one of your personnel present from being stopped by
- * dilemmas until the end of this turn". Her cost places her on her owner's deck, so she is not present to be chosen.
+ * The verb stop of the effect steps, forbidden for a time (#3018, `ForbidStopStep`), for the personnel the cost chose
+ * (`CostChooseOf`): Tasha Yar Tactical Officer's "prevent one of your personnel present from being stopped by dilemmas
+ * until the end of this turn".
  */
-export type AttemptForbidStep = Pick<ForbidStopStep, 'kind' | 'verb' | 'by' | 'until'> & { target: 'chosenPersonnel' };
+export type AttemptForbidStep = Pick<ForbidStopStep, 'kind' | 'verb' | 'by' | 'until'> & { of: 'costCards' };
 
 /**
  * The verb unstop of the effect steps (#3018, `UnstopStep`) on the personnel the cost chose (`CostChooseOf`): Rudolph
@@ -696,7 +696,7 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) =>
-    (s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose' || s.kind === 'forbid' ? [s.target] : [],
+    (s.kind === 'modify' && 'target' in s) || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : [],
   );
   // An exchange of a personnel present (#2921) chooses its card by the step's filter: a personnel's own row, no other change.
   if (exchangeStepOf(a)) return sourceOf(a) === 'self' && targets.length === 0;
@@ -834,9 +834,8 @@ export const requirementSubtractOf = (a: AttemptAbility): ModifyRequirementSkill
   a.steps.find((s): s is ModifyRequirementSkillStep => s.kind === 'modify' && 'of' in s && s.of.kind === 'dilemmaRequirementSkill');
 
 /** The score step of an ability (#2919), if any. */
-/** The forbid step of an ability (#3018), if any. */
-export const forbidStepOf = (a: AttemptAbility): AttemptForbidStep | undefined =>
-  a.steps.find((s): s is AttemptForbidStep => s.kind === 'forbid');
+/** Whether an ability keeps the personnel its cost chose from the stops of dilemmas (#3018). */
+export const forbidsStopOfCostCards = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'forbid');
 
 /** Whether an ability unstops the personnel its cost chose (#3018). */
 export const unstopsCostCards = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'unstop');

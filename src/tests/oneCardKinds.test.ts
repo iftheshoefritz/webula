@@ -592,7 +592,6 @@ const ALLOWED = new Map<string, string>([
   ['effectStep botRedrawDilemmas', 'the drawn dilemmas returned to the dilemma pile, and as many drawn again'], // Unexpected Difficulties; Second Breakfast
   ['triggerRowField botPolicy', 'when the bot uses a row of its deck on its drawn dilemmas'], // Unexpected Difficulties; Second Breakfast
   // Kes Getting Back (#2982): the end of the attempt in progress, its dilemma stack back in the dilemma pile.
-  ['effectStep choose', 'the stopped personnel present a cost chooses, whom the effect takes'], // Rudolph Ransom; Horga'hn
   ['effectStep endAttempt', 'the mission attempt ended, its dilemmas returned to their dilemma pile'], // Kes Getting Back: no second card in the data yet
   ['card.selector thisAndPresent', 'the card of the ability and each unstopped personnel present, stopped as a cost'], // Kes Getting Back: no second card in the data yet
   ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams

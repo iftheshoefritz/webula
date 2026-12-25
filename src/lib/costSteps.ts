@@ -290,14 +290,17 @@ export const destroyScopesOf = (of: CostDestroyOf): CommandedDestroyScope[] => [
 export type CostRevealOf = { kind: 'thisCard' } | HandPick | { kind: 'hand'; counting: DownloadTest[]; countText: string };
 
 /**
- * What a cost chooses (#3018): `count` of the player's stopped personnel of the away team or crew of the ability's card
- * that pass `test`, the player's pick. A choice before "to" is part of the cost: Rudolph Ransom Devious Captain's "lose
- * 5 points and choose two of your stopped [Voy] Treachery personnel present and stop this personnel to unstop those two".
- * It changes no card; the payment exposes the ids as the cost's cards, which the effect takes. The text names stopped
- * personnel, so it may affect them (Glossary › stopped, p. 20).
+ * What a cost chooses (#3018): `count` of the player's personnel of the away team or crew of the ability's card, other than
+ * that card, that pass `test`, the player's pick: the stopped ones with `stopped`, else the unstopped ones. A choice
+ * before "to" is part of the cost: Rudolph Ransom Devious Captain's "lose 5 points and choose two of your stopped [Voy]
+ * Treachery personnel present and stop this personnel to unstop those two". It changes no card; the payment exposes the
+ * ids as the cost's cards, which the effect takes. The text names stopped personnel, so it may affect them (Glossary ›
+ * stopped, p. 20). Tasha Yar Tactical Officer's "one of your personnel present" is picked with her cost too, so she has
+ * one offer and not one per personnel.
  */
 export interface CostChooseOf {
-  kind: 'stoppedPresent';
+  kind: 'present';
+  stopped?: true;
   count: number;
   test: DownloadTest[];
   text: string;

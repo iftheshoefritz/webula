@@ -1484,7 +1484,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
       requirement ||
       selection ||
       // "prevented Data from being stopped by dilemmas until the end of this turn", "unstopped Data and Lore" (#3018).
-      (entry.cannotBeStopped === true ? `prevented ${target} from being stopped by dilemmas until the end of this turn` : '') ||
+      (isNames(entry.cannotBeStopped) && entry.cannotBeStopped.length
+        ? `prevented ${cardsText(entry.cannotBeStopped)} from being stopped by dilemmas until the end of this turn`
+        : '') ||
       (isNames(entry.unstopped) && entry.unstopped.length ? `unstopped ${cardsText(entry.unstopped)}` : '') ||
       (entry.awaiting === true ? '' : 'used');
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.

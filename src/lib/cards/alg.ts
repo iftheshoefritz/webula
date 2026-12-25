@@ -569,7 +569,8 @@ export const Alg: CardDefinition[] = [
         {
           kind: 'choose',
           of: {
-            kind: 'stoppedPresent',
+            kind: 'present',
+            stopped: true,
             count: 2,
             test: [{ types: ['personnel'], icons: ['[voy]'], skills: ['treachery'] }],
             text: 'two of your stopped [Voy] Treachery personnel present',
