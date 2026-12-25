@@ -250,6 +250,7 @@ describe('Omnipotent Armament (#3070)', () => {
     expect(ids(paid.table.discard)).toContain('q3');
     expect(ids(paid.table.missions[2].awayTeam)).toEqual(['a', 'b']);
     expect(pendingOrderOf(paid)?.name).toBe(ARMAMENT);
+    expect(logEntryText(paid.log.at(-1)!)).toContain(`removed ${ARMAMENT} from the game`);
     const won = run(paid, { type: 'effectStep', missionIndex: 2 }, { type: 'effectStep', opponentTotal: 1 });
     expect(panel(won)).not.toContain('By hand');
     expect(run(won, { type: 'effectStep', missionIndex: 1 }).table).toBe(won.table);
