@@ -1049,8 +1049,9 @@ export function runStage(
     }
     if (step.kind === 'kill') {
       // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled; an
-      // order's pick (#2696, Flaw in the Plan), the personnel the player picked.
-      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : []);
+      // order's pick (#2696, Flaw in the Plan), the personnel the player picked; the ability's own card (#3043).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : [], source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;

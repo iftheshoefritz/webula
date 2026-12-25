@@ -932,9 +932,11 @@ export interface ScoreStep {
  *   fields;
  * - `randomAboutToFace`: "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of
  *   the unstopped personnel about to face the dilemma, at random (Glossary › selections, p. 19). The page rolls it
- *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
+ *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one;
+ * - `thisCard`: "kill this personnel" as an effect, not a cost (#3043, Yassim Vocal Martyr's order): the ability's own
+ *   card, while it is in play, stopped or not. It needs no input.
  */
-export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' };
+export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' } | { kind: 'thisCard' };
 
 /**
  * The player's pick of a kill (#1909, `KillOf`). A mission's completion (Ba'ku Planet) picks among the player's personnel
@@ -3090,6 +3092,8 @@ export const kill = (upTo: number, testText: string, test: DownloadTest[]): Kill
   may: true,
 });
 export const killRandom = (): KillStep => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
+/** "kill this personnel" of an effect (#3043): the verb kill on the ability's own card. */
+export const killThis = (): KillStep => ({ kind: 'kill', of: { kind: 'thisCard' } });
 export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'overcome' });
 export const unrevealedToStackBottom = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
 export const shuffleAndReplaceStack = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
@@ -3217,6 +3221,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipPile' ||
   step.kind === 'endAttempt' ||
   step.kind === 'stop' ||
+  (step.kind === 'kill' && step.of.kind === 'thisCard') ||
   (step.kind === 'lose' && step.of !== 'requirementSkill') ||
   (step.kind === 'removeFromGame' &&
     step.of.kind !== 'pickedDilemma' &&

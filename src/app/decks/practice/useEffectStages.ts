@@ -1395,6 +1395,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'kill': {
+        // Yassim Vocal Martyr's order (#3043): the ability's own card, a confirm.
+        if (step.of.kind === 'thisCard')
+          return {
+            step: 'orderCost',
+            task: 'Kill this personnel',
+            action: 'Kill',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         // Flaw in the Plan's order (#2696): exactly `upTo` of the candidates, or each when fewer; a confirm with none.
         if (step.of.kind !== 'picked' || !pendingOrder) return undefined;
         const of = step.of;

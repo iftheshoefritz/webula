@@ -1,0 +1,103 @@
+// Issue #3043 (18a-2 of #2834): four orders of personnel that kill themselves or take a personnel from the discard pile.
+// Yassim Vocal Martyr, Macius, Ke Hovath The Sirah and Borum Selfless Hero are their real rows of the card data; every
+// other card is invented.
+import { renderHook } from '@testing-library/react';
+import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import { gameLogText } from '../../../app/decks/practice/gameLogText';
+import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { orderModelsOf } from '../../../lib/orderModels';
+import { cardData } from '../../fixtures/botFixtureTables';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+const YASSIM = 'Yassim Vocal Martyr';
+
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    cost: '1',
+    gametext: '',
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
+  face: 'up',
+});
+const person = (id: string, affiliation: string, extra: Record<string, unknown> = {}): CardInstance =>
+  card(id, {
+    type: 'personnel',
+    affiliation,
+    species: 'Bajoran',
+    skills: 'Physics',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...extra,
+  });
+const real = (title: string, id: string): CardInstance => {
+  const found = cardData.find((r) => r.originalName === title);
+  if (!found) throw new Error(`no row ${title}`);
+  return { id, card: { ...found, count: 1 } as CardInstance['card'], face: 'up' };
+};
+const SHIP = card('ship', { type: 'ship', affiliation: 'Bajoran' });
+
+function table(awayTeam: CardInstance[], over: Partial<TableState> = {}, crew?: CardInstance[]): TableState {
+  return {
+    ...initialTableState,
+    segment: 'orders',
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'P' }),
+      ships: i === 1 && crew ? [{ ...SHIP, crew }] : [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
+    ...over,
+  };
+}
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
+const offered = (s: GameState, id: string) => availableOrdersOf(s).some((o) => o.instance.id === id);
+const panelOf = (game: GameState) =>
+  renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch: jest.fn(),
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  ).result.current.orderStep;
+
+describe('Yassim Vocal Martyr (#3043)', () => {
+  it('quotes the Order', () => {
+    expect(orderModelsOf(YASSIM).map((m) => m.text)).toEqual(['Say "Evil must be opposed" and kill this personnel.']);
+  });
+
+  it('has no cost, and kills her as its effect', () => {
+    const s = initialGameState(table([real(YASSIM, 'y'), person('kira', 'Bajoran')]));
+    expect(offered(s, 'y')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'y', order: 0 });
+    expect(used).not.toBe(s);
+    // Nothing paid: she is still in play until the effect runs, and the panel confirms the kill.
+    expect(used.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['y', 'kira']);
+    expect(panelOf(used)).toMatchObject({ step: 'orderCost', task: 'Kill this personnel', action: 'Kill', noPick: true });
+    const done = run(used, { type: 'effectStep' });
+    expect(done.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['kira']);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['y']);
+    expect(gameLogText(done.log)).toMatch(/killed Yassim/);
+  });
+
+  it('kills her aboard a ship too', () => {
+    const s = initialGameState(table([], {}, [real(YASSIM, 'y')]));
+    const done = run(s, { type: 'useOrder', id: 'y', order: 0 }, { type: 'effectStep' });
+    expect(done.table.missions[1].ships[0].crew).toEqual([]);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['y']);
+  });
+});
