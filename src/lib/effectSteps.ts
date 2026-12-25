@@ -1139,6 +1139,11 @@ export type ChooseValueOf =
        */
       noneFacingHas?: true;
       /**
+       * Only a skill the gain's target does not have, as the table reads it (#3016): gained skills count, lost ones do
+       * not. Aamin Marritza Honorable Patriot's "a skill of your choice that he does not already have".
+       */
+      notTargetHas?: true;
+      /**
        * Any skill of `SKILLS`, not one of a placed card's (#2698): A Royal Welcome's "make your opponent name a skill
        * (except Acquisition, Intelligence, Law, or Telepathy)".
        */
