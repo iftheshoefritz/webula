@@ -67,6 +67,8 @@ export interface LivePartnerGain {
   /** The indexes into `PileAttempt.personnel` of the partners that pass its test. */
   partners: number[];
   count: number;
+  /** Every skill is 0 while it holds, after the other gains (#2838), `PersonnelGain.noSkills`. */
+  noSkills?: true;
 }
 
 /** A personnel of `PileAttempt.personnel` with partner gains, and its profiles without them. */
@@ -97,7 +99,8 @@ export interface Profile {
 }
 
 function addGain(profile: Profile, gain: PersonnelGain) {
-  gain.skills.forEach((level, i) => (profile.skills[i] += level));
+  // A lost level (#2837) takes one the personnel has: never below none.
+  gain.skills.forEach((level, i) => (profile.skills[i] = level < 0 ? Math.max(0, profile.skills[i] + level) : profile.skills[i] + level));
   gain.attrs.forEach((delta, i) => (profile.attrs[i] += delta));
 }
 
@@ -191,10 +194,13 @@ export function botPersonnelOf(
   const dilemmaGains: PersonnelGain[] = [];
   const attributeMeets: AttributeMeet[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
-  const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
+  // A loss with a partner is settled by the group step (#2838), as a partner gain.
+  if (loss?.partner)
+    partnerGains.push({ condition: 'attempting', partner: loss.partner, skills: skills.map(() => 0), attrs: [0, 0, 0], noSkills: true });
+  const lost = !!loss?.table && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
   for (const gain of card.gains ?? personnelGainsOf(card)) {
-    if (lost && loss.nextAbility && gain.nextAbility) continue;
+    if (lost && loss!.nextAbility && gain.nextAbility) continue;
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
     if (gain.meets) {
       attributeMeets.push(gain.meets);
@@ -308,10 +314,18 @@ export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel:
         gains: [],
       });
     }
-    live
-      .get(k)!
-      .gains.push({ skills: gain.skills.slice(), attrs: [...gain.attrs] as [number, number, number], attempting, partners, count });
+    live.get(k)!.gains.push({
+      skills: gain.skills.slice(),
+      attrs: [...gain.attrs] as [number, number, number],
+      attempting,
+      partners,
+      count,
+      ...(gain.noSkills ? { noSkills: true as const } : {}),
+    });
   }
+  // A loss of all skills (#2838) comes after every gain ("modifications", 2 and 4, Glossary, p. 18).
+  for (const k of live.keys())
+    if (live.get(k)!.gains.some((g) => g.noSkills)) for (const profile of [out[k], out[k].requirementProfile!]) profile.skills.fill(0);
   return { personnel: out, livePartners: Array.from(live.values()) };
 }
 

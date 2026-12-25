@@ -137,12 +137,14 @@ export interface PartnerTraits {
  * core, or of the personnel the player commands that pass one of `anyOf` (#1360), is at least `min`
  * and at most `max`. `'firstCompleted'` (#2964) counts the first mission the player completed this game, 1 when it is
  * of `missiontype` and 0 otherwise or with none: "if the first mission you completed this game was a space mission"
- * is `{ count: 'firstCompleted', missiontype: 's', min: 1 }`.
+ * is `{ count: 'firstCompleted', missiontype: 's', min: 1 }`. `'hand'` (#2838) counts the cards in the player's hand, and
+ * `'captives'` the personnel in the player's brig: "While you have a captive". An `anyOf` of `'coreEvents'` counts only the
+ * events that pass one of its tests: "an Assault or Maneuver event".
  */
 export interface TableCondition {
-  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded' | 'firstCompleted';
+  count: 'completedMissions' | 'discardPile' | 'coreEvents' | 'commanded' | 'firstCompleted' | 'hand' | 'captives';
   missiontype?: 'p' | 's';
-  /** `'discardPile'` and `'commanded'`: the tests a counted card passes one of. `[{}]` counts every card. */
+  /** `'discardPile'`, `'commanded'` and `'coreEvents'`: the tests a counted card passes one of. `[{}]` counts every card. */
   anyOf?: PartnerTest[];
   min?: number;
   max?: number;
@@ -167,6 +169,13 @@ export interface BotTableFacts {
    * table (#1363, #2111): `keywordChangesOn` of `src/lib/modifiers`.
    */
   commanded: PartnerTraits[];
+  /** The number of cards in the player's hand (#2838). */
+  hand: number;
+  /**
+   * The number of the player's captives (#2838), the personnel in the brig, as `youHaveACaptive` reads them: the table does
+   * not know whose card the brig holds.
+   */
+  captives: number;
   /** The `missiontype` of the first mission the player completed this game (#2964), from the log. Absent: none known. */
   firstCompletedMissionType?: string;
 }
@@ -195,7 +204,7 @@ export interface PersonnelGain {
   partner?: PartnerRequirement;
   /** Absent: the gain needs nothing of the table. Present: it holds while `tableConditionHolds`. */
   table?: TableCondition;
-  /** The levels gained of each skill, indexed as `BOT_SKILLS`. */
+  /** The levels gained of each skill, indexed as `BOT_SKILLS`; negative for a level lost (#2837), `SelfGain.loses`. */
   skills: number[];
   /** The change of Integrity, Cunning, Strength. */
   attrs: [number, number, number];
@@ -215,6 +224,8 @@ export interface PersonnelGain {
   grantOthers?: true;
   /** The attribute requirements it lets the group meet with another attribute (#3020), `SelfGain.meets`: no change of a profile. */
   meets?: AttributeMeet;
+  /** While its `partner` holds, every skill is 0 (#2838): a `SkillLoss` with a partner, after every gain. */
+  noSkills?: true;
 }
 
 /** An attribute requirement met with the total of another attribute (#3020), as indexes: 0 Integrity, 1 Cunning, 2 Strength. */
@@ -229,10 +240,13 @@ export interface AttributeMeet {
  * "While you command a [bor] non-dissident personnel, this personnel loses all of his skills and his
  * next ability" (#1360): while `table` holds, every skill of the personnel is 0 in both profiles, and,
  * with `nextAbility`, the gains marked `nextAbility` do not count. The printed skills of its
- * `PartnerTraits` stay.
+ * `PartnerTraits` stay. A loss has a `table` condition or a `partner` one (#2838): "While this personnel is present with
+ * your non-[Baj] personnel, he cannot use his skills", which the group step settles as a partner gain, over the unstopped
+ * personnel of the group, so the skills come back when a dilemma stops the partner.
  */
 export interface SkillLoss {
-  table: TableCondition;
+  table?: TableCondition;
+  partner?: PartnerRequirement;
   nextAbility: boolean;
 }
 
@@ -252,6 +266,12 @@ export interface SelfGain {
    * a listed skill (Rulebook v4, "Important Game Terms" › Skills, p. 9).
    */
   skills?: string[];
+  /**
+   * The skills lost, each spelled as `SKILLS` spells it, once per level (#2837): "he loses Honor and gains Navigation and
+   * Treachery". "When a skill is lost, only one level of that skill is lost" (Rulebook v4, Glossary › skills, p. 19). A
+   * skill the personnel does not have stays at none.
+   */
+  loses?: string[];
   attrs?: Partial<Record<PersonnelQuantity, number>>;
   /** "attributes +1 for each …": `attrs` for each one `per` counts, at most `limit` (#2965). The bot counts it, the table does not. */
   per?: GainCount;
@@ -267,6 +287,12 @@ export interface SelfGain {
    * The table, which knows no attempt, does not count it (`tableCountsGain`); the bot counts it as any gain.
    */
   attempting?: true;
+  /**
+   * The gain holds while the personnel is at a mission of its `mission`, attempting it or not (#2837): "While this personnel
+   * is at a [DQ] mission", "While this personnel is on a planet", which with `missiontype: 'p'` asks for an away team. So
+   * the table counts it too (`tableCountsGain`).
+   */
+  here?: true;
   /**
    * The crew a ship's gain reaches (#2967, `crewAttemptGain`): "each [Fer] personnel aboard this ship" is
    * `{ affiliation: 'ferengi' }`. Absent: every personnel aboard. A personnel's own gain has none.
@@ -313,6 +339,8 @@ export interface KeywordChange {
   lose?: string[];
   /** The change holds while each of the player's missions, the headquarters too, passes it, and the player has one. */
   eachMission?: MissionCondition;
+  /** The change holds while the table's condition does (#2838), read for a personnel's change of its own keywords. */
+  table?: TableCondition;
 }
 
 /** Whether `change` holds over the player's `missions`, each row's fields (`attemptedMissionOf`). */
@@ -337,7 +365,7 @@ export function withKeywordChanges(keywords: readonly string[], changes: readonl
  * excludes. "Dissident" is the trait a "[Bor] non-Dissident" test excludes.
  */
 export function lossSuspendedBy(loss: SkillLoss | null | undefined, changes: readonly KeywordChange[]): boolean {
-  if (!loss || loss.table.count !== 'commanded') return false;
+  if (loss?.table?.count !== 'commanded') return false;
   const excluded = (loss.table.anyOf ?? []).flatMap((t) => t.notTraits ?? []);
   return changes.some((c) => (c.gain ?? []).some((k) => excluded.includes(k)));
 }
@@ -370,7 +398,13 @@ export function tableConditionHolds(condition: TableCondition, facts?: BotTableF
           ? facts.commanded.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
           : condition.count === 'firstCompleted'
             ? Number(facts.firstCompletedMissionType !== undefined && facts.firstCompletedMissionType === condition.missiontype)
-            : facts.coreEvents;
+            : condition.count === 'hand'
+              ? facts.hand
+              : condition.count === 'captives'
+                ? facts.captives
+                : condition.anyOf
+                  ? facts.events.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
+                  : facts.coreEvents;
   return (condition.min === undefined || n >= condition.min) && (condition.max === undefined || n <= condition.max);
 }
 
@@ -442,6 +476,7 @@ const ATTRIBUTE_INDEX: Record<PersonnelQuantity, number> = { integrity: 0, cunni
 export function personnelGainOf(row: SelfGain): PersonnelGain {
   const skills = new Array(BOT_SKILLS.length).fill(0);
   for (const skill of row.skills ?? []) skills[SKILL_INDEX[skill.toLowerCase()]] += 1;
+  for (const skill of row.loses ?? []) skills[SKILL_INDEX[skill.toLowerCase()]] -= 1;
   const attrs = row.attrs ?? {};
   return {
     condition: CONDITION_OF_SPAN[row.span],

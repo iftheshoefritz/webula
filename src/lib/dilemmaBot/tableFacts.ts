@@ -14,7 +14,7 @@ export const commandedViewCards = (view: TableView): ViewTableCard[] =>
  * What the dilemma bot's table conditions read of the table (#1352): the type of each completed mission, the traits
  * and the type of each discard pile card, the number and the traits of the events in the core, and the traits of each personnel the
  * player commands: every away team and every ship's crew, at every mission, a stopped one too, never the brig
- * (#1360). A card with no row counts nowhere. A commanded personnel's keywords are after the keyword changes in force
+ * (#1360), the number of cards in hand and of captives (#2838). A card with no row counts nowhere. A commanded personnel's keywords are after the keyword changes in force
  * on it (`keywordChangesOn`, #1363, #2111), which `keywordChangesOf` reads: the facts module cannot import the
  * registry, which imports it, so the registry's `tableFactsOf` passes it.
  */
@@ -32,6 +32,8 @@ export function botTableFactsOfView(view: TableView, keywordChangesOf: (c: ViewT
       const changes = keywordChangesOf(c);
       return [changes.length ? { ...traits, keywords: withKeywordChanges(traits.keywords, changes) } : traits];
     }),
+    hand: view.hand.length,
+    captives: view.brig.filter((c) => c.type === 'personnel').length,
     ...(first !== undefined ? { firstCompletedMissionType: first } : {}),
   };
 }
