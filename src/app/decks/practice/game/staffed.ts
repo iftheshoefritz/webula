@@ -7,6 +7,8 @@
 //
 // The table's other readings of "staffed", a crew that holds a personnel, are looser and stay as they are.
 
+import { rowCardTitleOf } from '../../../../lib/cardTitle';
+import { staffedByTitleOf } from '../../../../lib/modifiers';
 import type { CardInstance } from '../tableReducer';
 
 const iconsOf = (value: unknown): string[] =>
@@ -29,9 +31,14 @@ function matches(needs: readonly string[], providers: readonly Set<string>[], us
   return providers.some((p, i) => !used[i] && p.has(need) && matches(rest, providers, Object.assign([...used], { [i]: true })));
 }
 
-/** Whether `ship` is staffed by its unstopped personnel aboard (Execute Orders, p. 10). */
+/**
+ * Whether `ship` is staffed by its unstopped personnel aboard (Execute Orders, p. 10), or by its own text (#2840): "While your
+ * Borg Queen is aboard this ship, it is staffed." A stopped ship cannot use its text (Glossary › stopped, p. 20).
+ */
 export function isStaffed(ship: CardInstance): boolean {
   const aboard = (ship.crew ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped);
+  const staffedBy = ship.card && !ship.stopped ? staffedByTitleOf(ship.card) : undefined;
+  if (staffedBy !== undefined && aboard.some((p) => rowCardTitleOf(p.card!).toLowerCase() === staffedBy)) return true;
   const affiliation = String(ship.card?.affiliation ?? '').toLowerCase();
   if (
     !affiliation ||

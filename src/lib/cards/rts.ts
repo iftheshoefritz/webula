@@ -526,4 +526,11 @@ export const RTS: CardDefinition[] = [
       steps: [{ kind: 'changeSelection', to: 'excludeChosen', until: 'dilemma' }],
     }),
   ]),
+  defineCard('Rokassa Tampering Vessel', [
+    modifier(
+      'While your corresponding Commander is aboard this ship, each [Car] personnel aboard this ship gains [AU].',
+      WHILE,
+      rowAt('shipRow', 'crew', { icons: { who: { affiliation: 'cardassian' }, gain: ['[au]'], commanderAboard: true } }),
+    ),
+  ]),
 ];
