@@ -495,7 +495,6 @@ const ALLOWED = new Map<string, string>([
   // The places and filters of the verb exchange (#2302, Glossary › exchange, p. 17), each with one user today and a card
   // of the data whose text needs it too.
   ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
-  ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
   ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host
   [
     'exchange.filter sameHeadquarters',
@@ -548,7 +547,6 @@ const ALLOWED = new Map<string, string>([
   ['place.to beneathEventMission', 'beneath the mission of the trigger\'s event, "that mission" (#2644)'], // A British Tar; U.S.S. Sutherland
   // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
   // beneath a mission of a title.
-  ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
   [
     'remove.of beneathMission',
     "cards of the player's own that pass a test beneath their mission of a title, removed from the game as a cost, the player's pick (#3024)",
