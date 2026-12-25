@@ -50,7 +50,7 @@ import { DownloadChoiceCarousel, DownloadChoicePanel } from './DownloadChoicePan
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { CompletionCoverPanel } from './CompletionCoverPanel';
 import { asksForCover } from './completionCover';
-import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
+import { attemptCompletionRefusedOf, completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { personnelCandidateGroups } from './personnelChoice';
 import {
   dilemmasBeneathMissionsTitles,
@@ -366,10 +366,18 @@ function PracticeDrawContent() {
   // The cover step of a completion (#2269): the mission slot whose completion waits on its cover. It opens before
   // anything is dispatched, only when a row on the table reads the cover (`completionReadsCover`).
   const [coverStep, setCoverStep] = useState<number | null>(null);
+  // A completion the mission forbids in the attempt in progress there (#2825): refused, and the player told why. The
+  // strip shows it too, and Attempt done fails the attempt, whose log entry quotes the clause.
+  const refuseCompletion = (missionIndex: number): boolean => {
+    const refused = !table.missions[missionIndex]?.completed && attemptCompletionRefusedOf(table, missionIndex);
+    if (refused) window.alert(`Cannot complete: ${refused}`);
+    return !!refused;
+  };
   // A completion of a mission with an effect on the player's cards (#1757): Gateway flips at once, every
   // other effect opens its panel. Marking a mission not complete, or one with no effect, is as before.
   // `completion` replaces the plain completion action: the one the cover step confirmed.
   const completeWith = (missionIndex: number, completed: boolean, completion?: TableAction) => {
+    if (completed && refuseCompletion(missionIndex)) return;
     const plain: TableAction = completion ?? { type: 'setMissionCompleted', missionIndex, completed };
     const effect = completed && !table.missions[missionIndex]?.completed ? completionEffectOf(table, missionIndex) : undefined;
     if (!effect) {
@@ -384,6 +392,7 @@ function PracticeDrawContent() {
     setCompletionPanel({ missionIndex, completion });
   };
   const setMissionCompleted = (missionIndex: number, completed: boolean) => {
+    if (completed && refuseCompletion(missionIndex)) return;
     if (completed && !table.missions[missionIndex]?.completed && asksForCover(table, missionIndex)) {
       setCoverStep(missionIndex);
       return;
@@ -1290,6 +1299,7 @@ function PracticeDrawContent() {
     viewFullTableHoldEnabled,
     modifiersText: attemptModifiersText(table),
     donePrompt: attemptDonePromptText(table),
+    completionRefused: attemptCompletionRefusedOf(table, attempt.missionIndex),
     abilities: abilityOffers
       .filter((o) => windowOf(o.ability) !== 'facingDilemma')
       .map((o) => ({
@@ -1541,6 +1551,10 @@ function PracticeDrawContent() {
             missionIndex={completionPanel.missionIndex}
             effect={completionEffectOf(table, completionPanel.missionIndex)!}
             onComplete={(actions) => {
+              if (refuseCompletion(completionPanel.missionIndex)) {
+                setCompletionPanel(null);
+                return;
+              }
               const completion = completionPanel.completion ?? {
                 type: 'setMissionCompleted',
                 missionIndex: completionPanel.missionIndex,

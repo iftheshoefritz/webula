@@ -104,6 +104,7 @@ export default function AttemptLayout({
   viewFullTableHoldEnabled = false,
   modifiersText = '',
   donePrompt = null,
+  completionRefused,
   abilities = [],
   attempt,
   slot,
@@ -145,6 +146,8 @@ export default function AttemptLayout({
   // The prompt by Done (#1600, #1760, `attemptDonePromptText`), "No one left" or "Stack overcome": Done is
   // emphasised, with the prompt. Null: none.
   donePrompt?: string | null;
+  // The clause that forbids the completion of the attempted mission (#2825, `attemptCompletionRefusedOf`). Absent: none.
+  completionRefused?: string;
   // The attempt abilities the table offers (#1835), one button each: "Storil: Weapons +5".
   abilities?: AttemptAbilityButton[];
   attempt: Attempt;
@@ -310,6 +313,7 @@ export default function AttemptLayout({
           viewFullTableHoldEnabled={viewFullTableHoldEnabled}
           modifiersText={modifiersText}
           donePrompt={donePrompt}
+          completionRefused={completionRefused}
           abilities={abilities}
           attempt={attempt}
           slot={slot}
@@ -406,6 +410,7 @@ export interface AttemptStripProps {
   viewFullTableHoldEnabled?: boolean;
   modifiersText?: string;
   donePrompt?: string | null;
+  completionRefused?: string;
   abilities?: AttemptAbilityButton[];
   attempt: Attempt;
   slot: MissionSlot;
@@ -424,6 +429,7 @@ export function AttemptStrip({
   viewFullTableHoldEnabled = false,
   modifiersText = '',
   donePrompt = null,
+  completionRefused,
   abilities = [],
   attempt,
   slot,
@@ -472,6 +478,17 @@ export function AttemptStrip({
       {modifiersText && (
         <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-xs text-amber-300">
           <IconText text={modifiersText} />
+        </span>
+      )}
+      {/* A completion the mission forbids (#2825): the attempt cannot complete it, and Done fails it. The clause says why. */}
+      {completionRefused && (
+        <span
+          data-testid="attempt-completion-refused"
+          title={completionRefused}
+          aria-label={`Cannot complete: ${completionRefused}`}
+          className="shrink-0 whitespace-nowrap text-xs text-red-300"
+        >
+          Cannot complete
         </span>
       )}
       {/* One button per personnel an ability may name can fill the strip many times over (#3019): they scroll in a box of

@@ -3,7 +3,7 @@
 // effect steps and the row types, never the registry.
 //
 // The row's `text` is the clause with the braces of the card data dropped, as `missionModels.test` expects. The
-// `requirements`, `standingCost` and `attributes` rows are continuous effects; every other trigger is an action, and
+// `requirements`, `standingCost`, `noComplete` and `attributes` rows are continuous effects; every other trigger is an action, and
 // a `when` action is mandatory unless its clause says "may".
 
 import { score } from '../effectSteps';
@@ -17,7 +17,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 /** A mission row before its text: the text comes from the clause. */
 export type MissionRowInput = DistributiveOmit<MissionAbility, 'text'>;
 
-const CONTINUOUS: readonly MissionAbility['trigger'][] = ['requirements', 'standingCost', 'attributes'];
+const CONTINUOUS: readonly MissionAbility['trigger'][] = ['requirements', 'standingCost', 'attributes', 'noComplete'];
 
 /** "When you complete this mission": the completion, attempting missions 5.d. */
 export const COMPLETED: Opener = { when: 'mission.completed' };
@@ -75,3 +75,7 @@ export const scoreOnComplete = (
 /** The attribute change of a mission: its modifier row is beside it, in the same definition. */
 export const missionAttributes = (label: string, clause: string): AbilityInput =>
   missionAbility(label, clause, ALWAYS, { trigger: 'attributes' });
+
+/** "You cannot complete this mission if …" (#2825): the completion is forbidden while `forbid` holds. */
+export const noComplete = (label: string, clause: string, forbid: CompletionCondition): AbilityInput =>
+  missionAbility(label, clause, ALWAYS, { trigger: 'noComplete', forbid });
