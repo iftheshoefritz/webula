@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { placeTableOf, playPlacesOf, type PlayPlaces } from '../../../app/decks/practice/playPlaces';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
+import { cardDefinitionOf } from '../../../lib/cards';
 import { playPlacesOfRow } from '../../../lib/playPlaces';
 import { classifySentence, sentencesOf } from '../../../lib/playPlaces/parse';
 
@@ -146,6 +147,30 @@ describe("the played card's own text", () => {
       { mission: instance("Caretaker's Array Protect Ocampa"), ships: [delta] },
     ]);
     expect(sorted(playPlacesOf(row('Kamok'), table))?.crews).toEqual([delta.id]);
+  });
+});
+
+describe("I.K.S. Voq'leng Ship of Prophecy (#3072)", () => {
+  const VOQLENG = "I.K.S. Voq'leng Ship of Prophecy";
+  const crewsAt = (mission: string, card: Record<string, string>) =>
+    sorted(playPlacesOf(card, tableOf([{ mission: instance(mission), ships: [{ ...instance(VOQLENG), id: 'ship' }] }])))?.crews;
+  const mission = (quadrant: string) =>
+    cards.find((c) => c.type === 'mission' && c.quadrant === quadrant && c.missiontype !== 'h')!.originalName;
+  const first = (type: string, affiliation = '') => cards.find((c) => c.type === type && c.affiliation === affiliation && !c.gametext)!;
+
+  it('takes [Kli] personnel and equipment while at a [DQ] mission', () => {
+    const equipment = cards.find((c) => c.type === 'equipment')!;
+    expect(crewsAt(mission('d'), first('personnel', 'klingon'))).toEqual(['ship']);
+    expect(crewsAt(mission('d'), equipment)).toEqual(['ship']);
+    expect(crewsAt(mission('d'), first('personnel', 'romulan'))).toEqual([]);
+    expect(crewsAt(mission('a'), first('personnel', 'klingon'))).toEqual([]);
+    expect(crewsAt(mission('a'), equipment)).toEqual([]);
+  });
+
+  it('is quoted by its definition', () => {
+    const clause = 'While this ship is at a [DQ] mission, you may play [Kli] personnel and equipment aboard this ship.';
+    expect(cardDefinitionOf(VOQLENG)?.abilities.map((a) => a.clause)).toContain(clause);
+    expect(row(VOQLENG).gametext).toContain(clause.toLowerCase());
   });
 });
 
