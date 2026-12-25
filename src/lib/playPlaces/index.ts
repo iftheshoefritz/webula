@@ -14,7 +14,8 @@
 //   mission, and then no other source;
 // - `PLACE_MODELS`, by title, for the texts the parser does not read: the `place` abilities of the card definitions
 //   (`src/lib/cards/`), which take their tests from `words.ts`; a card of the core adds places for another card's play
-//   with its `grants` (Captain on the Bridge, Regeneration Alcoves).
+//   with its `grants` (Captain on the Bridge, Regeneration Alcoves), and a personnel in play where he is, with his
+//   `besideThis` (Noonien Soong Often-Wrong).
 //
 // A cost the text names ("at cost +2") stays with the cost registry: a text with a cost and no place adds
 // no place. A clause whose condition the parser cannot read adds none either (`parse.ts`).
@@ -23,7 +24,7 @@ import { indexOf } from '../cards';
 import { modifierRowsOf } from '../modifiers';
 import { headquartersSlots } from './headquarters';
 import { placeClausesOf, type CardSpec, type OwnPlace, type PlaceCardRow, type PlaceClause, type PlaceCondition } from './parse';
-import { hasIcon, isHeadquarters, slotsWhere, specMatches, str, titleMatches, titleOf, typeOf } from './words';
+import { hasIcon, isHeadquarters, isPlanet, slotsWhere, specMatches, str, titleMatches, titleOf, typeOf } from './words';
 
 export { hasIcon, specMatches, titleMatches } from './words';
 
@@ -164,6 +165,13 @@ export interface PlaceModel {
    * corresponds with your ship aboard that ship." (Captain on the Bridge). Each copy adds the same places.
    */
   grants?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
+  /**
+   * Whether a card of this title on the table lets the player play `card` where it is (#3075, Noonien Soong Often-Wrong's
+   * "While this personnel is on a planet or aboard a ship, you may play Androids on that planet or ship."): the away team
+   * it is in, at a planet mission, or the crew of the ship it is aboard. Not while it is stopped: "You cannot use the game
+   * text … of any of your personnel or ships that are stopped." (Glossary › stopped, p. 20)
+   */
+  besideThis?: (card: PlaceCardRow) => boolean;
   /** The crews a ship of this title on the table takes for `card`. */
   aboard?: (card: PlaceCardRow, table: PlaceTable, ship: PlaceShip, slotIndex: number) => boolean;
   /**
@@ -209,7 +217,7 @@ export const PLACE_MODELS: PlaceModel[] = [
 
 // A model that reads a played card, a crew or a core card's grant; a headquarters' rule and a `reportsTo` value are
 // `headquarters.ts`'s.
-const PLAYED_MODELS = PLACE_MODELS.filter((m) => m.places || m.aboard || m.grants);
+const PLAYED_MODELS = PLACE_MODELS.filter((m) => m.places || m.aboard || m.grants || m.besideThis);
 
 const modelOf = (title: string): PlaceModel | undefined => PLAYED_MODELS.find((m) => m.title.toLowerCase() === title.toLowerCase());
 
@@ -255,6 +263,11 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
   for (const title of new Set(granting.map((c) => titleOf(c)))) modelOf(title)?.grants?.(card, table, add);
 
   table.slots.forEach((slot, i) => {
+    if (type !== 'ship') {
+      const takes = (group: PlaceCardRow[]) => group.some((c) => !c.stopped && modelOf(titleOf(c))?.besideThis?.(card));
+      if (isPlanet(slot.mission) && takes(slot.awayTeam)) places.awayTeams.add(i);
+      for (const ship of slot.ships) if (takes(ship.crew)) places.crews.add(ship.id);
+    }
     const here = hostClausesOf(slot.mission, 'here');
     if (here.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card))))
       add.slot(i);
