@@ -165,6 +165,11 @@ export interface EffectStepTail {
    * and the mission's name, or the ship's they boarded.
    */
   placedAtHeadquarters?: { cards: string[]; mission?: string; ship?: string };
+  /**
+   * The cards a place after the stage's lead put beneath the player's mission of a card title (#3042, Zek The Grand
+   * Nagus's "otherwise, place it beneath your {Ferenginar}"), by name, and the mission's name. Absent when none moved.
+   */
+  placedBeneath?: { cards: string[]; mission: string };
   /** The mission a `flipMission` after the stage's lead turned over (#2857, Genesis Planet), and whether to its back. */
   flippedMission?: { mission: string; flipped: boolean };
   /**
@@ -439,8 +444,9 @@ export type EffectStepRecord = EffectStepTail &
     // (#2187), by name. None of the three with no exchange.
     | { step: 'exchangeFacedDilemma'; card?: string; took?: string; mission?: string }
     // The exchange of the trigger's card beneath `mission` with a card of the core (#2568): the `card` now in the core,
-    // the one it `took` now beneath the mission. None of the three with no exchange.
-    | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string }
+    // the one it `took` now beneath the mission. None of the three with no exchange. With `from` `drawDeckTop` (#3042):
+    // the top card of the draw deck, the `card` now beneath `mission`, with the one it `took` from beneath it, now on top.
+    | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string; from?: 'drawDeckTop' }
     // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
     // one it `took` now in the attempt at `mission`. None of the three with no exchange. With `into` (#3043): `hand`, a
     // card of the hand with one of the discard pile, which it `took` into the hand, with no `mission`; `play`, the
@@ -1402,6 +1408,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     )
       return false;
   }
+  if (s.placedBeneath !== undefined) {
+    const p = s.placedBeneath as Record<string, unknown> | null;
+    if (!p || !isNames(p.cards) || typeof p.mission !== 'string') return false;
+  }
   if (s.flippedMission !== undefined) {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
@@ -1447,6 +1457,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
           typeof s.took === 'string' &&
           (s.into === 'hand' ? s.mission === undefined : typeof s.mission === 'string');
   }
+  if (s.step === 'exchangeBeneath' && s.from !== undefined && s.from !== 'drawDeckTop') return false;
   if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath' || s.step === 'exchangeDiscard') {
     return s.card === undefined
       ? s.took === undefined && s.mission === undefined

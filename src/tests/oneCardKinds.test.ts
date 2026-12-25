@@ -495,7 +495,6 @@ const ALLOWED = new Map<string, string>([
   // The places and filters of the verb exchange (#2302, Glossary › exchange, p. 17), each with one user today and a card
   // of the data whose text needs it too.
   ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
-  ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
   ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host
   [
     'exchange.filter sameHeadquarters',

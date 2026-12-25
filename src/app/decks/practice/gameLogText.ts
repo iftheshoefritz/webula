@@ -1173,6 +1173,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'examineUnchosen':
         return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
       case 'exchangeBeneath':
+        // Ishka Moogie (#3042): "exchanged Quark from the top of the draw deck with Rom from beneath Ferenginar; Rom goes on
+        // top of the draw deck"
+        if (s.from === 'drawDeckTop')
+          return [
+            s.card
+              ? `exchanged ${s.card} from the top of the draw deck with ${s.took} from beneath ${s.mission}; ${s.took} goes on top of the draw deck`
+              : 'exchanged no card',
+          ];
         // "exchanged Rule B from beneath Ferenginar with Rule A from the core; Rule A goes beneath it"
         return [
           s.card
@@ -1247,6 +1255,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(isIndex(s.drewDilemmas) ? [`drew ${s.drewDilemmas === 1 ? '1 dilemma' : `${s.drewDilemmas} dilemmas`}`] : []),
     ...(isNames(s.placedOnThis) && s.placedOnThis.length ? [`placed ${cardsText(s.placedOnThis)} on this card`] : []),
+    // Zek The Grand Nagus (#3042): "placed Invented Card beneath Ferenginar".
+    ...(s.placedBeneath ? [`placed ${cardsText(s.placedBeneath.cards)} beneath ${s.placedBeneath.mission}`] : []),
     // Rescue Captives (#2548): "placed Invented Ensign at Earth".
     ...(s.placedAtHeadquarters
       ? [

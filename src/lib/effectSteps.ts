@@ -2325,6 +2325,12 @@ export interface PlaceStep {
    * bottom of your deck, then draw a card", whose Skip skips the draw after it too.
    */
   may?: boolean;
+  /**
+   * The "otherwise" of an `ifPicked` draw before it (#3042, Zek The Grand Nagus's "If it is a [Fer] personnel, draw it;
+   * otherwise, place it beneath your {Ferenginar}"): the place runs only when the card the stage's reveal picked fails
+   * this test, and has no effect with no card picked.
+   */
+  unlessPicked?: DownloadTest[];
 }
 
 /**
@@ -3093,6 +3099,16 @@ export const exchangeHandForBeneath = (count: number, title: string, testText: s
   kind: 'exchange',
   original: { place: { kind: 'hand' }, pick: 'player', count },
   replacement: { place: { kind: 'beneathMission', title }, pick: 'player', test, testText },
+});
+/**
+ * "Examine the top card of your deck and exchange it with a card beneath your {Ferenginar}." (#3042, Ishka Moogie): the
+ * top card of the draw deck, which the panel shows, with one of the player's cards beneath their mission of `title`, the
+ * player's pick. The top card goes beneath that mission, the card from beneath it on top of the draw deck.
+ */
+export const exchangeTopForBeneath = (title: string): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'drawDeckTop' } },
+  replacement: { place: { kind: 'beneathMission', title }, pick: 'player' },
 });
 /**
  * "Exchange an Orb from hand with a [Baj] personnel in your discard pile." (#3043, Ke Hovath The Sirah): a card of the

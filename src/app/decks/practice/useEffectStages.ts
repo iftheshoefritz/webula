@@ -11,6 +11,7 @@ import {
   discardExchangeTakes,
   handDiscardExchangeCandidatesOf,
   thisDiscardExchangeCandidatesOf,
+  topBeneathExchangeCandidatesOf,
 } from './game/exchange';
 import {
   atOneMissionCandidates,
@@ -1360,6 +1361,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             upTo: true,
             cards,
             onPay: (ids) => send({ ids }),
+          };
+        }
+        if (step.original.place.kind === 'drawDeckTop' && step.replacement.place.kind === 'beneathMission') {
+          // Ishka Moogie (#3042): the top card of the draw deck, shown because it is examined, and one card beneath the
+          // titled mission, picked together; none only with no top card or no card beneath.
+          const top = table.drawDeck[0];
+          const beneath = topBeneathExchangeCandidatesOf(table, step);
+          const any = !!top && beneath.length > 0;
+          return {
+            step: 'orderCost',
+            task: `Exchange the top card of your deck with a card beneath your ${step.replacement.place.title ?? 'mission'}`,
+            action: 'Exchange',
+            count: any ? 2 : 0,
+            ...(any ? {} : { noPick: true as const }),
+            cards: any ? [top, ...beneath] : [],
+            accepts: (ids) => (any ? ids.length === 2 && ids.includes(top.id) : ids.length === 0),
+            onPay: (ids) => send({ ids: ids.filter((id) => id !== top?.id) }),
           };
         }
         if (step.replacement.place.kind === 'beneathMission') {
