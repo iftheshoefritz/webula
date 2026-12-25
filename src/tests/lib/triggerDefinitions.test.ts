@@ -1005,6 +1005,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #3019: `decayAndAssaultEventCosts.test.ts`.
             'U.S.S. Pasteur Medical Ship',
             "T'Greth Pilgrim Contender",
+            // The ability of #3021: `maxwellExclusion.test.ts`.
+            'Benjamin Maxwell Misguided Maverick',
             // The abilities of #3018: `forbidStopAndUnstop.test.ts`.
             'Tasha Yar Tactical Officer',
             'Rudolph Ransom Devious Captain',
