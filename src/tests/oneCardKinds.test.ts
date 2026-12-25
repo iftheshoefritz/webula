@@ -525,6 +525,7 @@ const ALLOWED = new Map<string, string>([
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
+  ['card.source onYourEvents', "the cards placed on the player's events of a test (#3053)"], // Susan Khouri Humane Caregiver; Fifth Neonatal Drone, Samantha Wildman First Mother on Voyager
   // Sarek Logical Being (#2912): the dilemmas beneath any of the player's missions, a source of the verb place.
   ['card.source beneathYourMissions', "the cards beneath each of the player's missions (#2912)"], // Sarek Logical Being; The Waters Aid Maritime Sovereignty
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.
@@ -552,10 +553,6 @@ const ALLOWED = new Map<string, string>([
     "cards of the player's own that pass a test beneath their mission of a title, removed from the game as a cost, the player's pick (#3024)",
   ], // Reyga Young Scientist; Farek Distrusting Doctor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
-  [
-    'return.of yourPersonnel',
-    "one of the player's personnel that passes a test, returned to the hand as a cost, the player's pick (#2975)",
-  ], // Umat'Adan Eager Fifth; Locutus' Borg Cube, Pseudopod, Assassination Plot
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
@@ -573,6 +570,7 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
+  ['draw.count recordedCost', "a count equal to a number the order's cost recorded, the cost of the card it placed (#3052)"], // Seven of Nine Part of the Greater Whole; N'Vek Soldier of the Underground
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of onYourEvents', "a card placed on one of the player's events of a test, placed"], // Doctor Chaotica (#2865); Lonzak Loyal Henchman
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster
@@ -623,7 +621,6 @@ const ALLOWED = new Map<string, string>([
   ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
-  ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet

@@ -10,7 +10,15 @@
 // lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
 // stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
 
-import { type CardSelector, type DrawCount, drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import {
+  type CardSelector,
+  type CostBound,
+  type DrawCount,
+  drawUpToCount,
+  drawWanted,
+  downloadTakes,
+  type DrawStep,
+} from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { differentAffiliations } from '../../../../lib/costModels/model';
 import { printedCost } from '../../../../lib/playCost';
@@ -37,6 +45,8 @@ export interface DrawContext {
   at?: ConditionAt;
   /** The trigger's source card (#2916), for a personnel's cost count of a personnel `present` with it. */
   sourceId?: string;
+  /** A number the order's cost recorded (#3052), for a `recordedCost` count; none for another subject. */
+  costBound?: (bound: CostBound) => number;
 }
 
 /**
@@ -170,25 +180,28 @@ export function runDraw(
                 (sum, id) => sum + printedCost((findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
                 0,
               )
-            : count.kind === 'perSourceCard'
-              ? // Rebuilding the Fleet (#2639): the cards of the source that pass the test as the stage started, before the
-                // take of the same stage moved them, capped at `limit`.
-                Math.min(
-                  sourceCardsOf(context.start, count.source).filter((c) => downloadTakes(count, c.card)).length,
-                  count.limit ?? Infinity,
-                )
-              : count.kind === 'perUser'
-                ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-                  // player commands in play as the draw runs.
-                  perUserCount(count, context.start, table, selectedCardsOf(count.of, context.triggerEntry, table))
-                : (drawWanted(count, {
-                    anyCompleted: context.anyCompleted,
-                    picked: picked?.card,
-                    // The trigger's played card (#2512), for an `andPlayed` draw.
-                    played: eventPlayedCardOf(table, context.triggerEntry),
-                    reader,
-                    at: context.at,
-                  }) ?? 0);
+            : count.kind === 'recordedCost'
+              ? // Seven of Nine Part of the Greater Whole (#3052): the printed cost of the Drone the order's cost placed.
+                (context.costBound?.(count.of) ?? 0)
+              : count.kind === 'perSourceCard'
+                ? // Rebuilding the Fleet (#2639): the cards of the source that pass the test as the stage started, before the
+                  // take of the same stage moved them, capped at `limit`.
+                  Math.min(
+                    sourceCardsOf(context.start, count.source).filter((c) => downloadTakes(count, c.card)).length,
+                    count.limit ?? Infinity,
+                  )
+                : count.kind === 'perUser'
+                  ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
+                    // player commands in play as the draw runs.
+                    perUserCount(count, context.start, table, selectedCardsOf(count.of, context.triggerEntry, table))
+                  : (drawWanted(count, {
+                      anyCompleted: context.anyCompleted,
+                      picked: picked?.card,
+                      // The trigger's played card (#2512), for an `andPlayed` draw.
+                      played: eventPlayedCardOf(table, context.triggerEntry),
+                      reader,
+                      at: context.at,
+                    }) ?? 0);
   }
   const drawn = step.from === 'dilemmaPile' ? drawDilemmas(table, wanted, input.order) : drawCards(table, wanted);
   if (!drawn) return null;

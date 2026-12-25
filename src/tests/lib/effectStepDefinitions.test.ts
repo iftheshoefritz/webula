@@ -194,6 +194,14 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Ishka Moogie 0': '#3042',
   'Zek The Grand Nagus 0': '#3042',
   'Nog Drill Instructor 0': '#3042',
+  // Orders on a Harbinger dilemma, a card on an event and the revealed interrupts (#3053): `ordersShippedDecks18b3.test.ts`.
+  'Jane Taylor 0': '#3053',
+  'Susan Khouri Humane Caregiver 0': '#3053',
+  'Edward Jellico Brusque Martinet 0': '#3053',
+  // Orders with a new cost (#3052): `droneAndTopOfDeckOrders.test.ts`.
+  'Seven of Nine Part of the Greater Whole 0': '#3052',
+  "Locutus' Borg Cube 0": '#3052',
+  'Andro 0': '#3052',
   // Orders that change their own card, and an examine count (#3051): `selfChangeOrders.test.ts`.
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',

@@ -14,7 +14,7 @@
 
 import { cardTitleOf, rowCardTitleOf } from './cardTitle';
 import { isCommanderOf } from './commander';
-import { SKILL_INDEX } from './dilemmaBot/requirements';
+import { BOT_SKILLS, SKILL_INDEX } from './dilemmaBot/requirements';
 import type { PartnerTraits } from './dilemmaBot/gains';
 import type { BotPileInfo } from './dilemmaBot/botPiles';
 import { differentAffiliations, type CostTurnPlay, type PendingDiscount } from './costModels/model';
@@ -908,6 +908,18 @@ const requirementWords = (text: string): string[] =>
 /** Whether the requirement text of `mission` names `skill` as a word, either side of an "or" (`missionRequires` of `completedMission.ts`). */
 export const requiresSkill = (mission: Pick<SourceMission, 'requirements'>, skill: string): boolean =>
   requirementWords(mission.requirements).includes(skill.toLowerCase());
+
+/**
+ * Whether the personnel `p` has a skill the mission he is at requires (#3053, Edward Jellico Brusque Martinet's "your
+ * personnel present with a skill required by this mission"): a skill of his, gains counted, that the requirements of the
+ * mission of his `missionIndex` name (`requiresSkill`). None for a personnel at no mission.
+ */
+export const hasSkillRequiredByItsMission = (reader: TableReader, p: SourcePersonnel): boolean => {
+  const mission = sourceOf(reader)
+    .missionsOf()
+    .find((m) => m.index === p.missionIndex && !m.empty);
+  return !!mission && p.skills.some((level, i) => level > 0 && requiresSkill(mission, BOT_SKILLS[i]));
+};
 
 /**
  * "A mission requiring <skill>": some mission of `query` names `skill`. `each: true` is "each of your
