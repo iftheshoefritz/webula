@@ -435,7 +435,7 @@ const CHECKING_SINCE = ['Outlining the Stakes'];
 // joining the attempt (EM). Left with No Choice (#2618), a take from the discard pile (US). Warp Speed Transfer (#2674), a
 // ship moved to the attempt and one of its crew joining it (CL). The downloads of #2976 from the table, in set order (EM,
 // LD, TM): `shippedDecks12a1Facing.test.ts`. Jeremiah Hayes Diligent Major (#2982), a personnel at another mission
-// joining the attempt (TV): `shippedDecks12c2JoinEnd.test.ts`.
+// joining the attempt (TV), and Kes Getting Back, the end of the attempt (Ph): `shippedDecks12c2JoinEnd.test.ts`.
 const FACING_SINCE = [
   'Are You Brain Dead?!',
   'Left with No Choice',
@@ -445,6 +445,7 @@ const FACING_SINCE = [
   'William Telfer Misguided Hypochondriac',
   'Orb of the Emissary',
   'Jeremiah Hayes Diligent Major',
+  'Kes Getting Back',
 ];
 // The interrupts of batch 13b-2 of #2361 (#2637): an answer to a dilemma's return (US) and two to a kill (R2, CA).
 const INTERRUPTS_13B_SINCE = ['Ambitious Intellect', 'Shri-tal', "We're Everywhere"];
