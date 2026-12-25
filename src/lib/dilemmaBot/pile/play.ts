@@ -4,6 +4,7 @@ import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
 import { cardTitleOf } from '../../cardTitle';
 import type { PersonnelGain } from '../gains';
+import { attributeMeeting, groupAttributeMeetsOf, type GroupAttributeMeet } from '../attributeMeets';
 import {
   DilemmaModel,
   DilemmaPlacement,
@@ -27,11 +28,18 @@ export type Attr = 0 | 1 | 2;
 export const ATTR_NAMES = ['Integrity', 'Cunning', 'Strength'] as const;
 
 /** The profiles each play reads, built once per attempt: `choosePileStack` plays one attempt thousands of times. */
-const PROFILES = new WeakMap<PileAttempt, { requirement: RequirementPersonnel[]; printed: RequirementPersonnel[] }>();
+const PROFILES = new WeakMap<
+  PileAttempt,
+  { requirement: RequirementPersonnel[]; printed: RequirementPersonnel[]; meets: GroupAttributeMeet[] | null }
+>();
 function profilesOf(attempt: PileAttempt) {
   let profiles = PROFILES.get(attempt);
   if (!profiles) {
-    profiles = { requirement: attempt.personnel.map(requirementProfileOf), printed: attempt.personnel.map((p) => p.printed) };
+    profiles = {
+      requirement: attempt.personnel.map(requirementProfileOf),
+      printed: attempt.personnel.map((p) => p.printed),
+      meets: groupAttributeMeetsOf(attempt.personnel),
+    };
     PROFILES.set(attempt, profiles);
   }
   return profiles;
@@ -161,6 +169,8 @@ export class PlayState {
   private readonly printedProfiles: RequirementPersonnel[];
   /** The personnel whose partner gains the play settles again (#1357), or null when none has one. */
   private readonly partnered: LivePartnerProfile[] | null;
+  /** The attribute requirements the group may meet with another attribute (#3020), or null with none. */
+  private readonly attributeMeets: GroupAttributeMeet[] | null;
   /** A personnel left the unstopped group since the dilemma profiles were last settled. */
   private dirty = false;
   /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill` and `requiredSkillsOf`. */
@@ -231,6 +241,7 @@ export class PlayState {
     this.spent = context.attempt.revealedCost ?? 0;
     const profiles = profilesOf(context.attempt);
     this.printedProfiles = profiles.printed;
+    this.attributeMeets = profiles.meets;
     const partnered = context.attempt.livePartners?.length ? context.attempt.livePartners : null;
     this.partnered = partnered;
     if (!partnered) {
@@ -345,6 +356,41 @@ export class PlayState {
     );
   }
 
+  /**
+   * The attribute `a` of personnel `k` for a requirement one personnel meets alone, "a personnel who has **Integrity>6**":
+   * its own, or a higher one a card lets it meet the requirement with (#3020).
+   */
+  attrAsRequired(k: number, a: Attr): number {
+    return this.requirementMeeting(a, this.attr(k, a), [k]);
+  }
+
+  /**
+   * What the personnel `pool` have to meet a requirement on `a` (#3020): `own`, their total of it, or a higher total an
+   * unstopped personnel lets them use. A stopped one's text does not act, but its source need not be in `pool`: "While
+   * this personnel is attempting a mission" asks only that he attempts.
+   */
+  private requirementMeeting(
+    a: Attr,
+    own: number,
+    pool: number[],
+    value: (k: number, a: number) => number = (k, by) => this.attr(k, by as Attr),
+    without: number[] = [],
+  ): number {
+    if (!this.attributeMeets || this.abilitiesOff) return own;
+    const live = this.attributeMeets.filter((m) => this.alive[m.source] && !without.includes(m.source));
+    return attributeMeeting(a, own, live, pool, value);
+  }
+
+  /** The summed `attrs` of `pool`, each as it meets a requirement on it (#3020). */
+  private attrsMeeting(attrs: number[], pool: () => number[]): number[] {
+    if (!this.attributeMeets || this.abilitiesOff) return attrs;
+    const ks = pool();
+    this.summing = true;
+    const out = attrs.map((own, a) => this.requirementMeeting(a as Attr, own, ks));
+    this.summing = false;
+    return out;
+  }
+
   hasSkill(k: number, ...skills: number[]): boolean {
     return skills.some((i) => this.skill(k, i) > 0);
   }
@@ -398,6 +444,7 @@ export class PlayState {
       if (change) checked = change(checked, copies);
     }
     checked = this.facedRequirements(checked);
+    attrs = this.attrsMeeting(attrs, pool);
     return this.oneSkillEach()
       ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH)
       : metBranch(checked, skills, attrs);
@@ -447,7 +494,11 @@ export class PlayState {
     const skills = this.skillSums.fill(0);
     const attrs = this.attrSums.fill(0);
     this.addProfile(k, skills, attrs, false);
-    return meets(this.facedRequirements(branches), skills, attrs);
+    return meets(
+      this.facedRequirements(branches),
+      skills,
+      this.attrsMeeting(attrs, () => [k]),
+    );
   }
 
   /** The copies of `model` placed on the attempted mission (#2102): those there before the attempt, and those this stack placed. */
@@ -517,7 +568,7 @@ export class PlayState {
         else if ('reduceAttributes' in c) reduced -= c.reduceAttributes;
       }
     }
-    return this.totalAttr(by) + reduced;
+    return this.requirementMeeting(by, this.totalAttr(by), this.unstopped()) + reduced;
   }
 
   /**
@@ -560,9 +611,11 @@ export class PlayState {
     // The profiles the check after the last dilemma reads: the printed ones once abilities are off.
     const profiles = this.abilitiesOff ? this.printedProfiles : this.requirementProfiles;
     const skills = this.skillSums.fill(0);
-    const attrs = this.attrSums.fill(0);
+    let attrs = this.attrSums.fill(0);
     const limited = this.oneSkillEach();
     const pool: number[] = [];
+    const requirementAttr = (k: number, a: number) =>
+      profiles[k].attrs[a] + (this.abilitiesOff ? 0 : this.attrBonus) - (this.attrLoss ? this.attrLoss[k] : 0);
     for (let k = 0; k < profiles.length; k++) {
       if (!this.alive[k] || without.includes(k)) continue;
       if (limited) pool.push(k);
@@ -572,8 +625,11 @@ export class PlayState {
       // Its listed levels only, as `skill` reads them (#1958).
       if (this.firstSkillOff && first !== undefined)
         skills[first] -= Math.min(p.skills[first], this.group[k].firstSkillLevel ?? p.skills[first]);
-      const loss = this.attrLoss ? this.attrLoss[k] : 0;
-      for (let a = 0; a < 3; a++) attrs[a] += p.attrs[a] + (this.abilitiesOff ? 0 : this.attrBonus) - loss;
+      for (let a = 0; a < 3; a++) attrs[a] += requirementAttr(k, a);
+    }
+    if (this.attributeMeets && !this.abilitiesOff) {
+      const left = this.unstopped().filter((k) => !without.includes(k));
+      attrs = attrs.map((own, a) => this.requirementMeeting(a as Attr, own, left, requirementAttr, without));
     }
     if (!limited) return meets(this.requirements, skills, attrs);
     // Under Urgency's limit (#2263) the summed skills overstate the pool: each personnel provides one level of one skill.
