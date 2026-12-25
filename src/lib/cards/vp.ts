@@ -7,14 +7,18 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
-import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
-import { discardFromHand, draw, removeThisFromGame } from '../effectSteps';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
+import { discardFromHand, downloadTakes, draw, removeThisFromGame, type DownloadTest } from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
 import { costAction, costRule } from './costAbilities';
 import { nextPlay, onLimit, withRows } from '../costModels/rows';
 import { personnelWith } from '../costModels/titles/nextOfKind';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
+
+// Seven of Nine Notorious Scapegoat's "a [NA] card": the affiliation, no icon (#2739), so a personnel or a ship.
+const NON_ALIGNED_CARD: DownloadTest[] = [{ affiliations: ['non-aligned'] }];
 
 export const VP: CardDefinition[] = [
   defineCard('Julian Bashir Displaced Doctor', [
@@ -246,6 +250,27 @@ export const VP: CardDefinition[] = [
           missionOnly: true,
         },
       },
+    ),
+  ]),
+  defineCard('Seven of Nine Notorious Scapegoat', [
+    // (#3071) A "may" row of the personnel on the table, offered at the start of the player's turn ("1. Start of Turn",
+    // Turn Sequence, p. 8) while the hand holds a [NA] card. A place, no discard and no play (Glossary › play and place,
+    // p. 18).
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your turn, you may place a [NA] card from hand on the bottom of your deck.',
+        'table',
+        { kind: 'turnStarted', where: (_event, { view }) => view.hand.some((c) => downloadTakes({ test: NON_ALIGNED_CARD }, c.row)) },
+        [
+          {
+            kind: 'place',
+            of: { kind: 'fromHand', count: 1, test: NON_ALIGNED_CARD, text: 'a [NA] card' },
+            to: { kind: 'drawDeckBottom' },
+          },
+        ],
+        { may: true },
+      ),
     ),
   ]),
 ];

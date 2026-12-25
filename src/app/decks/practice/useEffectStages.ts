@@ -37,6 +37,7 @@ import {
   pendingOrderOf,
   pendingTriggerOf,
   type PendingPlayEffect,
+  type PendingTrigger,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
   faceExchangeCandidatesOf,
@@ -1791,7 +1792,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
   const playedStage: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
   // The stage of the trigger in progress (#1904), each amending the trigger's entry.
-  const triggerStage: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
+  // A stage that needs no input after a choice (#3071, Data Loyal Brother's "stop this personnel") has no panel of its
+  // own, and only the use runs such a stage, so the panel confirms it, with the chosen option's words, as an order's does.
+  const triggerStage: ResolveStep | undefined = pendingTrigger
+    ? (stageView(pendingTrigger.stage, null) ??
+      (isAutomaticStep(pendingTrigger.stage.lead)
+        ? automaticTriggerStep(pendingTrigger, () => dispatch({ type: 'effectStep' }))
+        : undefined))
+    : undefined;
   // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
   // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw
   // step, or the cards of the hand of a hand-arc step. They clear on every change of the subject or of the step (an
@@ -1945,5 +1953,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     playedStep,
     orderStep,
     triggerStep,
+  };
+}
+
+/**
+ * The confirm of a trigger's stage that needs no input (#3071): its task is the words of the option chosen last
+ * (`chooseOne`), or the row's text with no choice.
+ */
+function automaticTriggerStep(pending: PendingTrigger, onPay: () => void): ResolveStep {
+  const chosen = [...pending.steps].reverse().find((r) => r.step === 'option');
+  const words = chosen && 'text' in chosen && typeof chosen.text === 'string' ? chosen.text : pending.row.text;
+  return {
+    step: 'orderCost',
+    task: words.charAt(0).toUpperCase() + words.slice(1),
+    action: 'Continue',
+    count: 0,
+    noPick: true,
+    cards: [],
+    onPay,
   };
 }

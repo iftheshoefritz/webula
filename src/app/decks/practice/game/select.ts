@@ -116,7 +116,10 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'commanded':
       // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
       // (`CardSelector`).
-      return commandedCardsOf(table).map((c) => c.id);
+      // U.S.S. Relativity (#3071): with `test` and `stopped`, the cards that pass it, stopped ones too.
+      return commandedCardsOf(table, { stopped: of.stopped === true })
+        .filter((c) => !of.test || downloadTakes({ test: of.test }, c.card))
+        .map((c) => c.id);
     case 'commandedNotOwned':
       // "a personnel you command but do not own" (#2449): a consumer such as `perUser` supplies the personnel test.
       return commandedNotOwnedOf(table).map((c) => c.id);
