@@ -29,6 +29,7 @@
 // records, so the stages that count them do not move.
 
 import { downloadTakes, type CombatStep, type JoinStep } from '../../../../lib/effectSteps';
+import { engagesAtHeadquartersOf } from '../../../../lib/modifiers';
 import { isHeadquarters } from '../../../../lib/playPlaces/words';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeModels';
@@ -74,14 +75,17 @@ export function combatGroupsOf(table: TableState, step: Pick<CombatStep, 'involv
  * The ships that may begin the engagement of `step` (#2650), as groups of one ship and the unstopped personnel aboard,
  * in slot order: a staffed ship at a mission that is not a headquarters mission ("You cannot begin an engagement at a
  * headquarters mission.", p. 14), where the ship itself or at least `involving.count` of those personnel pass its test.
+ * A ship whose own text lifts that rule (#3068, Queen's Borg Cube's "even if it is at a headquarters mission",
+ * `engagesAtHeadquartersOf`) may at a headquarters mission too; every begin on the table is by a card.
  */
 export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'involving'>): CombatGroup[] {
   const passes = (c: CardInstance) => downloadTakes({ test: step.involving.test }, c.card);
   return table.missions.flatMap((slot, missionIndex): CombatGroup[] =>
-    !slot.mission || isHeadquarters(slot.mission.card)
+    !slot.mission
       ? []
       : slot.ships.flatMap((ship): CombatGroup[] => {
           if (!isStaffed(ship)) return [];
+          if (isHeadquarters(slot.mission!.card) && !(ship.card && engagesAtHeadquartersOf(ship.card))) return [];
           const involved = unstoppedPersonnel(ship.crew ?? []);
           return [ship, ...involved].filter(passes).length >= step.involving.count ? [{ missionIndex, shipId: ship.id, involved }] : [];
         }),
@@ -89,30 +93,46 @@ export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'inv
 }
 
 /**
+ * Whether the group `g` meets the begin's tie to its own card `sourceId` (#3068, `CombatStep.source`): at the mission of
+ * the source mission card ("at this mission"), or with the source among the involved ("involving this personnel"). With
+ * no source known, no group does.
+ */
+const meetsSource = (table: TableState, step: Pick<CombatStep, 'source'>, g: CombatGroup, sourceId?: string): boolean =>
+  !step.source ||
+  (sourceId !== undefined &&
+    (step.source === 'atMission' ? table.missions[g.missionIndex]?.mission?.id === sourceId : g.involved.some((c) => c.id === sourceId)));
+
+/**
  * The groups that may begin `step`: an engagement's ships, or a combat's groups. An engagement of the cost's ship
  * (`costShip`, #2737) with the ship `costShip` the order's cost recorded: that ship alone. Without it, as before the cost
  * is paid, every ship, since the cost's candidates hold only ships that may begin it. An engagement of the placed ship
  * (`placedShip`, #2738) with the effect's `records`: the ship its place put on a ship row alone, none with no such place.
+ * A begin tied to its own card (`source`, #3068) with that card `sourceId`: the groups that meet the tie alone.
  */
 export const beginGroupsOf = (
   table: TableState,
-  step: Pick<CombatStep, 'involving' | 'engagement'>,
+  step: Pick<CombatStep, 'involving' | 'engagement' | 'source'>,
   costShip?: string,
   records?: readonly EffectStepRecord[],
+  sourceId?: string,
 ): CombatGroup[] => {
-  if (!step.engagement) return combatGroupsOf(table, step);
+  if (!step.engagement) return combatGroupsOf(table, step).filter((g) => meetsSource(table, step, g, sourceId));
   const placed = step.engagement.placedShip && records ? (placedShipIdOf(records) ?? '') : undefined;
   return engagementShipsOf(table, step).filter(
-    (g) => (!step.engagement?.costShip || costShip === undefined || g.shipId === costShip) && (placed === undefined || g.shipId === placed),
+    (g) =>
+      (!step.engagement?.costShip || costShip === undefined || g.shipId === costShip) &&
+      (placed === undefined || g.shipId === placed) &&
+      meetsSource(table, step, g, sourceId),
   );
 };
 
 /**
- * Whether an order or an option may begin `step` now (#2649, #2652): a group may. An engagement of the placed ship
- * (#2738) may once its place runs, so it is not asked before: the order's condition and its place stand for it.
+ * Whether an order or an option of the card `sourceId` may begin `step` now (#2649, #2652): a group may. An engagement
+ * of the placed ship (#2738) may once its place runs, so it is not asked before: the order's condition and its place
+ * stand for it.
  */
-export const mayBegin = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement'>): boolean =>
-  !!step.engagement?.placedShip || beginGroupsOf(table, step).length > 0;
+export const mayBegin = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement' | 'source'>, sourceId?: string): boolean =>
+  !!step.engagement?.placedShip || beginGroupsOf(table, step, undefined, undefined, sourceId).length > 0;
 
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
 export const combatGroupText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
@@ -371,9 +391,10 @@ export function runCombat(
   records: readonly EffectStepRecord[],
   by?: Pick<TimedChange, 'title' | 'sourceId'>,
   costShip?: string,
+  sourceId?: string,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (!step.stage) {
-    const group = beginGroupsOf(table, step, costShip, records).find(
+    const group = beginGroupsOf(table, step, costShip, records, sourceId).find(
       (g) => g.missionIndex === input.missionIndex && g.shipId === input.shipId,
     );
     if (!group) return null;

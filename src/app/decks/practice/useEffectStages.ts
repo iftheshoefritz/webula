@@ -539,17 +539,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const what = engagement ? 'engagement' : 'combat';
         if (!step.stage) {
           // The groups as chips, the first chosen at first, and the personnel the chosen one involves.
-          const groups = beginGroupsOf(table, step, pendingOrder ? (pendingOrder.ship ?? '') : undefined, records);
+          // A begin tied to its own card (#3068): the order's, the trigger's or the play's card.
+          const beginSource = pendingOrder?.id ?? pendingTrigger?.target.source ?? played?.id ?? sourceId;
+          const groups = beginGroupsOf(table, step, pendingOrder ? (pendingOrder.ship ?? '') : undefined, records, beginSource);
           const chosen = optionPick !== undefined && groups[optionPick] ? optionPick : 0;
           const group = groups[chosen];
           const ship = engagement && group?.shipId ? findInstanceAnywhere(table, group.shipId)?.instance : undefined;
           return {
             step: 'orderCost',
             task: engagement
-              ? `Begin an engagement involving your ${step.involving.testText}, at a mission where an opponent's ship is${
-                  step.engagement?.weapons ? `. That ship is Weapons +${step.engagement.weapons}` : ''
-                }`
-              : `Begin combat involving your ${step.involving.testText}, where an opponent's personnel are present with them`,
+              ? `Begin an engagement involving your ${step.involving.testText}, at ${
+                  step.source === 'atMission' ? "this mission, where an opponent's ship is" : "a mission where an opponent's ship is"
+                }${step.engagement?.weapons ? `. That ship is Weapons +${step.engagement.weapons}` : ''}`
+              : `Begin combat involving ${step.source === 'involved' ? 'this personnel' : `your ${step.involving.testText}`}, where an opponent's personnel are present with them`,
             action: engagement ? 'Begin engagement' : 'Begin combat',
             count: 0,
             noPick: true,

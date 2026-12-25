@@ -61,6 +61,7 @@ const AMOUNT_PLACES: Record<
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'hqEngagement'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -168,6 +169,8 @@ const AMOUNT_PLACES: Record<
   ],
   // What staffs a ship whatever its requirements (#2840), read by `staffedByTitleOf`: the ship itself.
   staffedByTitle: [['self', 'self']],
+  // A ship's begin of an engagement at a headquarters mission (#3068), read by `engagesAtHeadquartersOf`: the ship itself.
+  hqEngagement: [['self', 'self']],
   // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
   // placed on that mission card.
   regions: [['missionCard', 'itsMission']],
@@ -235,6 +238,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'keywords' ||
             q === 'icons' ||
             q === 'staffedByTitle' ||
+            q === 'hqEngagement' ||
             q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement' ||
@@ -894,6 +898,9 @@ export const iconChangesOfShip = (ship: any, aboard: readonly any[]): IconChange
 /** The card title of the personnel that staffs the ship `ship` (a row) while aboard (#2840), or undefined for no such text. */
 export const staffedByTitleOf = (ship: any): string | undefined =>
   modifierRowsOf(rowTitleKey(ship)).find((r) => r.changes.staffedByTitle)?.changes.staffedByTitle;
+
+/** Whether the ship `ship` (a row) may begin an engagement at a headquarters mission (#3068, Queen's Borg Cube). */
+export const engagesAtHeadquartersOf = (ship: any): boolean => modifierRowsOf(rowTitleKey(ship)).some((r) => r.changes.hqEngagement);
 
 /** The icons of `card` after each change whose `who` its printed traits pass: the lost icons leave, then each gained one joins. */
 export function withIconChanges(card: ViewTableCard, changes: readonly IconChange[]): string[] {

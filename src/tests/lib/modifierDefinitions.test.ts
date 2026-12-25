@@ -146,6 +146,8 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.icons &&
     // What staffs a ship by its own text (#2840): `shipWhileAboard.test.ts`.
     !r.changes.staffedByTitle &&
+    // A ship's begin of an engagement at a headquarters mission (#3068): `combatEngagementOrders.test.ts`.
+    !r.changes.hqEngagement &&
     !r.changes.regions &&
     !r.changes.stop &&
     !r.changes.loseCommand &&
@@ -252,6 +254,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'keywords',
       'icons',
       'staffedByTitle',
+      'hqEngagement',
       'regions',
       'stop',
       'loseCommand',

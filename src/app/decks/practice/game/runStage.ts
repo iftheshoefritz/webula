@@ -1299,7 +1299,14 @@ export function runStage(
       const by = subject.kind === 'order' ? { title: subject.pending.name, sourceId: subject.pending.id } : undefined;
       // The Killers Are Here (#2737): "that ship", the one the order's cost recorded.
       const costShip = subject.kind === 'order' ? (subject.pending.ship ?? '') : undefined;
-      const ran = runCombat(table, step, input, recordsSoFar(start, subject), by, costShip);
+      // Metreon Cloud's "at this mission", Limara'Son's "involving this personnel" (#3068): the ability's own card.
+      const source =
+        subject.kind === 'trigger'
+          ? subject.pending.target.source
+          : subject.kind === 'order' || subject.kind === 'play'
+            ? subject.pending.id
+            : undefined;
+      const ran = runCombat(table, step, input, recordsSoFar(start, subject), by, costShip, source);
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
