@@ -38,6 +38,11 @@ export interface MissionCondition {
   missionIcons?: string[];
   /** "if there are three or less dilemmas beneath that mission": the dilemmas beneath it are at most this many. */
   maxBeneath?: number;
+  /**
+   * "if there are three or more dilemmas overcome beneath that mission" (#2826): at least this many. A dilemma overcome in
+   * the attempt counts from then on, so the gain is settled again after each one (`LivePartnerGain.afterOvercome`).
+   */
+  minBeneath?: number;
   /** "if your staffed ship is at this mission": a ship of the player's with a crew is at the attempted mission. */
   staffedShip?: true;
   /**
@@ -56,6 +61,8 @@ export interface AttemptedMission {
   missiontype?: string | number;
   quadrant?: string | number;
   points?: string | number;
+  /** Its span, a `GainCount` `missionSpan` (#2826). */
+  span?: string | number;
   /** The icons the mission prints, "[Fed][SF]". */
   affiliation?: string | number;
   /** The mission's requirements, its `skills` field: "Acquisition, Treachery, and Cunning>32". Absent: not known. */
@@ -175,11 +182,11 @@ export interface BotTableFacts {
  * What a counted gain counts, "for each …" (#2965): `partners`, the other personnel of the attempting group that pass
  * one of `anyOf`, settled by the group step; `coreEvents`, the events the player commands that pass one of `anyOf`
  * (`BotTableFacts.events`); `equipment`, the equipment present with the attempting group; `dilemmasBeneath`, the
- * dilemmas beneath the attempted mission. Each is read once, as the attempt starts, and a dilemma overcome during the
+ * dilemmas beneath the attempted mission; `missionSpan`, the span of the attempted mission (#2826). Each is read once, as the attempt starts, and a dilemma overcome during the
  * attempt does not raise it. With no facts or no count, the dilemma lab's case, the count is 0.
  */
 export interface GainCount {
-  count: 'partners' | 'coreEvents' | 'equipment' | 'dilemmasBeneath';
+  count: 'partners' | 'coreEvents' | 'equipment' | 'dilemmasBeneath' | 'missionSpan';
   anyOf?: PartnerTest[];
 }
 
@@ -215,14 +222,20 @@ export interface PersonnelGain {
   grantOthers?: true;
   /** The attribute requirements it lets the group meet with another attribute (#3020), `SelfGain.meets`: no change of a profile. */
   meets?: AttributeMeet;
+  /** Its attribute `from` added to its attribute `to` after its other gains (#2826), `SelfGain.adds`, as indexes. */
+  adds?: { from: number; to: number };
 }
 
 /** An attribute requirement met with the total of another attribute (#3020), as indexes: 0 Integrity, 1 Cunning, 2 Strength. */
 export interface AttributeMeet {
-  required: number;
+  required: number[];
   by: number;
-  /** The personnel whose attribute `by` counts. Absent: every one. */
-  who?: PartnerTest;
+  /** The personnel whose attribute `by` counts, those that pass one of the tests. Absent: every one. */
+  who?: PartnerTest | PartnerTest[];
+  /** Each personnel of `who` its own `by`, the others their own `required` (#2826). */
+  each?: true;
+  /** The mission's requirements only (#2826). */
+  missionOnly?: true;
 }
 
 /**
@@ -308,7 +321,24 @@ export interface SelfGain {
    * personnel that pass `who` when it is present ("using the Integrity of your [TOS] personnel involved"). The gain
    * changes no attribute; the play reads it while its personnel is unstopped (`attributeMeets.ts`).
    */
-  meets?: { required: PersonnelQuantity; by: PersonnelQuantity; who?: PartnerTest };
+  meets?: {
+    required: PersonnelQuantity | PersonnelQuantity[];
+    by: PersonnelQuantity;
+    /** Of a list, one of the tests is enough: "each Kai, Prylar, and Vedek". */
+    who?: PartnerTest | PartnerTest[];
+    /**
+     * "each Kai, Prylar, and Vedek … may meet Cunning and Strength requirements … using Integrity" (#2826): each personnel of
+     * `who` counts its own `by` in place of its own `required`, and every other one its own `required`.
+     */
+    each?: true;
+    /** "requirements of that mission": the mission's requirements only, not a dilemma's (#2826). */
+    missionOnly?: true;
+  };
+  /**
+   * "adds his or her Cunning to his or her Integrity" (#2826): the personnel's attribute `from`, after its other gains, is
+   * added to its attribute `to`. With `to` of the gain, each personnel it reaches adds its own.
+   */
+  adds?: { from: PersonnelQuantity; to: PersonnelQuantity };
 }
 
 /**
@@ -387,6 +417,15 @@ export function tableConditionHolds(condition: TableCondition, facts?: BotTableF
 }
 
 /** Whether `gain` holds at `mission`. With no mission, only a gain with no mission condition holds. */
+/**
+ * The dilemmas still to overcome before `gain` holds at `mission` (#2826, `MissionCondition.minBeneath`): 0 when enough lie
+ * beneath it, or when the count is not known.
+ */
+export function overcomesNeeded(gain: PersonnelGain, mission?: AttemptedMission): number {
+  const need = gain.mission?.minBeneath;
+  return need === undefined || mission?.beneath === undefined ? 0 : Math.max(0, need - mission.beneath);
+}
+
 export function gainHoldsAt(gain: PersonnelGain, mission?: AttemptedMission): boolean {
   const need = gain.mission;
   if (!need) return true;
@@ -403,6 +442,7 @@ function missionPasses(need: MissionCondition, mission: AttemptedMission): boole
     (need.minPoints === undefined || points >= need.minPoints) &&
     (need.maxPoints === undefined || points <= need.maxPoints) &&
     (need.maxBeneath === undefined || mission.beneath === undefined || mission.beneath <= need.maxBeneath) &&
+    (need.minBeneath === undefined || mission.beneath === undefined || mission.beneath >= need.minBeneath) &&
     (!need.staffedShip || mission.staffedShip !== false) &&
     (!need.requiresAnySkill ||
       mission.requirements === undefined ||
@@ -422,6 +462,7 @@ export function attemptedMissionOf(row: AttemptedMission & { skills?: string | n
     missiontype: row.missiontype,
     quadrant: row.quadrant,
     points: row.points,
+    span: row.span,
     affiliation: row.affiliation,
     ...(row.skills !== undefined ? { requirements: row.skills } : {}),
   };
@@ -433,6 +474,7 @@ export function attemptedMissionOf(row: AttemptedMission & { skills?: string | n
  */
 export function gainCountOf(per: GainCount, mission?: AttemptedMission, facts?: BotTableFacts): number {
   if (per.count === 'dilemmasBeneath') return mission?.beneath ?? 0;
+  if (per.count === 'missionSpan') return Number(mission?.span) || 0;
   if (per.count === 'equipment') return mission?.equipment ?? 0;
   if (per.count === 'coreEvents')
     return (facts?.events ?? []).filter((e) => (per.anyOf ?? [{}]).some((t) => passesPartnerTest(t, e))).length;
@@ -469,12 +511,15 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
     ...(row.meets
       ? {
           meets: {
-            required: ATTRIBUTE_INDEX[row.meets.required],
+            required: [row.meets.required].flat().map((a) => ATTRIBUTE_INDEX[a]),
             by: ATTRIBUTE_INDEX[row.meets.by],
             ...(row.meets.who ? { who: row.meets.who } : {}),
+            ...(row.meets.each ? { each: true as const } : {}),
+            ...(row.meets.missionOnly ? { missionOnly: true as const } : {}),
           },
         }
       : {}),
+    ...(row.adds ? { adds: { from: ATTRIBUTE_INDEX[row.adds.from], to: ATTRIBUTE_INDEX[row.adds.to] } } : {}),
     ...(row.to ? { grant: row.to, ...(row.others ? { grantOthers: true as const } : {}) } : {}),
     ...(row.dilemmaRequires ? { dilemmaRequires: row.dilemmaRequires.map((skill) => SKILL_INDEX[skill.toLowerCase()]) } : {}),
   };

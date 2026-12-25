@@ -173,6 +173,8 @@ export class PlayState {
   private readonly attributeMeets: GroupAttributeMeet[] | null;
   /** A personnel left the unstopped group since the dilemma profiles were last settled. */
   private dirty = false;
+  /** The dilemmas this stack overcame so far, each beneath the mission now (#2826, `LivePartnerGain.afterOvercome`). */
+  private overcomeCount = 0;
   /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill` and `requiredSkillsOf`. */
   private readonly skillRead?: (skill: number) => void;
   /** Called on each check of the group's requirements (#3024); absent outside `modelRequirementsUnmet`. */
@@ -375,9 +377,10 @@ export class PlayState {
     pool: number[],
     value: (k: number, a: number) => number = (k, by) => this.attr(k, by as Attr),
     without: number[] = [],
+    mission = false,
   ): number {
     if (!this.attributeMeets || this.abilitiesOff) return own;
-    const live = this.attributeMeets.filter((m) => this.alive[m.source] && !without.includes(m.source));
+    const live = this.attributeMeets.filter((m) => this.alive[m.source] && !without.includes(m.source) && (mission || !m.missionOnly));
     return attributeMeeting(a, own, live, pool, value);
   }
 
@@ -586,10 +589,11 @@ export class PlayState {
         if (requirement && !gain.attempting) continue;
         let count = 0;
         for (const j of gain.partners) count += present[j];
-        if (count < gain.count) continue;
+        if (count < gain.count || (gain.afterOvercome ?? 0) > this.overcomeCount) continue;
         // A lost level (#2837) takes one the personnel has.
         for (let i = 0; i < gain.skills.length; i++) to.skills[i] = Math.max(0, to.skills[i] + gain.skills[i]);
         for (let a = 0; a < 3; a++) to.attrs[a] += gain.attrs[a];
+        if (gain.adds) to.attrs[gain.adds.to] += to.attrs[gain.adds.from];
       }
     }
   }
@@ -629,7 +633,7 @@ export class PlayState {
     }
     if (this.attributeMeets && !this.abilitiesOff) {
       const left = this.unstopped().filter((k) => !without.includes(k));
-      attrs = attrs.map((own, a) => this.requirementMeeting(a as Attr, own, left, requirementAttr, without));
+      attrs = attrs.map((own, a) => this.requirementMeeting(a as Attr, own, left, requirementAttr, without, true));
     }
     if (!limited) return meets(this.requirements, skills, attrs);
     // Under Urgency's limit (#2263) the summed skills overstate the pool: each personnel provides one level of one skill.
@@ -970,6 +974,8 @@ export class PlayState {
     this.overcoming = true;
     for (const [placed, copies] of this.placed) placed.placed?.['dilemma.overcome']?.(this, { dilemma: model, killed, stopped }, copies);
     this.overcoming = false;
+    this.overcomeCount++;
+    this.dirty = true;
   }
 
   /**

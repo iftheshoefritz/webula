@@ -11,20 +11,25 @@ import type { BotPersonnel } from './simulator';
 export interface GroupAttributeMeet {
   source: number;
   /** The attribute required and the attribute that meets it, 0 Integrity, 1 Cunning, 2 Strength. */
-  required: number;
+  required: number[];
   by: number;
   /** For each member, whether its attribute counts. Absent: everyone's. */
   counts?: boolean[];
+  /** Each that counts may use its own `by`, the others their own `required` (#2826). */
+  each?: true;
+  /** The mission's requirements only (#2826). */
+  missionOnly?: true;
 }
 
 /** The attribute meets of the group `personnel`, or null when none has one: built once per attempt, never per play. */
 export function groupAttributeMeetsOf(personnel: ReadonlyArray<BotPersonnel>): GroupAttributeMeet[] | null {
   const out = personnel.flatMap((p, source) =>
-    (p.attributeMeets ?? []).map(({ required, by, who }: AttributeMeet): GroupAttributeMeet => ({
+    (p.attributeMeets ?? []).map(({ required, by, who, ...how }: AttributeMeet): GroupAttributeMeet => ({
       source,
       required,
       by,
-      ...(who ? { counts: personnel.map((q) => !!q.traits && passesPartnerTest(who, q.traits)) } : {}),
+      ...(who ? { counts: personnel.map((q) => !!q.traits && [who].flat().some((test) => passesPartnerTest(test, q.traits!))) } : {}),
+      ...how,
     })),
   );
   return out.length ? out : null;
@@ -40,9 +45,12 @@ export function attributeMeeting(
 ): number {
   let best = own;
   for (const m of meets) {
-    if (m.required !== attr) continue;
+    if (!m.required.includes(attr)) continue;
     let total = 0;
-    for (const k of pool) if (!m.counts || m.counts[k]) total += value(k, m.by);
+    for (const k of pool) {
+      if (!m.counts || m.counts[k]) total += m.each ? Math.max(value(k, attr), value(k, m.by)) : value(k, m.by);
+      else if (m.each) total += value(k, attr);
+    }
     if (total > best) best = total;
   }
   return best;
