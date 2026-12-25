@@ -610,7 +610,6 @@ const ALLOWED = new Map<string, string>([
   ['gain.of skillRequiredByCompletedMission', "a skill the requirements of a completed mission name, the player's pick"], // Interlink Module; U.S.S. Pasteur Medical Ship
   // A skill the attempted mission's requirements name (#2985), with one user today and a card of the data whose text needs
   // it too.
-  ['gain.of skillRequiredByAttemptedMission', "the skills the attempted mission's requirements name"], // Richard Galen Legendary Archaeologist; William T. Riker Facing Apotheosis
   // A personnel's own attribute added to another of its attributes (#2984), with one user today and a card of the data
   // whose text needs it too.
   [

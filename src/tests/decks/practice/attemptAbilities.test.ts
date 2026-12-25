@@ -94,6 +94,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #3017: Julian Bashir "Unnatural Freak", Santos Squad Leader.
     // The abilities of #3016: Gannet Brooks Undercover Operative, Elim Garak Agent of the Obsidian Order, Aamin Marritza
     // Honorable Patriot.
+    // The abilities of #3019: U.S.S. Pasteur Medical Ship, T'Greth Pilgrim Contender.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Aamin Marritza Honorable Patriot',
@@ -201,6 +202,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Storil Courageous Captain',
       'Strength for Our Struggle',
       'Stricken Dumb',
+      "T'Greth Pilgrim Contender",
       'Team of Ambassadors',
       'Team of Infiltrators',
       'The Big Picture',
@@ -212,6 +214,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Ties of Blood and Water',
       'Travis Mayweather Opportunistic Sergeant',
       'Triquadric Algorithms',
+      'U.S.S. Pasteur Medical Ship',
       "Umat'Adan Eager Fifth",
       'Untapped Influence',
       'Vidiian Harvester',

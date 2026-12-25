@@ -588,7 +588,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
 | `gain.of skillRequiredByCompletedMission` | Interlink Module | U.S.S. Pasteur Medical Ship |
 | `gain.of addAttribute` | Resistance Rifle (#2984) | Korinas Observer from the Obsidian Order |
-| `gain.of skillRequiredByAttemptedMission` | Richard Galen Legendary Archaeologist (#2985) | William T. Riker Facing Apotheosis |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
