@@ -26,6 +26,8 @@ import {
   type RevealStep,
 } from '../../../../lib/effectSteps';
 import type { AttemptExamineStep } from '../../../../lib/attemptAbilities';
+import { printedCost } from '../../../../lib/playCost';
+import { textRequiresSkill } from '../../../../lib/dilemmaBot/pile/requiresSkill';
 import { costFactsOf } from '../costFacts';
 import { withCopyBeneathPlanetMission } from '../orders';
 import { facedDilemmaOf, tableReducer, type CardInstance, type TableState } from '../tableReducer';
@@ -278,9 +280,18 @@ function runRevealAndTake(
   };
 }
 
-/** The cards a `removeFromGame` of the cards revealed this way removes (#2308): those of `revealed` its filter keeps. */
-export const removedThisWay = (table: TableState, revealed: CardInstance[], step: RemoveFromGameStep): CardInstance[] =>
-  step.of.kind === 'revealedThisWay' ? withCopyBeneathPlanetMission(table, revealed) : [];
+/**
+ * The cards a `removeFromGame` of the cards revealed this way removes (#2308): those of `revealed` its filter keeps, a
+ * copy beneath a planet mission (Joachim), or (#3090, Helen Noel) a printed cost of at least `costAtLeast` and no
+ * required skill. The others stay where they were revealed: "after you reveal a card, it returns to the location it was
+ * revealed from" (Glossary › reveal, p. 19).
+ */
+export const removedThisWay = (table: TableState, revealed: CardInstance[], step: RemoveFromGameStep): CardInstance[] => {
+  const of = step.of;
+  if (of.kind !== 'revealedThisWay') return [];
+  if ('withCopyBeneath' in of) return withCopyBeneathPlanetMission(table, revealed);
+  return revealed.filter((c) => printedCost(c.card) >= of.costAtLeast && !textRequiresSkill(c.card));
+};
 
 /**
  * What a stage's reveal shows and what its removal of the cards revealed this way takes, read before the stage runs

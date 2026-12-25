@@ -243,7 +243,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
   (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
   // The personnel the use named marked (#2685, Leap of Faith).
-  stage.lead.kind === 'forbid' ||
+  (stage.lead.kind === 'forbid' && !(stage.lead.verb === 'stop' && stage.lead.of.kind === 'pickedPersonnel')) ||
   // The named personnel marked (#2483, Deal With the Count Man).
   (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).

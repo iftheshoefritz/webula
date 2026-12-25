@@ -33,7 +33,7 @@ import { engagesAtHeadquartersOf } from '../../../../lib/modifiers';
 import { isHeadquarters } from '../../../../lib/playPlaces/words';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeModels';
-import type { CardInstance, TableState } from '../tableReducer';
+import { cannotBeStoppedOn, type CardInstance, type TableState } from '../tableReducer';
 import type { CombatResult, EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
@@ -464,7 +464,7 @@ export function runCombat(
   // The additions to the total end with the combat (#2655).
   table = withoutCombatAdditions(table, begin);
   if (!begin.ships) {
-    const ids = begin.involved.filter((id) => inPlay.has(id) && !inPlay.get(id)!.stopped);
+    const ids = begin.involved.filter((id) => inPlay.has(id) && !inPlay.get(id)!.stopped && !cannotBeStoppedOn(table, id));
     return {
       table: setStatus(table, ids, { stopped: true }),
       record: { step: 'combatEnd', missionIndex: begin.missionIndex, cards: ids.map((id) => cardName(table, id)) },
@@ -477,7 +477,7 @@ export function runCombat(
   const involvedShips = begin.ships.flatMap((id) => ships.get(id) ?? []);
   const personnel = [...new Set([...begin.involved, ...involvedShips.flatMap((s) => (s.crew ?? []).map((c) => c.id))])];
   const ids = [...involvedShips.map((s) => s.id), ...personnel.filter((id) => inPlay.get(id)?.card?.type === 'personnel')].filter(
-    (id) => !(ships.get(id) ?? inPlay.get(id))?.stopped,
+    (id) => !(ships.get(id) ?? inPlay.get(id))?.stopped && !cannotBeStoppedOn(table, id),
   );
   const change = by ? engagementChangeOf(begin, by) : null;
   const at = change
