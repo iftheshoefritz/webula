@@ -1035,6 +1035,8 @@ export interface TriggerCostRecord {
   killedPersonnel?: string[];
   // The source a cost step `remove` of `thisCard` removed from the game (#2197, Fel Hands-on).
   removed?: true;
+  // The cards a cost step `remove` of `beneathMission` removed from the game, by name (#3024): not the source.
+  removedCards?: string[];
   // The points a cost step `score` took off the score (#2186), after the clamp at 0; 0 at a score of 0.
   lostPoints?: number;
   // The cards of the hand a cost step `place` of `fromHand` to `onThis` placed on the source (#2283, Straight and Steady).

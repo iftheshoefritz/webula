@@ -547,6 +547,10 @@ const ALLOWED = new Map<string, string>([
   // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
   // beneath a mission of a title.
   ['discard.of beneathMission', "a card of the player's own beneath their mission of a title, the player's pick (#2624)"], // Opportunity Seized; Nog Drill Instructor
+  [
+    'remove.of beneathMission',
+    "cards of the player's own that pass a test beneath their mission of a title, removed from the game as a cost, the player's pick (#3024)",
+  ], // Reyga Young Scientist; Farek Distrusting Doctor
   ['kill.of captive', '"your captive", a personnel in the brig, the player\'s pick (#2557)'], // Face Off; Corbin Entek Undercover Operations Supervisor
   [
     'return.of yourPersonnel',

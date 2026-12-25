@@ -41,7 +41,8 @@
 // - `remove` of `thisCard`: the card itself removed from the game (#2197, Fel Hands-on), to the discard pile and set
 //   apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19). Of `fromDiscardPile`,
 //   a card of the discard pile that passes a test, the player's pick, set apart where it is (#2398, Covenant's "remove
-//   a [Baj] personnel in your discard pile from the game").
+//   a [Baj] personnel in your discard pile from the game"). Of `beneathMission` (#3024), the player's own cards beneath
+//   the player's mission of a title that pass a test, the player's pick, to the discard pile and set apart there.
 // - `reveal` of `thisCard`: the card shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card
 //   from hand"). It changes no table, and the record names it. Of `hand` (#2555, Signs of Sentience's "Reveal your
 //   hand"): no table changes either, and the record counts the cards of the hand that pass its test (`revealedCount`).
@@ -234,9 +235,15 @@ export type CostKillOf =
 
 /**
  * What a cost removes from the game: the ability's own card, or `count` cards of the discard pile that pass `test`, the
- * player's pick (absent, one): Dark Secrets' "remove two cards in your discard pile from the game" (#2599).
+ * player's pick (absent, one): Dark Secrets' "remove two cards in your discard pile from the game" (#2599); or (#3024)
+ * `count` of the player's own cards that pass `test` beneath the player's mission of the card title `title`
+ * (`beneathMissionCards`, never a dilemma of the bot's), the player's pick: Reyga Young Scientist's "remove two Rule cards
+ * from beneath your {Ferenginar} from the game".
  */
-export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string; count?: number };
+export type CostRemoveOf =
+  | { kind: 'thisCard' }
+  | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string; count?: number }
+  | { kind: 'beneathMission'; title: string; test: DownloadTest[]; text: string; count?: number };
 
 /**
  * Which cards a `commanded` destroy cost takes (#2403): those the player commands that pass `test`. With `present`, only
@@ -312,7 +319,7 @@ export const stepNeedsPick = (step: CostStep): boolean =>
     step.of.kind !== 'thisCard' &&
     step.of.kind !== 'drawDeckTop' &&
     !stepIsRandom(step)) ||
-  (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
+  (step.kind === 'remove' && step.of.kind !== 'thisCard') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
   (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel') ||
@@ -335,7 +342,7 @@ export function costPickCount(step: CostStep, option?: number): number {
   if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
-  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return step.of.count ?? 1;
+  if (step.kind === 'remove' && step.of.kind !== 'thisCard') return step.of.count ?? 1;
   return 1;
 }
 
@@ -379,6 +386,11 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
     return {
       task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} in your discard pile from the game`,
+      action: 'Remove',
+    };
+  if (step.kind === 'remove' && step.of.kind === 'beneathMission')
+    return {
+      task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} from beneath your ${step.of.title} from the game`,
       action: 'Remove',
     };
   if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
