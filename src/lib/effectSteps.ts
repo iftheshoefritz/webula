@@ -1736,6 +1736,12 @@ export interface CombatStep {
    * put on a ship row (`yourShip`, its record's `shipId`); none with no ship placed.
    */
   engagement?: { weapons?: number; costShip?: true; placedShip?: true };
+  /**
+   * The begin's tie to the ability's own card (#3068): `atMission`, Metreon Cloud's "Begin an engagement at this
+   * mission", only a group at the mission of the source mission card; `involved`, Limara'Son's "Begin combat involving
+   * this personnel", only a group whose involved personnel hold the source.
+   */
+  source?: 'atMission' | 'involved';
   /** The steps of "If you win, …". */
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
@@ -3110,10 +3116,12 @@ export const beginCombat = (
     otherwise?: CombatStep['otherwise'];
     compare?: CombatStep['compare'];
     preventable?: CombatStep['preventable'];
+    source?: CombatStep['source'];
   } = {},
 ): CombatStep => ({
   kind: 'combat',
   involving: { testText, test, count: opts.count ?? 1 },
+  ...(opts.source ? { source: opts.source } : {}),
   ifWin,
   ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
   ...(opts.otherwise?.length ? { otherwise: opts.otherwise } : {}),
@@ -3124,9 +3132,16 @@ export const beginEngagement = (
   testText: string,
   test: DownloadTest[],
   ifWin: CombatStep['ifWin'],
-  opts: { weapons?: number; byHand?: string; otherwise?: CombatStep['otherwise']; costShip?: true; placedShip?: true } = {},
+  opts: {
+    weapons?: number;
+    byHand?: string;
+    otherwise?: CombatStep['otherwise'];
+    costShip?: true;
+    placedShip?: true;
+    source?: CombatStep['source'];
+  } = {},
 ): CombatStep => ({
-  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise }),
+  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise, source: opts.source }),
   engagement: {
     ...(opts.weapons ? { weapons: opts.weapons } : {}),
     ...(opts.costShip ? { costShip: true as const } : {}),
