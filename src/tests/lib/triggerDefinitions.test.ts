@@ -1000,6 +1000,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #3019: `decayAndAssaultEventCosts.test.ts`.
             'U.S.S. Pasteur Medical Ship',
             "T'Greth Pilgrim Contender",
+            // The abilities of #3018: `forbidStopAndUnstop.test.ts`.
+            'Tasha Yar Tactical Officer',
+            'Rudolph Ransom Devious Captain',
             // The abilities of #2980: `sameCostExchanges.test.ts`.
             'Worf First Officer',
             'Alyssa Ogawa Chief Medical Officer',
