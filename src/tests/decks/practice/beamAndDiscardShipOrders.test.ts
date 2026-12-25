@@ -6,7 +6,16 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { affiliationOf } from '../../../app/decks/practice/keptAffiliation';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  createCardInstances,
+  tableReducer,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
+import { extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -215,5 +224,38 @@ describe('Robin Lefler Mission Specialist (#3056)', () => {
     const step = panelOf(used);
     if (step?.step !== 'orderCost') throw new Error('no orderCost');
     expect(step.cards.map((c) => c.id)).toEqual(['robin']);
+  });
+});
+
+// `?fixture=beam-orders`, dealt as `useDeckLoad` deals a piles fixture: Robin Lefler and Joaquin at the end of the crew
+// at Bilana System, and a ship in the discard pile.
+describe('`?fixture=beam-orders` (#3056)', () => {
+  const fixture = practiceFixtureOf('beam-orders')!;
+  const deck = fixture.deck(cardData);
+  const extras = fixture.extras(cardData)!;
+  const extraKeys = new Set([...extras.crew, ...(extras.discard ?? [])].map((r: any) => r.collectorsinfo));
+  const cards = extractDrawDeck(deck).filter((r: any) => !extraKeys.has(r.collectorsinfo));
+  const dealt = tableReducer(initialTableState, {
+    type: 'resetWithPiles',
+    cards: createCardInstances([...cards, ...cards.filter((r: any) => r.type === 'personnel')]),
+    missions: createCardInstances(extractMissions(deck), 'up'),
+    dilemmas: createCardInstances(extractDilemmas(deck)),
+    extraCrew: createCardInstances(extras.crew),
+    extraDiscard: createCardInstances(extras.discard ?? []),
+  });
+  const crewCard = (s: GameState, title: string) =>
+    s.table.missions.flatMap((m) => m.ships.flatMap((sh) => sh.crew ?? [])).find((c) => c.card.originalName === title)!;
+
+  it('offers both orders; Joaquin places the ship of the discard pile at Bilana System', () => {
+    const s = initialGameState({ ...dealt, segment: 'orders' });
+    const joaquin = crewCard(s, 'Joaquin Superhuman Lieutenant');
+    const robin = crewCard(s, 'Robin Lefler Mission Specialist');
+    const centaur = s.table.discard.find((c) => c.card.originalName === 'U.S.S. Centaur Patrolling Ship')!;
+    expect(centaur).toBeDefined();
+    expect(offered(s, joaquin.id)).toBe(true);
+    expect(offered(s, robin.id)).toBe(true);
+    const at = s.table.missions.findIndex((m) => m.ships.some((sh) => sh.crew?.some((c) => c.id === joaquin.id)));
+    const done = run(s, { type: 'useOrder', id: joaquin.id, order: 0 }, { type: 'effectStep', ids: [centaur.id] });
+    expect(done.table.missions[at].ships.map((sh) => sh.id)).toContain(centaur.id);
   });
 });

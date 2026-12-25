@@ -146,6 +146,9 @@ import {
   PRACTICE_BAR_BRAWL_HAND,
   PRACTICE_SELF_CHANGE_ORDERS_TSV,
   PRACTICE_SELF_CHANGE_ORDERS_CREW,
+  PRACTICE_BEAM_ORDERS_TSV,
+  PRACTICE_BEAM_ORDERS_CREW,
+  PRACTICE_BEAM_ORDERS_DISCARD,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -399,6 +402,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // Twelve Standardization Drone and an equipment at the end of the crew at Bilana System
   // (`PRACTICE_SELF_CHANGE_ORDERS_TSV`), for their Orders in the orders segment.
   const isSelfChangeOrdersFixture = fixture === 'self-change-orders';
+  // `?fixture=beam-orders` (#3056) deals the piles table with Robin Lefler Mission Specialist and Joaquin Superhuman
+  // Lieutenant at the end of the crew at Bilana System and a ship in the discard pile (`PRACTICE_BEAM_ORDERS_TSV`), for
+  // their Orders in the orders segment.
+  const isBeamOrdersFixture = fixture === 'beam-orders';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -518,6 +525,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isVortaDisciplineFixture ||
     isBarBrawlFixture ||
     isSelfChangeOrdersFixture ||
+    isBeamOrdersFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -548,6 +556,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isVortaDisciplineFixture ||
     isBarBrawlFixture ||
     isSelfChangeOrdersFixture ||
+    isBeamOrdersFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -707,6 +716,18 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_SELF_CHANGE_ORDERS_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_SELF_CHANGE_ORDERS_CREW), core: [] as any[], lateHand: [] as any[] };
+    };
+    // The cards `?fixture=beam-orders` adds (#3056): Robin Lefler and Joaquin to the crew, a ship to the discard pile.
+    const beamOrdersFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_BEAM_ORDERS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return {
+        hand: [] as any[],
+        crew: named(PRACTICE_BEAM_ORDERS_CREW),
+        core: [] as any[],
+        lateHand: [] as any[],
+        discard: named(PRACTICE_BEAM_ORDERS_DISCARD),
+      };
     };
     // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
     // the core, Vorta Discipline to the end of the hand.
@@ -994,6 +1015,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isVortaDisciplineFixture) return { ...deck, ...deckFromTsv(PRACTICE_VORTA_DISCIPLINE_TSV, data) };
       if (isBarBrawlFixture) return { ...deck, ...deckFromTsv(PRACTICE_BAR_BRAWL_TSV, data) };
       if (isSelfChangeOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_SELF_CHANGE_ORDERS_TSV, data) };
+      if (isBeamOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BEAM_ORDERS_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck: DeckList = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -1096,11 +1118,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                         ? barBrawlFixtureExtras()
                                                         : isSelfChangeOrdersFixture
                                                           ? selfChangeOrdersFixtureExtras()
-                                                          : isAttemptTrialFixture
-                                                            ? attemptTrialFixtureExtras()
-                                                            : isAboutToFailFixture
-                                                              ? aboutToFailFixtureExtras()
-                                                              : null
+                                                          : isBeamOrdersFixture
+                                                            ? beamOrdersFixtureExtras()
+                                                            : isAttemptTrialFixture
+                                                              ? attemptTrialFixtureExtras()
+                                                              : isAboutToFailFixture
+                                                                ? aboutToFailFixtureExtras()
+                                                                : null
         : null;
     return { fixtureDeck, extras };
   };
