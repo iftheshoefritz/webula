@@ -15,6 +15,7 @@
 import { cardTitleOf, rowCardTitleOf } from './cardTitle';
 import { isCommanderOf } from './commander';
 import { BOT_SKILLS, SKILL_INDEX } from './dilemmaBot/requirements';
+import { SKILLS } from './missionRequirements';
 import type { PartnerTraits } from './dilemmaBot/gains';
 import type { BotPileInfo } from './dilemmaBot/botPiles';
 import { differentAffiliations, type CostTurnPlay, type PendingDiscount } from './costModels/model';
@@ -915,6 +916,13 @@ const requirementWords = (text: string): string[] =>
 /** Whether the requirement text of `mission` names `skill` as a word, either side of an "or" (`missionRequires` of `completedMission.ts`). */
 export const requiresSkill = (mission: Pick<SourceMission, 'requirements'>, skill: string): boolean =>
   requirementWords(mission.requirements).includes(skill.toLowerCase());
+
+/**
+ * The skills the requirements of `mission` name (#3073, Brathaw First Mate's "a skill required by this mission"), each
+ * once, on either side of an "or", spelled as `SKILLS` spells them; none for an empty slot or a headquarters.
+ */
+export const skillsRequiredBy = (mission: Pick<SourceMission, 'requirements'> | undefined): string[] =>
+  mission ? SKILLS.filter((s) => requiresSkill(mission, s)) : [];
 
 /**
  * Whether the personnel `p` has a skill the mission he is at requires (#3053, Edward Jellico Brusque Martinet's "your
