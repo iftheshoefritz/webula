@@ -474,9 +474,22 @@ export function randomInvolvedOf(table: TableState, event: GameEvent): string[] 
  * The group a trigger's cost reads as present (#2153): the crew of the moved ship of a `shipMoved` event, Donatu
  * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard"; the personnel facing the dilemma of an
  * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel"; the
- * away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
+ * away team or crew facing the dilemma of an `aboutTo` event (#2617); the away team or crew the source `sourceId` is in, of
+ * the result of a combat or an engagement (#3069), Elim Garak Cold-Blooded Mastermind's "kill two of your non-[Car]
+ * personnel present". None for any other event.
  */
-export function triggerCostGroupOf(table: TableState, event: GameEvent): CardInstance[] | undefined {
+export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId?: string): CardInstance[] | undefined {
+  if (event.kind === 'combatResult' || event.kind === 'engagementResult') {
+    // The offer opens after the end, which stopped the involved personnel; the win was before it, so each of them counts
+    // as unstopped, as at the win. One stopped before the engagement is not involved, and stays stopped: a source that
+    // is one is present with no one (Glossary › stopped, p. 20).
+    const involved = new Set(event.personnel.map((c) => c.id));
+    const group = table.missions
+      .flatMap((slot) => [slot.awayTeam, ...slot.ships.map((ship) => ship.crew ?? [])])
+      .find((g) => g.some((c) => c.id === sourceId))
+      ?.map((c) => (involved.has(c.id) ? { ...c, stopped: false } : c));
+    return group?.some((c) => c.id === sourceId && !c.stopped) ? group : undefined;
+  }
   // A dilemma's pending action (#2617, Brutal Experiments' "an equipment present"): the away team or crew facing it.
   if (event.kind === 'aboutTo') {
     const attempt = table.attempt;
@@ -517,7 +530,7 @@ export function triggerCostPayable(offer: Pick<TriggerOffer, 'row' | 'event' | '
   return (
     costPayable(table, cost, offer.source?.id, {
       counts: {
-        group: triggerCostGroupOf(table, offer.event),
+        group: triggerCostGroupOf(table, offer.event, offer.source?.id),
         randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
       },
       ...(subject !== undefined ? { targetId: subject } : {}),
@@ -544,7 +557,8 @@ export const triggerCostCandidates = (
   step: CostStep,
   option?: number,
   subject?: string,
-): CardInstance[] => costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option, subject);
+): CardInstance[] =>
+  costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event, offer.source?.id), option, subject);
 
 /**
  * The personnel a `preventsOne`, `preventsUpTo` or `preventsEach` offer (#2082, #2083, #2499) may prevent its "about to" action for: each card of the action whose
@@ -684,7 +698,9 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
     triggerPlayerSteps(offer.row).every((st) =>
       st.kind === 'join'
         ? joinCandidatesOf(state.table, st, offer.source?.id).length > 0
-        : st.kind !== 'modify' || st.of.kind !== 'combatTotal' || !!strengthCombatOf(state.table),
+        : st.kind === 'preventEngagement'
+          ? !!joinableEngagementOf(state.table)
+          : st.kind !== 'modify' || st.of.kind !== 'combatTotal' || !!strengthCombatOf(state.table),
     ),
   );
 }

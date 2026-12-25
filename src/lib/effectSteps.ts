@@ -1784,6 +1784,17 @@ export interface JoinStep {
   ship: 'another' | 'aboard';
 }
 
+/**
+ * "prevent that engagement and stop each personnel and ship involved" (#3069, Malcolm Reed Damaged Security Officer,
+ * Rachel Garrett Restoring the Past): the engagement in progress of another effect, before its result, gets the result
+ * `prevented`, so no totals are compared, no one wins and neither `ifWin` nor `otherwise` runs, and its end stops each
+ * involved ship and personnel. "Any costs of the prevented action remain paid." (Glossary › actions › Response actions,
+ * p. 15) It needs no input (`game/combat.ts`, `runPreventEngagement`).
+ */
+export interface PreventEngagementStep {
+  kind: 'preventEngagement';
+}
+
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
@@ -2621,6 +2632,7 @@ export type EffectStep =
   | ChooseOneStep
   | CombatStep
   | JoinStep
+  | PreventEngagementStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
   | RemoveDamageStep
@@ -2684,6 +2696,8 @@ export const addToCombatTotal = (
 });
 /** The verb join (#2726): a ship of the player's joins the engagement in progress. */
 export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
+/** "prevent that engagement and stop each personnel and ship involved" (#3069). */
+export const preventEngagement = (): PreventEngagementStep => ({ kind: 'preventEngagement' });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
   kind: 'draw',
