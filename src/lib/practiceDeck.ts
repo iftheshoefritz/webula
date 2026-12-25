@@ -925,6 +925,19 @@ export const PRACTICE_BAR_BRAWL_TSV = `1\tRo'suv
 1\tBar Brawl`;
 export const PRACTICE_BAR_BRAWL_CREW = ["Ro'suv", 'Khod Conniving Captain', 'Kras Merciless Officer'];
 export const PRACTICE_BAR_BRAWL_HAND = ['Bar Brawl'];
+// The cards `?fixture=self-change-orders` (#3051) adds to the `?fixture=piles` table, at the end of the crew of the ship
+// at Bilana System: Kilana Dissembling Envoy and Founder Architect, a Changeling, so her order examines one card; Four
+// of Twelve Standardization Drone and Engineering Kit, the equipment present her order destroys for attributes +2.
+export const PRACTICE_SELF_CHANGE_ORDERS_TSV = `1\tKilana Dissembling Envoy
+1\tFounder Architect
+1\tFour of Twelve Standardization Drone
+1\tEngineering Kit`;
+export const PRACTICE_SELF_CHANGE_ORDERS_CREW = [
+  'Kilana Dissembling Envoy',
+  'Founder Architect',
+  'Four of Twelve Standardization Drone',
+  'Engineering Kit',
+];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

@@ -113,7 +113,15 @@ import {
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
-import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
+import {
+  examineRecordName,
+  removedThisWay,
+  revealRecordName,
+  runDrawDeckExamine,
+  runExamineInPlace,
+  runReveal,
+  withExamineCount,
+} from './examine';
 import { returnPersonnelCandidates, runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
@@ -709,9 +717,11 @@ export function runStage(
         if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
         targets = ships.filter((c) => c.id === ids[0]);
       } else if (of.kind === 'thisCard') {
-        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; another subject's
-        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card.
-        const id = played ? played.id : trigger?.target.source;
+        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; a prevent's
+        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card. Four of Twelve
+        // Standardization Drone, I.S.S. Avenger Admiral's Ship (#3051): an order's own card, kept to the end of the turn
+        // where it is now, stopped or moved.
+        const id = order ? order.id : played ? played.id : trigger?.target.source;
         if (id === undefined) return null;
         targets = [id].flatMap((c) => findInstanceAnywhere(table, c)?.instance ?? []);
       } else
@@ -802,8 +812,9 @@ export function runStage(
       continue;
     }
     if (step.kind === 'examine') {
-      // The verb examine on the top of the draw deck (#1809, `game/examine.ts`).
-      const ran = examinesDrawDeck(step) ? runDrawDeckExamine(table, step, input) : null;
+      // The verb examine on the top of the draw deck (#1809, `game/examine.ts`), with a count read now (#3051).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = examinesDrawDeck(step) ? runDrawDeckExamine(table, withExamineCount(table, step, source), input) : null;
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
