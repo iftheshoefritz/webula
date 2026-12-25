@@ -284,15 +284,18 @@ describe('the gain rows of the card definitions (#2109)', () => {
     ...(changes.selfGain?.table?.anyOf ?? []),
     ...(changes.skillLoss?.table?.anyOf ?? []),
     ...(changes.skillLoss?.partner?.anyOf ?? []),
+    ...(changes.keywords?.partner?.anyOf ?? []),
   ]);
 
   it('opens each clause with "While"', () => {
     // Or "When this personnel is attempting a mission" (#2964), a span as "While" is (Glossary › attempting missions, 5.a, p. 16).
     // Or a "while" at the end (#2972): "Each of your Cadets is attributes +1 while he or she is facing a dilemma."
+    // Or an "If" of a standing condition of its own (#3067): "If this personnel is present with three or more Holograms".
     expect(
       rows.filter(
         (r) =>
           !/^While\b/.test(r.clause) &&
+          !/^If this personnel is present with /.test(r.clause) &&
           !/^When this personnel is attempting a /.test(r.clause) &&
           !/ while he or she is facing a dilemma\.$/.test(r.clause),
       ),
@@ -318,10 +321,11 @@ describe('the gain rows of the card definitions (#2109)', () => {
     },
   );
 
-  it('holds the keyword changes of Sphere 117 (#2111), Marouk (#2837) and Orum (#2838)', () => {
+  it("holds the keyword changes of Sphere 117 (#2111), Marouk (#2837), Orum (#2838) and Satan's Robot (#3067)", () => {
     expect(rows.filter((r) => r.changes.keywords).map((r) => r.title)).toEqual([
       'Marouk Sovereign of Acamar',
       'Orum Awoken From the Nightmare',
+      "Satan's Robot Dangerous Minion",
       'Sphere 117 Renegade Borg Sphere',
     ]);
   });

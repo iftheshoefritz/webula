@@ -96,7 +96,7 @@ import {
   withDrawnCount,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { beginGroupsOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
+import { beginGroupsOf, ownAttributeOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
@@ -686,10 +686,14 @@ export function runStage(
         const ids = Array.isArray(input.ids) ? input.ids : [];
         if (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length) return null;
         const source = sources.find((c) => c.id === ids[0]);
-        const changes = pick ? pickedAttributeChangesOf(step, source?.card) : modifyChangesOf(step, null);
+        // I.K.S. Lukara (#3067): the values of its own card, as the table reads them now.
+        const ownAmount = step.byOwnAttribute ? ownAttributeOf(table, by.sourceId, step.byOwnAttribute) : 0;
+        const own = step.byOwnAttribute ? Object.fromEntries(Object.keys(step.changes).map((q) => [q, ownAmount])) : null;
+        const changes = pick ? pickedAttributeChangesOf(step, source?.card) : pickedAttributeChangesOf(step, own);
         const amount = Object.values(changes).reduce((sum, n) => sum + (n ?? 0), 0);
         if (amount) table = withCombatAddition(table, combat, amount, by);
-        record = { step: 'modify', cards: [], changes, total: true, ...(source ? { from: cardName(table, source.id) } : {}) };
+        const fromId = source?.id ?? (step.byOwnAttribute ? by.sourceId : undefined);
+        record = { step: 'modify', cards: [], changes, total: true, ...(fromId ? { from: cardName(table, fromId) } : {}) };
         continue;
       }
       // Arridor "Great Sage" (#2949): the skills of the card the reveal before it revealed, with the reveal.
