@@ -7,7 +7,16 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { exchangedEventsOf } from '../../../app/decks/practice/gameEvents';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  tableReducer,
+  createCardInstances,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
+import { extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { isEffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { orderModelsOf } from '../../../lib/orderModels';
@@ -188,5 +197,32 @@ describe('Yelgrun Blunt Negotiator (#3055)', () => {
     const none = run(used, { type: 'effectStep' });
     expect(ids(none.table.drawDeck)).toEqual(['d1', 'd2', 'd3', 'd4', 'd5']);
     expect(gameLogText(none.log)).toMatch(/exchanged no card/);
+  });
+});
+
+// `?fixture=captive-orders`, dealt as `useDeckLoad` deals a piles fixture: Yelgrun and Markus Forbes at the end of the
+// crew at Bilana System.
+describe('`?fixture=captive-orders` (#3055)', () => {
+  const fixture = practiceFixtureOf('captive-orders')!;
+  const deck = fixture.deck(cardData);
+  const extras = fixture.extras(cardData)!;
+  const extraKeys = new Set([...extras.crew, ...extras.core, ...extras.lateHand].map((r: any) => r.collectorsinfo));
+  const cards = extractDrawDeck(deck).filter((r: any) => !extraKeys.has(r.collectorsinfo));
+  const dealt = tableReducer(initialTableState, {
+    type: 'resetWithPiles',
+    cards: createCardInstances([...cards, ...cards.filter((r: any) => r.type === 'personnel')]),
+    missions: createCardInstances(extractMissions(deck), 'up'),
+    dilemmas: createCardInstances(extractDilemmas(deck)),
+    extraCrew: createCardInstances(extras.crew),
+    extraCore: createCardInstances(extras.core),
+    extraHand: createCardInstances(extras.lateHand),
+  });
+
+  it("deals Yelgrun and Markus Forbes into the crew, and offers Yelgrun's order", () => {
+    const s = initialGameState({ ...dealt, segment: 'orders' });
+    const crew = s.table.missions.flatMap((m) => m.ships.flatMap((sh) => sh.crew ?? []));
+    const yelgrun = crew.find((c) => c.card.originalName === 'Yelgrun Blunt Negotiator')!;
+    expect(crew.map((c) => c.card.originalName)).toContain('Markus Forbes Extraction Specialist');
+    expect(offered(s, yelgrun.id)).toBe(true);
   });
 });

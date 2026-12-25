@@ -944,6 +944,13 @@ export const PRACTICE_SELF_CHANGE_ORDERS_CREW = [
 export const PRACTICE_KEPT_CHOICE_ORDERS_TSV = `1\tBenjamin Sisko Outlaw
 1\tMarouk Placing Orders`;
 export const PRACTICE_KEPT_CHOICE_ORDERS_CREW = ['Benjamin Sisko Outlaw', 'Marouk Placing Orders'];
+// The cards `?fixture=captive-orders` (#3055) adds to the `?fixture=piles` table, at the end of the crew of the ship at
+// Bilana System, a non-headquarters mission: Yelgrun Blunt Negotiator, a [Dom] non-Changeling, so his order may kill
+// himself to exchange the hand for as many cards of the bottom of the draw deck; and Markus Forbes Extraction
+// Specialist, whose order places a captive of the brig present with him.
+export const PRACTICE_CAPTIVE_ORDERS_TSV = `1\tYelgrun Blunt Negotiator
+1\tMarkus Forbes Extraction Specialist`;
+export const PRACTICE_CAPTIVE_ORDERS_CREW = ['Yelgrun Blunt Negotiator', 'Markus Forbes Extraction Specialist'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of
