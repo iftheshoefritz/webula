@@ -1180,6 +1180,21 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : 'exchanged no card',
         ];
       case 'exchangeDiscard':
+        // Ke Hovath The Sirah (#3043): "exchanged Orb of Time from hand with Kira Nerys from the discard pile; Kira Nerys
+        // goes into hand".
+        if (s.into === 'hand')
+          return [
+            s.card ? `exchanged ${s.card} from hand with ${s.took} from the discard pile; ${s.took} goes into hand` : 'exchanged no card',
+          ];
+        // Borum Selfless Hero (#3043): "exchanged Borum with Kira Nerys from the discard pile; Kira Nerys takes his place
+        // at Moab IV".
+        if (s.into === 'play')
+          return [
+            s.card
+              ? `exchanged ${s.card} with ${s.took} from the discard pile; ${s.took} takes that place at ${s.mission}`
+              : 'exchanged no personnel',
+            ...(s.removed?.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
+          ];
         // "exchanged Worf with Kurn from the discard pile; Kurn joins the attempt at Moab IV" (#2955)
         return [
           s.card

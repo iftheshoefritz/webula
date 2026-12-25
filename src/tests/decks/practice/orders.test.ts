@@ -56,7 +56,9 @@ const offered = (game: GameState) => availableOrdersOf(game).map((o) => `${o.nam
 
 describe('the order registry (#1866)', () => {
   const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-  const texts = new Map(rows.map((r) => r.split('\t')).map((c) => [cardTitleOf(c[0] ?? ''), (c[26] ?? '').replace(/^"|"$/g, '')]));
+  const texts = new Map(
+    rows.map((r) => r.split('\t')).map((c) => [cardTitleOf(c[0] ?? ''), (c[26] ?? '').replace(/^"|"$/g, '').replace(/""/g, '"')]),
+  );
 
   it('names a card of the card data, and an "Order - " clause of its text, for every row', () => {
     for (const model of ORDER_MODELS) {
