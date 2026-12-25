@@ -511,8 +511,8 @@ export interface PlayContext {
    */
   skillRead?: (skill: number) => void;
   /**
-   * Called on each check of the group's requirements the play makes (#3024, `has`), with whether the unstopped personnel
-   * meet one of its branches: "unless you have …". `modelRequirementsUnmet` sets it; every other play leaves it absent.
+   * Called on each check of the group's requirements the play makes (#3024, `has`), with whether everyone who faces
+   * the dilemma would meet one of its branches, a personnel the play has stopped too: "unless you have …". `modelRequirementsUnmet` sets it; every other play leaves it absent.
    */
   requirementsChecked?: (met: boolean) => void;
   /**

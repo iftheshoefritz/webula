@@ -104,6 +104,14 @@ describe('James T. Kirk Living Legend (#3024)', () => {
     expect(preventOf(revealed([kirk(), person('p1')], dilemma('d1', NO_REQUIREMENTS)))).toBeUndefined();
   });
 
+  // Jailbreak: "Randomly select two personnel. Unless those personnel have Physics or Cunning>13, place them on top of
+  // their owners' decks in any order. Unless you have Law or 3 Security, all your personnel are stopped." Its first
+  // sentence takes both of them, and the group has Law before it.
+  it('reads the requirements with everyone who faces the dilemma, not without those a random selection would take', () => {
+    expect(preventOf(revealed([kirk(), person('p1', 'Law')], dilemma('d1', 'Jailbreak')))).toBeUndefined();
+    expect(preventOf(revealed([kirk(), person('p1', 'Biology')], dilemma('d1', 'Jailbreak')))?.row.may).toBe(true);
+  });
+
   it('is not offered when he is stopped, or outside a bot attempt', () => {
     expect(preventOf(revealed([kirk(KIRK, { stopped: true }), person('p1')], dilemma('d1', TELEPATHY)))).toBeUndefined();
     expect(preventOf(revealed([kirk(), person('p1')], dilemma('d1', TELEPATHY), { bot: false }))).toBeUndefined();

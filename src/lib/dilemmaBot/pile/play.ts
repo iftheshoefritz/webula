@@ -357,9 +357,20 @@ export class PlayState {
     const skills = this.skillSums.fill(0);
     const attrs = this.attrSums.fill(0);
     for (let k = 0; k < this.group.length; k++) if (this.alive[k]) this.addProfile(k, skills, attrs, false);
-    const met = this.passes(branches, skills, attrs, () => this.unstopped());
-    this.requirementsChecked?.(met);
-    return met;
+    if (this.requirementsChecked) this.requirementsChecked(this.facingMeets(branches));
+    return this.passes(branches, skills, attrs, () => this.unstopped());
+  }
+
+  /**
+   * Would everyone who faces the dilemma meet one branch of the check (#3024)? It counts a personnel the play stopped or
+   * killed before the check, since "requirements you cannot meet" is asked before the dilemma's first action, when nobody
+   * is selected yet. It acts on no one.
+   */
+  private facingMeets(branches: RequirementBranch[]): boolean {
+    const skills: number[] = new Array(BOT_SKILLS.length).fill(0);
+    const attrs = [0, 0, 0];
+    this.group.forEach((_, k) => this.addProfile(k, skills, attrs, false));
+    return this.branchMetBy(branches, skills, attrs, () => this.group.map((_, k) => k)) !== undefined;
   }
 
   /**
@@ -368,18 +379,28 @@ export class PlayState {
    */
   private passes(branches: RequirementBranch[], skills: number[], attrs: number[], pool: () => number[]): boolean {
     if (this.skillRead) this.branchSkillsRead(branches);
+    const passed = this.branchMetBy(branches, skills, attrs, pool);
+    if (passed && this.stopsSkillUsers)
+      this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
+    return passed !== undefined;
+  }
+
+  /** The branch the sums meet, once the placed dilemmas and the player changed the requirements; it acts on no one. */
+  private branchMetBy(
+    branches: RequirementBranch[],
+    skills: number[],
+    attrs: number[],
+    pool: () => number[],
+  ): RequirementBranch | undefined {
     let checked = branches;
     for (const [model, copies] of this.placed) {
       const change = model.placed?.['dilemma.revealed'];
       if (change) checked = change(checked, copies);
     }
     checked = this.facedRequirements(checked);
-    const passed = this.oneSkillEach()
+    return this.oneSkillEach()
       ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH)
       : metBranch(checked, skills, attrs);
-    if (passed && this.stopsSkillUsers)
-      this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
-    return passed !== undefined;
   }
 
   /** Each skill a branch of a check names, to `skillRead`: the skills the dilemma requires (#1761, #2973). */

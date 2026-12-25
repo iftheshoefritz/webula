@@ -44,7 +44,7 @@ export function dilemmaRequiresSkill(row: ({ originalName?: string } & DilemmaTe
 
 /**
  * Whether the play of `model`, alone, against the group of `attempt`, makes a check of the group's requirements that the
- * unstopped personnel do not meet (#3024, James T. Kirk Living Legend's "a dilemma that has requirements you cannot
+ * personnel facing it do not meet (#3024, James T. Kirk Living Legend's "a dilemma that has requirements you cannot
  * meet"): the check the bot's Resolve makes (`has`), with the player's changes of the faced dilemma's requirements and the
  * personnel's gains. The play is the label's seeded play, as `modelRequiresSkill`'s, and changes no table. A dilemma
  * with no check of the group's requirements has none you cannot meet.
