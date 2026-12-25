@@ -2,7 +2,7 @@
 
 import { rowAt } from '../modifiers/builders';
 import { hasAffiliation, hasSkill, hasWholeIcon } from '../modifiers/words';
-import { scoreOnComplete } from './missionAbilities';
+import { noComplete, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { groupFacingGain, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
@@ -265,8 +265,11 @@ export const En: CardDefinition[] = [
       ),
     ),
   ]),
-  // "You cannot complete this mission if your [Maq] personnel is on this planet." is not checked.
   defineCard('Volan III Investigate Maquis Activity', [
+    noComplete('Volan III', 'You cannot complete this mission if your [Maq] personnel is on this planet.', {
+      kind: 'awayTeamAny',
+      icon: '[maq]',
+    }),
     scoreOnComplete(
       'Volan III',
       'When you complete this mission, if you have completed no other missions, score 5 points.',

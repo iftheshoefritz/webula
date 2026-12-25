@@ -445,7 +445,7 @@ export function logEntryText(entry: RecordEntry): string {
       return `About to fail the attempt at ${entry.mission}`;
     case 'attemptEnded': {
       const ended = entry.failed
-        ? `Failed the attempt at ${entry.mission}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
+        ? `Failed the attempt at ${entry.mission}${typeof entry.refused === 'string' ? ` (${entry.refused})` : ''}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
         : `Ended the attempt at ${entry.mission}`;
       const text = entry.moved?.length ? `${ended}, and moved ${cardsText(entry.moved)} under ${entry.mission}` : ended;
       return entry.discardSegment ? `${text}; began the Discard Excess Cards segment` : text;

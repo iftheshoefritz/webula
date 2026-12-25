@@ -233,7 +233,7 @@ describe('the derived indexes (#1997)', () => {
 describe('the tags of the card definitions (#1997)', () => {
   const CONTINUOUS: Concern[] = ['modifier', 'place', 'requirement', 'cost', 'mission'];
   const ACTIONS: Concern[] = ['play', 'resolve', 'order', 'trigger', 'attemptAbility', 'mission', 'cost'];
-  const CONTINUOUS_MISSION = ['requirements', 'standingCost', 'attributes'];
+  const CONTINUOUS_MISSION = ['requirements', 'standingCost', 'attributes', 'noComplete'];
   const DURING = { attempting: 'attemptingMission', facingDilemma: 'facingDilemma' } as const;
 
   const abilities: [string, Ability, number][] = CARD_DEFINITIONS.flatMap((d) =>
