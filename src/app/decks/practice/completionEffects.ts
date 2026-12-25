@@ -200,7 +200,11 @@ export function personnelHere(table: TableState, missionIndex: number): CardInst
 
 /** Whether the condition of a completion's score holds (#1908); Cheron's counts the species involved. */
 export function scoreHolds(table: TableState, missionIndex: number, effect: CompletionEffect): boolean {
-  const condition: CompletionCondition = effect.condition ?? { kind: 'species', min: effect.minSpecies ?? 0 };
+  return completionConditionHolds(table, missionIndex, effect.condition ?? { kind: 'species', min: effect.minSpecies ?? 0 });
+}
+
+/** Whether `condition` holds at slot `missionIndex`: of a completion's score (#1908), or of a forbidden completion (#2825). */
+export function completionConditionHolds(table: TableState, missionIndex: number, condition: CompletionCondition): boolean {
   switch (condition.kind) {
     case 'species':
       return involvedSpecies(table, missionIndex).length >= condition.min;
@@ -222,6 +226,8 @@ export function scoreHolds(table: TableState, missionIndex: number, effect: Comp
     }
     case 'hereAtLeast':
       return personnelHere(table, missionIndex).filter((c) => iconsOfPersonnel(c).includes(condition.icon)).length >= condition.count;
+    case 'awayTeamAny':
+      return (table.missions[missionIndex]?.awayTeam ?? []).some((c) => isPersonnel(c) && iconsOfPersonnel(c).includes(condition.icon));
     case 'noOtherCompleted':
       return !table.missions.some(
         (slot, i) =>
@@ -252,8 +258,29 @@ export function completionConditionText(condition: CompletionCondition): string 
       return `you command ${condition.count} ${condition.icon.replace(/\[(.)/, (_, c: string) => `[${c.toUpperCase()}`)} personnel here`;
     case 'noOtherCompleted':
       return `you have completed no other ${condition.missionType === 's' ? 'space mission' : 'mission'}`;
+    case 'awayTeamAny':
+      return `your ${condition.icon.replace(/\[(.)/, (_, c: string) => `[${c.toUpperCase()}`)} personnel is on this planet`;
   }
 }
+
+/**
+ * The clause that forbids the completion of the mission at slot `missionIndex` while its condition holds (#2825), as the
+ * card prints it: "You cannot complete this mission if your [Maq] personnel is on this planet." Undefined when the
+ * mission has no such clause or its condition does not hold. "Active Player shows all requirements needed to complete
+ * the mission. If he or she cannot, all of the personnel involved are stopped" (Rulebook v4, Glossary › attempting
+ * missions, 5.c, p. 16): a forbidden mission is not completed, and the attempt fails as an unmet requirement does.
+ */
+export function completionForbiddenOf(table: TableState, missionIndex: number): string | undefined {
+  const row = abilityOf(missionModelOfCard(table.missions[missionIndex]?.mission?.card), 'noComplete');
+  return row && completionConditionHolds(table, missionIndex, row.forbid) ? row.text : undefined;
+}
+
+/**
+ * The clause that refuses a completion in the attempt in progress at `missionIndex` (#2825): `completionForbiddenOf`
+ * while that attempt runs. A mission marked complete by hand outside an attempt is the player's own call.
+ */
+export const attemptCompletionRefusedOf = (table: TableState, missionIndex: number): string | undefined =>
+  table.attempt?.missionIndex === missionIndex ? completionForbiddenOf(table, missionIndex) : undefined;
 
 /** Cheron: the score of a completion whose species check holds. */
 export const scoreActions = (effect: CompletionEffect): TableAction[] => [{ type: 'adjustScore', delta: effect.points ?? 0 }];

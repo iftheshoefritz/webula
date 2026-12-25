@@ -18,6 +18,8 @@
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
 //   definition (#2001); this registry lists their titles.
 // - `requirements`: `requirementRules.ts`, the requirements the mission adds to other missions.
+// - `noComplete`: `completionForbiddenOf` in `practice/completionEffects.ts`, a condition that forbids the completion
+//   (#2825): the attempt in progress there refuses it, and fails at 5.c as an unmet requirement does.
 // - `attributes`: the modifier rows of the `mission` source place, in the card definitions of `src/lib/cards/`;
 //   this registry lists their titles.
 //
@@ -58,7 +60,11 @@ export type CompletionCondition =
   // "if you command four [Maq] personnel here".
   | { kind: 'hereAtLeast'; icon: string; count: number }
   // "if you have completed no other missions", of `missionType` ('s') when set.
-  | { kind: 'noOtherCompleted'; missionType?: string };
+  | { kind: 'noOtherCompleted'; missionType?: string }
+  // "if your [Maq] personnel is on this planet" (#2825): a personnel of the away team, stopped too, with the icon. A crew
+  // aboard a ship there is not on the planet: "If that ship happens to be at a planet mission …, the card is present only
+  // with the cards on that ship" (Rulebook v4, Other Important Rules › Present, p. 13).
+  | { kind: 'awayTeamAny'; icon: string };
 
 /** A completion effect that has no effect step yet is kept as data; a download and a score are steps. */
 export type MissionCompletion =
@@ -174,6 +180,8 @@ export type MissionAbility =
   | { trigger: 'drawDilemmas'; text: string; draw: DilemmaDrawChange }
   | { trigger: 'standingCost'; text: string }
   | { trigger: 'requirements'; text: string; requirements: RequirementChange }
+  // "You cannot complete this mission if …" (#2825): while `forbid` holds, the mission cannot be completed.
+  | { trigger: 'noComplete'; text: string; forbid: CompletionCondition }
   | { trigger: 'attributes'; text: string };
 
 export type MissionTrigger = MissionAbility['trigger'];
@@ -195,6 +203,7 @@ export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   drawDilemmas: 'dilemmasChosenFromPileBy',
   standingCost: 'missionCostsOf',
   requirements: 'addedRequirements',
+  noComplete: 'completionForbiddenOf',
   attributes: 'the modifier rows of the mission source place',
 };
 

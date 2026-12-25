@@ -154,8 +154,11 @@ const OLD_ORDER: OrderModel = {
 };
 
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
-// keep that): a recorded row of another title still fails on a change.
-const MISSIONS_RECOMPOSED_SINCE: Record<string, string> = { "Ba'ku Planet Collect Metaphasic Particles": '#2295' };
+// keep that), or that modelled one more of its clauses: a recorded row of another title still fails on a change.
+const MISSIONS_RECOMPOSED_SINCE: Record<string, string> = {
+  "Ba'ku Planet Collect Metaphasic Particles": '#2295',
+  'Volan III Investigate Maquis Activity': '#2825',
+};
 // The missions modelled since the move, each with the issue that added it: `missionsShippedDecks17a2.test.ts`.
 const MISSIONS_ADDED_SINCE: Record<string, string> = {
   'Obatta Cluster Stage Covert Fleet': '#2857',
@@ -165,6 +168,8 @@ const MISSIONS_ADDED_SINCE: Record<string, string> = {
   'Iota Geminorum IV Relocate Polygeminus Grex': '#2862',
   'Argratha Rehabilitate Convict': '#2907',
   'Grid 986 Destroy Transwarp Hub': '#2927',
+  'Dorvan V Evacuate Colony': '#2825',
+  'Aramis VI Search and Rescue': '#2825',
 };
 
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {

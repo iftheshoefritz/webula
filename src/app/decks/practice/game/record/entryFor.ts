@@ -20,7 +20,7 @@ import {
   type Attempt,
 } from '../../tableReducer';
 import { shipRangeOnTable } from '../../shipRange';
-import { completionEffectOf, involvedSpecies } from '../../completionEffects';
+import { attemptCompletionRefusedOf, completionEffectOf, involvedSpecies } from '../../completionEffects';
 import { defaultCoverOf } from '../../attempt';
 import { CostDestination } from '../../../../../lib/playCost';
 import { firstTurnGrantsOf } from '../../../../../lib/costModels/registry';
@@ -328,6 +328,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       // The dilemmas go under the mission face up, so the log names each one, a face-down one too.
       const moved = before.dilemmaStack.map((c) => cardDisplayName(c.card));
       const failed = !before.missions[before.attempt.missionIndex]?.completed;
+      const refused = failed ? attemptCompletionRefusedOf(before, before.attempt.missionIndex) : undefined;
       const involved = failed
         ? (after.missions[before.attempt.missionIndex]?.involved ?? []).flatMap((id) => {
             const found = findInstanceAnywhere(after, id);
@@ -348,6 +349,8 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               ...(after.segment === 'discard' && before.segment !== 'discard' ? { discardSegment: true as const } : {}),
               ...(before.attempt.began !== undefined ? { began: before.attempt.began } : {}),
               ...stoppedDuringOf(before.attempt, after),
+              // The clause that forbade the completion (#2825), the reason of the fail.
+              ...(refused ? { refused } : {}),
             }
           : {}),
       };
