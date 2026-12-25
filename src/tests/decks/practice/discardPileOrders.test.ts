@@ -101,3 +101,44 @@ describe('Yassim Vocal Martyr (#3043)', () => {
     expect(done.table.discard.map((c) => c.id)).toEqual(['y']);
   });
 });
+
+describe('Macius (#3043)', () => {
+  const MACIUS = 'Macius';
+  const eddington = person('eddington', 'Non-Aligned', { icons: '[Maq]', species: 'Human' });
+  const kira = person('kira', 'Bajoran');
+  const discard = () => [eddington, real('For the Cause', 'ftc'), kira];
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(MACIUS).map((m) => m.text)).toEqual([
+      'Place this personnel in your discard pile to take a [Maq] personnel or {For the Cause} from your discard pile into hand.',
+    ]);
+  });
+
+  it('places him in the discard pile, then takes a [Maq] personnel or For the Cause into hand', () => {
+    const s = initialGameState(table([real(MACIUS, 'mac'), person('odo', 'Bajoran')], { discard: discard() }));
+    expect(offered(s, 'mac')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'mac', order: 0 });
+    // The cost: Macius from the away team to the discard pile.
+    expect(used.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['odo']);
+    expect(used.table.discard.map((c) => c.id)).toContain('mac');
+    // The panel offers the [Maq] personnel, him among them, and For the Cause.
+    const step = panelOf(used);
+    expect(step).toMatchObject({ step: 'orderCost', task: 'Take a [Maq] personnel or {For the Cause} from your discard pile into hand' });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['eddington', 'ftc', 'mac']);
+    // A personnel that is not [Maq] is refused.
+    expect(run(used, { type: 'effectStep', ids: ['kira'] })).toBe(used);
+    const done = run(used, { type: 'effectStep', ids: ['eddington'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['eddington']);
+    expect(gameLogText(done.log)).toMatch(/eddington/);
+    const cause = run(used, { type: 'effectStep', ids: ['ftc'] });
+    expect(cause.table.hand.map((c) => c.id)).toEqual(['ftc']);
+  });
+
+  it('may take himself back, a [Maq] personnel in the discard pile once the cost is paid', () => {
+    const s = initialGameState(table([real(MACIUS, 'mac')], { discard: [kira] }));
+    const done = run(s, { type: 'useOrder', id: 'mac', order: 0 }, { type: 'effectStep', ids: ['mac'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['mac']);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['kira']);
+  });
+});

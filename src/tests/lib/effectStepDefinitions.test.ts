@@ -180,6 +180,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Genesis Planet Analyze Unstable World 0': '#2857',
   // Orders that kill their own card or take a personnel from the discard pile (#3043): `discardPileOrders.test.ts`.
   'Yassim Vocal Martyr 0': '#3043',
+  'Macius 0': '#3043',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
