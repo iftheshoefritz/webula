@@ -4,6 +4,7 @@
 // row of the card data; every other card is invented.
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
@@ -163,5 +164,12 @@ describe('Sector 21396 Commandeer Prototype (#2823)', () => {
     expect(lastLog(done)).toContain('proto became Romulan');
     expect(isRecordEntry(done.log[done.log.length - 1])).toBe(true);
     expect(pendingTriggersOf(done)).toEqual([]);
+  });
+  it('with no ship in the draw deck, ends with a skip', () => {
+    const none = completed(tableOf([{ mission: real('m', NAME), awayTeam: [person('a')] }], { drawDeck: [card('ev', 'event')] }));
+    const skipped = send(used(none, NAME), { type: 'effectSkip' });
+    expect(pendingTriggersOf(skipped)).toEqual([]);
+    expect(skipped.table.missions[0].ships).toEqual([]);
+    expect(pendingTriggerOf(skipped)).toBeNull();
   });
 });

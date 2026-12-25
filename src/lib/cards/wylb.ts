@@ -644,6 +644,8 @@ export const WYLB: CardDefinition[] = [
           upTo: 1,
           to: { kind: 'shipRow', atText: 'this mission', here: true },
           stopped: true,
+          // With no ship in the deck the panel offers Skip, as after any other download that finds nothing.
+          may: true,
         },
         shuffle(),
         { kind: 'chooseValue', of: { kind: 'affiliation', anyOn: 'downloadedShip' } },
