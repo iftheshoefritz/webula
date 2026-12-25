@@ -629,6 +629,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
 // {Ferenginar}").
 // `drawDeck` (#2958): a card in the player's draw deck, "(This ability may be used while this personnel is in your
 // deck.)" (Tuvok Coldly Logical Soldier). The copies there are one source: their rows are the same.
+// `discardPile` (#2815): a card in the player's discard pile, not removed from the game: an interrupt whose use set up a
+// delayed row (`afterAbility`), Cluttering Irrelevancies' "At the end of this mission attempt, return that Hologram …".
 export type TriggerSource =
   | 'drawDeck'
   | 'core'
@@ -640,7 +642,8 @@ export type TriggerSource =
   | 'botDeck'
   | 'damagedShipAtHeadquarters'
   | 'placedBotDilemma'
-  | 'beneathMission';
+  | 'beneathMission'
+  | 'discardPile';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {
@@ -754,6 +757,10 @@ export interface TriggerRow {
    * earlier in the turn of the `turnEnding` event, with a kill at the end of the turn, as its `attemptAbilityUsed`
    * entry records (#1946). A save from before #1946 may hold a turn that ended with no discard segment after the
    * use: the row is then offered at the `turnStarted` event of the next turn instead.
+   *
+   * On the end of an attempt (#2197) the use is one of that attempt. There a row whose steps act on `eventSubject`
+   * (#2815) acts on the target of that use, "that Hologram", as the use recorded it (`AttemptAbilityFields.targetId`),
+   * with no pick. With that card in no away team and no crew any more, the row is not offered.
    */
   afterAbility?: number;
   /**

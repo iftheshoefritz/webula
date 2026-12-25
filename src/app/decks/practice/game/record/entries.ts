@@ -912,6 +912,9 @@ export interface AttemptAbilityFields {
   card: string;
   ability: number;
   target: string;
+  // The target's instance id (#2815), for a delayed row that acts on it at the end of the attempt
+  // (`TriggerRow.afterAbility` with the selector `eventSubject`). Absent when the card has no such row.
+  targetId?: string;
   changes: Partial<Record<AmountQuantity, number>>;
   // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`. A group's exclusion
   // (#2981): the personnel it left out of random selections.

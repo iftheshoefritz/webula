@@ -30,7 +30,7 @@ import {
   type UnstopStep,
 } from '../../../../lib/effectSteps';
 import type { GameEventOf } from '../../../../lib/triggers/model';
-import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf } from '../../../../lib/triggers';
+import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
 import {
   offerCardOf,
   offerInWindow,
@@ -942,6 +942,10 @@ export function attemptAbilityUseState(
     id: offer.id,
     card: offer.name,
     ability: offer.ability.index,
+    // For a delayed row that acts on the target (#2815).
+    ...(triggerRowsOf(offer.ability.title).some((r) => r.afterAbility === offer.ability.index && namesEventSubject(r))
+      ? { targetId: offer.targetId }
+      : {}),
     ...(played ? { played: 'discarded' as const } : {}),
     ...(playedFrom?.from === 'on' ? { playedFrom: playedFrom.hostName } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
