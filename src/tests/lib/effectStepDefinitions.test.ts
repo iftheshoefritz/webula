@@ -194,6 +194,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Ishka Moogie 0': '#3042',
   'Zek The Grand Nagus 0': '#3042',
   'Nog Drill Instructor 0': '#3042',
+  // Orders on a Harbinger dilemma, a card on an event and the revealed interrupts (#3053): `ordersShippedDecks18b3.test.ts`.
+  'Jane Taylor 0': '#3053',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

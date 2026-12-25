@@ -19,6 +19,7 @@ import {
   type RemoveDamageStep,
   type ScoreStep,
   type UnstopStep,
+  type RemoveOf,
 } from '../../../lib/effectSteps';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { isCommanderOf } from '../../../lib/commander';
@@ -631,8 +632,17 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
  * The dilemmas the `pickedDilemma` selector of `removeFromGame` may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
  * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
  */
-export function removableDilemmasOf(table: TableState, of: { inCore?: true } = {}): CardInstance[] {
+export function removableDilemmasOf(
+  table: TableState,
+  of: Omit<Extract<RemoveOf, { kind: 'pickedDilemma' }>, 'kind'> = {},
+): CardInstance[] {
   const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !c.placedOn?.length;
+  // `onMission` (#3053): a dilemma of the test placed on a mission card, whether cards are on it or not.
+  const { onMission } = of;
+  if (onMission)
+    return table.missions.flatMap((s) =>
+      (s.mission?.placedOn ?? []).filter((c) => typeOf(c) === 'dilemma' && downloadTakes({ test: onMission.test }, c.card)),
+    );
   // `inCore` (#2402, Old Feelings): "a dilemma that has no cards on it in your core", none on a mission card.
   return [...table.core.filter(free), ...(of.inCore ? [] : table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free)))];
 }

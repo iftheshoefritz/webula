@@ -1357,6 +1357,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'removeDilemma',
           cards: removableDilemmasOf(table, step.of),
           placeOf: (id) => inPlayPlaceOf(table, id),
+          ...(step.of.onMission
+            ? {
+                what: {
+                  task: `Choose ${step.of.onMission.testText} on a mission to remove from the game`,
+                  none: `No ${step.of.onMission.testText.replace(/^an? /, '')} is on a mission: nothing to remove.`,
+                },
+              }
+            : {}),
           onRemove: (id) => send({ ids: [id] }),
         };
       case 'exchange': {

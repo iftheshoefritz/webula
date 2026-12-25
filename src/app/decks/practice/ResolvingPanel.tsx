@@ -241,7 +241,14 @@ export type ResolveStep =
   // `placeOf` (#2383): the line under a card in the carousel, "in your core" or the mission card it is on.
   | { step: 'destroyEvent'; events: CardInstance[]; placeOf?: (id: string) => string | undefined; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
-  | { step: 'removeDilemma'; cards: CardInstance[]; placeOf?: (id: string) => string | undefined; onRemove: (id: string) => void }
+  | {
+      step: 'removeDilemma';
+      cards: CardInstance[];
+      placeOf?: (id: string) => string | undefined;
+      onRemove: (id: string) => void;
+      /** The dilemma the selector names (#3053), "a Harbinger dilemma on a mission"; by default one with no cards on it. */
+      what?: { task: string; none: string };
+    }
   // "subtract up to three dilemmas from the number … and add that same number to the total cost" (#2152): a stepper
   // from 0 to `max`, at most the attempt's `draw`.
   | { step: 'drawToSpend'; max: number; draw: number; onApply: (count: number) => void }
@@ -2221,7 +2228,7 @@ function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { st
           picks={chosen ? [chosen] : []}
           onPicks={(ids) => setPicked(ids[0] ?? null)}
           choice={{
-            task: 'Choose a dilemma with no cards on it to remove from the game',
+            task: step.what?.task ?? 'Choose a dilemma with no cards on it to remove from the game',
             count: 1,
             labelOf: (c) => step.placeOf?.(c.id),
             confirm: () => 'Remove from the game',
@@ -2231,8 +2238,8 @@ function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { st
       )}
       <p className="text-sm text-text-primary">
         {step.cards.length
-          ? 'Choose a dilemma with no cards on it in your core or on your mission to remove from the game'
-          : 'No dilemma with no cards on it is in your core or on your missions: nothing to remove.'}
+          ? (step.what?.task ?? 'Choose a dilemma with no cards on it in your core or on your mission to remove from the game')
+          : (step.what?.none ?? 'No dilemma with no cards on it is in your core or on your missions: nothing to remove.')}
       </p>
       {step.cards.length > 0 && (
         <>
