@@ -15,7 +15,7 @@ import {
   toPlay,
 } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hasWholeIcon, hereAt, isPersonnel } from '../modifiers/words';
-import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import { attemptingPersonnel, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -24,6 +24,8 @@ import { downloadSteps } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import {
   beginEngagement,
+  changeDraw,
+  changeSpend,
   chooseOne,
   discardFromHand,
   discardRandomFromHand,
@@ -63,6 +65,21 @@ const SILENT_STRIKE_REQUIREMENT: Condition = staffedShipOnCoreCard('Engage Cloak
 });
 
 export const WYLB: CardDefinition[] = [
+  defineCard('Mot The Barber', [
+    // (#2839, 20a of #2779) Step 2.a of the attempt, as Running a Tight Ship's row: "2. Draw Dilemmas a. "When . . . about
+    // to draw dilemmas" triggers process." (Glossary › attempting missions, p. 16). "Your six personnel present attempt a
+    // mission" reads six or more of the player's unstopped personnel in the attempting group, him among them (`self`):
+    // the reading of the plan on #2779. Not a "may", so the trigger is mandatory.
+    triggered(
+      { when: 'attempt.aboutToDrawDilemmas' },
+      triggerRow(
+        'When your six personnel present attempt a mission, subtract one from the number of dilemmas your opponent may draw and one from the total cost he or she may spend on dilemmas.',
+        'table',
+        { kind: 'aboutToDrawDilemmas', self: true, where: (event, { view }) => attemptingPersonnel(view, event).length >= 6 },
+        [changeDraw(-1), changeSpend(-1)],
+      ),
+    ),
+  ]),
   defineCard('Bringloid V Aid Lost Colony', [
     // (#2926) Read where the table view builds its missions (`pointsChangeOf`): 10 fewer for each other mission in the
     // player's slots whose requirements name none of the three skills, so the point box and every "worth 40 or more"

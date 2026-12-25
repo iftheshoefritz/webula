@@ -21,7 +21,7 @@ import {
   minusFor,
   missionRuleModel,
 } from '../costModels/titles/missionRule';
-import { missionAt, missions, personnel, ships, type Condition } from '../tableView';
+import { missionAt, missions, personnel, ships, thisMissionComplete, type Condition } from '../tableView';
 import { rowAt, toPlay } from '../modifiers/builders';
 import type { YourShipOf } from '../effectSteps';
 import { printedHeadquartersRule } from './placeAbilities';
@@ -37,6 +37,24 @@ const EMERGENCY_REPAIRS_REQUIREMENT: Condition = {
 const SHIP_AT_SPAN_4: YourShipOf = { kind: 'yourShip', atMissionMinSpan: 4, text: 'your ship at a mission with span 4 or more' };
 
 export const ATtS: CardDefinition[] = [
+  defineCard('Jupiter Test Experimental Engine', [
+    // (#2839, 20a of #2779) A mission row at the start of each of the player's turns ("1. Start of Turn", Turn Sequence,
+    // p. 8), with the condition at its use, as Tellarite Cargo Lane's at the end of the turn. "The opponent on your
+    // left's dilemma pile" is the table's, the bot's (#2361), as A British Tar's is. The top card goes face up beneath
+    // the mission of this card title, with no pick; a placed dilemma is overcome ("A dilemma being placed beneath a
+    // mission for any reason is being overcome", Glossary › dilemmas, p. 17). An empty pile places none. Not a "may",
+    // so the trigger is mandatory.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        "At the start of each of your turns, if this mission is complete, place the top card of the opponent on your left's dilemma pile beneath this mission.",
+        'mission',
+        { kind: 'turnStarted' },
+        [{ kind: 'place', of: { kind: 'dilemmaPileTop', count: 1 }, to: { kind: 'beneathMission', title: 'Jupiter' } }],
+        { condition: thisMissionComplete() },
+      ),
+    ),
+  ]),
   // (#2928) "When you begin a mission attempt here" (Glossary › attempting missions, p. 16, 1.b: "\"When . . . begins a
   // mission attempt\" triggers process."), as it opens: the dilemmas beneath the player's missions counted as the attempt
   // began (`Attempt.beganBeneath`), so one overcome later changes nothing. Read where the practice attempt builds the
