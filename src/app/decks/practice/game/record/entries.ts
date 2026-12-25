@@ -229,6 +229,9 @@ export type EffectStepRecord = EffectStepTail &
         bottom: number;
         top?: number;
         dilemmaPile?: 'top' | 'bottom';
+        // The cards not taken are shuffled into the draw deck (Areel Shaw), and the bottom examined too (Hikaru Sulu, #3089).
+        shuffledIn?: true;
+        andBottom?: true;
         removed?: string[];
         revealed?: string[];
       }
@@ -1548,6 +1551,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       isNames(s.taken) &&
       (s.top === undefined || isIndex(s.top)) &&
       (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom') &&
+      (s.shuffledIn === undefined || s.shuffledIn === true) &&
+      (s.andBottom === undefined || s.andBottom === true) &&
       (s.removed === undefined || isNames(s.removed)) &&
       (s.revealed === undefined || isNames(s.revealed))
     );

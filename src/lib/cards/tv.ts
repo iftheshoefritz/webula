@@ -26,8 +26,8 @@ import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, groupFacingGain, iconChange, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
-import { playDownload } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { downloadSteps, playDownload } from '../playModels/rows';
+import { boughtByCost, ordered, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { twoPaKlingons } from '../costModels/titles/namedGroup';
@@ -357,15 +357,49 @@ export const TV: CardDefinition[] = [
       'You may play this personnel at cost +2 to examine a number of cards from the top of your deck equal to the number of [TOS] personnel you command who have Honor or Officer.',
       mayCostModel(2, 'Examine your deck'),
     ),
+    boughtByCost('Take one of those cards into hand and shuffle the rest into your deck.', {
+      steps: [
+        {
+          kind: 'examine',
+          count: 0,
+          countOf: {
+            kind: 'personnelYouCommand',
+            test: [
+              { types: ['personnel'], icons: ['[tos]'], skills: ['honor'] },
+              { types: ['personnel'], icons: ['[tos]'], skills: ['officer'] },
+            ],
+          },
+          take: { kind: 'fixed', count: 1 },
+          mustTake: true,
+          rest: 'shuffled',
+        },
+        shuffle(),
+      ],
+      text: 'Examine as many cards from the top of your deck as the [TOS] personnel you command who have Honor or Officer. Take one of those cards into hand and shuffle the rest into your deck.',
+    }),
   ]),
   defineCard('Hikaru Sulu Senior Helmsman', [
     costAction(
       'You may play this personnel at cost +1 to examine the top two cards of your deck and the bottom two cards of your deck.',
       mayCostModel(1, 'Examine your deck'),
     ),
+    boughtByCost('Then place those cards on the top of your deck in any order.', {
+      steps: [{ ...examineReplace(2, 'topOrdered'), andBottom: 2 }],
+      text: 'Examine the top two cards of your deck and the bottom two cards of your deck. Then place those cards on the top of your deck in any order.',
+    }),
   ]),
   defineCard('James T. Kirk Highly-Decorated Captain', [
     costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
+    boughtByCost('Those cards must be [TOS], Assault, Maneuver, Pursuit, or Temporal cards.', {
+      steps: downloadSteps(2, 'up to two [TOS], Assault, Maneuver, Pursuit, or Temporal cards', [
+        { icons: ['[tos]'] },
+        { keywords: ['assault'] },
+        { keywords: ['maneuver'] },
+        { keywords: ['pursuit'] },
+        { keywords: ['temporal'] },
+      ]),
+      text: 'You may download two [TOS], Assault, Maneuver, Pursuit, or Temporal cards.',
+    }),
   ]),
   defineCard("Janice Rand Captain's Yeoman", [
     costAction('You may play this personnel at cost +2 to name a unique [TOS] personnel.', mayCostModel(2, 'Name a personnel')),

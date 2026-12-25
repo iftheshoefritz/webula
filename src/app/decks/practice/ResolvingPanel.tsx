@@ -317,6 +317,8 @@ export type ResolveStep =
       takes: (instance: CardInstance) => boolean;
       testText?: string;
       toTop?: true;
+      // The rest is shuffled into the deck, in no order of the player's (#3089, Areel Shaw).
+      shuffled?: true;
       // The cards are revealed, not examined (#2619, You Could Be Invaluable).
       reveal?: true;
       // The rest's places, one card each in the order (#2619, Cryptic Revelation): the bottom, removed from the game.
@@ -331,6 +333,8 @@ export type ResolveStep =
       rest: 'topOrdered' | 'topOrBottom';
       // The end of the dilemma pile examined instead of the top of the draw deck (#2567).
       dilemmaPile?: 'top' | 'bottom';
+      // The bottom of the draw deck is examined too (#3089, Hikaru Sulu Senior Helmsman).
+      andBottom?: true;
       onApply: (top: string[], bottom: string[]) => void;
     }
   // The download into hand of a played card (#1810): the `cards` of the draw deck that pass the model's test
@@ -2511,13 +2515,15 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
   const rest = restOf(picked);
   const end = step.toTop ? 'top' : 'bottom';
   const applyLabel = (picks: string[], left: number) =>
-    step.restEach
-      ? picks.length
-        ? `Take ${picks.length}, place the rest`
-        : 'Place the rest'
-      : picks.length
-        ? `Take ${picks.length}, place ${left} on ${end}`
-        : `Place ${left} on ${end}`;
+    step.shuffled
+      ? `Take ${picks.length}, shuffle ${left} into the deck`
+      : step.restEach
+        ? picks.length
+          ? `Take ${picks.length}, place the rest`
+          : 'Place the rest'
+        : picks.length
+          ? `Take ${picks.length}, place ${left} on ${end}`
+          : `Place ${left} on ${end}`;
   const restEachFooter = step.restEach
     ?.map(
       (place, i) =>
@@ -2562,15 +2568,18 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
             labelOf: (c) => (step.takes(c) ? undefined : 'Cannot be taken'),
             confirm: (picks) => {
               const left = restOf(picks).length;
-              return left > 1 ? `Take ${picks.length}, then order the ${end}` : applyLabel(picks, left);
+              return left > 1 && !step.shuffled ? `Take ${picks.length}, then order the ${end}` : applyLabel(picks, left);
             },
-            onConfirm: (picks) => (restOf(picks).length > 1 ? carousel.setOpen(false) : step.onApply(picks, restOf(picks))),
+            onConfirm: (picks) =>
+              restOf(picks).length > 1 && !step.shuffled ? carousel.setOpen(false) : step.onApply(picks, restOf(picks)),
           }}
         />
       )}
       <p className="text-sm text-text-primary">
         {n === 0
-          ? 'Your draw deck is empty: nothing to examine.'
+          ? step.shuffled
+            ? 'There is no card to examine.'
+            : 'Your draw deck is empty: nothing to examine.'
           : `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck${step.reveal ? ', revealed' : ''}: ${take}`}
       </p>
       <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -2587,7 +2596,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
           />
         ))}
       </div>
-      {rest.length > 0 && (
+      {rest.length > 0 && !step.shuffled && (
         <BottomOrder
           ids={rest}
           nameOf={(id) => cardDisplayName(byId.get(id)!.card)}
@@ -2653,7 +2662,9 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
                 : `The ${step.dilemmaPile} ${what} of the dilemma pile: ${task}`
               : n === 0
                 ? 'Your draw deck is empty: nothing to examine.'
-                : `The top ${what} of your draw deck: ${task}`
+                : step.andBottom
+                  ? `The ${what} of the top and the bottom of your draw deck: ${task}`
+                  : `The top ${what} of your draw deck: ${task}`
           }
         />
       </p>

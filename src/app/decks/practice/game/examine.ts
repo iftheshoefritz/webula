@@ -87,7 +87,12 @@ export function runExamineInPlace(
  * fewer cards there, those there are (`examineCount`). The bottom's are in pile order, the very bottom card last.
  */
 export function examinedCardsOf(table: TableState, step: ExamineDrawDeckStep): CardInstance[] {
-  if (!step.dilemmaPile) return shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
+  if (!step.dilemmaPile) {
+    const top = shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
+    if (!step.andBottom) return top;
+    // Hikaru Sulu Senior Helmsman (#3089): the bottom cards that are not among the top ones.
+    return [...top, ...table.drawDeck.slice(Math.max(top.length, table.drawDeck.length - step.andBottom))];
+  }
   const n = examineCount(step, table.dilemmaPile.length);
   return step.dilemmaPile === 'top' ? table.dilemmaPile.slice(0, n) : table.dilemmaPile.slice(table.dilemmaPile.length - n);
 }
@@ -136,8 +141,9 @@ export function runDrawDeckExamine(
   const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
   const removed = input.removed ?? [];
   if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop) || !Array.isArray(removed)) return null;
-  if ((step.rest === 'bottomOrdered' && toTop.length) || (step.rest === 'topOrdered' && toBottom.length)) return null;
-  const top = shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
+  if (step.rest === 'bottomOrdered' && toTop.length) return null;
+  if ((step.rest === 'topOrdered' || step.rest === 'shuffled') && toBottom.length) return null;
+  const top = examinedCardsOf(table, step);
   const ids = [...input.take, ...toTop, ...toBottom, ...removed];
   if (new Set(ids).size !== ids.length || ids.length !== top.length || !top.every((c) => ids.includes(c.id))) return null;
   // Cryptic Revelation (#2619): the cards not taken fill the places of `restEach` in the card's order, one each.
@@ -174,6 +180,8 @@ export function runDrawDeckExamine(
       step: 'examine',
       taken: input.take.map((id) => cardName(table, id)),
       bottom: toBottom.length,
+      ...(step.rest === 'shuffled' ? { shuffledIn: true as const } : {}),
+      ...(step.andBottom ? { andBottom: true as const } : {}),
       ...(step.rest === 'bottomOrdered' ? {} : { top: toTop.length }),
       ...(step.restEach ? { removed: removed.map((id) => cardName(table, id)) } : {}),
       // A reveal (#2619) names every card it showed, the top first.

@@ -1,6 +1,6 @@
 // The card definitions of SL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseOne, download, draw, nameCard, playFromDiscardAsIfInHand, shuffle } from '../effectSteps';
+import { chooseOne, download, draw, nameCard, playFromDiscardAsIfInHand, revealCards, shuffle } from '../effectSteps';
 import { rowAt, when } from '../modifiers/builders';
 import type { AmountContext } from '../modifiers/model';
 import { isPersonnel } from '../modifiers/words';
@@ -9,7 +9,7 @@ import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { boughtByCost, ordered, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
@@ -112,6 +112,19 @@ export const SL: CardDefinition[] = [
       "You may play this personnel at cost +1 to reveal a player's hand and choose a non-ship card to be shuffled into its owner's deck.",
       mayCostModel(1, 'Reveal a hand'),
     ),
+    boughtByCost('Then, that player draws a card.', {
+      steps: [
+        revealCards({ kind: 'hand' }),
+        {
+          kind: 'place',
+          of: { kind: 'fromHand', count: 1, test: [{ notTypes: ['ship'] }], text: 'a non-ship card' },
+          to: { kind: 'drawDeckTop' },
+        },
+        shuffle(),
+        draw(1),
+      ],
+      text: 'Reveal your hand and choose a non-ship card to be shuffled into your deck. Then draw a card.',
+    }),
   ]),
   defineCard('Benjamin Sisko Master Chef', [
     // (#2912) One Artifact of any type (`Artifact.` in `Keywords`), played by the table's own play and charged as from the

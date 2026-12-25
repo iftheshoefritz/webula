@@ -294,6 +294,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   "Nu'Daq Tenacious Rival": '#2903',
   'Ocett Dogged Rival': '#2910',
   'Mark Jameson Senior Mission Specialist': '#2849',
+  // #3089: the effects of an optional play cost, `optionalCostEffects.test.ts`.
+  'Spock Flirting with Danger': '#3089',
   // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.
   'Benjamin Sisko Master Chef': '#2912',
   'William Gardner': '#2909',
@@ -303,11 +305,17 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Ruk Old One Servitor': '#2902',
   Kol: '#2909',
   'Harcourt Fenton Mudd Swindler, Conman, Liar, Rogue': '#2785',
+  // #3089: the effects of an optional play cost, `optionalCostEffects.test.ts`.
+  'James T. Kirk Dubious Duplicate': '#3089',
   'Ilia Probing Simulacrum': '#2872',
   'Deal With the Count Man': '#2483',
   // #2911: the "When you play" clauses of `whenPlayedSearchAndChoice.test.ts`.
   'Kira Nerys Rescuer': '#2911',
   'Orfil Quinteros': '#2877',
+  // #3089: the effects of an optional play cost, `optionalCostEffects.test.ts`.
+  'Areel Shaw': '#3089',
+  'Hikaru Sulu Senior Helmsman': '#3089',
+  'James T. Kirk Highly-Decorated Captain': '#3089',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.
