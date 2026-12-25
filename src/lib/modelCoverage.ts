@@ -161,10 +161,11 @@ export function abilityTagsOf(ability: Ability, clause: string): Pick<Clause, 'c
   return triggerTagsOf(clause);
 }
 
-// A sentence ends at a stop, or at a stop inside a closing parenthesis: "(… each of your turns.) Order - …".
+// A sentence ends at a stop, or at a stop inside a closing parenthesis: "(… each of your turns.) Order - …". A stop
+// inside a brace reference ends none: "{U.S.S. Voyager}" is one name (#3091).
 const sentencesOf = (text: string): string[] =>
   text
-    .split(/(?<=[.!?]\)?)\s+/)
+    .split(/(?<=[.!?]\)?)\s+(?![^{]*\})/)
     .map((s) => s.trim())
     .filter(Boolean);
 

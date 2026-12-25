@@ -28,6 +28,7 @@ import { scoreOnCompletion } from '../triggers/titles/completion';
 import { commands, ownTimedChangeTotal, staffedShipAtThisMission, type TableView, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, selfGain, WHILE } from './modifierAbilities';
+import { NO_HEADQUARTERS, ownPlaceRule } from './placeAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -234,6 +235,10 @@ export const TITW: CardDefinition[] = [
       'To play this ship, you must command four space missions.',
       PLAYED,
       toPlay(commands({ of: 'missions', type: 's' }, 'space missions', { min: 4, text: 'you must command four space missions' })),
+    ), // Read from the game text (`playPlaces/parse.ts`, `sameMissionAsShip`): the ship row of each mission with a U.S.S. Voyager.
+    ownPlaceRule(
+      'While you do not command a headquarters mission, you may play this ship at the same mission as your {U.S.S. Voyager}.',
+      NO_HEADQUARTERS,
     ),
   ]),
   defineCard('Starship Defiant Ripe for the Taking', [

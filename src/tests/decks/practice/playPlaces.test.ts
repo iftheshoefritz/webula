@@ -3,6 +3,7 @@ import { join } from 'path';
 import { placeTableOf, playPlacesOf, type PlayPlaces } from '../../../app/decks/practice/playPlaces';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { clauseTextsOf } from '../../../lib/modelCoverage';
 import { playPlacesOfRow } from '../../../lib/playPlaces';
 import { classifySentence, sentencesOf } from '../../../lib/playPlaces/parse';
 
@@ -195,6 +196,34 @@ describe("I.K.S. Voq'leng Ship of Prophecy (#3072)", () => {
     const clause = 'While this ship is at a [DQ] mission, you may play [Kli] personnel and equipment aboard this ship.';
     expect(cardDefinitionOf(VOQLENG)?.abilities.map((a) => a.clause)).toContain(clause);
     expect(row(VOQLENG).gametext).toContain(clause.toLowerCase());
+  });
+});
+
+// (#3091) "While you do not command a headquarters mission, you may play this ship at the same mission as your
+// {U.S.S. Voyager}.": the ship row of each mission with that ship, and none while a headquarters is commanded.
+describe.each(['Delta Flyer Innovative Vessel', 'Delta Flyer Rebuilt "Hot Rod"'])('%s (#3091)', (title) => {
+  // The file doubles the quotes of "Hot Rod", which the rows here keep.
+  const flyer = cards.find((c) => c.originalName.replace(/""/g, '"') === title)!.originalName;
+  const CLAUSE = 'While you do not command a headquarters mission, you may play this ship at the same mission as your {U.S.S. Voyager}.';
+  const shipRows = (...slots: Partial<MissionSlot>[]) => sorted(playPlacesOf(row(flyer), tableOf(slots)))?.shipRows;
+
+  it('plays at the mission of U.S.S. Voyager, and at no other', () => {
+    expect(
+      shipRows({ mission: instance(MOAB) }, { mission: instance(MOAB), ships: [instance('U.S.S. Voyager Home Away From Home')] }),
+    ).toEqual([1]);
+    expect(shipRows({ mission: instance(MOAB) })).toEqual([]);
+  });
+
+  it('plays nowhere beside U.S.S. Voyager while the player commands a headquarters mission', () => {
+    expect(
+      shipRows({ mission: instance(EARTH) }, { mission: instance(MOAB), ships: [instance('U.S.S. Voyager Home Away From Home')] }),
+    ).not.toContain(1);
+  });
+
+  it('is quoted by its definition, and the coverage keeps the name in braces whole', () => {
+    expect(cardDefinitionOf(title)?.abilities.map((a) => a.clause)).toContain(CLAUSE);
+    expect(row(flyer).gametext).toContain(CLAUSE.toLowerCase());
+    expect(clauseTextsOf(row(flyer).gametext)).not.toContain('voyager}.');
   });
 });
 

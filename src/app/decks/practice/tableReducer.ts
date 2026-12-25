@@ -636,6 +636,8 @@ export type TableAction =
   // move (`withShuffleOrders`): absent is off, and the range models do not apply.
   // `ruleWarnings` are the play rules the move breaks (#1821, `ruleWarningsOf` in `playRules.ts`), which the
   // page stamps on it while "Check uniqueness and limits" is on, for the log. The reducer ignores them.
+  // `becomes` is the affiliation a play makes the card (#3091, `playedBecomesOf`), which the page stamps on the play; the
+  // reducer keeps it on the landed card as its `keptAffiliation`.
   | {
       type: 'move';
       id: string;
@@ -648,6 +650,7 @@ export type TableAction =
       costDiscard?: string[];
       cardText?: boolean;
       ruleWarnings?: RuleWarning[];
+      becomes?: string;
     }
   // `picks` is the roll the page made for the reveal snapshot this flip takes (#1594,
   // `withShuffleOrders` in `game/withShuffleOrders.ts`), which the snapshot keeps, so the reducer stays pure.
@@ -1640,6 +1643,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           ? { named: undefined, namedTurn: undefined, namedInPlay: undefined }
           : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
+        ...(action.becomes ? { keptAffiliation: action.becomes } : {}),
         // The turn it went onto a core card (#2738); a drop back where it was keeps the turn it had.
         ...(onCoreCard && !toSameLocation
           ? { placedTurn: state.turn }
