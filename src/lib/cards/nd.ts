@@ -1,7 +1,7 @@
 // The card definitions of ND, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { rowAt, when } from '../modifiers/builders';
-import { hasKeyword, hasWholeIcon, isEquipment } from '../modifiers/words';
+import { rowAt, strengthInCombat, when } from '../modifiers/builders';
+import { hasAffiliation, hasKeyword, hasSkill, hasWholeIcon, isEquipment } from '../modifiers/words';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
@@ -27,6 +27,16 @@ export const ND: CardDefinition[] = [
       'Each of your Officer personnel present gains Diplomacy.',
       ALWAYS,
       rowAt('group', 'group', { skills: { gain: ['Diplomacy'], who: { skill: 'officer' } } }),
+    ),
+  ]),
+  defineCard('TR-116 Rifle', [
+    // (#3066) As Vidiian Harvester's: the [Fed] Treachery personnel of its group that a combat in progress involves. Not
+    // modelled: the order, which kills an opponent's personnel present; the opponent's personnel are not on the solo
+    // table (#2242, #1758), left to #2759.
+    modifier(
+      'While in combat, each of your [Fed] Treachery personnel present is Strength +1.',
+      WHILE,
+      strengthInCombat((p) => hasAffiliation(p, 'federation') && hasSkill(p, 'treachery')),
     ),
   ]),
   defineCard("Chu'lak Calculating Killer", [

@@ -27,7 +27,17 @@ import {
   scorePerPick,
   shuffle,
 } from '../effectSteps';
-import { attributes, hasTrait, mustCommandPersonnel, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import {
+  attributes,
+  hasTrait,
+  mustCommandPersonnel,
+  others,
+  rowAt,
+  shipAttributes,
+  strengthInCombat,
+  toPlay,
+  when,
+} from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
 import { commands, personnel, scoreAtLeast, shipWithAboard, viewCardTitleOf, type Condition } from '../tableView';
@@ -101,6 +111,14 @@ export const SE: CardDefinition[] = [
       ...playDownload('How Would You Like a Trip to Romulus?', titled('How Would You Like a Trip to Romulus?')),
       text: 'You may download How Would You Like a Trip to Romulus?',
     }),
+  ]),
+  defineCard('Bajoran Phaser Pistol', [
+    // (#3066) As Vidiian Harvester's: the [Baj] personnel of its group that a combat in progress involves.
+    modifier(
+      'While in combat, each of your [Baj] personnel present is Strength +1.',
+      WHILE,
+      strengthInCombat((p) => hasAffiliation(p, 'bajoran')),
+    ),
   ]),
   defineCard('Nel Apgar Temperamental Researcher', [
     // "When you play this personnel, you may draw three cards, then place three cards from hand on the bottom of your
