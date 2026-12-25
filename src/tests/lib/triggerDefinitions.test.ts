@@ -997,6 +997,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2980: `sameCostExchanges.test.ts`.
             'Worf First Officer',
             'Alyssa Ogawa Chief Medical Officer',
+            // The abilities of #3023: `facedDilemmaCostKillPresent.test.ts`.
+            'Naomi Wildman Astrometrics Officer',
+            'John Frederick Paxton Man of His Word',
           ].includes(a.title),
       ),
       {
