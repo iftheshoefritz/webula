@@ -131,7 +131,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
-              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table.core), cardText);
+              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table), cardText);
               return {
                 // Aboard the ship it is the Commander of (#2973), as the live crew marks it: Tal Celes's partner test reads it.
                 card: row && live.cards.some((c) => c.id === p.id && c.card?.commandsItsShip) ? { ...row, commandsItsShip: true } : row,
@@ -1165,7 +1165,7 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
     ...live,
     // The equipment of the row stays, which a counted gain of the equipment present reads (#2965).
     cards: [
-      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table.core), true) })),
+      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table), true) })),
       ...live.cards.filter((c) => c.card?.type === 'equipment'),
     ],
     mission: missionRowOnTable(

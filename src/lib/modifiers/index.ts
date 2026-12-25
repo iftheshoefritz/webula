@@ -23,6 +23,8 @@ import {
 } from '../dilemmaBot/gains';
 import { partnerTraitsOf } from '../dilemmaBot/simulator';
 import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
+import { rowCardTitleOf } from '../cardTitle';
+import { isCommanderOf } from '../commander';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import { cardHasTraits, missions, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES } from './model';
@@ -57,6 +59,7 @@ const AMOUNT_PLACES: Record<
   | 'skillLoss'
   | 'keywords'
   | 'icons'
+  | 'staffedByTitle'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -152,8 +155,13 @@ const AMOUNT_PLACES: Record<
     ['self', 'self'],
   ],
   // The icon changes (#2570), read by `iconChangesOfCore` while the table view is built: a core card changes every
-  // personnel the player commands.
-  icons: [['core', 'commanded']],
+  // personnel the player commands; and by `iconChangesOfShip` (#2840): a ship changes the personnel of its crew.
+  icons: [
+    ['core', 'commanded'],
+    ['shipRow', 'crew'],
+  ],
+  // What staffs a ship whatever its requirements (#2840), read by `staffedByTitleOf`: the ship itself.
+  staffedByTitle: [['self', 'self']],
   // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
   // placed on that mission card.
   regions: [['missionCard', 'itsMission']],
@@ -218,6 +226,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'skillLoss' ||
             q === 'keywords' ||
             q === 'icons' ||
+            q === 'staffedByTitle' ||
             q === 'regions' ||
             q === 'consume' ||
             q === 'hqPlacement' ||
@@ -850,6 +859,24 @@ export const iconChangesOfCore = (core: readonly any[]): IconChange[] =>
   core.flatMap((row) =>
     row ? modifierRowsOf(rowTitleKey(row)).flatMap((r) => (r.source === 'core' && r.changes.icons ? [r.changes.icons] : [])) : [],
   );
+
+/**
+ * The icon changes a ship gives its crew (#2840), each `icons` row of the row `ship` whose condition holds: with
+ * `commanderAboard`, one of `aboard`, the rows of its unstopped personnel, is the ship's Commander. Plain data, as those of
+ * the core, for the table view reads them while it builds. The caller asks for no stopped ship: its text cannot be used
+ * (Glossary › stopped, p. 20).
+ */
+export const iconChangesOfShip = (ship: any, aboard: readonly any[]): IconChange[] =>
+  modifierRowsOf(rowTitleKey(ship)).flatMap((r) => {
+    const change = r.source === 'shipRow' ? r.changes.icons : undefined;
+    if (!change) return [];
+    const commanded = aboard.some((p) => isCommanderOf(String(p.keywords ?? ''), rowCardTitleOf(ship)));
+    return !change.commanderAboard || commanded ? [change] : [];
+  });
+
+/** The card title of the personnel that staffs the ship `ship` (a row) while aboard (#2840), or undefined for no such text. */
+export const staffedByTitleOf = (ship: any): string | undefined =>
+  modifierRowsOf(rowTitleKey(ship)).find((r) => r.changes.staffedByTitle)?.changes.staffedByTitle;
 
 /** The icons of `card` after each change whose `who` its printed traits pass: the lost icons leave, then each gained one joins. */
 export function withIconChanges(card: ViewTableCard, changes: readonly IconChange[]): string[] {

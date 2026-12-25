@@ -126,6 +126,8 @@ export const Ge: CardDefinition[] = [
         attributes(({ slot, target }) => (isPersonnel(target) && hasWord(slot?.card?.row?.affiliation, 'bor') ? 1 : 0)),
       ),
     ),
+    // (#2840) Whatever its staffing requirements: {Borg Queen} by card title.
+    modifier('While your Borg Queen is aboard this ship, it is staffed.', WHILE, rowAt('self', 'self', { staffedByTitle: 'borg queen' })),
   ]),
   defineCard('Tuvok Undercover', [
     selfGain(
