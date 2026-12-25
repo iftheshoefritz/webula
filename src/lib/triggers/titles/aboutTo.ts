@@ -78,6 +78,15 @@ export function presentWithEquipment(view: TableView, source: TriggerContext['so
 }
 
 /**
+ * Whether the unstopped personnel `id` is equipped with an equipment (#2827, Glossary › equipped with, p. 17): one is present
+ * with it, in its away team or crew.
+ */
+export const isEquipped = (view: TableView, id: string | undefined): boolean =>
+  view.missions
+    .flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew)])
+    .some((c) => c.type === 'equipment' && presentWithEquipment(view, c, id));
+
+/**
  * Whether the cards `a` and `b` are in one away team or one crew at one mission, stopped or not (#2784): "present"
  * after a stop, "When your [Voy] personnel present is stopped", where the stopped personnel was present with the source
  * card when the stop came (Other Important Rules › Present, p. 13). `presentWithSource` needs both unstopped.

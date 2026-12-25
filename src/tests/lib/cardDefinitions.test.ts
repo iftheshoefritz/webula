@@ -261,6 +261,9 @@ describe('the tags of the card definitions (#1997)', () => {
     // is a response to the reveal.
     if (/^While this personnel is facing a dilemma [^.]*to prevent and overcome that dilemma\.$/.test(clause))
       expect(a.opens).toEqual({ when: 'dilemma.revealed' });
+    // So is "each dilemma he faces … is prevented and overcome" (#2827, Montgomery Scott Relic).
+    else if (/^While [^.]*, each dilemma he faces [^.]* is prevented and overcome\.$/.test(clause))
+      expect(a.opens).toEqual({ when: 'dilemma.revealed' });
     else if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
     if (/^Order\b/.test(clause)) expect(kind).toBe('order');

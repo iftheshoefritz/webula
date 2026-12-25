@@ -3,7 +3,7 @@
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
 import type { DownloadTest } from '../effectSteps';
-import type { DilemmaImmunity, KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { DilemmaImmunity, KeywordChange, MissionCondition, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type {
   Condition,
@@ -47,6 +47,7 @@ export type Quantity =
   | 'points'
   | 'requirementAttributes'
   | 'byDilemmas'
+  | 'facedSelection'
   | PermissionQuantity;
 
 /**
@@ -377,7 +378,22 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * reads it for each dilemma (`facedImmunitiesOf`). A stop or kill by the failed attempt is not by a dilemma, and still applies.
    */
   byDilemmas?: DilemmaImmunity;
+  /**
+   * A change of the selections of each dilemma the target faces, while the row holds (#2827), read by `facedSelectionsOf`
+   * where the practice attempt builds the play of the faced dilemma, as the timed changes of an ability's use are.
+   */
+  facedSelection?: FacedSelection;
 }
+
+/**
+ * What a `facedSelection` change does (#2827): `excludeChosen`, "he and each Honor personnel present cannot be randomly
+ * selected by that dilemma" (Klag Second Officer), the source and each personnel facing it with the skill `withSkill`; or
+ * `randomIsPlayerChoice`, "each random selection made by the faced dilemma is your choice" (Jonathan Archer Novice
+ * Mediator). It holds for a dilemma that requires one of `requires`, a lower-case skill, and at a mission of `mission`.
+ */
+export type FacedSelection = { requires?: string[]; mission?: MissionCondition } & (
+  { to: 'excludeChosen'; withSkill: string } | { to: 'randomIsPlayerChoice' }
+);
 
 /** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */
 export interface PointsContext {

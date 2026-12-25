@@ -141,6 +141,17 @@ export const sourceFacesRevealed =
     !!event.revealed?.some((d) => d.id === event.dilemma.id && d.cost >= minCost && !d.requiresSkill);
 
 /**
+ * "each dilemma he faces that requires Programming or Transporters" (#2827, Montgomery Scott Relic): the source faces the
+ * revealed dilemma, unstopped at the reveal, as `sourceFacesRevealed`'s, and that dilemma requires one of `skills`, lower case.
+ */
+export const sourceFacesRequiring =
+  (skills: readonly string[]) =>
+  (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
+    !!source &&
+    (event.facing ?? []).some((p) => p.id === source.id) &&
+    !!event.revealed?.some((d) => d.id === event.dilemma.id && d.requiredSkills.some((s) => skills.includes(s)));
+
+/**
  * "While this personnel is facing a dilemma that has requirements you cannot meet" (#3024, James T. Kirk Living Legend):
  * the source faces the revealed dilemma, unstopped at the reveal, as `sourceFacesRevealed`'s, and that dilemma has a check
  * of the group's requirements its attempting personnel do not meet (`RevealedDilemmaFacts.requirementsUnmet`). Outside a

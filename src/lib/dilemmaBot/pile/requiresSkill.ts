@@ -5,6 +5,8 @@ import { DilemmaModel, PileAttempt } from './model';
 import { LABEL_SEED } from './label';
 import { playPileStack } from './play';
 import { modelOf } from './registry';
+import { requiredSkillsOf } from './play';
+import { BOT_SKILLS } from '../requirements';
 
 // Whether a dilemma "requires a skill" (#1761), for a mission's "does not require a skill". The
 // owner's ruling: read it from the bot's model where one exists, and from the dilemma's text otherwise.
@@ -40,6 +42,20 @@ export function textRequiresSkill(row: DilemmaTextRow | null | undefined): boole
 export function dilemmaRequiresSkill(row: ({ originalName?: string } & DilemmaTextRow) | null | undefined, attempt: PileAttempt): boolean {
   const model = row?.originalName ? modelOf(row.originalName) : undefined;
   return model ? modelRequiresSkill(model, attempt) : textRequiresSkill(row);
+}
+
+/**
+ * The skills the dilemma of `row` requires (#2827, "a dilemma that requires Honor or Officer"), lower case, read where
+ * `dilemmaRequiresSkill` reads whether it requires one: its model's play when the registry holds its title, else its text.
+ */
+export function dilemmaRequiredSkills(
+  row: ({ originalName?: string } & DilemmaTextRow) | null | undefined,
+  attempt: PileAttempt,
+): string[] {
+  const model = row?.originalName ? modelOf(row.originalName) : undefined;
+  if (model) return [...requiredSkillsOf(model, attempt)].map((i) => BOT_SKILLS[i].toLowerCase());
+  const runs = dilemmaRequirementsOf(row) ?? [row?.gametext ?? ''];
+  return SKILLS.filter((skill) => runs.some((run) => new RegExp(`\\b${skill}\\b`, 'i').test(run))).map((s) => s.toLowerCase());
 }
 
 /**

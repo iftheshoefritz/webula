@@ -35,11 +35,18 @@ import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
-import { pickedPresent } from '../triggers/titles/reveal';
+import { pickedPresent, sourceFacesRequiring } from '../triggers/titles/reveal';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { scoreOnCompletion, usesSkill } from '../triggers/titles/completion';
 import { ONCE_EACH_ATTEMPT, ONCE_EACH_TURN } from '../useLimit';
-import { presentWithEquipment, presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
+import {
+  isEquipped,
+  presentWithEquipment,
+  presentWithSource,
+  preventAboutTo,
+  preventRevealed,
+  unstoppedPersonnel,
+} from '../triggers/titles/aboutTo';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -720,6 +727,17 @@ export const SW: CardDefinition[] = [
         ],
         { may: true },
       ),
+    ),
+  ]),
+  defineCard('Montgomery Scott Relic', [
+    // (#2827) Mandatory, with no "may" (Glossary › actions › Response actions, p. 15): the bot's Resolve takes it. "If your
+    // unstopped personnel is present with your equipment, he or she is "equipped with" that equipment." (Glossary ›
+    // equipped with, p. 17)
+    preventRevealed(
+      'While this personnel is equipped with an equipment, each dilemma he faces that requires Programming or Transporters is prevented and overcome.',
+      'self',
+      (event, context) =>
+        isEquipped(context.view, context.source?.id) && sourceFacesRequiring(['programming', 'transporters'])(event, context),
     ),
   ]),
 ];

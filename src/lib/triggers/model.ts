@@ -424,6 +424,8 @@ export interface RevealedDilemmaFacts {
   id: string;
   cost: number;
   readonly requiresSkill: boolean;
+  /** The skills it requires (#2827, `dilemmaRequiredSkills`), lower case, read when first asked. */
+  readonly requiredSkills: readonly string[];
   /**
    * Whether it "has requirements you cannot meet" (#3024, `dilemmaRequirementsUnmet`): a check of the group's
    * requirements of its bot model that the attempting personnel do not meet, read when first asked.
