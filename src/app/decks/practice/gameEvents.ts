@@ -44,7 +44,7 @@ import {
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from './tableReducer';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { skillLevelsOf } from '../../../lib/attemptAbilities';
-import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
+import { skillsGainedOf, skillsLostOf, timedSkillsOf } from '../../../lib/modifiers';
 import { turnPlayOf } from './costFacts';
 
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : '');
@@ -1202,9 +1202,10 @@ function skillLevelsNowOf(table: TableState, id: string | undefined, skill: stri
   if (!card) return 0;
   const { view } = tableReadOf(table);
   const key = skill.toLowerCase();
-  return [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].filter(
-    (k) => k.toLowerCase() === key,
-  ).length;
+  const count = (skills: string[]) => skills.filter((k) => k.toLowerCase() === key).length;
+  const levels = [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)];
+  // A level its own text makes it lose (#2837).
+  return Math.max(0, count(levels) - count(skillsLostOf(view, modifierCardOf(card))));
 }
 
 // One `skillGained` for each skill of `gained` (a skill once per level), of the card `card` (#2331, #2956). The card had

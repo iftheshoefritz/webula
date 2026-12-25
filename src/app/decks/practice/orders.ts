@@ -48,6 +48,7 @@ import {
   headquartersPlacementMissionsOf,
   shipOnRow,
   skillsGainedOf,
+  skillsLostOf,
   timedLostSkillsOf,
   timedReducedSkillsOf,
   timedSkillLossOf,
@@ -382,7 +383,7 @@ function killYourPersonnelCandidates(
  * The skills of the card `id` on the table now (#2984), each spelled as `SKILLS` spells it, once per level: its printed
  * ones, those the table gives it (`skillsGainedOf`) and those an ability made it gain for a time (`timedSkillsOf`),
  * without those it lost for a time, all of them (#2399), every level of one (#2610) or a number of levels (#2984,
- * `timedReducedSkillsOf`). None for a card that is not on the table.
+ * `timedReducedSkillsOf`), and a level of each its own text makes it lose (#2837, `skillsLostOf`). None for a card that is not on the table.
  */
 export function skillLevelsOnTableOf(table: TableState, id: string): string[] {
   const card = findInstanceAnywhere(table, id)?.instance;
@@ -393,7 +394,7 @@ export function skillLevelsOnTableOf(table: TableState, id: string): string[] {
   const levels = [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, id)];
   return withoutReducedLevels(
     levels.filter((k) => !lost.includes(k.toLowerCase())),
-    timedReducedSkillsOf(view, id),
+    [...skillsLostOf(view, modifierCardOf(card)), ...timedReducedSkillsOf(view, id)],
   );
 }
 

@@ -94,7 +94,8 @@ export interface Profile {
 }
 
 function addGain(profile: Profile, gain: PersonnelGain) {
-  gain.skills.forEach((level, i) => (profile.skills[i] += level));
+  // A lost level (#2837) takes one the personnel has: never below none.
+  gain.skills.forEach((level, i) => (profile.skills[i] = level < 0 ? Math.max(0, profile.skills[i] + level) : profile.skills[i] + level));
   gain.attrs.forEach((delta, i) => (profile.attrs[i] += delta));
 }
 
