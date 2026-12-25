@@ -307,7 +307,7 @@ function costRecordAboard(record: unknown): string | undefined {
 /**
  * The number of an order's cost record that bounds the cost of the events its destroy takes (#2555, #2558,
  * `EventsInPlayOf.costLessThan`, `costAtMost`): the count of a reveal, or the printed cost of the personnel a stop stopped
- * or a kill killed (#2646); 0 with none.
+ * or a kill killed (#2646), or of the card a place placed (#3052), which a draw counts too (`recordedCost`); 0 with none.
  */
 export function costRecordBound(record: unknown, bound: CostBound): number {
   return costRecordNumber(record, bound === 'revealed' ? 'revealedCount' : bound);
@@ -316,7 +316,7 @@ export function costRecordBound(record: unknown, bound: CostBound): number {
 /** The printed cost of the card an order's random discard discarded (#2604, Improved Scenery); 0 with none. */
 export const costRecordDiscardedCost = (record: unknown): number => costRecordNumber(record, 'discardedCost');
 
-function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost' | 'discardedCost' | 'killedCost'): number {
+function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost' | 'discardedCost' | 'killedCost' | 'placedCost'): number {
   const of = (r: unknown): number | undefined => {
     const n = r && typeof r === 'object' ? (r as OrderCostRecord)[field] : undefined;
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : undefined;

@@ -573,6 +573,7 @@ const ALLOWED = new Map<string, string>([
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count perAffiliation', 'a count of the different affiliations among personnel'], // Common Cause; Common Purpose (#2542 part 2)
   ['draw.count pickedCost', 'a count equal to the cost of the card the step before picked (#2547)'], // Worth the Price; Defragmentation Drone, Lon Suder Casual Killer
+  ['draw.count recordedCost', "a count equal to a number the order's cost recorded, the cost of the card it placed (#3052)"], // Seven of Nine Part of the Greater Whole; N'Vek Soldier of the Underground
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of onYourEvents', "a card placed on one of the player's events of a test, placed"], // Doctor Chaotica (#2865); Lonzak Loyal Henchman
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster
@@ -624,7 +625,6 @@ const ALLOWED = new Map<string, string>([
   ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
-  ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet

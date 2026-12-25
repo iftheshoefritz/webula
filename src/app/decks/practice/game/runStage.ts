@@ -41,6 +41,7 @@ import {
   placeNeedsNoPick,
   beneathPickedMission,
   eventsCostBoundOf,
+  type CostBound,
   eventsInPlayTest,
   type CombatStep,
   fromHandWithCount,
@@ -237,7 +238,10 @@ export function runStage(
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
       const at = subject.kind === 'play' ? subject.pending.at : undefined;
       const sourceId = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at, sourceId });
+      // Seven of Nine Part of the Greater Whole (#3052): a count the order's cost recorded.
+      const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
+      const recorded = (bound: CostBound) => (orderUsed?.kind === 'orderUsed' ? costRecordBound(orderUsed.cost, bound) : 0);
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, picks, at, sourceId, costBound: recorded });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;

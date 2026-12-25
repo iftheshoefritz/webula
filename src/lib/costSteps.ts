@@ -155,7 +155,10 @@ export const costAnchoredOnSubject = (cost: Cost): boolean =>
 export type CostPlaceOf =
   | Extract<PlaceOf, { kind: 'thisCard' }>
   | HandPick
-  | { kind: 'present'; types: string[]; text: string }
+  // With `test` (#3052), only a card that passes it too, Seven of Nine Part of the Greater Whole's "your Drone present";
+  // with `recordCost`, the payment records the printed cost of the card it placed (`OrderCostRecord.placedCost`), which a
+  // later step reads ("that Drone's cost"), as a stop's and a kill's `recordCost` do.
+  | { kind: 'present'; types: string[]; text: string; test?: DownloadTest[]; recordCost?: true }
   | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
   // A card the player commands but does not own that passes `test` (#2449), of the card selector `commandedNotOwned`:
   // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9). A stopped card counts:

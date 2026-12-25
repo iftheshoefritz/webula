@@ -207,21 +207,27 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'draw',
           groups: [],
           fixed:
-            step.count.kind === 'perAffiliation'
-              ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
-              : step.count.kind === 'perUser'
-                ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
-                  perUserCount(
-                    step.count,
-                    table,
-                    table,
-                    selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
-                  )
-                : (drawWanted(step.count, {
-                    anyCompleted: anyMissionCompleted,
-                    // One for each mission (#2875): the count the draw itself reads.
-                    ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-                  }) ?? 0),
+            step.count.kind === 'recordedCost'
+              ? // Seven of Nine Part of the Greater Whole (#3052): the printed cost of the Drone the order's cost placed.
+                (() => {
+                  const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
+                  return used?.kind === 'orderUsed' ? costRecordBound(used.cost, step.count.of) : 0;
+                })()
+              : step.count.kind === 'perAffiliation'
+                ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
+                : step.count.kind === 'perUser'
+                  ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
+                    perUserCount(
+                      step.count,
+                      table,
+                      table,
+                      selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
+                    )
+                  : (drawWanted(step.count, {
+                      anyCompleted: anyMissionCompleted,
+                      // One for each mission (#2875): the count the draw itself reads.
+                      ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+                    }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {

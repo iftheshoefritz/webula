@@ -357,7 +357,11 @@ export function costCandidates(
   if (step.kind !== 'place') return [];
   const of = step.of;
   if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
-  if (of.kind === 'present') return (group ?? []).filter((c) => c.id !== sourceId && of.types.includes(typeOf(c)));
+  // Seven of Nine Part of the Greater Whole (#3052): of the place's test too, "your Drone present".
+  if (of.kind === 'present')
+    return (group ?? []).filter(
+      (c) => c.id !== sourceId && of.types.includes(typeOf(c)) && (!of.test || downloadTakes({ test: of.test }, c.card)),
+    );
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
   if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.

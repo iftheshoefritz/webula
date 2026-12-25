@@ -320,6 +320,8 @@ export interface CostStepPaid {
   discardedCost?: number;
   /** The printed cost of the personnel a kill with `recordCost` killed (#2646). */
   killedCost?: number;
+  /** The printed cost of the card a place of a card present with `recordCost` placed (#3052). */
+  placedCost?: number;
 }
 
 // What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
@@ -414,7 +416,7 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
       ? { placedOnThis: names }
       : step.to.kind === 'drawDeckTop'
         ? { placedOnTop: names }
-        : { placed: names };
+        : { placed: names, ...(paid.placedCost !== undefined ? { placedCost: paid.placedCost } : {}) };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
   // The cards of the hand a reveal picked (#2665), by name, and by card title for a copy of one.
   if (step.kind === 'reveal' && step.of.kind === 'fromHand') return { revealed: names, revealedTitles: paid.revealedTitles ?? [] };
@@ -558,7 +560,11 @@ function costStepPaid(
         ...(killedCost !== undefined ? { killedCost } : {}),
       });
     }
-    if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
+    if (step.kind === 'place') {
+      // Seven of Nine Part of the Greater Whole (#3052): the printed cost of the card placed, for "that Drone's cost".
+      const placedCost = step.of.kind === 'present' && step.of.recordCost ? printedCostOf(start, ids) : undefined;
+      return changed(placedTo(start, ids, step.to, sourceId), { names, ...(placedCost !== undefined ? { placedCost } : {}) });
+    }
     // Umat'Adan Eager Fifth (#2975): the picked personnel to the hand.
     if (step.kind === 'return') return changed(tableReducer(start, { type: 'move', id: ids[0], to: 'hand' }), { names });
     // Discreet Inquiry (#2665): the picked cards stay in the hand; only the record changes (Glossary › reveal, p. 19).

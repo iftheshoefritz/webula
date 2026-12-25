@@ -1,0 +1,113 @@
+// Issue #3052 (18b-2 of #2835): orders with a new cost, a Drone present, a Drone aboard, the top of the deck. Seven of Nine
+// Part of the Greater Whole is her real row of the card data; every other card is invented.
+import { renderHook } from '@testing-library/react';
+import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import { gameLogText } from '../../../app/decks/practice/gameLogText';
+import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { costCandidates } from '../../../app/decks/practice/orders';
+import { orderModelsOf } from '../../../lib/orderModels';
+import { cardData } from '../../fixtures/botFixtureTables';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    cost: '1',
+    gametext: '',
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
+  face: 'up',
+});
+const person = (id: string, affiliation: string, extra: Record<string, unknown> = {}): CardInstance =>
+  card(id, {
+    type: 'personnel',
+    affiliation,
+    species: 'Borg',
+    skills: 'Physics',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...extra,
+  });
+const real = (title: string, id: string): CardInstance => {
+  const found = cardData.find((r) => r.originalName === title);
+  if (!found) throw new Error(`no row ${title}`);
+  return { id, card: { ...found, count: 1 } as CardInstance['card'], face: 'up' };
+};
+const deck = (n: number) => Array.from({ length: n }, (_, i) => card(`d${i}`, { type: 'event' }));
+
+function table(awayTeam: CardInstance[], over: Partial<TableState> = {}, ships: CardInstance[] = []): TableState {
+  return {
+    ...initialTableState,
+    segment: 'orders',
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'P' }),
+      ships: i === 1 ? ships : [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
+    ...over,
+  };
+}
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
+const offered = (s: GameState, id: string) => availableOrdersOf(s).some((o) => o.instance.id === id);
+const panelOf = (game: GameState) =>
+  renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch: jest.fn(),
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  ).result.current.orderStep;
+
+describe('Seven of Nine Part of the Greater Whole (#3052)', () => {
+  const SEVEN = 'Seven of Nine Part of the Greater Whole';
+  const drone = person('drone', 'Borg', { keywords: 'Drone.', cost: '3' });
+  const other = person('other', 'Borg', { cost: '4' });
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(SEVEN).map((m) => m.text)).toEqual([
+      "Place your Drone present on the bottom of his or her owner's deck to draw a number of cards equal to that Drone's cost.",
+    ]);
+  });
+
+  it("places a Drone present on the bottom of the deck, then draws that Drone's cost", () => {
+    const s = initialGameState(table([real(SEVEN, 'seven'), drone, other], { drawDeck: deck(5) }));
+    expect(offered(s, 'seven')).toBe(true);
+    // The cost takes only the Drone present, never she, never a personnel who is not a Drone.
+    const candidates = costCandidates(s.table, orderModelsOf(SEVEN)[0].cost[0], 'seven', s.table.missions[0].awayTeam);
+    expect(candidates.map((c) => c.id)).toEqual(['drone']);
+    expect(run(s, { type: 'useOrder', id: 'seven', order: 0, ids: ['other'] })).toBe(s);
+    expect(run(s, { type: 'useOrder', id: 'seven', order: 0, ids: ['seven'] })).toBe(s);
+    const paid = run(s, { type: 'useOrder', id: 'seven', order: 0, ids: ['drone'] });
+    expect(paid.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['seven', 'other']);
+    expect(paid.table.drawDeck.map((c) => c.id).at(-1)).toBe('drone');
+    // The draw shows the recorded cost, 3, and draws three cards.
+    expect(panelOf(paid)).toMatchObject({ step: 'draw', fixed: 3 });
+    const done = run(paid, { type: 'effectStep' });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['d0', 'd1', 'd2']);
+    expect(gameLogText(done.log)).toMatch(/placed drone on the bottom of the draw deck, drew 3 cards/);
+  });
+
+  it('cannot be paid with no other Drone present, and draws nothing for a Drone of cost 0', () => {
+    const none = initialGameState(table([real(SEVEN, 'seven'), other], { drawDeck: deck(5) }));
+    expect(run(none, { type: 'useOrder', id: 'seven', order: 0, ids: ['other'] })).toBe(none);
+    const free = person('free', 'Borg', { keywords: 'Drone.', cost: '0' });
+    const s = initialGameState(table([real(SEVEN, 'seven'), free], { drawDeck: deck(5) }));
+    const done = run(s, { type: 'useOrder', id: 'seven', order: 0, ids: ['free'] }, { type: 'effectStep' });
+    expect(done.table.hand).toEqual([]);
+  });
+});

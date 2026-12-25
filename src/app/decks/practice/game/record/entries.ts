@@ -1109,6 +1109,9 @@ export interface OrderCostRecord {
   // The printed cost of the personnel the kill killed (#2646, Vorta Discipline's "equal to or less than that Jem'Hadar's
   // cost").
   killedCost?: number;
+  // The printed cost of the card a place of a card present placed (#3052, Seven of Nine Part of the Greater Whole's "equal
+  // to that Drone's cost").
+  placedCost?: number;
   // The count of cards on the ability's own card when its destroy moved them (#2554, Straight and Steady); absent is 0.
   onThis?: number;
   // The cards of the discard pile a `remove` part removed from the game (#2398, Covenant).
