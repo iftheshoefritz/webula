@@ -398,6 +398,10 @@ const ADDED_SINCE = [
   'Shakaar Edon First Minister of Bajor',
   'Danara Pel Ethical Hematologist',
   'Timicin Irresolute Scientist',
+  // The personnel and the ship on the result of combat or an engagement (#3061).
+  'Day Kannu Field Colonel',
+  'Okala Ahnlo Unsung Hero',
+  'Solace Bio-Matter Collector',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips

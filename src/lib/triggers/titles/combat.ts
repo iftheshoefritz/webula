@@ -27,6 +27,20 @@ export const wonInvolving =
       involvedPersonnelOf(event, view).filter((c) => downloadTakes({ test: involving.test }, c.row)).length >= involving.count);
 
 /**
+ * "When you win combat involving this personnel" (#3061), or "an engagement" (#3062): the player won, and the source is
+ * one of the involved personnel of the event, of an away team or a crew.
+ */
+export const wonInvolvingThis = (event: ResultEvent, { source }: TriggerContext): boolean =>
+  event.result === 'won' && !!source && event.personnel.some((c) => c.id === source.id);
+
+/**
+ * "When you win combat or an engagement at this mission" (#3061, a ship's): the player won, at the mission whose ship row
+ * holds the source. The source need not be involved.
+ */
+export const wonAtThisMission = (event: ResultEvent, { view, source }: TriggerContext): boolean =>
+  event.result === 'won' && !!source && (view.missions[event.missionIndex]?.ships ?? []).some((s) => s.id === source.id);
+
+/**
  * "When an engagement involving your [Kli] ship begins at this mission, if this personnel is aboard a ship" (#2726): the
  * begun engagement involves a ship that passes `test`, at the mission of the source, which is aboard a ship there.
  */
@@ -44,10 +58,3 @@ export const inCombatInvolving =
   (test: DownloadTest[]) =>
   (event: GameEventOf<'inCombat'>, { view }: { view: TableView }): boolean =>
     involvedPersonnelOf(event, view).some((c) => downloadTakes({ test }, c.row));
-
-/**
- * "When you win an engagement involving this personnel" (#3062): the player won (p. 14), and the source is among the
- * involved personnel, those aboard the involved ships of an engagement (`engagementBegan`).
- */
-export const wonInvolvingThis = (event: ResultEvent, { source }: TriggerContext): boolean =>
-  event.result === 'won' && !!source && event.personnel.some((c) => c.id === source.id);
