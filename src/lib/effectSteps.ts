@@ -614,6 +614,11 @@ export interface RevealStep {
   byCoreEventCost?: true;
   /** "Take each Treachery personnel revealed into your hand" (#2875): each revealed card of the test goes to the hand. */
   takeEach?: { test: DownloadTest[]; testText: string };
+  /**
+   * "Discard all interrupts revealed this way" (#3053, Edward Jellico Brusque Martinet): each revealed card of the test
+   * goes to the discard pile; the rest stay on top in the same order.
+   */
+  discardEach?: { test: DownloadTest[]; testText: string };
 }
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';

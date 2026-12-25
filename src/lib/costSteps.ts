@@ -115,7 +115,9 @@ export type CostDiscardOf =
  * one whose current attribute (`attributeOf`, the attempt's gains counted) is above the value; with `aboardShip` (#2557, Preeminent Precision's "your [SF] Engineer aboard your ship"), only one
  * aboard a ship, which the payment records (`aboard`) for "that ship"; with `recordCost` (#2558, Moment of Triumph's "an
  * event with a cost less than that personnel's"), the payment records the printed cost of the personnel it stopped
- * (`OrderCostRecord.stoppedCost`), which a later step reads.
+ * (`OrderCostRecord.stoppedCost`), which a later step reads; with `skillRequiredHere` (#3053, Edward Jellico Brusque
+ * Martinet's "your personnel present with a skill required by this mission"), only one with a skill the mission he is at
+ * requires (`hasSkillRequiredByItsMission`).
  */
 export type CostStopOf =
   | { kind: 'thisCard' }
@@ -134,6 +136,7 @@ export type CostStopOf =
       attributeAbove?: { quantity: 'integrity' | 'cunning' | 'strength'; value: number };
       aboardShip?: true;
       recordCost?: true;
+      skillRequiredHere?: true;
     };
 
 /**

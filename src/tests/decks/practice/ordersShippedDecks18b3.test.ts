@@ -5,6 +5,7 @@ import { renderHook } from '@testing-library/react';
 import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
@@ -170,5 +171,69 @@ describe('Susan Khouri Humane Caregiver (#3053)', () => {
     const done = run(used, { type: 'effectStep', ids: [] });
     expect(done).not.toBe(used);
     expect(done.table.hand).toEqual([]);
+  });
+});
+
+describe('Edward Jellico Brusque Martinet (#3053)', () => {
+  const JELLICO = 'Edward Jellico Brusque Martinet';
+  const geologist = person('geologist', { skills: 'Geology' });
+  const biologist = person('biologist', { skills: 'Biology' });
+  const int1 = card('int1', { type: 'interrupt' });
+  const int2 = card('int2', { type: 'interrupt' });
+  const ev = card('ev', { type: 'event' });
+  const deep = card('deep', { type: 'interrupt' });
+  const at = (skills: string, awayTeam: CardInstance[], drawDeck: CardInstance[]): GameState => {
+    const t = table(awayTeam, { drawDeck });
+    const [first, ...rest] = t.missions;
+    return initialGameState({
+      ...t,
+      missions: [{ ...first, mission: { ...first.mission!, card: { ...first.mission!.card, skills } as CardInstance['card'] } }, ...rest],
+    });
+  };
+  const use = (id: string): GameAction => ({ type: 'useOrder', id: 'jellico', order: 0, ids: [id] });
+
+  it('quotes the Order, once each turn', () => {
+    const [model] = orderModelsOf(JELLICO);
+    expect(model.text).toBe(
+      'Stop your personnel present with a skill required by this mission to make each player reveal the top three cards of their deck. Discard all interrupts revealed this way. You may do this only once each turn.',
+    );
+    expect(model.limit).toBeDefined();
+  });
+
+  it('stops a personnel with a required skill, then discards the interrupts of the top three cards', () => {
+    const s = at('Geology, Physics, and Cunning>32', [real(JELLICO, 'jellico'), geologist, biologist], [int1, ev, int2, deep]);
+    expect(offered(s, 'jellico')).toBe(true);
+    // Neither the personnel nor himself has a skill the mission requires.
+    expect(run(s, use('biologist'))).toBe(s);
+    expect(run(s, use('jellico'))).toBe(s);
+    const used = run(s, use('geologist'));
+    expect(used.table.missions[0].awayTeam.filter((c) => c.stopped).map((c) => c.id)).toEqual(['geologist']);
+    expect(panelOf(used)).toMatchObject({
+      step: 'orderCost',
+      task: 'Reveal the top 3 cards of your deck and discard each interrupt revealed',
+      noPick: true,
+    });
+    const done = run(used, { type: 'effectStep' });
+    expect(done.table.drawDeck.map((c) => c.id)).toEqual(['ev', 'deep']);
+    expect(done.table.discard.map((c) => c.id).sort()).toEqual(['int1', 'int2']);
+    expect(gameLogText(done.log)).toMatch(/revealed the top of the draw deck: int1, ev(,| and) int2.*discarded int1 and int2/);
+    expect(done.log.flatMap((e) => gameEventsOf(e, done.table)).filter((e) => e.kind === 'discarded')).toMatchObject([
+      { from: 'drawDeckTop', count: 2 },
+    ]);
+    expect(offered(done, 'jellico')).toBe(false);
+  });
+
+  it('may stop himself, and discards none with no interrupt revealed', () => {
+    const s = at('Leadership, Physics, and Cunning>32', [real(JELLICO, 'jellico')], [ev]);
+    const done = run(s, use('jellico'), { type: 'effectStep' });
+    expect(done.table.missions[0].awayTeam[0].stopped).toBe(true);
+    expect(done.table.drawDeck.map((c) => c.id)).toEqual(['ev']);
+    expect(gameLogText(done.log)).toMatch(/discarded none/);
+  });
+
+  it('is not offered with no such personnel present', () => {
+    expect(offered(at('Geology', [real(JELLICO, 'jellico'), biologist], [ev]), 'jellico')).toBe(false);
+    expect(offered(at('Geology', [real(JELLICO, 'jellico'), { ...geologist, stopped: true }], [ev]), 'jellico')).toBe(false);
+    expect(offered(at('', [real(JELLICO, 'jellico')], [ev]), 'jellico')).toBe(false);
   });
 });

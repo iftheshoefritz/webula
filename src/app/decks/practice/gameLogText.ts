@@ -826,6 +826,14 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           const cards = `revealed the top of the draw deck for the cost of ${s.byCostOf}: ${cardsText(s.cards)}`;
           return [cards, s.taken.length ? `took ${cardsText(s.taken)} into hand` : 'took none'];
         }
+        // Edward Jellico Brusque Martinet (#3053): the revealed cards of a test discarded.
+        if (s.discarded) {
+          if (!s.cards.length) return ['revealed no card: the draw deck is empty'];
+          return [
+            `revealed the top of the draw deck: ${cardsText(s.cards)}`,
+            s.discarded.length ? `discarded ${cardsText(s.discarded)}` : 'discarded none',
+          ];
+        }
         return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];

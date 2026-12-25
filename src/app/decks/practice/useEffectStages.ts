@@ -1652,11 +1652,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
-        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log.
+        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log. Edward
+        // Jellico Brusque Martinet (#3053): the discard of the revealed cards of a test runs with it.
         if (step.of.kind === 'drawDeckTop')
           return {
             step: 'orderCost',
-            task: (step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`,
+            task: `${(step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`}${
+              step.discardEach ? ` and discard each ${step.discardEach.testText} revealed` : ''
+            }`,
             action: 'Reveal',
             count: 0,
             noPick: true,
