@@ -9,8 +9,9 @@ export type { PlayPlaces } from '../../../lib/playPlaces';
 
 /** The table as the play-place model reads it. The brig is the opponent's, so it commands nothing. */
 export function placeTableOf(table: TableState): PlaceTable {
-  // Each card in play with its kept affiliation (#2025).
-  const rows = (cards: CardInstance[]): PlaceCardRow[] => cards.flatMap((c) => (c.card ? [inPlayRowOf(c)] : []));
+  // Each card in play with its kept affiliation (#2025), and whether it is stopped (#3075).
+  const rows = (cards: CardInstance[]): PlaceCardRow[] =>
+    cards.flatMap((c) => (c.card ? [c.stopped ? { ...inPlayRowOf(c), stopped: true } : inPlayRowOf(c)] : []));
   return {
     slots: table.missions.map((slot) => ({
       mission: slot.mission?.card ?? null,

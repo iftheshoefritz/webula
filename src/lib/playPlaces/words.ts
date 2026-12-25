@@ -65,6 +65,8 @@ export function hasIcon(card: PlaceCardRow | null, icon: string): boolean {
 
 export const isHeadquarters = (mission: PlaceCardRow | null): boolean => !!mission && str(mission.missiontype ?? mission.mission) === 'h';
 
+export const isPlanet = (mission: PlaceCardRow | null): boolean => !!mission && str(mission.missiontype ?? mission.mission) === 'p';
+
 export const isPersonnel = (card: PlaceCardRow) => typeOf(card) === 'personnel';
 
 export const slotsWhere = (table: PlaceTable, test: (slot: PlaceSlot) => boolean): number[] =>
