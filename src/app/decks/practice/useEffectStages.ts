@@ -135,7 +135,7 @@ export interface EffectStagesArgs {
   game: GameState;
   data: any[];
   dispatch: (action: GameAction) => void;
-  nameCardOptionsOf: (of: NameCardOf) => { what: string; titles: string[] };
+  nameCardOptionsOf: (of: NameCardOf, sourceId?: string) => { what: string; titles: string[] };
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
   // "Choose cards in a carousel" (#2380): the draw step of an in-place resolution chooses in the carousel.
   pileCarouselOn?: boolean;
@@ -463,6 +463,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
           // Renewal Scroll (#1837): a skill of the card the order placed on its card.
+          // Benjamin Sisko Outlaw (#3054): the card's own choice, each chip in its words; no placed card.
+          if (step.of.among)
+            return {
+              step: 'chooseSkill',
+              prompt: 'Choose one for this personnel to gain',
+              skills: chooseSkillOptions(table, sourceId, step.of),
+              labels: step.of.among.map((o) => o.text),
+              onChoose: (skill) => send({ skill }),
+            };
           const card = chooseSkillCardOf(table, sourceId);
           return {
             step: 'chooseSkill',
@@ -647,7 +656,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'nameCard':
         // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
         // play of an event on a mission card (#1789): a dilemma or an event.
-        return { step: 'nameCard', ...nameCardOptionsOf(step.of), onName: (name) => send({ name }) };
+        return {
+          step: 'nameCard',
+          ...nameCardOptionsOf(step.of, sourceId ?? pendingTrigger?.target.source),
+          onName: (name) => send({ name }),
+        };
       case 'takeNamedDilemmas':
         // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
         // `removeOne` (#2513), no mission: the first copy is removed from the game.

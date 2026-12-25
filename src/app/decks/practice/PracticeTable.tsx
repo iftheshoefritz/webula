@@ -318,7 +318,8 @@ function PracticeDrawContent() {
   // choice of its order.
   const [orderPickId, setOrderPickId] = useState<string | null>(null);
   // What a `nameCard` step names (#2024, #1789), "a dilemma", and the titles its picker offers.
-  const nameCardOptionsOf = (of: NameCardOf): { what: string; titles: string[] } =>
+  // `sourceId` is the card that names it, for "one of your unique personnel present" (#3054).
+  const nameCardOptionsOf = (of: NameCardOf, sourceId?: string): { what: string; titles: string[] } =>
     of.kind === 'dilemma'
       ? { what: 'a dilemma', titles: nameableDilemmaTitles(table, data) }
       : of.kind === 'cardTitle'
@@ -327,7 +328,7 @@ function PracticeDrawContent() {
           ? { what: 'a dilemma beneath one of your missions', titles: dilemmasBeneathMissionsTitles(table) }
           : of.kind === 'region'
             ? { what: 'a region', titles: nameableRegions() }
-            : { what: of.text, titles: nameCardTitles(table, of) };
+            : { what: of.text, titles: nameCardTitles(table, of, sourceId) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
   // Whether the use of `id` on the charge at `target` is a reveal of the top of the draw deck (#1763).
@@ -1598,8 +1599,8 @@ function PracticeDrawContent() {
         {renaming && renamingStep && !dilemmaNaming && (
           <DilemmaNamePicker
             title={cardDisplayName(renaming.card)}
-            heading={`${cardTitleOf(cardDisplayName(renaming.card))}: name ${nameCardOptionsOf(renamingStep.of).what}`}
-            titles={nameCardOptionsOf(renamingStep.of).titles}
+            heading={`${cardTitleOf(cardDisplayName(renaming.card))}: name ${nameCardOptionsOf(renamingStep.of, renaming.id).what}`}
+            titles={nameCardOptionsOf(renamingStep.of, renaming.id).titles}
             onChoose={(named) => {
               dispatch({ type: 'setNamed', id: renaming.id, named });
               setRenamingId(null);

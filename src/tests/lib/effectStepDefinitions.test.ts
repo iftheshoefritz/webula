@@ -206,6 +206,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',
   'Kilana Dissembling Envoy 0': '#3051',
+  // Orders with a choice kept until the order is executed again (#3054): `keptChoiceOrders.test.ts`.
+  'Benjamin Sisko Outlaw 0': '#3054',
+  'Marouk Placing Orders 0': '#3054',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
