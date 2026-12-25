@@ -88,6 +88,7 @@ import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, excha
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
+import { pickedPersonnelCandidates } from './game/stop';
 import {
   beginGroupsOf,
   beginTotalOf,
@@ -463,28 +464,31 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
           };
         }
-        if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
+          // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
+          const holder = sourceId ?? played?.id;
+          if (!holder) return undefined;
           // Renewal Scroll (#1837): a skill of the card the order placed on its card.
           // Benjamin Sisko Outlaw (#3054): the card's own choice, each chip in its words; no placed card.
           if (step.of.among)
             return {
               step: 'chooseSkill',
               prompt: 'Choose one for this personnel to gain',
-              skills: chooseSkillOptions(table, sourceId, step.of),
+              skills: chooseSkillOptions(table, holder, step.of),
               labels: step.of.among.map((o) => o.text),
               onChoose: (skill) => send({ skill }),
             };
-          const card = chooseSkillCardOf(table, sourceId);
+          const card = chooseSkillCardOf(table, holder);
           return {
             step: 'chooseSkill',
             ...(card ? { card } : {}),
             // A Royal Welcome (#2698): any skill, named for the opponent.
             ...(step.of.anySkill ? { prompt: step.of.forOpponent ? 'Name a skill for your opponent' : 'Name a skill' } : {}),
-            skills: chooseSkillOptions(table, sourceId, step.of),
+            skills: chooseSkillOptions(table, holder, step.of),
             onChoose: (skill) => send({ skill }),
           };
         }
+        if (!sourceId) return undefined;
         // A skill the target has (#2331), or another personnel's (#2401), or a species it becomes (#2945), is the value of
         // an attempt ability's gain: an effect has no target.
         if (step.of.kind === 'skillItHas' || step.of.kind === 'skillOfPersonnel' || step.of.kind === 'species') return undefined;
@@ -1439,6 +1443,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'removeDilemma',
           cards: removableDilemmasOf(table, step.of),
           placeOf: (id) => inPlayPlaceOf(table, id),
+          ...(step.of.pileTop !== undefined
+            ? {
+                what: {
+                  task: 'Choose one of the dilemmas you examined to remove from the game',
+                  none: 'The dilemma pile is empty: nothing to remove.',
+                },
+              }
+            : {}),
           ...(step.of.onMission
             ? {
                 what: {
@@ -1789,6 +1801,21 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // A stage with no shuffle of the pile (#2645, And Raise You): the revealed cards stay on top in the same order.
         const inPlace = !stage.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile');
         return { step: 'revealDilemmas', revealed, removed, ...(inPlace ? { inPlace: true as const } : {}), onContinue: () => send({}) };
+      }
+      case 'forbid': {
+        // Janice Rand Captain's Yeoman, Jeffrey Pierce On The Edge (#3090): the personnel the player picks; with none, a
+        // confirm that marks no one.
+        if (step.verb !== 'stop' || step.of.kind !== 'pickedPersonnel') return undefined;
+        const cards = pickedPersonnelCandidates(table, step.of, played?.id);
+        return {
+          step: 'orderCost',
+          task: `Choose ${step.of.text}: it cannot be ${step.kill ? 'stopped or killed' : 'stopped'}${step.by === 'dilemmas' ? ' by dilemmas' : ''} until the end of this turn`,
+          action: 'Choose',
+          count: Math.min(1, cards.length),
+          cards,
+          ...(cards.length ? {} : { noPick: true as const }),
+          onPay: (ids) => send({ ids }),
+        };
       }
       case 'lose': {
         // "subtract a skill from those requirements" (#2672, Outlining the Stakes): a skill the attempted mission's

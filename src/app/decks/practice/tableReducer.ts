@@ -1076,6 +1076,10 @@ const findMissionPileLocation = (state: TableState, id: string): MissionPileLoca
 // card aboard a ship, both do move, so their locations are a `ShipRowLocation`/`CrewLocation`.
 export type TableZone = Zone | 'missions' | ShipRowLocation | CrewLocation | MissionPileLocation | PlacedOnLocation;
 
+/** Whether the card `id` cannot be stopped until the end of the turn (#3090, `TimedChange.cannotBeStopped`). */
+export const cannotBeStoppedOn = (table: Pick<TableState, 'turnTimed'>, id: string): boolean =>
+  (table.turnTimed ?? []).some((t) => t.targetId === id && t.cannotBeStopped === true);
+
 export function findInstanceAnywhere(state: TableState, id: string): { instance: CardInstance; zone: TableZone } | null {
   const zone = findZone(state, id);
   if (zone) {
@@ -2120,8 +2124,9 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // `attemptFailed`, then the stop.
       if (state.missions[missionIndex]?.completed || action.notFailed) return ended;
       // A prevent of the pending stop (#2196) took its personnel out of it: "he is not stopped".
+      // One that cannot be stopped this turn (#3090, Jeffrey Pierce On The Edge) stays unstopped.
       const notStopped = new Set(state.attempt.failing?.notStopped ?? []);
-      const stopped = involved.filter((id) => !notStopped.has(id));
+      const stopped = involved.filter((id) => !notStopped.has(id) && !cannotBeStoppedOn(state, id));
       const failed = stopped.length ? tableReducer(ended, { type: 'setStopped', ids: stopped, stopped: true }) : ended;
       // Then the "When you fail a mission attempt at this mission" hooks of the bot's dilemmas placed on it (#2198),
       // in the fail's own entry, as the next-segment button moves the segment.

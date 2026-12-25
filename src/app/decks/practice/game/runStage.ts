@@ -25,6 +25,7 @@ import {
   downloadMayTakeNone,
   downloadPlayCost,
   downloadTakes,
+  withNamedSkill,
   downloadMost,
   downloadTakesCount,
   EffectStage,
@@ -381,6 +382,20 @@ export function runStage(
           table = moved;
           if (record?.step === 'place') record = { ...record, eventOnShip: name };
         }
+        continue;
+      }
+      if (step.of.kind === 'revealedThisWay' && step.to.kind === 'drawDeckTop') {
+        // Benjamin Finney Bitter Records Officer (#3090): each card the stage's reveal revealed that passes the test, with
+        // the skill the played card named, onto the top of the draw deck. None passes, none moves.
+        if (lead || record?.step !== 'revealHand' || subject.kind !== 'play') return null;
+        const of = step.of;
+        const named = findInstanceAnywhere(table, subject.pending.id)?.instance.named;
+        const test = of.namedSkill ? withNamedSkill({ test: of.test ?? [] }, named) : { test: of.test ?? [] };
+        const ids = revealedThisWay.filter((c) => downloadTakes(test, c.card)).map((c) => c.id);
+        const moved = ids.length ? placeOnDrawDeckTop(table, ids) : table;
+        if (!moved) return null;
+        record = { ...record, toDeckTop: ids.map((id) => cardName(table, id)) };
+        table = moved;
         continue;
       }
       if (step.of.kind === 'revealedThisWay') {
@@ -1033,7 +1048,8 @@ export function runStage(
     if (step.kind === 'chooseValue' && step.of.kind === 'skill') {
       // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
       // Welcome (#2698): any skill less its exclusions, named for the opponent.
-      if (subject.kind !== 'order' || typeof input.skill !== 'string') return null;
+      // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
+      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.skill !== 'string') return null;
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       // Benjamin Sisko Outlaw (#3054): a pick that lasts while the card stays in play.
       table = tableReducer(table, {
@@ -1456,9 +1472,11 @@ export function runStage(
     }
     if (step.kind === 'forbid') {
       // The verb stop, forbidden for a time (#2685, `game/stop.ts`): Leap of Faith's personnel the use named.
-      if (subject.kind !== 'trigger') return null;
-      const id = subject.pending.target.source;
-      const ran = runForbid(table, triggerEntry, step, { id, title: cardName(table, id) });
+      // Janice Rand Captain's Yeoman, Jeffrey Pierce On The Edge (#3090): a play's, of the personnel the player picks.
+      if (subject.kind !== 'trigger' && subject.kind !== 'play') return null;
+      const id = subject.kind === 'play' ? subject.pending.id : subject.pending.target.source;
+      const ran = runForbid(table, triggerEntry, step, { id, title: cardName(table, id) }, input.ids);
+      if (!ran) return null;
       table = ran.table;
       record = ran.record;
       continue;

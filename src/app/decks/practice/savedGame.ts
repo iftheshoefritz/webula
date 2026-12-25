@@ -335,6 +335,7 @@ const isValidTimed = (value: unknown): boolean =>
       (t.cannotUse === undefined || t.cannotUse === true) &&
       (t.hostUsed === undefined || t.hostUsed === true) &&
       (t.cannotBeStoppedByDilemmas === undefined || t.cannotBeStoppedByDilemmas === true) &&
+      (t.cannotBeStopped === undefined || t.cannotBeStopped === true) &&
       (t.cannotBeKilledByDilemmas === undefined || t.cannotBeKilledByDilemmas === true) &&
       (t.cannotBeAttempted === undefined || t.cannotBeAttempted === true) &&
       (t.cannotBeginCombat === undefined || t.cannotBeginCombat === true) &&

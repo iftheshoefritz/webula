@@ -16,22 +16,25 @@
 // cards by name, and `stoppedEventsOf` reads it back as one `unstopped` event.
 
 import {
+  downloadTakes,
   unstopPickFits,
   type CardSelector,
   type ForbidStep,
   type LoseCharacteristicStep,
   type ModifyEffectStep,
+  type PickedPersonnelOf,
   type StopStep,
   type UnstopStep,
 } from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
-import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
+import { cannotBeStoppedOn, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
 import { selectedCardsOf } from './select';
 import { requirementSubtractOptionsOf } from '../attempt';
 import { tableViewOf } from '../tableView';
 import { presentPersonnelOf } from '../triggers';
+import { personnelCandidateGroups, presentPersonnelGroups } from '../personnelChoice';
 
 /** A status the set primitive sets. Stopped is the one a verb sets today. */
 export type CardStatus = { stopped: boolean };
@@ -84,7 +87,7 @@ export function runStop(
   roll?: unknown,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind === 'randomPresent') {
-    const candidates = presentPersonnelOf(table, sourceId);
+    const candidates = presentPersonnelOf(table, sourceId).filter((id) => !cannotBeStoppedOn(table, id));
     if (!candidates.length) return { table, record: { step: stopRecordName(step.of), cards: [] } };
     if (typeof roll !== 'number' || !(roll >= 0 && roll < 1)) return null;
     const id = candidates[Math.floor(roll * candidates.length)];
@@ -93,7 +96,7 @@ export function runStop(
   const of: CardSelector = step.of;
   const ids = selectedCardsOf(of, used, table, sourceId).filter((id) => {
     const found = findInstanceAnywhere(table, id)?.instance;
-    return !!found && found.card?.type === 'personnel' && !found.stopped;
+    return !!found && found.card?.type === 'personnel' && !found.stopped && !cannotBeStoppedOn(table, id);
   });
   return {
     table: setStatus(table, ids, { stopped: true }),
@@ -121,19 +124,27 @@ export function runLose(
   return { table: next, record: { step: 'lose', cards: ids.map((id) => cardName(table, id)) } };
 }
 
+/** The personnel a `forbid` of the player's pick may take (#3090, `PickedPersonnelOf`), `sourceId` the effect's card. */
+export const pickedPersonnelCandidates = (table: TableState, of: PickedPersonnelOf, sourceId: string | undefined): CardInstance[] =>
+  (of.present ? presentPersonnelGroups(table, sourceId) : personnelCandidateGroups(table))
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => downloadTakes({ test: of.test }, c.card));
+
 /**
  * The verb stop, forbidden for a time (#2685, `ForbidStep`): each personnel of the selector still on the table cannot be
  * stopped by dilemmas until the end of the turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`
  * (`setUntil`), which the next turn clears. The dilemma bot's Resolve reads it when it plays the dilemma, so a stop of
  * him by the dilemma already revealed is ignored too. None selected marks no one. The verb attempt (#2671) marks the
- * mission card of the event's slot instead.
+ * mission card of the event's slot instead. A `pickedPersonnel` (#3090) is the player's `picked`, one candidate, none
+ * with no candidate; null for any other pick.
  */
 export function runForbid(
   table: TableState,
   used: RecordEntry | undefined,
   step: ForbidStep,
   source: { id: string; title: string },
-): { table: TableState; record: EffectStepRecord } {
+  picked?: unknown,
+): { table: TableState; record: EffectStepRecord } | null {
   if (step.verb === 'beginCombat') {
     // The verb begin combat (#3070, `ForbidCombatStep`): of the player, so it is keyed to the source card itself.
     const change = { title: source.title, sourceId: source.id, targetId: source.id, changes: {}, cannotBeginCombat: true as const };
@@ -147,9 +158,15 @@ export function runForbid(
     const change = { title: source.title, sourceId: source.id, targetId: mission.id, changes: {}, cannotBeAttempted: true as const };
     return { table: setUntil(table, change, true), record: { step: 'forbid', mission: cardName(table, mission.id) } };
   }
-  const ids = selectedCardsOf(step.of, used, table, source.id).filter(
-    (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
-  );
+  let ids: string[];
+  if (step.of.kind === 'pickedPersonnel') {
+    const candidates = pickedPersonnelCandidates(table, step.of, source.id).map((c) => c.id);
+    ids = Array.isArray(picked) ? picked : [];
+    if (ids.length !== Math.min(1, candidates.length) || !ids.every((id) => candidates.includes(id))) return null;
+  } else
+    ids = selectedCardsOf(step.of, used, table, source.id).filter(
+      (id) => findInstanceAnywhere(table, id)?.instance.card?.type === 'personnel',
+    );
   let next = table;
   if (step.verb === 'randomSelection') {
     // Fennim Incisive Physician (#2950, `ForbidRandomSelectionStep`): out of every random selection to the end of the
@@ -167,13 +184,23 @@ export function runForbid(
   }
   // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas", with `kill`.
   const kill = step.kill ? { cannotBeKilledByDilemmas: true as const } : {};
+  // Jeffrey Pierce On The Edge (#3090): "cannot be stopped", by a dilemma or by anything else.
+  const anything = step.by === 'anything' ? { cannotBeStopped: true as const } : {};
   for (const id of ids)
     next = setUntil(
       next,
-      { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotBeStoppedByDilemmas: true, ...kill },
+      { title: source.title, sourceId: source.id, targetId: id, changes: {}, cannotBeStoppedByDilemmas: true, ...kill, ...anything },
       true,
     );
-  return { table: next, record: { step: 'forbid', cards: ids.map((id) => cardName(table, id)), ...(step.kill ? { kill: true } : {}) } };
+  return {
+    table: next,
+    record: {
+      step: 'forbid',
+      cards: ids.map((id) => cardName(table, id)),
+      ...(step.kill ? { kill: true } : {}),
+      ...(step.by === 'anything' ? { byAnything: true } : {}),
+    },
+  };
 }
 
 /**

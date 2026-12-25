@@ -1375,7 +1375,7 @@ export interface LoseRequirementSkillStep {
  * personnel cannot be killed or stopped by dilemmas until the end of turn", Janice Rand Captain's Yeoman's. The shape of the
  * modifier rows' `stop: 'forbid'` (Lore The One), for a time. "When a card is selected to perform an action and that card
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
- * at once.
+ * at once, but for a `pickedPersonnel` (#3090), whose pick the player makes in the panel.
  */
 export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep | ForbidCombatStep;
 
@@ -1384,9 +1384,22 @@ export interface ForbidStopStep {
   verb: 'stop';
   /** The verb kill too (#2869): "cannot be killed or stopped by dilemmas". */
   kill?: true;
-  of: CardSelector;
-  by: 'dilemmas';
+  of: CardSelector | PickedPersonnelOf;
+  /** `anything` (#3090): "cannot be stopped until the end of this turn", by no dilemma, effect, combat, fail or cost. */
+  by: 'dilemmas' | 'anything';
   until: 'turn';
+}
+
+/**
+ * One unstopped personnel the player commands, picked when the stage runs (#3090), herself or himself too when the test
+ * passes: Janice Rand Captain's Yeoman's "name a unique [TOS] personnel"; with `present`, of the away team or crew of the
+ * effect's card, Jeffrey Pierce On The Edge's "choose a [SF] personnel present". With no candidate the step marks no one.
+ */
+export interface PickedPersonnelOf {
+  kind: 'pickedPersonnel';
+  present?: true;
+  test: DownloadTest[];
+  text: string;
 }
 
 /**
@@ -1613,7 +1626,9 @@ export interface TakeStep {
  *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
  *   your core"), only those of the core. With `onMission` (#3053, Jane Taylor's "remove a Harbinger dilemma on a mission
  *   from the game"), only one placed on a mission card that passes its test, cards on it or not. With no such dilemma the
- *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15).
+ *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15). With `pileTop` (#3090, Spock
+ *   Science Officer's "examine the top four dilemmas of an opponent's dilemma pile and remove one from the game"), only
+ *   one of the top `pileTop` cards of the table's dilemma pile; the others stay on top in the same order.
  * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
  *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
  *   pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
@@ -1642,7 +1657,7 @@ export interface TakeStep {
  *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
  */
 export type RemoveOf =
-  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string } }
+  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string }; pileTop?: number }
   | { kind: 'thisCard' }
   | { kind: 'sourceCard' }
   // With `orEach` (#3044), `atLeast` or each card of the source when it holds fewer: Dukat Pah-Wraith Puppet's "remove two
@@ -1653,7 +1668,11 @@ export type RemoveOf =
   // her discard pile from the game". The discard pile's source leaves out the cards removed already (`sourceCardsOf`).
   | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string }
   | { kind: 'dilemmaPileTop'; count: number }
+  // Joachim (#2308): each revealed dilemma with a copy beneath the player's planet mission. Helen Noel Enterprise
+  // Psychiatrist (#3090): each with a printed cost of `costAtLeast` or more that `requiresNoSkill`, read from its text
+  // (`textRequiresSkill`), since a play has no attempt for the bot's model to read.
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
+  | { kind: 'revealedThisWay'; costAtLeast: number; requiresNoSkill: true }
   // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
   // Ambitious Intellect's "remove that dilemma from the game"), no pick. Its Resolve ends there, as Playing by the
   // Rules' place ends it, so the return does not follow.
@@ -2190,6 +2209,13 @@ export type FromSourceOf =
 export interface RevealedThisWayOf {
   kind: 'revealedThisWay';
   couldBeFacedThere?: true;
+  /**
+   * Only a revealed card that passes this test (#3090), to the top of the draw deck: Benjamin Finney Bitter Records
+   * Officer's "places each revealed personnel with that skill on top of his or her owner's deck". With `namedSkill`, each
+   * test with the skill the played card named (`withNamedSkill`); none named, none passes.
+   */
+  test?: DownloadTest[];
+  namedSkill?: true;
   /**
    * Only a dilemma of this printed cost or less (#2841, Malcolm Reed Weapons Expert's "If that dilemma costs 3 or less,
    * place it face up beneath your non-[HQ] mission"); one that costs more stays where it was.

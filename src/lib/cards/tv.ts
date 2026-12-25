@@ -408,6 +408,21 @@ export const TV: CardDefinition[] = [
   ]),
   defineCard("Janice Rand Captain's Yeoman", [
     costAction('You may play this personnel at cost +2 to name a unique [TOS] personnel.', mayCostModel(2, 'Name a personnel')),
+    // (#3090) The player's pick among the unstopped personnel they command, herself too: the text has no "another". The
+    // mark of George Primmin's `forbid` (#2869), on that personnel alone, which the next turn clears.
+    boughtByCost('That personnel cannot be stopped or killed by dilemmas until the end of this turn.', {
+      steps: [
+        {
+          kind: 'forbid',
+          verb: 'stop',
+          kill: true,
+          of: { kind: 'pickedPersonnel', test: [{ unique: true, icons: ['[tos]'] }], text: 'a unique [TOS] personnel' },
+          by: 'dilemmas',
+          until: 'turn',
+        },
+      ],
+      text: 'Name a unique [TOS] personnel. That personnel cannot be stopped or killed by dilemmas until the end of this turn.',
+    }),
   ]),
   defineCard('Josephs', [
     costAction(
@@ -426,6 +441,18 @@ export const TV: CardDefinition[] = [
       "You may play this personnel at cost +2 to examine the top four dilemmas of an opponent's dilemma pile and remove one from the game.",
       mayCostModel(2, 'Remove a dilemma'),
     ),
+    // (#3090) In a bot game only (`needsOpponentDilemmaPile`), where the table's dilemma pile is the bot's, "an
+    // opponent's dilemma pile". The examine moves no card, and the removal takes the one the player picks of the four
+    // (`pileTop`), so the others stay on top in the same order. An examine is private: the log counts the examined
+    // dilemmas and names only the removed one (#1561).
+    boughtByCost('Replace the remaining cards in the same order.', {
+      steps: [
+        { kind: 'examine', of: { kind: 'dilemmaPileTop', count: 4 } },
+        { kind: 'removeFromGame', of: { kind: 'pickedDilemma', pileTop: 4 } },
+      ],
+      text: "Examine the top four dilemmas of an opponent's dilemma pile and remove one from the game. Replace the remaining cards in the same order.",
+      needsOpponentDilemmaPile: true,
+    }),
   ]),
   defineCard('Uhura Skilled Technician', [
     costAction(
