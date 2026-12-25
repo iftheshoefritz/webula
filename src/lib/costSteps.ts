@@ -225,12 +225,14 @@ export type CostKillOf =
    * player that passes that test, Vorta Discipline's "Kill your Jem'Hadar present with a Treachery Vorta"; a stopped
    * personnel is present with no one (Glossary › stopped, p. 19). With `recordCost` (#2646), the payment records the
    * printed cost of the personnel killed (`OrderCostRecord.killedCost`), which a later step reads ("that Jem'Hadar's
-   * cost").
+   * cost"). With `present` (#3023), only one of the source's own group (`opts.group`), the source itself too, John
+   * Frederick Paxton Man of His Word's "kill your [SF] Dissident personnel present".
    */
   | {
       kind: 'yourPersonnel';
       test: DownloadTest[];
       text: string;
+      present?: true;
       presentWithSubject?: true;
       onPlanet?: true;
       presentWith?: DownloadTest[];
@@ -250,12 +252,15 @@ export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; tes
  * (#2868), only a card in the same away team or crew as the personnel the use is for, the subject of a prevent
  * (`targetId` of `costCandidates`), Earring of Li Nalas's "your Hand Weapon he or she is equipped with": "If a card is
  * aboard a ship, it is present with any other personnel and equipment aboard the same ship." (Other Important Rules ›
- * Present, p. 13)
+ * Present, p. 13) With `costAtLeastFacedDilemma` (#3023), only a card whose printed cost is at least the printed cost of
+ * the dilemma being faced, none with no dilemma faced, Naomi Wildman Astrometrics Officer's "your Temporal event that has
+ * a cost greater than or equal to the cost of that dilemma".
  */
 export interface CommandedDestroyScope {
   test: DownloadTest[];
   present?: true;
   presentWithSubject?: true;
+  costAtLeastFacedDilemma?: true;
 }
 
 /**
