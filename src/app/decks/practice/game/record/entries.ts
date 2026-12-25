@@ -171,6 +171,8 @@ export interface EffectStepTail {
    * Nagus's "otherwise, place it beneath your {Ferenginar}"), by name, and the mission's name. Absent when none moved.
    */
   placedBeneath?: { cards: string[]; mission: string };
+  /** The ships whose Range a `restoreRange` after the stage's lead restored (#3070, Maleth), by name; absent for none. */
+  restoredRange?: string[];
   /** The mission a `flipMission` after the stage's lead turned over (#2857, Genesis Planet), and whether to its back. */
   flippedMission?: { mission: string; flipped: boolean };
   /**
@@ -279,7 +281,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'lose'; cards: string[] }
     // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
     // `randomSelection` (#2950, Fennim Incisive Physician): excluded from random selections until the end of the attempt.
-    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true }
+    // `beginCombat` (#3070, Maleth): of the player, who can begin no combat and no engagement, so it names no card.
+    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true; beginCombat?: true }
     // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
     | { step: 'forbid'; mission: string }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
@@ -486,7 +489,8 @@ export type EffectStepRecord = EffectStepTail &
       }
     // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
     // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
-    // `byHand`, on a win only: the part of "If you win, …" the player does by hand (#2676).
+    // `byHand`: the part of "If you win, …" the player does by hand, on a win (#2676), or of "Otherwise, …", on a loss or a
+    // tie (#3070).
     // `added` (#2655): the additions to the player's total, which `total` holds, Vision of Violence's Strength.
     // `engagement`: of an engagement (#2650), the Weapons of the player's ships against the opponent's Shields.
     // `involved`, `cards` and `ships` (#2651): the begin's, which "When you win combat … involving …" reads; a save
@@ -911,6 +915,9 @@ export interface AttemptAbilityFields {
   card: string;
   ability: number;
   target: string;
+  // The target's instance id (#2815), for a delayed row that acts on it at the end of the attempt
+  // (`TriggerRow.afterAbility` with the selector `eventSubject`). Absent when the card has no such row.
+  targetId?: string;
   changes: Partial<Record<AmountQuantity, number>>;
   // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`. A group's exclusion
   // (#2981): the personnel it left out of random selections.
@@ -1417,6 +1424,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
   if (s.discardedTopCards !== undefined && !isNames(s.discardedTopCards)) return false;
   if (s.discardedAtRandom !== undefined && !isNames(s.discardedAtRandom)) return false;
+  if (s.restoredRange !== undefined && !isNames(s.restoredRange)) return false;
   if (s.scored !== undefined && !Number.isInteger(s.scored)) return false;
   if (s.modified !== undefined && !isModified(s.modified)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
@@ -1513,7 +1521,10 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'forbid')
     return 'mission' in s
       ? typeof s.mission === 'string' && s.mission !== ''
-      : isNames(s.cards) && (s.kill === undefined || s.kill === true) && (s.randomSelection === undefined || s.randomSelection === true);
+      : isNames(s.cards) &&
+          (s.kill === undefined || s.kill === true) &&
+          (s.randomSelection === undefined || s.randomSelection === true) &&
+          (s.beginCombat === undefined || s.beginCombat === true);
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
   if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')

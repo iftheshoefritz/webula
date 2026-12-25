@@ -629,6 +629,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
 // {Ferenginar}").
 // `drawDeck` (#2958): a card in the player's draw deck, "(This ability may be used while this personnel is in your
 // deck.)" (Tuvok Coldly Logical Soldier). The copies there are one source: their rows are the same.
+// `discardPile` (#2815): a card in the player's discard pile, not removed from the game: an interrupt whose use set up a
+// delayed row (`afterAbility`), Cluttering Irrelevancies' "At the end of this mission attempt, return that Hologram …".
 export type TriggerSource =
   | 'drawDeck'
   | 'core'
@@ -640,7 +642,8 @@ export type TriggerSource =
   | 'botDeck'
   | 'damagedShipAtHeadquarters'
   | 'placedBotDilemma'
-  | 'beneathMission';
+  | 'beneathMission'
+  | 'discardPile';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {
@@ -754,6 +757,10 @@ export interface TriggerRow {
    * earlier in the turn of the `turnEnding` event, with a kill at the end of the turn, as its `attemptAbilityUsed`
    * entry records (#1946). A save from before #1946 may hold a turn that ended with no discard segment after the
    * use: the row is then offered at the `turnStarted` event of the next turn instead.
+   *
+   * On the end of an attempt (#2197) the use is one of that attempt. There a row whose steps act on `eventSubject`
+   * (#2815) acts on the target of that use, "that Hologram", as the use recorded it (`AttemptAbilityFields.targetId`),
+   * with no pick. With that card in no away team and no crew any more, the row is not offered.
    */
   afterAbility?: number;
   /**
@@ -861,7 +868,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       (s.kind === 'modify' && (s.of.kind === 'presentSubject' || s.gainsSkillOf?.kind === 'presentSubject')) ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
-      (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
+      (s.kind === 'forbid' && 'of' in s && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject') ||
       // A download of the named personnel's affiliation (#2866, Laavros Kreetassan Civil Servant).
       (s.kind === 'download' && s.of.kind === 'test' && !!s.of.sameAffiliationAsSubject),
@@ -870,7 +877,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
 /** The `presentSubject` selector a row's steps read (#2869, George Primmin Starfleet Security), or undefined. */
 export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind: 'presentSubject' }> | undefined => {
   for (const s of row.steps) {
-    if (s.kind === 'forbid' && s.of.kind === 'presentSubject') return s.of;
+    if (s.kind === 'forbid' && 'of' in s && s.of.kind === 'presentSubject') return s.of;
     // A modify of that personnel, or a gain of one of his or her skills (#2949).
     if (s.kind === 'modify' && s.of.kind === 'presentSubject') return s.of;
     if (s.kind === 'modify' && s.gainsSkillOf?.kind === 'presentSubject') return s.gainsSkillOf;

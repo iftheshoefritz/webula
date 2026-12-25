@@ -388,6 +388,8 @@ const ADDED_SINCE = [
   'Malcolm Reed Damaged Security Officer',
   'Rachel Garrett Restoring the Past',
   'Elim Garak Cold-Blooded Mastermind',
+  // The unstop after a won combat or engagement (#3070), in `combatAftermath.test.ts`.
+  'Maleth',
   // The core row on the result of combat or an engagement, its kill by hand (#2735).
   'Ferocity',
   // The draw for each staffed ship at the mission at the start of the turn (#2857).
@@ -408,6 +410,9 @@ const ADDED_SINCE = [
   'Solace Bio-Matter Collector',
   // The ship's addition of its Weapons to a combat in progress (#3067).
   'I.K.S. Lukara',
+  // The return of a use's target at either end of the attempt (#2815).
+  'Cluttering Irrelevancies',
+  'Cluttering Irrelevancies',
 ];
 // The interrupt of the hand at the start of an attempt (#2401).
 // New Life and Alvera Tree Ritual, the rows of the core at 1.b (#2560), in definition order (FotE, PP), and the chips
@@ -1173,6 +1178,8 @@ describe('the order of the trigger chips (#1999)', () => {
         // And those of #2942: SW.
         'Daneeka Reassuring Physician',
         'Kira Nerys Pious Major',
+        // The return at the end of the attempt (#2815): SW.
+        'Cluttering Irrelevancies',
         'Bejal Otner Wormhole Theorist',
         'Torga IV Strained Negotiations',
         'Risa Shore Leave',

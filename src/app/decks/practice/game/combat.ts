@@ -102,12 +102,16 @@ const meetsSource = (table: TableState, step: Pick<CombatStep, 'source'>, g: Com
   (sourceId !== undefined &&
     (step.source === 'atMission' ? table.missions[g.missionIndex]?.mission?.id === sourceId : g.involved.some((c) => c.id === sourceId)));
 
+/** Whether the player can begin no combat and no engagement this turn (#3070, a `forbid` of the verb begin combat). */
+const forbidsCombat = (table: TableState): boolean => (table.turnTimed ?? []).some((t) => t.cannotBeginCombat);
+
 /**
  * The groups that may begin `step`: an engagement's ships, or a combat's groups. An engagement of the cost's ship
  * (`costShip`, #2737) with the ship `costShip` the order's cost recorded: that ship alone. Without it, as before the cost
  * is paid, every ship, since the cost's candidates hold only ships that may begin it. An engagement of the placed ship
  * (`placedShip`, #2738) with the effect's `records`: the ship its place put on a ship row alone, none with no such place.
- * A begin tied to its own card (`source`, #3068) with that card `sourceId`: the groups that meet the tie alone.
+ * A begin tied to its own card (`source`, #3068) with that card `sourceId`: the groups that meet the tie alone. None
+ * while the player can begin no combat (`forbidsCombat`).
  */
 export const beginGroupsOf = (
   table: TableState,
@@ -116,6 +120,7 @@ export const beginGroupsOf = (
   records?: readonly EffectStepRecord[],
   sourceId?: string,
 ): CombatGroup[] => {
+  if (forbidsCombat(table)) return [];
   if (!step.engagement) return combatGroupsOf(table, step).filter((g) => meetsSource(table, step, g, sourceId));
   const placed = step.engagement.placedShip && records ? (placedShipIdOf(records) ?? '') : undefined;
   return engagementShipsOf(table, step).filter(
@@ -132,7 +137,7 @@ export const beginGroupsOf = (
  * stand for it.
  */
 export const mayBegin = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement' | 'source'>, sourceId?: string): boolean =>
-  !!step.engagement?.placedShip || beginGroupsOf(table, step, undefined, undefined, sourceId).length > 0;
+  (!!step.engagement?.placedShip && !forbidsCombat(table)) || beginGroupsOf(table, step, undefined, undefined, sourceId).length > 0;
 
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
 export const combatGroupText = (table: TableState, group: Pick<CombatGroup, 'missionIndex' | 'shipId'>): string =>
@@ -450,6 +455,7 @@ export function runCombat(
         cards: begin.cards,
         ...(begin.ships ? { ships: begin.ships } : {}),
         ...(result === 'won' && step.ifWinByHand ? { byHand: step.ifWinByHand } : {}),
+        ...((result === 'lost' || result === 'tied') && step.otherwiseByHand ? { byHand: step.otherwiseByHand } : {}),
         ...(result === 'prevented' ? { returned: returned.map((id) => cardName(table, id)) } : {}),
       },
     };

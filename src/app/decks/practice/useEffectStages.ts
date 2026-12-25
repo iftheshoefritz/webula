@@ -592,6 +592,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onResult: (opponentTotal, opponentPrevents) => send({ opponentTotal, ...(opponentPrevents ? { opponentPrevents } : {}) }),
           };
         const result = [...records].reverse().find((r) => r.step === 'combatResult' && 'result' in r);
+        const byHand = result && 'result' in result && result.byHand ? `By hand: ${result.byHand}. ` : '';
         const outcome =
           result && 'result' in result
             ? result.result === 'prevented' && result.by
@@ -599,9 +600,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               : result.result === 'prevented'
                 ? `Your opponent prevented the ${what}, ${result.total} to ${result.opponent}: no winner. `
                 : result.result === 'tied'
-                  ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
-                  : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
-                    (result.byHand ? `By hand: ${result.byHand}. ` : '')
+                  ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. ${byHand}`
+                  : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ${byHand}`
             : '';
         return {
           step: 'orderCost',
