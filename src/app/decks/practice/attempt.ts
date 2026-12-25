@@ -30,6 +30,7 @@ import {
   type BotTableFacts,
 } from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
+import { attributeMeeting, groupAttributeMeetsOf } from '../../../lib/dilemmaBot/attributeMeets';
 import { Rand, requirementProfileOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
 import {
@@ -1178,11 +1179,21 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   if (random || !branches.length) return null;
   const profiles = attempt.personnel.map((p) => requirementProfileOf(p));
   const skills = BOT_SKILLS.map((_, i) => profiles.reduce((t, p) => t + p.skills[i], 0));
-  const attrs = [0, 1, 2].map((a) => profiles.reduce((t, p) => t + p.attrs[a], 0));
+  const everyone = profiles.map((_, k) => k);
+  const meets = groupAttributeMeetsOf(attempt.personnel) ?? [];
+  const attrs = [0, 1, 2].map((a) =>
+    attributeMeeting(
+      a,
+      profiles.reduce((t, p) => t + p.attrs[a], 0),
+      meets,
+      everyone,
+      (k, by) => profiles[k].attrs[by],
+    ),
+  );
   // A dilemma placed on the mission that limits each personnel to one skill (#2263): the default cover respects it.
   const oneSkillEach = (attempt.table.onMission ?? []).some((title) => modelOf(title)?.oneSkillEach);
   const options: CoverOptions = oneSkillEach ? { oneSkillEach } : {};
-  const pool = profiles.map((_, k) => k);
+  const pool = everyone;
   const level = (k: number, i: number) => profiles[k].skills[i];
   const met = (oneSkillEach ? metBranchCovered(branches, attrs, pool, level, options) : metBranch(branches, skills, attrs)) ?? branches[0];
   const uses = coverOf(met, pool, level, options);

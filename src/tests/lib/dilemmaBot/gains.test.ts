@@ -142,7 +142,11 @@ function gainText(gain: PersonnelGain): string {
     : '';
   // A gain to the others present (#2966): "to each [sf] human present".
   const to = gain.grant ? ` to each ${[gain.grantOthers ? 'other' : '', testText(gain.grant), 'present'].filter(Boolean).join(' ')}` : '';
-  return `${head}${to}: ${[attrs.join(', '), skills.join(', ')].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
+  // An attribute requirement met with another attribute (#3020): "integrity requirements with strength".
+  const meets = gain.meets
+    ? `${ATTRIBUTE_NAMES[gain.meets.required]} requirements with ${gain.meets.who ? `${testText(gain.meets.who)} ` : ''}${ATTRIBUTE_NAMES[gain.meets.by]}`
+    : '';
+  return `${head}${to}: ${[attrs.join(', '), skills.join(', '), meets].filter(Boolean).join('; ')}${per}${gain.nextAbility ? ' (next ability)' : ''}`;
 }
 
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
@@ -400,6 +404,7 @@ describe('the gains of the card data', () => {
       'Leonard H. McCoy Remarkable Man *VP | while no completed missions to each present: attributes +2',
       'Leonard H. McCoy Remarkable Man | while no completed missions to each present: attributes +2',
       'Locutus Almost Human | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Martok Founder False Flag Officer | attempting: integrity requirements with strength',
       'Maxwell Forrest Starfleet Executive | while first completed space mission: attributes +1',
       "Miles O'Brien Friendly Repairman | attempting [gq]: cunning +1 per equipment (limit 3)",
       'Morak Pilgrim Cynic | facing [dq]: security, transporters, treachery',
@@ -454,6 +459,7 @@ describe('the gains of the card data', () => {
       'Weyoun Instrument of the Founders | present with founder: attributes +2; security',
       'William Ross "Temporary" Ally *VP | facing: intelligence, treachery',
       'William Ross "Temporary" Ally | facing: intelligence, treachery',
+      'William Smillie Commander in Chief | attempting [kli]: strength requirements with [tos] integrity',
       'William T. Riker Number One *VP | facing: anthropology, security',
       'William T. Riker Number One | facing: anthropology, security',
       'William T. Riker Wistful Admiral | attempting space: attributes +1; diplomacy, law',

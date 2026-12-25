@@ -124,7 +124,9 @@ dilemma(
     (s) => {
       const ks = s.unstopped();
       return ks.some(
-        (a) => s.attr(a, 0) > 6 && ks.some((b) => b !== a && s.attr(b, 1) > 6 && ks.some((c) => c !== a && c !== b && s.attr(c, 2) > 6)),
+        (a) =>
+          s.attrAsRequired(a, 0) > 6 &&
+          ks.some((b) => b !== a && s.attrAsRequired(b, 1) > 6 && ks.some((c) => c !== a && c !== b && s.attrAsRequired(c, 2) > 6)),
       );
     },
     stopAll,
