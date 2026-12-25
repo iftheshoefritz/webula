@@ -24,7 +24,7 @@ import {
 } from '../../../../lib/effectSteps';
 import { underUnfacedOf } from '../gameEvents';
 import { exchangeCandidatesOf, exchangeMatches, presentPersonnelGroups, type PersonnelCandidateGroup } from '../personnelChoice';
-import { discardPileCards } from '../orders';
+import { beneathMissionCards, discardPileCards } from '../orders';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import type { EffectStepInput } from './state';
@@ -46,6 +46,17 @@ export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[]
     : under.map((c) => ({ id: c.id, dilemmaType: String(c.card?.dilemmatype ?? '').toLowerCase() }));
   const ids = new Set(unfaced.filter((c) => !filter.some((f) => f.kind === 'dual') || c.dilemmaType === 'd').map((c) => c.id));
   return under.filter((c) => ids.has(c.id));
+}
+
+/**
+ * The cards a `beneathMission` side of a card title may take (#3042, Ishka Moogie's "a card beneath your {Ferenginar}"):
+ * the player's own cards beneath their missions of that title (`beneathMissionCards`), of the side's test.
+ */
+export function topBeneathExchangeCandidatesOf(table: TableState, step: ExchangeStep): CardInstance[] {
+  const place = step.replacement.place;
+  if (place.kind !== 'beneathMission' || place.title === undefined) return [];
+  const test = step.replacement.test;
+  return beneathMissionCards(table, place.title).filter((c) => !test || downloadTakes({ test }, c.card));
 }
 
 /** The cards of the core a `core` side may take (#2568): those of the step's keyword filter. */
@@ -138,7 +149,8 @@ const slotBeneath = (table: TableState, id: string): number => table.missions.fi
 
 /** The name a record gives an exchange stage: the shape its pair of places wrote before the verb. */
 export const exchangeRecordName = (step: ExchangeStep): EffectRecordStepName =>
-  step.original.place.kind === 'sourceCard'
+  step.original.place.kind === 'sourceCard' ||
+  (step.original.place.kind === 'drawDeckTop' && step.replacement.place.kind === 'beneathMission')
     ? 'exchangeBeneath'
     : step.original.place.kind === 'eventDilemma'
       ? step.replacement.place.kind === 'dilemmaPileTop'
@@ -192,6 +204,11 @@ function placeTarget(
       if (!event || !under) return null;
       return event.about === 'face' ? { to: 'dilemmaStack', position: 'top', face: 'down' } : { to: under };
     case 'beneathMission':
+      // Of a mission of a card title (#3042), the slot its card came from (`sourceSlot`); else the attempted mission.
+      if (place.title !== undefined)
+        return sourceSlot !== undefined && sourceSlot >= 0
+          ? { to: { zone: 'missionPile', missionIndex: sourceSlot, pile: 'underMission' } }
+          : null;
       return under ? { to: under } : null;
     case 'dilemmaPileTop':
       return { to: 'dilemmaPile', position: 'top' };
@@ -255,6 +272,18 @@ export function runExchange(
     // The dilemma about to be faced while it is still on top of the stack, about to be overcome while in the stack.
     const where = event?.about === 'face' ? table.dilemmaStack.slice(0, 1) : table.dilemmaStack;
     original = attempt && event && where.some((c) => c.id === event.id) ? [event.id] : [];
+  } else if (pair === 'drawDeckTop>beneathMission') {
+    // Ishka Moogie (#3042): the top card of the draw deck, examined, with one of the player's cards beneath their mission
+    // of the side's title (`ids`). With no top card or no card beneath, none; else exactly one.
+    const candidates = topBeneathExchangeCandidatesOf(table, step);
+    const ids = Array.isArray(input.ids) ? input.ids : [];
+    if (ids.length !== (candidates.length && table.drawDeck.length ? 1 : 0)) return null;
+    if (ids.length === 1) {
+      if (!candidates.some((c) => c.id === ids[0])) return null;
+      sourceSlot = slotBeneath(table, ids[0]);
+      original = [table.drawDeck[0].id];
+      replacement = [ids[0]];
+    }
   } else if (pair === 'hand>drawDeckTop') {
     // With an empty hand or draw deck the stage takes no pick.
     if (table.hand.length === 0 || table.drawDeck.length === 0) {
@@ -365,6 +394,17 @@ export function runExchange(
         record: {
           step: 'exchangeFacedDilemma',
           ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}),
+        },
+      };
+    case 'drawDeckTop>beneathMission':
+      return {
+        table: next,
+        record: {
+          step: 'exchangeBeneath',
+          from: 'drawDeckTop',
+          ...(went
+            ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), mission: missionName(table, sourceSlot!) }
+            : {}),
         },
       };
     case 'hand>drawDeckTop':

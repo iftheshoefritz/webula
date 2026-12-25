@@ -4,11 +4,14 @@ import {
   destroyEvent,
   download,
   draw,
+  drawIfPicked,
   drawPickedCost,
   exchangeDiscardWithDeck,
+  exchangeTopForBeneath,
   returnEvent,
   shuffle,
   stopRandomPresent,
+  type DownloadTest,
 } from '../effectSteps';
 import { attributes, hasTrait, rowAt, toPlay } from '../modifiers/builders';
 import { each } from '../modifiers/model';
@@ -52,6 +55,9 @@ const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
 const BRUNT_ORDER =
   "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
+
+// Zek The Grand Nagus (#3042): "a [Fer] personnel".
+const FER_PERSONNEL: DownloadTest[] = [{ types: ['personnel'], affiliations: ['ferengi'] }];
 
 export const SW: CardDefinition[] = [
   // (#2967) The ship's gain to each personnel of the Ferengi affiliation in its crew while the crew attempts a space
@@ -739,5 +745,35 @@ export const SW: CardDefinition[] = [
       (event, context) =>
         isEquipped(context.view, context.source?.id) && sourceFacesRequiring(['programming', 'transporters'])(event, context),
     ),
+  ]),
+  defineCard('Ishka Moogie', [
+    // (#3042, 18a-1 of #2834) "Examine" lets the player see the top card (Glossary › examine, p. 17), so the panel shows it
+    // beside the cards beneath Ferenginar. The verb exchange (Glossary › exchange, p. 17): the top card goes beneath
+    // Ferenginar, the picked card on top of the deck. With no Ferenginar, nothing beneath it or an empty deck, the order
+    // has no effect (Glossary › actions › Effects, p. 15).
+    ordered({
+      text: 'Examine the top card of your deck and exchange it with a card beneath your {Ferenginar}.',
+      cost: [],
+      steps: [exchangeTopForBeneath('Ferenginar')],
+    }),
+  ]),
+  defineCard('Zek The Grand Nagus', [
+    // (#3042) The reveal leaves the card on top of the deck (Glossary › reveal, p. 19) and is the stage's pick: the draw
+    // takes it while it is a [Fer] personnel ("Ferengi", an affiliation, #2739), and otherwise the place puts it beneath
+    // the player's first Ferenginar (`unlessPicked`). With no Ferenginar it stays on top.
+    ordered({
+      text: 'Stop this card to reveal the top card of your deck. If it is a [Fer] personnel, draw it; otherwise, place it beneath your {Ferenginar}.',
+      cost: [{ kind: 'stop', of: { kind: 'thisCard' } }],
+      steps: [
+        { kind: 'reveal', of: { kind: 'drawDeckTop', count: 1 } },
+        drawIfPicked(FER_PERSONNEL, 1),
+        {
+          kind: 'place',
+          of: { kind: 'drawDeckTop', count: 1 },
+          to: { kind: 'beneathMission', title: 'Ferenginar' },
+          unlessPicked: FER_PERSONNEL,
+        },
+      ],
+    }),
   ]),
 ];

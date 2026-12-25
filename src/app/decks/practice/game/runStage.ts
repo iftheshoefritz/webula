@@ -343,6 +343,9 @@ export function runStage(
       // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards
       // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
       // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
+      // Zek The Grand Nagus (#3042): "If it is a [Fer] personnel, draw it; otherwise, place it …": the place runs only
+      // when the card the stage's reveal picked fails the test. With no card picked, it has no effect.
+      if (step.unlessPicked && (!picked || downloadTakes({ test: step.unlessPicked }, picked.card))) continue;
       let pick: PlacePick | undefined;
       if (step.of.kind === 'setAside') {
         // Quantum Incursions (#2569): the cards the draw before it set aside, still in the hand, onto the top of the draw
@@ -463,6 +466,9 @@ export function runStage(
       }
       // Cardassian Protectorate's place after its examine (#2439): the log names the card on the event.
       // Holding Cell's place after its name (#2696): the log names the personnel on the event.
+      // Zek The Grand Nagus's place after his reveal (#3042): the log names the card beneath the mission.
+      else if (ran.record.step === 'cardsBeneath' && 'cards' in ran.record && ran.record.cards.length && ran.record.mission)
+        tail.placedBeneath = { cards: ran.record.cards, mission: ran.record.mission };
       else if ((ran.record.step === 'topOnThis' || ran.record.step === 'inPlayOnThis') && 'cards' in ran.record)
         tail.placedOnThis = [...(tail.placedOnThis ?? []), ...ran.record.cards];
       continue;
@@ -1426,6 +1432,7 @@ export function runStage(
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
+      ...(tail.placedBeneath ? { placedBeneath: tail.placedBeneath } : {}),
       ...(tail.scored !== undefined ? { scored: tail.scored } : {}),
       ...(tail.modified ? { modified: tail.modified } : {}),
       ...(tail.flippedMission ? { flippedMission: tail.flippedMission } : {}),

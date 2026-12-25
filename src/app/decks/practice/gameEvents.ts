@@ -765,6 +765,11 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
           ? [exchangedEvent([heldCard(under, s.card)], [heldCard(table.dilemmaStack, s.took)], 'eventDilemma', 'beneathMission')]
           : [];
       case 'exchangeBeneath':
+        // Ishka Moogie (#3042): the top card of the draw deck beneath the mission, the card from beneath it on top.
+        if (s.from === 'drawDeckTop')
+          return typeof s.card === 'string' && typeof s.took === 'string'
+            ? [exchangedEvent([heldCard(under, s.card)], [heldCard(table.drawDeck.slice(0, 1), s.took)], 'drawDeckTop', 'beneathMission')]
+            : [];
         // The trigger's card from beneath a mission into the core, the core card beneath the mission (#2568).
         return typeof s.card === 'string' && typeof s.took === 'string'
           ? [exchangedEvent([heldCard(table.core, s.card)], [heldCard(under, s.took)], 'sourceCard', 'core')]
@@ -920,6 +925,21 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
     if (!s || 'skipped' in s) return [];
     // Rescue Captives (#2548): the place after the discard of the record's lead.
     if (s.placedAtHeadquarters) return atHeadquartersEvents(table, s.placedAtHeadquarters);
+    // Zek The Grand Nagus (#3042): the revealed card beneath the mission the record names, after the reveal of its lead.
+    if (s.placedBeneath) {
+      const { cards, mission } = s.placedBeneath;
+      const slot = table.missions.findIndex((m) => m.mission && nameOf(m.mission) === mission);
+      return slot >= 0
+        ? [
+            {
+              kind: 'placed',
+              cards: cards.map((n) => heldCard(table.missions[slot].underMission, n)),
+              to: 'beneathMission',
+              missionIndex: slot,
+            },
+          ]
+        : [];
+    }
     switch (s.step) {
       case 'beneath': {
         // Oo-mox: the trigger's card beneath the mission the record names.

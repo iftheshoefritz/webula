@@ -187,6 +187,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Dukat Pah-Wraith Puppet 0': '#3044',
   'Charles Tucker III Damaged Engineer 0': '#3044',
   'U.S.S. Defiant Stolen Warship 0': '#3044',
+  // Orders on the cards beneath Ferenginar (#3042): `ferenginarOrders.test.ts`.
+  'Ishka Moogie 0': '#3042',
+  'Zek The Grand Nagus 0': '#3042',
+  'Nog Drill Instructor 0': '#3042',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
