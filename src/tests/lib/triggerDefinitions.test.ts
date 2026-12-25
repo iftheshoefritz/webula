@@ -1002,12 +1002,18 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #2985: `missionSkillsAndSkillPair.test.ts`.
             'Melora Pazlar Independent Personality',
             'Richard Galen Legendary Archaeologist',
+            // The abilities of #3018: `forbidStopAndUnstop.test.ts`.
+            'Tasha Yar Tactical Officer',
+            'Rudolph Ransom Devious Captain',
             // The abilities of #2980: `sameCostExchanges.test.ts`.
             'Worf First Officer',
             'Alyssa Ogawa Chief Medical Officer',
             // The abilities of #3023: `facedDilemmaCostKillPresent.test.ts`.
             'Naomi Wildman Astrometrics Officer',
             'John Frederick Paxton Man of His Word',
+            // The abilities of #3017: `removeAndDestroyedEventCosts.test.ts`.
+            'Julian Bashir "Unnatural Freak"',
+            'Santos Squad Leader',
             // The abilities of #3016: `costCardSkillGains.test.ts`.
             'Gannet Brooks Undercover Operative',
             'Elim Garak Agent of the Obsidian Order',

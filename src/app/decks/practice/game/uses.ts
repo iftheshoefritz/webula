@@ -78,6 +78,8 @@ import {
   requirementSubtractOf,
   requirementSkillReplaceOf,
   scoreStepOf,
+  forbidsStopOfCostCards,
+  unstopsCostCards,
   selectionChangeStepOf,
   sourceOf,
   stepUntilOf,
@@ -104,7 +106,7 @@ import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
 import { moveCards } from './move';
-import { placeWaitsForShip } from './place';
+import { placeWaitsForShip, withJoinedFacing } from './place';
 import { removeFromGame } from './removeFromGame';
 import { shipRangeOnTable } from '../shipRange';
 import { shipAttributesOnTable } from '../attributeModels';
@@ -765,8 +767,15 @@ function withoutFacingTakenByCost(before: TableState, after: TableState): TableS
   const was = inGroup(before);
   const is = inGroup(after);
   const named = new Set([...(snapshot.picks ?? []).flat(), ...(snapshot.chosen ?? [])]);
-  const personnel = snapshot.personnel.filter((p) => !was.has(p.id) || is.has(p.id) || named.has(p.id));
-  if (personnel.length === snapshot.personnel.length) return after;
+  // One the cost stopped (#3018, Rudolph Ransom Devious Captain's "stop this personnel") is stopped in the snapshot too, so
+  // the dilemma neither selects him nor counts his skills: "Remove stopped personnel from the mission attempt" (Execute Orders, p. 11).
+  const stoppedIn = (t: TableState) => new Set((attemptingGroupOf(t)?.cards ?? []).flatMap((c) => (c.stopped ? [c.id] : [])));
+  const wasStopped = stoppedIn(before);
+  const isStopped = stoppedIn(after);
+  const stops = (p: { id: string; stopped: boolean }) => !p.stopped && isStopped.has(p.id) && !wasStopped.has(p.id) && !named.has(p.id);
+  const kept = snapshot.personnel.filter((p) => !was.has(p.id) || is.has(p.id) || named.has(p.id));
+  if (kept.length === snapshot.personnel.length && !kept.some(stops)) return after;
+  const personnel = kept.map((p) => (stops(p) ? { ...p, stopped: true } : p));
   return { ...after, attempt: { ...attempt, revealSnapshot: { ...snapshot, personnel } } };
 }
 
@@ -903,13 +912,14 @@ export function attemptAbilityUseState(
   const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
   const played = playedFrom !== null;
   const onPaid = onPaidOf(state.table, action);
+  const costIds = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
   const choices: AttemptAbilityChoices = {
     index: offer.ability.index,
     targetId: offer.targetId,
     targetName: offer.targetName,
     gains: keys as string[],
-    costIds: Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []),
-    discardedCost: discardedCostOf(state.table, paid.table),
+    costIds,
+    discardedCost: discardedCostOf(state.table, paid.table, costIds),
     ...(onPaid ? { onPaid } : {}),
     ...(replacement ? { replacementId: replacement.id } : {}),
     ...(handIds ? { handIds: [...handIds] } : {}),
@@ -1261,8 +1271,21 @@ function attemptAbilityChange(
   const delta = scoreStep ? scoreStepPoints(afterPlace, scoreStep) : 0;
   const table = delta ? tableReducer(afterPlace, { type: 'adjustScore', delta }) : afterPlace;
   const lostPoints = delta < 0 ? afterPlace.score - table.score : undefined;
+  // The personnel the cost chose (#3018), unstopped: they join the attempt, and they face the dilemma already revealed.
+  const unstopped = unstopsCostCards(offer.ability)
+    ? choices.costIds.filter((id) => findInstanceAnywhere(table, id)?.instance.stopped === true)
+    : [];
+  const afterUnstop = unstopped.length ? withJoinedFacing(setStatus(table, unstopped, { stopped: false }), unstopped) : table;
+  // "Prevent one of your personnel present from being stopped by dilemmas until the end of this turn" (#3018), the change
+  // the effect steps' forbid sets (`runForbid`).
+  const kept = forbidsStopOfCostCards(offer.ability) ? choices.costIds : [];
+  const done = kept.reduce(
+    (t, targetId) =>
+      setUntil(t, { title: offer.ability.title, sourceId: offer.id, targetId, changes: {}, cannotBeStoppedByDilemmas: true }, true),
+    afterUnstop,
+  );
   return {
-    table,
+    table: done,
     fields: {
       // A change of the ship the chosen personnel is aboard (#2563) names that ship.
       target: shipOfTarget ? cardName(on, shipOfTarget.id) : offer.targetName,
@@ -1291,6 +1314,8 @@ function attemptAbilityChange(
       ...(fromHand.length ? { fromHand: fromHand.map((id) => cardName(base, id)) } : {}),
       ...(placed.length ? { placedOnTop: placed.map((id) => cardName(base, id)) } : {}),
       ...(lostPoints !== undefined ? { lostPoints } : {}),
+      ...(unstopped.length ? { unstopped: unstopped.map((id) => cardName(base, id)) } : {}),
+      ...(kept.length ? { cannotBeStopped: kept.map((id) => cardName(base, id)) } : {}),
     },
   };
 }
@@ -1367,10 +1392,12 @@ function onPaidOf(before: TableState, action: { ids?: string[]; picks?: string[]
 // Overseer's "discard a personnel from hand to add his or her cost", from the hand, and Advanced Tactical Training's
 // "destroy one of your events to add that event's cost" (#2599), from in play. The printed cost, with no modifier: "a
 // cost modifier changes the cost of a play, not a card in play" (`PresentWith`). It is read at the use, as its cost is
-// paid then, and kept in its choices (#2675).
-function discardedCostOf(before: TableState, after: TableState): number {
+// paid then, and kept in its choices (#2675). When the cost names its cards (`costIds`), only those count: the cards
+// placed on a destroyed event go to the discard pile with it, but "that event's cost" is the event's alone (#3017).
+function discardedCostOf(before: TableState, after: TableState, costIds: string[]): number {
   const already = new Set(before.discard.map((c) => c.id));
-  return after.discard.filter((c) => !already.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
+  const named = new Set(costIds);
+  return after.discard.filter((c) => !already.has(c.id) && (named.size === 0 || named.has(c.id))).reduce((n, c) => n + printedCostOf(c), 0);
 }
 
 // A `replace` (#2085): the card `replacementId` leaves the discard pile and takes the place of `replacedId` in its away

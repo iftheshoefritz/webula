@@ -71,6 +71,9 @@
 //   that dilemma reads (`PileAttempt.faceRequirementChanges`), as it reads a requirement replace.
 //   Its skill form (#2977, `ModifyRequirementSkillStep`): "subtract one level of that skill from that dilemma's
 //   requirements" (Azeni Meressa Resistance Spy), on a skill the requirements name at `atLeast` levels or more.
+// - `forbid` (#3018): the verb stop forbidden of the effect steps, on the personnel the cost chose (`CostChooseOf`),
+//   "prevent one of your personnel present from being stopped by dilemmas until the end of this turn";
+// - `unstop` (#3018): the verb unstop on the personnel the cost chose (`CostChooseOf`), who then attempt;
 // - `score` (#2919): the verb score of the effect steps (`ScoreStep`) after the change, "then lose 5 points for each
 //   mission you have completed" (Dereth Determined Honatta, Sinaren), counted by `scoreStepPoints` as an order's.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
@@ -147,6 +150,7 @@ import type {
   PlaceTo,
   PresentExchangeStep,
   RevealedThisWayOf,
+  ForbidStopStep,
   ScoreStep,
 } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
@@ -585,8 +589,26 @@ export type AttemptExchangeStep = PresentExchangeStep | HandBeneathExchangeStep;
  */
 export type AttemptScoreStep = Pick<ScoreStep, 'kind' | 'points' | 'perCompletedMission' | 'ifCommandsMission'>;
 
+/**
+ * The verb stop of the effect steps, forbidden for a time (#3018, `ForbidStopStep`), for the personnel the cost chose
+ * (`CostChooseOf`): Tasha Yar Tactical Officer's "prevent one of your personnel present from being stopped by dilemmas
+ * until the end of this turn".
+ */
+export type AttemptForbidStep = Pick<ForbidStopStep, 'kind' | 'verb' | 'by' | 'until'> & { of: 'costCards' };
+
+/**
+ * The verb unstop of the effect steps (#3018, `UnstopStep`) on the personnel the cost chose (`CostChooseOf`): Rudolph
+ * Ransom Devious Captain's "unstop those two personnel. Those personnel join this mission attempt." They are of the
+ * attempting away team or crew, so an unstopped one attempts, and it faces the dilemma already revealed.
+ */
+export interface AttemptUnstopStep {
+  kind: 'unstop';
+  of: 'costCards';
+}
+
 /** The steps of an attempt ability: its own kinds (`AttemptAbilityOwnStep`), and the verbs of the effect steps. */
-export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep | AttemptExchangeStep | AttemptScoreStep;
+export type AttemptAbilityStep =
+  AttemptAbilityOwnStep | AttemptPlaceStep | AttemptExchangeStep | AttemptScoreStep | AttemptForbidStep | AttemptUnstopStep;
 
 /** The kinds of step that only an attempt ability has. */
 export type AttemptAbilityOwnStep =
@@ -812,6 +834,12 @@ export const requirementSubtractOf = (a: AttemptAbility): ModifyRequirementSkill
   a.steps.find((s): s is ModifyRequirementSkillStep => s.kind === 'modify' && 'of' in s && s.of.kind === 'dilemmaRequirementSkill');
 
 /** The score step of an ability (#2919), if any. */
+/** Whether an ability keeps the personnel its cost chose from the stops of dilemmas (#3018). */
+export const forbidsStopOfCostCards = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'forbid');
+
+/** Whether an ability unstops the personnel its cost chose (#3018). */
+export const unstopsCostCards = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'unstop');
+
 export const scoreStepOf = (a: AttemptAbility): AttemptScoreStep | undefined =>
   a.steps.find((s): s is AttemptScoreStep => s.kind === 'score');
 

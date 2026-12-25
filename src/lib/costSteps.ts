@@ -296,6 +296,23 @@ export const destroyScopesOf = (of: CostDestroyOf): CommandedDestroyScope[] => [
  */
 export type CostRevealOf = { kind: 'thisCard' } | HandPick | { kind: 'hand'; counting: DownloadTest[]; countText: string };
 
+/**
+ * What a cost chooses (#3018): `count` of the player's personnel of the away team or crew of the ability's card, other than
+ * that card, that pass `test`, the player's pick: the stopped ones with `stopped`, else the unstopped ones. A choice
+ * before "to" is part of the cost: Rudolph Ransom Devious Captain's "lose 5 points and choose two of your stopped [Voy]
+ * Treachery personnel present and stop this personnel to unstop those two". It changes no card; the payment exposes the
+ * ids as the cost's cards, which the effect takes. The text names stopped personnel, so it may affect them (Glossary ›
+ * stopped, p. 20). Tasha Yar Tactical Officer's "one of your personnel present" is picked with her cost too, so she has
+ * one offer and not one per personnel.
+ */
+export interface CostChooseOf {
+  kind: 'present';
+  stopped?: true;
+  count: number;
+  test: DownloadTest[];
+  text: string;
+}
+
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
   | { kind: 'destroy'; of: DestroyOf | CostDestroyOf }
@@ -305,6 +322,7 @@ export type CostStep =
   | { kind: 'kill'; of: CostKillOf }
   | { kind: 'remove'; of: CostRemoveOf }
   | { kind: 'reveal'; of: CostRevealOf }
+  | { kind: 'choose'; of: CostChooseOf }
   /** A counter change of the score: a cost only loses points, `points` below 0. */
   | { kind: 'score'; points: number }
   /**
@@ -325,6 +343,7 @@ export const stepIsRandom = (step: CostStep): boolean =>
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
   (step.kind === 'reveal' && step.of.kind === 'fromHand') ||
+  step.kind === 'choose' ||
   ((step.kind === 'discard' || step.kind === 'place') &&
     step.of.kind !== 'thisCard' &&
     step.of.kind !== 'drawDeckTop' &&
@@ -353,6 +372,7 @@ export function costPickCount(step: CostStep, option?: number): number {
     return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
   if (step.kind === 'remove' && step.of.kind !== 'thisCard') return step.of.count ?? 1;
+  if (step.kind === 'choose') return step.of.count;
   return 1;
 }
 
@@ -378,6 +398,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const { count, text } = step.of;
     return { task: `Reveal ${countedText(count, text)} from your hand`, action: 'Reveal' };
   }
+  if (step.kind === 'choose') return { task: `Choose ${countedText(step.of.count, step.of.text)}`, action: 'Choose' };
   if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
   if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
