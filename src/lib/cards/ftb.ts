@@ -11,7 +11,7 @@ import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { atThatMission } from '../triggers/titles/completion';
-import { isTheNamedCard, namedFacedThisTurn } from '../triggers/titles/reveal';
+import { isTheNamedCard, namedFacedThisTurn, sourceFacesRevealed } from '../triggers/titles/reveal';
 
 // The Temporal Thieves (#2911): "you may search your dilemma pile for a dilemma that costs 3 or more [or less] and set
 // it aside. Shuffle and replace your dilemma pile and place that dilemma on top of your dilemma pile." A "may" search
@@ -166,5 +166,26 @@ export const FTB: CardDefinition[] = [
       who: [{ types: ['personnel'], icons: ['[cmd]'] }],
       steps: [{ kind: 'changeSelection', to: 'excludeChosen', until: 'dilemma', max: 1 }],
     }),
+  ]),
+  defineCard('Reyga Young Scientist', [
+    // (#3024) Donatra Honorable Commander's prevent of the whole revealed dilemma (#2978, `sourceFacesRevealed`), a "may"
+    // (Glossary › actions › Response actions, p. 15). Its cost has two steps, paid in order: his stop, then a remove from
+    // the game of two of the player's own cards with the keyword Rule beneath the player's Ferenginar, the player's pick,
+    // never an overcome dilemma of the bot's. With fewer than two such cards, or when he is stopped, he is not offered.
+    preventRevealed(
+      'While this personnel is facing a dilemma that has a cost of 1 or more and does not require a skill, you may stop him and remove two Rule cards from beneath your {Ferenginar} from the game to prevent and overcome that dilemma.',
+      'self',
+      sourceFacesRevealed(1),
+      {
+        may: true,
+        useCost: [
+          { kind: 'stop', of: { kind: 'thisCard' } },
+          {
+            kind: 'remove',
+            of: { kind: 'beneathMission', title: 'Ferenginar', test: [{ keywords: ['rule'] }], text: 'two Rule cards', count: 2 },
+          },
+        ],
+      },
+    ),
   ]),
 ];

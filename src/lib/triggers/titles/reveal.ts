@@ -141,6 +141,17 @@ export const sourceFacesRevealed =
     !!event.revealed?.some((d) => d.id === event.dilemma.id && d.cost >= minCost && !d.requiresSkill);
 
 /**
+ * "While this personnel is facing a dilemma that has requirements you cannot meet" (#3024, James T. Kirk Living Legend):
+ * the source faces the revealed dilemma, unstopped at the reveal, as `sourceFacesRevealed`'s, and that dilemma has a check
+ * of the group's requirements its attempting personnel do not meet (`RevealedDilemmaFacts.requirementsUnmet`). Outside a
+ * bot attempt the event lists no `revealed`, so nothing qualifies.
+ */
+export const sourceFacesUnmetRevealed = (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
+  !!source &&
+  (event.facing ?? []).some((p) => p.id === source.id) &&
+  !!event.revealed?.some((d) => d.id === event.dilemma.id && d.requirementsUnmet);
+
+/**
  * "Each copy of that dilemma this personnel faces this turn" (#2141): the source faces the revealed dilemma (it is
  * among the event's `facing`, unstopped at the reveal), the dilemma is the card it named, and it named it this turn
  * (`ViewCard.namedTurn`, a `nameDilemma` cost choice's). A copy of the source that named nothing names no card.
