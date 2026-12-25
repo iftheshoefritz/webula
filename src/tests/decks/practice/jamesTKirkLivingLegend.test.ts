@@ -105,11 +105,12 @@ describe('James T. Kirk Living Legend (#3024)', () => {
   });
 
   // Jailbreak: "Randomly select two personnel. Unless those personnel have Physics or Cunning>13, place them on top of
-  // their owners' decks in any order. Unless you have Law or 3 Security, all your personnel are stopped." Its first
-  // sentence takes both of them, and the group has Law before it.
+  // their owners' decks in any order. Unless you have Law or 3 Security, all your personnel are stopped." Whichever two
+  // of the four its first sentence takes, one of the three with Security is among them; the group has 3 before it.
   it('reads the requirements with everyone who faces the dilemma, not without those a random selection would take', () => {
-    expect(preventOf(revealed([kirk(), person('p1', 'Law')], dilemma('d1', 'Jailbreak')))).toBeUndefined();
-    expect(preventOf(revealed([kirk(), person('p1', 'Biology')], dilemma('d1', 'Jailbreak')))?.row.may).toBe(true);
+    const team = (skill: string) => [kirk(), ...['p1', 'p2', 'p3'].map((id) => person(id, skill))];
+    expect(preventOf(revealed(team('Security'), dilemma('d1', 'Jailbreak')))).toBeUndefined();
+    expect(preventOf(revealed(team('Biology'), dilemma('d1', 'Jailbreak')))?.row.may).toBe(true);
   });
 
   it('is not offered when he is stopped, or outside a bot attempt', () => {
