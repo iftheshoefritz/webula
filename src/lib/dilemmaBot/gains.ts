@@ -106,12 +106,47 @@ export interface PartnerTest {
    * Commander it is (`isCommanderOf`), so the group it is present with is that ship's crew. `PartnerTraits.commandsItsShip`.
    */
   commandsItsShip?: true;
+  /** "who has a cost of 4 or more" (#2824): its printed cost. */
+  minCost?: number;
 }
 
 /** "present with <partner>": `count` different other personnel, each passing one of `anyOf`. */
 export interface PartnerRequirement {
   anyOf: PartnerTest[];
   count: number;
+  /** "a [Fed] personnel, a [Kli] personnel, and a [Rom] personnel" (#2824): the others required beside this one, each of them. */
+  and?: PartnerRequirement[];
+}
+
+/**
+ * When a personnel's protection from dilemmas holds (#2824), read for each dilemma it faces: every field set must hold. A
+ * condition on what the player commands is the row's own `condition`, which the table view answers.
+ */
+export interface FacedImmunityWhen {
+  /** "dilemmas that cost 3 or more", "3 or less": the cost of the faced dilemma as it is revealed. */
+  minCost?: number;
+  maxCost?: number;
+  /** "a non-Consume dilemma": it has no keyword Consume. */
+  notConsume?: true;
+  /** "a dilemma that does not require a skill": its checks read no skill (`requiredSkillsOf`). */
+  requiresNoSkill?: true;
+  /** "facing that dilemma": the one the personnel's order named (`nameCard`, `ViewCard.named`). */
+  named?: true;
+  /** "at a [DQ] mission", "at a mission worth 50 or more points". */
+  mission?: MissionCondition;
+  /** "aboard your [Kli] ship": the affiliation of the attempting ship. An away team never has it. */
+  shipAffiliation?: string;
+  /** "present with two [SF] personnel or two Vulcans": one of these requirements, of the other unstopped personnel. */
+  present?: PartnerRequirement[];
+}
+
+/** What a `byDilemmas` change forbids (#2920): a stop by dilemmas, a kill by dilemmas, or both, always or only `when` (#2824). */
+export interface DilemmaImmunity {
+  stop?: true;
+  kill?: true;
+  when?: FacedImmunityWhen;
+  /** It is the "next ability" of the card's `SkillLoss`, lost while the loss holds (#2824). */
+  nextAbility?: true;
 }
 
 /** The printed traits of a personnel that a `PartnerTest` reads: never its gains. */
@@ -128,6 +163,8 @@ export interface PartnerTraits {
   skills: number[];
   /** The card type, for a card of the discard pile (`BotTableFacts`); a `personnel` test reads it. */
   type?: string;
+  /** The printed cost; a `minCost` test reads it. */
+  printedCost?: number;
   /** Whether the card is unique; a `unique` test reads it. */
   unique?: boolean;
   /**
@@ -412,7 +449,8 @@ export function passesPartnerTest(test: PartnerTest, traits: PartnerTraits): boo
     (!test.title || (traits.cardTitle ?? cardTitleOf(traits.name)) === test.title) &&
     (!test.personnel || traits.type === 'personnel') &&
     (!test.unique || traits.unique === true) &&
-    (!test.commandsItsShip || traits.commandsItsShip === true)
+    (!test.commandsItsShip || traits.commandsItsShip === true) &&
+    (test.minCost === undefined || (traits.printedCost ?? 0) >= test.minCost)
   );
 }
 
@@ -613,6 +651,29 @@ export function commandedGainsOf(card: { name: string; originalName?: string }, 
  */
 export function cannotBeStoppedOf(card: { name: string; originalName?: string }): boolean {
   return rowsOf(card).some((r) => r.target === 'self' && r.changes.stop === 'forbid');
+}
+
+/** The protections from dilemmas of a card row that hold only `when` (#2824): the `byDilemmas` rows of its definition with one. */
+export function facedImmunitiesOf(card: { name: string; originalName?: string }): (DilemmaImmunity & { when: FacedImmunityWhen })[] {
+  return changesOf(card).flatMap(({ byDilemmas: b }) => (b?.when ? [{ ...b, when: b.when }] : []));
+}
+
+/** Whether the dilemma faced passes the cost, the keyword and the name of `when` (#2824). */
+export function facedPasses(when: FacedImmunityWhen, faced: { title: string; cost: number; consume: boolean }, named?: string): boolean {
+  return (
+    (when.minCost === undefined || faced.cost >= when.minCost) &&
+    (when.maxCost === undefined || faced.cost <= when.maxCost) &&
+    (!when.notConsume || !faced.consume) &&
+    (!when.named || named?.toLowerCase() === faced.title.toLowerCase())
+  );
+}
+
+/** Whether `count` of the personnel of `others` pass a test of `need`, and those of each requirement of its `and` (#2824). */
+export function partnersMeet(need: PartnerRequirement, others: ReadonlyArray<PartnerTraits>): boolean {
+  return (
+    others.filter((t) => need.anyOf.some((test) => passesPartnerTest(test, t))).length >= need.count &&
+    (need.and ?? []).every((n) => partnersMeet(n, others))
+  );
 }
 
 /**

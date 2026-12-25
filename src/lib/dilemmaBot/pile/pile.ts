@@ -1,4 +1,12 @@
-import { AttemptedMission, BotTableFacts, cannotBeStoppedOf } from '../gains';
+import {
+  AttemptedMission,
+  BotTableFacts,
+  cannotBeStoppedOf,
+  facedImmunitiesOf,
+  missionPasses,
+  personnelLossOf,
+  tableConditionHolds,
+} from '../gains';
 import { BOT_SKILLS, SKILL_INDEX } from '../requirements';
 import { TraitsRow, botPersonnelOf } from '../simulator';
 import { PileHandPersonnel, PilePersonnel } from './model';
@@ -165,6 +173,12 @@ export function pilePersonnelOf(
     .split('/')
     .map((x) => x.trim())
     .filter(Boolean);
+  // The "next ability" of a skill loss in force is lost with the skills (#1360, #2824), as `botPersonnelOf` leaves out a gain.
+  const loss = row.loss !== undefined ? row.loss : personnelLossOf(row);
+  const nextLost = !!loss?.nextAbility && !!loss.table && !lossSuspended && tableConditionHolds(loss.table, facts);
+  const immunities = facedImmunitiesOf(row).filter(
+    ({ when, nextAbility }) => !(nextAbility && nextLost) && (!when.mission || (!!mission && missionPasses(when.mission, mission))),
+  );
   return {
     ...base,
     species,
@@ -178,5 +192,6 @@ export function pilePersonnelOf(
     ...(first !== undefined ? { firstSkill: first } : {}),
     ...(listed && first !== undefined ? { firstSkillLevel: listed.skills[first] } : {}),
     ...(cannotBeStoppedOf(row) ? { cannotBeStopped: true as const } : {}),
+    ...(immunities.length ? { immunities } : {}),
   };
 }

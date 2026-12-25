@@ -2,8 +2,9 @@
 
 import { attributes, otherCommanded, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
+import type { PartnerRequirement } from '../dilemmaBot/gains';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, selfGain, WHILE, immuneToDilemmas } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { commandingTitled } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
@@ -13,6 +14,16 @@ import { allOf, movesFromHere, movesToDifferentQuadrant } from '../triggers/titl
 import { triggered } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
 import { commands } from '../tableView';
+
+// "A [Fed] personnel, a [Kli] personnel, and a [Rom] personnel" (Sfreett Deadly Flower, #2824).
+const FED_KLI_AND_ROM: PartnerRequirement = {
+  anyOf: [{ affiliation: 'federation' }],
+  count: 1,
+  and: [
+    { anyOf: [{ affiliation: 'klingon' }], count: 1 },
+    { anyOf: [{ affiliation: 'romulan' }], count: 1 },
+  ],
+};
 
 export const Sym: CardDefinition[] = [
   // The BP copy shares this definition, by its card title. The card stays in the hand; in a bot game the bot's draw has
@@ -112,6 +123,17 @@ export const Sym: CardDefinition[] = [
         [download(1, 'a Commodity', [{ keywords: ['commodity'] }]), shuffle()],
         { may: true },
       ),
+    ),
+  ]),
+  defineCard('Sfreett Deadly Flower', [
+    // (#2824) One clause with two rows: the gain and the protection hold on the same three partners.
+    selfGain(
+      'While this personnel is present with a [Fed] personnel, a [Kli] personnel, and a [Rom] personnel, she gains Diplomacy, Security, and Treachery and cannot be stopped by dilemmas.',
+      { span: 'attemptingMission', skills: ['Diplomacy', 'Security', 'Treachery'], partner: FED_KLI_AND_ROM },
+    ),
+    immuneToDilemmas(
+      'While this personnel is present with a [Fed] personnel, a [Kli] personnel, and a [Rom] personnel, she gains Diplomacy, Security, and Treachery and cannot be stopped by dilemmas.',
+      { stop: true, when: { present: [FED_KLI_AND_ROM] } },
     ),
   ]),
 ];

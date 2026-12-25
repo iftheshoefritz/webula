@@ -10,12 +10,25 @@ import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/mode
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { iconChangesOfCore, iconChangesOfShip, pointsChangeOf, withIconChanges, type IconChange } from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
-import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
+import type {
+  FacedDilemma,
+  TableView,
+  ViewCard,
+  ViewEvent,
+  ViewMission,
+  ViewPileCard,
+  ViewShip,
+  ViewTableCard,
+} from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isStaffed } from './game/staffed';
+import { facedDilemmaOf } from './facedDilemma';
 import type { Attempt, CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
+
+/** Whether a dilemma's row has the keyword Consume, "Consume: 2.". */
+export const isConsume = (row: { keywords?: unknown } | null | undefined): boolean => /(^|\.)\s*consume\b/.test(text(row?.keywords));
 
 /** The icons of an affiliation field that is a list of icons, "[fed][sf]"; a sentence gives none (#1696). */
 export const iconsOf = (affiliation: string): string[] =>
@@ -279,8 +292,16 @@ export function missionPointsOnTableOf(table: TableViewInput): Record<number, nu
   return out;
 }
 
+const facedOf = (row: NonNullable<CardInstance['card']>): FacedDilemma => ({
+  title: cardTitleOf(String(row.originalName)),
+  cost: Number(row.cost) || 0,
+  consume: isConsume(row),
+});
+
 export function tableViewOf(table: TableState, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
-  return tableViewOfInput(table, pending, plays);
+  const view = tableViewOfInput(table, pending, plays);
+  const faced = table.attempt && facedDilemmaOf(table);
+  return faced?.card && view.attempt ? { ...view, attempt: { ...view.attempt, faced: facedOf(faced.card) } } : view;
 }
 
 /**

@@ -31,7 +31,7 @@ import {
 import { hasWord } from '../modifiers/words';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, PLAYED, selfGain, immuneToDilemmas } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -56,6 +56,9 @@ const CRYPTIC_REVELATION_REQUIREMENT: Condition = commands(commandedPersonnel({ 
 const NA_GENETICALLY_ENHANCED: DownloadTest[] = [
   { types: ['personnel'], affiliations: ['non-aligned'], keywords: ['genetically enhanced'] },
 ];
+
+// "While you command {To Rule in Hell}" (Ling Herculean Adjutant, #2824), an event.
+const TO_RULE_IN_HELL = commandsCardTitled('to rule in hell');
 
 export const TM: CardDefinition[] = [
   defineCard('Orb of the Emissary', [
@@ -127,6 +130,11 @@ export const TM: CardDefinition[] = [
       condition: tableCondition(
         commands({ of: 'personnel', unstopped: true, species: 'android' }, 'Androids', { min: 3, text: 'you command three Androids' }),
       ),
+    }),
+    // (#2824)
+    immuneToDilemmas('While this personnel is present with an Android, he cannot be stopped by dilemmas that cost 2 or less.', {
+      stop: true,
+      when: { maxCost: 2, present: [{ anyOf: [{ traits: ['android'] }], count: 1 }] },
     }),
   ]),
   defineCard('Benjamin Sisko Corporeal Intercessor', [
@@ -401,11 +409,15 @@ export const TM: CardDefinition[] = [
     ),
   ]),
   defineCard('Ling Herculean Adjutant', [
+    modifier(
+      'While you command {To Rule in Hell}, this personnel cannot be killed by dilemmas.',
+      { while: TO_RULE_IN_HELL },
+      rowAt('self', 'self', { byDilemmas: { kill: true } }, { condition: TO_RULE_IN_HELL }),
+    ),
     // A prevent of the table (#2851), offered on a dilemma's pending kill or capture (the `brig` op, Other Important
     // Rules › Brig and Captives, p. 13) of an unstopped [NA] Genetically Enhanced personnel present with her
     // (`presentWithSource`), not her own, for that one personnel (`preventsOne`). The cost stops her; while she cannot be
-    // stopped, it cannot be paid (Glossary › actions › Effects, p. 15). "While you command {To Rule in Hell}, this
-    // personnel cannot be killed by dilemmas." is not modelled here.
+    // stopped, it cannot be paid (Glossary › actions › Effects, p. 15).
     preventAboutTo(
       'When your [NA] Genetically Enhanced personnel present is about to be captured or killed, you may stop this personnel to prevent that.',
       'table',

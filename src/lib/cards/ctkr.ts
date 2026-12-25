@@ -9,7 +9,7 @@ import { aboardKlingonOutsideAlpha, isShipTitled, shipOf } from '../costModels/t
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { own, withRows } from '../costModels/rows';
-import { borgSkillLoss, modifier, PLAYED } from './modifierAbilities';
+import { borgSkillLoss, modifier, PLAYED, immuneToDilemmas } from './modifierAbilities';
 import { download, losePoints, removeSourceFromGame, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
@@ -335,5 +335,11 @@ export const Ctkr: CardDefinition[] = [
       [{ kind: 'stop', of: { kind: 'thisCard' } }],
       { preventsEach: true },
     ),
+  ]),
+  defineCard("Tom Paris Father of the Kuvah'magh", [
+    immuneToDilemmas('While this personnel is attempting a [DQ] mission aboard your [Kli] ship, he cannot be stopped by dilemmas.', {
+      stop: true,
+      when: { mission: { quadrant: 'd' }, shipAffiliation: 'klingon' },
+    }),
   ]),
 ];

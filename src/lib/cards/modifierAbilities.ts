@@ -3,7 +3,7 @@
 // registry.
 
 import { mustCommandClause, mustCommandPersonnel, rowAt, toPlay, type ModifierRowInput } from '../modifiers/builders';
-import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { DilemmaImmunity, FacedImmunityWhen, KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { FacedSelection, IconChange } from '../modifiers/model';
 import type { AbilityInput, Opener } from './model';
 
@@ -117,6 +117,14 @@ export const FACING_DILEMMA: Opener = { while: 'inChange', during: 'facingDilemm
  */
 export const cannotBeStoppedFacingDilemma = (clause: string): AbilityInput =>
   modifier(clause, FACING_DILEMMA, rowAt('self', 'self', { stop: 'forbid' }));
+
+/**
+ * "While present with two Vulcans, this personnel cannot be stopped or killed by dilemmas that cost 3 or less." (#2824): a
+ * protection of the personnel's own from some dilemmas, which the dilemma bot's play reads for each dilemma it faces
+ * (`facedImmunitiesOf`). A protection on a condition of the table alone is a `byDilemmas` row with that condition (#2920).
+ */
+export const immuneToDilemmas = (clause: string, immunity: DilemmaImmunity & { when: FacedImmunityWhen }): AbilityInput =>
+  modifier(clause, FACING_DILEMMA, rowAt('self', 'self', { byDilemmas: immunity }));
 
 /**
  * "While this personnel is facing a dilemma, each personnel you command but do not own cannot be stopped." (#2462): a

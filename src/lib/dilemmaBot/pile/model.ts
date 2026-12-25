@@ -1,5 +1,6 @@
 import { RequirementBranch } from '../requirements';
 import { BotPersonnel, LivePartnerProfile, PlayerChoice, Profile, Rand } from '../simulator';
+import type { DilemmaImmunity, FacedImmunityWhen } from '../gains';
 import type { TimingEvent } from '../../cards/model';
 
 // The model of a dilemma pile for the dilemma bot (#1320). It models any title as an entry of a registry,
@@ -34,11 +35,20 @@ export interface PilePersonnel extends BotPersonnel {
    * by dilemmas until the end of turn"): a kill of it is ignored, as a stop of a `cannotBeStopped` one is.
    */
   cannotBeKilled?: true;
+  /**
+   * Its protections from some dilemmas only (#2824, `facedImmunitiesOf`), those whose mission condition holds: the play
+   * reads the rest of each for the dilemma faced and the personnel present (`PlayState.immuneTo`).
+   */
+  immunities?: (DilemmaImmunity & { when: FacedImmunityWhen })[];
+  /** The dilemma its order named (#2024, `ViewCard.named`), for `FacedImmunityWhen.named`. */
+  named?: string;
 }
 
 /** The ship of an attempt at a space mission. */
 export interface PileShip {
   name: string;
+  /** Its affiliation, lowercased (#2824). Absent: not known. */
+  affiliation?: string;
   range: number;
   weapons: number;
   shields: number;
@@ -71,6 +81,8 @@ export interface PileTable {
   missionSkills: number[][];
   /** The titles of the dilemmas already beneath the attempted mission. */
   underMission: string[];
+  /** The titles of the bot's dilemmas with the keyword Consume (#2824). Absent: none known. */
+  consumeTitles?: string[];
   /** The turn counter of the table. */
   turn: number;
   /** The player's score, the table's score counter (Show Trial, Adversarial Trial, Standing Trial, Environmental Contaminants). Absent: 0. */
