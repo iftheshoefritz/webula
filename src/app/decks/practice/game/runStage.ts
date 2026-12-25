@@ -96,7 +96,7 @@ import {
   withDrawnCount,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { beginGroupsOf, ownAttributeOf, runCombat, runJoin, strengthCombatOf, withCombatAddition } from './combat';
+import { beginGroupsOf, ownAttributeOf, runCombat, runJoin, runPreventEngagement, strengthCombatOf, withCombatAddition } from './combat';
 import { resolvingTopRecord } from './effectInProgress';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
@@ -1331,6 +1331,15 @@ export function runStage(
         { ...(typeof input.shipId === 'string' ? { shipId: input.shipId } : {}) },
         subject.pending.target.source,
       );
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
+      continue;
+    }
+    if (step.kind === 'preventEngagement') {
+      // Malcolm Reed, Rachel Garrett (#3069): the engagement in progress of another effect ends with no result.
+      if (!lead || subject.kind !== 'trigger') return null;
+      const ran = runPreventEngagement(table, subject.pending.name);
       if (!ran) return null;
       table = ran.table;
       record = ran.record;

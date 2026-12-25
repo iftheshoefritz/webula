@@ -592,12 +592,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const result = [...records].reverse().find((r) => r.step === 'combatResult' && 'result' in r);
         const outcome =
           result && 'result' in result
-            ? result.result === 'prevented'
-              ? `Your opponent prevented the ${what}, ${result.total} to ${result.opponent}: no winner. `
-              : result.result === 'tied'
-                ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
-                : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
-                  (result.byHand ? `By hand: ${result.byHand}. ` : '')
+            ? result.result === 'prevented' && result.by
+              ? `${result.by} prevented the ${what}. `
+              : result.result === 'prevented'
+                ? `Your opponent prevented the ${what}, ${result.total} to ${result.opponent}: no winner. `
+                : result.result === 'tied'
+                  ? `The ${what} is tied, ${result.total} to ${result.opponent}: no winner. `
+                  : `You ${result.result === 'won' ? 'won' : 'lost'} the ${what}, ${result.total} to ${result.opponent}. ` +
+                    (result.byHand ? `By hand: ${result.byHand}. ` : '')
             : '';
         return {
           step: 'orderCost',
