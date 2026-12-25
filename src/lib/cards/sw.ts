@@ -29,6 +29,7 @@ import {
   ON_PLACE,
   PLAYED,
   selfGain,
+  WHILE,
 } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
@@ -642,10 +643,21 @@ export const SW: CardDefinition[] = [
     killedAtEndOfTurn(0, 'If you do, he is killed at the end of this turn.'),
   ]),
   defineCard('Noonien Soong Often-Wrong', [
+    // (#3075) The first clause: the away team he is in, at a planet mission, or the crew he is aboard. An Android is the
+    // species or the keyword, as in the second clause. The played card pays its cost as always.
+    {
+      clause: 'While this personnel is on a planet or aboard a ship, you may play Androids on that planet or ship.',
+      is: 'continuous',
+      opens: WHILE,
+      model: {
+        concern: 'place',
+        row: { besideThis: (card) => ['species', 'keywords'].some((f) => /\bandroid\b/i.test(String(card[f] ?? ''))) },
+      },
+    },
     // (#2956, 8a-1 of #2767) The second clause. "When you play" is step 8 of Glossary › playing a card (p. 18), the
     // `played` event of an Android: the species or the keyword, as `hasTrait` reads it. The discard is the use's cost,
     // what comes before "to" (Glossary › actions, p. 15); the download shuffles the rest of the deck (Play and Draw
-    // Cards › Download, p. 9). His first clause, the play of Androids on his planet or ship, is not modelled.
+    // Cards › Download, p. 9).
     triggered(
       { when: 'play.played' },
       triggerRow(
