@@ -46,12 +46,13 @@ import { headquartersPlacementMissionsOf, headquartersPlacementsOf } from '../..
 import { printedCost } from '../../../../lib/playCost';
 import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
 import { commanderInPlayOf } from '../playRules';
-import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from '../tableReducer';
+import { findInstanceAnywhere, tableReducer, type CardInstance, type TableAction, type TableState } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { BACK_INTO_THE_DRAW_DECK, INTO_THE_HAND } from './download';
 import { moveCards } from './move';
+import { missionOfCard } from '../orders';
 import { finishResolving } from './resolve';
 import { withResolvingInProgress } from './effectInProgress';
 import { selectedCardsOf, sourceCardsOf } from './select';
@@ -77,40 +78,42 @@ export const placeRecordName = (
   | 'dilemmasBeneath'
   | 'cardsBeneath'
 > =>
-  step.of.kind === 'pickedFromSource' && step.to.kind === 'discardPile'
-    ? 'inPlayToDiscard'
-    : step.of.kind === 'fromHand' && step.to.kind === 'onThis'
-      ? 'handOnThis'
-      : (step.of.kind === 'fromHand' || step.of.kind === 'drawDeckTop') && step.to.kind === 'beneathMission' && 'title' in step.to
-        ? 'cardsBeneath'
-        : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
-          ? 'dilemmasBeneath'
-          : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
-            ? step.to.kind === 'discardPile'
-              ? 'inPlayToDiscard'
-              : step.to.kind === 'drawDeck' || step.to.kind === 'drawDeckBottom'
-                ? 'inPlayToDeck'
-                : 'inPlayOnThis'
-            : step.to.kind === 'headquarters' ||
-                step.to.kind === 'aboardShipThere' ||
-                (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
-                (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
-              ? 'atHeadquarters'
-              : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
-                ? 'fromDiscard'
-                : step.to.kind === 'shipRow'
-                  ? 'place'
-                  : step.to.kind === 'drawDeckBottom' || (step.of.kind === 'fromHand' && step.to.kind === 'drawDeckTop')
-                    ? 'bottom'
-                    : step.to.kind === 'beneathMission'
-                      ? 'beneath'
-                      : step.to.kind === 'dilemmaPileBottom'
-                        ? 'overcomeToPile'
-                        : step.to.kind === 'aboardShipHere'
-                          ? 'fromBotBrig'
-                          : step.of.kind === 'unchosenDilemmas'
-                            ? 'unchosenOnThis'
-                            : 'topOnThis';
+  step.of.kind === 'pickedFromSource' && step.to.kind === 'shipRow'
+    ? 'place'
+    : step.of.kind === 'pickedFromSource' && step.to.kind === 'discardPile'
+      ? 'inPlayToDiscard'
+      : step.of.kind === 'fromHand' && step.to.kind === 'onThis'
+        ? 'handOnThis'
+        : (step.of.kind === 'fromHand' || step.of.kind === 'drawDeckTop') && step.to.kind === 'beneathMission' && 'title' in step.to
+          ? 'cardsBeneath'
+          : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
+            ? 'dilemmasBeneath'
+            : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
+              ? step.to.kind === 'discardPile'
+                ? 'inPlayToDiscard'
+                : step.to.kind === 'drawDeck' || step.to.kind === 'drawDeckBottom'
+                  ? 'inPlayToDeck'
+                  : 'inPlayOnThis'
+              : step.to.kind === 'headquarters' ||
+                  step.to.kind === 'aboardShipThere' ||
+                  (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
+                  (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
+                ? 'atHeadquarters'
+                : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
+                  ? 'fromDiscard'
+                  : step.to.kind === 'shipRow'
+                    ? 'place'
+                    : step.to.kind === 'drawDeckBottom' || (step.of.kind === 'fromHand' && step.to.kind === 'drawDeckTop')
+                      ? 'bottom'
+                      : step.to.kind === 'beneathMission'
+                        ? 'beneath'
+                        : step.to.kind === 'dilemmaPileBottom'
+                          ? 'overcomeToPile'
+                          : step.to.kind === 'aboardShipHere'
+                            ? 'fromBotBrig'
+                            : step.of.kind === 'unchosenDilemmas'
+                              ? 'unchosenOnThis'
+                              : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -975,6 +978,36 @@ export function runPlace(
     return {
       table: moved,
       record: { step: 'atHeadquarters', cards: picked.map((id) => cardName(table, id)), ...from, ship: cardName(table, ship.id) },
+    };
+  }
+  if (pair === 'pickedFromSource>shipRow' && step.of.kind === 'pickedFromSource' && step.to.kind === 'shipRow' && step.to.here) {
+    // Joaquin Superhuman Lieutenant (#3056): "take a ship from your discard pile and place it at this mission", 0 to
+    // `upTo` ships the player picks, on the ship row of the mission the order's own card is at. A place, so the ship is
+    // not played and no cost is paid (Glossary › play and place, p. 18). With `becomes`, "(it becomes [NA])", the
+    // affiliation is kept on it. With no card or no such mission the place has no effect (Glossary › actions › Effects,
+    // p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
+    const slot = source === undefined ? undefined : missionOfCard(table, source);
+    if (!ids.length || slot === undefined || !table.missions[slot].mission) return { table, record: { step: 'place' } };
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: { zone: 'shipRow', missionIndex: slot } });
+    if (!moved) return null;
+    const becomes = step.becomes;
+    const kept = becomes
+      ? picked.reduce((t, id) => tableReducer(t, { type: 'setKeptAffiliation', id, affiliation: becomes }), moved)
+      : moved;
+    return {
+      table: kept,
+      record: {
+        step: 'place',
+        ship: cardName(table, picked[0]),
+        mission: missionName(table, slot),
+        shipId: picked[0],
+        ...(becomes ? { becomes } : {}),
+      },
     };
   }
   if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource' && step.to.kind === 'headquarters') {

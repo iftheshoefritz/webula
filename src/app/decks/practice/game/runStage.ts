@@ -408,7 +408,7 @@ export function runStage(
           // Common Ground (#2547): the headquarters destination the player picks, the first by default.
           ...(step.to.kind === 'headquarters' ? { at: { missionIndex: input.missionIndex, shipId: input.shipId } } : {}),
         };
-      } else if (step.to.kind === 'shipRow') {
+      } else if (step.to.kind === 'shipRow' && step.of.kind !== 'pickedFromSource') {
         // Warp Speed Transfer (#2674): a trigger's place of the player's ship, which comes from `yourShip`, never a cost;
         // Hikaru Sulu Experienced Helmsman (#2903): a played card's.
         if (subject.kind !== 'order' && !((subject.kind === 'trigger' || subject.kind === 'play') && step.of.kind === 'yourShip'))

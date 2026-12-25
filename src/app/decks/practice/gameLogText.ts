@@ -1114,7 +1114,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`removed ${s.removed} from the game`];
       case 'place':
         return s.ship
-          ? [`placed ${s.ship} at ${s.mission}`, ...(s.eventOnShip ? [`placed ${s.eventOnShip} on ${s.ship}`] : [])]
+          ? [
+              `placed ${s.ship} at ${s.mission}`,
+              ...(s.eventOnShip ? [`placed ${s.eventOnShip} on ${s.ship}`] : []),
+              // Joaquin Superhuman Lieutenant (#3056): "(it becomes [NA])".
+              ...(s.becomes ? [`${s.ship} becomes ${affiliationLabel(s.becomes)}`] : []),
+            ]
           : ['placed no ship'];
       case 'takeDilemmas':
         // My Patience Has Limits (#2620): the count of the copies revealed, then the removed ones and the points lost.

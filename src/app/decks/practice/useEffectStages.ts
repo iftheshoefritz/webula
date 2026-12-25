@@ -751,7 +751,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               send({ ...(missionIndex === undefined ? {} : { missionIndex }), ...(shipId === undefined ? {} : { shipId }) }),
           };
         }
-        if (to.kind === 'shipRow') {
+        if (to.kind === 'shipRow' && step.of.kind !== 'pickedFromSource') {
           // Geordi La Forge Battleship Engineer (#2021, #2347): the ship his cost recorded, to a mission the player picks.
           const shipId = pendingOrder?.ship;
           const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
@@ -976,6 +976,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                       ).length > 0,
                   }
                 : {}),
+              onPay: (ids) => send({ ids }),
+            };
+          // Joaquin Superhuman Lieutenant (#3056): a ship of the discard pile at the mission of the order's card, or none.
+          if (to.kind === 'shipRow')
+            return {
+              step: 'orderCost',
+              task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it at ${to.atText}`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              upTo: true,
+              cards,
               onPay: (ids) => send({ ids }),
             };
           // Juel Ducane Above Reproach (#2910): a [Fed] personnel aboard the player's Temporal ship; with no such ship, none.

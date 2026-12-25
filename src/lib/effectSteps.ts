@@ -2343,7 +2343,9 @@ export interface ShipRowTo {
   notHeadquarters?: true;
   /**
    * "place it here" (#2823, Sector 21396 Commandeer Prototype): the ship row of the mission whose card is the trigger's
-   * own, with no pick. Only a download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`).
+   * own, with no pick. A download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`). A place
+   * of a ship the player picks from a source (#3056, Joaquin Superhuman Lieutenant's "take a ship from your discard pile
+   * and place it at this mission") reads it as the mission the order's own card is at.
    */
   here?: true;
 }
@@ -2370,6 +2372,14 @@ export interface PlaceStep {
    * mission reads it.
    */
   takesCommand?: true;
+  /**
+   * "You now command that ship (it becomes [NA])" (#3056, Joaquin Superhuman Lieutenant): the affiliation, lowercased as
+   * the card data writes it, kept on each card the place puts in play (`CardInstance.keptAffiliation`), which replaces
+   * its own: "When a card becomes a different affiliation, it loses its previous affiliation." (How the Card Types Fit
+   * Together › Affiliations, p. 6). Other texts say it too: "You now command that ship (it becomes [Kli])", "(It becomes
+   * [Bor].)". Only the place of a `pickedFromSource` on a ship row reads it.
+   */
+  becomes?: string;
   /**
    * A "may" (#2874), the lead of its stage: Vash Treasure Hunter's "you may place a card from your discard pile on the
    * bottom of your deck, then draw a card", whose Skip skips the draw after it too.
