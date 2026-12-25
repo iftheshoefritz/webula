@@ -648,6 +648,7 @@ const ALLOWED = new Map<string, string>([
   // over") are their second candidates.
   ['effectStep beginSegment', 'a segment of the turn begun, with a hand limit for the rest of the turn (Discard Excess Cards, p. 13)'], // Quick Trip; The Clown: Celebration
   ['effectStep flipPile', 'a dilemma pile turned over, its bottom card on top'], // Quick Trip; Damar Resourceful Supervisor
+  ['effectStep restoreRange', 'the Range ships used this turn restored'], // Monac Shipyards Honor the Fallen; Cavalry Raid
 ]);
 
 /**

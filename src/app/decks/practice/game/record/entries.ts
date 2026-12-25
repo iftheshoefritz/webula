@@ -111,6 +111,7 @@ export type EffectRecordStepName =
   | 'flipMission'
   | 'beginSegment'
   | 'flipPile'
+  | 'restoreRange'
   | 'endAttempt'
   | 'playAsIfInHand'
   | 'killRandom'
@@ -252,6 +253,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
     // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
     | { step: 'flipPile'; count: number }
+    // The ships a `restoreRange` step gave their full Range again (#2823), none when no ship had used any.
+    | { step: 'restoreRange'; ships: string[] }
     // The attempt an `endAttempt` step ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
     // returned to the bottom of the dilemma pile, the faced one first; no mission when there was no attempt.
     | { step: 'endAttempt'; mission?: string; returned: string[] }
@@ -1323,6 +1326,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'flipMission',
   'beginSegment',
   'flipPile',
+  'restoreRange',
   'endAttempt',
   'playAsIfInHand',
   'killRandom',
@@ -1467,6 +1471,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
   if (s.step === 'flipPile') return isIndex(s.count);
+  if (s.step === 'restoreRange') return isNames(s.ships);
   if (s.step === 'endAttempt') return isNames(s.returned) && (s.mission === undefined || typeof s.mission === 'string');
   if (s.step === 'playAsIfInHand')
     return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';

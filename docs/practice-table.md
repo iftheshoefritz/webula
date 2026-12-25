@@ -604,6 +604,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 | `effectStep beginSegment` | Quick Trip (#2640) | The Clown: Celebration |
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
+| `effectStep restoreRange` | Monac Shipyards Honor the Fallen (#2823) | Cavalry Raid |
 
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 Genesis Planet (#2857) gave `place.of selected` its second user, and took it off this list.

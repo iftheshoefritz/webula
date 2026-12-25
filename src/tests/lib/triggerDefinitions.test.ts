@@ -684,6 +684,8 @@ const COMPLETIONS_16A_SINCE = [
   'The Celestial Temple Seek Prophetic Guidance',
   'Torga IV Strained Negotiations',
 ];
+// Completion effects of missions that needed a general extension (#2823).
+const COMPLETIONS_16B_SINCE = ['Monac Shipyards Honor the Fallen'];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
 const ABOUT_TO_DRAW_SINCE = [
   'Damar Useful Adjutant',
@@ -872,6 +874,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...MODULE_ROWS_SINCE,
             ...MISSION_ROWS_SINCE,
             ...COMPLETIONS_16A_SINCE,
+            ...COMPLETIONS_16B_SINCE,
             ...ABOUT_TO_DRAW_SINCE,
             ...OVERCOME_SINCE,
             ...ABOUT_TO_MOVE_SINCE,
@@ -1155,6 +1158,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Danara Pel Ethical Hematologist',
         'Shakaar Edon First Minister of Bajor',
         'Nudios Reestablish Neural Cooperative',
+        'Monac Shipyards Honor the Fallen',
         'Cardassian Outskirts Kressari Rendezvous',
         'Neelix Culinary Usurper',
         // An interrupt of the hand, in set order (#2643): SL.

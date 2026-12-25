@@ -1286,6 +1286,19 @@ export function runStage(
       if (lead) record = { step: 'flipPile', count: order.length };
       continue;
     }
+    if (step.kind === 'restoreRange') {
+      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
+      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
+      const ships = commandedShipsOf(table, step.of.test).filter((sh) => (table.rangeUsed?.[sh.id] ?? 0) > 0);
+      if (ships.length) {
+        const rangeUsed = { ...table.rangeUsed };
+        for (const sh of ships) delete rangeUsed[sh.id];
+        const { rangeUsed: _used, ...rest } = table;
+        table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
+      }
+      if (lead) record = { step: 'restoreRange', ships: ships.map((sh) => cardName(start, sh.id)) };
+      continue;
+    }
     if (step.kind === 'endAttempt') {
       // Kes Getting Back (#2982): the faced dilemma and the rest of the stack, in stack order, to the bottom of the
       // dilemma pile, then the attempt's end as Attempt done makes it, not failed. Its end clears the reveal snapshot
