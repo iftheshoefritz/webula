@@ -861,18 +861,22 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
  * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, with
  * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission. Every such
  * place puts dilemmas, so never a mission whose card says "Dilemmas cannot be placed beneath this mission" (#2863,
- * Ferenginar Financial Hub, `beneathRulesOf`).
+ * Ferenginar Financial Hub, `beneathRulesOf`). With `minPoints` (#2841), only a mission worth that many points or more
+ * on the view.
  */
-export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
-  table.missions.flatMap((slot, i) =>
+export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] => {
+  const points = to.minPoints === undefined ? null : tableViewOf(table).missions.map((m) => m.points);
+  return table.missions.flatMap((slot, i) =>
     slot.mission &&
     !beneathRulesOf(slot.mission.card).noDilemmas &&
     (!to.attempted || table.attempt?.missionIndex === i) &&
     !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
-    (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType }))
+    (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType })) &&
+    (!points || (points[i] ?? 0) >= to.minPoints!)
       ? [i]
       : [],
   );
+};
 
 /** Whether a mission card has the quadrant letter and the type of `at` (#2021, #2402); any when `at` names neither. */
 function missionPasses(card: Record<string, unknown> | null | undefined, at: NonNullable<ShipRowTo['at']>): boolean {

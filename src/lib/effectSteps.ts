@@ -2277,6 +2277,11 @@ export interface BeneathPickedMissionTo {
    * Overcoming Dilemmas" puts an overcome dilemma beneath the attempted mission (Glossary › attempting missions, p. 16).
    */
   attempted?: true;
+  /**
+   * Only a mission worth this many points or more (#2841, Leeta Union Member's "your mission that is worth 40 or more
+   * points"), as `PerMissionTest.minPoints` reads them: the points of the view, a change to them included.
+   */
+  minPoints?: number;
 }
 
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */

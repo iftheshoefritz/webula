@@ -15,7 +15,9 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { cardDefinitionOf } from '../../../lib/cards';
-import { cardData } from '../../fixtures/botFixtureTables';
+import { attemptingCards, tableReducer } from '../../../app/decks/practice/tableReducer';
+import { triggerWindowOf } from '../../../app/decks/practice/triggers';
+import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -114,5 +116,70 @@ describe('Worf Principled Warrior (#2841): the count of the personnel you comman
 
   it('has no effect in a game that is not against the bot', () => {
     expect(pendingPlayEffectOf(played([person('na1')], { opponent: undefined }))).toBeNull();
+  });
+});
+
+describe('Leeta Union Member (#2841): a place beneath a picked mission worth a least number of points', () => {
+  const NAME = 'Leeta Union Member';
+  const CLAUSE =
+    "When this personnel is randomly selected by a dilemma, you may take the top card of the opponent on your left's dilemma pile and place it face up beneath your mission that is worth 40 or more points.";
+  const rowNamed = (name: string) => ({ ...cardData.find((r) => r.originalName === name)!, count: 1 });
+  // A Pattern of Lies revealed at Bilana System (slot 2) to a crew of Leeta, Winn Adami and Dohlem; the fixture's other
+  // crew goes to the away team of slot 0. The kept roll is `picks`, by title; `worth40` gives those slots 40 points.
+  const deal = (picks: string[], worth40: number[] = [1], bot = true): GameState => {
+    const crew = [NAME, 'Winn Adami Religious Opportunist', 'Dohlem'];
+    const s = dealRevealFixtureWithDeck({ title: 'A Pattern of Lies', collectorsInfo: '10C001' }, true, { crew: crew.map(rowNamed) });
+    const crewOf = (t: TableState) => attemptingCards(t, t.attempt!.missionIndex, t.attempt!.shipId)!;
+    let table = crewOf(s.table)
+      .filter((c) => !crew.includes(c.card?.originalName ?? ''))
+      .reduce(
+        (t, c) => tableReducer(t, { type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } }),
+        s.table,
+      );
+    const picked = picks.map((n) => crewOf(table).find((c) => c.card?.originalName === n)!.id);
+    table = {
+      ...table,
+      ...(bot ? {} : { opponent: undefined }),
+      attempt: { ...table.attempt!, revealSnapshot: { ...table.attempt!.revealSnapshot!, picks: [picked] } },
+      missions: table.missions.map((m, i) =>
+        worth40.includes(i) && m.mission ? { ...m, mission: { ...m.mission, card: { ...m.mission.card!, points: '40' } } } : m,
+      ),
+    };
+    const flip = {
+      kind: 'flip',
+      cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+      turn: table.turn,
+      segment: table.segment,
+    };
+    return { ...initialGameState(table), log: [flip as never] };
+  };
+  const offerOf = (s: GameState) => triggerWindowOf(s)?.offers.find((o) => o.name === NAME);
+
+  it('quotes its clause', () => {
+    expect(quotes(NAME, CLAUSE)).toBe(true);
+  });
+
+  it('is offered when the roll takes her, not when it takes others only', () => {
+    expect(offerOf(deal([NAME]))).toBeDefined();
+    expect(offerOf(deal(['Dohlem']))).toBeUndefined();
+  });
+
+  it('places the top card of the pile face up beneath a mission worth 40 or more, never one worth less', () => {
+    const s = deal([NAME], [1, 3]);
+    const used = send(s, { type: 'useTrigger', target: offerOf(s)!.target });
+    const top = used.table.dilemmaPile[0].id;
+    expect(send(used, { type: 'effectStep', missionIndex: 0 } as GameAction).table).toBe(used.table);
+    const placed = send(used, { type: 'effectStep', missionIndex: 3 } as GameAction);
+    expect(ids(placed.table.missions[3].underMission)).toContain(top);
+    expect(placed.table.missions[3].underMission.find((c) => c.id === top)?.face).toBe('up');
+    expect(ids(placed.table.dilemmaPile)).not.toContain(top);
+  });
+
+  it('places nothing with no mission worth 40 or more', () => {
+    const s = deal([NAME], []);
+    const used = send(s, { type: 'useTrigger', target: offerOf(s)!.target });
+    const ran = send(used, { type: 'effectStep' } as GameAction);
+    expect(ran.table.dilemmaPile).toEqual(used.table.dilemmaPile);
+    expect(ran.table.missions.map((m) => m.underMission)).toEqual(used.table.missions.map((m) => m.underMission));
   });
 });
