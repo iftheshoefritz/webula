@@ -900,13 +900,14 @@ export function attemptAbilityUseState(
   const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
   const played = playedFrom !== null;
   const onPaid = onPaidOf(state.table, action);
+  const costIds = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
   const choices: AttemptAbilityChoices = {
     index: offer.ability.index,
     targetId: offer.targetId,
     targetName: offer.targetName,
     gains: keys as string[],
-    costIds: Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []),
-    discardedCost: discardedCostOf(state.table, paid.table),
+    costIds,
+    discardedCost: discardedCostOf(state.table, paid.table, costIds),
     ...(onPaid ? { onPaid } : {}),
     ...(replacement ? { replacementId: replacement.id } : {}),
     ...(handIds ? { handIds: [...handIds] } : {}),
@@ -1360,10 +1361,12 @@ function onPaidOf(before: TableState, action: { ids?: string[]; picks?: string[]
 // Overseer's "discard a personnel from hand to add his or her cost", from the hand, and Advanced Tactical Training's
 // "destroy one of your events to add that event's cost" (#2599), from in play. The printed cost, with no modifier: "a
 // cost modifier changes the cost of a play, not a card in play" (`PresentWith`). It is read at the use, as its cost is
-// paid then, and kept in its choices (#2675).
-function discardedCostOf(before: TableState, after: TableState): number {
+// paid then, and kept in its choices (#2675). When the cost names its cards (`costIds`), only those count: the cards
+// placed on a destroyed event go to the discard pile with it, but "that event's cost" is the event's alone (#3017).
+function discardedCostOf(before: TableState, after: TableState, costIds: string[]): number {
   const already = new Set(before.discard.map((c) => c.id));
-  return after.discard.filter((c) => !already.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
+  const named = new Set(costIds);
+  return after.discard.filter((c) => !already.has(c.id) && (named.size === 0 || named.has(c.id))).reduce((n, c) => n + printedCostOf(c), 0);
 }
 
 // A `replace` (#2085): the card `replacementId` leaves the discard pile and takes the place of `replacedId` in its away

@@ -1003,6 +1003,9 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #3023: `facedDilemmaCostKillPresent.test.ts`.
             'Naomi Wildman Astrometrics Officer',
             'John Frederick Paxton Man of His Word',
+            // The abilities of #3017: `removeAndDestroyedEventCosts.test.ts`.
+            'Julian Bashir "Unnatural Freak"',
+            'Santos Squad Leader',
           ].includes(a.title),
       ),
       {
