@@ -307,7 +307,12 @@ export class PlayState {
     if (this.skillRead && !this.summing) this.skillRead(i);
     // A skill of the faced dilemma's changed requirements read one personnel at a time, before any check of branches
     // (#2400): the model reads its requirements this way, and the change does not reach it.
-    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => 'skill' in c && c.skill === i))
+    if (
+      this.facingFirst &&
+      !this.summing &&
+      !this.branchChecked &&
+      this.faceChanges!.some((c) => ('skill' in c && c.skill === i) || ('subtractSkill' in c && c.subtractSkill === i))
+    )
       this.requirementsUnread?.();
     if (this.blockedSkills.has(i)) return 0;
     const p = this.group[k];
@@ -1175,6 +1180,13 @@ export function changedRequirements(branches: RequirementBranch[], changes: Read
           attrs[a] = -1;
         }
         attrs[c.with] = total;
+        continue;
+      }
+      // One level of a skill (#2977), from a branch that names it.
+      if ('subtractSkill' in c) {
+        if (!skills[c.subtractSkill]) continue;
+        skills = skills.slice();
+        skills[c.subtractSkill] -= 1;
         continue;
       }
       if (!skills[c.skill]) continue;

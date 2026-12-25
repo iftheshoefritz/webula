@@ -21,6 +21,7 @@ import {
   exchangeOptionsOf,
   handExchangeOptionsOf,
   requirementSkillOptionsOf,
+  requirementSubtractOptionsOf,
 } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
 import {
@@ -32,6 +33,7 @@ import {
   handExchangeOf,
   presentExchangeOf,
   requirementSkillReplaceOf,
+  requirementSubtractOf,
   valuePickStepsOf,
 } from '../../../lib/attemptAbilities';
 import { costPaid } from './game/costs';
@@ -369,6 +371,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       const handExchange = handExchangeOf(o.ability);
       // A requirement replace (#2400): one pick per skill of the dilemma's requirements, "Replace Engineer with 2 Programming".
       const requirement = requirementSkillReplaceOf(o.ability);
+      // A subtraction of a level (#2977): one pick per skill named at enough levels, "Subtract one level of Engineer".
+      const subtract = requirementSubtractOf(o.ability);
       const steps = valuePickStepsOf(o.ability).filter((st) => gainStepActive(table, st));
       const made = chosen ? choice.keys : [];
       // Two or more gains of one option each (#2984, Chang's Diplomacy and Law) are one pick, as the strip's button is.
@@ -407,7 +411,13 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
                         text: `Replace ${skill} with ${requirement.with.level} ${requirement.with.skill}`,
                         more: false,
                       }))
-                    : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
+                    : subtract
+                      ? requirementSubtractOptionsOf(table, subtract).map((skill) => ({
+                          use: { ...base, requirementSkill: skill },
+                          text: `Subtract one level of ${skill}`,
+                          more: false,
+                        }))
+                      : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
       for (const { use, text, more } of uses) {
         entry.picks.push({
           key: `${o.targetId}:${(use.gains ?? []).join(',')}:${use.replacementId ?? ''}:${use.requirementSkill ?? ''}`,
