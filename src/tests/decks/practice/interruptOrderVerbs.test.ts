@@ -1,4 +1,5 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
@@ -347,6 +348,9 @@ describe('Historical Monitor (#2697): "Order - Draw a card for each different Te
     const s = used(begin);
     const chose = run(s, { type: 'effectStep', option: 0 });
     expect(pendingOrderOf(chose)?.stage.lead.kind).toBe('place');
+    // The page's shuffle counts the interrupt itself (#3072): without it, it was always the last card of the deck.
+    const rolled = withShuffleOrders(chose.table, { type: 'effectStep' }, chose.log) as { order?: string[] };
+    expect([...(rolled.order ?? [])].sort()).toEqual(['d2', 'd3', 'd4', 'd5', 'd6', 'hm']);
     const order = ['d4', 'hm', 'd2', 'd5', 'd3', 'd6'];
     const done = run(chose, { type: 'effectStep', order });
     expect(pendingOrderOf(done)).toBeNull();

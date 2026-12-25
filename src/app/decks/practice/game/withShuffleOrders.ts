@@ -370,6 +370,13 @@ export function withShuffleOrders(
         (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') ||
         exchange?.original.place.kind === 'discardPile';
       const joining = fromDiscard && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
+      // The ability's own card, placed in the draw deck (#3072, Waken Superior Sleeper; #2697, Historical Monitor), from the
+      // resolving zone or the discard pile. With no place of its own in the order it would be the last card of the deck.
+      if (place?.of.kind === 'thisCard' && place.to.kind === 'drawDeck') {
+        const own =
+          subject.kind === 'resolving' ? subject.event.id : subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
+        joining.push(...[...table.resolving, ...table.discard].filter((c) => c.id === own && !c.removedFromGame));
+      }
       // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
       if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
       const leaving =

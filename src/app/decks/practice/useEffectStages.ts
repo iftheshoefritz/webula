@@ -816,11 +816,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
-        // Historical Monitor (#2697): the interrupt the order played into the draw deck, shuffled in, a confirm.
+        // Historical Monitor (#2697): the interrupt the order played into the draw deck, shuffled in, a confirm. Waken Superior Sleeper
+        // (#3072): a resolving event, which no order drives.
         if (step.of.kind === 'thisCard' && to.kind === 'drawDeck')
           return {
             step: 'orderCost',
-            task: 'Shuffle this interrupt into your deck',
+            task: `Shuffle this ${resolvingTopRecord(table)?.driver ? 'interrupt' : 'event'} into your deck`,
             action: 'Shuffle into deck',
             count: 0,
             noPick: true,
