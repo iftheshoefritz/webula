@@ -34,6 +34,13 @@ export const wonInvolvingThis = (event: ResultEvent, { source }: TriggerContext)
   event.result === 'won' && !!source && event.personnel.some((c) => c.id === source.id);
 
 /**
+ * "When you win combat or an engagement at this mission" (#3061, a ship's): the player won, at the mission whose ship row
+ * holds the source. The source need not be involved.
+ */
+export const wonAtThisMission = (event: ResultEvent, { view, source }: TriggerContext): boolean =>
+  event.result === 'won' && !!source && (view.missions[event.missionIndex]?.ships ?? []).some((s) => s.id === source.id);
+
+/**
  * "When an engagement involving your [Kli] ship begins at this mission, if this personnel is aboard a ship" (#2726): the
  * begun engagement involves a ship that passes `test`, at the mission of the source, which is aboard a ship there.
  */

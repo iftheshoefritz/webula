@@ -263,15 +263,17 @@ export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, car
 /**
  * The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. To a headquarters
  * "where they could be played" (#2903, Lojal Investigative Ambassador), only those with such a headquarters. With
- * `otherThanCostDiscarded` (#2910), never a card of `costDiscarded`, the ids the effect's cost discarded.
+ * `otherThanCostDiscarded` (#2910), never a card of `costDiscarded`, the ids the effect's cost discarded. `sourceId` is the
+ * ability's own card, for a source that reads its mission (#3061).
  */
 export const pickedFromSourceCandidates = (
   table: TableState,
   of: PickedFromSourceOf,
   to?: PlaceStep['to'],
   costDiscarded: readonly string[] = [],
+  sourceId?: string,
 ): CardInstance[] => {
-  const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
+  const cards = [...sourceCardsOf(table, of.source, sourceId), ...(of.orFrom ? sourceCardsOf(table, of.orFrom, sourceId) : [])];
   // A test (#2401) reads the printed card, and "you do not command" the card titles of the player's personnel.
   const commanded = of.notCommanded ? new Set(commandedPersonnelOf(table).map((c) => rowCardTitleOf(c.card!))) : null;
   return cards.filter(

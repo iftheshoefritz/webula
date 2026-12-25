@@ -558,7 +558,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `chooseValue.of species` | Juliana Tainer Unknowing Automaton | Disarming Dream |
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
-| `card.source beneathYourMissions` | Sarek Logical Being (#2912) | The Waters Aid Maritime Sovereignty |
 | `card.source onYourEvents` | Susan Khouri Humane Caregiver (#3053) | Fifth Neonatal Drone, Samantha Wildman First Mother on Voyager |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |

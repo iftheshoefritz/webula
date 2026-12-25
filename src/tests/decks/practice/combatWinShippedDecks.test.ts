@@ -76,6 +76,12 @@ const BAH = card('bah', {
     'Plays in your core. Order - Destroy this event to begin an engagement involving your [Kli] ship. That ship is Weapons +1. If you win, score 10 points.',
 });
 const FIGHTER = (id: string) => person(id, 'Bajoran Resistance.');
+// A crew that staffs the [Kli] ship: a [Cmd] and a [Stf] Klingon.
+const KLI_CREW = (): CardInstance[] =>
+  ['of', 'st'].map((id) => {
+    const p = person(id);
+    return { ...p, card: { ...p.card, affiliation: 'klingon', icons: id === 'of' ? '[Cmd]' : '[Stf]' } };
+  });
 const KLI_SHIP = (crew: CardInstance[]) =>
   card(
     'k1',
@@ -92,10 +98,11 @@ const KLI_SHIP = (crew: CardInstance[]) =>
     { crew },
   );
 
-// Mission 0 a planet with the away team `team`, and a space mission (2) with the ships `ships`.
+// Mission 0 a planet with the away team `team` and the ships `ships0`, and a space mission (2) with the ships `ships`.
 function table(opts: {
   team?: CardInstance[];
   ships?: CardInstance[];
+  ships0?: CardInstance[];
   discard?: CardInstance[];
   under?: CardInstance[][];
   dilemmaPile?: CardInstance[];
@@ -115,7 +122,7 @@ function table(opts: {
             : i === 2
               ? mission('m2', 'Invented Nebula', 's')
               : null,
-      ships: i === 2 ? (opts.ships ?? []) : [],
+      ships: i === 2 ? (opts.ships ?? []) : i === 0 ? (opts.ships0 ?? []) : [],
       awayTeam: i === 0 ? (opts.team ?? []) : [],
       underMission: opts.under?.[i] ?? [],
     })),
@@ -225,5 +232,74 @@ describe('Okala Ahnlo Unsung Hero (#3061)', () => {
   it('is not offered on a loss, nor when the combat does not involve him', () => {
     expect(offers(combat(table({ team: [FIGHTER('lu'), real('ok', OKALA)], discard }), 99))).toEqual([]);
     expect(offers(combat(table({ team: [FIGHTER('lu')], ships: [KLI_SHIP([real('ok', OKALA)])], discard }), 1))).toEqual([]);
+  });
+});
+
+const SOLACE = 'Solace Bio-Matter Collector';
+const SOLACE_TEXT =
+  "When you win combat or an engagement at this mission, you may return a dilemma beneath this mission to its owner's dilemma pile.";
+const dilemma = (id: string) => card(id, { type: 'dilemma', name: `invented ${id}`, originalName: `Invented ${id}`, dilemmatype: 's' });
+const SOLACE_STEP = {
+  kind: 'place',
+  of: {
+    kind: 'pickedFromSource',
+    source: { kind: 'beneathYourMissions', here: true },
+    upTo: 1,
+    exactly: true,
+    test: [{ types: ['dilemma'] }],
+    testText: 'a dilemma',
+  },
+  to: { kind: 'dilemmaPileBottom' },
+};
+
+describe('Solace Bio-Matter Collector (#3061)', () => {
+  // Two dilemmas beneath each of missions 0 and 2, and one in the dilemma pile.
+  const under = [[dilemma('u0a'), dilemma('u0b')], [], [dilemma('u2a'), dilemma('u2b')]];
+  const pile = [dilemma('dp1')];
+
+  it('models the clause twice, a "may" of the ship in play at the result of combat and of an engagement', () => {
+    expect(data.find((r) => r.originalName === SOLACE)?.gametext).toBe(SOLACE_TEXT.toLowerCase());
+    const definition = CARD_DEFINITIONS.find((d) => d.title === SOLACE);
+    expect(definition?.abilities.map((a) => [a.clause, a.opens])).toEqual([
+      [SOLACE_TEXT, { when: 'combat.result' }],
+      [SOLACE_TEXT, { when: 'engagement.result' }],
+    ]);
+    expect(triggerRowsOf(SOLACE).map((r) => [r.source, r.event.kind, r.may, r.steps])).toEqual([
+      ['table', 'combatResult', true, [SOLACE_STEP]],
+      ['table', 'engagementResult', true, [SOLACE_STEP]],
+    ]);
+  });
+
+  it('on a won engagement at its mission, returns the dilemma the player picks beneath that mission to the bottom of the dilemma pile', () => {
+    // Solace is not the involved ship: it need only be at the mission.
+    const done = engagement(table({ ships: [KLI_SHIP(KLI_CREW()), real('so', SOLACE)], under, dilemmaPile: pile }), 1);
+    expect(offers(done)).toEqual([SOLACE]);
+    const open = run(done, { type: 'useTrigger', target: offerOf(done, SOLACE).target });
+    // The page asks for the pick: the dilemmas beneath mission 2 only.
+    const { triggerStep } = stepsOf(open);
+    expect(triggerStep).toMatchObject({
+      task: 'Take a dilemma from beneath this mission and return it to the bottom of your dilemma pile',
+      count: 1,
+    });
+    expect((triggerStep as { cards: CardInstance[] }).cards.map((c) => c.id)).toEqual(['u2a', 'u2b']);
+    // A dilemma beneath another mission is refused.
+    expect(run(open, { type: 'effectStep', ids: ['u0a'] }).table.missions[0].underMission.map((c) => c.id)).toEqual(['u0a', 'u0b']);
+    let placed = run(open, { type: 'effectStep', ids: ['u2b'] });
+    while (placed.table.effect) placed = run(placed, next);
+    expect(placed.table.missions[2].underMission.map((c) => c.id)).toEqual(['u2a']);
+    expect(placed.table.dilemmaPile.map((c) => c.id)).toEqual(['dp1', 'u2b']);
+    expect(placed.table.dilemmaPile.at(-1)?.face).toBe('up');
+    expect(offers(placed)).toEqual([]);
+  });
+
+  it('answers a won combat at its mission too, and not at another mission, nor on a loss', () => {
+    const team = [FIGHTER('lu'), person('ot')];
+    const atZero = combat(table({ team, ships0: [real('so', SOLACE)], under, dilemmaPile: pile }), 1);
+    expect(offers(atZero)).toEqual([SOLACE]);
+    const open = run(atZero, { type: 'useTrigger', target: offerOf(atZero, SOLACE).target });
+    expect((stepsOf(open).triggerStep as { cards: CardInstance[] }).cards.map((c) => c.id)).toEqual(['u0a', 'u0b']);
+    expect(offers(combat(table({ team, ships: [real('so', SOLACE)], under, dilemmaPile: pile }), 1))).toEqual([]);
+    expect(offers(combat(table({ team, ships0: [real('so', SOLACE)], under, dilemmaPile: pile }), 99))).toEqual([]);
+    expect(offers(engagement(table({ ships: [KLI_SHIP(KLI_CREW()), real('so', SOLACE)], under, dilemmaPile: pile }), 99))).toEqual([]);
   });
 });

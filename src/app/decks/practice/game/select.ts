@@ -6,7 +6,7 @@
 import { downloadTakes, type CardSelector, type CardSource, type DownloadTest, type PlayAsIfInHandStep } from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { timedCannotUseOf } from '../../../../lib/modifiers';
-import { beneathMissionCards, destroyEventCandidates } from '../orders';
+import { beneathMissionCards, destroyEventCandidates, missionOfCard } from '../orders';
 import { commanderInPlayOf, ownerOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import { isNames, type RecordEntry } from './record/entries';
@@ -36,9 +36,10 @@ export const playAsIfInHandCandidates = (table: TableState, step: PlayAsIfInHand
 /**
  * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has
  * no opponent's brig: only the bot's dilemmas put a card in `botBrig`, so it is empty there. The discard pile (#2359) in
- * its own order, and the cards removed from the game (#2360) in the discard pile's order.
+ * its own order, and the cards removed from the game (#2360) in the discard pile's order. `sourceId` is the ability's own
+ * card, whose mission `beneathYourMissions` with `here` reads (#3061).
  */
-export function sourceCardsOf(table: TableState, source: CardSource): CardInstance[] {
+export function sourceCardsOf(table: TableState, source: CardSource, sourceId?: string): CardInstance[] {
   switch (source.kind) {
     case 'botBrig':
       return table.botBrig;
@@ -57,9 +58,13 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'beneathMission':
       // Surprise Audit (#2600): the player's own cards beneath the missions of the title.
       return beneathMissionCards(table, source.title);
-    case 'beneathYourMissions':
+    case 'beneathYourMissions': {
       // Sarek Logical Being (#2912): every card beneath the player's missions, the dilemmas of the table's dilemma pile.
-      return table.missions.flatMap((slot) => slot.underMission);
+      // Solace Bio-Matter Collector (#3061), `here`: only beneath the mission of the ability's own card.
+      const here = source.here ? (sourceId === undefined ? undefined : missionOfCard(table, sourceId)) : null;
+      if (here === undefined) return [];
+      return here === null ? table.missions.flatMap((slot) => slot.underMission) : (table.missions[here]?.underMission ?? []);
+    }
     case 'commandedPersonnel':
       // Symbol of Devotion (#2619): the personnel the player commands, stopped ones too, as `commandedNotOwnedOf` reads.
       return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
