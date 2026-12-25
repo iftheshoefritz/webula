@@ -253,6 +253,8 @@ export type CostKillOf =
       onPlanet?: true;
       presentWith?: DownloadTest[];
       recordCost?: true;
+      /** How many (absent, one): Elim Garak Cold-Blooded Mastermind's "kill two of your non-[Car] personnel present" (#3069). */
+      count?: number;
     };
 
 /**
@@ -388,7 +390,7 @@ export function costPickCount(step: CostStep, option?: number): number {
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
   if (step.kind === 'remove' && step.of.kind !== 'thisCard') return step.of.count ?? 1;
   if (step.kind === 'choose') return step.of.count;
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return step.of.count ?? 1;
+  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) return step.of.count ?? 1;
   return 1;
 }
 

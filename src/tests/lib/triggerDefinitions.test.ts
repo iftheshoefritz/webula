@@ -384,6 +384,10 @@ const ADDED_SINCE = [
   // The interrupt of the hand and the personnel on the begin of an engagement, the verb join (#2726).
   'Render Assistance',
   'Kurn Squadron Commander',
+  // The prevents of an engagement at its begin, and the kill and shuffle on a won one (#3069).
+  'Malcolm Reed Damaged Security Officer',
+  'Rachel Garrett Restoring the Past',
+  'Elim Garak Cold-Blooded Mastermind',
   // The core row on the result of combat or an engagement, its kill by hand (#2735).
   'Ferocity',
   // The draw for each staffed ship at the mission at the start of the turn (#2857).
