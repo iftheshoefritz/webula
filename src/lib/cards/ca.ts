@@ -730,7 +730,7 @@ export const CA: CardDefinition[] = [
         },
       ],
       limit: ONCE_EACH_TURN,
-      steps: [download(1, 'a Maneuver card', [{ keywords: ['maneuver'] }])],
+      steps: [download(1, 'a Maneuver card', [{ keywords: ['maneuver'] }]), shuffle()],
     }),
   ]),
 ];

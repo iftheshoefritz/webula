@@ -119,6 +119,7 @@ describe("Locutus' Borg Cube (#3052)", () => {
   const ashore = person('ashore', 'Borg', { keywords: 'Drone.' });
   const maneuver = card('maneuver', { type: 'event', keywords: 'Maneuver.' });
   const plain = card('plain', { type: 'event' });
+  const last = card('last', { type: 'event' });
   const cube = (crew: CardInstance[]) => ({ ...real(CUBE, 'cube'), crew });
 
   it('quotes the Order, its condition shown, once each turn', () => {
@@ -131,7 +132,7 @@ describe("Locutus' Borg Cube (#3052)", () => {
   });
 
   it('returns a Drone aboard it to the hand, then downloads a Maneuver card, once each turn', () => {
-    const s = initialGameState(table([ashore], { drawDeck: [plain, maneuver] }, [cube([drone, other])]));
+    const s = initialGameState(table([ashore], { drawDeck: [plain, maneuver, last] }, [cube([drone, other])]));
     expect(offered(s, 'cube')).toBe(true);
     // The cost takes only a Drone of its crew: not one who is not a Drone, not a Drone of an away team.
     expect(run(s, { type: 'useOrder', id: 'cube', order: 0, ids: ['other'] })).toBe(s);
@@ -144,7 +145,9 @@ describe("Locutus' Borg Cube (#3052)", () => {
     if (step?.step !== 'downloadCards') throw new Error(`no download: ${step?.step}`);
     expect(step.cards.map((c) => c.id)).toEqual(['maneuver']);
     expect(run(paid, { type: 'effectStep', ids: ['plain'] })).toBe(paid);
-    const done = run(paid, { type: 'effectStep', ids: ['maneuver'] });
+    const done = run(paid, { type: 'effectStep', ids: ['maneuver'], order: ['last', 'plain'] });
+    // A download ends with a shuffle of the draw deck.
+    expect(done.table.drawDeck.map((c) => c.id)).toEqual(['last', 'plain']);
     expect(done.table.hand.map((c) => c.id)).toEqual(['drone', 'maneuver']);
     expect(gameLogText(done.log)).toMatch(/returned drone/);
     expect(offered(done, 'cube')).toBe(false);
