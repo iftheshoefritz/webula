@@ -47,6 +47,7 @@ import {
 } from './game/pending';
 import { useState } from 'react';
 import {
+  type RevealedThisWayOf,
   EffectStage,
   drawWanted,
   stepOf,
@@ -756,15 +757,26 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // picks, the attempted mission by default. Ja'chuq (#2734): the top of the dilemma pile, face down until placed.
           const pileTop = step.of.kind === 'dilemmaPileTop';
           const top = pileTop ? table.dilemmaPile[0] : table.dilemmaStack[0];
-          const missions = placeBeneathMissionsOf(table, to).map((index) => ({ index, mission: table.missions[index].mission! }));
+          const missions = placeBeneathMissionsOf(table, to, pendingOrder?.id).map((index) => ({
+            index,
+            mission: table.missions[index].mission!,
+          }));
           return {
             step: 'placeShip',
             ...(top ? { ship: top } : {}),
-            ...(pileTop ? { cardText: "the top card of the bot's dilemma pile" } : {}),
+            ...(pileTop
+              ? {
+                  cardText:
+                    step.of.kind === 'dilemmaPileTop' && step.of.count > 1
+                      ? `the top ${step.of.count} cards of the bot's dilemma pile`
+                      : "the top card of the bot's dilemma pile",
+                }
+              : {}),
             beneath: true,
             atText: to.atText,
             missions,
-            ...(table.attempt ? { picked: table.attempt.missionIndex } : {}),
+            // The one mission of `here` (#2841) is picked already.
+            ...(to.here ? { picked: missions[0]?.index } : table.attempt ? { picked: table.attempt.missionIndex } : {}),
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
@@ -1621,7 +1633,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const missions = placeBeneathMissionsOf(table, place.to).map((index) => ({
             index,
             mission: table.missions[index].mission!,
-            beneath: revealedBeneathCandidates(table, revealed, index),
+            beneath: revealedBeneathCandidates(table, revealed, index, place.of as RevealedThisWayOf),
           }));
           return {
             step: 'revealDilemmas',

@@ -14,6 +14,10 @@ import {
   type MissionSlot,
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
+import { facingDilemmaOffersOf } from '../../../app/decks/practice/attemptAbilities';
+import { personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
+import { costPayable, orderCardsOf } from '../../../app/decks/practice/orders';
+import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { attemptingCards, tableReducer } from '../../../app/decks/practice/tableReducer';
 import { triggerWindowOf } from '../../../app/decks/practice/triggers';
@@ -181,5 +185,157 @@ describe('Leeta Union Member (#2841): a place beneath a picked mission worth a l
     const ran = send(used, { type: 'effectStep' } as GameAction);
     expect(ran.table.dilemmaPile).toEqual(used.table.dilemmaPile);
     expect(ran.table.missions.map((m) => m.underMission)).toEqual(used.table.missions.map((m) => m.underMission));
+  });
+});
+
+describe('Malcolm Reed Weapons Expert (#2841): a place of the revealed dilemma up to a printed cost', () => {
+  const NAME = 'Malcolm Reed Weapons Expert';
+  const CLAUSE =
+    "Order - Place this personnel on the bottom of his owner's deck to reveal the top card of an opponent's dilemma pile. If that dilemma costs 3 or less, place it face up beneath your non-[HQ] mission.";
+  const deal = (cost: string, extra: Partial<TableState> = {}) =>
+    initialGameState(
+      tableOf(
+        [{ mission: mission(0), awayTeam: [real('reed', NAME)] }, { mission: mission(1, { missiontype: 'H' }) }, { mission: mission(2) }],
+        {
+          segment: 'orders',
+          drawDeck: [card('d1', 'event')],
+          dilemmaPile: [dilemma('p1', cost), dilemma('p2')],
+          ...extra,
+        },
+      ),
+    );
+  const used = (cost: string) => send(deal(cost), { type: 'useOrder', id: 'reed', order: 0 });
+
+  it('quotes its clause, and is an order of a bot game only', () => {
+    expect(quotes(NAME, CLAUSE)).toBe(true);
+    expect(orderCardsOf(deal('3').table).map((o) => o.instance.id)).toEqual(['reed']);
+    expect(orderCardsOf(deal('3', { opponent: undefined }).table)).toEqual([]);
+  });
+
+  it('goes to the bottom of the deck, and a dilemma of cost 3 goes face up beneath the mission picked', () => {
+    const game = used('3');
+    expect(ids(game.table.drawDeck)).toEqual(['d1', 'reed']);
+    const step = panelOf(game).orderStep as {
+      step: string;
+      revealed: CardInstance[];
+      beneath: { missions: { index: number; beneath: CardInstance[] }[] };
+    };
+    expect(step.step).toBe('revealDilemmas');
+    expect(ids(step.revealed)).toEqual(['p1']);
+    // Never the headquarters mission.
+    expect(step.beneath.missions.map((m) => [m.index, ids(m.beneath)])).toEqual([
+      [0, ['p1']],
+      [2, ['p1']],
+    ]);
+    const placed = send(game, { type: 'effectStep', missionIndex: 2 } as GameAction);
+    expect(placed.table.missions[2].underMission).toMatchObject([{ id: 'p1', face: 'up' }]);
+    expect(ids(placed.table.dilemmaPile)).toEqual(['p2']);
+    expect(send(game, { type: 'effectStep', missionIndex: 1 } as GameAction).table).toBe(game.table);
+  });
+
+  it('leaves a dilemma of cost 4 on top of the pile', () => {
+    const game = used('4');
+    const ran = send(game, { type: 'effectStep' } as GameAction);
+    expect(ids(ran.table.dilemmaPile)).toEqual(['p1', 'p2']);
+    expect(ran.table.missions.every((m) => !m.underMission.length)).toBe(true);
+    expect(panelOf(ran).orderStep).toBeUndefined();
+  });
+});
+
+describe('Assimilated Transport (#2841): a kill of six personnel not owned aboard this ship', () => {
+  const NAME = 'Assimilated Transport';
+  const CLAUSE =
+    "Order - Kill six personnel you command but do not own aboard this ship to place the top three dilemmas of the opponent on your left's dilemma pile beneath this mission. You may do this only if the ship is at one of your non-headquarters missions.";
+  const taken = (n: number, prefix = 'b') =>
+    Array.from({ length: n }, (_, i): CardInstance => ({ ...person(`${prefix}${i}`), owner: 'bot' }));
+  const deal = (crew: CardInstance[], missiontype = 'S', elsewhere: CardInstance[] = []) =>
+    initialGameState(
+      tableOf(
+        [
+          { mission: mission(0), ships: [{ ...card('other', 'ship'), crew: elsewhere }] },
+          { mission: mission(1, { missiontype }), ships: [{ ...real('cube', NAME), crew }] },
+        ],
+        { segment: 'orders' },
+      ),
+    );
+  const orderOf = (s: GameState) => orderCardsOf(s.table).find((o) => o.instance.id === 'cube');
+  const SIX = taken(6);
+
+  it('quotes its clause, and is offered at a mission that is not a headquarters mission only', () => {
+    expect(quotes(NAME, CLAUSE)).toBe(true);
+    expect(orderOf(deal(SIX))).toBeDefined();
+    expect(orderOf(deal(SIX, 'H'))).toBeUndefined();
+  });
+
+  it('is payable with six of them aboard it, not with five, one of the player or one aboard another ship', () => {
+    const payable = (s: GameState) => costPayable(s.table, orderOf(s)!.model.cost, 'cube');
+    expect(payable(deal([...SIX, person('mine')]))).toBe(true);
+    expect(payable(deal([...taken(5), person('mine')], 'S', taken(1, 'x')))).toBe(false);
+  });
+
+  it('kills the six picked and places the top three dilemmas face up beneath the mission it is at', () => {
+    const s = deal([...SIX, person('mine')]);
+    expect(send(s, { type: 'useOrder', id: 'cube', order: 0, ids: ids(SIX).slice(0, 5) })).toBe(s);
+    expect(send(s, { type: 'useOrder', id: 'cube', order: 0, ids: [...ids(SIX).slice(0, 5), 'mine'] })).toBe(s);
+    const paid = send(s, { type: 'useOrder', id: 'cube', order: 0, ids: ids(SIX) });
+    expect(ids(paid.table.missions[1].ships[0].crew!)).toEqual(['mine']);
+    expect(panelOf(paid).orderStep).toMatchObject({ step: 'placeShip', beneath: true, picked: 1, missions: [{ index: 1 }] });
+    for (const action of [{ type: 'effectStep' }, { type: 'effectStep', missionIndex: 1 }]) {
+      const placed = send(paid, action as GameAction);
+      expect(placed.table.missions[1].underMission.map((c) => [c.id, c.face])).toEqual([
+        ['p1', 'up'],
+        ['p2', 'up'],
+        ['p3', 'up'],
+      ]);
+      expect(ids(placed.table.dilemmaPile)).toEqual(['p4', 'p5']);
+    }
+    expect(send(paid, { type: 'effectStep', missionIndex: 0 } as GameAction).table).toBe(paid.table);
+  });
+});
+
+describe('Lyndsay Ballard Back From the Dead (#2841): while facing the last dilemma', () => {
+  const NAME = 'Lyndsay Ballard Back From the Dead';
+  const CLAUSE =
+    "While this personnel is facing the last dilemma on your opponent's dilemma stack, you may kill her to make each [Voy] personnel present attributes +1 until the end of this turn.";
+  const OTHERS = ['Kathryn Janeway Regretful Leader', 'Dohlem'];
+  const rowNamed = (name: string) => ({ ...cardData.find((r) => r.originalName === name)!, count: 1 });
+  const base = initialGameState(dealRevealFixtureWithDeck('bot-drills', false, { crew: [NAME, ...OTHERS].map(rowNamed) }).table);
+  const crewOf = (t: TableState) => attemptingCards(t, t.attempt!.missionIndex, t.attempt!.shipId)!;
+  const last = { ...base, table: { ...base.table, dilemmaStack: base.table.dilemmaStack.slice(0, 1) } };
+  const under = { ...base, table: { ...last.table, dilemmaStack: [...last.table.dilemmaStack, dilemma('below')] } };
+  const idOf = (name: string) => crewOf(base.table).find((c) => c.card?.originalName === name)!.id;
+  const offersOf = (s: GameState) => facingDilemmaOffersOf(s).filter((o) => o.name === NAME);
+  const attributes = (s: GameState, id: string) =>
+    personnelAttributesOnTable(
+      s.table,
+      crewOf(s.table).find((c) => c.id === id)!,
+    );
+  const [lyndsay, janeway, dohlem] = [NAME, ...OTHERS].map(idOf);
+
+  it('quotes its clause, and is offered on the last dilemma of the stack only', () => {
+    expect(quotes(NAME, CLAUSE)).toBe(true);
+    expect(offersOf(last)).toHaveLength(1);
+    expect(offersOf(under)).toEqual([]);
+  });
+
+  it('kills her, and each other [Voy] personnel present is attributes +1 to the end of the turn', () => {
+    const [offer] = offersOf(last);
+    const used = send(last, { type: 'useAttemptAbility', id: lyndsay, index: offer.ability.index, targetId: offer.targetId });
+    expect(ids(used.table.discard)).toContain(lyndsay);
+    const before = attributes(last, janeway);
+    expect(attributes(used, janeway)).toEqual({
+      integrity: before.integrity + 1,
+      cunning: before.cunning + 1,
+      strength: before.strength + 1,
+    });
+    expect(attributes(used, dohlem)).toEqual(attributes(last, dohlem));
+    // The dilemma's play no longer holds her.
+    expect(JSON.stringify(botResolveOf(used.table))).not.toContain(lyndsay);
+    // The change is the turn's, not the dilemma's.
+    const ended = send(used, { type: 'endAttempt' });
+    const janewayAfter = ended.table.missions
+      .flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((x) => x.crew ?? [])])
+      .find((c) => c.id === janeway)!;
+    expect(personnelAttributesOnTable(ended.table, janewayAfter)).toEqual(attributes(used, janeway));
   });
 });

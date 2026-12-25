@@ -35,6 +35,7 @@ import {
   type AtOneMissionOf,
   type HeadquartersTo,
   type PickedFromSourceOf,
+  type RevealedThisWayOf,
   type EffectStep,
   type PlaceStep,
   type DownloadTo,
@@ -42,6 +43,7 @@ import {
   equallySplit,
 } from '../../../../lib/effectSteps';
 import { headquartersPlacementMissionsOf, headquartersPlacementsOf } from '../../../../lib/modifiers';
+import { printedCost } from '../../../../lib/playCost';
 import { hqRowOf, reportsToMatches } from '../../../../lib/reportsToOptions';
 import { commanderInPlayOf } from '../playRules';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from '../tableReducer';
@@ -1103,38 +1105,48 @@ export function runPlace(
 }
 
 /**
- * The cards of `revealed` a place of the cards revealed this way puts beneath the mission at `missionIndex` (#2548): with
- * `couldBeFacedThere`, the dilemmas that could be faced there, of the mission's type or dual (`unchosenTypeTakes`); none
- * at a headquarters mission. Only the cards still on the dilemma pile.
+ * The cards of `revealed` a place of the cards revealed this way (`of`) puts beneath the mission at `missionIndex`
+ * (#2548): with `couldBeFacedThere`, the dilemmas that could be faced there, of the mission's type or dual
+ * (`unchosenTypeTakes`), none at a headquarters mission; with `maxCost` (#2841), only those of that printed cost or less.
+ * Only the dilemmas still on the dilemma pile, and none with no mission.
  */
-export function revealedBeneathCandidates(table: TableState, revealed: CardInstance[], missionIndex: number | undefined): CardInstance[] {
+export function revealedBeneathCandidates(
+  table: TableState,
+  revealed: CardInstance[],
+  missionIndex: number | undefined,
+  of: RevealedThisWayOf,
+): CardInstance[] {
   const card = missionIndex === undefined ? undefined : table.missions[missionIndex]?.mission?.card;
-  const type = String(card?.missiontype ?? '').toLowerCase();
+  if (!card) return [];
+  const type = String(card.missiontype ?? '').toLowerCase();
   const dilemmaTypes = type === 'p' ? (['planet'] as const) : type === 's' ? (['space'] as const) : null;
-  if (!dilemmaTypes) return [];
+  if (of.couldBeFacedThere && !dilemmaTypes) return [];
   return revealed.filter(
     (c) =>
       table.dilemmaPile.some((p) => p.id === c.id) &&
       String(c.card?.type ?? '').toLowerCase() === 'dilemma' &&
-      unchosenTypeTakes({ dilemmaTypes: [...dilemmaTypes] }, c.card),
+      (!of.couldBeFacedThere || unchosenTypeTakes({ dilemmaTypes: [...dilemmaTypes!] }, c.card)) &&
+      (of.maxCost === undefined || printedCost(c.card) <= of.maxCost),
   );
 }
 
 /**
- * Field Studies (#2548): "Place face up beneath that mission any dilemmas that could be faced there." The cards revealed
- * this way that could be faced at the mission the player picks among `missions` (`placeBeneathMissionsOf`), the first
- * by default, move beneath it; the rest stay on the dilemma pile, in the order they were. With no mission, none moves.
- * Null when the pick is no candidate. The reveal's record names the cards and the mission.
+ * Field Studies (#2548): "Place face up beneath that mission any dilemmas that could be faced there." The cards
+ * revealed this way that `of` takes (`revealedBeneathCandidates`), here those that could be faced at the mission the
+ * player picks among `missions` (`placeBeneathMissionsOf`), the first by default, move beneath it; the rest stay on the
+ * dilemma pile, in the order they were. With no mission, none moves. Null when the pick is no candidate. The reveal's
+ * record names the cards and the mission.
  */
 export function placeRevealedBeneath(
   table: TableState,
   revealed: CardInstance[],
   missions: number[],
   missionIndex: unknown,
+  of: RevealedThisWayOf,
 ): { table: TableState; cards: string[]; mission?: string } | null {
   if (missionIndex !== undefined && (typeof missionIndex !== 'number' || !missions.includes(missionIndex))) return null;
   const slot = missionIndex ?? missions[0];
-  const cards = revealedBeneathCandidates(table, revealed, slot);
+  const cards = revealedBeneathCandidates(table, revealed, slot, of);
   if (slot === undefined) return { table, cards: [] };
   const moved = cards.length
     ? moveCards(

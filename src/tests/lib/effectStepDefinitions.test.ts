@@ -183,6 +183,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Macius 0': '#3043',
   'Ke Hovath The Sirah 0': '#3043',
   'Borum Selfless Hero 0': '#3043',
+  // Orders on the bot's dilemma pile (#2841): `botDilemmaPile20b.test.ts`.
+  'Malcolm Reed Weapons Expert 0': '#2841',
+  'Assimilated Transport 0': '#2841',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

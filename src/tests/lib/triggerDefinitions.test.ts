@@ -563,6 +563,7 @@ const SHIPPED_DECKS_20A_SINCE = [
 // Batch 20b of #2779 (#2841): the pile top beneath a mission worth 40 or more points at a reveal (WYLB):
 // `botDilemmaPile20b.test.ts`.
 const SHIPPED_DECKS_20B_SINCE = ['Leeta Union Member'];
+const LAST_DILEMMA_SINCE = ['Lyndsay Ballard Back From the Dead'];
 // Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
 const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
 const RANDOMLY_SELECTED_SINCE = [
@@ -1004,6 +1005,7 @@ describe('the registries hold the same rows after their move into the card defin
             'Dereth Determined Honatta',
             'Sinaren',
             ...OTHERS_PRESENT_SINCE,
+            ...LAST_DILEMMA_SINCE,
             // The abilities of #2921: `exchangesSpeciesChange.test.ts`.
             'Akorem Laan Misguided Mystic',
             'Rom Professional Soldier',

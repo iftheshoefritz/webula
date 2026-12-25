@@ -2083,6 +2083,11 @@ export type FromSourceOf =
 export interface RevealedThisWayOf {
   kind: 'revealedThisWay';
   couldBeFacedThere?: true;
+  /**
+   * Only a dilemma of this printed cost or less (#2841, Malcolm Reed Weapons Expert's "If that dilemma costs 3 or less,
+   * place it face up beneath your non-[HQ] mission"); one that costs more stays where it was.
+   */
+  maxCost?: number;
 }
 
 /** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards" (#2340, #2354). */
@@ -2282,6 +2287,11 @@ export interface BeneathPickedMissionTo {
    * points"), as `PerMissionTest.minPoints` reads them: the points of the view, a change to them included.
    */
   minPoints?: number;
+  /**
+   * "beneath this mission" of a card at a mission (#2841, Assimilated Transport): only the mission the ability's own card
+   * is at, with no pick; none when it is at none.
+   */
+  here?: true;
 }
 
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */
