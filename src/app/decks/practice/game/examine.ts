@@ -33,6 +33,7 @@ import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './reco
 import { cardName } from './record/entryFor';
 import { shownCardsOf, shownCountOf, showCards } from './show';
 import type { EffectStepInput } from './state';
+import { toDiscardPile } from './toDiscardPile';
 
 /** The name a record gives an examine stage: the shape its selector wrote before the verb. */
 export const examineRecordName = (step: ExamineStep): EffectRecordStepName => {
@@ -192,7 +193,7 @@ export function runReveal(
   step: RevealStep,
   input: EffectStepInput = {},
 ): { table: TableState; record: EffectStepRecord } | null {
-  if (step.byCoreEventCost || step.takeEach) return runRevealAndTake(table, step, input);
+  if (step.byCoreEventCost || step.takeEach || step.discardEach) return runRevealAndTake(table, step, input);
   if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop' && step.of.kind !== 'drawDeckTop') return null;
   const ran = showCards(
     table,
@@ -247,15 +248,24 @@ function runRevealAndTake(
     'allPlayers',
   );
   if (!ran) return null;
-  const { takeEach } = step;
+  const { takeEach, discardEach } = step;
   const taken = takeEach ? cards.filter((c) => downloadTakes(takeEach, c.card)) : [];
+  // Edward Jellico Brusque Martinet (#3053): each revealed card of the test to the discard pile.
+  const discarded = discardEach ? cards.filter((c) => downloadTakes(discardEach, c.card)) : [];
+  const took = taken.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'hand' }), ran.table);
   return {
-    table: taken.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'hand' }), ran.table),
+    table: discarded.length
+      ? toDiscardPile(
+          took,
+          discarded.map((c) => c.id),
+        )
+      : took,
     record: {
       step: 'revealTop',
       cards: cards.map((c) => cardName(table, c.id)),
       ...(event ? { byCostOf: cardName(table, event.id) } : {}),
       ...(takeEach ? { taken: taken.map((c) => cardName(table, c.id)) } : {}),
+      ...(discardEach ? { discarded: discarded.map((c) => cardName(table, c.id)) } : {}),
     },
   };
 }

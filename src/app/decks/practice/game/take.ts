@@ -77,6 +77,8 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
   if (!moved) return null;
   // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
   const fromBrig = taken.filter((id) => table.botBrig.some((c) => c.id === id));
+  // Susan Khouri Humane Caregiver (#3053): a card returned from an event of the core, named with that event.
+  const event = step.of.source.kind === 'onYourEvents' ? table.core.find((e) => e.placedOn?.some((c) => taken.includes(c.id))) : undefined;
   return {
     table: moved,
     record: {
@@ -84,6 +86,7 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
       cards: taken.map((id) => cardName(table, id)),
       ...(step.to.kind === 'hand' ? { to: 'hand' as const } : step.to.kind === 'discardPile' ? { to: 'discardPile' as const } : {}),
       ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
+      ...(step.of.source.kind === 'onYourEvents' ? { fromEvent: event ? cardName(table, event.id) : '' } : {}),
       ...(prevented.length ? { prevented: { by: prevented[0].by, cards: prevented.map((p) => cardName(table, p.id)) } } : {}),
     },
   };

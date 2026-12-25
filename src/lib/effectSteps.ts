@@ -622,6 +622,11 @@ export interface RevealStep {
   byCoreEventCost?: true;
   /** "Take each Treachery personnel revealed into your hand" (#2875): each revealed card of the test goes to the hand. */
   takeEach?: { test: DownloadTest[]; testText: string };
+  /**
+   * "Discard all interrupts revealed this way" (#3053, Edward Jellico Brusque Martinet): each revealed card of the test
+   * goes to the discard pile; the rest stay on top in the same order.
+   */
+  discardEach?: { test: DownloadTest[]; testText: string };
 }
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
@@ -1571,8 +1576,9 @@ export interface TakeStep {
  * - `pickedDilemma`: "choose a dilemma with no cards on it in your core or on your mission and remove it from the game"
  *   (#2013, Borg Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own
  *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
- *   your core"), only those of the core. With no such dilemma the step has no effect, and the player ends it
- *   (Glossary › actions › Effects, p. 15).
+ *   your core"), only those of the core. With `onMission` (#3053, Jane Taylor's "remove a Harbinger dilemma on a mission
+ *   from the game"), only one placed on a mission card that passes its test, cards on it or not. With no such dilemma the
+ *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15).
  * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
  *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
  *   pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
@@ -1601,7 +1607,7 @@ export interface TakeStep {
  *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
  */
 export type RemoveOf =
-  | { kind: 'pickedDilemma'; inCore?: true }
+  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string } }
   | { kind: 'thisCard' }
   | { kind: 'sourceCard' }
   // With `orEach` (#3044), `atLeast` or each card of the source when it holds fewer: Dukat Pah-Wraith Puppet's "remove two
@@ -1929,7 +1935,11 @@ export type CardSource =
   // "the completing ship", the one the involved personnel are aboard; at a planet mission there is none.
   | { kind: 'atCompletedMission'; aboardCompletingShip?: true }
   // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
-  | { kind: 'core' };
+  | { kind: 'core' }
+  // The cards placed on the player's events of the core that pass `test` (#3053), as the cost's place of `onYourEvents`
+  // reads them: Susan Khouri Humane Caregiver's "a non-dilemma card on your {Humanity's Worst Enemy}". `text` names the
+  // events, "your {Humanity's Worst Enemy}".
+  | { kind: 'onYourEvents'; test: DownloadTest[]; text: string };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1956,6 +1966,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the dilemmas you drew';
     case 'core':
       return 'your core';
+    case 'onYourEvents':
+      return source.text;
   }
 };
 

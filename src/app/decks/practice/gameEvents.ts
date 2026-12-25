@@ -1149,6 +1149,17 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
       ...(fromTop && cards.length
         ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, cards: namedCards(table, cards, inDiscard), count: cards.length }]
         : []),
+      // Edward Jellico Brusque Martinet (#3053): the revealed cards of the top a reveal discarded.
+      ...(s.step === 'revealTop' && names(s.discarded).length
+        ? [
+            {
+              kind: 'discarded' as const,
+              from: 'drawDeckTop' as const,
+              cards: namedCards(table, names(s.discarded), inDiscard),
+              count: names(s.discarded).length,
+            },
+          ]
+        : []),
       ...(s.step === 'discard' && cards.length && !fromTop
         ? [
             {

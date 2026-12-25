@@ -19,6 +19,7 @@ import {
   type RemoveDamageStep,
   type ScoreStep,
   type UnstopStep,
+  type RemoveOf,
 } from '../../../lib/effectSteps';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { isCommanderOf } from '../../../lib/commander';
@@ -41,7 +42,7 @@ import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
-import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
+import { hasSkillRequiredByItsMission, personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
 import {
   attributeOf,
   beneathRulesOf,
@@ -224,15 +225,20 @@ export function costCandidates(
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {
     // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
-    const { test, present, aboardShip, presentWithSubject, attributeAbove } = step.of;
+    const { test, present, aboardShip, presentWithSubject, attributeAbove, skillRequiredHere } = step.of;
     const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
     const groups = personnelCandidateGroups(table);
     // "stop one of your [E] personnel present to prevent that" (#2621): the group of the personnel the use is for, him
     // excluded; none with no such personnel.
     const withSubject = presentWithSubject ? groups.find((g) => g.cards.some((c) => c.card.id === targetId)) : undefined;
     if (presentWithSubject && !withSubject) return [];
-    const view = presentWithSubject || attributeAbove ? tableViewOf(table) : null;
+    const view = presentWithSubject || attributeAbove || skillRequiredHere ? tableViewOf(table) : null;
     const viewed = (id: string) => (view ? personnel(view, { unstopped: true }).find((p) => p.id === id) : undefined);
+    // Edward Jellico Brusque Martinet (#3053): a skill the mission he is at requires.
+    const skilledHere = (id: string) => {
+      const p = viewed(id);
+      return !!view && !!p && hasSkillRequiredByItsMission(view, p);
+    };
     return (withSubject ? [withSubject] : groups)
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter(
@@ -241,7 +247,8 @@ export function costCandidates(
           (!aboardShip || shipAboardOf(table, c.id) !== undefined) &&
           downloadTakes({ test }, c.card) &&
           (!withSubject || (c.id !== targetId && !!view && stoppableFacingDilemma(view, c.id))) &&
-          (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)),
+          (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)) &&
+          (!skillRequiredHere || skilledHere(c.id)),
       );
   }
   // Rudolph Ransom Devious Captain (#3018): "choose two of your stopped [Voy] Treachery personnel present", and Tasha Yar
@@ -477,6 +484,10 @@ export const costPayable = (
     }
     if (step.kind === 'stop' && (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent'))
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
+    // Edward Jellico Brusque Martinet (#3053): with no such personnel present, a headquarters mission's too, the order is
+    // not offered.
+    if (step.kind === 'stop' && step.of.kind === 'yourPersonnel' && step.of.skillRequiredHere)
+      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
     // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
     // A kill of a personnel present (#3023) reads the source's `group`.
@@ -641,8 +652,17 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
  * The dilemmas the `pickedDilemma` selector of `removeFromGame` may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
  * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
  */
-export function removableDilemmasOf(table: TableState, of: { inCore?: true } = {}): CardInstance[] {
+export function removableDilemmasOf(
+  table: TableState,
+  of: Omit<Extract<RemoveOf, { kind: 'pickedDilemma' }>, 'kind'> = {},
+): CardInstance[] {
   const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !c.placedOn?.length;
+  // `onMission` (#3053): a dilemma of the test placed on a mission card, whether cards are on it or not.
+  const { onMission } = of;
+  if (onMission)
+    return table.missions.flatMap((s) =>
+      (s.mission?.placedOn ?? []).filter((c) => typeOf(c) === 'dilemma' && downloadTakes({ test: onMission.test }, c.card)),
+    );
   // `inCore` (#2402, Old Feelings): "a dilemma that has no cards on it in your core", none on a mission card.
   return [...table.core.filter(free), ...(of.inCore ? [] : table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free)))];
 }

@@ -513,7 +513,8 @@ that card gets a definition. Nine have no second card yet: the dual and the "not
 of an exchange of dilemmas, the card itself revealed from the hand as a cost, Exceed Engine Output's
 pick of "your ship with your Engineer aboard", which the owner chose to model with its entry (#2473),
 Rule of Acquisition #141's exchange of itself beneath a mission with a Rule of the core (#2568),
-Borum Selfless Hero's exchange of itself in play (#3043), and
+Borum Selfless Hero's exchange of itself in play (#3043), Yelgrun Blunt Negotiator's exchange of the hand with the bottom of
+the draw deck (#3055), and
 Quantum Incursions' draw of as many cards as the hand set aside (#2569).
 
 `attemptAbilityStep replace` stays its own kind (#2335). Glossary › replace (p. 19): "When one card
@@ -548,6 +549,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place core` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.filter keyword` | Rule of Acquisition #141 | none in the data yet |
 | `exchange.place thisCard` | Borum Selfless Hero | none in the data yet |
+| `exchange.place drawDeckBottom` | Yelgrun Blunt Negotiator | none in the data yet |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
 | `draw.count selectedCost` | Shri-tal | Ru'afo Once Called Ro'tin |
@@ -559,6 +561,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source commandedPersonnel` | Symbol of Devotion | none in the data yet |
 | `card.source core` | Northwest Passage Resist Extradimensional Invasion (#2856) | Sobi Felicium Dealer |
 | `card.source beneathYourMissions` | Sarek Logical Being (#2912) | The Waters Aid Maritime Sovereignty |
+| `card.source onYourEvents` | Susan Khouri Humane Caregiver (#3053) | Fifth Neonatal Drone, Samantha Wildman First Mother on Voyager |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |

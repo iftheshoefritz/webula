@@ -509,6 +509,7 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter keyword', 'a card with a keyword, "a Rule" (#2568)'], // Rule of Acquisition #141: no second card in the data yet
   // Borum Selfless Hero (#3043): "Exchange this personnel with …", the card itself in play.
   ['exchange.place thisCard', "the ability's own card in play, exchanged with another card"], // Borum Selfless Hero: no second card in the data yet
+  ['exchange.place drawDeckBottom', 'as many cards of the bottom of the draw deck as the other side gives (#3055)'], // Yelgrun Blunt Negotiator: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
@@ -525,6 +526,7 @@ const ALLOWED = new Map<string, string>([
   // Ambitious Intellect (#2637): the player's brig, a source of the verb place.
   // Surprise Audit (#2600): the player's own cards beneath their mission of a title, a source of the verb place.
   ['card.source beneathMission', "the player's own cards beneath their mission of a title (#2600)"], // Surprise Audit; Rule of Acquisition #144
+  ['card.source onYourEvents', "the cards placed on the player's events of a test (#3053)"], // Susan Khouri Humane Caregiver; Fifth Neonatal Drone, Samantha Wildman First Mother on Voyager
   // Sarek Logical Being (#2912): the dilemmas beneath any of the player's missions, a source of the verb place.
   ['card.source beneathYourMissions', "the cards beneath each of the player's missions (#2912)"], // Sarek Logical Being; The Waters Aid Maritime Sovereignty
   // Untapped Influence (#2600): the value of a removed dilemma of an opponent's, a value of the verb gain.

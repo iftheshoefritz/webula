@@ -441,7 +441,6 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
         { kind: 'order', id: o.instance.id, index: o.model.index, ...(o.model.limit?.allCopies ? { title: o.model.title } : {}) },
         o.model.limit,
       ) &&
-      // A cost of a personnel present (#3055, Yelgrun Blunt Negotiator's "Kill your [Dom] non-Changeling present") reads the card's group.
       costPayable(table, o.model.cost, o.instance.id, { group: o.group }) &&
       // A place of the hand on the order's card (#2516, Watch Dog's "Place an interrupt from hand on this event") is the
       // whole of the order: with no card of the hand to place, it is not offered.
