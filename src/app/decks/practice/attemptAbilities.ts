@@ -80,7 +80,7 @@ import {
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { isPersonnelOf, personnelAtAnotherMissionOf, personnelCandidateGroups } from './personnelChoice';
 import { KEYWORDS, SKILLS, SPECIES } from '../../../lib/missionRequirements';
-import { missions, personnel as viewPersonnel } from '../../../lib/tableView';
+import { missions, personnel as viewPersonnel, skillsRequiredBy } from '../../../lib/tableView';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
@@ -225,6 +225,17 @@ const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\
 export function skillsNowOf(table: TableState, id: string | undefined): string[] {
   const card = id === undefined ? undefined : findInstanceAnywhere(table, id)?.instance;
   return card ? skillsIn(skillTextOf(table, card)) : [];
+}
+
+/**
+ * The skills the mission the card `id` is at requires now (#3073), in its away team or aboard a ship there; none in the
+ * core, or once the card is out of play.
+ */
+export function skillsOfItsMissionOf(table: TableState, id: string | undefined): string[] {
+  const at = table.missions.findIndex(
+    (s) => s.awayTeam.some((c) => c.id === id) || s.ships.some((ship) => ship.id === id || (ship.crew ?? []).some((c) => c.id === id)),
+  );
+  return at < 0 ? [] : skillsRequiredBy(tableViewOf(table).missions[at]);
 }
 
 /**

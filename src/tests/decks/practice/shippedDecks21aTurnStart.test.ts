@@ -11,6 +11,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { skillsNowOf } from '../../../app/decks/practice/attemptAbilities';
 import { triggerRowsOf } from '../../../lib/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -210,5 +211,101 @@ describe('Seven of Nine Notorious Scapegoat (#3071)', () => {
   it('is not offered with no [NA] card in the hand', () => {
     expect(offerOf(started([person('fed')]), 'seven')).toBeUndefined();
     expect(offerOf(started(hand()), 'seven')).toBeDefined();
+  });
+});
+
+// Issue #3073 (21b-1 of #2814): Xhosa Sponsored Transport and Brathaw First Mate.
+describe('Xhosa Sponsored Transport (#3073)', () => {
+  const XHOSA = 'Xhosa Sponsored Transport';
+  const TEXT =
+    'At the start of each of your turns, if this ship is staffed at a non-headquarters mission, you may place an equipment or a personnel from your discard pile on top of your deck.';
+  const captain = () => person('captain', '[Cmd]', 'Bajoran');
+  const discard = () => [
+    filler('ev'),
+    person('dead', '', 'Bajoran'),
+    invented('tool', { type: 'equipment', name: 'tool', originalName: 'Tool' }),
+  ];
+  const started = (crew: CardInstance[], pile = discard(), missiontype = 's') => {
+    const table = turnTable(real('xhosa', XHOSA, { crew }), [], { discard: pile });
+    table.missions[0].mission!.card!.missiontype = missiontype;
+    return nextTurn(initialGameState(table));
+  };
+
+  it('quotes its clause on one optional start-of-turn row', () => {
+    const rows = triggerRowsOf(XHOSA);
+    expect(rows.map((r) => r.text)).toEqual([TEXT]);
+    expect(rows[0].may).toBe(true);
+    expect(rowOf(XHOSA).gametext).toContain(TEXT.toLowerCase());
+  });
+
+  it('places one equipment or personnel of the discard pile on top of the deck, through the panel', () => {
+    const used = takeOffer(started([captain()]), 'xhosa');
+    const { result, dispatch } = panelOf(used);
+    const step = () => result.current.triggerStep as Extract<ReturnType<typeof useEffectStages>['triggerStep'], { step: 'orderCost' }>;
+    expect(step()).toMatchObject({ step: 'orderCost', count: 1 });
+    expect(step().cards.map((c) => c.id)).toEqual(['dead', 'tool']);
+    act(() => step().onPay(['tool']));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'effectStep', ids: ['tool'] });
+    expect(send(used, { type: 'effectStep', ids: ['ev'] })).toBe(used);
+    const placed = send(used, { type: 'effectStep', ids: ['tool'] });
+    expect(placed.table.drawDeck[0].id).toBe('tool');
+    expect(discardIds(placed)).toEqual(['ev', 'dead']);
+  });
+
+  it('is offered only while she is staffed, at a non-headquarters mission, with such a card in the discard pile', () => {
+    expect(offerOf(started([captain()]), 'xhosa')).toBeDefined();
+    expect(offerOf(started([]), 'xhosa')).toBeUndefined();
+    expect(offerOf(started([person('ensign', '[Stf]', 'Bajoran')]), 'xhosa')).toBeUndefined();
+    expect(offerOf(started([person('guest', '[Cmd]', 'Klingon')]), 'xhosa')).toBeUndefined();
+    expect(offerOf(started([captain()], discard(), 'h'), 'xhosa')).toBeUndefined();
+    expect(offerOf(started([captain()], [filler('ev')]), 'xhosa')).toBeUndefined();
+  });
+});
+
+describe('Brathaw First Mate (#3073)', () => {
+  const BRATHAW = 'Brathaw First Mate';
+  const TEXT =
+    'At the start of your turn, you may discard a card from hand to make this personnel gain a skill required by this mission until the end of this turn.';
+  const started = (skills: string, aboard = false, hand = [filler('h1'), filler('h2')]) => {
+    const brathaw = real('brathaw', BRATHAW);
+    const ship = invented(
+      'ship',
+      { type: 'ship', name: 'far ship', originalName: 'Far Ship', affiliation: 'Non-Aligned' },
+      { crew: [brathaw] },
+    );
+    const table = turnTable(aboard ? ship : null, aboard ? [] : [brathaw], { hand });
+    table.missions[0].mission!.card!.skills = skills;
+    table.missions[1].mission!.card!.skills = 'Exobiology';
+    return nextTurn(initialGameState(table));
+  };
+  const REQUIRED = 'diplomacy, 2 medical or telepathy, and cunning>30';
+  const paid = (game: GameState) => send(game, { type: 'useTrigger', target: offerOf(game, 'brathaw')!.target, ids: ['h1'] });
+
+  it('quotes its clause on one optional start-of-turn row', () => {
+    const rows = triggerRowsOf(BRATHAW);
+    expect(rows.map((r) => r.text)).toEqual([TEXT]);
+    expect(rows[0].may).toBe(true);
+    expect(rowOf(BRATHAW).gametext).toBe(TEXT.toLowerCase());
+  });
+
+  it.each([false, true])('discards a card, then gains a skill his mission requires until the turn ends (aboard: %s)', (aboard) => {
+    const used = paid(started(REQUIRED, aboard));
+    expect(discardIds(used)).toEqual(['h1']);
+    const { result, dispatch } = panelOf(used);
+    const step = () => result.current.triggerStep as Extract<ReturnType<typeof useEffectStages>['triggerStep'], { step: 'chooseSkill' }>;
+    expect(step()).toMatchObject({ step: 'chooseSkill', skills: ['Diplomacy', 'Medical', 'Telepathy'] });
+    act(() => step().onChoose('Medical'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'effectStep', skill: 'Medical' });
+    expect(send(used, { type: 'effectStep', skill: 'Exobiology' })).toBe(used);
+    const gained = send(used, { type: 'effectStep', skill: 'Medical' });
+    expect(skillsNowOf(gained.table, 'brathaw')).toEqual(['Anthropology', 'Diplomacy', 'Law', 'Medical', 'Officer']);
+    expect(gained.table.turnTimed).toEqual([expect.objectContaining({ targetId: 'brathaw', skills: ['Medical'] })]);
+    expect(logText(gained)).toMatch(/Medical/);
+    expect(skillsNowOf(nextTurn(gained).table, 'brathaw')).not.toContain('Medical');
+  });
+
+  it('is not offered at a mission that requires no skill', () => {
+    expect(offerOf(started(''), 'brathaw')).toBeUndefined();
+    expect(offerOf(started(REQUIRED), 'brathaw')).toBeDefined();
   });
 });
