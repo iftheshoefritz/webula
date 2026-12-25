@@ -1653,7 +1653,11 @@ export type RemoveOf =
   // her discard pile from the game". The discard pile's source leaves out the cards removed already (`sourceCardsOf`).
   | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string }
   | { kind: 'dilemmaPileTop'; count: number }
+  // Joachim (#2308): each revealed dilemma with a copy beneath the player's planet mission. Helen Noel Enterprise
+  // Psychiatrist (#3090): each with a printed cost of `costAtLeast` or more that `requiresNoSkill`, read from its text
+  // (`textRequiresSkill`), since a play has no attempt for the bot's model to read.
   | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
+  | { kind: 'revealedThisWay'; costAtLeast: number; requiresNoSkill: true }
   // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
   // Ambitious Intellect's "remove that dilemma from the game"), no pick. Its Resolve ends there, as Playing by the
   // Rules' place ends it, so the return does not follow.

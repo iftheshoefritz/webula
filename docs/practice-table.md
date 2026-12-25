@@ -567,7 +567,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `remove.of beneathMission` | Reyga Young Scientist (#3024) | Farek Distrusting Doctor |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
-| `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
 | `remove.of randomFromSource` | Warrior's Resolve (#2689) | none in the data yet |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |

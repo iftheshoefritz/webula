@@ -338,6 +338,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Ajur Temporal Thief': '#2911',
   'Boratus Temporal Thief': '#2911',
   'Kira Nerys Defiant Leader': '#2873',
+  // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
+  'Helen Noel Enterprise Psychiatrist': '#3090',
   'Vash Duplicitous Damsel': '#2849',
   'Spock Statesman': '#2785',
 };
