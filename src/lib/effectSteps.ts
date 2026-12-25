@@ -1907,7 +1907,11 @@ export type CardSource =
   // "the completing ship", the one the involved personnel are aboard; at a planet mission there is none.
   | { kind: 'atCompletedMission'; aboardCompletingShip?: true }
   // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
-  | { kind: 'core' };
+  | { kind: 'core' }
+  // The cards placed on the player's events of the core that pass `test` (#3053), as the cost's place of `onYourEvents`
+  // reads them: Susan Khouri Humane Caregiver's "a non-dilemma card on your {Humanity's Worst Enemy}". `text` names the
+  // events, "your {Humanity's Worst Enemy}".
+  | { kind: 'onYourEvents'; test: DownloadTest[]; text: string };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -1934,6 +1938,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'the dilemmas you drew';
     case 'core':
       return 'your core';
+    case 'onYourEvents':
+      return source.text;
   }
 };
 

@@ -1094,6 +1094,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes. Invocation of Kosst
         // Amojan (#2531): exactly two, or each when fewer.
         const exactly = of.exactly ? Math.min(of.upTo, cards.length) : undefined;
+        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
+        if (of.source.kind === 'onYourEvents' && step.to.kind === 'hand')
+          return {
+            step: 'orderCost',
+            task: `Return ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} on ${of.source.text} to its owner's hand`,
+            action: 'Return',
+            count: of.upTo,
+            ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
         return {
           step: 'orderCost',
           task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : step.to.kind === 'discardPile' ? 'into your discard pile' : 'into your deck'}`,

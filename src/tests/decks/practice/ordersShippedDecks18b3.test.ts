@@ -126,3 +126,49 @@ describe('Jane Taylor (#3053)', () => {
     });
   });
 });
+
+describe('Susan Khouri Humane Caregiver (#3053)', () => {
+  const SUSAN = 'Susan Khouri Humane Caregiver';
+  const onEvent = [card('top', { type: 'personnel', affiliation: 'Starfleet' }), dilemma('dil'), card('eq', { type: 'equipment' })];
+  const hwe = (placedOn: CardInstance[]): CardInstance => ({ ...real("Humanity's Worst Enemy", 'hwe'), placedOn });
+  const otherEvent = { ...card('ev', { type: 'event' }), placedOn: [card('elsewhere', { type: 'equipment' })] };
+
+  it('quotes the Order as printed', () => {
+    expect(orderModelsOf(SUSAN).map((m) => m.text)).toEqual([
+      "Stop this personnel to retun a non-dilemma card on your {Humanity's Worst Enemy} to its owner's hand.",
+    ]);
+  });
+
+  it("stops her, then returns a non-dilemma card on Humanity's Worst Enemy to the hand", () => {
+    const s = initialGameState(table([real(SUSAN, 'susan'), person('kirk')], { core: [hwe(onEvent), otherEvent] }));
+    expect(offered(s, 'susan')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'susan', order: 0 });
+    // The cost: she is stopped.
+    expect(used.table.missions[0].awayTeam.find((c) => c.id === 'susan')?.stopped).toBe(true);
+    const step = panelOf(used);
+    expect(step).toMatchObject({
+      step: 'orderCost',
+      task: "Return a non-dilemma card on your {Humanity's Worst Enemy} to its owner's hand",
+      action: 'Return',
+      count: 1,
+    });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    // Not the dilemma, nor a card on another event.
+    expect(step.cards.map((c) => c.id)).toEqual(['top', 'eq']);
+    expect(run(used, { type: 'effectStep', ids: ['dil'] })).toBe(used);
+    expect(run(used, { type: 'effectStep', ids: ['elsewhere'] })).toBe(used);
+    const done = run(used, { type: 'effectStep', ids: ['eq'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['eq']);
+    expect(done.table.core.find((c) => c.id === 'hwe')!.placedOn!.map((c) => c.id)).toEqual(['top', 'dil']);
+    expect(gameLogText(done.log)).toMatch(/returned eq from Humanity's Worst Enemy to its owner's hand/);
+  });
+
+  it('with only a dilemma on the event, returns nothing', () => {
+    const s = initialGameState(table([real(SUSAN, 'susan')], { core: [hwe([dilemma('dil')])] }));
+    const used = run(s, { type: 'useOrder', id: 'susan', order: 0 });
+    expect(panelOf(used)).toMatchObject({ step: 'orderCost', cards: [], upTo: true });
+    const done = run(used, { type: 'effectStep', ids: [] });
+    expect(done).not.toBe(used);
+    expect(done.table.hand).toEqual([]);
+  });
+});

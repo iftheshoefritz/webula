@@ -958,6 +958,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : 'exchanged no card',
           ];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
+        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
+        if (s.fromEvent !== undefined)
+          return [s.cards.length ? `returned ${cardsText(s.cards)} from ${s.fromEvent} to its owner's hand` : 'returned no card to hand'];
         // Warp Speed Transfer (#2674): a personnel from aboard a ship.
         if (s.to === 'attempt' && s.fromShip !== undefined)
           return [
