@@ -991,7 +991,13 @@ export function runStage(
       // Welcome (#2698): any skill less its exclusions, named for the opponent.
       if (subject.kind !== 'order' || typeof input.skill !== 'string') return null;
       if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
-      table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
+      // Benjamin Sisko Outlaw (#3054): a pick that lasts while the card stays in play.
+      table = tableReducer(table, {
+        type: 'setNamed',
+        id: subject.pending.id,
+        named: input.skill,
+        ...(step.of.inPlay ? { namedInPlay: true as const } : {}),
+      });
       record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
       continue;
     }
@@ -1085,12 +1091,12 @@ export function runStage(
         return null;
       const named = input.name.trim();
       if (!named) return null;
-      if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
+      const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
+      if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of, holder).includes(named)) return null;
       // A dilemma beneath one of the player's missions (#2920) must be one of them.
       if (step.of.kind === 'beneathYourMissions' && !dilemmasBeneathMissionsTitles(table).includes(named)) return null;
       // A region (#2954) must be one of the card data's.
       if (step.of.kind === 'region' && !nameableRegions().includes(named)) return null;
-      const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
       // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141); one
       // that lasts while the card is in play (#2954) is marked so.
       table = tableReducer(table, {

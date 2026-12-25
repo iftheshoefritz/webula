@@ -947,6 +947,12 @@ export const PRACTICE_BEAM_ORDERS_TSV = `1\tRobin Lefler Mission Specialist
 1\tU.S.S. Centaur Patrolling Ship`;
 export const PRACTICE_BEAM_ORDERS_CREW = ['Robin Lefler Mission Specialist', 'Joaquin Superhuman Lieutenant'];
 export const PRACTICE_BEAM_ORDERS_DISCARD = ['U.S.S. Centaur Patrolling Ship'];
+// The cards `?fixture=kept-choice-orders` (#3054) adds to the `?fixture=piles` table, at the end of the crew of the ship
+// at Bilana System: Benjamin Sisko Outlaw, whose order chooses Honor or Treachery personnel present to be Cunning +1, and
+// Marouk Placing Orders, whose order names one of the unique personnel present, both until the order is executed again.
+export const PRACTICE_KEPT_CHOICE_ORDERS_TSV = `1\tBenjamin Sisko Outlaw
+1\tMarouk Placing Orders`;
+export const PRACTICE_KEPT_CHOICE_ORDERS_CREW = ['Benjamin Sisko Outlaw', 'Marouk Placing Orders'];
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

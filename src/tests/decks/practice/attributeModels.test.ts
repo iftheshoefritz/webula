@@ -165,7 +165,7 @@ describe('the registry of attribute models (#1664)', () => {
   // 84 rows of attributes (Oo-mox's, #2190 among them; Columbia's and Vidiian Grappling Claw's, #2968), and six
   // personnel whose own gain of attributes the table counts (#2110).
   it('holds one model per title', () => {
-    expect(ATTRIBUTE_REGISTRY.size).toBe(91);
+    expect(ATTRIBUTE_REGISTRY.size).toBe(93);
     expect(attributeModelOf(personnel('Nobody'))).toBeUndefined();
   });
 });

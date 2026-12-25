@@ -80,6 +80,8 @@ const AMOUNT_PLACES: Record<
     ['aboard', 'itsShip'],
     ['placedOnShip', 'itsShip'],
     ['commanded', 'shipsOnRows'],
+    // A personnel's change of another personnel the player commands, wherever it is (#3054, Marouk Placing Orders' kept pick).
+    ['commanded', 'commanded'],
     ['missionCard', 'any'],
     ['mission', 'any'],
     ['core', 'any'],
@@ -126,12 +128,14 @@ const AMOUNT_PLACES: Record<
   spendToDraw: [['core', 'turnLimit']],
   // The skill gains (#1836), read by `skillsGainedOf`: an equipment or a personnel of a group gives its group ("your
   // personnel present"), a ship its crew ("aboard this ship"), a core event every personnel, and a personnel every
-  // personnel at its mission (#2837, "While a Gatherer is at this mission").
+  // personnel at its mission (#2837, "While a Gatherer is at this mission"), and a personnel any personnel the player
+  // commands, wherever it is (#3054).
   skills: [
     ['group', 'group'],
     ['shipRow', 'crew'],
     ['core', 'any'],
     ['commanded', 'atMission'],
+    ['commanded', 'commanded'],
   ],
   // A personnel's gains and loss of its own (#2109), read by the dilemma bot's `personnelGainsOf` and
   // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110). A
@@ -474,6 +478,7 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
       if (isPersonnel(source) || isEquipment(source)) sum.add(view, source, 'group', 'group', c);
     }
     if (place.ship) sum.add(view, place.ship, 'shipRow', 'crew', c);
+    for (const p of personnel(view, { unstopped: false })) sum.add(view, p, 'commanded', 'commanded', c);
     if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained += g.attrs?.[quantity as PersonnelQuantity] ?? 0;
   }
   if (onRow) {
@@ -776,6 +781,7 @@ export function skillsGainedOf(view: TableView, target: ModifierCard, own: OwnGa
   if (place.ship) add(place.ship, 'shipRow', 'crew');
   for (const event of view.core) add(event, 'core', 'any');
   for (const source of atMissionOf(place.slot)) if (isPersonnel(source)) add(source, 'commanded', 'atMission');
+  for (const source of personnel(view, { unstopped: false })) add(source, 'commanded', 'commanded');
   if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained.push(...(g.skills ?? []));
   return gained;
 }
