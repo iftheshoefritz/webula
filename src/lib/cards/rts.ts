@@ -6,6 +6,7 @@ import {
   drawPerDiscardCard,
   examineCards,
   flipThisMission,
+  fromDiscardToDeckBottom,
   fromDiscardToDeckTop,
   fromDiscardToHand,
   nameCard,
@@ -16,6 +17,7 @@ import {
 } from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggerRow } from '../triggers/model';
+import { onThisCompleted } from '../triggers/titles/completion';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { attributes, rowAt, toPlay, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
@@ -531,6 +533,14 @@ export const RTS: CardDefinition[] = [
       'While your corresponding Commander is aboard this ship, each [Car] personnel aboard this ship gains [AU].',
       WHILE,
       rowAt('shipRow', 'crew', { icons: { who: { affiliation: 'cardassian' }, gain: ['[au]'], commanderAboard: true } }),
+    ),
+  ]),
+  defineCard('Nudios Reestablish Neural Cooperative', [
+    // (#2822) 0 to 3 personnel of the species Borg, "in any order": the order picked, the last one at the very bottom.
+    onThisCompleted(
+      'When you complete this mission, you may take up to three Borg from your discard pile and place them on the bottom of your deck in any order.',
+      [fromDiscardToDeckBottom('up to three Borg', [{ types: ['personnel'], species: ['borg'] }], 3)],
+      { may: true },
     ),
   ]),
 ];

@@ -1173,6 +1173,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
     }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));
+    // The cost of an option (#2822, Sha Ka Ree's ship of the discard pile).
+    if (s.step === 'option') return event('pickedFromSource', names(s.removed));
     return [];
   });
 }

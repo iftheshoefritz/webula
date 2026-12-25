@@ -75,38 +75,40 @@ export const placeRecordName = (
   | 'dilemmasBeneath'
   | 'cardsBeneath'
 > =>
-  step.of.kind === 'fromHand' && step.to.kind === 'onThis'
-    ? 'handOnThis'
-    : (step.of.kind === 'fromHand' || step.of.kind === 'drawDeckTop') && step.to.kind === 'beneathMission' && 'title' in step.to
-      ? 'cardsBeneath'
-      : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
-        ? 'dilemmasBeneath'
-        : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
-          ? step.to.kind === 'discardPile'
-            ? 'inPlayToDiscard'
-            : step.to.kind === 'drawDeck' || step.to.kind === 'drawDeckBottom'
-              ? 'inPlayToDeck'
-              : 'inPlayOnThis'
-          : step.to.kind === 'headquarters' ||
-              step.to.kind === 'aboardShipThere' ||
-              (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
-              (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
-            ? 'atHeadquarters'
-            : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
-              ? 'fromDiscard'
-              : step.to.kind === 'shipRow'
-                ? 'place'
-                : step.to.kind === 'drawDeckBottom' || (step.of.kind === 'fromHand' && step.to.kind === 'drawDeckTop')
-                  ? 'bottom'
-                  : step.to.kind === 'beneathMission'
-                    ? 'beneath'
-                    : step.to.kind === 'dilemmaPileBottom'
-                      ? 'overcomeToPile'
-                      : step.to.kind === 'aboardShipHere'
-                        ? 'fromBotBrig'
-                        : step.of.kind === 'unchosenDilemmas'
-                          ? 'unchosenOnThis'
-                          : 'topOnThis';
+  step.of.kind === 'pickedFromSource' && step.to.kind === 'discardPile'
+    ? 'inPlayToDiscard'
+    : step.of.kind === 'fromHand' && step.to.kind === 'onThis'
+      ? 'handOnThis'
+      : (step.of.kind === 'fromHand' || step.of.kind === 'drawDeckTop') && step.to.kind === 'beneathMission' && 'title' in step.to
+        ? 'cardsBeneath'
+        : step.to.kind === 'beneathEventMission' || step.of.kind === 'dilemmaPileTop'
+          ? 'dilemmasBeneath'
+          : step.of.kind === 'selected' && step.to.kind !== 'headquarters' && step.to.kind !== 'aboardShipThere'
+            ? step.to.kind === 'discardPile'
+              ? 'inPlayToDiscard'
+              : step.to.kind === 'drawDeck' || step.to.kind === 'drawDeckBottom'
+                ? 'inPlayToDeck'
+                : 'inPlayOnThis'
+            : step.to.kind === 'headquarters' ||
+                step.to.kind === 'aboardShipThere' ||
+                (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
+                (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
+              ? 'atHeadquarters'
+              : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
+                ? 'fromDiscard'
+                : step.to.kind === 'shipRow'
+                  ? 'place'
+                  : step.to.kind === 'drawDeckBottom' || (step.of.kind === 'fromHand' && step.to.kind === 'drawDeckTop')
+                    ? 'bottom'
+                    : step.to.kind === 'beneathMission'
+                      ? 'beneath'
+                      : step.to.kind === 'dilemmaPileBottom'
+                        ? 'overcomeToPile'
+                        : step.to.kind === 'aboardShipHere'
+                          ? 'fromBotBrig'
+                          : step.of.kind === 'unchosenDilemmas'
+                            ? 'unchosenOnThis'
+                            : 'topOnThis';
 
 /**
  * A destination of a place "on/at your headquarters mission" (#2487): the away team of a headquarters mission the player
@@ -916,6 +918,18 @@ export function runPlace(
         ...(step.of.source.kind === 'eventsInPlay' || step.of.source.kind === 'commandedPersonnel' ? { fromPlay: true as const } : {}),
       },
     };
+  }
+  if (pair === 'pickedFromSource>discardPile' && step.of.kind === 'pickedFromSource') {
+    // Beta Cassius, Cardassian Outskirts (#2822): the picked cards in play into "their owner's discard pile", exactly
+    // `upTo` or 0 to `upTo`. With no candidate the place has no effect (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as string[])];
+    const most = Math.min(step.of.upTo, pick.candidates.length);
+    if (ids.length !== pick.ids.length || ids.length > most || (step.of.exactly && ids.length !== most)) return null;
+    if (!ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const moved = ids.length ? moveCards(table, ids, { to: 'discard' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'inPlayToDiscard', cards: ids.map((id) => cardName(table, id)) } };
   }
   if (pair === 'pickedFromSource>aboardShip' && step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip') {
     // Juel Ducane Above Reproach (#2910): 0 to `upTo` cards of the source the player picks, aboard the player's ship of

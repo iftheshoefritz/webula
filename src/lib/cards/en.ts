@@ -6,6 +6,7 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { groupFacingGain, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
+import { completedWithHere, onThisCompleted } from '../triggers/titles/completion';
 import { inCombatInvolving, wonInvolving } from '../triggers/titles/combat';
 import { ONCE_EACH_TURN, ONCE_PER_GAME } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -17,6 +18,7 @@ import {
   discardRandomFromHand,
   download,
   draw,
+  fromCompletedMissionToDiscard,
   fromDiscardOrBotBrigToHand,
   fromDiscardToHand,
   shuffle,
@@ -33,6 +35,9 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { presentWithPersonnel, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
+
+// Beta Cassius (#2822): "your Medical personnel".
+const MEDICAL_PERSONNEL = [{ types: ['personnel'], skills: ['medical'] }];
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
 const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
@@ -673,5 +678,14 @@ export const En: CardDefinition[] = [
       skills: ['Biology', 'Law'],
       table: { count: 'captives', min: 1 },
     }),
+  ]),
+  defineCard('Beta Cassius Treat Plague Ship', [
+    // (#2822) Mandatory: one personnel with Medical at the mission, stopped ones too, in an away team or a crew. "Place"
+    // is no kill. With none there the clause has no effect (Glossary › actions › Effects, p. 15), so nothing opens.
+    onThisCompleted(
+      "When you complete this mission, place one of your Medical personnel here in their owner's discard pile.",
+      [fromCompletedMissionToDiscard(1, 'one of your Medical personnel', MEDICAL_PERSONNEL, { exactly: true })],
+      { where: completedWithHere(MEDICAL_PERSONNEL) },
+    ),
   ]),
 ];
