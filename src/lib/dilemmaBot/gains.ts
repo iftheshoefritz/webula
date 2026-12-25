@@ -408,6 +408,11 @@ export interface KeywordChange {
   eachMission?: MissionCondition;
   /** The change holds while the table's condition does (#2838), read for a personnel's change of its own keywords. */
   table?: TableCondition;
+  /**
+   * The change holds while the personnel is present with these others (#3067), read for a personnel's change of its own
+   * keywords as a partner gain's `partner` is (`selfGainsOn`): "If this personnel is present with three or more Holograms".
+   */
+  partner?: PartnerRequirement;
 }
 
 /** Whether `change` holds over the player's `missions`, each row's fields (`attemptedMissionOf`). */
