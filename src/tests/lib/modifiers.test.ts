@@ -57,6 +57,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
     expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual([
       'anneli',
       'barzan wormhole preliminary incursion',
+      'benjamin sisko outlaw',
       'biological distinctiveness',
       'columbia the second warp five ship',
       'deanna troi major rakal',
@@ -65,6 +66,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'hikaru sulu loyal captain',
       'kira nerys bit of a fighter',
       'kovalaan nebula navigate xindi corridor',
+      'marouk placing orders',
       'oo-mox',
       'point blank strike',
       'precise attack',

@@ -650,6 +650,8 @@ export function chooseSkillCardOf(table: TableState, sourceId: string): CardInst
  */
 export function chooseSkillOptions(table: TableState, sourceId: string, of: Extract<ChooseValueOf, { kind: 'skill' }>): string[] {
   const exclude = new Set(of.exclude.map((s) => s.toLowerCase()));
+  // Benjamin Sisko Outlaw (#3054): the skills of the card's own choice.
+  if (of.among) return of.among.map((o) => o.skill).filter((s) => !exclude.has(s.toLowerCase()));
   // A Royal Welcome (#2698): any skill less the exclusions.
   if (of.anySkill) return SKILLS.filter((s) => !exclude.has(s.toLowerCase()));
   const card = chooseSkillCardOf(table, sourceId);
@@ -717,13 +719,16 @@ export function removeDamageCandidates(
 /**
  * The names a `nameCard` step of the `commandedPersonnel` kind offers (#2024, Roger Korby): the card title of each
  * personnel the player commands, stopped or not, never the brig, that passes the test and has no species of
- * `notSpecies`, sorted, each once. A `dilemma` step offers every dilemma title (`nameableDilemmaTitles`) and reads
- * none here.
+ * `notSpecies`, sorted, each once. With `present` (#3054), only those of the away team or crew of the card `sourceId`,
+ * stopped or not. A `dilemma` step offers every dilemma title (`nameableDilemmaTitles`) and reads none here.
  */
-export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind: 'commandedPersonnel' }>): string[] {
+export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind: 'commandedPersonnel' }>, sourceId?: string): string[] {
   const not = (of.notSpecies ?? []).map((s) => s.toLowerCase());
-  const titles = personnelCandidateGroups(table)
-    .concat(personnelCandidateGroups(table, true))
+  const groups = personnelCandidateGroups(table).concat(personnelCandidateGroups(table, true));
+  // The stopped and the unstopped personnel of one away team or crew share its key.
+  const present = new Set(groups.filter((g) => g.cards.some((c) => c.id === sourceId)).map((g) => g.key));
+  const titles = groups
+    .filter((g) => !of.present || present.has(g.key))
     .flatMap((g) => g.cards.map((c) => c.card))
     .filter((c) => downloadTakes({ test: of.test }, c.card))
     .filter((c) => {

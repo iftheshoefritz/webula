@@ -577,7 +577,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perDiscarded` | Amaros Freedom Fighter (#2877) | Boheeka Clandestine Connection, Hollister (a draw of an equal number) |
 | `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |
-| `nameCard.of commandedPersonnel` | Roger Korby | Personal Forcefield |
 | `nameCard.of beneathYourMissions` | Two of Two Adaptation Drone (#2920) | none in the data yet |
 | `nameCard.of region` | Wixiban Old Friend (#2954) | none in the data yet |
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
