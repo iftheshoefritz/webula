@@ -570,6 +570,10 @@ const MISSIONS_17B2_SINCE = ["Marayna's Nebula Inversion Mystery"];
 const TWO_OF_TWO_SINCE = ['Two of Two Adaptation Drone'];
 // Batch 12a-3 of #2758 (#2978): EM, the personnel that may remove herself from the game to prevent a dilemma she faces.
 const PREVENT_12A3_SINCE = ['Donatra Honorable Commander'];
+// Batch 12b-1-2 of #2758 (#3024): FT and FTB, the personnel who may kill himself, or stop himself and remove two Rule
+// cards, to prevent a dilemma he faces.
+const PREVENT_12B12_SINCE = ['James T. Kirk Living Legend', 'Reyga Young Scientist'];
+const [KIRK_12B12, REYGA_12B12] = PREVENT_12B12_SINCE;
 // Batch 7b-1 of #2766 (#2949): the gains of an attempt's start, in set order (ATtS, RTS, SW, Unity).
 const ATTEMPT_GAINS_SINCE = [
   'Hoshi Sato Damaged Linguist',
@@ -912,6 +916,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ANDROID_REVEALS_SINCE,
             ...CHANGE_SET_OFF_SINCE,
             ...PREVENT_12A3_SINCE,
+            ...PREVENT_12B12_SINCE,
           ].includes(r.title),
       ),
       {
@@ -1188,11 +1193,15 @@ describe('the order of the trigger chips (#1999)', () => {
         'Adapt',
         // Donatra Honorable Commander (#2978), an optional prevent of EM, in set order.
         ...PREVENT_12A3_SINCE,
+        // James T. Kirk Living Legend (#3024), an optional prevent of FT, in set order.
+        KIRK_12B12,
         'Knowledge and Experience',
         // The prevent of the dilemma it named (#2862): FTB.
         "Marayna's Nebula Inversion Mystery",
         // The prevent of the dilemma he named (#2920): FTB.
         ...TWO_OF_TWO_SINCE,
+        // Reyga Young Scientist (#3024), an optional prevent of FTB.
+        REYGA_12B12,
         // The mandatory rows of #2916 (IMD, TSoP), then its optional ones in set order (HaD, TSoP).
         ...RANDOMLY_SELECTED_MANDATORY_SINCE,
         'Self-Replicating Roadblock',

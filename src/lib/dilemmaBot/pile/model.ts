@@ -511,6 +511,11 @@ export interface PlayContext {
    */
   skillRead?: (skill: number) => void;
   /**
+   * Called on each check of the group's requirements the play makes (#3024, `has`), with whether everyone who faces
+   * the dilemma would meet one of its branches, a personnel the play has stopped too: "unless you have …". `modelRequirementsUnmet` sets it; every other play leaves it absent.
+   */
+  requirementsChecked?: (met: boolean) => void;
+  /**
    * Called when the first dilemma's own play reads a skill or (#2609) an attribute that `faceRequirementChanges` replaces,
    * one personnel at a time outside a check of branches, before its first such check (#2400): its model reads its requirements skill by skill, so the changed
    * requirements do not reach it. `pileResolveOf` sets it and gives no Resolve then.
