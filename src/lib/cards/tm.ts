@@ -305,7 +305,7 @@ export const TM: CardDefinition[] = [
   defineCard('James T. Kirk Dubious Duplicate', [
     costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
     boughtByCost('Those cards must be Android, non-Artifact equipment, Infiltration, or Punishment cards.', {
-      steps: downloadSteps(2, 'Android, non-Artifact equipment, Infiltration, or Punishment cards', [
+      steps: downloadSteps(2, 'up to two Android, non-Artifact equipment, Infiltration, or Punishment cards', [
         { species: ['android'] },
         { types: ['equipment'], notKeywords: ['artifact'] },
         { keywords: ['infiltration'] },
