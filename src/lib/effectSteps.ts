@@ -907,7 +907,9 @@ export interface DrawDeckBottomDiscard {
 /** The top of the draw deck a discard takes (`DiscardOf`). */
 export interface DrawDeckTopDiscard {
   kind: 'drawDeckTop';
-  count: number | { kind: 'downloadedCost' };
+  // `perPick` (#3056, Robin Lefler Mission Specialist's "Discard a card from the top of your deck for each personnel
+  // beamed this way"): one for each card the stage's lead moved, as many as the deck holds.
+  count: number | { kind: 'downloadedCost' } | { kind: 'perPick' };
   /**
    * A cost (#2872, Broca "Leader" of the Cardassian Union's "you may discard the top six cards of your deck to score 5
    * points"): "The costs for an action are usually listed before the word 'to'" (Glossary › actions, p. 15), and a cost
@@ -2039,6 +2041,13 @@ export interface AtOneMissionOf {
   test: DownloadTest[];
   /** Its words for the panel: "your Jem'Hadar and equipment". */
   text: string;
+  /**
+   * "at this mission" (#3056, Robin Lefler Mission Specialist): only the mission the order's own card is at, in its away
+   * team or aboard a ship there; with the card at no mission, none.
+   */
+  here?: true;
+  /** "your stopped personnel" (#3056, Robin Lefler Mission Specialist): only the cards that are stopped. */
+  stopped?: true;
 }
 
 /**
@@ -2256,8 +2265,11 @@ export type PlaceTo =
   // its `placedOn`; with no ship placed, the card stays where it is.
   | { kind: 'onPlacedShip' }
   // "aboard a ship at the same mission" (#2623, `AtOneMissionOf`): the crew of the ship the player picks at the mission
-  // of the picked cards.
-  | { kind: 'aboardShipThere' };
+  // of the picked cards. With `orDown`, the verb beam (#3056, Robin Lefler Mission Specialist's "beam any number of
+  // your stopped personnel at this mission"): aboard a ship there, from the away team or another ship, or down from the
+  // ships to the mission when it is a planet or headquarters mission: "Beaming cannot be used to move from one mission
+  // to another mission." (2. Execute Orders › Order – Beam Personnel, p. 10).
+  | { kind: 'aboardShipThere'; orDown?: true };
 
 /**
  * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
@@ -3749,6 +3761,6 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
     case 'onPlacedShip':
       return 'and place it on that ship';
     case 'aboardShipThere':
-      return 'and place it aboard a ship at the same mission';
+      return to.orDown ? 'and beam it at the same mission' : 'and place it aboard a ship at the same mission';
   }
 }

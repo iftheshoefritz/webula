@@ -130,3 +130,90 @@ describe('Joaquin Superhuman Lieutenant (#3056)', () => {
     expect(gameLogText(none.log)).toMatch(/placed no ship/);
   });
 });
+
+describe('Robin Lefler Mission Specialist (#3056)', () => {
+  const ROBIN = 'Robin Lefler Mission Specialist';
+  const deck = (n: number) => Array.from({ length: n }, (_, i) => card(`d${i}`, { type: 'event' }));
+  const stopped = (c: CardInstance): CardInstance => ({ ...c, stopped: true });
+  const data = stopped(person('data', 'Federation'));
+  const worf = stopped(person('worf', 'Klingon'));
+  const riker = person('riker', 'Federation');
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(ROBIN).map((m) => m.text)).toEqual([
+      'Stop this personnel to beam any number of your stopped personnel at this mission. Discard a card from the top of your deck for each personnel beamed this way.',
+    ]);
+  });
+
+  it('stops her, beams the stopped personnel aboard a ship there, and discards one card for each', () => {
+    const s = initialGameState(table([real(ROBIN, 'robin'), data, worf, riker], { drawDeck: deck(5) }, [ship('enterprise')]));
+    expect(offered(s, 'robin')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'robin', order: 0 });
+    // The cost stopped her, so she is one of the stopped personnel too; Riker, unstopped, is not.
+    expect(used.table.missions[0].awayTeam.find((c) => c.id === 'robin')?.stopped).toBe(true);
+    const step = panelOf(used);
+    expect(step).toMatchObject({ step: 'orderCost', task: 'Beam any number of your stopped personnel aboard enterprise at Mission 0' });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['robin', 'data', 'worf']);
+    // An unstopped personnel is refused.
+    expect(run(used, { type: 'effectStep', ids: ['riker'], missionIndex: 0, shipId: 'enterprise' })).toBe(used);
+    const done = run(used, { type: 'effectStep', ids: ['data', 'worf'], missionIndex: 0, shipId: 'enterprise' });
+    expect(done.table.missions[0].ships[0].crew?.map((c) => c.id)).toEqual(['data', 'worf']);
+    expect(done.table.missions[0].ships[0].crew?.every((c) => c.stopped)).toBe(true);
+    expect(done.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['robin', 'riker']);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['d0', 'd1']);
+    expect(done.table.drawDeck).toHaveLength(3);
+    expect(gameLogText(done.log)).toMatch(/placed data and worf from play aboard enterprise at Mission 0/);
+  });
+
+  it('beams down from a ship to the planet, and discards what a short deck holds', () => {
+    const crewed = { ...ship('enterprise'), crew: [real(ROBIN, 'robin'), data, worf] };
+    const s = initialGameState(table([], { drawDeck: deck(1) }, [crewed]));
+    const used = run(s, { type: 'useOrder', id: 'robin', order: 0 });
+    // The chips: aboard no other ship (there is none), so down to the mission.
+    const step = panelOf(used);
+    expect(step).toMatchObject({ step: 'orderCost', task: 'Beam any number of your stopped personnel down to Mission 0' });
+    const done = run(used, { type: 'effectStep', ids: ['robin', 'data', 'worf'], missionIndex: 0 });
+    expect(done.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['robin', 'data', 'worf']);
+    expect(done.table.missions[0].ships[0].crew).toEqual([]);
+    expect(done.table.discard.map((c) => c.id)).toEqual(['d0']);
+  });
+
+  it('beams none at a space mission with no other ship, and discards none', () => {
+    const crewed = { ...ship('enterprise'), crew: [real(ROBIN, 'robin'), data] };
+    const s = initialGameState(table([], { drawDeck: deck(3) }, [crewed]));
+    const space = {
+      ...s,
+      table: {
+        ...s.table,
+        missions: s.table.missions.map((m, i) =>
+          i === 0 ? { ...m, mission: { ...m.mission!, card: { ...m.mission!.card!, missiontype: 'S' } } } : m,
+        ),
+      },
+    };
+    const used = run(space, { type: 'useOrder', id: 'robin', order: 0 });
+    expect(panelOf(used)).toMatchObject({ step: 'orderCost', noPick: true, action: 'Beam none' });
+    // Not down to a space mission.
+    expect(run(used, { type: 'effectStep', ids: ['data'], missionIndex: 0 })).toBe(used);
+    const done = run(used, { type: 'effectStep', ids: [] });
+    expect(done).not.toBe(used);
+    expect(done.table.discard).toEqual([]);
+    expect(done.table.drawDeck).toHaveLength(3);
+  });
+
+  it('beams only at her mission', () => {
+    const s = initialGameState(table([real(ROBIN, 'robin')], { drawDeck: deck(3) }, [ship('enterprise')]));
+    const away = {
+      ...s,
+      table: {
+        ...s.table,
+        missions: s.table.missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...ship('defiant'), crew: [data] }] } : m)),
+      },
+    };
+    const used = run(away, { type: 'useOrder', id: 'robin', order: 0 });
+    expect(run(used, { type: 'effectStep', ids: ['data'], missionIndex: 1 })).toBe(used);
+    const step = panelOf(used);
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['robin']);
+  });
+});

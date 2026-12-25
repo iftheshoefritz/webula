@@ -39,11 +39,17 @@ const discardPileMoves = (ids: readonly string[]): TableAction[] => ids.map((id)
 export const toDiscardPile = (table: TableState, ids: readonly string[]): TableState => discardPileMoves(ids).reduce(tableReducer, table);
 
 /** The cards a discard's selector takes with no pick, in order: the top or the bottom of the draw deck, as many as it holds. */
-export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: readonly CardInstance[]): CardInstance[] {
+export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: readonly CardInstance[], picks = 0): CardInstance[] {
   switch (of.kind) {
     case 'drawDeckTop': {
-      // Quintessence (#1904): as many as the printed cost of the card the download took.
-      const count = typeof of.count === 'number' ? of.count : downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
+      // Quintessence (#1904): as many as the printed cost of the card the download took. Robin Lefler Mission Specialist
+      // (#3056): one for each card the stage's lead moved, `picks`.
+      const count =
+        typeof of.count === 'number'
+          ? of.count
+          : of.count.kind === 'perPick'
+            ? picks
+            : downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
       return table.drawDeck.slice(0, count);
     }
     case 'drawDeckBottom':
@@ -80,8 +86,9 @@ export function runDiscard(
   table: TableState,
   step: DiscardStep,
   downloaded: readonly CardInstance[],
+  picks = 0,
 ): { table: TableState; discardedTop: number; cards: string[]; ids: string[] } {
-  const cards = discardedCardsOf(table, step.of, downloaded);
+  const cards = discardedCardsOf(table, step.of, downloaded, picks);
   return {
     table: toDiscardPile(
       table,
