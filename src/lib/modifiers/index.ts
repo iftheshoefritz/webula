@@ -45,7 +45,7 @@ import type {
   SourcePlace,
   TargetRelation,
 } from './model';
-import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
+import { hasWord, isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
 export * from './model';
 
@@ -61,6 +61,7 @@ const AMOUNT_PLACES: Record<
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'commandsShipAboard'
   | 'hqEngagement'
   | 'regions'
   | 'consume'
@@ -169,6 +170,8 @@ const AMOUNT_PLACES: Record<
   ],
   // What staffs a ship whatever its requirements (#2840), read by `staffedByTitleOf`: the ship itself.
   staffedByTitle: [['self', 'self']],
+  // What makes a personnel the Commander of the ship it is aboard (#3091), read by `rowAboard`: the personnel itself.
+  commandsShipAboard: [['self', 'self']],
   // A ship's begin of an engagement at a headquarters mission (#3068), read by `engagesAtHeadquartersOf`: the ship itself.
   hqEngagement: [['self', 'self']],
   // The Regions a mission gains (#2571), read by `regionsGainedOf` where the mission's row in play is built: an event
@@ -238,6 +241,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'keywords' ||
             q === 'icons' ||
             q === 'staffedByTitle' ||
+            q === 'commandsShipAboard' ||
             q === 'hqEngagement' ||
             q === 'regions' ||
             q === 'consume' ||
@@ -899,6 +903,18 @@ export const iconChangesOfShip = (ship: any, aboard: readonly any[]): IconChange
     const commanded = aboard.some((p) => isCommanderOf(String(p.keywords ?? ''), rowCardTitleOf(ship)));
     return !change.commanderAboard || commanded ? [change] : [];
   });
+
+/**
+ * The row `row` of an unstopped personnel aboard the ship `ship` (a row): with a `commandsShipAboard` change the ship
+ * passes (#3091, Rinnak Pire), its keywords name the ship, "Commander: <card title>.", so `isCommanderOf` reads him as a
+ * printed Commander; else the row itself.
+ */
+export function rowAboard<R>(row: R, ship: any): R {
+  const own = modifierRowsOf(rowTitleKey(row as any)).find((r) => r.changes.commandsShipAboard)?.changes.commandsShipAboard;
+  if (!own || !ship || String(ship.unique ?? '').toLowerCase() === 'y' || !hasWord(ship.affiliation, own.affiliation)) return row;
+  const keywords = String((row as any).keywords ?? '').trim();
+  return { ...row, keywords: `${keywords} Commander: ${rowCardTitleOf(ship)}.`.trim() };
+}
 
 /** The card title of the personnel that staffs the ship `ship` (a row) while aboard (#2840), or undefined for no such text. */
 export const staffedByTitleOf = (ship: any): string | undefined =>

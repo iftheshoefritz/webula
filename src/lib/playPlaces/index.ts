@@ -35,6 +35,8 @@ export interface PlaceShip {
   id: string;
   card: PlaceCardRow;
   crew: PlaceCardRow[];
+  /** Its own host clause of one play each turn is used this turn (#3091, `TimedChange.hostUsed`). */
+  hostUsed?: true;
 }
 
 /** One mission slot as the model reads it. */
@@ -246,6 +248,26 @@ const adderOf = (places: PlayPlaces, table: PlaceTable, card: PlaceCardRow): Pla
   crew: (id) => places.crews.add(id),
 });
 
+// The "you may play … aboard this ship" clauses of `ship` that take `card` now; one of a play each turn not once it is used.
+const hostClausesFor = (card: PlaceCardRow, table: PlaceTable, slot: PlaceSlot, ship: PlaceShip) =>
+  hostClausesOf(ship.card, 'aboardThisShip').filter(
+    (c) =>
+      !(c.kind === 'aboardThisShip' && c.oncePerTurn && ship.hostUsed) &&
+      c.conditions.every((cond) => conditionHolds(cond, { table, slot })) &&
+      c.cards.some((s) => specMatches(s, card)),
+  );
+
+/**
+ * Whether a play of `card` into the crew of the ship `crew` on `table`, the table before the play, uses that ship's host
+ * clause of one play each turn (#3091, U.S.S. Enterprise-C Temporal Linchpin): "You may do this only once each turn."
+ */
+export const usesHostOfTurn = (card: PlaceCardRow, table: PlaceTable, crew: string): boolean =>
+  table.slots.some((slot) =>
+    slot.ships.some(
+      (ship) => ship.id === crew && hostClausesFor(card, table, slot, ship).some((c) => c.kind === 'aboardThisShip' && c.oncePerTurn),
+    ),
+  );
+
 /** Where a play lands: the away team of a slot, or the crew of a ship. */
 export type PlayedAt = { awayTeam: number } | { crew: string };
 
@@ -321,11 +343,7 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
         if (shipModel.aboard(card, table, ship, i)) places.crews.add(ship.id);
         continue;
       }
-      const aboard = hostClausesOf(ship.card, 'aboardThisShip');
-      if (
-        aboard.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card)))
-      )
-        places.crews.add(ship.id);
+      if (hostClausesFor(card, table, slot, ship).length) places.crews.add(ship.id);
     }
   });
   return places;

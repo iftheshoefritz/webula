@@ -8,7 +8,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
-import { iconChangesOfCore, iconChangesOfShip, pointsChangeOf, withIconChanges, type IconChange } from '../../../lib/modifiers';
+import { iconChangesOfCore, iconChangesOfShip, pointsChangeOf, rowAboard, withIconChanges, type IconChange } from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type {
   FacedDilemma,
@@ -130,16 +130,24 @@ const crewIconChangesOf = (ship: CardInstance): IconChange[] =>
   ship.card && !ship.stopped
     ? iconChangesOfShip(
         ship.card,
-        (ship.crew ?? []).flatMap((p) => (p.card && !p.stopped && text(p.card.type) === 'personnel' ? [p.card] : [])),
+        (ship.crew ?? []).flatMap((p) =>
+          p.card && !p.stopped && text(p.card.type) === 'personnel' ? [rowAboard(p.card, inPlayRowOf(ship))] : [],
+        ),
       )
     : [];
+
+/** The card `p` aboard `ship` with its row as `rowAboard` reads it (#3091), a stopped one's as printed. */
+export const cardAboard = (p: CardInstance, ship: CardInstance): CardInstance => {
+  const card = p.card && !p.stopped ? rowAboard(p.card, inPlayRowOf(ship)) : p.card;
+  return card === p.card ? p : { ...p, card };
+};
 
 const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] => {
   const crewIcons = [...icons, ...crewIconChangesOf(c)];
   return tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
     ...ship,
     ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
-    crew: (c.crew ?? []).flatMap((p) => tableCardOf(p, missionIndex, c.id, crewIcons)),
+    crew: (c.crew ?? []).flatMap((p) => tableCardOf(cardAboard(p, c), missionIndex, c.id, crewIcons)),
   }));
 };
 

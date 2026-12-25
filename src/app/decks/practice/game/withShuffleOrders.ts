@@ -42,7 +42,7 @@ import type { GameAction } from './state';
 import { availableOrdersOf, effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
 import { gameReducer } from './gameReducer';
-import { playedAffiliationOf } from '../playPlaces';
+import { hostUsedOf, playedAffiliationOf } from '../playPlaces';
 import { placedTurnEndPicksOf } from '../placedTurnEnd';
 
 // The action with the result of each shuffle in it (#1401): a `shuffle`, the shuffle of a `batch`
@@ -127,9 +127,12 @@ function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts
       plays.push(turnPlayOf(found!.instance.card, slotQuadrantOf(next, costDestination(next, landed!.zone).missionIndex)));
     // The affiliation the play makes the card (#3091): Danara Pel Loving Life's "(She becomes [NA].)".
     const becomes = charge?.kind === 'play' && found ? playedAffiliationOf(found.instance.card, table, landed!.zone) : undefined;
+    // The ship whose "You may do this only once each turn." the play uses (#3091, U.S.S. Enterprise-C Temporal Linchpin).
+    const usesHost = charge?.kind === 'play' && found ? hostUsedOf(found.instance.card, table, landed!.zone) : undefined;
     const uses = {
       ...(charge?.kind === 'play' && charge.uses?.length ? { costUses: charge.uses } : {}),
       ...(becomes ? { becomes } : {}),
+      ...(usesHost ? { usesHost } : {}),
     };
     const revealIds = charge?.kind === 'play' && charge.reveal?.ids.length ? charge.reveal.ids : [];
     const discardIds = charge?.kind === 'play' && charge.discard?.ids.length ? charge.discard.ids : [];

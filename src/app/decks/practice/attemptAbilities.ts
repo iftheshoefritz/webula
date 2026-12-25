@@ -88,7 +88,7 @@ import { beneathMissionCards, costPayable, discardPileCards, skillLevelsOnTableO
 import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
-import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
+import { cardAboard, modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
 import { aboutToRevealEventOf } from './gameEvents';
 import { examinableBottomDilemmaOf } from './game/examine';
 import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf, revealedPileAttemptOf } from './attempt';
@@ -947,7 +947,7 @@ export function excludedGroupOf(table: TableState, sourceId: string, a: AttemptA
         !out.has(c.id) &&
         ((each.card && c.id === sourceId) ||
           ((!a.who || downloadTakes({ test: a.who }, c.card)) &&
-            (!each.commanderOfShip || isCommanderOf(String(c.card?.keywords ?? ''), shipTitle)))),
+            (!each.commanderOfShip || (!!group.ship && isCommanderOf(String(cardAboard(c, group.ship).card?.keywords ?? ''), shipTitle))))),
     )
     .map((c) => c.id);
 }

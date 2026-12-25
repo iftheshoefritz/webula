@@ -40,6 +40,7 @@ export type Quantity =
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'commandsShipAboard'
   | 'hqEngagement'
   | 'regions'
   | 'consume'
@@ -334,6 +335,12 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    */
   staffedByTitle?: string;
   /**
+   * The personnel is the corresponding Commander of the ship it is aboard (#3091), a non-unique ship of this affiliation,
+   * lowercased: "This personnel is the corresponding Commander of your non-unique [Baj] ship that he is aboard." Read by
+   * `rowAboard`, which names that ship in the row's keywords, so every reader of a Commander (`isCommanderOf`) sees it.
+   */
+  commandsShipAboard?: { nonUnique: true; affiliation: string };
+  /**
    * A begin of an engagement involving the ship at a headquarters mission (#3068): Queen's Borg Cube's "You may use a
    * card which begins an engagement to begin one involving this ship even if it is at a headquarters mission", which
    * lifts "You cannot begin an engagement at a headquarters mission." (Other Important Rules › Engagements, p. 14) for
@@ -586,6 +593,11 @@ export interface TimedChange {
    * personnel or ships that are stopped". Absent: none.
    */
   cannotUse?: true;
+  /**
+   * The ship's own "you may play … aboard this ship. You may do this only once each turn." is used up this turn (#3091,
+   * U.S.S. Enterprise-C Temporal Linchpin): `placeTableOf` reads it, so the crew is no place of that clause. Absent: none.
+   */
+  hostUsed?: true;
   /**
    * The target cannot be stopped by dilemmas while it lasts (#2685, Leap of Faith, a `forbid` step): the dilemma bot's
    * `PilePersonnel.cannotBeStopped` and `stoppableFacingDilemma` read it, as they read Lore The One's own permission.

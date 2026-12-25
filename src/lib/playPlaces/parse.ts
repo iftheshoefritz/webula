@@ -45,7 +45,8 @@ export type OwnPlace =
 
 export type PlaceClause =
   | { kind: 'own'; conditions: PlaceCondition[]; places: OwnPlace[] }
-  | { kind: 'aboardThisShip'; conditions: PlaceCondition[]; cards: CardSpec[] }
+  // `oncePerTurn` (#3091): the next sentence is "You may do this only once each turn." (U.S.S. Enterprise-C).
+  | { kind: 'aboardThisShip'; conditions: PlaceCondition[]; cards: CardSpec[]; oncePerTurn?: true }
   | { kind: 'here'; conditions: PlaceCondition[]; cards: CardSpec[] }
   | { kind: 'atThisMission'; conditions: PlaceCondition[]; cards: CardSpec[] };
 
@@ -247,6 +248,8 @@ export function placeSentencesOf(gametext: string): { sentence: string; class: S
     .map((sentence) => ({ sentence, class: classifySentence(sentence) }));
 }
 
+const ONCE_EACH_TURN_SENTENCE = 'you may do this only once each turn';
+
 const clauseCache = new Map<string, PlaceClause[]>();
 
 /**
@@ -256,7 +259,13 @@ const clauseCache = new Map<string, PlaceClause[]>();
 export function placeClausesOf(gametext: string): PlaceClause[] {
   let clauses = clauseCache.get(gametext);
   if (!clauses) {
-    clauses = placeSentencesOf(gametext).flatMap((s) => (s.class.kind === 'place' ? [s.class.clause] : []));
+    const sentences = sentencesOf(gametext);
+    clauses = sentences.flatMap((s, i) => {
+      const read = s.includes('you may play') ? classifySentence(s) : null;
+      if (read?.kind !== 'place') return [];
+      const once = read.clause.kind === 'aboardThisShip' && sentences[i + 1] === ONCE_EACH_TURN_SENTENCE;
+      return [once ? { ...read.clause, oncePerTurn: true as const } : read.clause] as PlaceClause[];
+    });
     clauseCache.set(gametext, clauses);
   }
   return clauses;

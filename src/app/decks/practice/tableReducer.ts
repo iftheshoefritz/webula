@@ -637,7 +637,8 @@ export type TableAction =
   // `ruleWarnings` are the play rules the move breaks (#1821, `ruleWarningsOf` in `playRules.ts`), which the
   // page stamps on it while "Check uniqueness and limits" is on, for the log. The reducer ignores them.
   // `becomes` is the affiliation a play makes the card (#3091, `playedBecomesOf`), which the page stamps on the play; the
-  // reducer keeps it on the landed card as its `keptAffiliation`.
+  // reducer keeps it on the landed card as its `keptAffiliation`. `usesHost` is the ship whose own host clause of one play
+  // each turn the play uses (#3091, `usesHostOfTurn`), stamped the same way: marked on `turnTimed`, which the next turn clears.
   | {
       type: 'move';
       id: string;
@@ -651,6 +652,7 @@ export type TableAction =
       cardText?: boolean;
       ruleWarnings?: RuleWarning[];
       becomes?: string;
+      usesHost?: string;
     }
   // `picks` is the roll the page made for the reveal snapshot this flip takes (#1594,
   // `withShuffleOrders` in `game/withShuffleOrders.ts`), which the snapshot keeps, so the reducer stays pure.
@@ -1684,7 +1686,18 @@ function reduceTable(state: TableState, action: TableAction): TableState {
             };
       // The discarded stack is appended after the move, so a card that goes to the discard pile
       // itself lands there first and its cards follow it.
-      return discardedOn.length ? { ...moved, discard: [...moved.discard, ...discardedOn] } : moved;
+      const landed = discardedOn.length ? { ...moved, discard: [...moved.discard, ...discardedOn] } : moved;
+      if (!action.usesHost) return landed;
+      const host = findInstanceAnywhere(landed, action.usesHost)?.instance;
+      if (!host) return landed;
+      const used = {
+        title: String(host.card?.originalName ?? ''),
+        sourceId: host.id,
+        targetId: host.id,
+        changes: {},
+        hostUsed: true as const,
+      };
+      return { ...landed, turnTimed: [...(landed.turnTimed ?? []), used] };
     }
 
     case 'selectAgain': {
