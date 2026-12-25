@@ -100,7 +100,9 @@ export type CostDiscardOf =
   | { kind: 'drawDeckTop'; count: number }
   | { kind: 'thisCard' }
   | { kind: 'randomFromHand' }
-  | { kind: 'beneathMission'; title: string; text: string };
+  // With `test` (#3042, Nog Drill Instructor's "Discard an equipment from beneath your {Ferenginar}"), only a card that
+  // passes it.
+  | { kind: 'beneathMission'; title: string; text: string; test?: DownloadTest[] };
 
 /**
  * Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`; with `present`, of the

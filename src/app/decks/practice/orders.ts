@@ -210,7 +210,11 @@ export function costCandidates(
     // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
     if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
     // Opportunity Seized (#2624): the player's own cards beneath their mission of the title.
-    if (step.of.kind === 'beneathMission') return beneathMissionCards(table, step.of.title);
+    // Nog Drill Instructor (#3042): of the cost's test, "an equipment".
+    if (step.of.kind === 'beneathMission') {
+      const test = step.of.test;
+      return beneathMissionCards(table, step.of.title).filter((c) => !test || downloadTakes({ test }, c.card));
+    }
     const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
     // An option of the top of the draw deck (#2504) takes its count of cards from the top, with no pick.
     if (chosen?.drawDeckTop) return table.drawDeck.slice(0, chosen.count);

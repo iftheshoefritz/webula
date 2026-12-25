@@ -529,7 +529,10 @@ that selector has two users and left the list too; an attempt ability's place co
 Since #2671 Indomitable's "You cannot attempt that same mission again this turn" is the verb `forbid` of attempt, on the
 event's mission until the end of the turn, so `effectStep forbid` has two users and left the list. Since #2737 The Killers Are
 Here's kill of "your [TOS] Assassin aboard your [TOS] ship" is the selector `yourPersonnelAboard`, its ship named by a test,
-so that selector has two users and left the list.
+so that selector has two users and left the list. Since #3042 Ishka Moogie's "exchange it with a card beneath your
+{Ferenginar}" exchanges the top of the deck as Seven of Nine Efficient Analyst does, so `exchange.place drawDeckTop` has two
+users and left the list. Nog Drill Instructor's cost "Discard an equipment from beneath your {Ferenginar}" (#3042) is a
+`discard.of beneathMission` as Opportunity Seized's, so that selector has two users and left the list too.
 
 The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
 A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
@@ -537,7 +540,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | Entry | Its user | A second card |
 |---|---|---|
 | `exchange.place dilemmaPileTop` | The Trial Never Ended | Antarian Sector Host Trans-stellar Rally |
-| `exchange.place drawDeckTop` | Seven of Nine Efficient Analyst | Khazara, Ishka Moogie |
 | `exchange.place drawDeck` | Observation Drone | Quark Cordial Host |
 | `exchange.filter sameHeadquarters` | Orb of Prophecy and Change | none in the data yet |
 | `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
@@ -561,7 +563,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
 | `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
-| `discard.of beneathMission` | Opportunity Seized | Nog Drill Instructor, Rule of Acquisition #239 |
 | `remove.of beneathMission` | Reyga Young Scientist (#3024) | Farek Distrusting Doctor |
 | `return.of yourPersonnel` | Umat'Adan Eager Fifth (#2975) | Locutus' Borg Cube, Pseudopod, Assassination Plot |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
