@@ -567,6 +567,8 @@ const SHIPPED_DECKS_20A_SINCE = [
 // Batch 20b of #2779 (#2841): the pile top beneath a mission worth 40 or more points at a reveal (WYLB):
 // `botDilemmaPile20b.test.ts`.
 const SHIPPED_DECKS_20B_SINCE = ['Leeta Union Member'];
+// Batch 21a-1 of #2813 (#3071): `shippedDecks21aTurnStart.test.ts`, rows of the start of the turn.
+const SHIPPED_DECKS_21A_SINCE = ['U.S.S. Relativity Federation Timeship'];
 const LAST_DILEMMA_SINCE = ['Lyndsay Ballard Back From the Dead'];
 // Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
 const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
@@ -659,6 +661,8 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'A Sight for Sore Eyes',
   ...BAKU_NATIVES_SINCE,
   'Energize',
+  // U.S.S. Relativity Federation Timeship (#3071), MoT, mandatory.
+  'U.S.S. Relativity Federation Timeship',
   'Sendrii System Seek Savior',
   'Deal With the Count Man',
   // Nimbus III Hostage Crisis (#2839), SM.
@@ -958,6 +962,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...PREVENT_14C_SINCE,
             ...SHIPPED_DECKS_20A_SINCE,
             ...SHIPPED_DECKS_20B_SINCE,
+            ...SHIPPED_DECKS_21A_SINCE,
           ].includes(r.title),
       ),
       {
