@@ -35,6 +35,11 @@ describe('the use limit (#1834)', () => {
       ONCE_PER_DILEMMA,
     );
     expect(clauseUseLimit('Order - Discard a card from hand to draw a card (limit three per turn).')).toEqual(limitPerTurn(3));
+    // A total limit of a change each use adds to (#3051): +1 each use, at most +2, so two uses.
+    expect(clauseUseLimit('Discard a card from hand to make this ship attributes +1 (limit +2) until the end of the turn.')).toEqual(
+      limitPerTurn(2),
+    );
+    expect(clauseUseLimit('For each Temporal event in your core, this personnel is attributes +1 (limit +4).')).toBeNull();
     expect(clauseUseLimit('The first dilemma your personnel face here each turn that has a cost of 1 or more is prevented.')).toEqual(
       ONCE_EACH_TURN,
     );

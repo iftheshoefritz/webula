@@ -81,6 +81,13 @@ export function clauseUseLimit(text: string): UseLimit | null {
   if (/\bonly (?:do this )?once (each|per) dilemma\b/.test(t)) return ONCE_PER_DILEMMA;
   // "You may do this only once each mission attempt." (#2563, Vulcan Mindmeld).
   if (/\bonly (?:do this )?once (each|per) (?:mission )?attempt\b/.test(t)) return ONCE_EACH_ATTEMPT;
+  // "make this ship attributes +1 (limit +2) until the end of the turn" (#3051, I.S.S. Avenger Admiral's Ship): each use
+  // adds +1 to a total of at most +2, so two uses each turn. A counted change ("For each …") has no uses to limit.
+  const total = /\+(\d+) \(limit \+(\d+)\) until the end of (?:this|the) turn\b/.exec(t);
+  if (total && !/\bfor each\b/.test(t)) {
+    const [by, most] = [Number(total[1]), Number(total[2])];
+    return by >= 1 && most % by === 0 && most >= by ? limitPerTurn(most / by) : null;
+  }
   const m = /\(limit (\w+) (?:times )?per turn\)/.exec(t);
   if (!m) return null;
   const times = NUMBERS[m[1]] ?? (m[1] === 'once' ? 1 : m[1] === 'twice' ? 2 : Number(m[1]));
