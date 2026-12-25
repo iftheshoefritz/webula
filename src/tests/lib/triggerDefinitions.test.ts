@@ -551,6 +551,15 @@ const OTHERS_PRESENT_SINCE = ['Fiona McKenzie Experienced Corporal', 'The Sirah 
 const DOWNLOADED_SINCE = ['Rhomboid Dronegar Sector Evade Samaritan Snare', 'Tuvok Coldly Logical Soldier'];
 // Batch 8b-1 of #2767 (#2958): `deckDiscardAndDeckTrigger.test.ts`, the discards of the top of the draw deck.
 const DISCARDED_TOP_SINCE = ['Four of Twelve Standardization Drone', 'Tajor'];
+// Batch 20a of #2779 (#2839): the draw and the spend of 2.a (LD, WYLB), the pile top beneath a mission at the start of
+// the turn (ATtS, SM), and at a reveal (RtG): `shippedDecks20aDilemmaPile.test.ts`.
+const SHIPPED_DECKS_20A_SINCE = [
+  'Quantum Drone',
+  'Mot The Barber',
+  'Jupiter Test Experimental Engine',
+  'Nimbus III Hostage Crisis',
+  'Orb of Time',
+];
 // Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
 const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
 const RANDOMLY_SELECTED_SINCE = [
@@ -637,11 +646,15 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   // Mandatory (#2190), so ahead of every optional row whatever its rank, in definition order: Humanity's Worst Enemy and
   // Energize (#2566) among them.
   "Humanity's Worst Enemy",
+  // Jupiter Test Experimental Engine (#2839), ATtS.
+  'Jupiter Test Experimental Engine',
   'A Sight for Sore Eyes',
   ...BAKU_NATIVES_SINCE,
   'Energize',
   'Sendrii System Seek Savior',
   'Deal With the Count Man',
+  // Nimbus III Hostage Crisis (#2839), SM.
+  'Nimbus III Hostage Crisis',
   ...(ranked ? invented : []),
   'Quintessence',
   "Caretaker's Array Protect Ocampa",
@@ -932,6 +945,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...PREVENT_12A3_SINCE,
             ...PREVENT_12B12_SINCE,
             ...PREVENT_14C_SINCE,
+            ...SHIPPED_DECKS_20A_SINCE,
           ].includes(r.title),
       ),
       {
@@ -1243,6 +1257,8 @@ describe('the order of the trigger chips (#1999)', () => {
         // SW (#2975), before TSoP.
         ...PICKED_PRESENT_SINCE,
         'Chalan Aroya Accessible Restaurateur',
+        // Orb of Time (#2839), an optional row of the table, RtG.
+        'Orb of Time',
         // Leap of Faith (#2685), an optional chip of the hand, in set order (R2, then RtG).
         ...INTERRUPTS_13B1B_SINCE,
       ],
