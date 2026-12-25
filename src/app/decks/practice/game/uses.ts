@@ -29,6 +29,7 @@ import {
   stagesOf,
   type UnstopStep,
 } from '../../../../lib/effectSteps';
+import type { GameEventOf } from '../../../../lib/triggers/model';
 import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
 import {
   offerCardOf,
@@ -277,6 +278,10 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
       stage.lead.count.kind === 'selectedCost' ||
       stage.lead.count.kind === 'perSourceCard'));
 
+/** The instance ids of the ships and the personnel a combat or an engagement involved (#3070), from its result. */
+const involvedIdsOf = (event: GameEventOf<'combatResult'> | GameEventOf<'engagementResult'>): string[] =>
+  [...('ships' in event ? event.ships : []), ...event.personnel].flatMap((c) => (c.id ? [c.id] : []));
+
 // The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
 // before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card
 // itself is `discarded` for a card of the hand other than an interrupt (#2148, Levin's "discard this card from hand")
@@ -383,6 +388,7 @@ export function triggerUseState(
         offer.source?.id,
         eventCards.flatMap((c) => (c.id ? [c.id] : [])),
         'stoppedDuring' in offer.event ? offer.event.stoppedDuring : undefined,
+        offer.event.kind === 'combatResult' || offer.event.kind === 'engagementResult' ? involvedIdsOf(offer.event) : undefined,
       )
     : undefined;
   const useCost = offer.row.useCost ?? [];

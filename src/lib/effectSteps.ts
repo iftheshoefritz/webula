@@ -1041,9 +1041,10 @@ export interface UnstopStep {
    * First of Many's "one of your other stopped Borg present"): the personnel of the away team or the crew of each card
    * the event names, less those cards. `'eventStoppedDuringAttempt'` (#2671, Indomitable's "each of your personnel who
    * became stopped during that mission attempt"): the personnel the attempt-end event names as stopped during the
-   * attempt (`stoppedDuring`), wherever they are now.
+   * attempt (`stoppedDuring`), wherever they are now. `'eventInvolved'` (#3070, Maleth's "each of your personnel and
+   * ships involved"): the personnel and the ships the event of a combat or an engagement names as involved.
    */
-  at?: 'eventMission' | 'eventSubjectsPresent' | 'eventStoppedDuringAttempt';
+  at?: 'eventMission' | 'eventSubjectsPresent' | 'eventStoppedDuringAttempt' | 'eventInvolved';
   /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
   each?: true;
   /**
@@ -1291,13 +1292,13 @@ export interface FlipPileStep {
  * "restore all Range your ships have used this turn" (#2823, Monac Shipyards Honor the Fallen): each ship of `of` has its
  * full Range again, its entry of the table's `rangeUsed` cleared, as `nextTurn` clears them all: "A portion of a ship's
  * Range is used each time you move it, and this Range is not restored until the end of your turn." (Execute Orders › Order –
- * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the step runs; two more
- * cards print "restore all Range those ships have used this turn", which another selector would name. It needs no
- * input, so a take runs it at once.
+ * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the step runs, or `eventInvolved`
+ * (#3070, Maleth's "restore all Range those ships have used this turn"): the ships its trigger's `unstop` of the same
+ * place reads, those the combat or the engagement of the event involved. It needs no input, so a take runs it at once.
  */
 export interface RestoreRangeStep {
   kind: 'restoreRange';
-  of: { kind: 'commandedShips'; test: DownloadTest[] };
+  of: { kind: 'commandedShips'; test: DownloadTest[] } | { kind: 'eventInvolved' };
 }
 
 /**
@@ -1370,7 +1371,7 @@ export interface LoseRequirementSkillStep {
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
  * at once.
  */
-export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep;
+export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep | ForbidCombatStep;
 
 export interface ForbidStopStep {
   kind: 'forbid';
@@ -1407,6 +1408,18 @@ export interface ForbidAttemptStep {
   kind: 'forbid';
   verb: 'attempt';
   of: { kind: 'eventMission' };
+  until: 'turn';
+}
+
+/**
+ * The verb begin combat, forbidden for a time (#3070): the player cannot begin a combat or an engagement until the end
+ * of the turn, a `TimedChange` with `cannotBeginCombat` on the table's `turnTimed`, which the next turn clears. Maleth's
+ * "You cannot begin another combat or engagement this turn." No group may begin one then (`beginGroupsOf`), so no order
+ * that begins one is offered.
+ */
+export interface ForbidCombatStep {
+  kind: 'forbid';
+  verb: 'beginCombat';
   until: 'turn';
 }
 
@@ -1751,6 +1764,8 @@ export interface CombatStep {
   ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
   ifWinByHand?: string;
+  /** The words of a part of "Otherwise, …" the player does by hand, on a loss or a tie (#3070), "you lose the game". */
+  otherwiseByHand?: string;
   /** The steps of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
   otherwise?: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
   /**
@@ -2879,6 +2894,8 @@ export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptStep => ({
   of: { kind: 'eventMission' },
   until: 'turn',
 });
+/** "You cannot begin another combat or engagement this turn." (#3070, Maleth). */
+export const cannotBeginCombatThisTurn = (): ForbidCombatStep => ({ kind: 'forbid', verb: 'beginCombat', until: 'turn' });
 /** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
 export const discardAwayTeamHere = (): PlaceStep => ({
   kind: 'place',
@@ -3136,6 +3153,7 @@ export const beginCombat = (
     count?: number;
     byHand?: string;
     otherwise?: CombatStep['otherwise'];
+    otherwiseByHand?: string;
     compare?: CombatStep['compare'];
     preventable?: CombatStep['preventable'];
     source?: CombatStep['source'];
@@ -3147,6 +3165,7 @@ export const beginCombat = (
   ifWin,
   ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
   ...(opts.otherwise?.length ? { otherwise: opts.otherwise } : {}),
+  ...(opts.otherwiseByHand ? { otherwiseByHand: opts.otherwiseByHand } : {}),
   ...(opts.compare ? { compare: opts.compare } : {}),
   ...(opts.preventable ? { preventable: opts.preventable } : {}),
 });

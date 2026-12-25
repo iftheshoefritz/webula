@@ -134,6 +134,11 @@ export function runForbid(
   step: ForbidStep,
   source: { id: string; title: string },
 ): { table: TableState; record: EffectStepRecord } {
+  if (step.verb === 'beginCombat') {
+    // The verb begin combat (#3070, `ForbidCombatStep`): of the player, so it is keyed to the source card itself.
+    const change = { title: source.title, sourceId: source.id, targetId: source.id, changes: {}, cannotBeginCombat: true as const };
+    return { table: setUntil(table, change, true), record: { step: 'forbid', cards: [], beginCombat: true } };
+  }
   if (step.verb === 'attempt') {
     // The verb attempt (#2671, `ForbidAttemptStep`): the mission card of the event's slot, which the use recorded.
     const index = used?.kind === 'triggerUsed' ? used.eventMission : undefined;

@@ -868,7 +868,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       (s.kind === 'modify' && (s.of.kind === 'presentSubject' || s.gainsSkillOf?.kind === 'presentSubject')) ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
-      (s.kind === 'forbid' && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
+      (s.kind === 'forbid' && 'of' in s && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject') ||
       // A download of the named personnel's affiliation (#2866, Laavros Kreetassan Civil Servant).
       (s.kind === 'download' && s.of.kind === 'test' && !!s.of.sameAffiliationAsSubject),
@@ -877,7 +877,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
 /** The `presentSubject` selector a row's steps read (#2869, George Primmin Starfleet Security), or undefined. */
 export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind: 'presentSubject' }> | undefined => {
   for (const s of row.steps) {
-    if (s.kind === 'forbid' && s.of.kind === 'presentSubject') return s.of;
+    if (s.kind === 'forbid' && 'of' in s && s.of.kind === 'presentSubject') return s.of;
     // A modify of that personnel, or a gain of one of his or her skills (#2949).
     if (s.kind === 'modify' && s.of.kind === 'presentSubject') return s.of;
     if (s.kind === 'modify' && s.gainsSkillOf?.kind === 'presentSubject') return s.gainsSkillOf;

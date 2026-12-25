@@ -388,6 +388,8 @@ const ADDED_SINCE = [
   'Malcolm Reed Damaged Security Officer',
   'Rachel Garrett Restoring the Past',
   'Elim Garak Cold-Blooded Mastermind',
+  // The unstop after a won combat or engagement (#3070), in `combatAftermath.test.ts`.
+  'Maleth',
   // The core row on the result of combat or an engagement, its kill by hand (#2735).
   'Ferocity',
   // The draw for each staffed ship at the mission at the start of the turn (#2857).
