@@ -144,6 +144,7 @@ describe('Julian Bashir "Unnatural Freak" (#3017)', () => {
     expect(dispatch).not.toHaveBeenCalled();
     const cost = view.result.current.abilityCostStep;
     if (cost?.step !== 'orderCost') throw new Error('no cost pick');
+    expect(cost.task).toBe('Remove two cards in your discard pile from the game');
     expect(cost.cards.map((c) => c.id).sort()).toEqual([...discardIds].sort());
     act(() => cost.onPay(discardIds));
     expect(box.game.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed' });

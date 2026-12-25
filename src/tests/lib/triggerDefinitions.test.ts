@@ -1006,6 +1006,10 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #3017: `removeAndDestroyedEventCosts.test.ts`.
             'Julian Bashir "Unnatural Freak"',
             'Santos Squad Leader',
+            // The abilities of #3016: `costCardSkillGains.test.ts`.
+            'Gannet Brooks Undercover Operative',
+            'Elim Garak Agent of the Obsidian Order',
+            'Aamin Marritza Honorable Patriot',
           ].includes(a.title),
       ),
       {

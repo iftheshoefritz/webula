@@ -661,7 +661,7 @@ export const En: CardDefinition[] = [
       text: 'While this personnel is attempting a mission, you may remove two cards in your discard pile from the game to make him gain Treachery until the end of this turn. You may do this only once each turn.',
       label: 'Gain Treachery',
       limit: ONCE_EACH_TURN,
-      cost: [{ kind: 'remove', of: { kind: 'fromDiscardPile', test: [{}], text: 'two cards in your discard pile', count: 2 } }],
+      cost: [{ kind: 'remove', of: { kind: 'fromDiscardPile', test: [{}], text: 'two cards', count: 2 } }],
       steps: [{ kind: 'gain', target: 'self', of: { kind: 'namedSkill', skill: 'Treachery' }, until: 'turn' }],
     }),
   ]),

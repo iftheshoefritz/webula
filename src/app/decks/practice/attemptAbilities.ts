@@ -637,6 +637,8 @@ function valueOptionsOf(
           ),
         )
       : new Set<string>();
+    // "That he does not already have" (#3016): the skills the target has on the table now.
+    if (of.notTargetHas) skillsNowOf(table, targetId).forEach((s) => held.add(s));
     return SKILLS.filter((s) => !of.exclude.includes(s) && !held.has(s)).map(skill);
   }
   // "A skill required by your completed mission" (#2564): the skills the requirements of a completed mission name.
