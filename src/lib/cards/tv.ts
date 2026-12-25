@@ -32,7 +32,7 @@ import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { twoPaKlingons } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
-import { printedHeadquartersRule } from './placeAbilities';
+import { NO_HEADQUARTERS, ownPlaceRule, printedHeadquartersRule } from './placeAbilities';
 
 // "While you have no cards in your discard pile" (Dukat Pah-Wraith Puppet, #2920).
 const NO_CARDS_IN_DISCARD = {
@@ -226,6 +226,11 @@ export const TV: CardDefinition[] = [
   ]),
   defineCard('D-7 Battlecruiser', [mustCommand('ship', 2, '[Pa][Kli]')]),
   defineCard('Delta Flyer Innovative Vessel', [
+    // Read from the game text (`playPlaces/parse.ts`, `sameMissionAsShip`): the ship row of each mission with a U.S.S. Voyager.
+    ownPlaceRule(
+      'While you do not command a headquarters mission, you may play this ship at the same mission as your {U.S.S. Voyager}.',
+      NO_HEADQUARTERS,
+    ),
     // The crew of the ship on a ship row cannot attempt (#1917).
     modifier(
       'Personnel aboard this ship cannot attempt missions.',

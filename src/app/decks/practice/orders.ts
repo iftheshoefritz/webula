@@ -42,7 +42,7 @@ import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
-import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
+import { cardAboard, modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
 import { hasSkillRequiredByItsMission, personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
 import {
   attributeOf,
@@ -853,7 +853,8 @@ const shipRowCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
           return (
             (!test || downloadTakes({ test }, ship.card)) &&
             (!crewTest || crew.some((p) => downloadTakes({ test: crewTest }, p.card))) &&
-            (!of.commanderAboard || crew.some((p) => isCommanderOf(String(p.card?.keywords ?? ''), rowCardTitleOf(ship.card)))) &&
+            (!of.commanderAboard ||
+              crew.some((p) => isCommanderOf(String(cardAboard(p, ship).card?.keywords ?? ''), rowCardTitleOf(ship.card)))) &&
             // Enduring Love (#2623): a stopped ship, or one with no personnel aboard.
             (!of.stoppedOrUnstaffed || !!ship.stopped || crew.length === 0)
           );

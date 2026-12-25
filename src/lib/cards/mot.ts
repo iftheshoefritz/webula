@@ -23,12 +23,13 @@ import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
 import { keywordEvent, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
+import { hostRule, NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { ALWAYS, modifier, ON_PLACE, WHILE } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands } from '../tableView';
+import { ONCE_EACH_TURN } from '../useLimit';
 import { costAction, costRule } from './costAbilities';
 import { discardCostModel } from '../costModels/titles/mayCost';
 import { keywordEventRule } from '../costModels/titles/missionRule';
@@ -382,5 +383,16 @@ export const MoT: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] },
       ),
     ),
+  ]),
+  defineCard('U.S.S. Enterprise-C Temporal Linchpin', [
+    // (#3091) Read from the game text (`playPlaces/parse.ts`). The play marks the ship for the turn (`TimedChange.hostUsed`),
+    // so her crew is no place of this clause until the next turn.
+    {
+      ...hostRule(
+        'While this ship is at a space mission, you may play [Pa][TNG] or [AU][TNG] personnel aboard this ship. You may do this only once each turn.',
+        WHILE,
+      ),
+      limit: ONCE_EACH_TURN,
+    },
   ]),
 ];

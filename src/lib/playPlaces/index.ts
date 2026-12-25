@@ -35,6 +35,8 @@ export interface PlaceShip {
   id: string;
   card: PlaceCardRow;
   crew: PlaceCardRow[];
+  /** Its own host clause of one play each turn is used this turn (#3091, `TimedChange.hostUsed`). */
+  hostUsed?: true;
 }
 
 /** One mission slot as the model reads it. */
@@ -198,6 +200,11 @@ export interface PlaceModel {
   gains?: (card: PlaceCardRow) => string[];
   /** A `reportsto:` value for a deck with no headquarters, which the card grants (#2107): `headquarters.ts`. */
   reportsTo?: NoHeadquartersOption;
+  /**
+   * The affiliation the card becomes when it is played at a place its own `places` add (#3091, Danara Pel Loving Life's
+   * "(She becomes [NA].)"), lowercased as the card data writes it: `playedBecomesOf`.
+   */
+  becomes?: string;
 }
 
 /**
@@ -236,6 +243,52 @@ const modelOf = (title: string): PlaceModel | undefined => PLAYED_MODELS.find((m
 /** The titles of the `PLACE_MODELS` that read a played card, a crew or a core card's grant. */
 export const PLACE_MODEL_TITLES: ReadonlySet<string> = new Set(PLAYED_MODELS.map((m) => m.title));
 
+const adderOf = (places: PlayPlaces, table: PlaceTable, card: PlaceCardRow): PlaceAdder => ({
+  slot: (i) => addSlot(places, table, i, card),
+  crew: (id) => places.crews.add(id),
+});
+
+// The "you may play … aboard this ship" clauses of `ship` that take `card` now; one of a play each turn not once it is used.
+const hostClausesFor = (card: PlaceCardRow, table: PlaceTable, slot: PlaceSlot, ship: PlaceShip) =>
+  hostClausesOf(ship.card, 'aboardThisShip').filter(
+    (c) =>
+      !(c.kind === 'aboardThisShip' && c.oncePerTurn && ship.hostUsed) &&
+      c.conditions.every((cond) => conditionHolds(cond, { table, slot })) &&
+      c.cards.some((s) => specMatches(s, card)),
+  );
+
+/**
+ * Whether a play of `card` into the crew of the ship `crew` on `table`, the table before the play, uses that ship's host
+ * clause of one play each turn (#3091, U.S.S. Enterprise-C Temporal Linchpin): "You may do this only once each turn."
+ */
+export const usesHostOfTurn = (card: PlaceCardRow, table: PlaceTable, crew: string): boolean =>
+  table.slots.some((slot) =>
+    slot.ships.some(
+      (ship) => ship.id === crew && hostClausesFor(card, table, slot, ship).some((c) => c.kind === 'aboardThisShip' && c.oncePerTurn),
+    ),
+  );
+
+/** Where a play lands: the away team of a slot, or the crew of a ship. */
+export type PlayedAt = { awayTeam: number } | { crew: string };
+
+/**
+ * The affiliation `card` becomes when it is played at `at` on `table`, the table before the play (#3091): its model's
+ * `becomes`, when its own `places` add that place, and the mission there is no headquarters. Danara Pel Loving Life's
+ * "You may play this personnel aboard the same ship or on the same planet where you command The Doctor. (She becomes
+ * [NA].)": the [NA] is the play of that text's, and at a headquarters mission she is played by the mission's rule
+ * ("Personnel, Ships, and Equipment are played at a headquarters mission if that mission's game text allows those cards
+ * to be played there.", Playing and Drawing Cards › Playing Specific Kinds of Cards, p. 9), so she keeps her own.
+ */
+export function playedBecomesOf(card: PlaceCardRow, table: PlaceTable, at: PlayedAt): string | undefined {
+  const model = modelOf(titleOf(card));
+  if (!model?.becomes || !model.places) return undefined;
+  const places = emptyPlaces();
+  model.places(card, table, adderOf(places, table, card));
+  const index = 'awayTeam' in at ? at.awayTeam : table.slots.findIndex((s) => s.ships.some((ship) => ship.id === at.crew));
+  const added = 'awayTeam' in at ? places.awayTeams.has(at.awayTeam) : places.crews.has(at.crew);
+  return added && index >= 0 && !isHeadquarters(table.slots[index].mission) ? model.becomes : undefined;
+}
+
 /**
  * Where `card` may be played on `table`, or null for a card that is no personnel, ship or equipment. A
  * card with no eligible place gives three empty sets.
@@ -244,7 +297,7 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
   const type = typeOf(card);
   if (type !== 'personnel' && type !== 'ship' && type !== 'equipment') return null;
   const places = emptyPlaces();
-  const add: PlaceAdder = { slot: (i) => addSlot(places, table, i, card), crew: (id) => places.crews.add(id) };
+  const add = adderOf(places, table, card);
 
   const title = titleOf(card);
   // "May (and must) play to {Ba'ku Planet}" (#1917): the slot of that mission, and no other place.
@@ -290,11 +343,7 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
         if (shipModel.aboard(card, table, ship, i)) places.crews.add(ship.id);
         continue;
       }
-      const aboard = hostClausesOf(ship.card, 'aboardThisShip');
-      if (
-        aboard.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card)))
-      )
-        places.crews.add(ship.id);
+      if (hostClausesFor(card, table, slot, ship).length) places.crews.add(ship.id);
     }
   });
   return places;

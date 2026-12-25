@@ -2,7 +2,7 @@
 // modelled cards, every value the hook readers gave on `main` before them (`modifierEquivalence.json`, recorded again
 // for #1941, whose shared Region takes 2 off a span total, for #1942, whose stopped personnel and ships are the
 // source of no row, for #2154, whose "about to move" rows change the span totals of the random tables' cards, and for
-// #2957, Shuttlepod Two's "about to move" row;
+// #2957, Shuttlepod Two's "about to move" row, and for #3091, Morik's own gain, which table 191 holds;
 // each changes only the random tables' digests); the registry refuses a row no evaluator reads;
 // and Biological Distinctiveness, a new row, is data only. The tables are built from the card data, so an update of
 // `cards_with_processed_columns.txt` changes them: check the change, then record the values of the rows again with
@@ -68,6 +68,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'kira nerys bit of a fighter',
       'kovalaan nebula navigate xindi corridor',
       'marouk placing orders',
+      'morik',
       'oo-mox',
       'point blank strike',
       'precise attack',

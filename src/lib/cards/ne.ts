@@ -2,7 +2,7 @@
 
 import { attributes, hasTrait, mustCommandClause, mustCommandPersonnel, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
-import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
+import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import {
   beginCombat,
   beginEngagement,
@@ -1065,6 +1065,19 @@ export const NE: CardDefinition[] = [
             { text: 'stop this personnel', steps: [stopThis()] },
           ),
         ],
+      ),
+    ),
+  ]),
+  defineCard('Morik', [
+    // (#3091) The printed cost of the costliest event of the core, added to each attribute; none with no event there. An
+    // event placed on a mission or a ship is not in the core.
+    modifier(
+      "The cost of the event in your core that has the highest cost is added to this personnel's attributes.",
+      ALWAYS,
+      rowAt(
+        'self',
+        'self',
+        attributes(({ view }) => Math.max(0, ...view.core.filter((c) => c.type === 'event').map((c) => printedOf(c, 'cost')))),
       ),
     ),
   ]),
