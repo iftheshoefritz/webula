@@ -82,7 +82,7 @@ import {
 } from '../../../lib/effectSteps';
 import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
 import { ResolveStep } from './ResolvingPanel';
-import { skillsNowOf } from './attemptAbilities';
+import { skillsNowOf, skillsOfItsMissionOf } from './attemptAbilities';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
@@ -1248,9 +1248,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Kathryn Janeway Mostly Assimilated (#2949): any skill.
         if (step.gainsSkillOf?.kind === 'anySkill')
           return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills: SKILLS, onChoose: (skill) => send({ skill }) };
+        // Brathaw First Mate (#3073): a skill the mission the source is at requires; with none, a confirm that gains none.
+        if (step.gainsSkillOf?.kind === 'itsMission') {
+          const skills = skillsOfItsMissionOf(table, pendingTrigger?.target.source);
+          if (skills.length) return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills, onChoose: (skill) => send({ skill }) };
+        }
         // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named; with none, a confirm that gains none.
         // Hoshi Sato Damaged Linguist (#2949): of the personnel present the use named.
-        if (step.gainsSkillOf) {
+        if (step.gainsSkillOf && step.gainsSkillOf.kind !== 'itsMission') {
           const used = pendingTrigger ? game.log[pendingTrigger.entry] : undefined;
           const from = selectedCardsOf(step.gainsSkillOf, used, table)[0];
           const card = from === undefined ? undefined : findInstanceAnywhere(table, from)?.instance;

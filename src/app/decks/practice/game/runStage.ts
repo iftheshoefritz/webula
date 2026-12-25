@@ -5,7 +5,7 @@ import { CardInstance, facedDilemmaOf, findInstanceAnywhere, TableAction, TableS
 import { printedCost } from '../../../../lib/playCost';
 import { SKILLS } from '../../../../lib/missionRequirements';
 import { skillLevelsOf } from '../../../../lib/attemptAbilities';
-import { skillsNowOf } from '../attemptAbilities';
+import { skillsNowOf, skillsOfItsMissionOf } from '../attemptAbilities';
 import {
   chooseAffiliationOptions,
   chooseSkillOptions,
@@ -632,8 +632,17 @@ export function runStage(
         if (!lead || subject.kind !== 'trigger') return null;
         const { source } = subject.pending.target;
         const gainOf = step.gainsSkillOf;
-        const [from] = gainOf.kind === 'anySkill' ? [] : selectedCardsOf(gainOf, state.log[subject.pending.entry], table);
-        const options = gainOf.kind === 'anySkill' ? SKILLS : skillsNowOf(table, from);
+        // Brathaw First Mate (#3073): those the mission the source is at requires.
+        const [from] =
+          gainOf.kind === 'anySkill' || gainOf.kind === 'itsMission'
+            ? []
+            : selectedCardsOf(gainOf, state.log[subject.pending.entry], table);
+        const options =
+          gainOf.kind === 'anySkill'
+            ? SKILLS
+            : gainOf.kind === 'itsMission'
+              ? skillsOfItsMissionOf(table, source)
+              : skillsNowOf(table, from);
         if (options.length ? typeof input.skill !== 'string' || !options.includes(input.skill) : input.skill !== undefined) return null;
         const skills = input.skill !== undefined ? [input.skill] : [];
         if (skills.length)
