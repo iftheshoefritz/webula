@@ -94,7 +94,8 @@
 //     `forOpponent` the record says the player named it for the opponent.
 //   - `affiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which the
 //     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
-//     executed again or the card leaves play. `affiliationOf` reads it.
+//     executed again or the card leaves play. `affiliationOf` reads it. With `anyOn` (#2823, Sector 21396), any
+//     affiliation, kept on the ship the download before it placed.
 // - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
 //   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
 //   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
@@ -754,6 +755,11 @@ export interface DownloadStep {
   andOr?: true;
   /** A rule of the cards picked together (#2876, `downloadPickAllows`). */
   pick?: DownloadPick;
+  /**
+   * "(It is stopped.)" (#2823, Sector 21396 Commandeer Prototype): each card the download places in play is stopped as it
+   * arrives (Glossary › stopped, p. 19).
+   */
+  stopped?: true;
 }
 
 /**
@@ -1161,6 +1167,17 @@ export type ChooseValueOf =
       kind: 'affiliation';
       /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
       min: number;
+      anyOn?: never;
+    }
+  | {
+      kind: 'affiliation';
+      /**
+       * Any affiliation (#2823, `AFFILIATIONS`), kept on the ship a download before it placed on a ship row, not on the
+       * order's card: Sector 21396 Commandeer Prototype's "name an affiliation. That ship becomes that affiliation." With
+       * no such ship there is nothing to name.
+       */
+      anyOn: 'downloadedShip';
+      min?: never;
     }
   | { kind: 'skillItHas' }
   | { kind: 'species' }
@@ -2269,6 +2286,11 @@ export interface ShipRowTo {
   attempted?: true;
   /** Never a headquarters mission (#2738, Silent Strike's "a non-headquarters mission"). */
   notHeadquarters?: true;
+  /**
+   * "place it here" (#2823, Sector 21396 Commandeer Prototype): the ship row of the mission whose card is the trigger's
+   * own, with no pick. Only a download reads it (`placeDownloaded`), and its record keeps the ship's id (`shipId`).
+   */
+  here?: true;
 }
 
 /**

@@ -239,6 +239,8 @@ export type EffectStepRecord = EffectStepTail &
         forOpponent?: true;
         /** The printed cost of the cards taken (#2603), kept only where a discard of a later stage reads it. */
         cost?: number;
+        /** The id of the ship it placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it. */
+        shipId?: string;
       }
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
@@ -1401,6 +1403,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
+  if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
     return (

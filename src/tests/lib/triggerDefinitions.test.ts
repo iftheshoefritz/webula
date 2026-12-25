@@ -685,7 +685,7 @@ const COMPLETIONS_16A_SINCE = [
   'Torga IV Strained Negotiations',
 ];
 // Completion effects of missions that needed a general extension (#2823).
-const COMPLETIONS_16B_SINCE = ['Monac Shipyards Honor the Fallen'];
+const COMPLETIONS_16B_SINCE = ['Monac Shipyards Honor the Fallen', 'Sector 21396 Commandeer Prototype'];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
 const ABOUT_TO_DRAW_SINCE = [
   'Damar Useful Adjutant',
@@ -1173,6 +1173,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Azetbur Visionary Chancellor',
         'Straight and Steady',
         'Miesiac Purchase Moon',
+        'Sector 21396 Commandeer Prototype',
         'Arctus Baran Treasure Seeker',
         'Krem Unidentified Pirate',
         "Elder T'Pol Displaced Survivor",

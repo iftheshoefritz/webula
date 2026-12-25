@@ -21,6 +21,8 @@ import {
 } from './game/place';
 import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
+import { downloadedShipOf } from './game/download';
+import { cardName } from './game/record/entryFor';
 import { returnPersonnelCandidates } from './game/returnToHand';
 import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
@@ -426,6 +428,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'chooseValue': {
+        // Sector 21396 Commandeer Prototype (#2823): any affiliation, for the ship the download before it placed. A trigger's
+        // stage has no `sourceId`.
+        if (step.of.kind === 'affiliation' && step.of.anyOn) {
+          const ship = downloadedShipOf(table, pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []);
+          if (!ship) return undefined;
+          return {
+            step: 'chooseAffiliation',
+            affiliations: chooseAffiliationOptions(table, step.of),
+            prompt: `Name an affiliation: ${cardName(table, ship.id)} becomes that affiliation`,
+            ...(ship.keptAffiliation ? { current: ship.keptAffiliation } : {}),
+            onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
+          };
+        }
         if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
           // Renewal Scroll (#1837): a skill of the card the order placed on its card.

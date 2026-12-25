@@ -169,7 +169,8 @@ export type ResolveStep =
   // `prompt` (#2401): the words above the skills, for a gain of an attempt ability, whose skills are of no one card.
   | { step: 'chooseSkill'; card?: CardInstance; prompt?: string; skills: string[]; labels?: string[]; onChoose: (skill: string) => void }
   // A kept change of affiliation (#2025): the affiliations offered, lowercased, and the one the card is now, if any.
-  | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; onChoose: (affiliation?: string) => void }
+  // `prompt` (#2823): the words of a pick of any affiliation, for the card that becomes it.
+  | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; prompt?: string; onChoose: (affiliation?: string) => void }
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // The result of combat (#2649): the mission, the `involved` personnel and the player's `total`, their Strength now;
@@ -1612,7 +1613,7 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
       <p className="text-sm text-text-primary">
         {none
           ? `You command no three personnel of one affiliation${step.current ? `: the card is no longer ${affiliationLabel(step.current)}` : ''}.`
-          : 'Choose an affiliation of which you command three personnel'}
+          : (step.prompt ?? 'Choose an affiliation of which you command three personnel')}
       </p>
       <div className="flex flex-wrap gap-1">
         {step.affiliations.map((affiliation) => (

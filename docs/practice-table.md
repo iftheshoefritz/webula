@@ -583,7 +583,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep endAttempt` | Kes Getting Back (#2982) | none in the data yet |
 | `card.selector thisAndPresent` | Kes Getting Back (#2982) | none in the data yet |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
-| `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `gain.of attributes` | Driven | none in the data yet: Melora Pazlar Independent Personality copies an attribute (#2985) |
 | `gain.from onThisCard` | Vulcan Mindmeld | Renewal Scroll |
@@ -606,6 +605,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep flipPile` | Quick Trip (#2640) | Damar Resourceful Supervisor |
 | `effectStep restoreRange` | Monac Shipyards Honor the Fallen (#2823) | Cavalry Raid |
 
+Sector 21396 Commandeer Prototype (#2823) gave `chooseValue.of affiliation` its second user, and took it off this list.
 Outlining the Stakes (#2672) gave `effectStep lose` its second user, and took it off the list.
 Genesis Planet (#2857) gave `place.of selected` its second user, and took it off this list.
 Sybok Fanatical Missionary (#2961) gave `remove.of eventDilemma` its second user, and took it off the list.

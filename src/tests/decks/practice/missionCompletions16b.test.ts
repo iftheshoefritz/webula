@@ -2,6 +2,8 @@
 //
 // Each trigger is of step 5.d (Rulebook v4, Glossary › attempting missions, p. 16). The mission under test is its real
 // row of the card data; every other card is invented.
+import { renderHook } from '@testing-library/react';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
@@ -15,6 +17,8 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { tableViewOf } from '../../../app/decks/practice/tableView';
+import { hasAffiliation } from '../../../lib/modifiers/words';
 import { cardData } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -108,5 +112,56 @@ describe('Monac Shipyards Honor the Fallen (#2823)', () => {
 
   it('is offered nothing with no personnel in the discard pile', () => {
     expect(offerOf(at([card('ev', 'event')]), NAME)).toBeUndefined();
+  });
+});
+
+describe('Sector 21396 Commandeer Prototype (#2823)', () => {
+  const NAME = 'Sector 21396 Commandeer Prototype';
+  const TEXT =
+    'When you complete this mission, you may download a ship, place it here, and name an affiliation. That ship becomes that affiliation. (It is stopped.)';
+  const at = () =>
+    completed(
+      tableOf([{ mission: real('m', NAME), awayTeam: [person('a')] }, { ships: [ship('other', [])] }], {
+        drawDeck: [card('ev', 'event'), card('proto', 'ship', { affiliation: 'Federation', range: '8' }), card('d2', 'event')],
+      }),
+    );
+
+  it('downloads a ship to this mission, stopped, and keeps the affiliation named on it', () => {
+    const game = at();
+    const offer = offerOf(game, NAME)!;
+    expect(offer.row.text).toBe(TEXT);
+    expect(offer.row.may).toBe(true);
+    const open = used(game, NAME);
+    // A ship only.
+    expect(stage(open, { ids: ['ev'] })).toBe(open);
+    const placed = stage(open, { ids: ['proto'] });
+    const proto = placed.table.missions[0].ships.find((c) => c.id === 'proto');
+    expect(proto?.stopped).toBe(true);
+    expect(ids(placed.table.drawDeck).sort()).toEqual(['d2', 'ev']);
+    expect(placed.table.hand).toEqual([]);
+    // The page asks for the affiliation, with the ship's name (a trigger's stage has no source id).
+    const { triggerStep } = renderHook(() =>
+      useEffectStages({
+        table: placed.table,
+        game: placed,
+        data: [],
+        dispatch: jest.fn(),
+        nameCardOptionsOf: () => ({ what: '', titles: [] }),
+        setOpenHand: jest.fn(),
+      }),
+    ).result.current;
+    expect(triggerStep).toMatchObject({ step: 'chooseAffiliation', prompt: 'Name an affiliation: proto becomes that affiliation' });
+    expect((triggerStep as { affiliations: string[] }).affiliations).toEqual(expect.arrayContaining(['romulan', 'borg', 'non-aligned']));
+    // Any affiliation, not only one the player commands personnel of; a made-up one is refused.
+    expect(stage(placed, { affiliation: 'elvish' })).toBe(placed);
+    const done = stage(placed, { affiliation: 'romulan' });
+    expect(done.table.missions[0].ships.find((c) => c.id === 'proto')?.keptAffiliation).toBe('romulan');
+    // The table reads the ship as that affiliation, and no longer as its own.
+    const view = tableViewOf(done.table).missions[0].ships.find((c) => c.id === 'proto')!;
+    expect(hasAffiliation(view, 'romulan')).toBe(true);
+    expect(hasAffiliation(view, 'federation')).toBe(false);
+    expect(lastLog(done)).toContain('proto became Romulan');
+    expect(isRecordEntry(done.log[done.log.length - 1])).toBe(true);
+    expect(pendingTriggersOf(done)).toEqual([]);
   });
 });
