@@ -1613,7 +1613,9 @@ export interface TakeStep {
  *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
  *   your core"), only those of the core. With `onMission` (#3053, Jane Taylor's "remove a Harbinger dilemma on a mission
  *   from the game"), only one placed on a mission card that passes its test, cards on it or not. With no such dilemma the
- *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15).
+ *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15). With `pileTop` (#3090, Spock
+ *   Science Officer's "examine the top four dilemmas of an opponent's dilemma pile and remove one from the game"), only
+ *   one of the top `pileTop` cards of the table's dilemma pile; the others stay on top in the same order.
  * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
  *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
  *   pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
@@ -1642,7 +1644,7 @@ export interface TakeStep {
  *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
  */
 export type RemoveOf =
-  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string } }
+  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string }; pileTop?: number }
   | { kind: 'thisCard' }
   | { kind: 'sourceCard' }
   // With `orEach` (#3044), `atLeast` or each card of the source when it holds fewer: Dukat Pah-Wraith Puppet's "remove two

@@ -91,3 +91,29 @@ describe('an effect an optional play cost buys (#3090)', () => {
     expect(pendingPlayEffectOf(bought(t, NOEL))).toBeNull();
   });
 });
+
+describe('Spock Science Officer (#3090)', () => {
+  const pile = () => ['d1', 'd2', 'd3', 'd4', 'd5'].map((id) => dilemma(id, '2'));
+  const game = () => bought(table(SPOCK, { opponent: 'bot', dilemmaPile: pile() }), SPOCK);
+
+  it('has its effect only while the cost choice is taken', () => {
+    expect(cardDefinitionOf(SPOCK)!.abilities.map((a) => a.model?.concern)).toEqual(['cost', 'play']);
+    expect(pendingPlayEffectOf(played(table(SPOCK, { opponent: 'bot', dilemmaPile: pile() })))).toBeNull();
+    expect(pendingPlayEffectOf(game())?.id).toBe('p');
+  });
+
+  it('examines the top four dilemmas, removes the one picked, and leaves the others in the same order', () => {
+    const examined = send(game(), { type: 'effectStep' });
+    expect(pendingPlayEffectOf(examined)?.stage.lead).toMatchObject({ kind: 'removeFromGame' });
+    // Only one of the top four.
+    expect(send(examined, { type: 'effectStep', ids: ['d5'] })).toBe(examined);
+    const done = send(examined, { type: 'effectStep', ids: ['d3'] });
+    expect(pendingPlayEffectOf(done)).toBeNull();
+    expect(ids(done.table.dilemmaPile)).toEqual(['d1', 'd2', 'd4', 'd5']);
+    expect(ids(done.table.discard.filter((c) => c.removedFromGame))).toEqual(['d3']);
+    // The log names the removed dilemma alone.
+    const text = textOf(done);
+    expect(text).toContain('Invented d3');
+    expect(text).not.toMatch(/Invented d[1245]/);
+  });
+});

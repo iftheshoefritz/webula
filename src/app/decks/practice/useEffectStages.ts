@@ -1439,6 +1439,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'removeDilemma',
           cards: removableDilemmasOf(table, step.of),
           placeOf: (id) => inPlayPlaceOf(table, id),
+          ...(step.of.pileTop !== undefined
+            ? {
+                what: {
+                  task: 'Choose one of the dilemmas you examined to remove from the game',
+                  none: 'The dilemma pile is empty: nothing to remove.',
+                },
+              }
+            : {}),
           ...(step.of.onMission
             ? {
                 what: {

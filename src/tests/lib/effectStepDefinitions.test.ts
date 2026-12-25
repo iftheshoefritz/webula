@@ -316,6 +316,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Areel Shaw': '#3089',
   'Hikaru Sulu Senior Helmsman': '#3089',
   'James T. Kirk Highly-Decorated Captain': '#3089',
+  // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
+  'Spock Science Officer': '#3090',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.

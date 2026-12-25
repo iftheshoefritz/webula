@@ -676,6 +676,8 @@ export function removableDilemmasOf(
   table: TableState,
   of: Omit<Extract<RemoveOf, { kind: 'pickedDilemma' }>, 'kind'> = {},
 ): CardInstance[] {
+  // `pileTop` (#3090, Spock Science Officer): the top cards of the table's dilemma pile, the bot's in a bot game.
+  if (of.pileTop !== undefined) return table.dilemmaPile.slice(0, of.pileTop);
   const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !c.placedOn?.length;
   // `onMission` (#3053): a dilemma of the test placed on a mission card, whether cards are on it or not.
   const { onMission } = of;
