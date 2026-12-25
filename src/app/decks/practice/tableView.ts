@@ -22,7 +22,8 @@ import type {
 } from '../../../lib/tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isStaffed } from './game/staffed';
-import { facedDilemmaOf, type Attempt, type CardInstance, type MissionSlot, type TableState } from './tableReducer';
+import { facedDilemmaOf } from './facedDilemma';
+import type { Attempt, CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
 
