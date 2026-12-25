@@ -199,6 +199,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'flipMission' ||
   // The ship the trigger's card is aboard joins the engagement (#2726).
   (stage.lead.kind === 'join' && stage.lead.ship === 'aboard') ||
+  // The engagement in progress prevented (#3069).
+  stage.lead.kind === 'preventEngagement' ||
   // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
   stage.lead.kind === 'beginSegment' ||
   stage.lead.kind === 'flipPile' ||
@@ -394,7 +396,7 @@ export function triggerUseState(
       useCost,
       sourceId,
       offer.source ? cardName(start, sourceId) : '',
-      (t) => triggerCostGroupOf(t, offer.event),
+      (t) => triggerCostGroupOf(t, offer.event, offer.source?.id),
       { ...(action.ids !== undefined ? { ids: action.ids } : {}), ...(action.option !== undefined ? { option: action.option } : {}) },
       {
         randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event),
@@ -719,7 +721,7 @@ export function withNoInputStages(
     const subject = effectSubjectOf(next);
     if (subject?.kind !== 'trigger' || subject.pending.entry !== pending.entry) break;
     const stageInput =
-      (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && input.order
+      (pending.stage.steps.some((s) => s.kind === 'shuffle') || pending.stage.lead.kind === 'unrevealedDilemma') && input.order
         ? { order: input.order }
         : pending.stage.lead.kind === 'kill' && input.ids
           ? { ids: input.ids }

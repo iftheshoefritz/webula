@@ -53,6 +53,10 @@ export const engagementBeganAboard =
     return ships.some((s) => involved.has(s.id) && downloadTakes({ test }, s.row));
   };
 
+/** "When an engagement involving this personnel begins" (#3069): the source is one of the involved personnel. */
+export const engagementBeganInvolvingThis = (event: GameEventOf<'engagementBegan'>, { source }: TriggerContext): boolean =>
+  !!source && event.personnel.some((c) => c.id === source.id);
+
 /** "When your [Baj] personnel is in combat" (#2655): a personnel involved in the combat in progress passes `test`. */
 export const inCombatInvolving =
   (test: DownloadTest[]) =>

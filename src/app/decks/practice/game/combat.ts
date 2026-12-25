@@ -295,6 +295,48 @@ export function joinCandidatesOf(table: TableState, step: Pick<JoinStep, 'ship'>
   );
 }
 
+/** The table with the records of the effect that began `engagement` changed by `change`, or null with no such effect. */
+function withEngagementRecords(
+  table: TableState,
+  engagement: JoinableEngagement,
+  change: (steps: EffectStepRecord[]) => EffectStepRecord[],
+): TableState | null {
+  const holder = engagement.held === undefined ? undefined : table.effect?.resolving?.find((r) => r.id === engagement.held);
+  const effect = holder ? holder.held?.[engagement.of] : table.effect?.[engagement.of];
+  if (!effect) return null;
+  const changed = { ...effect, steps: change(effect.steps) };
+  const resolving = (table.effect?.resolving ?? []).map((r) =>
+    r === holder ? { ...r, held: { ...r.held, [engagement.of]: changed } } : r,
+  );
+  return { ...table, effect: holder ? { ...table.effect, resolving } : { ...table.effect, [engagement.of]: changed } };
+}
+
+/**
+ * Prevents the engagement in progress (#3069, `PreventEngagementStep`), by the card named `by`: its result is recorded as
+ * `prevented` with no totals compared, so the effect that began it goes on to its end, which stops each involved ship and
+ * personnel, with no win. No personnel returns to the hand, as with a prevent of the opponent's (#2736). Null with no
+ * engagement in progress, or one that has its result.
+ */
+export function runPreventEngagement(table: TableState, by: string): { table: TableState; record: EffectStepRecord } | null {
+  const engagement = joinableEngagementOf(table);
+  if (!engagement) return null;
+  const { begin } = engagement;
+  const result: EffectStepRecord = {
+    step: 'combatResult',
+    engagement: true,
+    missionIndex: begin.missionIndex,
+    total: beginTotalOf(table, begin),
+    opponent: 0,
+    result: 'prevented',
+    by,
+    involved: begin.involved,
+    cards: begin.cards,
+    ...(begin.ships ? { ships: begin.ships } : {}),
+  };
+  const changed = withEngagementRecords(table, engagement, (steps) => [...steps, result]);
+  return changed && { table: changed, record: { step: 'preventEngagement', missionIndex: begin.missionIndex, mission: begin.mission } };
+}
+
 /**
  * Runs the join `step` (#2726): the ship `shipId` (for `aboard`, the one candidate) joins the engagement in progress,
  * its begin record taking the ship and the unstopped personnel aboard. Null when the ship may not join.
@@ -308,9 +350,7 @@ export function runJoin(
   const engagement = joinableEngagementOf(table);
   const candidates = joinCandidatesOf(table, step, sourceId);
   const ship = step.ship === 'aboard' ? candidates[0] : candidates.find((c) => c.id === input.shipId);
-  const holder = engagement?.held === undefined ? undefined : table.effect?.resolving?.find((r) => r.id === engagement.held);
-  const effect = engagement && (holder ? holder.held?.[engagement.of] : table.effect?.[engagement.of]);
-  if (!engagement || !ship || !effect) return null;
+  if (!engagement || !ship) return null;
   const { begin } = engagement;
   const crew = unstoppedPersonnel(ship.crew ?? []);
   const joined: CombatBeginRecord = {
@@ -319,15 +359,10 @@ export function runJoin(
     involved: [...begin.involved, ...crew.map((c) => c.id)],
     cards: [...begin.cards, ...crew.map((c) => cardName(table, c.id))],
   };
-  const steps = effect.steps.map((r) => (r === begin ? joined : r));
-  const resolving = (table.effect?.resolving ?? []).map((r) =>
-    r === holder ? { ...r, held: { ...r.held, [engagement.of]: { ...effect, steps } } } : r,
-  );
+  const changed = withEngagementRecords(table, engagement, (steps) => steps.map((r) => (r === begin ? joined : r)));
+  if (!changed) return null;
   return {
-    table: {
-      ...table,
-      effect: holder ? { ...table.effect, resolving } : { ...table.effect, [engagement.of]: { ...effect, steps } },
-    },
+    table: changed,
     record: {
       step: 'join',
       missionIndex: begin.missionIndex,

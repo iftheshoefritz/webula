@@ -312,6 +312,15 @@ export function withShuffleOrders(
     }
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
     const next = gameReducer({ table, log, undo: [], redo: [] }, rolled).table;
+    // A use that shuffles the draw deck at once (#3069, Elim Garak Cold-Blooded Mastermind's "shuffle this personnel into
+    // his owner's deck") carries the order of the deck as the use leaves it, with the cards it places there.
+    const row = offerInWindow({ table, log }, rolled.target)?.row;
+    if (
+      !rolled.order &&
+      next.drawDeck !== table.drawDeck &&
+      row?.steps.some((s) => s.kind === 'shuffle' && s.pile !== 'dilemmaPile' && !s.may)
+    )
+      return { ...rolled, order: shuffledIds(next.drawDeck) };
     // A mark that the subject cannot be stopped by dilemmas (#2869, George Primmin naming himself) leaves the pending stop
     // not performed too, so the "if you cannot" branch may follow it.
     const marked = offer?.event.kind === 'aboutTo' && offer.row.steps.some((s) => s.kind === 'forbid');
