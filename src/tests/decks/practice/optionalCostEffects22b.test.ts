@@ -1,9 +1,10 @@
-import { CardInstance, initialTableState, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
+import { CardInstance, initialTableState, MISSION_SLOTS, tableReducer, TableState } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { costCandidates } from '../../../app/decks/practice/orders';
 import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #3090 (part 2 of #2781): the effects an optional play cost buys on the dilemma pile and on named personnel,
@@ -115,5 +116,96 @@ describe('Spock Science Officer (#3090)', () => {
     const text = textOf(done);
     expect(text).toContain('Invented d3');
     expect(text).not.toMatch(/Invented d[1245]/);
+  });
+});
+
+describe('Benjamin Finney Bitter Records Officer (#3090)', () => {
+  const person = (id: string, skills: string, type = 'personnel') => card(id, { type, skills });
+  const start = (): TableState => {
+    const t = table(FINNEY, { drawDeck: [person('deck', 'Law')] });
+    return {
+      ...t,
+      hand: [...t.hand, person('law', 'Law Medical'), person('med', 'Medical'), person('ship', 'Law', 'ship'), person('law2', '2 Law')],
+    };
+  };
+
+  it('has its effect only while the cost choice is taken', () => {
+    expect(cardDefinitionOf(FINNEY)!.abilities.map((a) => a.model?.concern)).toEqual(['cost', 'play']);
+    expect(pendingPlayEffectOf(played(start()))).toBeNull();
+    expect(pendingPlayEffectOf(bought(start(), FINNEY))?.stage.lead).toMatchObject({ kind: 'chooseValue' });
+  });
+
+  it('names a skill, reveals the hand, and puts each personnel with that skill on top of the draw deck', () => {
+    const game = bought(start(), FINNEY);
+    expect(send(game, { type: 'effectStep', skill: 'No skill' })).toBe(game);
+    const named = send(game, { type: 'effectStep', skill: 'Law' });
+    expect(pendingPlayEffectOf(named)?.stage.lead).toMatchObject({ kind: 'reveal' });
+    const done = send(named, { type: 'effectStep' });
+    expect(pendingPlayEffectOf(done)).toBeNull();
+    expect(ids(done.table.hand)).toEqual(['med', 'ship']);
+    expect(ids(done.table.drawDeck).slice(0, 2).sort()).toEqual(['law', 'law2']);
+    expect(ids(done.table.drawDeck)[2]).toBe('deck');
+    expect(textOf(done)).toContain('on the top of the draw deck');
+    expect(textOf(done)).toContain('Invented med');
+  });
+
+  it('puts no card on the deck when no revealed personnel has the skill', () => {
+    const named = send(bought(start(), FINNEY), { type: 'effectStep', skill: 'Honor' });
+    const done = send(named, { type: 'effectStep' });
+    expect(pendingPlayEffectOf(done)).toBeNull();
+    expect(ids(done.table.drawDeck)).toEqual(['deck']);
+    expect(textOf(done)).toContain('put no card on the top of the draw deck');
+  });
+});
+
+describe('Janice Rand and Jeffrey Pierce (#3090)', () => {
+  const mate = (id: string, row: Record<string, unknown> = {}, extra: Partial<CardInstance> = {}) =>
+    card(id, { type: 'personnel', affiliation: 'Starfleet', icons: '[TOS]', unique: 'y', skills: 'Law', ...row }, extra);
+  const marks = (game: GameState) => game.table.turnTimed ?? [];
+
+  it.each([RAND, PIERCE])('%s has its effect only while the cost choice is taken', (name) => {
+    expect(cardDefinitionOf(name)!.abilities.map((a) => a.model?.concern)).toEqual(['cost', 'play']);
+    expect(pendingPlayEffectOf(played(table(name)))).toBeNull();
+    expect(pendingPlayEffectOf(bought(table(name), name))?.stage.lead).toMatchObject({ kind: 'forbid' });
+  });
+
+  it('Janice Rand marks one unique [TOS] personnel the player commands, not to be stopped or killed by dilemmas this turn', () => {
+    const team = [mate('kirk'), mate('common', { unique: 'n' }), mate('tng', { icons: '[TNG]' }), mate('tired', {}, { stopped: true })];
+    const game = bought(table(RAND, {}, team), RAND);
+    for (const pick of [[], ['common'], ['tng'], ['tired'], ['kirk', 'p']])
+      expect(send(game, { type: 'effectStep', ids: pick })).toBe(game);
+    const done = send(game, { type: 'effectStep', ids: ['kirk'] });
+    expect(pendingPlayEffectOf(done)).toBeNull();
+    expect(marks(done)).toEqual([
+      expect.objectContaining({ targetId: 'kirk', cannotBeStoppedByDilemmas: true, cannotBeKilledByDilemmas: true }),
+    ]);
+    expect(marks(done)[0].cannotBeStopped).toBeUndefined();
+    expect(textOf(done)).toContain('Invented kirk cannot be killed or stopped by dilemmas until the end of the turn');
+  });
+
+  it('Jeffrey Pierce chooses a [SF] personnel present, himself too, and no failed attempt stops that one', () => {
+    const team = [mate('archer'), mate('fed', { affiliation: 'Federation' })];
+    const start = table(PIERCE, {}, team);
+    const elsewhere = { ...start, missions: start.missions.map((m, i) => (i === 1 ? { ...m, awayTeam: [mate('far')] } : m)) };
+    const game = bought(elsewhere, PIERCE);
+    for (const pick of [[], ['fed'], ['far']]) expect(send(game, { type: 'effectStep', ids: pick })).toBe(game);
+    expect(ids(send(game, { type: 'effectStep', ids: ['p'] }).table.missions[0].awayTeam)).toContain('p');
+    const done = send(game, { type: 'effectStep', ids: ['archer'] });
+    expect(marks(done)).toEqual([expect.objectContaining({ targetId: 'archer', cannotBeStoppedByDilemmas: true, cannotBeStopped: true })]);
+    expect(textOf(done)).toContain('Invented archer cannot be stopped until the end of the turn');
+    const attempting = tableReducer(done.table, { type: 'startAttempt', missionIndex: 0, draw: 0, spend: 0 } as never);
+    expect(attempting.attempt).toBeDefined();
+    const failed = tableReducer(attempting, { type: 'endAttempt' });
+    expect(failed.missions[0].awayTeam.map((c) => [c.id, !!c.stopped]).sort()).toEqual([
+      ['archer', false],
+      ['fed', true],
+      ['p', true],
+    ]);
+  });
+
+  it('a personnel that cannot be stopped pays no cost that stops it', () => {
+    const step = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'a personnel', count: 1 } } as never;
+    const done = send(bought(table(PIERCE, {}, [mate('archer')]), PIERCE), { type: 'effectStep', ids: ['archer'] });
+    expect(ids(costCandidates(done.table, step, 'x'))).toEqual(['p']);
   });
 });

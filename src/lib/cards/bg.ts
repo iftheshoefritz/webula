@@ -49,7 +49,7 @@ import {
   WHILE,
   selfGain,
 } from './modifierAbilities';
-import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { boughtByCost, ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -374,6 +374,20 @@ export const BG: CardDefinition[] = [
   ]),
   defineCard('Jeffrey Pierce On The Edge', [
     costAction('You may play this personnel at cost +1 to choose a [SF] personnel present.', mayCostModel(1, 'Choose a [SF] personnel')),
+    // (#3090) He is present with himself, and the text has no "another", so he may be the one. Not by dilemmas alone: no
+    // effect, no end of a combat and no failed attempt stops that personnel, and no cost that stops it can be paid with it.
+    boughtByCost('That personnel cannot be stopped until the end of this turn.', {
+      steps: [
+        {
+          kind: 'forbid',
+          verb: 'stop',
+          of: { kind: 'pickedPersonnel', present: true, test: [{ affiliations: ['starfleet'] }], text: 'a [SF] personnel present' },
+          by: 'anything',
+          until: 'turn',
+        },
+      ],
+      text: 'Choose a [SF] personnel present. That personnel cannot be stopped until the end of this turn.',
+    }),
   ]),
   defineCard("T'Pol Subcommander", [
     selfGain('While this personnel is present with a Human, she gains Diplomacy and Exobiology.', {

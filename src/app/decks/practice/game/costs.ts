@@ -2,7 +2,7 @@
 // play's cost (personnel, a download, a use of a card, a discard), a Dismiss, and the cost of an order or an
 // ability (`costPaid`, over the cost steps of `src/lib/costSteps.ts`).
 
-import { CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
+import { cannotBeStoppedOn, CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
 import { costPlayOf } from '../../../../lib/playCost';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import {
@@ -626,7 +626,8 @@ function costStepPaid(
   if (step.kind === 'stop') {
     // Krim Thoughtful Tactician (#2026): "stop this personnel", refused when the card is already stopped, as a
     // trigger's stop of its own card is.
-    if (findInstanceAnywhere(start, sourceId)?.instance.stopped) return null;
+    // One that cannot be stopped this turn (#3090) pays it neither.
+    if (findInstanceAnywhere(start, sourceId)?.instance.stopped || cannotBeStoppedOn(start, sourceId)) return null;
     // Kes Getting Back (#2982): she and each unstopped personnel present, the card first.
     const ids = step.of.kind === 'thisAndPresent' ? [sourceId, ...unstoppedPresentWith(start, sourceId)] : [sourceId];
     return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), {

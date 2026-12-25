@@ -238,6 +238,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Fourth Neonatal Drone': '#2876',
   // #2849: the "When you play" downloads of `whenPlayedDownloadsWithChoices.test.ts`.
   'First Unstable': '#2849',
+  // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
+  'Jeffrey Pierce On The Edge': '#3090',
   'Rata Profiteer': '#2874',
   // #2909: the "When you play" places of `whenPlayedPlaceFromHandAndDeck.test.ts`.
   'U.S.S. Voyager Home Away From Home': '#2909',
@@ -317,11 +319,14 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Hikaru Sulu Senior Helmsman': '#3089',
   'James T. Kirk Highly-Decorated Captain': '#3089',
   // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
+  "Janice Rand Captain's Yeoman": '#3090',
   'Spock Science Officer': '#3090',
   'Nanu Ari': '#2874',
   'The Doctor Emergency Command Hologram': '#2849',
   // #2912: the "When you play" clauses of `whenPlayedDiscardPlayAndDilemmaReturn.test.ts`.
   'Sarek Logical Being': '#2912',
+  // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
+  'Benjamin Finney Bitter Records Officer': '#3090',
   Heler: '#2785',
   'Pavel A. Chekov Experienced Adept': '#2902',
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.

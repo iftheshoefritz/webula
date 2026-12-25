@@ -1375,7 +1375,7 @@ export interface LoseRequirementSkillStep {
  * personnel cannot be killed or stopped by dilemmas until the end of turn", Janice Rand Captain's Yeoman's. The shape of the
  * modifier rows' `stop: 'forbid'` (Lore The One), for a time. "When a card is selected to perform an action and that card
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
- * at once.
+ * at once, but for a `pickedPersonnel` (#3090), whose pick the player makes in the panel.
  */
 export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep | ForbidCombatStep;
 
@@ -1384,9 +1384,22 @@ export interface ForbidStopStep {
   verb: 'stop';
   /** The verb kill too (#2869): "cannot be killed or stopped by dilemmas". */
   kill?: true;
-  of: CardSelector;
-  by: 'dilemmas';
+  of: CardSelector | PickedPersonnelOf;
+  /** `anything` (#3090): "cannot be stopped until the end of this turn", by no dilemma, effect, combat, fail or cost. */
+  by: 'dilemmas' | 'anything';
   until: 'turn';
+}
+
+/**
+ * One unstopped personnel the player commands, picked when the stage runs (#3090), herself or himself too when the test
+ * passes: Janice Rand Captain's Yeoman's "name a unique [TOS] personnel"; with `present`, of the away team or crew of the
+ * effect's card, Jeffrey Pierce On The Edge's "choose a [SF] personnel present". With no candidate the step marks no one.
+ */
+export interface PickedPersonnelOf {
+  kind: 'pickedPersonnel';
+  present?: true;
+  test: DownloadTest[];
+  text: string;
 }
 
 /**
@@ -2196,6 +2209,13 @@ export type FromSourceOf =
 export interface RevealedThisWayOf {
   kind: 'revealedThisWay';
   couldBeFacedThere?: true;
+  /**
+   * Only a revealed card that passes this test (#3090), to the top of the draw deck: Benjamin Finney Bitter Records
+   * Officer's "places each revealed personnel with that skill on top of his or her owner's deck". With `namedSkill`, each
+   * test with the skill the played card named (`withNamedSkill`); none named, none passes.
+   */
+  test?: DownloadTest[];
+  namedSkill?: true;
   /**
    * Only a dilemma of this printed cost or less (#2841, Malcolm Reed Weapons Expert's "If that dilemma costs 3 or less,
    * place it face up beneath your non-[HQ] mission"); one that costs more stays where it was.

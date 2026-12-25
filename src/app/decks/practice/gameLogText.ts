@@ -826,7 +826,13 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       }
       case 'revealHand':
-        return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
+        return [
+          s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand',
+          // Benjamin Finney Bitter Records Officer (#3090): the revealed personnel with the named skill.
+          ...(s.toDeckTop
+            ? [s.toDeckTop.length ? `put ${cardsText(s.toDeckTop)} on the top of the draw deck` : 'put no card on the top of the draw deck']
+            : []),
+        ];
       case 'revealTop':
         // B'Etor Ambitious Renegade (#2875): as many as the cost of an event of the core, and the cards taken.
         if (s.taken) {
@@ -909,7 +915,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ];
         return [
           s.cards.length
-            ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'} by dilemmas until the end of the turn`
+            ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'}${s.byAnything ? '' : ' by dilemmas'} until the end of the turn`
             : 'named no personnel in play',
         ];
       case 'fromBotBrig':

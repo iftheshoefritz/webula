@@ -593,6 +593,12 @@ export interface TimedChange {
    */
   cannotBeStoppedByDilemmas?: true;
   /**
+   * The target cannot be stopped at all while it lasts (#3090, Jeffrey Pierce On The Edge, a `forbid` step by
+   * `anything`), beside `cannotBeStoppedByDilemmas`: no effect, no end of a combat and no failed attempt stops it, and it
+   * pays no cost that stops it (`cannotBeStoppedOn`). The player's own stop by hand still does. Absent: none.
+   */
+  cannotBeStopped?: true;
+  /**
    * The target cannot be killed by dilemmas while it lasts (#2869, George Primmin Starfleet Security, a `forbid` step
    * with `kill`): the dilemma bot's `PilePersonnel.cannotBeKilled` reads it. Absent: none.
    */

@@ -60,7 +60,7 @@ import {
 } from '../../../lib/modifiers';
 import { skillLevelsOf } from '../../../lib/attemptAbilities';
 import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
-import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
+import { cannotBeStoppedOn, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
@@ -245,6 +245,8 @@ export function costCandidates(
       .filter(
         (c) =>
           (!members || members.has(c.id)) &&
+          // One that cannot be stopped (#3090) pays no cost that stops it.
+          !cannotBeStoppedOn(table, c.id) &&
           (!aboardShip || shipAboardOf(table, c.id) !== undefined) &&
           downloadTakes({ test }, c.card) &&
           (!withSubject || (c.id !== targetId && !!view && stoppableFacingDilemma(view, c.id))) &&
@@ -484,7 +486,7 @@ export const costPayable = (
       return true;
     }
     if (step.kind === 'stop' && (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent'))
-      return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
+      return sourceId === undefined || !(findInstanceAnywhere(table, sourceId)?.instance.stopped || cannotBeStoppedOn(table, sourceId));
     // Edward Jellico Brusque Martinet (#3053): with no such personnel present, a headquarters mission's too, the order is
     // not offered.
     if (step.kind === 'stop' && step.of.kind === 'yourPersonnel' && step.of.skillRequiredHere)

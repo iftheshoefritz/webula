@@ -206,7 +206,9 @@ export type EffectStepRecord = EffectStepTail &
         setAside?: number;
       }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
-    | { step: 'revealHand'; cards: string[] }
+    // `toDeckTop` (#3090, Benjamin Finney Bitter Records Officer): the revealed cards a place then put on top of the draw
+    // deck, by name, none when none passed its test.
+    | { step: 'revealHand'; cards: string[]; toDeckTop?: string[] }
     // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
     // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
     // Edward Jellico Brusque Martinet's (#3053) names the revealed cards it discarded, `discarded`.
@@ -281,8 +283,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'lose'; cards: string[] }
     // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
     // `randomSelection` (#2950, Fennim Incisive Physician): excluded from random selections until the end of the attempt.
+    // `byAnything` (#3090, Jeffrey Pierce): cannot be stopped by anything, not by dilemmas alone.
     // `beginCombat` (#3070, Maleth): of the player, who can begin no combat and no engagement, so it names no card.
-    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true; beginCombat?: true }
+    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true; beginCombat?: true; byAnything?: true }
     // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
     | { step: 'forbid'; mission: string }
     // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
@@ -1506,7 +1509,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
-  if (s.step === 'revealHand') return isNames(s.cards);
+  if (s.step === 'revealHand') return isNames(s.cards) && (s.toDeckTop === undefined || isNames(s.toDeckTop));
   if (s.step === 'revealTop')
     return (
       isNames(s.cards) &&
@@ -1524,7 +1527,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       : isNames(s.cards) &&
           (s.kill === undefined || s.kill === true) &&
           (s.randomSelection === undefined || s.randomSelection === true) &&
-          (s.beginCombat === undefined || s.beginCombat === true);
+          (s.beginCombat === undefined || s.beginCombat === true) &&
+          (s.byAnything === undefined || s.byAnything === true);
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
   if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
