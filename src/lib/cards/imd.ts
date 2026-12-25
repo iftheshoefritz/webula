@@ -4,7 +4,7 @@ import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/bu
 import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, selfGain, WHILE } from './modifierAbilities';
 import {
   bottomFromHand,
   discardFromHand,
@@ -786,6 +786,13 @@ export const IMD: CardDefinition[] = [
         },
       ],
       steps: [{ kind: 'modify', target: 'involved', changes: PERSONNEL_PLUS(1) }],
+    }),
+  ]),
+  defineCard('Soval Idealist', [
+    selfGain('While you have no cards in hand, this personnel gains Biology, Exobiology, and Geology.', {
+      span: 'attemptingMission',
+      skills: ['Biology', 'Exobiology', 'Geology'],
+      table: { count: 'hand', max: 0 },
     }),
   ]),
 ];

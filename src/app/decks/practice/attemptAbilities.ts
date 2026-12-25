@@ -149,6 +149,23 @@ function hasKeywordOnTable(table: TableState, id: string, keyword: string): bool
 }
 
 /**
+ * The row of the personnel `c` with its keywords on the table (`keywordsOf`), for a count that reads them (#2838): "your
+ * three Interlink personnel" counts one that gains "Interlink: Telepathy". A card of no away team or crew keeps its row.
+ */
+function withTableKeywords(table: TableState, c: CardInstance): CardInstance['card'] {
+  const { view } = tableReadOf(table);
+  const place = groupOf(view, c.id);
+  return place && c.card
+    ? {
+        ...c.card,
+        keywords: keywordsOf(view, place.card)
+          .map((k) => `${k}.`)
+          .join(' '),
+      }
+    : c.card;
+}
+
+/**
  * The cards of the discard pile a `replace` step (#2085) may put in the place of its target: each personnel with the
  * step's printed keyword, never one removed from the game. The reducer checks the player's pick against it.
  */
@@ -972,7 +989,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   // "Present with three of your personnel who each have a cost of 2" (#2194, #2312): the others of the group that pass
   // the card test, read on the printed card: a cost modifier changes the cost of a play, not a card in play.
   const presentWithHolds = (source: CardInstance, a: AttemptAbility) =>
-    !a.presentWith || personnel.filter((c) => c.id !== source.id && downloadTakes(a.presentWith!, c.card)).length >= a.presentWith.count;
+    !a.presentWith ||
+    personnel.filter((c) => c.id !== source.id && downloadTakes(a.presentWith!, withTableKeywords(table, c))).length >= a.presentWith.count;
   // "Your personnel present with three [Voy] Treachery personnel" (#2598): each entry counted among the others than the
   // chosen target, read as `presentWith` reads them.
   const targetPresentWithHolds = (target: CardInstance, a: AttemptAbility) =>

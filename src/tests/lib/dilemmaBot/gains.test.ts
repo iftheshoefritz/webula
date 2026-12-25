@@ -101,7 +101,9 @@ function tableText(t: TableCondition): string {
   if (t.count === 'completedMissions') {
     return `${range} completed ${t.missiontype === 's' ? 'space ' : t.missiontype === 'p' ? 'planet ' : ''}missions`;
   }
-  if (t.count === 'coreEvents') return `${range} events in core`;
+  if (t.count === 'coreEvents') return `${range} ${t.anyOf ? `${t.anyOf.map(testText).join(' or ')} ` : ''}events in core`;
+  if (t.count === 'hand') return `${range} cards in hand`;
+  if (t.count === 'captives') return `${range} captives`;
   if (t.count === 'firstCompleted') return `first completed ${t.missiontype === 's' ? 'space' : 'planet'} mission`;
   if (t.count === 'commanded') return `${range} ${t.anyOf!.map(testText).join(' or ')} commanded`;
   return `${range} ${t.anyOf!.map(testText).join(' or ') || 'cards'} in discard`;
@@ -150,7 +152,8 @@ function gainText(gain: PersonnelGain): string {
 }
 
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
-const lossText = (loss: SkillLoss) => `loses skills while ${tableText(loss.table)}${loss.nextAbility ? ', and next ability' : ''}`;
+const lossText = (loss: SkillLoss) =>
+  `loses skills while ${loss.table ? tableText(loss.table) : `present with ${partnerText(loss.partner!)}`}${loss.nextAbility ? ', and next ability' : ''}`;
 
 let invented = 0;
 /** An invented personnel whose definition holds `abilities` (#2109): a card of its own, which no other test reads. */
@@ -275,7 +278,8 @@ describe('the gain rows of the card definitions (#2109)', () => {
   const tests = rows.flatMap(({ changes }) => [
     ...(changes.selfGain?.partner?.anyOf ?? []),
     ...(changes.selfGain?.table?.anyOf ?? []),
-    ...(changes.skillLoss?.table.anyOf ?? []),
+    ...(changes.skillLoss?.table?.anyOf ?? []),
+    ...(changes.skillLoss?.partner?.anyOf ?? []),
   ]);
 
   it('opens each clause with "While"', () => {
@@ -310,8 +314,11 @@ describe('the gain rows of the card definitions (#2109)', () => {
     },
   );
 
-  it('holds the keyword change of Sphere 117 (#2111)', () => {
-    expect(rows.filter((r) => r.changes.keywords).map((r) => r.title)).toEqual(['Sphere 117 Renegade Borg Sphere']);
+  it('holds the keyword changes of Sphere 117 (#2111) and of Orum (#2838)', () => {
+    expect(rows.filter((r) => r.changes.keywords).map((r) => r.title)).toEqual([
+      'Orum Awoken From the Nightmare',
+      'Sphere 117 Renegade Borg Sphere',
+    ]);
   });
 });
 
@@ -364,6 +371,7 @@ describe('the gains of the card data', () => {
       'Dorian Collins Acting Chief Petty Officer | facing: attributes +1; anthropology, engineer, geology, honor, transporters',
       'Dr. Leah Brahms Holographic Representation | attempting space: attributes +1; engineer',
       'Eight of Eleven Laura | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Evek Harsh Interrogator | while 1+ captives: biology, law',
       'Five of Twelve Axum | loses skills while 1+ [bor] non-dissident commanded, and next ability',
       'Gilora Rejal Subspace Researcher | facing: physics, science',
       'Harry Kim Eager to Please (FOW) | facing [dq] to each programming present: attributes +1',
@@ -436,6 +444,8 @@ describe('the gains of the card data', () => {
       'Shran Exchange Officer | attempting to each [sf] human present: integrity +1',
       'Sito Jaxa Nova Squadron Pilot | facing: attributes +1; engineer, navigation, programming, science, transporters',
       'Six of Ten Korok | loses skills while 1+ [bor] non-dissident commanded, and next ability',
+      'Soto (Klingon) | while 1+ assault or maneuver events in core: geology, treachery',
+      'Soval Idealist | while no cards in hand: biology, exobiology, geology',
       'Stefan DeSeve Disillusioned Expatriate *VP | present with dissident or [fed] [cmd]: attributes +1',
       'Stefan DeSeve Disillusioned Expatriate | present with dissident or [fed] [cmd]: attributes +1',
       'Stol Wealthy Cousin | attempting: attributes +1 per non-ferengi partners (limit 3)',
@@ -463,6 +473,7 @@ describe('the gains of the card data', () => {
       'William T. Riker Number One *VP | facing: anthropology, security',
       'William T. Riker Number One | facing: anthropology, security',
       'William T. Riker Wistful Admiral | attempting space: attributes +1; diplomacy, law',
+      'Zayra Bigoted Witness | loses skills while present with non-[baj]',
     ]);
   });
 });
@@ -750,6 +761,8 @@ describe('the gains on the player table (#1352)', () => {
     coreEvents: 0,
     events: [],
     commanded: [],
+    hand: 1,
+    captives: 0,
     ...overrides,
   });
   const both = (p: ReturnType<typeof botPersonnelOf>, skill: string) => [
@@ -824,6 +837,8 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
     coreEvents: 0,
     events: [],
     commanded: commanded.map((name) => partnerTraitsOf(byName(name))),
+    hand: 1,
+    captives: 0,
   });
   const DQ = attemptedMissionOf({ missiontype: 'p', quadrant: 'd', points: '35' });
   const tuvok = byName('Tuvok Mostly Assimilated');

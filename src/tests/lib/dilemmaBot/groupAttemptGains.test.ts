@@ -47,6 +47,8 @@ const factsWith = (completedMissions: string[]): BotTableFacts => ({
   coreEvents: 0,
   events: [],
   commanded: [],
+  hand: 0,
+  captives: 0,
 });
 
 // The attempting group of `names` as the bot settles it as the attempt starts, and the change of each member's

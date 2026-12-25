@@ -141,7 +141,11 @@ const AMOUNT_PLACES: Record<
   skillLoss: [['self', 'self']],
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
   // every personnel the player commands.
-  keywords: [['shipRow', 'commanded']],
+  // A personnel changes its own (#2838).
+  keywords: [
+    ['shipRow', 'commanded'],
+    ['self', 'self'],
+  ],
   // The icon changes (#2570), read by `iconChangesOfCore` while the table view is built: a core card changes every
   // personnel the player commands.
   icons: [['core', 'commanded']],
@@ -736,9 +740,10 @@ const missionsOfView = (view: TableView): AttemptedMission[] =>
 /**
  * The keyword changes in force on `target`, a personnel the player commands (#1363, #2111): the `keywords` rows of
  * each unstopped ship of each ship row (#1942) whose condition holds over the missions of the view and whose `who`
- * the target's printed traits pass, in slot and ship order. A card of no away team or crew gets none.
+ * the target's printed traits pass, in slot and ship order, then, unless `own` is false, the rows of the personnel
+ * itself (#2838) whose table condition holds. A card of no away team or crew gets none.
  */
-export function keywordChangesOn(view: TableView, target: ModifierCard): KeywordChange[] {
+export function keywordChangesOn(view: TableView, target: ModifierCard, own = true): KeywordChange[] {
   const place = groupOf(view, target.id);
   if (!place || !isPersonnel(place.card)) return [];
   const missions = missionsOfView(view);
@@ -755,13 +760,38 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
         }),
       ),
     ),
+    ...(own
+      ? rowsAt(view, place.card, 'self', 'self', 'keywords').flatMap((r) => {
+          const k = r.changes.keywords!;
+          return !k.table || tableConditionHolds(k.table, tableFactsOf(view)) ? [k] : [];
+        })
+      : []),
     ...(timed.length ? [{ who: {}, gain: timed }] : []),
     ...(lost.length ? [{ who: {}, lose: lost }] : []),
   ];
 }
 
-/** The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force (#2111). */
-export const tableFactsOf = (view: TableView): BotTableFacts => botTableFactsOfView(view, (c) => keywordChangesOn(view, c));
+/**
+ * The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force
+ * (#2111). A personnel's change of its own keywords (#2838) is left out: its table condition reads these facts.
+ */
+export const tableFactsOf = (view: TableView): BotTableFacts => botTableFactsOfView(view, (c) => keywordChangesOn(view, c, false));
+
+/**
+ * Whether the personnel `target` has lost all of its skills by its own text on the table (#2838): its `skillLoss` row,
+ * while its table condition holds or its partners are present, another personnel of its group, a stopped one too, as
+ * `selfGainsOn` counts them. A stopped personnel uses no text of its own (`rowsAt`).
+ */
+export function skillsLostBySelf(view: TableView, target: ModifierCard): boolean {
+  const place = groupOf(view, target.id);
+  if (!place || !isPersonnel(place.card)) return false;
+  return rowsAt(view, place.card, 'self', 'self', 'skillLoss').some((r) => {
+    const { table, partner } = r.changes.skillLoss!;
+    if (table && !tableConditionHolds(table, tableFactsOf(view))) return false;
+    const others = place.group.filter((p) => p.id !== place.card.id && isPersonnel(p) && p.row).map((p) => partnerTraitsOf(p.row));
+    return !partner || others.filter((t) => partner.anyOf.some((test) => passesPartnerTest(test, t))).length >= partner.count;
+  });
+}
 
 /**
  * The icon changes of the core's cards (#2570), each `icons` row of each card's row in core order. A core card is
@@ -803,12 +833,12 @@ export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>
 /**
  * The keyword changes in force for a deck with no table (#2111), the dilemma lab's fact: the `keywords` rows of each
  * title of `titles` (the deck's list, each less its version suffix) whose condition holds over `missions`, the
- * deck's missions, the headquarters too.
+ * deck's missions, the headquarters too. A personnel's change of its own keywords (#2838) reads the table, so it is left out.
  */
 export function keywordChangesInForce(titles: readonly string[], missions: readonly AttemptedMission[]): KeywordChange[] {
   return titles.flatMap((title) =>
     modifierRowsOf(rowTitleKey({ name: title })).flatMap((r) =>
-      r.changes.keywords && keywordChangeHolds(r.changes.keywords, missions) ? [r.changes.keywords] : [],
+      r.target === 'commanded' && r.changes.keywords && keywordChangeHolds(r.changes.keywords, missions) ? [r.changes.keywords] : [],
     ),
   );
 }
