@@ -301,3 +301,60 @@ describe('the parse', () => {
     expect(classifySentence('while an opponent has more points, you may play this ship at your [dq] mission').kind).toBe('unread');
   });
 });
+
+describe('Think Tank Ship Ivory Tower (#3075)', () => {
+  const NAME = 'Think Tank Ship Ivory Tower';
+  // Two real missions by their printed points, and neither a headquarters.
+  const at = (test: (points: number) => boolean) =>
+    cards.find((c) => c.type === 'mission' && c.missiontype !== 'h' && c.points !== '' && test(Number(c.points)))!.originalName;
+
+  it('quotes its three clauses', () => {
+    expect(cardDefinitionOf(NAME)?.abilities.map((a) => a.clause)).toEqual([
+      'While you do not command {Unicomplex}, you may play this ship at a mission worth 50 or more points.',
+      'You may play Think Tank personnel aboard this ship.',
+      'Each Think Tank personnel aboard this ship gains Telepathy.',
+    ]);
+  });
+
+  it('plays at each mission worth 50 or more, and at none with Unicomplex', () => {
+    const slots = [{ mission: instance(at((p) => p >= 50)) }, { mission: instance(at((p) => p < 50)) }];
+    expect(sorted(playPlacesOf(row(NAME), tableOf(slots)))).toEqual({ awayTeams: [], crews: [], shipRows: [0] });
+    const unicomplex = [...slots, { mission: instance('Unicomplex Root of the Hive Mind') }];
+    expect(sorted(playPlacesOf(row(NAME), tableOf(unicomplex)))?.shipRows).toEqual([]);
+  });
+
+  it('takes Think Tank personnel aboard, and no other personnel', () => {
+    const ship = instance(NAME);
+    const table = tableOf([{ mission: instance(MOAB), ships: [ship] }]);
+    expect(sorted(playPlacesOf(row('Bevvox Ancient Intellect'), table))?.crews).toEqual([ship.id]);
+    expect(sorted(playPlacesOf(row("Deanna Troi Ship's Counselor"), table))?.crews).toEqual([]);
+    expect(sorted(playPlacesOf(row('Tricorder'), table))?.crews).toEqual([]);
+  });
+});
+
+describe('Noonien Soong Often-Wrong (#3075)', () => {
+  const NAME = 'Noonien Soong Often-Wrong';
+  const DATA = 'Data Loyal Brother';
+  const SHIP = 'U.S.S. Enterprise-E Flagship of the Federation';
+
+  it('lets an Android be played to his away team on a planet, not aboard the ships there', () => {
+    const table = tableOf([{ mission: instance(MOAB), awayTeam: [instance(NAME)], ships: [instance(SHIP)] }, { mission: instance(MOAB) }]);
+    expect(sorted(playPlacesOf(row(DATA), table))).toEqual({ awayTeams: [0], crews: [], shipRows: [] });
+    expect(sorted(playPlacesOf(row("Deanna Troi Ship's Counselor"), table))?.awayTeams).toEqual([]);
+    expect(sorted(playPlacesOf(row('Tricorder'), table))?.awayTeams).toEqual([]);
+  });
+
+  it('lets an Android be played aboard his ship, not to the away team there', () => {
+    const his = instance(SHIP, [NAME]);
+    const table = tableOf([{ mission: instance(MOAB), awayTeam: [instance('Tykk')], ships: [his, instance(SHIP)] }]);
+    expect(sorted(playPlacesOf(row(DATA), table))).toEqual({ awayTeams: [], crews: [his.id], shipRows: [] });
+  });
+
+  it('adds no place while he is stopped, in the hand, or at a headquarters mission, which is no planet', () => {
+    const stopped = { ...instance(NAME), stopped: true };
+    expect(sorted(playPlacesOf(row(DATA), tableOf([{ mission: instance(MOAB), awayTeam: [stopped] }])))?.awayTeams).toEqual([]);
+    expect(sorted(playPlacesOf(row(DATA), tableOf([{ mission: instance(MOAB) }], { hand: [instance(NAME)] })))?.awayTeams).toEqual([]);
+    const unicomplex = tableOf([{ mission: instance('Unicomplex Root of the Hive Mind'), awayTeam: [instance(NAME)] }]);
+    expect(sorted(playPlacesOf(row(DATA), unicomplex))?.awayTeams).toEqual([]);
+  });
+});
