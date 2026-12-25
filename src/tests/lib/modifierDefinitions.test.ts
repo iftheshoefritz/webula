@@ -140,9 +140,13 @@ const LATER_ROWS = new Set([
   'Resistance Rifle',
   'TR-116 Rifle',
   'Vidiian Harvester',
+  // The Strength +1 "while in combat" and the gain of Hand Weapon of Satan's Robot (#3067): `inCombatOrEngagement.test.ts`.
+  "Satan's Robot Dangerous Minion",
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
+// The Weapons +1 in an engagement of a title whose other row the move recorded (#3067): `inCombatOrEngagement.test.ts`.
+const LATER_SHIP_ROW_ROWS = new Set(['I.K.S. Chontay On the Hunt']);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) =>
     !r.changes.selfGain &&
@@ -171,6 +175,7 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !(r.source === 'missionCard' && r.changes.attempt) &&
     !isLaterMoveRow(r) &&
     !(LATER_PLAY_ROWS.has(r.title) && r.changes.play) &&
+    !(LATER_SHIP_ROW_ROWS.has(r.title) && r.source === 'shipRow') &&
     !LATER_ROWS.has(r.title),
 );
 

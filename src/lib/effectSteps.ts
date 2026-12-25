@@ -2563,6 +2563,12 @@ export interface ModifyEffectStep {
    * stays where it is. `text` names the pick for the panel: "a [Baj] personnel in your discard pile".
    */
   byPickedAttributeOf?: { source: CardSource; test: DownloadTest[]; text: string };
+  /**
+   * An amount read from the step's own card (#3067, I.K.S. Lukara's "add this ship's Weapons to your total Strength"):
+   * its value of this quantity as the table reads it now, every change in effect, added to each quantity of `changes`.
+   * A card no longer in play adds nothing. With `of` `combatTotal` only.
+   */
+  byOwnAttribute?: AmountQuantity;
   text: string;
 }
 
@@ -2667,9 +2673,15 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
  */
 export const addToCombatTotal = (
   quantity: AmountQuantity,
-  byPickedAttributeOf: NonNullable<ModifyEffectStep['byPickedAttributeOf']>,
+  by: NonNullable<ModifyEffectStep['byPickedAttributeOf']> | { own: AmountQuantity },
   text: string,
-): ModifyEffectStep => ({ kind: 'modify', of: { kind: 'combatTotal' }, changes: { [quantity]: 0 }, byPickedAttributeOf, text });
+): ModifyEffectStep => ({
+  kind: 'modify',
+  of: { kind: 'combatTotal' },
+  changes: { [quantity]: 0 },
+  ...('own' in by ? { byOwnAttribute: by.own } : { byPickedAttributeOf: by }),
+  text,
+});
 /** The verb join (#2726): a ship of the player's joins the engagement in progress. */
 export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });

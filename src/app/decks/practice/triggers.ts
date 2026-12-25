@@ -945,7 +945,9 @@ export function checkingRequirementsTriggersOf(state: { table: TableState; log: 
  * effect that began the combat, as an event after that entry's own, as the 5.b offers do
  * (`checkingRequirementsTriggersOf`), and the uses, skips and effect steps follow that entry. Each use begins a new round
  * of the event, so another copy is offered again; a skip of a round declines it. The use plays its interrupt on top,
- * and the combat's effect waits for it (`effectSubjectOf`). Empty with no such row.
+ * and the combat's effect waits for it (`effectSubjectOf`). A card that stays in play, I.K.S. Lukara's row (#3067), is
+ * not offered again once its row was used in the window: "Any time the trigger is met, you may use the text one time."
+ * (Glossary › actions › Response actions, p. 15), once each combat. Empty with no such row.
  */
 export function inCombatTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   if (!triggerRowsAtStep('combat.inProgress', 'inCombat').length) return [];
@@ -957,9 +959,11 @@ export function inCombatTriggersOf(state: { table: TableState; log: RecordEntry[
   const at = last >= 0 ? last : log.length;
   const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
   const after = last >= 0 ? log.slice(at + 1) : log;
-  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own).length;
+  const used = after.flatMap((e) => (e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own ? [e.target] : []));
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
+  return eventOffers(table, log, at, event, own + used.length, recordsIn(after), () => (view ??= triggerViewOf(table, log))).filter(
+    (o) => !used.some((t) => t.source === o.target.source && t.row === o.target.row),
+  );
 }
 
 // Whether an attempt ability of the attempt in progress examined the dilemma `dilemmaId` with the 3.b ban (#2194), its
