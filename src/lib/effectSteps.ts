@@ -137,6 +137,9 @@
 // - `flipPile` (#2640): a dilemma pile turned over, its order reversed: "flip your dilemma pile over … (Cards that were
 //   face up on the bottom of your dilemma pile become face down on the top.)" (Temporal Incursion). Quick Trip's order,
 //   and Damar Resourceful Supervisor's "flip any player's dilemma pile over".
+// - `endAttempt` (#2982): the attempt in progress ends, and its faced dilemma and the rest of the stack go back to the
+//   dilemma pile. Kes Getting Back's "end your mission attempt. That dilemma and all remaining dilemmas in the dilemma
+//   stack are returned to their owner's dilemma pile."
 // - `playAsIfInHand` (#2912): a source of a play other than the hand. "you may play up to two Klingon personnel from your
 //   discard pile as if they were in your hand" (Kortar Slayer of Gods), "you may play an Artifact from your discard pile
 //   as if it were in your hand" (Benjamin Sisko Master Chef). The step moves no card: it names the cards of the discard
@@ -1206,6 +1209,21 @@ export interface BeginSegmentStep {
 export interface FlipPileStep {
   kind: 'flipPile';
   pile: 'dilemmaPile';
+}
+
+/**
+ * "end your mission attempt. That dilemma and all remaining dilemmas in the dilemma stack are returned to their owner's
+ * dilemma pile." (#2982, Kes Getting Back): the face-up dilemma faced and each dilemma under it in the stack, in stack
+ * order, to the bottom of the table's dilemma pile, the bot's in a bot game, so none is overcome or left beneath the
+ * mission; then the attempt ends as Attempt done ends it, with no dilemma left to place. It does not fail: "If you
+ * cannot meet the mission's requirements, your mission attempt has failed" (Execute Orders › Checking Mission
+ * Requirements, p. 12), and an attempt that ends here never reaches that check (Glossary › attempting missions, 5.c,
+ * p. 16), so no personnel is stopped for it and no "When … fail a mission attempt" row hears it. With no attempt the
+ * step has no effect. It needs no input, so a take runs it at once.
+ */
+export interface EndAttemptStep {
+  kind: 'endAttempt';
+  returnStack: true;
 }
 
 /**
@@ -2434,6 +2452,7 @@ export type EffectStep =
   | FlipMissionStep
   | BeginSegmentStep
   | FlipPileStep
+  | EndAttemptStep
   | StopStep
   | LoseStep
   | ForbidStep
@@ -2678,6 +2697,7 @@ export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: 
   may: true,
 });
 export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
+export const endAttemptReturningStack = (): EndAttemptStep => ({ kind: 'endAttempt', returnStack: true });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
@@ -3190,6 +3210,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipMission' ||
   step.kind === 'beginSegment' ||
   step.kind === 'flipPile' ||
+  step.kind === 'endAttempt' ||
   step.kind === 'stop' ||
   (step.kind === 'lose' && step.of !== 'requirementSkill') ||
   (step.kind === 'removeFromGame' &&

@@ -773,7 +773,8 @@ export type TableAction =
     }
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
-  | { type: 'endAttempt' }
+  // `notFailed` (#2982): an end by a card's text before the check of the requirements, which does not fail.
+  | { type: 'endAttempt'; notFailed?: true }
   // The attempt is about to fail (#2196): `Attempt.failing`, on a mission that is not completed.
   | { type: 'failAttempt' }
   // Applies the effects of the revealed top card of a bot game's stack (#1587), in order, to the
@@ -2115,7 +2116,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // Glossary › attempting missions, 5.c, p. 16). `involved` is taken above, before the stop, so the "involving this
       // personnel" rows find them. The log names the fail (`attemptEnded` with `failed`), and its events give
       // `attemptFailed`, then the stop.
-      if (state.missions[missionIndex]?.completed) return ended;
+      if (state.missions[missionIndex]?.completed || action.notFailed) return ended;
       // A prevent of the pending stop (#2196) took its personnel out of it: "he is not stopped".
       const notStopped = new Set(state.attempt.failing?.notStopped ?? []);
       const stopped = involved.filter((id) => !notStopped.has(id));

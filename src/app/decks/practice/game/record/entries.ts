@@ -111,6 +111,7 @@ export type EffectRecordStepName =
   | 'flipMission'
   | 'beginSegment'
   | 'flipPile'
+  | 'endAttempt'
   | 'playAsIfInHand'
   | 'killRandom'
   | 'topOnThis'
@@ -249,6 +250,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
     // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
     | { step: 'flipPile'; count: number }
+    // The attempt an `endAttempt` step ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
+    // returned to the bottom of the dilemma pile, the faced one first; no mission when there was no attempt.
+    | { step: 'endAttempt'; mission?: string; returned: string[] }
     // The cards of the discard pile a `playAsIfInHand` step let the player play as if in hand (#2912, Kortar Slayer of
     // Gods), by name and by id, and the most plays it opened: the `fromDiscardPile` permissions of `pendingDiscountsOf`.
     | { step: 'playAsIfInHand'; cards: string[]; ids: string[]; upTo: number; testText: string }
@@ -305,6 +309,9 @@ export type EffectStepRecord = EffectStepTail &
         fromBeneath?: string;
         // `fromShip` (#2674, Warp Speed Transfer): the name of the ship the personnel left for the attempt, "" with none.
         fromShip?: string;
+        // `fromMission` (#2982, Jeremiah Hayes Diligent Major): the name of the mission the personnel left for the
+        // attempt, "" with none.
+        fromMission?: string;
         // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
         // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
         prevented?: { by: string; cards: string[] };
@@ -1308,6 +1315,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepNa
   'flipMission',
   'beginSegment',
   'flipPile',
+  'endAttempt',
   'playAsIfInHand',
   'killRandom',
   'topOnThis',
@@ -1450,6 +1458,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
   if (s.step === 'flipPile') return isIndex(s.count);
+  if (s.step === 'endAttempt') return isNames(s.returned) && (s.mission === undefined || typeof s.mission === 'string');
   if (s.step === 'playAsIfInHand')
     return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';

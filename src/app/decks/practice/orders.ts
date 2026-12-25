@@ -437,7 +437,7 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
-    if (step.kind === 'stop' && step.of.kind === 'thisCard')
+    if (step.kind === 'stop' && (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent'))
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
     // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
