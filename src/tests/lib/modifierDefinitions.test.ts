@@ -142,6 +142,8 @@ const LATER_ROWS = new Set([
   'Vidiian Harvester',
   // The Strength +1 "while in combat" and the gain of Hand Weapon of Satan's Robot (#3067): `inCombatOrEngagement.test.ts`.
   "Satan's Robot Dangerous Minion",
+  // The attributes of the costliest event of the core (#3091): `shippedDeckBatch22c.test.ts`.
+  'Morik',
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
@@ -155,6 +157,8 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.icons &&
     // What staffs a ship by its own text (#2840): `shipWhileAboard.test.ts`.
     !r.changes.staffedByTitle &&
+    // What makes a personnel the Commander of the ship he is aboard (#3091): `shippedDeckBatch22c.test.ts`.
+    !r.changes.commandsShipAboard &&
     // A ship's begin of an engagement at a headquarters mission (#3068): `combatEngagementOrders.test.ts`.
     !r.changes.hqEngagement &&
     !r.changes.regions &&
@@ -264,6 +268,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'keywords',
       'icons',
       'staffedByTitle',
+      'commandsShipAboard',
       'hqEngagement',
       'regions',
       'stop',
