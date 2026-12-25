@@ -842,6 +842,13 @@ const groupHolding = (table: TableState, id: string | undefined): CardInstance[]
     : (table.missions.flatMap((m) => [m.awayTeam, ...m.ships.map((sh) => sh.crew ?? [])]).find((g) => g.some((c) => c.id === id)) ?? []);
 
 /**
+ * The unstopped personnel that pass `test` in the away team or crew of the card `id`, that card too (#3051, a
+ * `personnelPresent` `ShownCount`): "your Changelings present". None when the card is in neither.
+ */
+export const presentPersonnelCount = (table: TableState, id: string | undefined, test: DownloadTest[]): number =>
+  groupHolding(table, id).filter((c) => !c.stopped && typeOf(c) === 'personnel' && downloadTakes({ test }, c.card)).length;
+
+/**
  * The first slot of the player's mission of the card title `title`, any subtitle, or -1 with none (#2868, Ferengi
  * Computer's "beneath your {Ferenginar}"). "When you name a card, you do so by card title only" (Glossary › naming
  * cards, p. 18).

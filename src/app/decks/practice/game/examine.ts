@@ -31,7 +31,7 @@ import { withCopyBeneathPlanetMission } from '../orders';
 import { facedDilemmaOf, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
-import { shownCardsOf, showCards } from './show';
+import { shownCardsOf, shownCountOf, showCards } from './show';
 import type { EffectStepInput } from './state';
 import { toDiscardPile } from './toDiscardPile';
 
@@ -91,6 +91,13 @@ export function examinedCardsOf(table: TableState, step: ExamineDrawDeckStep): C
   const n = examineCount(step, table.dilemmaPile.length);
   return step.dilemmaPile === 'top' ? table.dilemmaPile.slice(0, n) : table.dilemmaPile.slice(table.dilemmaPile.length - n);
 }
+
+/**
+ * The examine with its count read now (#3051): a `countOf` replaces `count`, read with the ability's card `sourceId`
+ * (`shownCountOf`). Any other examine as it is.
+ */
+export const withExamineCount = (table: TableState, step: ExamineDrawDeckStep, sourceId: string | undefined): ExamineDrawDeckStep =>
+  step.countOf ? { ...step, count: shownCountOf(table, step.countOf, { sourceId }) } : step;
 
 /**
  * Runs an examine of one end of the dilemma pile (#2567): the examined cards back on the pile, `input.top` on its top

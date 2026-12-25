@@ -7,7 +7,7 @@
 // from." So by default nothing moves; an "afterwards" goes through the move primitive (`moveCards`).
 
 import { downloadTakes, type ExamineOf, type ShownCount } from '../../../../lib/effectSteps';
-import { completedPlanetMissionCount } from '../orders';
+import { completedPlanetMissionCount, presentPersonnelCount } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 import { moveCards, type MovePlace } from './move';
@@ -46,24 +46,26 @@ export function shownCardsOf(
     case 'hand':
       return table.hand;
     case 'dilemmaPileTop':
-      return table.dilemmaPile.slice(0, shownCountOf(table, of.count, context.discardedCost));
+      return table.dilemmaPile.slice(0, shownCountOf(table, of.count, { discardedCost: context.discardedCost }));
   }
 }
 
 /**
  * The cards a `ShownCount` shows on `table` (#2308): its number, the player's completed missions of its type,
- * `discardedCost`, the printed cost of the card the order's cost discarded (#2604), or the unstopped personnel the player
- * commands that pass a test, up to its `max` (#2841, `commandedCardsOf`: "you command" counts the unstopped ones).
+ * `discardedCost`, the printed cost of the card the order's cost discarded (#2604), the unstopped personnel the player
+ * commands that pass a test, up to its `max` (#2841, `commandedCardsOf`: "you command" counts the unstopped ones),
+ * or (#3051) the personnel of a test present with the ability's card `sourceId`, none with no source.
  */
-export const shownCountOf = (table: TableState, count: ShownCount, discardedCost = 0): number => {
+export const shownCountOf = (table: TableState, count: ShownCount, context: { discardedCost?: number; sourceId?: string } = {}): number => {
   if (typeof count === 'number') return Math.max(0, count);
-  if (count.kind === 'discardedCost') return Math.max(0, discardedCost);
+  if (count.kind === 'discardedCost') return Math.max(0, context.discardedCost ?? 0);
   if (count.kind === 'personnelYouCommand') {
     const n = commandedCardsOf(table).filter(
       (c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && downloadTakes({ test: count.test }, c.card),
     ).length;
     return count.max === undefined ? n : Math.min(n, count.max);
   }
+  if (count.kind === 'personnelPresent') return presentPersonnelCount(table, context.sourceId, count.test);
   return completedPlanetMissionCount(table);
 };
 
