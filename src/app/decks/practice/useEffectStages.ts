@@ -5,7 +5,13 @@ import { affiliationsCounted, perUserCount } from './game/draw';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
 import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
-import { coreExchangeCandidatesOf, discardExchangeCandidatesOf, discardExchangeTakes } from './game/exchange';
+import {
+  coreExchangeCandidatesOf,
+  discardExchangeCandidatesOf,
+  discardExchangeTakes,
+  handDiscardExchangeCandidatesOf,
+  thisDiscardExchangeCandidatesOf,
+} from './game/exchange';
 import {
   atOneMissionCandidates,
   atOneMissionShips,
@@ -1362,6 +1368,41 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }),
           };
         }
+        if (step.original.place.kind === 'hand' && step.replacement.place.kind === 'discardPile') {
+          // Ke Hovath The Sirah (#3043): a card of the hand and one of the discard pile, picked together, or none.
+          const { hand, discard } = handDiscardExchangeCandidatesOf(table, step);
+          const pairOf = (ids: string[]) => {
+            const fromHand = hand.find((c) => ids.includes(c.id));
+            const fromDiscard = discard.find((c) => ids.includes(c.id));
+            return fromHand && fromDiscard ? { fromHand, fromDiscard } : null;
+          };
+          return {
+            step: 'orderCost',
+            task: `Exchange ${step.original.testText ?? 'a card'} from hand with ${step.replacement.testText ?? 'a card'} in your discard pile`,
+            action: 'Exchange',
+            count: 2,
+            upTo: true,
+            cards: [...hand, ...discard],
+            accepts: (ids) => ids.length === 0 || (ids.length === 2 && pairOf(ids) !== null),
+            onPay: (ids) => {
+              const pair = pairOf(ids);
+              send(pair ? { handId: pair.fromHand.id, ids: [pair.fromDiscard.id] } : {});
+            },
+          };
+        }
+        if (step.original.place.kind === 'thisCard' && step.replacement.place.kind === 'discardPile') {
+          // Borum Selfless Hero (#3043): one card of the discard pile for the ability's own card; none only with none there.
+          const cards = thisDiscardExchangeCandidatesOf(table, step, sourceId);
+          return {
+            step: 'orderCost',
+            task: `Exchange this personnel with ${step.replacement.testText ?? 'a card'} in your discard pile`,
+            action: 'Exchange',
+            count: Math.min(1, cards.length),
+            ...(cards.length ? {} : { noPick: true as const }),
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         if (step.replacement.place.kind === 'discardPile') {
           // Orb of Prophecy and Change (#2955): a personnel present and one of the discard pile, picked together, or none.
           const { present, discard } = discardExchangeCandidatesOf(table, step);
@@ -1410,6 +1451,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'kill': {
+        // Yassim Vocal Martyr's order (#3043): the ability's own card, a confirm.
+        if (step.of.kind === 'thisCard')
+          return {
+            step: 'orderCost',
+            task: 'Kill this personnel',
+            action: 'Kill',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         // Flaw in the Plan's order (#2696): exactly `upTo` of the candidates, or each when fewer; a confirm with none.
         if (step.of.kind !== 'picked' || !pendingOrder) return undefined;
         const of = step.of;

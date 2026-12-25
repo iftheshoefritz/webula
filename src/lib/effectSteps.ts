@@ -932,9 +932,11 @@ export interface ScoreStep {
  *   fields;
  * - `randomAboutToFace`: "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of
  *   the unstopped personnel about to face the dilemma, at random (Glossary › selections, p. 19). The page rolls it
- *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
+ *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one;
+ * - `thisCard`: "kill this personnel" as an effect, not a cost (#3043, Yassim Vocal Martyr's order): the ability's own
+ *   card, while it is in play, stopped or not. It needs no input.
  */
-export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' };
+export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' } | { kind: 'thisCard' };
 
 /**
  * The player's pick of a kill (#1909, `KillOf`). A mission's completion (Ba'ku Planet) picks among the player's personnel
@@ -1052,6 +1054,9 @@ export type ExchangePlace =
   // one the player commands in an away team or crew at a mission other than the attempted one. Of a trigger (#2955),
   // `present` one of the attempting group the player picks.
   | { kind: 'commandedPersonnel'; at?: 'present' | 'anotherMission' }
+  // The ability's own card where it is in play (#3043, Borum Selfless Hero's "Exchange this personnel"), in an away team
+  // or a crew: the replacement joins that group.
+  | { kind: 'thisCard' }
   | { kind: 'discardPile' }
   | { kind: 'drawDeck' };
 
@@ -3050,6 +3055,31 @@ export const exchangeHandForBeneath = (count: number, title: string, testText: s
   original: { place: { kind: 'hand' }, pick: 'player', count },
   replacement: { place: { kind: 'beneathMission', title }, pick: 'player', test, testText },
 });
+/**
+ * "Exchange an Orb from hand with a [Baj] personnel in your discard pile." (#3043, Ke Hovath The Sirah): a card of the
+ * hand that passes `handTest` with one of the discard pile that passes `discardTest`, both the player's picks. The hand's
+ * card goes to the discard pile, the discard pile's into the hand.
+ */
+export const exchangeHandWithDiscard = (
+  handText: string,
+  handTest: DownloadTest[],
+  discardText: string,
+  discardTest: DownloadTest[],
+): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'hand' }, pick: 'player', test: handTest, testText: handText },
+  replacement: { place: { kind: 'discardPile' }, pick: 'player', test: discardTest, testText: discardText },
+});
+/**
+ * "Exchange this personnel with a [Baj] Leadership personnel in your discard pile" (#3043, Borum Selfless Hero): the
+ * ability's own card, where it is in play, with one of the discard pile that passes `test`, the player's pick. The
+ * replacement takes its place in the away team or crew, and the original goes to the discard pile.
+ */
+export const exchangeThisWithDiscard = (testText: string, test: DownloadTest[]): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'thisCard' } },
+  replacement: { place: { kind: 'discardPile' }, pick: 'player', test, testText },
+});
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
   step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
@@ -3119,6 +3149,8 @@ export const kill = (upTo: number, testText: string, test: DownloadTest[]): Kill
   may: true,
 });
 export const killRandom = (): KillStep => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
+/** "kill this personnel" of an effect (#3043): the verb kill on the ability's own card. */
+export const killThis = (): KillStep => ({ kind: 'kill', of: { kind: 'thisCard' } });
 export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'overcome' });
 export const unrevealedToStackBottom = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
 export const shuffleAndReplaceStack = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
@@ -3246,6 +3278,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipPile' ||
   step.kind === 'endAttempt' ||
   step.kind === 'stop' ||
+  (step.kind === 'kill' && step.of.kind === 'thisCard') ||
   (step.kind === 'lose' && step.of !== 'requirementSkill') ||
   (step.kind === 'removeFromGame' &&
     step.of.kind !== 'pickedDilemma' &&

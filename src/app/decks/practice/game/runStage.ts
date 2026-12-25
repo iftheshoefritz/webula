@@ -470,7 +470,8 @@ export function runStage(
       // exchange, with no pick, may follow another step.
       if ((step.original.pick || step.replacement.pick) && !lead) return null;
       const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const ran = runExchange(table, state.log, used, step, input);
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runExchange(table, state.log, used, step, input, source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
@@ -498,14 +499,18 @@ export function runStage(
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
       // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another step too.
-      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !lead) return null;
+      // An order's own card after its exchange (#3043) is the third.
+      const ownAfter = step.of.kind === 'thisCard' && subject.kind === 'order';
+      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !ownAfter && !lead) return null;
       // The interrupt an order played (#2697, Historical Monitor): out of the game at once, as its record names it.
-      if (step.of.kind === 'thisCard' && subject.kind === 'order') {
-        if (!lead) return null;
+      if (ownAfter) {
+        // After an exchange of the card itself (#3043, Borum Selfless Hero) the exchange's record names it.
+        const exchanged = !lead && record?.step === 'exchangeDiscard' && 'into' in record && record.into === 'play' ? record : undefined;
+        if (!lead && !exchanged) return null;
         const ran = removeOrderCard(table, subject.pending.id);
         if (!ran) return null;
         table = ran.table;
-        record = { step: 'remove', ownCard: ran.removed };
+        record = exchanged ? { ...exchanged, removed: ran.removed } : { step: 'remove', ownCard: ran.removed };
         removedCount = ran.removed.length;
         continue;
       }
@@ -1052,8 +1057,9 @@ export function runStage(
     }
     if (step.kind === 'kill') {
       // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled; an
-      // order's pick (#2696, Flaw in the Plan), the personnel the player picked.
-      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : []);
+      // order's pick (#2696, Flaw in the Plan), the personnel the player picked; the ability's own card (#3043).
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : [], source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;

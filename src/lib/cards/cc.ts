@@ -8,10 +8,16 @@ import { ordered, whenPlayed } from './effectAbilities';
 import { selfGain } from './modifierAbilities';
 import { hasAffiliation } from '../modifiers/words';
 import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { beginDiscardKeepingAnyHand, flipDilemmaPile, shuffle, stopEventSubject } from '../effectSteps';
+import { beginDiscardKeepingAnyHand, flipDilemmaPile, killThis, shuffle, stopEventSubject } from '../effectSteps';
 
 export const CC: CardDefinition[] = [
-  defineCard('Yassim Vocal Martyr', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Yassim Vocal Martyr', [
+    whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
+    // No cost (#3043): the kill is the order's effect. The saying is not modelled; the order's text in the log says it.
+    // "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards › Important Game Terms, p. 9): she
+    // goes from play to the discard pile.
+    ordered({ text: 'Say "Evil must be opposed" and kill this personnel.', cost: [], steps: [killThis()] }),
+  ]),
   defineCard('Scout Drone', [
     selfGain('While this personnel is attempting an [AQ] mission, he is attributes +1.', {
       span: 'attemptingMission',
