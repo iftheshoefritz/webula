@@ -43,6 +43,7 @@ import {
   effectSubjectOf,
   triggerUnstopCandidatesOf,
   costRecordBound,
+  orderLeftPresent,
   costRecordDiscardedCost,
   eventDownloadOf,
 } from './game/pending';
@@ -207,21 +208,27 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'draw',
           groups: [],
           fixed:
-            step.count.kind === 'perAffiliation'
-              ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
-              : step.count.kind === 'perUser'
-                ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
-                  perUserCount(
-                    step.count,
-                    table,
-                    table,
-                    selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
-                  )
-                : (drawWanted(step.count, {
-                    anyCompleted: anyMissionCompleted,
-                    // One for each mission (#2875): the count the draw itself reads.
-                    ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-                  }) ?? 0),
+            step.count.kind === 'recordedCost'
+              ? // Seven of Nine Part of the Greater Whole (#3052): the printed cost of the Drone the order's cost placed.
+                (() => {
+                  const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
+                  return used?.kind === 'orderUsed' ? costRecordBound(used.cost, step.count.of) : 0;
+                })()
+              : step.count.kind === 'perAffiliation'
+                ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
+                : step.count.kind === 'perUser'
+                  ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
+                    perUserCount(
+                      step.count,
+                      table,
+                      table,
+                      selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
+                    )
+                  : (drawWanted(step.count, {
+                      anyCompleted: anyMissionCompleted,
+                      // One for each mission (#2875): the count the draw itself reads.
+                      ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
+                    }) ?? 0),
           onDraw: () => send({}),
         };
       case 'discard': {
@@ -1532,7 +1539,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
         // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
         const cards = sourceId
-          ? unstopCandidates(table, step, sourceId)
+          ? unstopCandidates(table, step, sourceId, pendingOrder ? orderLeftPresent(game.log[pendingOrder.entry]) : [])
           : pendingTrigger
             ? triggerUnstopCandidatesOf(game, pendingTrigger, step)
             : null;

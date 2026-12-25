@@ -155,7 +155,10 @@ export const costAnchoredOnSubject = (cost: Cost): boolean =>
 export type CostPlaceOf =
   | Extract<PlaceOf, { kind: 'thisCard' }>
   | HandPick
-  | { kind: 'present'; types: string[]; text: string }
+  // With `test` (#3052), only a card that passes it too, Seven of Nine Part of the Greater Whole's "your Drone present";
+  // with `recordCost`, the payment records the printed cost of the card it placed (`OrderCostRecord.placedCost`), which a
+  // later step reads ("that Drone's cost"), as a stop's and a kill's `recordCost` do.
+  | { kind: 'present'; types: string[]; text: string; test?: DownloadTest[]; recordCost?: true }
   | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
   // A card the player commands but does not own that passes `test` (#2449), of the card selector `commandedNotOwned`:
   // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9). A stopped card counts:
@@ -183,9 +186,11 @@ export type CostPlaceTo = Extract<
 /**
  * What a cost returns to its owner's hand: the ability's own card, or (#2975) one of the player's unstopped personnel
  * that passes `test`, never the ability's own card, the player's pick; with `present`, of the source's own group, Umat'Adan
- * Eager Fifth's "return your non-Alpha Jem'Hadar present to its owner's hand".
+ * Eager Fifth's "return your non-Alpha Jem'Hadar present to its owner's hand"; with `thisShip` (#3052), of the crew of the
+ * ability's own ship, Locutus' Borg Cube's "return your {Drone} aboard it to his or her owner's hand".
  */
-export type CostReturnOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
+export type CostReturnOf =
+  { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; thisShip?: true };
 
 /**
  * Whom a cost kills: the ability's own card, one of the personnel facing the dilemma at random, or one of the player's
