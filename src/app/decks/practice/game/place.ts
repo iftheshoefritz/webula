@@ -94,7 +94,7 @@ export const placeRecordName = (
             : step.to.kind === 'headquarters' ||
                 step.to.kind === 'aboardShipThere' ||
                 (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
-                (step.of.kind === 'pickedFromSource' && step.to.kind === 'aboardShip')
+                (step.of.kind === 'pickedFromSource' && (step.to.kind === 'aboardShip' || step.to.kind === 'presentWithThis'))
               ? 'atHeadquarters'
               : step.of.kind === 'pickedFromSource' || step.of.kind === 'placedShipCrew'
                 ? 'fromDiscard'
@@ -975,6 +975,35 @@ export function runPlace(
     return {
       table: moved,
       record: { step: 'atHeadquarters', cards: picked.map((id) => cardName(table, id)), ...from, ship: cardName(table, ship.id) },
+    };
+  }
+  if (pair === 'pickedFromSource>presentWithThis' && step.of.kind === 'pickedFromSource') {
+    // Markus Forbes Extraction Specialist (#3055): one to `upTo` cards of the source the player picks while it holds one,
+    // into the away team or crew of the ability's own card, "present with this personnel". With no card, or the ability's
+    // card in no away team or crew, nothing moves (Glossary › actions › Effects, p. 15).
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
+    const at = source === undefined ? null : findInstanceAnywhere(table, source);
+    const group = at && typeof at.zone === 'object' && (at.zone.zone === 'crew' || at.zone.zone === 'missionPile') ? at.zone : null;
+    const from = step.of.source.kind === 'brig' ? ({ from: 'brig' } as const) : {};
+    if (!ids.length && group && pick.candidates.length) return null;
+    if (!ids.length || !group) return { table, record: { step: 'atHeadquarters', cards: [], ...from } };
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: group });
+    if (!moved) return null;
+    const slot =
+      group.zone === 'missionPile' ? group.missionIndex : table.missions.findIndex((m) => m.ships.some((s) => s.id === group.shipId));
+    return {
+      table: moved,
+      record: {
+        step: 'atHeadquarters',
+        cards: picked.map((id) => cardName(table, id)),
+        ...from,
+        ...(group.zone === 'crew' ? { ship: cardName(table, group.shipId) } : {}),
+        ...(slot >= 0 ? { mission: missionName(table, slot) } : {}),
+      },
     };
   }
   if (pair === 'pickedFromSource>headquarters' && step.of.kind === 'pickedFromSource' && step.to.kind === 'headquarters') {
