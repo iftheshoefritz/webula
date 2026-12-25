@@ -278,7 +278,7 @@ const setUpIndex = (log: RecordEntry[], index: number, id: string, ability: numb
 
 // The latest use of the attempt ability `ability` by the card `id` since the latest start of an attempt before the entry
 // `index` (#2197), that entry itself too: a use nested in a dilemma's entry stands at that entry.
-function useInThisAttempt(log: RecordEntry[], index: number, id: string, ability: number): AttemptAbilityUse | undefined {
+function usedInThisAttempt(log: RecordEntry[], index: number, id: string, ability: number): AttemptAbilityUse | undefined {
   for (let i = Math.min(index, log.length - 1); i >= 0; i--) {
     const use = attemptAbilityUsesOf(log[i]).findLast((u) => u.id === id && u.ability === ability);
     if (use) return use;
@@ -291,7 +291,7 @@ function useInThisAttempt(log: RecordEntry[], index: number, id: string, ability
 // or a crew: a stopped one too, as the fail stops every involved personnel first (Glossary › attempting missions, 5.c,
 // p. 16) and the text acts at the end of the attempt.
 function delayedTargetOf(table: TableState, log: RecordEntry[], index: number, id: string, row: TriggerRow): string | undefined {
-  const target = useInThisAttempt(log, index, id, row.afterAbility ?? -1)?.targetId;
+  const target = usedInThisAttempt(log, index, id, row.afterAbility ?? -1)?.targetId;
   return table.missions.some((m) => [m.awayTeam, ...m.ships.map((s) => s.crew ?? [])].some((g) => g.some((c) => c.id === target)))
     ? target
     : undefined;
@@ -305,7 +305,7 @@ function delayedTargetOf(table: TableState, log: RecordEntry[], index: number, i
 // attempt, kill this personnel. Otherwise he is stopped.": offered at the `attemptFailed` or `missionCompleted` event
 // when the card used the ability since the start of the attempt that ends.
 function delayedOffered(log: RecordEntry[], index: number, id: string, ability: number, event: GameEvent): boolean {
-  if (event.kind === 'attemptFailed' || event.kind === 'missionCompleted') return !!useInThisAttempt(log, index, id, ability);
+  if (event.kind === 'attemptFailed' || event.kind === 'missionCompleted') return !!usedInThisAttempt(log, index, id, ability);
   if (event.kind === 'turnEnding') return setUpBefore(log, index, id, ability, event.turn);
   if (event.kind !== 'turnStarted') return false;
   const used = setUpIndex(log, index, id, ability, event.turn - 1);
