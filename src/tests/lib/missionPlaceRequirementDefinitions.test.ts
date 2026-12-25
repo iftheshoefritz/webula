@@ -91,7 +91,9 @@ const outputsOf = (m: PlaceModel) => ({
 
 // The models of a played card or a ship: the headquarters' rules of #2106 are `headquarters.ts`'s, which
 // `hqEquality.test.ts` checks.
-const PLAYED_PLACES = PLACE_MODELS.filter((m) => m.places || m.aboard);
+// `PLACES_ADDED_SINCE`: the models added since the move, each with the issue whose tests (`playPlaces.test.ts`) check it.
+const PLACES_ADDED_SINCE: Record<string, string> = { 'Think Tank Ship Ivory Tower': '#3075' };
+const PLAYED_PLACES = PLACE_MODELS.filter((m) => (m.places || m.aboard) && !(m.title in PLACES_ADDED_SINCE));
 
 // The five models as `PLACE_MODELS` held them before #2002.
 const OLD_PLACES: PlaceModel[] = [

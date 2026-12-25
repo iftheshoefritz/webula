@@ -47,6 +47,12 @@
 // No shipped deck lost a card. A deck with a headquarters mission no longer lists the Drake, Cochrane and Baxial
 // shuttles and the Delta Flyers ("While you do not command a headquarters mission"), and Spock Experienced Officer
 // needs a [TOS] personnel of cost 4 or more in the deck; no shipped deck shows either.
+//
+// The differences of #3075, two decks that only gained cards:
+// - Think Tank Ship Ivory Tower ("While you do not command {Unicomplex}, you may play this ship at a mission worth 50 or
+//   more points.") in the one deck with such a mission and no Unicomplex that did not list her.
+// - The Androids of other affiliations, B-4, Data From the City of Rateg and Data Tempted by Flesh, in the Android
+//   Beginner Deck, which holds Noonien Soong Often-Wrong ("you may play Androids on that planet or ship").
 import { createHash } from 'crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
