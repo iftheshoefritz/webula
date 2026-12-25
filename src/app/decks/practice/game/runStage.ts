@@ -699,9 +699,11 @@ export function runStage(
         if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
         targets = ships.filter((c) => c.id === ids[0]);
       } else if (of.kind === 'thisCard') {
-        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; another subject's
-        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card.
-        const id = played ? played.id : trigger?.target.source;
+        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; a prevent's
+        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card. Four of Twelve
+        // Standardization Drone, I.S.S. Avenger Admiral's Ship (#3051): an order's own card, kept to the end of the turn
+        // where it is now, stopped or moved.
+        const id = order ? order.id : played ? played.id : trigger?.target.source;
         if (id === undefined) return null;
         targets = [id].flatMap((c) => findInstanceAnywhere(table, c)?.instance ?? []);
       } else

@@ -1,0 +1,151 @@
+// Issue #3051 (18b-1 of #2835): orders that change their own card, and an examine count. Four of Twelve
+// Standardization Drone and I.S.S. Avenger Admiral's Ship are their real rows of the card data; every other card is
+// invented.
+import { renderHook } from '@testing-library/react';
+import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import { gameLogText } from '../../../app/decks/practice/gameLogText';
+import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
+import { orderModelsOf } from '../../../lib/orderModels';
+import { cardData } from '../../fixtures/botFixtureTables';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    cost: '1',
+    gametext: '',
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
+  face: 'up',
+});
+const person = (id: string, affiliation: string, extra: Record<string, unknown> = {}): CardInstance =>
+  card(id, {
+    type: 'personnel',
+    affiliation,
+    species: 'Human',
+    skills: 'Physics',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...extra,
+  });
+const equipment = (id: string) => card(id, { type: 'equipment', affiliation: '' });
+const real = (title: string, id: string): CardInstance => {
+  const found = cardData.find((r) => r.originalName === title);
+  if (!found) throw new Error(`no row ${title}`);
+  return { id, card: { ...found, count: 1 } as CardInstance['card'], face: 'up' };
+};
+
+function table(awayTeam: CardInstance[], over: Partial<TableState> = {}, ship?: CardInstance): TableState {
+  return {
+    ...initialTableState,
+    segment: 'orders',
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'P' }),
+      ships: i === 1 && ship ? [ship] : [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
+    ...over,
+  };
+}
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
+const offered = (s: GameState, id: string) => availableOrdersOf(s).some((o) => o.instance.id === id);
+const panelOf = (game: GameState) =>
+  renderHook(() =>
+    useEffectStages({
+      table: game.table,
+      game,
+      data: [],
+      dispatch: jest.fn(),
+      nameCardOptionsOf: () => ({ what: '', titles: [] }),
+      setOpenHand: jest.fn(),
+    }),
+  ).result.current.orderStep;
+
+describe('Four of Twelve Standardization Drone (#3051)', () => {
+  const FOUR = 'Four of Twelve Standardization Drone';
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(FOUR).map((m) => m.text)).toEqual([
+      'Destroy one of your equipment present to make this personnel attributes +2 until the end of this turn.',
+    ]);
+  });
+
+  it('destroys an equipment present to make her attributes +2 until the end of the turn', () => {
+    const s = initialGameState(
+      table(
+        [real(FOUR, 'four'), person('seven', 'Borg'), equipment('eq')],
+        {},
+        card('ship', { type: 'ship', affiliation: 'Borg', crew: [] }),
+      ),
+    );
+    expect(offered(s, 'four')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'four', order: 0, ids: ['eq'] });
+    expect(used).not.toBe(s);
+    expect(used.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['four', 'seven']);
+    expect(used.table.discard.map((c) => c.id)).toEqual(['eq']);
+    const done = run(used, { type: 'effectStep' });
+    expect(done.table.turnTimed).toEqual([
+      expect.objectContaining({ sourceId: 'four', targetId: 'four', changes: { integrity: 2, cunning: 2, strength: 2 } }),
+    ]);
+    expect(gameLogText(done.log)).toMatch(/Four of Twelve/);
+  });
+
+  // An order is offered before its pick (`costPayable` checks a pick only for an attempt ability), so the use is refused.
+  it('cannot be used with no equipment present: one elsewhere does not count', () => {
+    const elsewhere = equipment('far');
+    const base = table([real(FOUR, 'four'), person('seven', 'Borg')]);
+    const s = initialGameState({
+      ...base,
+      missions: base.missions.map((m, i) => (i === 2 ? { ...m, awayTeam: [elsewhere] } : m)),
+    });
+    expect(run(s, { type: 'useOrder', id: 'four', order: 0, ids: ['far'] })).toBe(s);
+    expect(run(s, { type: 'useOrder', id: 'four', order: 0, ids: [] })).toBe(s);
+  });
+});
+
+describe("I.S.S. Avenger Admiral's Ship (#3051)", () => {
+  const AVENGER = "I.S.S. Avenger Admiral's Ship";
+  const ship = () => ({ ...real(AVENGER, 'avenger'), crew: [person('kirk', 'Starfleet', { icons: '[AU]' })] });
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(AVENGER).map((m) => m.text)).toEqual([
+      'Discard a card from hand to make this ship attributes +1 (limit +2) until the end of the turn.',
+    ]);
+  });
+
+  it('discards a card from hand to make the ship +1, at most twice each turn', () => {
+    const hand = [card('h1', { type: 'event' }), card('h2', { type: 'event' }), card('h3', { type: 'event' })];
+    const s = initialGameState(table([], { hand }, ship()));
+    expect(offered(s, 'avenger')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'avenger', order: 0, ids: ['h1'] });
+    expect(used.table.hand.map((c) => c.id)).toEqual(['h2', 'h3']);
+    expect(used.table.discard.map((c) => c.id)).toEqual(['h1']);
+    // The change needs no pick: the panel confirms it.
+    expect(panelOf(used)).toBeTruthy();
+    const once = run(used, { type: 'effectStep' });
+    expect(once.table.turnTimed).toEqual([
+      expect.objectContaining({ sourceId: 'avenger', targetId: 'avenger', changes: { range: 1, weapons: 1, shields: 1 } }),
+    ]);
+    const twice = run(once, { type: 'useOrder', id: 'avenger', order: 0, ids: ['h2'] }, { type: 'effectStep' });
+    expect(twice.table.turnTimed).toHaveLength(2);
+    // "(limit +2)": a third use is not offered this turn.
+    expect(offered(twice, 'avenger')).toBe(false);
+  });
+
+  it('cannot be used with an empty hand', () => {
+    const s = initialGameState(table([], { hand: [] }, ship()));
+    expect(run(s, { type: 'useOrder', id: 'avenger', order: 0, ids: [] })).toBe(s);
+  });
+});

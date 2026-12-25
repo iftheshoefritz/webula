@@ -34,7 +34,7 @@ import { costAction, costRule } from './costAbilities';
 import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/standingRule';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
-import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
+import { limitPerTurn, ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { wonInvolving } from '../triggers/titles/combat';
 import { replacePickRow } from '../triggers/titles/reveal';
 
@@ -303,7 +303,24 @@ export const IMD: CardDefinition[] = [
       },
     }),
   ]),
-  defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
+  defineCard("I.S.S. Avenger Admiral's Ship", [
+    mustCommand('ship', 3, '[AU]'),
+    // (#3051) "(limit +2)": each use makes the ship +1, so at most two uses each turn. The change is on the ship's own
+    // card (`thisCard`) until the end of the turn.
+    ordered({
+      text: 'Discard a card from hand to make this ship attributes +1 (limit +2) until the end of the turn.',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      limit: limitPerTurn(2),
+      steps: [
+        {
+          kind: 'modify',
+          of: { kind: 'thisCard' },
+          changes: { range: 1, weapons: 1, shields: 1 },
+          text: 'make this ship attributes +1 until the end of the turn',
+        },
+      ],
+    }),
+  ]),
   defineCard('Watch Dog', [
     mustCommand('event', 3, '[AU][SF]'),
     // (#2516) "Order - Place an interrupt from hand on this event." A place, not a play: "When you "place" a card
