@@ -9,6 +9,7 @@ import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
 import { addedRequirements, requirementTextWith } from '../../../lib/requirementRules';
 import { BotTableFacts, PartnerTraits } from '../../../lib/dilemmaBot/gains';
+import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { pileAttemptOf, type PileTableInput } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
@@ -81,6 +82,14 @@ function oldBotTableFactsOf(table: TableState): BotTableFacts {
   };
 }
 
+const oldConsumeTitles = (table: TableState) => [
+  ...new Set(
+    [...table.dilemmaPile, ...table.dilemmaHand, ...table.dilemmaStack].flatMap((c) =>
+      /consume/i.test(String(c.card?.keywords ?? '')) ? [pileTitleOf(String(c.card!.originalName))] : [],
+    ),
+  ),
+];
+
 function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
   const slot = table.missions[missionIndex];
   const ship = slot?.ships.find((s) => s.id === shipId);
@@ -114,6 +123,8 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     shipsAtMission: (slot?.ships ?? []).map((ship) => ({ staffed: (ship.crew ?? []).some((c) => c.card?.type === 'personnel') })),
     drawDeck: table.drawDeck.map((c) => c.card),
     dilemmaPile: table.dilemmaPile.map((c) => c.card),
+    // The titles of the Consume dilemmas of the bot (#2824).
+    ...(oldConsumeTitles(table).length ? { consumeTitles: oldConsumeTitles(table) } : {}),
     ...(table.botPile?.affiliations ? { botAffiliations: table.botPile.affiliations } : {}),
     ...(table.botPile?.missions ? { botMissions: table.botPile.missions } : {}),
     ...(table.botPile?.songCards ? { botSongCards: table.botPile.songCards } : {}),

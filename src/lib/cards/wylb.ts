@@ -19,7 +19,7 @@ import { presentWithSource, preventAboutTo, unstoppedPersonnel } from '../trigge
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE, PLAYED } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE, PLAYED, immuneToDilemmas } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import {
@@ -583,5 +583,21 @@ export const WYLB: CardDefinition[] = [
         { kind: 'gain', target: 'self', of: { kind: 'namedSkill', skill: 'Law' }, until: 'turn' },
       ],
     }),
+  ]),
+  defineCard('Soval Vulcan Ambassador', [
+    immuneToDilemmas(
+      'While present with two [SF] personnel or two Vulcans, this personnel cannot be stopped or killed by dilemmas that cost 3 or more.',
+      {
+        stop: true,
+        kill: true,
+        when: {
+          minCost: 3,
+          present: [
+            { anyOf: [{ affiliation: 'starfleet' }], count: 2 },
+            { anyOf: [{ traits: ['vulcan'] }], count: 2 },
+          ],
+        },
+      },
+    ),
   ]),
 ];

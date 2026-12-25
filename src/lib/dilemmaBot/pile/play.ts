@@ -1,9 +1,18 @@
 import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
-import { LivePartnerProfile, Profile, Rand, requirementProfileOf, seededRandom } from '../simulator';
+import {
+  LivePartnerProfile,
+  Profile,
+  Rand,
+  partnerCountOf,
+  partnersPresent,
+  requirementProfileOf,
+  seededRandom,
+  type PartnerCount,
+} from '../simulator';
 import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
 import { cardTitleOf } from '../../cardTitle';
-import type { PersonnelGain } from '../gains';
+import { facedPasses, type DilemmaImmunity, type FacedImmunityWhen, type PersonnelGain } from '../gains';
 import { attributeMeeting, groupAttributeMeetsOf, type GroupAttributeMeet } from '../attributeMeets';
 import {
   DilemmaModel,
@@ -30,8 +39,30 @@ export const ATTR_NAMES = ['Integrity', 'Cunning', 'Strength'] as const;
 /** The profiles each play reads, built once per attempt: `choosePileStack` plays one attempt thousands of times. */
 const PROFILES = new WeakMap<
   PileAttempt,
-  { requirement: RequirementPersonnel[]; printed: RequirementPersonnel[]; meets: GroupAttributeMeet[] | null }
+  {
+    requirement: RequirementPersonnel[];
+    printed: RequirementPersonnel[];
+    meets: GroupAttributeMeet[] | null;
+    immunities: GroupImmunity[][] | null;
+  }
 >();
+
+/** A protection of a member of the group from some dilemmas (#2824), with the members its `present` counts. */
+interface GroupImmunity {
+  immunity: DilemmaImmunity & { when: FacedImmunityWhen };
+  present?: PartnerCount[];
+}
+
+/** The protections of each personnel of `attempt` (#2824) the attempting ship lets hold, or null when none has one. */
+function groupImmunitiesOf({ personnel, ship }: PileAttempt): GroupImmunity[][] | null {
+  if (!personnel.some((p) => p.immunities)) return null;
+  return personnel.map((p, k) =>
+    (p.immunities ?? [])
+      .filter(({ when }) => !when.shipAffiliation || !!ship?.affiliation?.includes(when.shipAffiliation))
+      .map((immunity) => ({ immunity, present: immunity.when.present?.map((need) => partnerCountOf(personnel, k, need)) })),
+  );
+}
+
 function profilesOf(attempt: PileAttempt) {
   let profiles = PROFILES.get(attempt);
   if (!profiles) {
@@ -39,6 +70,7 @@ function profilesOf(attempt: PileAttempt) {
       requirement: attempt.personnel.map(requirementProfileOf),
       printed: attempt.personnel.map((p) => p.printed),
       meets: groupAttributeMeetsOf(attempt.personnel),
+      immunities: groupImmunitiesOf(attempt),
     };
     PROFILES.set(attempt, profiles);
   }
@@ -171,6 +203,10 @@ export class PlayState {
   private readonly partnered: LivePartnerProfile[] | null;
   /** The attribute requirements the group may meet with another attribute (#3020), or null with none. */
   private readonly attributeMeets: GroupAttributeMeet[] | null;
+  /** The protections from some dilemmas of each personnel (#2824), or null when none has one. */
+  private readonly immunities: ReadonlyArray<GroupImmunity[]> | null;
+  /** The cost of the dilemma last revealed, as it was revealed. */
+  private facedCost = 0;
   /** A personnel left the unstopped group since the dilemma profiles were last settled. */
   private dirty = false;
   /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill` and `requiredSkillsOf`. */
@@ -242,6 +278,7 @@ export class PlayState {
     const profiles = profilesOf(context.attempt);
     this.printedProfiles = profiles.printed;
     this.attributeMeets = profiles.meets;
+    this.immunities = profiles.immunities;
     const partnered = context.attempt.livePartners?.length ? context.attempt.livePartners : null;
     this.partnered = partnered;
     if (!partnered) {
@@ -585,9 +622,7 @@ export class PlayState {
       let noSkills = false;
       for (const gain of gains) {
         if (requirement && !gain.attempting) continue;
-        let count = 0;
-        for (const j of gain.partners) count += present[j];
-        if (count < gain.count) continue;
+        if (!partnersPresent(gain, present)) continue;
         // A lost level (#2837) takes one the personnel has.
         for (let i = 0; i < gain.skills.length; i++) to.skills[i] = Math.max(0, to.skills[i] + gain.skills[i]);
         for (let a = 0; a < 3; a++) to.attrs[a] += gain.attrs[a];
@@ -755,10 +790,12 @@ export class PlayState {
     // to perform an action and that card cannot perform that action, that action is ignored" (Execute Orders ›
     // Facing Dilemmas, p. 11).
     const immune: number[] = [];
+    // Read before the first of `ks` leaves (#2824): one action takes them at once, so each is present with the others.
+    const protectedKs = new Set(op === 'stop' || op === 'kill' ? ks.filter((k) => this.immuneTo(op, k)) : []);
     const prevented = this.prevented && !why && this.faced.length === 1 ? this.prevented : undefined;
     for (const k of ks) {
       if (!this.alive[k]) continue;
-      if ((op === 'stop' && this.group[k].cannotBeStopped) || (op === 'kill' && this.group[k].cannotBeKilled)) {
+      if (protectedKs.has(k)) {
         immune.push(k);
         this.chosenBefore?.delete(k);
         continue;
@@ -807,7 +844,25 @@ export class PlayState {
    */
   stoppable(ks: number[] = this.unstopped()): number[] {
     const before = this.faced.length === 1 ? this.chosenBefore : undefined;
-    return ks.filter((k) => this.alive[k] && (!this.group[k].cannotBeStopped || before?.has(k)));
+    return ks.filter((k) => this.alive[k] && (!this.immuneTo('stop', k) || before?.has(k)));
+  }
+
+  /**
+   * Whether the personnel `k` cannot be stopped, or killed, by the dilemma faced: always (#2167, #2869), or while one of its
+   * protections holds (#2824) for that dilemma and beside the unstopped personnel ("a stopped personnel is not present",
+   * `docs/ubiquitous-language.md`).
+   */
+  private immuneTo(op: 'stop' | 'kill', k: number): boolean {
+    const p = this.group[k];
+    if (op === 'stop' ? p.cannotBeStopped : p.cannotBeKilled) return true;
+    if (!this.immunities || this.abilitiesOff) return false;
+    return this.immunities[k].some(({ immunity: { when, ...forbids }, present }) => {
+      if (!forbids[op]) return false;
+      const consume = !!this.attempt.table.consumeTitles?.includes(this.current);
+      if (!facedPasses(when, { title: this.current, cost: this.facedCost, consume }, p.named)) return false;
+      if (when.requiresNoSkill && requiredSkillsOf(modelOf(this.current)!, this.attempt).size) return false;
+      return !present || present.some((c) => partnersPresent(c, this.alive));
+    });
   }
 
   /**
@@ -954,6 +1009,7 @@ export class PlayState {
     const step = revealCostOf(this.attempt, model, this.discount);
     if (fetched) this.budget += model.extraBudget ?? 0;
     this.spent += step.cost;
+    this.facedCost = step.cost;
     this.discount = step.discount;
     if (this.spent > this.budget) this.overBudget = true;
     return this.overBudget;
@@ -1358,7 +1414,9 @@ export function requiredSkillsOf(model: DilemmaModel, attempt: PileAttempt): Rea
   let required = byModel.get(model);
   if (!required) {
     const read = new Set<number>();
-    const personnel = attempt.personnel.map((p) => (p.dilemmaGains ? { ...p, dilemmaGains: undefined } : p));
+    const personnel = attempt.personnel.map((p) =>
+      p.dilemmaGains || p.immunities ? { ...p, dilemmaGains: undefined, immunities: undefined } : p,
+    );
     playPileStack({ ...attempt, personnel, spend: undefined }, [model], seededRandom(1), undefined, 0, { skillRead: (i) => read.add(i) });
     byModel.set(model, (required = read));
   }

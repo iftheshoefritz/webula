@@ -3,7 +3,7 @@
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
 import type { DownloadTest } from '../effectSteps';
-import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { DilemmaImmunity, KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type {
   Condition,
@@ -360,15 +360,11 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * A standing protection of the target from dilemmas while the row holds (#2920): "this personnel cannot be killed or
    * stopped by dilemmas" (Mullibok Gnarled and Battered Old Tree), read by `cannotBeStoppedByDilemmasOf` and
    * `cannotBeKilledByDilemmasOf` where the practice attempt builds the personnel the dilemma bot reads, as the timed mark
-   * of a `forbid` step is (#2685). A stop or kill by the failed attempt is not by a dilemma, and still applies.
+   * of a `forbid` step is (#2685). One that holds only
+   * against some dilemmas or beside some personnel (#2824, `DilemmaImmunity.when`) goes to the bot as it is, and the play
+   * reads it for each dilemma (`facedImmunitiesOf`). A stop or kill by the failed attempt is not by a dilemma, and still applies.
    */
   byDilemmas?: DilemmaImmunity;
-}
-
-/** What a `byDilemmas` change forbids (#2920): a stop by dilemmas, a kill by dilemmas, or both. */
-export interface DilemmaImmunity {
-  stop?: true;
-  kill?: true;
 }
 
 /** What a change of a mission's points reads (#2926): the view, the source mission card and its slot, and the target slot. */

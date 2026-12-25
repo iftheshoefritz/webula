@@ -48,6 +48,8 @@ export interface PileTableInput {
     notOwned?: boolean;
     cannotBeStopped?: true;
     cannotBeKilled?: true;
+    /** The dilemma its order named (#2024). */
+    named?: string;
   }>;
   /** The attempted mission's row. */
   mission: Row;
@@ -85,6 +87,8 @@ export interface PileTableInput {
   shipsAtMission?: ReadonlyArray<{ staffed: boolean }>;
   /** The player's draw deck (Reflections). Absent: unknown. */
   drawDeck?: ReadonlyArray<Row>;
+  /** The titles of the bot's dilemmas with the keyword Consume, wherever they are (#2824). Absent: none known. */
+  consumeTitles?: ReadonlyArray<string>;
   /** The bot's dilemma pile, top first (Vault of Tomorrow, Outmatched, #1552). Absent: unknown. */
   dilemmaPile?: ReadonlyArray<Row>;
 }
@@ -136,6 +140,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
     kind === 'space' && input.ship
       ? {
           name: String(input.ship.originalName ?? ''),
+          ...(input.ship.affiliation ? { affiliation: String(input.ship.affiliation).toLowerCase() } : {}),
           range: Number(input.ship.range) || 0,
           weapons: Number(input.ship.weapons) || 0,
           shields: Number(input.ship.shields) || 0,
@@ -163,8 +168,15 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   const attempting = input.cards.filter(
     (
       c,
-    ): c is { card: PilePersonnelRow; stopped?: boolean; id?: string; notOwned?: boolean; cannotBeStopped?: true; cannotBeKilled?: true } =>
-      c.card?.type === 'personnel' && !c.stopped,
+    ): c is {
+      card: PilePersonnelRow;
+      stopped?: boolean;
+      id?: string;
+      notOwned?: boolean;
+      cannotBeStopped?: true;
+      cannotBeKilled?: true;
+      named?: string;
+    } => c.card?.type === 'personnel' && !c.stopped,
   );
   // An unstopped attempting personnel that grants each attempting personnel the player commands but does not own its
   // immunity to a stop (#2462, `grantsStopImmunityOf`). A stopped one grants nothing (#1942): `attempting` holds none.
@@ -178,7 +190,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
       attempting.map((c) => {
         const p = pilePersonnelOf(c.card, attempted, input.facts);
         const stop = (notOwnedCannotBeStopped && c.notOwned) || c.cannotBeStopped ? { cannotBeStopped: true as const } : {};
-        return { ...p, ...stop, ...(c.cannotBeKilled ? { cannotBeKilled: true as const } : {}) };
+        return { ...p, ...stop, ...(c.cannotBeKilled ? { cannotBeKilled: true as const } : {}), ...(c.named ? { named: c.named } : {}) };
       }),
     ),
     requirements: requirements ?? [],
@@ -208,6 +220,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
           return branches ? [skillsOf(branches)] : [];
         }),
       underMission: input.underMission.map(titleOf).filter((t): t is string => t !== null),
+      ...(input.consumeTitles?.length ? { consumeTitles: [...input.consumeTitles] } : {}),
       turn: input.turn,
       score: input.score ?? 0,
       // The facts the Championship titles read (#1515, #1516, #1517), filled from the table.

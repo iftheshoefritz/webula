@@ -132,6 +132,13 @@ export interface ViewPileCard extends ViewCard {
   removedFromGame?: boolean;
 }
 
+/** The dilemma being faced (#2824, `facedDilemmaOf`), as a personnel's protection from some dilemmas reads it: its printed cost. */
+export interface FacedDilemma {
+  title: string;
+  cost: number;
+  consume: boolean;
+}
+
 export interface TableView {
   /** Every mission slot, the empty ones too, by index. */
   missions: ViewMission[];
@@ -167,7 +174,7 @@ export interface TableView {
    * personnel … until the end of that mission attempt"; absent before the attempt is on the table. `beganBeneath`
    * (#2928): how many dilemmas were beneath the player's missions as it began (`Attempt.beganBeneath`). Absent: no attempt.
    */
-  attempt?: { missionIndex: number; shipId?: string; began?: number; beganBeneath?: number };
+  attempt?: { missionIndex: number; shipId?: string; began?: number; beganBeneath?: number; faced?: FacedDilemma };
   /**
    * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
    * mission card turned over this turn. Absent: none.

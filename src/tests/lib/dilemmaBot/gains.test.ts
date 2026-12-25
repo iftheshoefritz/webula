@@ -87,8 +87,8 @@ const testText = (t: PartnerTest) =>
     .join(' ');
 
 /** A partner in a form to read in review: "[rom] dissident", "3 [pa]", "dissident or [fed] [cmd]". */
-function partnerText({ anyOf, count }: PartnerRequirement): string {
-  return `${count > 1 ? `${count} ` : ''}${anyOf.map(testText).join(' or ')}`;
+function partnerText({ anyOf, count, and = [] }: PartnerRequirement): string {
+  return [`${count > 1 ? `${count} ` : ''}${anyOf.map(testText).join(' or ')}`, ...and.map(partnerText)].join(' and ');
 }
 
 /**
@@ -447,6 +447,7 @@ describe('the gains of the card data', () => {
       'Seven of Nine Representative of the Hive (FOW) | facing: strength +2; security',
       'Seven of Nine Representative of the Hive (Promo) | facing: strength +2; security',
       'Seven of Nine Representative of the Hive | facing: strength +2; security',
+      'Sfreett Deadly Flower | present with [fed] and [kli] and [rom]: diplomacy, security, treachery',
       'Shran Exchange Officer | attempting to each [sf] human present: integrity +1',
       'Sito Jaxa Nova Squadron Pilot | facing: attributes +1; engineer, navigation, programming, science, transporters',
       'Six of Ten Korok | loses skills while 1+ [bor] non-dissident commanded, and next ability',
@@ -599,7 +600,7 @@ describe('the gains while attempting a mission (#1350)', () => {
 describe('the gains while present with a partner (#1356)', () => {
   it('gives no gain for the cards with two or three different partners', () => {
     const byName = (name: string) => data.find((c) => c.originalName === name)!;
-    for (const name of ['Amanda Cole', 'Sfreett Deadly Flower', "Talak'talan Keen Third"]) {
+    for (const name of ['Amanda Cole', "Talak'talan Keen Third"]) {
       expect(personnelGainsOf(byName(name))).toEqual([]);
     }
   });

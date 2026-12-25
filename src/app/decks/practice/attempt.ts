@@ -66,7 +66,7 @@ import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
+import { isConsume, modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -141,6 +141,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
                 // A mark made after the snapshot (#2685, Leap of Faith's use on this dilemma's roll) holds as the table holds it.
                 ...(live.cards.some((c) => c.id === p.id && c.cannotBeStopped) ? { cannotBeStopped: true as const } : {}),
                 ...(live.cards.some((c) => c.id === p.id && c.cannotBeKilled) ? { cannotBeKilled: true as const } : {}),
+                ...(found?.named ? { named: found.named } : {}),
               };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
@@ -982,6 +983,16 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
   return mission.type === 's' ? (mission.ships.find((s) => s.id === shipId)?.crew ?? []) : [];
 }
 
+// The titles of the dilemmas with the keyword Consume among the bot's cards (#2824): the pile, the drawn ones and the stack,
+// the revealed one too. "A non-Consume dilemma" is each other one.
+const consumeTitlesOf = (table: TableState): string[] => [
+  ...new Set(
+    [...table.dilemmaPile, ...table.dilemmaHand, ...table.dilemmaStack]
+      .filter((c) => isConsume(c.card))
+      .map((c) => pileTitleOf(String(c.card!.originalName))),
+  ),
+];
+
 // What `pileAttemptOf` reads of the table for an attempt at `missionIndex` with `shipId` (#1508): the
 // bot's stack as the attempt starts, and the label of each dilemma the player faces (#1519). With
 // `cardText`, the setting "Apply card text to attributes" (#1668) as the attempt froze it, the
@@ -1011,6 +1022,7 @@ export function pileTableInputOf(
     ),
     ...(completed?.length ? { completions: completed } : {}),
   };
+  const consumeTitles = consumeTitlesOf(table);
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
   // The instances the attribute models read, by id, only with `cardText` on.
@@ -1033,6 +1045,7 @@ export function pileTableInputOf(
       ...(cannotBeStoppedByDilemmasOf(view, c) ? { cannotBeStopped: true as const } : {}),
       // George Primmin Starfleet Security (#2869): "cannot be killed or stopped by dilemmas until the end of turn".
       ...(cannotBeKilledByDilemmasOf(view, c) ? { cannotBeKilled: true as const } : {}),
+      ...(c.named ? { named: c.named } : {}),
     })),
     mission: missionRowOnTable(
       view,
@@ -1062,6 +1075,7 @@ export function pileTableInputOf(
     // The bot's pile as it stands (#1552): in a bot game the drawn dilemmas the bot left out of the
     // stack are already at its bottom (#1299). Vault of Tomorrow names the dilemma it takes from it.
     dilemmaPile: view.dilemmaPile.map((c) => c.row),
+    ...(consumeTitles.length ? { consumeTitles } : {}),
     // The bot deck's affiliations (#1520); absent for the Chula pile.
     ...(view.botPile?.affiliations ? { botAffiliations: view.botPile.affiliations } : {}),
     // The bot deck's missions and Song cards (#1846): absent for the Chula pile and a save from before.
