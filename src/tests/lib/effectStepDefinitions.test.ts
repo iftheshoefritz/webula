@@ -214,6 +214,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'U.S.S. Enterprise-D Humanitarian Envoy': '#2873',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
+  // #2841: Worf's examine of the bot's dilemma pile, of `botDilemmaPile20b.test.ts`.
+  'Worf Principled Warrior': '#2841',
   'Jean-Luc Picard Battleship Captain': '#2785',
   'Logan Black': '#2848',
   'Fontaine Enigmatic Rebel': '#2849',

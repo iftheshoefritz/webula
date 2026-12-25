@@ -587,9 +587,14 @@ export type ExamineOf =
  * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
  * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
  * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
- * of the discarded card").
+ * of the discarded card"), or (#2841) one for each unstopped personnel the player commands that passes `test`, at most
+ * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)".
  */
-export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' } | { kind: 'discardedCost' };
+export type ShownCount =
+  | number
+  | { kind: 'completedMissions'; missionType: 'planet' }
+  | { kind: 'discardedCost' }
+  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number };
 
 /**
  * "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log.
