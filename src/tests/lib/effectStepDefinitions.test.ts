@@ -209,6 +209,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Orders on a captive and on the whole hand (#3055): `captiveAndHandOrders.test.ts`.
   'Markus Forbes Extraction Specialist 0': '#3055',
   'Yelgrun Blunt Negotiator 0': '#3055',
+  // Orders with a choice kept until the order is executed again (#3054): `keptChoiceOrders.test.ts`.
+  'Benjamin Sisko Outlaw 0': '#3054',
+  'Marouk Placing Orders 0': '#3054',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

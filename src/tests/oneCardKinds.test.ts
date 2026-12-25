@@ -582,7 +582,6 @@ const ALLOWED = new Map<string, string>([
   ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
-  ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
   // Two of Two Adaptation Drone (#2920): the plan of the issue chose a selector of naming a card over a one-card step.
   ['nameCard.of beneathYourMissions', "the card title of a dilemma beneath one of the player's missions (#2920)"], // Two of Two Adaptation Drone: no second card in the data yet
   ['nameCard.of region', 'a region of the card data (#2954)'], // Wixiban Old Friend: no second card in the data yet

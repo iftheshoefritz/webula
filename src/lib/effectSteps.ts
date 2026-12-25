@@ -1197,6 +1197,18 @@ export type ChooseValueOf =
        * and the record says so.
        */
       forOpponent?: true;
+      /**
+       * Only these skills, each with the words its chip shows (#3054): Benjamin Sisko Outlaw's "Choose one for this
+       * personnel to gain: "Honor personnel present are Cunning +1"; or "Treachery personnel present are Cunning +1"". The
+       * pick reads no placed card.
+       */
+      among?: { skill: string; text: string }[];
+      /**
+       * The pick lasts while the card stays in play (#3054, `CardInstance.namedInPlay`), as a `nameCard` step's with
+       * `until: 'inPlay'`: a move inside play keeps it, a move out of play clears it, and a second use replaces it, "This
+       * effect lasts until this order is executed again."
+       */
+      inPlay?: true;
     }
   | {
       kind: 'affiliation';
@@ -1771,7 +1783,9 @@ export type NameCardOf =
   | { kind: 'cardTitle'; types?: NameableCardType[] }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
-  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string }
+  // With `present` (#3054, Marouk Placing Orders' "one of your unique personnel present"), only one of the away team or
+  // crew of the card that names it, that card too.
+  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string; present?: true }
   // The card title of a dilemma beneath one of the player's missions (#2920, `dilemmasBeneathMissionsTitles`): "name a
   // dilemma that is beneath one of your missions" (Two of Two Adaptation Drone). "Each dilemma beneath a mission is an
   // overcome dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.

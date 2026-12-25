@@ -132,6 +132,9 @@ const LATER_ROWS = new Set([
   'Columbia The Second Warp Five Ship',
   'Travis Mayweather Space Boomer',
   'Vidiian Grappling Claw',
+  // The rows of an order's kept choice (#3054): `keptChoiceOrders.test.ts`.
+  'Benjamin Sisko Outlaw',
+  'Marouk Placing Orders',
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
