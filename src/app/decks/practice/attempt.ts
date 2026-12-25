@@ -24,6 +24,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import {
   commandedGainsOf,
   coreAttemptGainsOf,
+  missionPasses,
   personnelGainsOf,
   presentEquipmentGainsOf,
   shipCrewGainsOf,
@@ -49,8 +50,9 @@ import {
   reconcile,
   stepsOf,
 } from '../../../lib/dilemmaBot/pile/resolve';
-import type { PileModifiers, RequirementChange, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
-import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
+import { dilemmaRequiredSkills } from '../../../lib/dilemmaBot/pile/requiresSkill';
+import type { PileAttempt, PileModifiers, RequirementChange, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
+import { PileTableInput, attemptedMissionAt, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, parseRequirementBranches, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
@@ -79,6 +81,7 @@ import {
   tableFactsOf,
   cannotBeKilledByDilemmasOf,
   cannotBeStoppedByDilemmasOf,
+  facedSelectionsOf,
   timedLostSkillsOf,
   timedReducedSkillsOf,
   timedSkillLossOf,
@@ -163,12 +166,17 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const faceRequirementChanges = faceRequirementChangesOf(table, top.id);
   const changed = faceRequirementChanges.length ? { ...hooked, faceRequirementChanges } : hooked;
   // The player's changes of who makes the top card's selections (#2435), which its own selections read.
-  const faceSelectionChanges = faceSelectionChangesOf(table, top.id);
+  // With the standing changes of the personnel facing it (#2827, Klag Second Officer).
+  const standing = standingSelectionsOf(table, input, pile, personnelIds, top.card);
+  const faceSelectionChanges = [...faceSelectionChangesOf(table, top.id), ...standing.changes];
   const selected = faceSelectionChanges.length ? { ...changed, faceSelectionChanges } : changed;
   // The personnel the player's cards left out of its random selections (#2611), by their indexes in the play.
-  const faceExcluded = faceExcludedOf(table, top.id)
-    .map((id) => personnelIds.indexOf(id))
-    .filter((k) => k !== -1);
+  const faceExcluded = [
+    ...faceExcludedOf(table, top.id)
+      .map((id) => personnelIds.indexOf(id))
+      .filter((k) => k !== -1),
+    ...standing.excluded,
+  ];
   const costed = faceExcluded.length ? { ...selected, faceExcluded } : selected;
   const revealedIds = attempt.botRevealed ?? [];
   const at = revealedIds.indexOf(top.id);
@@ -180,6 +188,37 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
     revealed: (at === -1 ? revealedIds : revealedIds.slice(0, at)).map((id) => findInstanceAnywhere(table, id)?.instance.card),
     rest: dilemmaStack.slice(1).map((c) => c.card),
   };
+}
+
+// The standing changes of the selections of the faced dilemma `card` (#2827, `FacedSelection`), from each unstopped
+// personnel facing it: the personnel left out of its random selections, as indexes of the play, the source itself and each
+// with the skill named, and whether each random selection is the player's choice. The rows are those of the reveal's
+// personnel, wherever the card is now, so the change holds until the dilemma ends.
+function standingSelectionsOf(
+  table: TableState,
+  input: PileTableInput,
+  pile: PileAttempt,
+  personnelIds: ReadonlyArray<string | undefined>,
+  card: CardInstance['card'],
+): { changes: SelectionChange[]; excluded: number[] } {
+  const view = tableViewOf(table);
+  const excluded = new Set<number>();
+  const changes = new Set<SelectionChange>();
+  personnelIds.forEach((id, k) => {
+    const found = id === undefined ? undefined : findInstanceAnywhere(table, id)?.instance;
+    if (!found) return;
+    for (const row of facedSelectionsOf(view, modifierCardOf(found))) {
+      if (row.mission && !missionPasses(row.mission, attemptedMissionAt(input))) continue;
+      if (row.requires && !dilemmaRequiredSkills(card, pile).some((s) => row.requires!.includes(s))) continue;
+      changes.add(row.to);
+      if (row.to !== 'excludeChosen') continue;
+      const skill = BOT_SKILLS.indexOf(row.withSkill);
+      pile.personnel.forEach((p, i) => {
+        if (i === k || p.skills[skill] > 0) excluded.add(i);
+      });
+    }
+  });
+  return { changes: [...changes], excluded: [...excluded] };
 }
 
 // The changes of the requirements of the dilemma `dilemmaId` the player's abilities made (#2400), in the order of use:

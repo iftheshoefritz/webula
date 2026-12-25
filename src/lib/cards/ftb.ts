@@ -3,6 +3,7 @@
 import { defineCard, type CardDefinition } from './model';
 import { destroyEvent, exchangeWithDualUnder, nameCard, type SearchDilemmaPileStep } from '../effectSteps';
 import { whenPlayed } from './effectAbilities';
+import { changesFacedSelections } from './modifierAbilities';
 import { missions } from '../tableView';
 import { triggerRow } from '../triggers/model';
 import { triggered, usedInAttempt } from './actionAbilities';
@@ -186,6 +187,21 @@ export const FTB: CardDefinition[] = [
           },
         ],
       },
+    ),
+  ]),
+  // (#2827) A selection the dilemma's owner or the player makes by choice is no random selection, and is not changed. Not
+  // modelled: a random selection outside the dilemma's own text (`excludeChosen`).
+  defineCard('Klag Second Officer', [
+    changesFacedSelections(
+      'While this personnel is facing a dilemma that requires Honor or Officer, he and each Honor personnel present cannot be randomly selected by that dilemma.',
+      { requires: ['honor', 'officer'], to: 'excludeChosen', withSkill: 'honor' },
+    ),
+  ]),
+  // (#2827) As Klag Second Officer.
+  defineCard('Neral Seasoned Politician', [
+    changesFacedSelections(
+      'While this personnel is facing a dilemma that requires Leadership or Treachery, he and each Treachery personnel present cannot be randomly selected by that dilemma.',
+      { requires: ['leadership', 'treachery'], to: 'excludeChosen', withSkill: 'treachery' },
     ),
   ]),
 ];

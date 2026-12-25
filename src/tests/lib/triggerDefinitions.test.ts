@@ -573,6 +573,8 @@ const PREVENT_12A3_SINCE = ['Donatra Honorable Commander'];
 // Batch 12b-1-2 of #2758 (#3024): FT and FTB, the personnel who may kill himself, or stop himself and remove two Rule
 // cards, to prevent a dilemma he faces.
 const PREVENT_12B12_SINCE = ['James T. Kirk Living Legend', 'Reyga Young Scientist'];
+// Batch 14c of #2773 (#2827): SW, the personnel that prevents each dilemma requiring Programming or Transporters.
+const PREVENT_14C_SINCE = ['Montgomery Scott Relic'];
 const [KIRK_12B12, REYGA_12B12] = PREVENT_12B12_SINCE;
 // Batch 7b-1 of #2766 (#2949): the gains of an attempt's start, in set order (ATtS, RTS, SW, Unity).
 const ATTEMPT_GAINS_SINCE = [
@@ -917,6 +919,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...CHANGE_SET_OFF_SINCE,
             ...PREVENT_12A3_SINCE,
             ...PREVENT_12B12_SINCE,
+            ...PREVENT_14C_SINCE,
           ].includes(r.title),
       ),
       {
@@ -1194,6 +1197,8 @@ describe('the order of the trigger chips (#1999)', () => {
       [
         ...MISSION_ROWS_SINCE,
         'Tristan Adams Deranged Psychiatrist',
+        // The mandatory prevent of SW (#2827).
+        ...PREVENT_14C_SINCE,
         'Adapt',
         // Donatra Honorable Commander (#2978), an optional prevent of EM, in set order.
         ...PREVENT_12A3_SINCE,

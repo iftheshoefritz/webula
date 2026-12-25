@@ -28,7 +28,7 @@ import { rowCardTitleOf } from '../cardTitle';
 import { isCommanderOf } from '../commander';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import { cardHasTraits, missions, personnel, regionsOf } from '../tableView';
-import { countedAmount, PERMISSION_QUANTITIES } from './model';
+import { countedAmount, PERMISSION_QUANTITIES, type FacedSelection } from './model';
 import type {
   AmountContext,
   AmountQuantity,
@@ -68,6 +68,7 @@ const AMOUNT_PLACES: Record<
   | 'points'
   | 'requirementAttributes'
   | 'byDilemmas'
+  | 'facedSelection'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -194,6 +195,8 @@ const AMOUNT_PLACES: Record<
   // A personnel's standing protection of its own from dilemmas (#2920), read by `cannotBeStoppedByDilemmasOf` and
   // `cannotBeKilledByDilemmasOf`.
   byDilemmas: [['self', 'self']],
+  // A personnel's change of the selections of a dilemma it faces (#2827), read by `facedSelectionsOf`.
+  facedSelection: [['self', 'self']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -234,7 +237,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'beneath' ||
             q === 'points' ||
             q === 'requirementAttributes' ||
-            q === 'byDilemmas'
+            q === 'byDilemmas' ||
+            q === 'facedSelection'
           ? q
           : 'attributes';
 
@@ -733,6 +737,10 @@ export const cannotBeKilledByDilemmasOf = (view: TableView, card: ViewCard): boo
  * not a card marked by `timedCannotUseOf`. The modifier rows read it for every source.
  */
 export const canUseAbilities = (view: TableView, card: ViewCard): boolean => !isStoppedSource(card) && !timedCannotUseOf(view, card.id);
+
+/** The changes `card` makes to the selections of a dilemma it faces (#2827, `FacedSelection`); none for a stopped card. */
+export const facedSelectionsOf = (view: TableView, card: ViewCard): FacedSelection[] =>
+  rowsAt(view, card, 'self', 'self', 'facedSelection').flatMap((r) => r.changes.facedSelection ?? []);
 
 /** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
 export const timedKeywordsOf = (view: TableView, id: string): string[] => [
