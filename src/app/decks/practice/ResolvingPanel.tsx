@@ -226,7 +226,8 @@ export type ResolveStep =
       step: 'revealDilemmas';
       revealed: CardInstance[];
       removed: CardInstance[];
-      beneath?: { atText: string; missions: { index: number; mission: CardInstance; beneath: CardInstance[] }[] };
+      // `which` (#2841): the words of the dilemmas that go beneath it, by cost; absent: those that could be faced there.
+      beneath?: { atText: string; which?: string; missions: { index: number; mission: CardInstance; beneath: CardInstance[] }[] };
       // And Raise You's (#2645): no shuffle, the revealed dilemmas stay on top in the same order.
       inPlace?: true;
       onContinue: (missionIndex?: number) => void;
@@ -2004,7 +2005,11 @@ function RevealBeneathStep({
         {!step.revealed.length
           ? "The bot's dilemma pile is empty: nothing is revealed"
           : at
-            ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: those that could be faced at ${cardDisplayName(at.mission.card)} go beneath it, the rest stay on top`
+            ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: ${
+                beneath.which
+                  ? `${beneath.which} goes beneath ${cardDisplayName(at.mission.card)}, any other stays on top`
+                  : `those that could be faced at ${cardDisplayName(at.mission.card)} go beneath it, the rest stay on top`
+              }`
             : `You command no ${beneath.atText.replace(/^your /, '')}: the revealed cards stay on top of the bot's dilemma pile`}
       </p>
       {step.revealed.length > 0 && (

@@ -57,6 +57,11 @@ export interface PlayModel {
   ignoredByCostChoice?: true;
   /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
   prompt?: 'inPlace';
+  /**
+   * A bot game only (#2841), as an order's `needsOpponentDilemmaPile`: the effect reads "an opponent's dilemma pile",
+   * which is the table's pile only when the bot is the opponent. In another game the play has no pending effect.
+   */
+  needsOpponentDilemmaPile?: true;
 }
 
 /**

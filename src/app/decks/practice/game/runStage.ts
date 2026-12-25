@@ -374,7 +374,7 @@ export function runStage(
         // Field Studies (#2548): the cards the stage's reveal revealed, beneath the mission the input names, the first
         // candidate by default. The reveal's record names them.
         if (lead || record?.step !== 'revealDilemmas' || !beneathPickedMission(step.to)) return null;
-        const ran = placeRevealedBeneath(table, revealedThisWay, placeBeneathMissionsOf(table, step.to), input.missionIndex);
+        const ran = placeRevealedBeneath(table, revealedThisWay, placeBeneathMissionsOf(table, step.to), input.missionIndex, step.of);
         if (!ran) return null;
         table = ran.table;
         record = { ...record, beneath: ran.cards, ...(ran.mission ? { mission: ran.mission } : {}) };
@@ -415,10 +415,15 @@ export function runStage(
       } else if (beneathPickedMission(step.to)) {
         // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks; Ja'chuq (#2734): the top of
         // the dilemma pile.
-        if (!lead || subject.kind !== 'trigger') return null;
-        const beneath = placeBeneathMissionsOf(table, step.to);
-        // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick.
-        const missionIndex = step.to.attempted && input.missionIndex === undefined ? beneath[0] : input.missionIndex;
+        // "beneath this mission" (#2841, Assimilated Transport): the mission the order's own card is at, `here`.
+        if (!lead || (subject.kind !== 'trigger' && !step.to.here)) return null;
+        const beneath = placeBeneathMissionsOf(
+          table,
+          step.to,
+          subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined,
+        );
+        // "overcome that dilemma" (#2621): the attempted mission, the one candidate, with no pick; so is `here`.
+        const missionIndex = (step.to.attempted || step.to.here) && input.missionIndex === undefined ? beneath[0] : input.missionIndex;
         pick = { beneath, missionIndex };
       } else if (step.of.kind === 'placedShipCrew') {
         // Warp Speed Transfer (#2674): one unstopped personnel the player picks from the crew of the ship the effect's

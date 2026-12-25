@@ -389,7 +389,7 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
           ...(paid.discardedCost !== undefined ? { discardedCost: paid.discardedCost } : {}),
         };
   }
-  // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
+  // A removal of the card itself is a trigger's cost alone; an order's record would name it destroyed.
   if (step.kind === 'remove' && step.of.kind !== 'thisCard') return { removed: names };
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
@@ -400,7 +400,9 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
       ...(paid.aboard ? { aboard: paid.aboard } : {}),
       ...(paid.killedCost !== undefined ? { killedCost: paid.killedCost } : {}),
     };
-  if (step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
+  // The kill of the card itself (#2841, Lyndsay Ballard Back From the Dead) is a `killed` event as another's is.
+  if (step.kind === 'kill') return { killedPersonnel: names };
+  if (step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop')
     return {
       stopped: names,

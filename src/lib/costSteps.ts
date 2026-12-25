@@ -207,7 +207,9 @@ export type CostKillOf =
    * your [TOS] ship"), a ship that passes that test instead. With `engages` (#2737), only one whose ship may still begin
    * an engagement after his kill: staffed without him, at a mission that is not a headquarters mission ("The engagement
    * involves one of your ships (which must be staffed)", "You cannot begin an engagement at a headquarters mission.",
-   * Other Important Rules › Engagements, p. 14). The payment records his ship (`aboard`), "that ship".
+   * Other Important Rules › Engagements, p. 14). The payment records his ship (`aboard`), "that ship". With `thisShip`,
+   * `count` and `notOwned` (#2841), that many personnel the player commands but does not own aboard the ability's own
+   * ship, Assimilated Transport's "Kill six personnel you command but do not own aboard this ship".
    */
   | {
       kind: 'yourPersonnelAboard';
@@ -216,6 +218,9 @@ export type CostKillOf =
       test: DownloadTest[];
       text: string;
       engages?: true;
+      thisShip?: true;
+      count?: number;
+      notOwned?: true;
     }
   /**
    * One of the player's personnel that passes `test` (#2617), the player's pick: with `presentWithSubject`, only one in
@@ -375,6 +380,7 @@ export function costPickCount(step: CostStep, option?: number): number {
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
   if (step.kind === 'remove' && step.of.kind !== 'thisCard') return step.of.count ?? 1;
   if (step.kind === 'choose') return step.of.count;
+  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') return step.of.count ?? 1;
   return 1;
 }
 

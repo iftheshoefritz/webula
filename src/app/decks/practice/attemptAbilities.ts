@@ -981,6 +981,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     if (!test) return true;
     // "That does not require a skill" (#2981).
     if (test.requiresSkill !== undefined && facedDilemmaRequiresSkillOf(table) !== test.requiresSkill) return false;
+    // "The last dilemma" (#2841): the faced one is the top card of the stack, so the last is the only one.
+    if (test.last && table.dilemmaStack.length !== 1) return false;
     if (!test.type) return true;
     const type = String(facedDilemmaOf(table)?.card?.dilemmatype ?? '').toLowerCase();
     return type === 'd' || type === test.type[0];
