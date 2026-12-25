@@ -475,7 +475,10 @@ export function runStage(
           ? subject.pending.target.source
           : subject.kind === 'order' || subject.kind === 'play'
             ? subject.pending.id
-            : undefined;
+            : // Waken Superior Sleeper (#3072): "shuffle this event into your deck", the resolving event itself.
+              subject.kind === 'resolving' && step.of.kind === 'thisCard'
+              ? subject.event.id
+              : undefined;
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
@@ -1060,6 +1063,8 @@ export function runStage(
       if (!option) return null;
       // An option that begins combat (#2652, All-Out War) only while a group may begin it.
       if (option.steps.some((s) => s.kind === 'combat' && beginGroupsOf(table, s).length === 0)) return null;
+      // An option with a condition (#3072, Waken Superior Sleeper) only while it holds.
+      if (option.condition && !option.condition.holds(tableViewOf(table))) return null;
       let paidNames: Partial<Record<'stopped' | 'revealed' | 'killed' | 'removed', string[]>> = {};
       if (option.cost?.length) {
         const sourceId =

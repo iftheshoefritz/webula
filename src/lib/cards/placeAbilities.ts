@@ -22,6 +22,17 @@ export const headquartersRule = (clause: string): AbilityInput => ({
  */
 export const printedHeadquartersRule = (clause: string): AbilityInput => ({ ...headquartersRule(clause), printed: true });
 
+/**
+ * A host clause the parser reads from the game text, "While this ship is at a [DQ] mission, you may play … aboard this
+ * ship." (#3072). It throws on a clause the parser does not read.
+ */
+export const hostRule = (clause: string, opens: Opener): AbilityInput => ({
+  clause,
+  is: 'continuous',
+  opens,
+  model: { concern: 'place', row: { hosts: hostCardsOf(clause) } },
+});
+
 /** "While you do not command a headquarters mission, …". */
 export const NO_HEADQUARTERS: Opener = {
   while: commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you do not command a headquarters mission' }),

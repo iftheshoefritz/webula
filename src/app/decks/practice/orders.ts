@@ -546,11 +546,13 @@ export const orderRandomCandidatesOf = (table: TableState, step: CostStep, sourc
  * option that begins combat or an engagement (#2652, All-Out War's "begin combat or an engagement") can only while a
  * group may begin it, as an order's own combat (`pendingOrders`). An option that leads with a discard of the hand, no
  * "may", can only while a card of the hand passes its test (#3071, Data Loyal Brother's "you must discard an event from
- * hand or stop this personnel"): with none, the other option is the one the player can do.
+ * hand or stop this personnel"): with none, the other option is the one the player can do. An option with a condition
+ * (#3072) can only while it holds.
  */
 export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sourceId: string): boolean => {
   const lead = option.steps[0];
   return (
+    (!option.condition || option.condition.holds(tableViewOf(table), { id: sourceId })) &&
     costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } }) &&
     option.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0) &&
     !(

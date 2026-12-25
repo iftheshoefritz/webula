@@ -269,7 +269,7 @@ export const IMD: CardDefinition[] = [
     // your core. You may spend an additional counter each turn." −1 per unique Borg commanded, each name once,
     // and +1 to the limit while a copy is in the core.
     costAction(
-      'When you play this event, for each unique Borg personnel you command, this event is cost -1.',
+      'When you play this event, for each unique Borg personnel you command, this event is cost -1. Plays in your core. You may spend an additional counter each turn.',
       withRows(
         { title: 'Unimatrix Zero', family: 'limit' },
         own(({ play, source }) => {

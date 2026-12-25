@@ -66,7 +66,9 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
     const removed = last && (resolvingRecalled(state) || removesItselfFromGame(subject.event.card));
     // The stage goes on the card's own record (#2594); the finish takes the card out, and the record with it.
     const table = last ? finishResolving(ran.table, subject.event.id, removed) : withResolvingSteps(ran.table, [ran.record]);
-    if (last && table === ran.table) return state;
+    // An event that shuffled itself into the deck (#3072, Waken Superior Sleeper) has left the zone already.
+    const left = !ran.table.resolving.some((c) => c.id === subject.event.id);
+    if (last && !left && table === ran.table) return state;
     const entry: RecordEntry = {
       kind: 'effectStep',
       event: subject.name,
