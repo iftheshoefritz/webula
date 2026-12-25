@@ -3,7 +3,7 @@
 import { download, downloadTakes, losePoints, score, shuffle, takeNamedDilemmas, unstop, type DownloadStep } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { mustCommandPersonnel, rowAt, shipAttributes, toPlay } from '../modifiers/builders';
+import { mustCommandPersonnel, rowAt, shipAttributes, strengthInCombat, toPlay } from '../modifiers/builders';
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { presentWithEquipment, preventAboutTo, preventRevealed, unstoppedPersonnel } from '../triggers/titles/aboutTo';
@@ -378,6 +378,16 @@ export const EM: CardDefinition[] = [
   // with the dilemma, the default of the window. Not modelled: "While in combat, each of your Bajoran Resistance
   // personnel present is Strength +1", a modifier of combat, which no row of the table reads yet.
   defineCard('Resistance Rifle', [
+    // (#3066) As Vidiian Harvester's: the Bajoran Resistance personnel of its group that a combat in progress involves.
+    modifier(
+      'While in combat, each of your Bajoran Resistance personnel present is Strength +1.',
+      WHILE,
+      strengthInCombat((p) =>
+        String(p.row?.keywords ?? '')
+          .toLowerCase()
+          .includes('bajoran resistance'),
+      ),
+    ),
     usedInAttempt({
       text: "While your Bajoran Resistance personnel present is facing a dilemma, you may add that personnel's Strength to his or her Cunning or Integrity until the end of that dilemma. You may do this only once each turn.",
       label: 'Add Strength to Cunning or Integrity',

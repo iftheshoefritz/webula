@@ -187,6 +187,13 @@ export interface TableView {
   completions?: number[];
   /** From the log, as the caller gives it (#2874): the counters the player has left this turn. Absent: not known. */
   countersLeft?: number;
+  /**
+   * The cards involved in a combat in progress (#3066), by instance id, read by "while in combat"; its `ships` are
+   * empty. Absent: none. An engagement is not a combat (pp. 13–14): its cards are in `inEngagement`.
+   */
+  inCombat?: { personnel: string[]; ships: string[] };
+  /** The ships involved in an engagement in progress and the personnel aboard them (#3066), by instance id. Absent: none. */
+  inEngagement?: { personnel: string[]; ships: string[] };
 }
 
 /**

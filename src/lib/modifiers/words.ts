@@ -70,6 +70,13 @@ export const vornCrewed = (ship: CrewedCard): boolean =>
 export const hereAt = (view: TableView, index: number, c: ViewCard): boolean =>
   personnel(view, { unstopped: false, at: index }).some((p) => p.id === c.id);
 
+/** Whether `c` is involved in a combat in progress (#3066), "while in combat": not in an engagement (pp. 13–14). */
+export const inCombat = (view: TableView, c: ViewCard): boolean => !!view.inCombat?.personnel.includes(c.id);
+
+/** Whether `c`, a ship or a personnel aboard one, is involved in an engagement in progress (#3066). */
+export const inEngagement = (view: TableView, c: ViewCard): boolean =>
+  !!view.inEngagement && (view.inEngagement.ships.includes(c.id) || view.inEngagement.personnel.includes(c.id));
+
 /** Whether `c` is a personnel the player commands, stopped or not: in an away team or a crew. */
 export const commanded = (view: TableView, c: ViewCard): boolean => personnel(view, { unstopped: false }).some((p) => p.id === c.id);
 

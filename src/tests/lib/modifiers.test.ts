@@ -56,6 +56,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
     const now = [...new Set([...ATTRIBUTE_REGISTRY.keys(), ...RANGE_SPAN_REGISTRY.keys()])].sort();
     expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual([
       'anneli',
+      'bajoran phaser pistol',
       'barzan wormhole preliminary incursion',
       'benjamin sisko outlaw',
       'biological distinctiveness',
@@ -70,12 +71,15 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'oo-mox',
       'point blank strike',
       'precise attack',
+      'resistance rifle',
       'roganil nebula collect omicron particles',
+      'tr-116 rifle',
       'travis mayweather space boomer',
       "u.s.s. enterprise earth's savior",
       'u.s.s. enterprise superior starship',
       'u.s.s. yangtzee kiang modified transport',
       'vidiian grappling claw',
+      'vidiian harvester',
       'weyoun faithful servant',
       'weyoun instrument of the founders',
       'wormhole terminus protect wormhole',

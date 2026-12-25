@@ -26,7 +26,7 @@ import type {
   SourcePlace,
   TargetRelation,
 } from './model';
-import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, othersIn, rowQuadrant } from './words';
+import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, inCombat, isPersonnel, othersIn, rowQuadrant } from './words';
 import { isHeadquarters } from '../playPlaces/words';
 
 /** A row before `defineCard` stamps its title. */
@@ -57,6 +57,15 @@ export const weaponsAndShields = (n: Delta) => each(['weapons', 'shields'], n);
 
 /** `n` while `holds`, else 0. */
 export const when = (holds: (c: AmountContext) => boolean, n: number) => (c: AmountContext) => (holds(c) ? n : 0);
+
+/**
+ * "While in combat, each of your … personnel present is Strength +1." (#3066), a Hand Weapon's row: Strength +1 to each
+ * personnel of the equipment's group (Other Important Rules › Present, p. 13) that passes `test` and is involved in the
+ * combat in progress (`inCombat`). An engagement is not a combat (Combat and Engagements, pp. 13–14), and a personnel of
+ * the group that the combat does not involve gets nothing.
+ */
+export const strengthInCombat = (test: (p: ViewCard) => boolean): ModifierRowInput =>
+  rowAt('group', 'group', { strength: when(({ view, target }) => isPersonnel(target) && test(target) && inCombat(view, target), 1) });
 
 /** The others of the source's group that pass `test`. */
 export const others = ({ source, group }: AmountContext, test: Parameters<typeof othersIn>[2]) =>

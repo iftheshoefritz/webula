@@ -39,7 +39,10 @@ import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { placedShipIdOf } from './place';
 import { isStaffed } from './staffed';
+import { combatInProgressOf, combatsInProgressOf, type CombatBeginRecord } from './combatsInProgress';
 import { setStatus, setUntil } from './stop';
+
+export { combatBeginOf, combatInProgressOf, combatsInProgressOf, type CombatBeginRecord, type CombatInProgress } from './combatsInProgress';
 
 /** A group that may begin combat: an away team (no `shipId`) or a ship's crew, at a mission, and its involved personnel. */
 export interface CombatGroup {
@@ -47,9 +50,6 @@ export interface CombatGroup {
   shipId?: string;
   involved: CardInstance[];
 }
-
-/** The begin record of a combat (#2649). */
-export type CombatBeginRecord = Extract<EffectStepRecord, { step: 'combat'; involved: string[] }>;
 
 const isPersonnel = (c: CardInstance): boolean => c.card?.type === 'personnel';
 
@@ -221,49 +221,6 @@ export function combatTotalOf(table: TableState, involved: readonly string[], co
 /** "The player with the higher total is the winner. If the totals are tied, there is no winner." (p. 14) */
 export const combatResultOf = (total: number, opponent: number): CombatResult =>
   total > opponent ? 'won' : total < opponent ? 'lost' : 'tied';
-
-/** The begin record of the latest combat among an effect's records, or null with none. */
-export function combatBeginOf(records: readonly EffectStepRecord[]): CombatBeginRecord | null {
-  for (let i = records.length - 1; i >= 0; i--) {
-    const r = records[i];
-    if (r.step === 'combat' && 'involved' in r) return r;
-  }
-  return null;
-}
-
-/** The combat in progress among an effect's records: its begin, while no end has followed it. Null otherwise. */
-export function combatInProgressOf(records: readonly EffectStepRecord[]): CombatBeginRecord | null {
-  const begin = combatBeginOf(records);
-  if (!begin) return null;
-  const after = records.slice(records.lastIndexOf(begin) + 1);
-  return after.some((r) => r.step === 'combatEnd') ? null : begin;
-}
-
-/** A combat in progress: its begin, and whether its result is recorded yet. */
-export interface CombatInProgress {
-  begin: CombatBeginRecord;
-  resulted: boolean;
-}
-
-/**
- * The combats and engagements in progress on `table` (#2649, #2650), one for each effect in progress whose records hold
- * a begin and no end: the order's, the trigger's, the plays' and the resolving cards'.
- */
-export function combatsInProgressOf(table: TableState): CombatInProgress[] {
-  const effect = table.effect;
-  const records = [
-    effect?.order?.steps,
-    effect?.trigger?.steps,
-    ...(effect?.plays ?? []).map((p) => p.steps),
-    ...(effect?.resolving ?? []).flatMap((r) => [r.steps, r.held?.order?.steps, r.held?.trigger?.steps]),
-  ];
-  return records.flatMap((steps): CombatInProgress[] => {
-    const begin = steps ? combatInProgressOf(steps) : null;
-    if (!begin) return [];
-    const resulted = steps!.slice(steps!.lastIndexOf(begin) + 1).some((r) => r.step === 'combatResult');
-    return [{ begin, resulted }];
-  });
-}
 
 /**
  * The combat in progress whose total an addition to "your total Strength" changes (#2655), or null: a combat, not an

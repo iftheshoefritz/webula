@@ -135,6 +135,11 @@ const LATER_ROWS = new Set([
   // The rows of an order's kept choice (#3054): `keptChoiceOrders.test.ts`.
   'Benjamin Sisko Outlaw',
   'Marouk Placing Orders',
+  // The Strength +1 "while in combat" of four Hand Weapons (#3066): `strengthInCombat.test.ts`.
+  'Bajoran Phaser Pistol',
+  'Resistance Rifle',
+  'TR-116 Rifle',
+  'Vidiian Harvester',
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
