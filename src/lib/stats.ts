@@ -98,10 +98,16 @@ export interface DailyTokens {
   days: string[];
   /**
    * Per workflow and day: the median tokens per run, the runs counted and the day's total; null and 0
-   * for no run. `trendTokens` is the trend (#2368): the median per run of the `TOKEN_TREND_DAYS` days
-   * that end on the day, null when those days have no run.
+   * for no run. `trendTokens` holds the trend (#2368) of each window of `TOKEN_TREND_PERIODS`: the
+   * median per run of the days of the window that end on the day, null when those days have no run.
    */
-  series: { workflow: string; medianTokens: (number | null)[]; counts: number[]; totals: number[]; trendTokens: (number | null)[] }[];
+  series: {
+    workflow: string;
+    medianTokens: (number | null)[];
+    counts: number[];
+    totals: number[];
+    trendTokens: Record<TokenTrendDays, (number | null)[]>;
+  }[];
   /** The runs where Claude ran that have no token counts (`runTokens` null), left out of the chart. */
   leftOut: number;
 }
@@ -331,8 +337,15 @@ export function weeklySeries(runs: RunRecord[]): WeeklySeries {
   };
 }
 
-/** The days of the rolling median of the token chart's trend lines (#2368). */
-export const TOKEN_TREND_DAYS = 28;
+/**
+ * The windows, in days, of the rolling median of the token chart's trend lines (#2368), which the
+ * page picks between: 7 days shows when a change landed within a few days, 28 days the direction
+ * over the months with less noise.
+ */
+export const TOKEN_TREND_PERIODS = [7, 28] as const;
+export type TokenTrendDays = (typeof TOKEN_TREND_PERIODS)[number];
+/** The window the page shows first. */
+export const DEFAULT_TOKEN_TREND_DAYS: TokenTrendDays = 28;
 
 const TOKEN_KEYS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'] as const;
 
@@ -386,7 +399,12 @@ export function dailyTokens(runs: RunRecord[]): DailyTokens {
         medianTokens: values.map(median),
         counts: values.map((v) => v.length),
         totals: values.map((v) => v.reduce((a, b) => a + b, 0)),
-        trendTokens: values.map((_, i) => median(values.slice(Math.max(0, i - TOKEN_TREND_DAYS + 1), i + 1).flat())),
+        trendTokens: Object.fromEntries(
+          TOKEN_TREND_PERIODS.map((window) => [
+            window,
+            values.map((_, i) => median(values.slice(Math.max(0, i - window + 1), i + 1).flat())),
+          ]),
+        ) as Record<TokenTrendDays, (number | null)[]>,
       };
     });
   return { days, series, leftOut };

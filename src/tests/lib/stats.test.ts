@@ -12,7 +12,8 @@ import {
   slowestIssues,
   statusSeries,
   summarizeStats,
-  TOKEN_TREND_DAYS,
+  DEFAULT_TOKEN_TREND_DAYS,
+  TOKEN_TREND_PERIODS,
   weeklyCompletion,
   WEEKLY_MIN_RUNS,
   weeklySeries,
@@ -403,9 +404,10 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
     expect(result.leftOut).toBe(2);
   });
 
-  it('takes the trend as the median per run of the 28 days that end on each day, null with no run in them (#2368)', () => {
+  it('takes each trend as the median per run of the days of its window that end on each day, null with no run in them (#2368)', () => {
     const perRun = (scale: number) => runTokens(tokenRun('A', 0, scale))!;
-    const last = TOKEN_TREND_DAYS + 2;
+    const W = 28;
+    const last = W + 2;
     const runs = [
       // Day 0: WEEKLY_MIN_RUNS runs of scale 1. Day 2: one run of scale 9. Day 30: one run of scale 5.
       ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, 1)),
@@ -413,16 +415,21 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
       tokenRun('A', last * DAY, 5),
     ];
     const [a] = dailyTokens(runs).series;
-    expect(TOKEN_TREND_DAYS).toBe(28);
-    // Days 0 to 27 hold day 0; days 2 to 27 hold day 2 too, where the runs of day 0 outweigh it.
-    expect(a.trendTokens.slice(0, TOKEN_TREND_DAYS)).toEqual(Array(TOKEN_TREND_DAYS).fill(perRun(1)));
+    expect(TOKEN_TREND_PERIODS).toEqual([7, 28]);
+    expect(DEFAULT_TOKEN_TREND_DAYS).toBe(28);
+    expect(Object.keys(a.trendTokens).map(Number)).toEqual([7, 28]);
+    // 28 days. Days 0 to 27 hold day 0; days 2 to 27 hold day 2 too, where the runs of day 0 outweigh it.
+    expect(a.trendTokens[28].slice(0, W)).toEqual(Array(W).fill(perRun(1)));
     // Day 28 drops day 0: only day 2. Day 29: still day 2. Day 30: days 3 to 30 hold day 30 only.
-    expect(a.trendTokens.slice(TOKEN_TREND_DAYS)).toEqual([perRun(9), perRun(9), perRun(5)]);
-    // With no run on day 2, the windows of days 28 and 29 (days 1 to 28, 2 to 29) hold no run: null.
+    expect(a.trendTokens[28].slice(W)).toEqual([perRun(9), perRun(9), perRun(5)]);
+    // 7 days, on the same runs. Days 0 to 6 hold day 0; days 7 and 8 drop it and hold day 2 only;
+    // days 9 to 29 hold no run; day 30 holds day 30.
+    expect(a.trendTokens[7]).toEqual([...Array(7).fill(perRun(1)), perRun(9), perRun(9), ...Array(last - 9).fill(null), perRun(5)]);
+    // With no run on day 2, the 28-day windows of days 28 and 29 (days 1 to 28, 2 to 29) hold no run: null.
     const gap = dailyTokens([...runs.slice(0, WEEKLY_MIN_RUNS), tokenRun('A', last * DAY, 5)]).series[0];
-    expect(gap.trendTokens[TOKEN_TREND_DAYS]).toBeNull();
-    expect(gap.trendTokens[TOKEN_TREND_DAYS + 1]).toBeNull();
-    expect(gap.trendTokens[last]).toBe(perRun(5));
+    expect(gap.trendTokens[28][W]).toBeNull();
+    expect(gap.trendTokens[28][W + 1]).toBeNull();
+    expect(gap.trendTokens[28][last]).toBe(perRun(5));
   });
 
   it('has no day and no series with no run with tokens', () => {

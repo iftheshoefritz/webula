@@ -8,13 +8,14 @@ import { BarController, BarElement, Chart, CategoryScale, LinearScale, LineContr
 import {
   CYCLE_TIME_CAP_SECONDS,
   DEFAULT_CYCLE_TIME_PERIOD,
-  TOKEN_TREND_DAYS,
+  DEFAULT_TOKEN_TREND_DAYS,
+  TOKEN_TREND_PERIODS,
   WEEKLY_MIN_RUNS,
   formatDuration,
   formatTokens,
   isoWeek,
 } from '../lib/stats';
-import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
+import type { CycleTimeHistogram, StatsSummary, TokenTrendDays } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
 Chart.register(LineController, LineElement, PointElement, BarController, BarElement, LinearScale, CategoryScale, Tooltip);
@@ -336,15 +337,31 @@ function mondayTick(day: string): string | null {
  * Monday. The tooltip names the day and its week, and adds the runs counted and the day's total.
  */
 function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
+  // The window of the trend lines (#2368): a short one shows when a change landed, a long one the direction.
+  const [trendDays, setTrendDays] = useState<TokenTrendDays>(DEFAULT_TOKEN_TREND_DAYS);
   return (
     <>
+      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid="stats-daily-tokens-trend-periods">
+        {TOKEN_TREND_PERIODS.map((days) => (
+          <li key={days}>
+            <button
+              type="button"
+              aria-pressed={days === trendDays}
+              onClick={() => setTrendDays(days)}
+              className={`rounded px-2 py-0.5 hover:bg-white/20 ${days === trendDays ? 'bg-white/20 text-white' : 'bg-white/5 text-gray-300'}`}
+            >
+              {days}-day trend
+            </button>
+          </li>
+        ))}
+      </ul>
       <LineChart
         labels={tokens.days}
         series={tokens.series.map((s) => ({
           label: s.workflow,
           data: s.medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
           counts: s.counts,
-          trend: s.trendTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
+          trend: s.trendTokens[trendDays].map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
         }))}
         yTitle="million tokens"
         formatPoint={(i, j) => {
@@ -359,7 +376,7 @@ function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
       <p className="mt-2 text-xs text-gray-400" data-testid="stats-daily-tokens-caption">
         Input, cache and output tokens together, by the UTC day the run was created; a tick marks the Monday of each ISO week. A workflow
         needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the line joins the days with a run across the days with none. A dashed line
-        in the same colour is the trend: the median per run of the {TOKEN_TREND_DAYS} days that end on the day. {tokens.leftOut} Claude{' '}
+        in the same colour is the trend: the median per run of the {trendDays} days that end on the day. {tokens.leftOut} Claude{' '}
         {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token counts: Claude stopped at once, the log printed a short result
         record, or the run is older than the 90 days of log retention and was filed before the cache counts were kept.
       </p>

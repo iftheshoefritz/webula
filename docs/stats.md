@@ -111,12 +111,16 @@ run across the days with none. A workflow needs `WEEKLY_MIN_RUNS` runs with toke
 series, taken from the data.
 
 Each workflow has a trend line on the token chart (#2368): a dashed line in its colour, with no
-points and no tooltip of its own. The trend of a day is the median per run of the runs of the
-`TOKEN_TREND_DAYS` (28) days that end on it, the runs and not the daily medians, and it is empty when
-those days have no run (`trendTokens`). A rolling median over four weeks shows the direction over the
-months, where the daily medians go up and down too much to read it. The workflow's toggle hides and shows its line with
-its trend; one more toggle, "Trend lines", hides and shows every trend line. The other charts have
-no trend line.
+points and no tooltip of its own. The trend of a day is the median per run of the runs of the days of
+the window that end on it, the runs and not the daily medians, and it is empty when those days have
+no run (`trendTokens`, one array per window). The windows are `TOKEN_TREND_PERIODS`, 7 and 28 days,
+picked with the buttons above the chart like the cycle-time filter, 28 first
+(`DEFAULT_TOKEN_TREND_DAYS`). A rolling median over four weeks shows the direction over the months,
+where the daily medians go up and down too much to read it, but it spreads a step change, such as
+the smaller AGENTS.md of 2026-11-27, over about two weeks; the 7-day window shows the step within a
+few days, with more noise for the workflows of few runs. The summary carries both windows, as the
+page has no run records. The workflow's toggle hides and shows its line with its trend; one more
+toggle, "Trend lines", hides and shows every trend line. The other charts have no trend line.
 
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public

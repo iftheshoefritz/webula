@@ -237,7 +237,7 @@ describe('StatsClient (#1417)', () => {
       expect(d.borderColor).toBe(chart()[i].borderColor);
       expect(d.borderDash).toEqual([6, 4]);
       expect(d.pointRadius).toBe(0);
-      expect(d.data).toEqual(series[i].trendTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)));
+      expect(d.data).toEqual(series[i].trendTokens[28].map((v) => (v === null ? null : Math.round(v / 1e4) / 100)));
     });
     expect(trends().every((d) => !d.hidden)).toBe(true);
     const all = within(legend).getByRole('button', { name: 'Trend lines' });
@@ -252,6 +252,38 @@ describe('StatsClient (#1417)', () => {
     ).toBe(false);
     fireEvent.click(all);
     expect(trends().some((d) => d.hidden)).toBe(false);
+  });
+
+  it('picks the window of the trend lines, 28 days first, with the caption naming it (#2368)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => {
+      render(<StatsClient />);
+    });
+    const { series } = STATS_FIXTURE.dailyTokens;
+    const toMillions = (v: number | null) => (v === null ? null : Math.round(v / 1e4) / 100);
+    const chart = () => mockCharts.filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`)).pop()!;
+    const trends = () => chart().slice(series.length);
+    const periods = screen.getByTestId('stats-daily-tokens-trend-periods');
+    const buttons = within(periods).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['7-day trend', '28-day trend']);
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'false');
+    const caption = screen.getByTestId('stats-daily-tokens-caption');
+    expect(caption).toHaveTextContent('the median per run of the 28 days that end on the day');
+    trends().forEach((d, i) => expect(d.data).toEqual(series[i].trendTokens[28].map(toMillions)));
+    // The fixture's windows differ, so the switch is visible in the data.
+    expect(series[0].trendTokens[7]).not.toEqual(series[0].trendTokens[28]);
+
+    fireEvent.click(buttons[0]);
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'false');
+    expect(caption).toHaveTextContent('the median per run of the 7 days that end on the day');
+    trends().forEach((d, i) => expect(d.data).toEqual(series[i].trendTokens[7].map(toMillions)));
+    // The daily medians stay as they were.
+    chart()
+      .slice(0, series.length)
+      .forEach((d, i) => expect(d.data).toEqual(series[i].medianTokens.map(toMillions)));
   });
 
   it('never renders the fixture in production', async () => {
