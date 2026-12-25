@@ -195,7 +195,7 @@ export interface PersonnelGain {
   partner?: PartnerRequirement;
   /** Absent: the gain needs nothing of the table. Present: it holds while `tableConditionHolds`. */
   table?: TableCondition;
-  /** The levels gained of each skill, indexed as `BOT_SKILLS`. */
+  /** The levels gained of each skill, indexed as `BOT_SKILLS`; negative for a level lost (#2837), `SelfGain.loses`. */
   skills: number[];
   /** The change of Integrity, Cunning, Strength. */
   attrs: [number, number, number];
@@ -252,6 +252,12 @@ export interface SelfGain {
    * a listed skill (Rulebook v4, "Important Game Terms" › Skills, p. 9).
    */
   skills?: string[];
+  /**
+   * The skills lost, each spelled as `SKILLS` spells it, once per level (#2837): "he loses Honor and gains Navigation and
+   * Treachery". "When a skill is lost, only one level of that skill is lost" (Rulebook v4, Glossary › skills, p. 19). A
+   * skill the personnel does not have stays at none.
+   */
+  loses?: string[];
   attrs?: Partial<Record<PersonnelQuantity, number>>;
   /** "attributes +1 for each …": `attrs` for each one `per` counts, at most `limit` (#2965). The bot counts it, the table does not. */
   per?: GainCount;
@@ -267,6 +273,12 @@ export interface SelfGain {
    * The table, which knows no attempt, does not count it (`tableCountsGain`); the bot counts it as any gain.
    */
   attempting?: true;
+  /**
+   * The gain holds while the personnel is at a mission of its `mission`, attempting it or not (#2837): "While this personnel
+   * is at a [DQ] mission", "While this personnel is on a planet", which with `missiontype: 'p'` asks for an away team. So
+   * the table counts it too (`tableCountsGain`).
+   */
+  here?: true;
   /**
    * The crew a ship's gain reaches (#2967, `crewAttemptGain`): "each [Fer] personnel aboard this ship" is
    * `{ affiliation: 'ferengi' }`. Absent: every personnel aboard. A personnel's own gain has none.
@@ -442,6 +454,7 @@ const ATTRIBUTE_INDEX: Record<PersonnelQuantity, number> = { integrity: 0, cunni
 export function personnelGainOf(row: SelfGain): PersonnelGain {
   const skills = new Array(BOT_SKILLS.length).fill(0);
   for (const skill of row.skills ?? []) skills[SKILL_INDEX[skill.toLowerCase()]] += 1;
+  for (const skill of row.loses ?? []) skills[SKILL_INDEX[skill.toLowerCase()]] -= 1;
   const attrs = row.attrs ?? {};
   return {
     condition: CONDITION_OF_SPAN[row.span],
