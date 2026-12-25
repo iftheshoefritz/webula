@@ -116,6 +116,11 @@ export type CostDiscardOf =
  */
 export type CostStopOf =
   | { kind: 'thisCard' }
+  // The ability's own card and each unstopped personnel of its away team or crew, with no pick (#2982, Kes Getting
+  // Back's "stop her and each personnel present"): "If a card is on a planet, it is present with any other personnel and
+  // equipment on the same planet. If a card is aboard a ship, it is present with any other personnel and equipment
+  // aboard the same ship." (Other Important Rules › Present, p. 13). Refused while the card itself is stopped.
+  | { kind: 'thisAndPresent' }
   | {
       kind: 'yourPersonnel';
       test: DownloadTest[];

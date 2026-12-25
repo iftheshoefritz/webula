@@ -39,6 +39,8 @@ const hof = hofMatcher(loadNamesFromFile('public/hof_retired.txt'));
 
 const lines = fs
   .readFileSync(filename, 'utf8')
+  // The set files write an apostrophe of Kes Getting Back as an HTML entity (#2982).
+  .replaceAll('&rsquo;', "'")
   .split(/\r?\n/)
   .filter((line) => line !== '');
 const rawHeaders = lines[0].split('\t');
