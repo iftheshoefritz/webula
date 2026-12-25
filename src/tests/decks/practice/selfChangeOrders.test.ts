@@ -6,7 +6,16 @@ import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  createCardInstances,
+  initialTableState,
+  MISSION_SLOTS,
+  tableReducer,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
+import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
+import { extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -207,5 +216,43 @@ describe('Kilana Dissembling Envoy (#3051)', () => {
     expect(empty.examined).toEqual([]);
     const done = run(none, { type: 'effectStep', take: [], top: [], bottom: [] });
     expect(done.table.drawDeck.map((c) => c.id)).toEqual(['d1', 'd2', 'd3', 'd4']);
+  });
+});
+
+// `?fixture=self-change-orders`, dealt as `useDeckLoad` deals a piles fixture: Kilana, a Changeling, Four of Twelve and
+// an equipment at the end of the crew at Bilana System.
+describe('`?fixture=self-change-orders` (#3051)', () => {
+  const fixture = practiceFixtureOf('self-change-orders')!;
+  const deck = fixture.deck(cardData);
+  const extras = fixture.extras(cardData)!;
+  const extraKeys = new Set([...extras.crew, ...extras.core, ...extras.lateHand].map((r: any) => r.collectorsinfo));
+  const cards = extractDrawDeck(deck).filter((r: any) => !extraKeys.has(r.collectorsinfo));
+  const dealt = tableReducer(initialTableState, {
+    type: 'resetWithPiles',
+    cards: createCardInstances([...cards, ...cards.filter((r: any) => r.type === 'personnel')]),
+    missions: createCardInstances(extractMissions(deck), 'up'),
+    dilemmas: createCardInstances(extractDilemmas(deck)),
+    extraCrew: createCardInstances(extras.crew),
+    extraCore: createCardInstances(extras.core),
+    extraHand: createCardInstances(extras.lateHand),
+  });
+  const crewCard = (s: GameState, title: string) =>
+    s.table.missions.flatMap((m) => m.ships.flatMap((sh) => sh.crew ?? [])).find((c) => c.card.originalName === title)!;
+
+  it('offers both orders; Kilana examines one card, and Four of Twelve destroys the equipment for attributes +2', () => {
+    const s = initialGameState({ ...dealt, segment: 'orders' });
+    const kilana = crewCard(s, 'Kilana Dissembling Envoy');
+    const four = crewCard(s, 'Four of Twelve Standardization Drone');
+    const kit = crewCard(s, 'Engineering Kit');
+    expect(offered(s, kilana.id)).toBe(true);
+    expect(offered(s, four.id)).toBe(true);
+    const step = panelOf(run(s, { type: 'useOrder', id: kilana.id, order: 0 }));
+    if (step?.step !== 'examineReplace') throw new Error('no examineReplace');
+    expect(step.examined).toHaveLength(1);
+    const done = run(s, { type: 'useOrder', id: four.id, order: 0, ids: [kit.id] }, { type: 'effectStep' });
+    expect(done.table.discard.map((c) => c.id)).toContain(kit.id);
+    expect(done.table.turnTimed).toEqual([
+      expect.objectContaining({ targetId: four.id, changes: { integrity: 2, cunning: 2, strength: 2 } }),
+    ]);
   });
 });
