@@ -119,6 +119,7 @@ import type { EffectStepInput, GameState } from './state';
 import {
   type EffectSubject,
   costRecordBound,
+  orderLeftPresent,
   costRecordDiscardedCost,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
@@ -1137,7 +1138,7 @@ export function runStage(
       if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
       const candidates =
         subject.kind === 'order'
-          ? unstopCandidates(table, step, subject.pending.id)
+          ? unstopCandidates(table, step, subject.pending.id, orderLeftPresent(state.log[subject.pending.entry]))
           : triggerUnstopCandidatesOf(state, subject.pending, step);
       const ran = runUnstop(table, step, candidates, step.each ? candidates.map((c) => c.id) : input.ids);
       if (!ran) return null;

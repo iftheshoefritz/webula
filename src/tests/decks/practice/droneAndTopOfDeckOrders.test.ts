@@ -155,3 +155,52 @@ describe("Locutus' Borg Cube (#3052)", () => {
     expect(offered(initialGameState(table([], {}, [cube([{ ...drone, stopped: true }])])), 'cube')).toBe(false);
   });
 });
+
+describe('Andro (#3052)', () => {
+  const ANDRO = 'Andro';
+  const both = (id: string, cost: string, extra: Record<string, unknown> = {}) =>
+    person(id, 'Federation', { icons: '[TNG][AU]', cost, species: 'Human', ...extra });
+  const stoppedOf = (c: CardInstance): CardInstance => ({ ...c, stopped: true });
+  const riker = stoppedOf(both('riker', '3'));
+  const troi = stoppedOf(both('troi', '4'));
+  const wes = stoppedOf(both('wes', '2'));
+  const tngOnly = stoppedOf(person('tngOnly', 'Federation', { icons: '[TNG]', cost: '5' }));
+  const far = stoppedOf(both('far', '5'));
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(ANDRO).map((m) => m.text)).toEqual([
+      "Discard the top two cards of your deck and place this personnel on top of his owner's deck to unstop up to two of your stopped [AU][TNG] personnel present who each has a cost of 3 or more.",
+    ]);
+  });
+
+  it('discards the top two cards and places him on top of the deck, then unstops the [AU][TNG] personnel he was present with', () => {
+    const s = initialGameState(
+      table([real(ANDRO, 'andro'), riker, troi, wes, tngOnly], { drawDeck: deck(3) }, [{ ...card('ship', { type: 'ship' }), crew: [far] }]),
+    );
+    expect(offered(s, 'andro')).toBe(true);
+    const paid = run(s, { type: 'useOrder', id: 'andro', order: 0 });
+    expect(paid).not.toBe(s);
+    expect(paid.table.discard.map((c) => c.id)).toEqual(['d0', 'd1']);
+    expect(paid.table.drawDeck.map((c) => c.id)).toEqual(['andro', 'd2']);
+    expect(paid.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['riker', 'troi', 'wes', 'tngOnly']);
+    // The panel offers the stopped [AU][TNG] personnel of cost 3 or more he was present with: not Wes (cost 2), not the
+    // [TNG] personnel with no [AU], not one aboard a ship elsewhere.
+    const step = panelOf(paid);
+    expect(step).toMatchObject({
+      step: 'orderCost',
+      task: 'Unstop up to 2 of your stopped [AU][TNG] personnel present who each has a cost of 3 or more',
+    });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['riker', 'troi']);
+    expect(run(paid, { type: 'effectStep', ids: ['far'] })).toBe(paid);
+    const done = run(paid, { type: 'effectStep', ids: ['riker', 'troi'] });
+    const team = done.table.missions[0].awayTeam;
+    expect(team.filter((c) => !c.stopped).map((c) => c.id)).toEqual(['riker', 'troi']);
+    expect(gameLogText(done.log)).toMatch(/placed Andro on top of the draw deck/);
+  });
+
+  it('cannot be paid with fewer than two cards in the deck', () => {
+    const s = initialGameState(table([real(ANDRO, 'andro'), riker], { drawDeck: deck(1) }));
+    expect(run(s, { type: 'useOrder', id: 'andro', order: 0 })).toBe(s);
+  });
+});

@@ -193,6 +193,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Orders with a new cost (#3052): `droneAndTopOfDeckOrders.test.ts`.
   'Seven of Nine Part of the Greater Whole 0': '#3052',
   "Locutus' Borg Cube 0": '#3052',
+  'Andro 0': '#3052',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

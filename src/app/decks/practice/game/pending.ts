@@ -325,6 +325,20 @@ function costRecordNumber(record: unknown, field: 'revealedCount' | 'stoppedCost
   return of(record) ?? (Array.isArray(parts) ? parts.map(of).find((n) => n !== undefined) : undefined) ?? 0;
 }
 
+/**
+ * The instance ids of the cards present with the ability's own card when a cost step `place` of the order's entry took
+ * it to the top of the draw deck (#3052, Andro), in a one-step record or any part of a list; none with none.
+ */
+export function orderLeftPresent(entry: RecordEntry | undefined): string[] {
+  const record: unknown = entry?.kind === 'orderUsed' ? entry.cost : undefined;
+  const of = (r: unknown): string[] => {
+    const ids = r && typeof r === 'object' ? (r as OrderCostRecord).leftPresent : undefined;
+    return Array.isArray(ids) ? ids.filter((n): n is string => typeof n === 'string') : [];
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return [...of(record), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
+}
+
 // The count of cards on the ability's own card a cost step `destroy` recorded (#2554), in a one-step record or any part
 // of a list; 0 with none.
 function costRecordOnThis(record: unknown): number {

@@ -539,12 +539,13 @@ export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sou
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
  * personnel that pass its test, never the brig, and with `present` only those of the source's own away team or
- * crew, where the source stands now. The source is never one: it is an order's card, which only an unstopped card
- * uses.
+ * crew, where the source stands now, or (#3052) for a source the cost took out of play, the cards `leftPresent` its cost
+ * recorded. The source is never one: it is an order's card, which only an unstopped card uses.
  */
-export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string): CardInstance[] {
+export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string, leftPresent: string[] = []): CardInstance[] {
   const group = step.present ? orderCardsOf(table).find((o) => o.instance.id === sourceId)?.group : undefined;
-  const present = step.present ? new Set((group ?? []).map((c) => c.id)) : null;
+  // Andro (#3052): a source the order's cost took out of play reads the cards present with him as it did (`leftPresent`).
+  const present = step.present ? new Set(group ? group.map((c) => c.id) : leftPresent) : null;
   // `atMissions` (#2402, Homeward Bound): only the personnel at a mission of that quadrant and type.
   const at = step.atMissions ? new Set(personnelAtMissions(table, step.atMissions)) : null;
   return personnelCandidateGroups(table, true)

@@ -43,6 +43,7 @@ import {
   effectSubjectOf,
   triggerUnstopCandidatesOf,
   costRecordBound,
+  orderLeftPresent,
   costRecordDiscardedCost,
   eventDownloadOf,
 } from './game/pending';
@@ -1533,7 +1534,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
         // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
         const cards = sourceId
-          ? unstopCandidates(table, step, sourceId)
+          ? unstopCandidates(table, step, sourceId, pendingOrder ? orderLeftPresent(game.log[pendingOrder.entry]) : [])
           : pendingTrigger
             ? triggerUnstopCandidatesOf(game, pendingTrigger, step)
             : null;
