@@ -190,6 +190,7 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Orders that change their own card, and an examine count (#3051): `selfChangeOrders.test.ts`.
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',
+  'Kilana Dissembling Envoy 0': '#3051',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the

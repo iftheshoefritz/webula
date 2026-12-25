@@ -3,7 +3,7 @@ import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { affiliationsCounted, perUserCount } from './game/draw';
 import { tableViewOf } from './tableView';
-import { coreEventsOf, examinedCardsOf, revealedThisWayOf } from './game/examine';
+import { coreEventsOf, examinedCardsOf, revealedThisWayOf, withExamineCount } from './game/examine';
 import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
 import {
   coreExchangeCandidatesOf,
@@ -330,8 +330,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           if (step.of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
           return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
         }
-        // The examine of #1809: the top of the draw deck, which stays there until the button.
-        const examined = examinedCardsOf(table, step);
+        // The examine of #1809: the top of the draw deck, which stays there until the button. A count read now (#3051)
+        // reads the order's or the trigger's card.
+        const examined = examinedCardsOf(
+          table,
+          withExamineCount(table, step, pendingOrder ? pendingOrder.id : pendingTrigger?.target.source),
+        );
         const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
         // An examine that puts the cards back (#2017) has a panel of its own. One that takes and puts the rest on top
         // (#2439, Cardassian Protectorate) shares the take's panel, the rest ordered for the top.

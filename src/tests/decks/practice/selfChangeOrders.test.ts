@@ -149,3 +149,63 @@ describe("I.S.S. Avenger Admiral's Ship (#3051)", () => {
     expect(run(s, { type: 'useOrder', id: 'avenger', order: 0, ids: [] })).toBe(s);
   });
 });
+
+describe('Kilana Dissembling Envoy (#3051)', () => {
+  const KILANA = 'Kilana Dissembling Envoy';
+  const changeling = (id: string, extra: Record<string, unknown> = {}) => person(id, 'Dominion', { species: 'Changeling', ...extra });
+  const deck = ['d1', 'd2', 'd3', 'd4'].map((id) => card(id, { type: 'event' }));
+
+  it('quotes the Order', () => {
+    expect(orderModelsOf(KILANA).map((m) => m.text)).toEqual([
+      'Examine a number of cards from the top of your deck equal to the number of your Changelings present. Replace those cards in any order. You may do this only once each turn.',
+    ]);
+  });
+
+  it('examines one card for each unstopped Changeling present, and replaces them in any order, once each turn', () => {
+    const elsewhere = changeling('far');
+    const base = table(
+      [real(KILANA, 'kilana'), changeling('odo'), changeling('laas'), changeling('stopped', {}), person('weyoun', 'Dominion')],
+      {
+        drawDeck: deck,
+      },
+    );
+    const s = initialGameState({
+      ...base,
+      missions: base.missions.map((m, i) =>
+        i === 0
+          ? { ...m, awayTeam: m.awayTeam.map((c) => (c.id === 'stopped' ? { ...c, stopped: true } : c)) }
+          : i === 2
+            ? { ...m, awayTeam: [elsewhere] }
+            : m,
+      ),
+    });
+    expect(offered(s, 'kilana')).toBe(true);
+    const used = run(s, { type: 'useOrder', id: 'kilana', order: 0 });
+    // Two: odo and laas. A stopped Changeling, one at another mission and a Vorta are not counted.
+    const step = panelOf(used);
+    expect(step).toMatchObject({ step: 'examineReplace', rest: 'topOrdered' });
+    if (step?.step !== 'examineReplace') throw new Error('no examineReplace');
+    expect(step.examined.map((c) => c.id)).toEqual(['d1', 'd2']);
+    // The whole top of three is refused: only two are examined.
+    expect(run(used, { type: 'effectStep', take: [], top: ['d3', 'd2', 'd1'], bottom: [] })).toBe(used);
+    const done = run(used, { type: 'effectStep', take: [], top: ['d2', 'd1'], bottom: [] });
+    expect(done.table.drawDeck.map((c) => c.id)).toEqual(['d2', 'd1', 'd3', 'd4']);
+    expect(offered(done, 'kilana')).toBe(false);
+  });
+
+  it('counts herself when she is a Changeling, and examines none with no Changeling present', () => {
+    const kilana = real(KILANA, 'kilana');
+    const self = { ...kilana, card: { ...kilana.card, species: 'Changeling' } as CardInstance['card'] };
+    const one = run(initialGameState(table([self], { drawDeck: deck })), { type: 'useOrder', id: 'kilana', order: 0 });
+    const step = panelOf(one);
+    if (step?.step !== 'examineReplace') throw new Error('no examineReplace');
+    expect(step.examined.map((c) => c.id)).toEqual(['d1']);
+
+    const none = run(initialGameState(table([kilana], { drawDeck: deck })), { type: 'useOrder', id: 'kilana', order: 0 });
+    const empty = panelOf(none);
+    if (empty?.step !== 'examineReplace') throw new Error('no examineReplace');
+    expect(empty.examined).toEqual([]);
+    const done = run(none, { type: 'effectStep', take: [], top: [], bottom: [] });
+    expect(done.table.drawDeck.map((c) => c.id)).toEqual(['d1', 'd2', 'd3', 'd4']);
+  });
+});
