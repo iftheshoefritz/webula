@@ -625,7 +625,8 @@ export function scoreStepPoints(
  * (p. 13) reads it: "If a card is aboard a ship, it is present with any other personnel and equipment aboard the same
  * ship." With `at: 'eventSubjectsPresent'` (#2643), the away teams and the crews of the event's cards `subjects`, less
  * those cards. With `at: 'eventStoppedDuringAttempt'` (#2671), the personnel the attempt-end event names as stopped
- * during the attempt, `stoppedDuring`, wherever they are now. Undefined for a step with none of them.
+ * during the attempt, `stoppedDuring`, wherever they are now. With `at: 'eventInvolved'` (#3070), the personnel and
+ * the ships the event names as involved, `involved`. Undefined for a step with none of them.
  */
 export function triggerUnstopScopeOf(
   table: TableState,
@@ -634,7 +635,9 @@ export function triggerUnstopScopeOf(
   sourceId: string | undefined,
   subjects: string[] = [],
   stoppedDuring: string[] = [],
+  involved: string[] = [],
 ): string[] | undefined {
+  if (step.at === 'eventInvolved') return [...involved];
   if (step.at === 'eventStoppedDuringAttempt') return [...stoppedDuring];
   const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
   const groups = table.missions.flatMap((slot) => [slot.awayTeam, ...slot.ships.map((sh) => sh.crew ?? [])]);
@@ -651,16 +654,18 @@ export function triggerUnstopScopeOf(
   return group ? ids(group) : [];
 }
 
-/** The stopped personnel of a trigger's `unstop` stage (#2197): those of `scope` that pass the step's tests. */
+/**
+ * The stopped personnel of a trigger's `unstop` stage (#2197): those of `scope` that pass the step's tests; the stopped
+ * ships too for `at: 'eventInvolved'` (#3070), "your personnel and ships involved".
+ */
 export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scope: string[] | undefined): CardInstance[] {
   const within = scope ? new Set(scope) : null;
-  return personnelCandidateGroups(table, true)
-    .flatMap((g) => g.cards.map((c) => c.card))
-    .filter(
-      (c) =>
-        (!within || within.has(c.id)) &&
-        (downloadTakes({ test: step.test }, c.card) || (!!step.pairedWith && downloadTakes({ test: step.pairedWith.test }, c.card))),
-    );
+  const ships = step.at === 'eventInvolved' ? table.missions.flatMap((slot) => slot.ships).filter((sh) => sh.stopped) : [];
+  return [...ships, ...personnelCandidateGroups(table, true).flatMap((g) => g.cards.map((c) => c.card))].filter(
+    (c) =>
+      (!within || within.has(c.id)) &&
+      (downloadTakes({ test: step.test }, c.card) || (!!step.pairedWith && downloadTakes({ test: step.pairedWith.test }, c.card))),
+  );
 }
 
 /**

@@ -855,6 +855,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'combatResult': {
         const what = s.engagement ? 'engagement' : 'combat';
+        const byHandText = s.byHand ? `: by hand, ${s.byHand}` : '';
         // The additions to the total (#2655): "won the combat, 11 to 9 (6 added to the total)".
         const addedText = s.added ? ` (${s.added} added to the total)` : '';
         return [
@@ -865,8 +866,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
                   s.returned?.length ? `; returned ${cardsText(s.returned)} to hand` : ''
                 }`
               : s.result === 'tied'
-                ? `tied the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner`
-                : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${addedText}${s.byHand ? `: by hand, ${s.byHand}` : ''}`,
+                ? `tied the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner${byHandText}`
+                : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${addedText}${byHandText}`,
         ];
       }
       case 'combatEnd': {
@@ -890,6 +891,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         ];
       case 'forbid':
         if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
+        if (s.beginCombat) return ['no other combat or engagement can begin this turn'];
         if (s.randomSelection)
           return [
             s.cards.length
@@ -1294,6 +1296,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : "placed no card from the opponent's brig",
         ]
       : []),
+    ...(s.restoredRange?.length ? [`restored the Range ${cardsText(s.restoredRange)} used this turn`] : []),
     ...(s.flippedMission ? [`flipped ${s.flippedMission.mission} to its ${s.flippedMission.flipped ? 'back' : 'front'}`] : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),

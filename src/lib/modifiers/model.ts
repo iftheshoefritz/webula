@@ -603,6 +603,11 @@ export interface TimedChange {
    */
   cannotBeAttempted?: true;
   /**
+   * The player can begin no combat and no engagement while it lasts (#3070, Maleth, a `forbid` step of the verb begin
+   * combat), keyed to its source card: `beginGroupsOf` reads it. Absent: none.
+   */
+  cannotBeginCombat?: true;
+  /**
    * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
    * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
    * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Its attribute form

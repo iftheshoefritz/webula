@@ -429,7 +429,9 @@ export function runStage(
         // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks; Ja'chuq (#2734): the top of
         // the dilemma pile.
         // "beneath this mission" (#2841, Assimilated Transport): the mission the order's own card is at, `here`.
-        if (!lead || (subject.kind !== 'trigger' && !step.to.here)) return null;
+        // An order's place of the top of the dilemma pile picks too (#3070, Omnipotent Armament).
+        const picks = subject.kind === 'trigger' || (subject.kind === 'order' && step.of.kind === 'dilemmaPileTop');
+        if (!lead || (!picks && !step.to.here)) return null;
         const beneath = placeBeneathMissionsOf(
           table,
           step.to,
@@ -821,6 +823,26 @@ export function runStage(
       const flip = { mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
       if (lead) record = { step: 'flipMission', ...flip };
       else tail.flippedMission = flip;
+      continue;
+    }
+    if (step.kind === 'restoreRange') {
+      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
+      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
+      // Maleth (#3070): of the ships the use recorded as involved.
+      const involved =
+        step.of.kind === 'eventInvolved' ? new Set(triggerEntry?.kind === 'triggerUsed' ? triggerEntry.unstopScope : []) : null;
+      const ships = commandedShipsOf(table, step.of.kind === 'commandedShips' ? step.of.test : [{ types: ['ship'] }]).filter(
+        (sh) => (!involved || involved.has(sh.id)) && (table.rangeUsed?.[sh.id] ?? 0) > 0,
+      );
+      if (ships.length) {
+        const rangeUsed = { ...table.rangeUsed };
+        for (const sh of ships) delete rangeUsed[sh.id];
+        const { rangeUsed: _used, ...rest } = table;
+        table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
+      }
+      const restored = ships.map((sh) => cardName(start, sh.id));
+      if (lead) record = { step: 'restoreRange', ships: restored };
+      else if (restored.length) tail.restoredRange = restored;
       continue;
     }
     // Every step below leads its stage, but the score for each card the lead took (#2822, Cardassian Outskirts).
@@ -1385,19 +1407,6 @@ export function runStage(
       if (lead) record = { step: 'flipPile', count: order.length };
       continue;
     }
-    if (step.kind === 'restoreRange') {
-      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
-      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
-      const ships = commandedShipsOf(table, step.of.test).filter((sh) => (table.rangeUsed?.[sh.id] ?? 0) > 0);
-      if (ships.length) {
-        const rangeUsed = { ...table.rangeUsed };
-        for (const sh of ships) delete rangeUsed[sh.id];
-        const { rangeUsed: _used, ...rest } = table;
-        table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
-      }
-      if (lead) record = { step: 'restoreRange', ships: ships.map((sh) => cardName(start, sh.id)) };
-      continue;
-    }
     if (step.kind === 'endAttempt') {
       // Kes Getting Back (#2982): the faced dilemma and the rest of the stack, in stack order, to the bottom of the
       // dilemma pile, then the attempt's end as Attempt done makes it, not failed. Its end clears the reveal snapshot
@@ -1504,6 +1513,7 @@ export function runStage(
       ...(tail.placedBeneath ? { placedBeneath: tail.placedBeneath } : {}),
       ...(tail.scored !== undefined ? { scored: tail.scored } : {}),
       ...(tail.modified ? { modified: tail.modified } : {}),
+      ...(tail.restoredRange ? { restoredRange: tail.restoredRange } : {}),
       ...(tail.flippedMission ? { flippedMission: tail.flippedMission } : {}),
       ...shuffledTail,
     },

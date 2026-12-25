@@ -298,7 +298,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
       if (step.kind === 'lose' && 'target' in step) add('card.selector', step.target.kind, user);
-      if (step.kind === 'forbid') add('card.selector', step.of.kind, user);
+      if (step.kind === 'forbid' && 'of' in step) add('card.selector', step.of.kind, user);
       // The personnel present a modify changes, or whose skill it gains (#2949).
       if (step.kind === 'modify' && step.of.kind === 'presentSubject') add('card.selector', step.of.kind, user);
       if (step.kind === 'modify' && step.gainsSkillOf?.kind === 'presentSubject') add('card.selector', step.gainsSkillOf.kind, user);
@@ -643,7 +643,6 @@ const ALLOWED = new Map<string, string>([
   // over") are their second candidates.
   ['effectStep beginSegment', 'a segment of the turn begun, with a hand limit for the rest of the turn (Discard Excess Cards, p. 13)'], // Quick Trip; The Clown: Celebration
   ['effectStep flipPile', 'a dilemma pile turned over, its bottom card on top'], // Quick Trip; Damar Resourceful Supervisor
-  ['effectStep restoreRange', 'the Range ships used this turn restored'], // Monac Shipyards Honor the Fallen; Cavalry Raid
 ]);
 
 /**
