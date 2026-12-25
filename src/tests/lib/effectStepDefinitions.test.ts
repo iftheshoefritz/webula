@@ -198,6 +198,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Jane Taylor 0': '#3053',
   'Susan Khouri Humane Caregiver 0': '#3053',
   'Edward Jellico Brusque Martinet 0': '#3053',
+  // Orders with a new cost (#3052): `droneAndTopOfDeckOrders.test.ts`.
+  'Seven of Nine Part of the Greater Whole 0': '#3052',
+  "Locutus' Borg Cube 0": '#3052',
+  'Andro 0': '#3052',
   // Orders that change their own card, and an examine count (#3051): `selfChangeOrders.test.ts`.
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',

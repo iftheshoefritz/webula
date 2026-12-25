@@ -398,6 +398,22 @@ export const CA: CardDefinition[] = [
       skills: ['Security'],
     }),
   ]),
+  defineCard('Seven of Nine Part of the Greater Whole', [
+    // (#3052) "Drone" is a keyword. A Drone of her away team or crew, never she: "it is present with any other personnel
+    // and equipment aboard the same ship" (Other Important Rules › Present, p. 13). The payment records the Drone's printed
+    // cost (`placedCost`), which the draw counts after he has left play.
+    ordered({
+      text: "Place your Drone present on the bottom of his or her owner's deck to draw a number of cards equal to that Drone's cost.",
+      cost: [
+        {
+          kind: 'place',
+          of: { kind: 'present', types: ['personnel'], test: [{ keywords: ['drone'] }], text: 'your Drone present', recordCost: true },
+          to: { kind: 'drawDeckBottom' },
+        },
+      ],
+      steps: [{ kind: 'draw', count: { kind: 'recordedCost', of: 'placedCost' } }],
+    }),
+  ]),
   defineCard('Weyoun Instrument of the Founders', [
     selfGain('While this personnel is present with a Founder, he is attributes +2 and gains Security.', {
       span: 'attemptingMission',
@@ -696,6 +712,27 @@ export const CA: CardDefinition[] = [
         limit: 3,
       },
     ),
+  ]),
+  defineCard("Locutus' Borg Cube", [
+    // (#3052) "{Drone}" reads as the keyword Drone, as Unity's keyword change reads the same words (#2111): one of the
+    // player's unstopped Drones of this ship's crew, "aboard it". "If this ship is staffed" is shown, not checked.
+    ordered({
+      text: "If this ship is staffed, return your {Drone} aboard it to his or her owner's hand to download a Maneuver card. You may do this only once each turn.",
+      condition: { kind: 'unchecked', needs: 'a check of the staffing of this ship', text: 'this ship is staffed' },
+      cost: [
+        {
+          kind: 'return',
+          of: {
+            kind: 'yourPersonnel',
+            test: [{ types: ['personnel'], keywords: ['drone'] }],
+            text: 'your Drone aboard it',
+            thisShip: true,
+          },
+        },
+      ],
+      limit: ONCE_EACH_TURN,
+      steps: [download(1, 'a Maneuver card', [{ keywords: ['maneuver'] }]), shuffle()],
+    }),
   ]),
   defineCard('Kilana Dissembling Envoy', [
     // (#3051) The count is read when the stage runs (`personnelPresent`): the unstopped Changelings of her away team or

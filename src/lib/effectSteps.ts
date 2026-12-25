@@ -288,7 +288,11 @@ export type DrawCount =
   // cards earlier in the stage does not change it, and never more than `limit` (#2639): Rebuilding the Fleet's "counts the
   // number of ships costs 6 or more in his or her discard pile. Then … shuffles each personnel and ship … into his or her
   // deck and draws cards equal to the number of ships counted (limit 6)."
-  | { kind: 'perSourceCard'; source: CardSource; test: DownloadTest[]; limit?: number };
+  | { kind: 'perSourceCard'; source: CardSource; test: DownloadTest[]; limit?: number }
+  // A number the order's cost recorded (#3052, `CostBound`), 0 with none: Seven of Nine Part of the Greater Whole's "Place
+  // your Drone present on the bottom of his or her owner's deck to draw a number of cards equal to that Drone's cost", the
+  // printed cost of the card the cost placed (`placedCost`).
+  | { kind: 'recordedCost'; of: CostBound };
 
 /** Another count of a fixed draw while `while` holds (#2874), a condition of the table at the played card's place. */
 export interface DrawInstead {
@@ -1424,8 +1428,11 @@ export interface EventsInPlayOf {
   keep?: number;
 }
 
-/** The number of an order's cost record that bounds the cost of the events a destroy takes (#2555, #2558). */
-export type CostBound = 'revealed' | 'stoppedCost' | 'killedCost';
+/**
+ * A number an order's cost recorded (#2555, #2558): the bound of the cost of the events a destroy takes, or the count of
+ * a draw (`recordedCost`). `placedCost` (#3052): the printed cost of the card a place of a card present placed.
+ */
+export type CostBound = 'revealed' | 'stoppedCost' | 'killedCost' | 'placedCost';
 
 /** The number of the cost record that bounds the events a destroy takes, strictly or inclusively; none for no bound. */
 export const eventsCostBoundOf = (of: EventsInPlayOf): CostBound | undefined => of.costLessThan ?? of.costAtMost;
@@ -3399,7 +3406,8 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
       step.count.kind === 'pickedCost' ||
       step.count.kind === 'perPick' ||
       step.count.kind === 'selectedCost' ||
-      step.count.kind === 'perSourceCard'));
+      step.count.kind === 'perSourceCard' ||
+      step.count.kind === 'recordedCost'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>

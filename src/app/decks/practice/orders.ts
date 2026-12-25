@@ -264,9 +264,11 @@ export function costCandidates(
   }
   // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
   // that passes the test, with `present` of the source's own group, never the source itself.
+  // Locutus' Borg Cube (#3052): with `thisShip`, of the crew of the ability's own ship.
   if (step.kind === 'return' && step.of.kind === 'yourPersonnel') {
-    const { test, present } = step.of;
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+    const { test, present, thisShip } = step.of;
+    const crew = thisShip ? (table.missions.flatMap((m) => m.ships).find((sh) => sh.id === sourceId)?.crew ?? []) : null;
+    const members = present || crew ? new Set((crew ?? group ?? []).map((c) => c.id)) : null;
     return personnelCandidateGroups(table)
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter(
@@ -364,7 +366,11 @@ export function costCandidates(
   if (step.kind !== 'place') return [];
   const of = step.of;
   if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
-  if (of.kind === 'present') return (group ?? []).filter((c) => c.id !== sourceId && of.types.includes(typeOf(c)));
+  // Seven of Nine Part of the Greater Whole (#3052): of the place's test too, "your Drone present".
+  if (of.kind === 'present')
+    return (group ?? []).filter(
+      (c) => c.id !== sourceId && of.types.includes(typeOf(c)) && (!of.test || downloadTakes({ test: of.test }, c.card)),
+    );
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
   if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.
@@ -496,7 +502,8 @@ export const costPayable = (
       return costCandidates(table, step, sourceId ?? '').length > 0;
     // A choice of personnel present (#3018): with fewer such personnel in the source's group, the ability is not offered.
     if (step.kind === 'choose') return costCandidates(table, step, sourceId ?? '', opts.group).length >= step.of.count;
-    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered.
+    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered; Locutus' Borg Cube
+    // (#3052) with none aboard the ship.
     if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
       return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
     // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").
@@ -543,12 +550,13 @@ export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sou
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
  * personnel that pass its test, never the brig, and with `present` only those of the source's own away team or
- * crew, where the source stands now. The source is never one: it is an order's card, which only an unstopped card
- * uses.
+ * crew, where the source stands now, or (#3052) for a source the cost took out of play, the cards `leftPresent` its cost
+ * recorded. The source is never one: it is an order's card, which only an unstopped card uses.
  */
-export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string): CardInstance[] {
+export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string, leftPresent: string[] = []): CardInstance[] {
   const group = step.present ? orderCardsOf(table).find((o) => o.instance.id === sourceId)?.group : undefined;
-  const present = step.present ? new Set((group ?? []).map((c) => c.id)) : null;
+  // Andro (#3052): a source the order's cost took out of play reads the cards present with him as it did (`leftPresent`).
+  const present = step.present ? new Set(group ? group.map((c) => c.id) : leftPresent) : null;
   // `atMissions` (#2402, Homeward Bound): only the personnel at a mission of that quadrant and type.
   const at = step.atMissions ? new Set(personnelAtMissions(table, step.atMissions)) : null;
   return personnelCandidateGroups(table, true)
