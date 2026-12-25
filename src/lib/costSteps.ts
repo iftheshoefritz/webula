@@ -186,9 +186,11 @@ export type CostPlaceTo = Extract<
 /**
  * What a cost returns to its owner's hand: the ability's own card, or (#2975) one of the player's unstopped personnel
  * that passes `test`, never the ability's own card, the player's pick; with `present`, of the source's own group, Umat'Adan
- * Eager Fifth's "return your non-Alpha Jem'Hadar present to its owner's hand".
+ * Eager Fifth's "return your non-Alpha Jem'Hadar present to its owner's hand"; with `thisShip` (#3052), of the crew of the
+ * ability's own ship, Locutus' Borg Cube's "return your {Drone} aboard it to his or her owner's hand".
  */
-export type CostReturnOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
+export type CostReturnOf =
+  { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true; thisShip?: true };
 
 /**
  * Whom a cost kills: the ability's own card, one of the personnel facing the dilemma at random, or one of the player's

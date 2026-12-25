@@ -257,9 +257,11 @@ export function costCandidates(
   }
   // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
   // that passes the test, with `present` of the source's own group, never the source itself.
+  // Locutus' Borg Cube (#3052): with `thisShip`, of the crew of the ability's own ship.
   if (step.kind === 'return' && step.of.kind === 'yourPersonnel') {
-    const { test, present } = step.of;
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+    const { test, present, thisShip } = step.of;
+    const crew = thisShip ? (table.missions.flatMap((m) => m.ships).find((sh) => sh.id === sourceId)?.crew ?? []) : null;
+    const members = present || crew ? new Set((crew ?? group ?? []).map((c) => c.id)) : null;
     return personnelCandidateGroups(table)
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter(
@@ -489,7 +491,8 @@ export const costPayable = (
       return costCandidates(table, step, sourceId ?? '').length > 0;
     // A choice of personnel present (#3018): with fewer such personnel in the source's group, the ability is not offered.
     if (step.kind === 'choose') return costCandidates(table, step, sourceId ?? '', opts.group).length >= step.of.count;
-    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered.
+    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered; Locutus' Borg Cube
+    // (#3052) with none aboard the ship.
     if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
       return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
     // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").

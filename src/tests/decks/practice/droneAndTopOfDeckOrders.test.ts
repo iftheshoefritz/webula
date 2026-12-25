@@ -111,3 +111,47 @@ describe('Seven of Nine Part of the Greater Whole (#3052)', () => {
     expect(done.table.hand).toEqual([]);
   });
 });
+
+describe("Locutus' Borg Cube (#3052)", () => {
+  const CUBE = "Locutus' Borg Cube";
+  const drone = person('drone', 'Borg', { keywords: 'Drone.' });
+  const other = person('other', 'Borg');
+  const ashore = person('ashore', 'Borg', { keywords: 'Drone.' });
+  const maneuver = card('maneuver', { type: 'event', keywords: 'Maneuver.' });
+  const plain = card('plain', { type: 'event' });
+  const cube = (crew: CardInstance[]) => ({ ...real(CUBE, 'cube'), crew });
+
+  it('quotes the Order, its condition shown, once each turn', () => {
+    const [model] = orderModelsOf(CUBE);
+    expect(model.text).toBe(
+      "If this ship is staffed, return your {Drone} aboard it to his or her owner's hand to download a Maneuver card. You may do this only once each turn.",
+    );
+    expect(model.condition).toMatchObject({ kind: 'unchecked', text: 'this ship is staffed' });
+    expect(model.limit).toBeDefined();
+  });
+
+  it('returns a Drone aboard it to the hand, then downloads a Maneuver card, once each turn', () => {
+    const s = initialGameState(table([ashore], { drawDeck: [plain, maneuver] }, [cube([drone, other])]));
+    expect(offered(s, 'cube')).toBe(true);
+    // The cost takes only a Drone of its crew: not one who is not a Drone, not a Drone of an away team.
+    expect(run(s, { type: 'useOrder', id: 'cube', order: 0, ids: ['other'] })).toBe(s);
+    expect(run(s, { type: 'useOrder', id: 'cube', order: 0, ids: ['ashore'] })).toBe(s);
+    const paid = run(s, { type: 'useOrder', id: 'cube', order: 0, ids: ['drone'] });
+    expect(paid.table.missions[1].ships[0].crew?.map((c) => c.id)).toEqual(['other']);
+    expect(paid.table.hand.map((c) => c.id)).toEqual(['drone']);
+    // The download offers the Maneuver card alone.
+    const step = panelOf(paid);
+    if (step?.step !== 'downloadCards') throw new Error(`no download: ${step?.step}`);
+    expect(step.cards.map((c) => c.id)).toEqual(['maneuver']);
+    expect(run(paid, { type: 'effectStep', ids: ['plain'] })).toBe(paid);
+    const done = run(paid, { type: 'effectStep', ids: ['maneuver'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['drone', 'maneuver']);
+    expect(gameLogText(done.log)).toMatch(/returned drone/);
+    expect(offered(done, 'cube')).toBe(false);
+  });
+
+  it('is not offered with no unstopped Drone aboard', () => {
+    expect(offered(initialGameState(table([ashore], {}, [cube([other])])), 'cube')).toBe(false);
+    expect(offered(initialGameState(table([], {}, [cube([{ ...drone, stopped: true }])])), 'cube')).toBe(false);
+  });
+});
