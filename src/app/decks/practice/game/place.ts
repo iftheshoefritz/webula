@@ -493,6 +493,31 @@ export function runPlace(
       },
     };
   }
+  if (
+    pair === 'dilemmaPileTop>beneathMission' &&
+    step.of.kind === 'dilemmaPileTop' &&
+    step.to.kind === 'beneathMission' &&
+    'title' in step.to
+  ) {
+    // (#2839) "place the top card of the opponent on your left's dilemma pile beneath this mission": the top `count` cards,
+    // face up, beneath the first slot of the player's mission of that card title, with no pick, as Kol's place of the draw
+    // deck. A placed dilemma is overcome (Glossary › dilemmas, p. 17). With no such mission, or an empty pile, nothing
+    // moves (Glossary › actions › Effects, p. 15).
+    const slot = titledMissionOf(table, step.to.title);
+    const ids = slot >= 0 ? table.dilemmaPile.slice(0, step.of.count).map((c) => c.id) : [];
+    const moved = ids.length
+      ? moveCards(table, ids, { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' }, face: 'up' })
+      : table;
+    if (!moved) return null;
+    return {
+      table: moved,
+      record: {
+        step: 'dilemmasBeneath',
+        cards: ids.map((id) => cardName(table, id)),
+        ...(ids.length ? { mission: missionName(table, slot) } : {}),
+      },
+    };
+  }
   if (pair === 'dilemmaPileTop>beneathMission' && step.of.kind === 'dilemmaPileTop') {
     // Ja'chuq (#2734): the top of the dilemma pile, face up, beneath the mission the player picks. "A dilemma being placed
     // beneath a mission for any reason is being overcome" (Glossary › dilemmas, p. 17). An empty pile places none, and

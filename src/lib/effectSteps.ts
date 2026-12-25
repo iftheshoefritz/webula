@@ -3237,9 +3237,9 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     // Playing by the Rules (#2491): the mission it goes beneath is a pick; the attempted mission (#2621) is none.
     case 'overcomeDilemma':
       return !beneathPickedMission(step.to) || !!step.to.attempted;
-    // Ja'chuq (#2734): the top of the dilemma pile beneath a mission the player picks.
+    // Ja'chuq (#2734): the top of the dilemma pile beneath a mission the player picks; the attempted mission (#2839) is none.
     case 'dilemmaPileTop':
-      return !beneathPickedMission(step.to);
+      return !beneathPickedMission(step.to) || !!step.to.attempted;
     case 'thisCard':
     case 'fromSource':
     case 'drawDeckTop':
