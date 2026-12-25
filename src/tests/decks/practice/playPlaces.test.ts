@@ -167,10 +167,77 @@ describe("I.K.S. Voq'leng Ship of Prophecy (#3072)", () => {
     expect(crewsAt(mission('a'), equipment)).toEqual([]);
   });
 
+  // (#3074) The first clause: Qo'noS the only [AQ] mission, completed missions counted too.
+  describe('its own play', () => {
+    const QONOS = "Qo'noS Heart of the Empire";
+    const own = (...missions: { mission: ReturnType<typeof instance>; completed?: boolean }[]) =>
+      sorted(playPlacesOf(row(VOQLENG), tableOf(missions)))?.shipRows;
+    const gamma = () => ({ mission: instance(mission('g')) });
+    const delta = () => ({ mission: instance(mission('d')) });
+
+    it("plays at each [DQ] mission while Qo'noS is the only [AQ] mission", () => {
+      expect(own({ mission: instance(QONOS) }, delta(), gamma(), delta())).toEqual(expect.arrayContaining([1, 3]));
+      expect(own({ mission: instance(QONOS) }, delta(), gamma(), delta())).not.toContain(2);
+    });
+
+    it("plays at no [DQ] mission with another [AQ] mission, a completed one too, or with no Qo'noS", () => {
+      expect(own({ mission: instance(QONOS) }, delta(), { mission: instance(MOAB) })).not.toContain(1);
+      expect(own({ mission: instance(QONOS) }, delta(), { mission: instance(MOAB), completed: true })).not.toContain(1);
+      expect(own({ mission: instance(MOAB) }, delta())).toEqual([]);
+      expect(own(gamma(), delta())).toEqual([]);
+    });
+  });
+
   it('is quoted by its definition', () => {
+    const own = "While you command {Qo'noS} and no other [AQ] missions, you may play this ship at your [DQ] mission.";
+    expect(cardDefinitionOf(VOQLENG)?.abilities.map((a) => a.clause)).toContain(own);
+    expect(row(VOQLENG).gametext).toContain(own.toLowerCase());
     const clause = 'While this ship is at a [DQ] mission, you may play [Kli] personnel and equipment aboard this ship.';
     expect(cardDefinitionOf(VOQLENG)?.abilities.map((a) => a.clause)).toContain(clause);
     expect(row(VOQLENG).gametext).toContain(clause.toLowerCase());
+  });
+});
+
+describe('Enterprise Damaged Starship (#3074)', () => {
+  const ENTERPRISE = 'Enterprise Damaged Starship';
+  const expanse = cards.filter(
+    (c) =>
+      c.type === 'mission' &&
+      c.missiontype !== 'h' &&
+      c.keywords.includes('region: delphic expanse') &&
+      !c.gametext.includes('you may play'),
+  );
+  const first = (type: string, affiliation = '') => cards.find((c) => c.type === type && c.affiliation === affiliation && !c.gametext)!;
+  const at = (mission: string, completed = false) => ({
+    mission: instance(mission),
+    completed,
+    ships: [{ ...instance(ENTERPRISE), id: 'ship' }],
+  });
+  const crews = (card: Record<string, string>, ...slots: Parameters<typeof tableOf>[0]) =>
+    sorted(playPlacesOf(card, tableOf(slots)))?.crews;
+
+  it('takes [SF] personnel and equipment while at a Delphic Expanse mission', () => {
+    const equipment = cards.find((c) => c.type === 'equipment')!;
+    expect(crews(first('personnel', 'starfleet'), at(expanse[0].originalName))).toEqual(['ship']);
+    expect(crews(equipment, at(expanse[0].originalName))).toEqual(['ship']);
+    expect(crews(first('personnel', 'klingon'), at(expanse[0].originalName))).toEqual([]);
+    expect(crews(first('personnel', 'starfleet'), at(MOAB))).toEqual([]);
+  });
+
+  it('takes [NA] personnel there only while a Delphic Expanse mission of the player is complete', () => {
+    const na = first('personnel', 'non-aligned');
+    const [one, two] = expanse.map((c) => c.originalName);
+    expect(crews(na, at(one))).toEqual([]);
+    expect(crews(na, at(one, true))).toEqual(['ship']);
+    expect(crews(na, at(one), { mission: instance(two), completed: true })).toEqual(['ship']);
+    expect(crews(na, at(one), { mission: instance(MOAB), completed: true })).toEqual([]);
+    expect(crews(na, at(MOAB), { mission: instance(two), completed: true })).toEqual([]);
+  });
+
+  it('is quoted by its definition', () => {
+    const clauses = cardDefinitionOf(ENTERPRISE)?.abilities.map((a) => a.clause) ?? [];
+    expect(clauses).toHaveLength(2);
+    for (const clause of clauses) expect(row(ENTERPRISE).gametext).toContain(clause.toLowerCase());
   });
 });
 
@@ -229,8 +296,9 @@ describe('the parse', () => {
       'notAPlace',
     );
     expect(
-      classifySentence("while you command {qo'nos} and no other [aq] missions, you may play this ship at your [dq] mission").kind,
+      classifySentence("while you command {qo'nos} and more cards than an opponent, you may play this ship at your [dq] mission").kind,
     ).toBe('unread');
+    expect(classifySentence('while an opponent has more points, you may play this ship at your [dq] mission').kind).toBe('unread');
   });
 });
 

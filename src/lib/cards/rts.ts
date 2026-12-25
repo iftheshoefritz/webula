@@ -42,7 +42,7 @@ import { MINUS } from '../costModels/titles/common';
 import { forEachChosen, PTOL_REVEALS } from '../costModels/titles/opponentCost';
 import { completedMissionModel, tristanAdams } from '../costModels/titles/completedMission';
 import { costAction, costRule } from './costAbilities';
-import { hostRule } from './placeAbilities';
+import { hostRule, ownPlaceRule } from './placeAbilities';
 import { idsAtDestination, isStarfleet } from '../costModels/titles/tableUse';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { preventAboutTo, preventRevealed, takesAllFacing, unstoppedPersonnel } from '../triggers/titles/aboutTo';
@@ -594,9 +594,10 @@ export const RTS: CardDefinition[] = [
       },
     }),
   ]),
-  // I.K.S. Voq'leng Ship of Prophecy (#3072): the second clause. The first, "you may play this ship at your [DQ] mission",
-  // is unmodelled.
+  // I.K.S. Voq'leng Ship of Prophecy (#3072, #3074): both clauses are read from the game text (`playPlaces/parse.ts`). "No
+  // other [AQ] missions" counts every mission the player commands, completed or not.
   defineCard("I.K.S. Voq'leng Ship of Prophecy", [
+    ownPlaceRule("While you command {Qo'noS} and no other [AQ] missions, you may play this ship at your [DQ] mission.", WHILE),
     hostRule('While this ship is at a [DQ] mission, you may play [Kli] personnel and equipment aboard this ship.', WHILE),
   ]),
 ];
