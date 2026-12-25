@@ -4,7 +4,6 @@ import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { staffedShipAtThisMission } from '../tableView';
 import { chooseOne, draw, drawPerMission, examineReplace, fromDiscardToHand } from '../effectSteps';
-import { wonInvolvingThis } from '../triggers/titles/combat';
 import { ordered, whenPlayed } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
