@@ -568,7 +568,7 @@ const SHIPPED_DECKS_20A_SINCE = [
 // `botDilemmaPile20b.test.ts`.
 const SHIPPED_DECKS_20B_SINCE = ['Leeta Union Member'];
 // Batch 21a-1 of #2813 (#3071): `shippedDecks21aTurnStart.test.ts`, rows of the start of the turn.
-const SHIPPED_DECKS_21A_SINCE = ['U.S.S. Relativity Federation Timeship'];
+const SHIPPED_DECKS_21A_SINCE = ['U.S.S. Relativity Federation Timeship', 'Data Loyal Brother', 'Seven of Nine Notorious Scapegoat'];
 const LAST_DILEMMA_SINCE = ['Lyndsay Ballard Back From the Dead'];
 // Batch 6b-1 of #2807 (#2916): IMD, HaD, TSoP, personnel randomly selected by a dilemma.
 const RANDOMLY_SELECTED_MANDATORY_SINCE = ['Jadzia Dax Soldier of Fortune', 'Leeta Devoted Wife'];
@@ -663,6 +663,8 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Energize',
   // U.S.S. Relativity Federation Timeship (#3071), MoT, mandatory.
   'U.S.S. Relativity Federation Timeship',
+  // Data Loyal Brother (#3071), NE, mandatory.
+  'Data Loyal Brother',
   'Sendrii System Seek Savior',
   'Deal With the Count Man',
   // Nimbus III Hostage Crisis (#2839), SM.
@@ -685,6 +687,8 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Levin',
   'Ortakin',
   'Ceti Alpha V Forge Settlement',
+  // Seven of Nine Notorious Scapegoat (#3071), VP.
+  'Seven of Nine Notorious Scapegoat',
   'Ceti Alpha V Find Lifeless World',
   'Soltok IV Transport "Medical Supplies"',
   'Plasma Storm Depths Search for Missing Vessel',
