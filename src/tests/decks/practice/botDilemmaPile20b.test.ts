@@ -18,6 +18,8 @@ import { facingDilemmaOffersOf } from '../../../app/decks/practice/attemptAbilit
 import { personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { costPayable, orderCardsOf } from '../../../app/decks/practice/orders';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { attemptingCards, tableReducer } from '../../../app/decks/practice/tableReducer';
 import { triggerWindowOf } from '../../../app/decks/practice/triggers';
@@ -218,9 +220,10 @@ describe('Malcolm Reed Weapons Expert (#2841): a place of the revealed dilemma u
     const step = panelOf(game).orderStep as {
       step: string;
       revealed: CardInstance[];
-      beneath: { missions: { index: number; beneath: CardInstance[] }[] };
+      beneath: { which?: string; missions: { index: number; beneath: CardInstance[] }[] };
     };
     expect(step.step).toBe('revealDilemmas');
+    expect(step.beneath.which).toBe('a dilemma that costs 3 or less');
     expect(ids(step.revealed)).toEqual(['p1']);
     // Never the headquarters mission.
     expect(step.beneath.missions.map((m) => [m.index, ids(m.beneath)])).toEqual([
@@ -322,6 +325,9 @@ describe('Lyndsay Ballard Back From the Dead (#2841): while facing the last dile
     const [offer] = offersOf(last);
     const used = send(last, { type: 'useAttemptAbility', id: lyndsay, index: offer.ability.index, targetId: offer.targetId });
     expect(ids(used.table.discard)).toContain(lyndsay);
+    expect(used.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed', cost: { killedPersonnel: [NAME] } });
+    expect(logEntryText(used.log.at(-1)!)).toContain(`illed ${NAME}`);
+    expect(gameEventsOf(used.log.at(-1)!, used.table).map((e) => e.kind)).toContain('killed');
     const before = attributes(last, janeway);
     expect(attributes(used, janeway)).toEqual({
       integrity: before.integrity + 1,

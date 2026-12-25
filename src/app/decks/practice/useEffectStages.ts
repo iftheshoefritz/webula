@@ -1657,7 +1657,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             step: 'revealDilemmas',
             revealed,
             removed,
-            beneath: { atText: place.to.atText, missions },
+            beneath: {
+              atText: place.to.atText,
+              ...(place.of.kind === 'revealedThisWay' && place.of.maxCost !== undefined
+                ? { which: `a dilemma that costs ${place.of.maxCost} or less` }
+                : {}),
+              missions,
+            },
             onContinue: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
