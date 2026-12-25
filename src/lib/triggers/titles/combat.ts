@@ -44,3 +44,10 @@ export const inCombatInvolving =
   (test: DownloadTest[]) =>
   (event: GameEventOf<'inCombat'>, { view }: { view: TableView }): boolean =>
     involvedPersonnelOf(event, view).some((c) => downloadTakes({ test }, c.row));
+
+/**
+ * "When you win an engagement involving this personnel" (#3062): the player won (p. 14), and the source is among the
+ * involved personnel, those aboard the involved ships of an engagement (`engagementBegan`).
+ */
+export const wonInvolvingThis = (event: ResultEvent, { source }: TriggerContext): boolean =>
+  event.result === 'won' && !!source && event.personnel.some((c) => c.id === source.id);

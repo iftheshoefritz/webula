@@ -920,10 +920,15 @@ export const missionOfCard = (table: TableState, id: string): number | undefined
  * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission. Every such
  * place puts dilemmas, so never a mission whose card says "Dilemmas cannot be placed beneath this mission" (#2863,
  * Ferenginar Financial Hub, `beneathRulesOf`). With `minPoints` (#2841), only a mission worth that many points or more
- * on the view. With `here` (#2841), only the mission the card `sourceId` is at.
+ * on the view. With `here` (#2841), only the mission the card `sourceId` is at, or (#3062, Delta Pavonis Secure
+ * Expansion's "beneath this mission") the mission that card is.
  */
 export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo, sourceId?: string): number[] => {
-  const here = to.here && sourceId !== undefined ? missionOfCard(table, sourceId) : undefined;
+  const slotOf = (id: string) => {
+    const i = table.missions.findIndex((m) => m.mission?.id === id);
+    return i >= 0 ? i : missionOfCard(table, id);
+  };
+  const here = to.here && sourceId !== undefined ? slotOf(sourceId) : undefined;
   const points = to.minPoints === undefined ? null : tableViewOf(table).missions.map((m) => m.points);
   return table.missions.flatMap((slot, i) =>
     slot.mission &&

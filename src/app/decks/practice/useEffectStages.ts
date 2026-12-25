@@ -790,7 +790,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // picks, the attempted mission by default. Ja'chuq (#2734): the top of the dilemma pile, face down until placed.
           const pileTop = step.of.kind === 'dilemmaPileTop';
           const top = pileTop ? table.dilemmaPile[0] : table.dilemmaStack[0];
-          const missions = placeBeneathMissionsOf(table, to, pendingOrder?.id).map((index) => ({
+          const missions = placeBeneathMissionsOf(table, to, pendingOrder?.id ?? pendingTrigger?.target.source).map((index) => ({
             index,
             mission: table.missions[index].mission!,
           }));
