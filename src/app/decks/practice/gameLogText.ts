@@ -1141,6 +1141,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : []),
           ...(s.revealed?.length ? [`revealed ${cardsText(s.revealed)} from the hand`] : []),
           ...(s.killed?.length ? [`killed ${cardsText(s.killed)}`] : []),
+          ...(s.removed?.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
         ];
       case 'exchangeTop':
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
@@ -1217,6 +1218,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...(isNames(s.discardedAtRandom)
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]
       : []),
+    // Cardassian Outskirts (#2822): "placed Invented Rifle in the discard pile; scored 5 points".
+    ...(typeof s.scored === 'number' ? [`scored ${s.scored} ${s.scored === 1 ? 'point' : 'points'}`] : []),
     // Warrior's Resolve's modify after its removal (#2689): "made I.K.S. Koraga Range +3, Weapons +3, Shields +3".
     // A Royal Welcome's (#2698): "made Invented Doctor attributes +1".
     ...(s.modified ? [modifiedText(s.modified)] : []),

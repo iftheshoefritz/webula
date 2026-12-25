@@ -20,10 +20,13 @@ import {
   draw,
   fromDiscardToDeckBottom,
   fromDiscardToHand,
+  losePoints,
+  score,
   shuffle,
 } from '../effectSteps';
 import type { Cost } from '../costSteps';
 import { triggerRow } from '../triggers/model';
+import { onThisCompleted } from '../triggers/titles/completion';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { titled } from '../playModels/rows';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
@@ -388,5 +391,11 @@ export const US: CardDefinition[] = [
     unmodelledOrder(
       "Order - Discard a Crime card from hand to randomly select a non-ship card from an opponent's hand and place it on your Display of Wealth.",
     ),
+  ]),
+  defineCard('Torga IV Strained Negotiations', [
+    // (#2822) "Each player": the opponent's half is not reachable on the solo table (#2242, #1758).
+    onThisCompleted('When your personnel complete this mission, choose one: each player scores 5 points; or each player loses 5 points.', [
+      chooseOne({ text: 'score 5 points', steps: [score(5)] }, { text: 'lose 5 points', steps: [losePoints(5)] }),
+    ]),
   ]),
 ];

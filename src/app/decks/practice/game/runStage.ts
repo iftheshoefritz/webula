@@ -766,7 +766,8 @@ export function runStage(
       else tail.flippedMission = flip;
       continue;
     }
-    if (!lead) return null;
+    // Every step below leads its stage, but the score for each card the lead took (#2822, Cardassian Outskirts).
+    if (!lead && !(step.kind === 'score' && step.perPick)) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
       // then the chosen one on top; Machinations (#2664) of a cost read from the effect's records, to the dilemma stack.
@@ -986,7 +987,7 @@ export function runStage(
       if (!option) return null;
       // An option that begins combat (#2652, All-Out War) only while a group may begin it.
       if (option.steps.some((s) => s.kind === 'combat' && beginGroupsOf(table, s).length === 0)) return null;
-      let paidNames: Partial<Record<'stopped' | 'revealed' | 'killed', string[]>> = {};
+      let paidNames: Partial<Record<'stopped' | 'revealed' | 'killed' | 'removed', string[]>> = {};
       if (option.cost?.length) {
         const sourceId =
           subject.kind === 'trigger'
@@ -999,9 +1000,11 @@ export function runStage(
         });
         if (!paid) return null;
         table = paid.table;
-        // The cards each step took, by its verb (#2865): Alice 471's reveal of the hand or kill of herself.
+        // The cards each step took, by its verb (#2865): Alice 471's reveal of the hand or kill of herself,
+        // or Sha Ka Ree's removal of a ship from the game (#2822).
         for (const p of paid.paid) {
-          const key = p.step.kind === 'reveal' ? 'revealed' : p.step.kind === 'kill' ? 'killed' : 'stopped';
+          const key =
+            p.step.kind === 'reveal' ? 'revealed' : p.step.kind === 'kill' ? 'killed' : p.step.kind === 'remove' ? 'removed' : 'stopped';
           paidNames = { ...paidNames, [key]: [...(paidNames[key] ?? []), ...p.names] };
         }
       }
@@ -1352,9 +1355,15 @@ export function runStage(
           .filter(Boolean),
       );
       // Homeward Bound (#2402): none without a mission of `ifCommandsMission`; One With the Borg (#2461): per personnel.
-      const delta = step.perSpeciesOf ? step.points * species.size : scoreStepPoints(start, step, triggerEntry);
+      // Cardassian Outskirts (#2822): for each card the stage's lead placed, so the lead's record keeps the points.
+      const delta = step.perPick
+        ? step.points * removedCount
+        : step.perSpeciesOf
+          ? step.points * species.size
+          : scoreStepPoints(start, step, triggerEntry);
       const next = tableReducer(table, { type: 'adjustScore', delta });
-      record = { step: 'score', points: next.score - table.score };
+      if (step.perPick && !lead) tail.scored = next.score - table.score;
+      else record = { step: 'score', points: next.score - table.score };
       table = next;
       continue;
     }
@@ -1380,6 +1389,7 @@ export function runStage(
       ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...(tail.placedOnThis ? { placedOnThis: tail.placedOnThis } : {}),
       ...(tail.placedAtHeadquarters ? { placedAtHeadquarters: tail.placedAtHeadquarters } : {}),
+      ...(tail.scored !== undefined ? { scored: tail.scored } : {}),
       ...(tail.modified ? { modified: tail.modified } : {}),
       ...(tail.flippedMission ? { flippedMission: tail.flippedMission } : {}),
       ...shuffledTail,

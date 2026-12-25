@@ -16,6 +16,7 @@ import {
   type DownloadTest,
 } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
+import { onThisCompleted } from '../triggers/titles/completion';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { hasTrait, rowAt, slotOf, subtractWhen, toPlay } from '../modifiers/builders';
 import { commands, commandsCardTitled, missionAt, type Condition } from '../tableView';
@@ -558,5 +559,20 @@ export const TM: CardDefinition[] = [
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1) }],
     }),
+  ]),
+  defineCard('The Celestial Temple Seek Prophetic Guidance', [
+    // (#2822) Two cards of different card titles: "Two cards represent the same thing if they have the same card title"
+    // (Other Important Rules › Uniqueness, p. 13).
+    onThisCompleted(
+      'When you complete this mission, you may download two different cards. Those cards must be Orb or Prophet cards.',
+      [
+        {
+          ...download(2, 'two different Orb or Prophet cards', [{ keywords: ['orb'] }, { keywords: ['prophet'] }]),
+          pick: { differentTitles: true },
+        },
+        shuffle(),
+      ],
+      { may: true },
+    ),
   ]),
 ];

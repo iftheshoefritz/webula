@@ -1586,12 +1586,14 @@ export type StopOneCost = Extract<CostStep, { kind: 'stop' }> & { of: { kind: 'y
 /**
  * The cost steps an option of a `chooseOne` may pay: a `StopOneCost`; or (#2865) a reveal of cards of the hand and the
  * kill of the ability's own card, the two branches of Alice 471's "you may reveal three Androids from hand. If you do
- * not, kill this personnel.", one option each, so a hand that cannot pay the reveal leaves the kill alone.
+ * not, kill this personnel.", one option each, so a hand that cannot pay the reveal leaves the kill alone; or (#2822) a
+ * removal of a card of the discard pile from the game, Sha Ka Ree's "unless you remove a ship in your discard pile".
  */
 export type OptionCost =
   | StopOneCost
   | (Extract<CostStep, { kind: 'reveal' }> & { of: { kind: 'fromHand' } })
-  | (Extract<CostStep, { kind: 'kill' }> & { of: { kind: 'thisCard' } });
+  | (Extract<CostStep, { kind: 'kill' }> & { of: { kind: 'thisCard' } })
+  | (Extract<CostStep, { kind: 'remove' }> & { of: { kind: 'fromDiscardPile' } });
 
 /** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
 export interface ChooseOneStep {
@@ -1854,6 +1856,10 @@ export type CardSource =
   // from the table's one dilemma pile (the bot's in a bot game), which "his or her dilemma pile" reads.
   | { kind: 'beneathYourMissions' }
   | { kind: 'commandedPersonnel' }
+  // The cards "here" of a mission's "When you complete this mission" (#2822): those of the away team and the crews at the
+  // mission the player completed last, stopped ones too. With `aboardCompletingShip`, only the crew and the equipment of
+  // "the completing ship", the one the involved personnel are aboard; at a planet mission there is none.
+  | { kind: 'atCompletedMission'; aboardCompletingShip?: true }
   // The player's core (#2856), the events and the dilemmas there: Northwest Passage's "each dilemma in your core".
   | { kind: 'core' };
 
@@ -1864,6 +1870,8 @@ export const cardSourceText = (source: CardSource): string => {
       return "the opponent's brig";
     case 'brig':
       return 'your brig';
+    case 'atCompletedMission':
+      return source.aboardCompletingShip ? 'the completing ship' : 'the completed mission';
     case 'discardPile':
       return 'your discard pile';
     case 'removedFromGame':
@@ -2794,6 +2802,27 @@ export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   to: { kind: 'drawDeck' },
 });
 /**
+ * "place one of your Medical personnel here in their owner's discard pile" (#2822, Beta Cassius): the verb place, up to
+ * `upTo` cards at the mission just completed, or aboard the completing ship. A place is no kill and no discard.
+ */
+export const fromCompletedMissionToDiscard = (
+  upTo: number,
+  testText: string,
+  test: DownloadTest[],
+  opts: { exactly?: true; aboardCompletingShip?: true } = {},
+): PlaceStep => ({
+  kind: 'place',
+  of: {
+    kind: 'pickedFromSource',
+    source: { kind: 'atCompletedMission', ...(opts.aboardCompletingShip ? { aboardCompletingShip: true as const } : {}) },
+    upTo,
+    test,
+    testText,
+    ...(opts.exactly ? { exactly: true as const } : {}),
+  },
+  to: { kind: 'discardPile' },
+});
+/**
  * "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. With
  * `exactly` (#2531), "take two personnel": exactly `upTo`, or each candidate when fewer.
  */
@@ -2903,12 +2932,12 @@ export const equallyFromDiscardToDeckTop = (testText: string, test: DownloadTest
 });
 /**
  * "take a personnel from your discard pile and place him or her on the bottom of his or her owner's deck" (#2402, Old
- * Feelings, Signs of Sentience): the verb place, one card of the discard pile that passes `test` to the bottom of the
- * draw deck.
+ * Feelings, Signs of Sentience): the verb place, one card of the discard pile that passes `test`, or up to `upTo` (#2822),
+ * to the bottom of the draw deck, in the order picked.
  */
-export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[]): PlaceStep => ({
+export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[], upTo = 1): PlaceStep => ({
   kind: 'place',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1, test, testText },
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeckBottom' },
 });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });

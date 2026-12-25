@@ -1,7 +1,9 @@
 // The helpers of the completion triggers (#1903): "When you complete a mission, … score N points." The rows are in
 // the card definitions (`src/lib/cards/`, #1999).
 
-import { downloadTakes, score, type DownloadTest } from '../../effectSteps';
+import { downloadTakes, score, type DownloadTest, type EffectStep } from '../../effectSteps';
+import { SKILL_INDEX } from '../../dilemmaBot/requirements';
+import { personnel } from '../../tableView';
 import type { TableView, ViewMission, ViewShip, ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
@@ -28,6 +30,45 @@ export const scoreOnCompletion = (
 /** "…, if this ship is at that mission": the completed mission is the source's. */
 export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { sourceSlot }) =>
   sourceSlot?.index === event.missionIndex;
+
+/**
+ * A mission's "When you complete this mission, …" (#2822), a trigger of step 5.d (Glossary › attempting missions, p. 16):
+ * the row of the clause `text` from the mission card, with `steps`. `where` adds a condition to `atThatMission`.
+ */
+export const onThisCompleted = (
+  text: string,
+  steps: EffectStep[],
+  extra: TriggerExtra & { where?: NonNullable<TriggerEvent<'missionCompleted'>['where']> } = {},
+): AbilityInput => {
+  const { where = atThatMission, ...rest } = extra;
+  return triggered({ when: 'mission.completed' }, triggerRow(text, 'mission', { kind: 'missionCompleted', where }, steps, rest));
+};
+
+/** "Here", at this mission as it is completed (#2822): a card of its away team or crews passes `test`, stopped or not. */
+export const completedWithHere =
+  (test: DownloadTest[]): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, context) =>
+    atThatMission(event, context) &&
+    !!context.sourceSlot &&
+    [...context.sourceSlot.awayTeam, ...context.sourceSlot.ships.flatMap((s) => s.crew)].some((c) => downloadTakes({ test }, c.row));
+
+/** The ship "completing" this mission (#2822) has a card aboard that passes `test`: the ship an involved personnel is aboard. */
+export const completedWithAboard =
+  (test: DownloadTest[]): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, context) =>
+    atThatMission(event, context) &&
+    !!context.sourceSlot?.ships
+      .find((s) => s.crew.some((c) => event.involved.includes(c.id)))
+      ?.crew.some((c) => downloadTakes({ test }, c.row));
+
+/** "…, if your personnel completing it have `count` `skill`" (#2822): the levels of the involved personnel, added up. */
+export const completedHaving =
+  (count: number, skill: string): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, context) =>
+    atThatMission(event, context) &&
+    personnel(context.view, { unstopped: false })
+      .filter((p) => event.involved.includes(p.id))
+      .reduce((n, p) => n + (p.skills?.[SKILL_INDEX[skill]] ?? 0), 0) >= count;
 
 /**
  * "…, if this ship is at that mission and …" (#2942): the source is a ship of the completed mission's ship row whose
