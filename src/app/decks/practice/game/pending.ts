@@ -238,11 +238,13 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
   if (!name || !model) return null;
   if (model.needsOpponentDilemmaPile && table.opponent !== 'bot') return null;
   // The Enterprise's "play at cost -4 to ignore its next ability" (#1811): the choice taken ignores the effect.
-  if (
-    model.ignoredByCostChoice &&
-    entryCharges(state.log, target.entry).some((ch) => ch.target.move === target.move && ch.target.card === target.card && ch.choiceTaken)
-  )
-    return null;
+  // "You may play this personnel at cost +3 to download two cards" (#3089): only the choice taken has the effect.
+  if (model.ignoredByCostChoice || model.onlyWithCostChoice) {
+    const taken = entryCharges(state.log, target.entry).some(
+      (ch) => ch.target.move === target.move && ch.target.card === target.card && ch.choiceTaken,
+    );
+    if (taken ? model.ignoredByCostChoice : model.onlyWithCostChoice) return null;
+  }
   const stage = playStagesOf(model, orderChoicesOf(play.steps))[play.steps.length];
   if (!stage) return null;
   const instance = playedCardOnTable(table, name, play.to);

@@ -22,6 +22,12 @@ export const whenPlayed = (clause: string, row: PlayRow): AbilityInput => ({
 });
 
 /**
+ * The effect `row` a play's optional cost buys (#3089), "You may play this personnel at cost +3 to download two cards.":
+ * the cost ability quotes that sentence, and `clause` is the text that follows it, "Those cards must be …".
+ */
+export const boughtByCost = (clause: string, row: PlayRow): AbilityInput => whenPlayed(clause, { ...row, onlyWithCostChoice: true });
+
+/**
  * The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. `options.prompt` is how
  * the table shows the steps (`ResolveModel`'s `prompt`); `options.needsOpponentDilemmaPile` keeps it to a bot game.
  */

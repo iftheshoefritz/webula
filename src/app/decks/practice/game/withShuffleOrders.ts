@@ -388,10 +388,19 @@ export function withShuffleOrders(
       }
       // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
       if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
+      // A card of the hand placed on the deck for its shuffle (#3089, Spock Flirting with Danger).
+      if (place?.of.kind === 'fromHand' && place.to.kind === 'drawDeckTop' && Array.isArray(action.ids))
+        joining.push(...table.hand.filter((c) => action.ids!.includes(c.id)));
+      // The cards an examine takes into hand before the shuffle of the rest (#3089, Areel Shaw).
+      const taken = stepOf(steps, 'examine') && Array.isArray(action.take) ? action.take : [];
       const leaving =
         download?.of.kind === 'copyOfCommanded'
           ? [downloadCopyOf(table, action.personnelId ?? '')?.id]
-          : [...(Array.isArray(action.ids) && !joining.length ? action.ids : []), ...(Array.isArray(action.deckIds) ? action.deckIds : [])];
+          : [
+              ...(Array.isArray(action.ids) && !joining.length ? action.ids : []),
+              ...(Array.isArray(action.deckIds) ? action.deckIds : []),
+              ...taken,
+            ];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
     }
     // A random discard from the hand (#2531, Disruptive Presence) carries the roll, so undo, redo and a reload discard

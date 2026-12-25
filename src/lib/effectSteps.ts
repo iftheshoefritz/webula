@@ -631,7 +631,8 @@ export interface RevealStep {
   discardEach?: { test: DownloadTest[]; testText: string };
 }
 
-export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
+/** Where the cards not taken go; `'shuffled'` (#3089, Areel Shaw) leaves them on top for the shuffle step after it. */
+export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom' | 'shuffled';
 
 /** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
 export interface ExamineDrawDeckStep {
@@ -644,6 +645,11 @@ export interface ExamineDrawDeckStep {
    * "a number of cards from the top of your deck equal to the number of your Changelings present".
    */
   countOf?: Exclude<ShownCount, number>;
+  /**
+   * The cards of the bottom of the draw deck it examines too (#3089), Hikaru Sulu Senior Helmsman's "the top two cards of
+   * your deck and the bottom two cards of your deck". A card that is both is examined once.
+   */
+  andBottom?: number;
   take: ExamineTakeCount;
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
@@ -2742,7 +2748,7 @@ export const download = (upTo: DownloadCount, testText: string, test: DownloadTe
   may: true,
 });
 /** An examine that takes no card and puts the `count` examined cards back, on top or to either end (#2017). */
-export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottomOrdered'>): ExamineDrawDeckStep => ({
+export const examineReplace = (count: number, rest: 'topOrdered' | 'topOrBottom'): ExamineDrawDeckStep => ({
   kind: 'examine',
   count,
   take: { kind: 'fixed', count: 0 },

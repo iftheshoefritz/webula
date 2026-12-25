@@ -787,6 +787,15 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ...(s.top ? [`put ${s.top} on top`] : []),
             ...(s.bottom ? [`placed ${s.bottom} on the bottom`] : []),
           ];
+        // Areel Shaw (#3089): the rest shuffled into the deck, which the shuffle's own clause says.
+        if (s.shuffledIn && isIndex(s.top))
+          return [
+            `examined ${cardsCountText(s.taken.length + s.top)}`,
+            `took ${s.taken.length ? cardsText(s.taken) : 'no card'} into hand`,
+          ];
+        // Hikaru Sulu (#3089): "examined 4 cards of the top and the bottom of the draw deck".
+        if (s.andBottom && isIndex(s.top))
+          return [`examined ${cardsCountText(s.top)} of the top and the bottom of the draw deck`, `put ${s.top} on top`];
         if (isIndex(s.top)) return examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken);
         // You Could Be Invaluable (#2619): "revealed A, B, C and D", then the take. Cryptic Revelation (#2619): "removed C
         // from the game".

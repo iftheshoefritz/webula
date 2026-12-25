@@ -34,8 +34,8 @@ import { hasWord } from '../modifiers/words';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, PLAYED, selfGain, immuneToDilemmas } from './modifierAbilities';
-import { discardACard, playDownload, tableCondition } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { discardACard, downloadSteps, playDownload, tableCondition } from '../playModels/rows';
+import { boughtByCost, ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { firstAndroid, hasKeyword, isAndroid, isCompleted, isPersonnelPlay, missionRuleModel } from '../costModels/titles/missionRule';
@@ -304,6 +304,15 @@ export const TM: CardDefinition[] = [
   ]),
   defineCard('James T. Kirk Dubious Duplicate', [
     costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
+    boughtByCost('Those cards must be Android, non-Artifact equipment, Infiltration, or Punishment cards.', {
+      steps: downloadSteps(2, 'Android, non-Artifact equipment, Infiltration, or Punishment cards', [
+        { species: ['android'] },
+        { types: ['equipment'], notKeywords: ['artifact'] },
+        { keywords: ['infiltration'] },
+        { keywords: ['punishment'] },
+      ]),
+      text: 'You may download two Android, non-Artifact equipment, Infiltration, or Punishment cards.',
+    }),
   ]),
   defineCard('Pavel A. Chekov Hapless Puppet', [
     costRule(

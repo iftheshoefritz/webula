@@ -353,6 +353,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             step: 'examineReplace',
             examined,
             rest: step.rest,
+            ...(step.andBottom ? { andBottom: true as const } : {}),
             ...(step.dilemmaPile ? { dilemmaPile: step.dilemmaPile } : {}),
             onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }),
           };
@@ -368,6 +369,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           takes: (c: CardInstance) => examineTakes(step, c.card),
           ...(step.testText ? { testText: step.testText } : {}),
           ...(step.rest === 'topOrdered' ? { toTop: true as const } : {}),
+          ...(step.rest === 'shuffled' ? { shuffled: true as const } : {}),
           ...(step.reveal ? { reveal: true as const } : {}),
           ...(step.restEach ? { restEach: step.restEach } : {}),
           onApply: (take: string[], rest: string[]) => {
@@ -379,7 +381,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 bottom: rest.filter((_, i) => each[i] === 'bottom'),
                 removed: rest.filter((_, i) => each[i] === 'removed'),
               });
-            send(step.rest === 'topOrdered' ? { take, top: rest } : { take, bottom: rest });
+            send(step.rest === 'topOrdered' || step.rest === 'shuffled' ? { take, top: rest } : { take, bottom: rest });
           },
         };
       }
@@ -910,6 +912,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           (to.kind === 'aboardThis' || to.kind === 'drawDeckTop' || (to.kind === 'beneathMission' && 'title' in to))
         ) {
           const cards = handPlaceCandidates(table, step);
+          const shuffledIn = to.kind === 'drawDeckTop' && stage.steps.some((s) => s.kind === 'shuffle' && !s.pile);
           const where =
             to.kind === 'aboardThis'
               ? 'aboard this ship'
@@ -918,8 +921,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 : `beneath your ${'title' in to ? to.title : ''}`;
           return {
             step: 'orderCost',
-            task: `Place ${step.of.text} from hand ${where}`,
-            action: 'Place',
+            // Spock Flirting with Danger (#3089): the shuffle after it makes the place a shuffle into the deck.
+            task: shuffledIn ? `Shuffle ${step.of.text} from hand into your deck` : `Place ${step.of.text} from hand ${where}`,
+            action: shuffledIn ? 'Shuffle' : 'Place',
             count: handCount(step.of, cards.length),
             ...(step.of.upTo || !cards.length ? { upTo: true as const } : {}),
             cards,
@@ -1733,6 +1737,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: (ids) => send({ ids }),
           };
         }
+        // Spock Flirting with Danger (#3089): the hand of a played card's effect, a confirm.
+        if (step.of.kind === 'hand' && pendingPlay)
+          return {
+            step: 'orderCost',
+            task: 'Reveal your hand',
+            action: 'Reveal',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log. Edward
         // Jellico Brusque Martinet (#3053): the discard of the revealed cards of a test runs with it.
         if (step.of.kind === 'drawDeckTop')
