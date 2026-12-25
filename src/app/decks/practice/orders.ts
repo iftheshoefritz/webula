@@ -101,7 +101,8 @@ export function orderCardsOf(table: TableState): OrderCard[] {
     if (slot.mission) add(slot.mission, ['mission'], undefined, i);
     for (const c of slot.awayTeam) add(c, ['personnel', 'equipment'], slot.awayTeam);
     for (const ship of slot.ships) {
-      add(ship, ['ship']);
+      // The mission the ship is at (#2841, Assimilated Transport's "at one of your non-headquarters missions").
+      add(ship, ['ship'], undefined, i);
       const crew = ship.crew ?? [];
       for (const c of crew) add(c, ['personnel', 'equipment'], crew);
     }
@@ -278,13 +279,16 @@ export function costCandidates(
   // The Killers Are Here (#2737): of a ship that passes a test, and with `engages` only one whose ship, without him, may
   // still begin an engagement: staffed, at a mission that is not a headquarters mission.
   if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') {
-    const { shipTitled, ship: shipTest, test, engages } = step.of;
+    // With `thisShip` (#2841, Assimilated Transport), only aboard the ability's own card; with `notOwned`, only a personnel
+    // the player commands but does not own.
+    const { shipTitled, ship: shipTest, test, engages, thisShip, notOwned } = step.of;
     return table.missions
       .filter((m) => !engages || (!!m.mission && !isHeadquarters(m.mission.card)))
       .flatMap((m) => m.ships)
       .filter(
         (ship) =>
           !!ship.card &&
+          (!thisShip || ship.id === sourceId) &&
           (shipTitled === undefined || rowCardTitleOf(ship.card) === shipTitled.toLowerCase()) &&
           (shipTest === undefined || downloadTakes({ test: shipTest }, ship.card)),
       )
@@ -293,6 +297,7 @@ export function costCandidates(
           (c) =>
             typeOf(c) === 'personnel' &&
             downloadTakes({ test }, c.card) &&
+            (!notOwned || ownerOf(c) !== 'player') &&
             (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) })),
         ),
       );
@@ -468,7 +473,7 @@ export const costPayable = (
     // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
     // A kill of a personnel present (#3023) reads the source's `group`.
     if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-      return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length > 0;
+      return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length >= costPickCount(step);
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     // Reyga Young Scientist (#3024): "remove two Rule cards from beneath your {Ferenginar}" needs two such cards.
@@ -860,23 +865,36 @@ export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: st
   );
 }
 
+/** The slot a ship, a personnel or an equipment is at, on the ship row, aboard or in the away team; undefined for none. */
+const missionOfCard = (table: TableState, id: string): number | undefined => {
+  const at = (c: CardInstance) => c.id === id;
+  const slot = table.missions.findIndex((m) => m.awayTeam.some(at) || m.ships.some((s) => at(s) || (s.crew ?? []).some(at)));
+  return slot >= 0 ? slot : undefined;
+};
+
 /**
  * The mission slots a place beneath a picked mission (#2491, `PlaceTo` `beneathPickedMission`) may put its cards
  * beneath, in slot order: each slot with a mission card, with `notHeadquarters` never a headquarters mission, with
  * `missionType` (#2548) only a mission of that type, and with `attempted` (#2621) only the attempted mission. Every such
  * place puts dilemmas, so never a mission whose card says "Dilemmas cannot be placed beneath this mission" (#2863,
- * Ferenginar Financial Hub, `beneathRulesOf`).
+ * Ferenginar Financial Hub, `beneathRulesOf`). With `minPoints` (#2841), only a mission worth that many points or more
+ * on the view. With `here` (#2841), only the mission the card `sourceId` is at.
  */
-export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo): number[] =>
-  table.missions.flatMap((slot, i) =>
+export const placeBeneathMissionsOf = (table: TableState, to: BeneathPickedMissionTo, sourceId?: string): number[] => {
+  const here = to.here && sourceId !== undefined ? missionOfCard(table, sourceId) : undefined;
+  const points = to.minPoints === undefined ? null : tableViewOf(table).missions.map((m) => m.points);
+  return table.missions.flatMap((slot, i) =>
     slot.mission &&
     !beneathRulesOf(slot.mission.card).noDilemmas &&
     (!to.attempted || table.attempt?.missionIndex === i) &&
+    (!to.here || here === i) &&
     !(to.notHeadquarters && isHeadquarters(slot.mission.card ?? null)) &&
-    (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType }))
+    (!to.missionType || missionPasses(slot.mission.card, { missionType: to.missionType })) &&
+    (!points || (points[i] ?? 0) >= to.minPoints!)
       ? [i]
       : [],
   );
+};
 
 /** Whether a mission card has the quadrant letter and the type of `at` (#2021, #2402); any when `at` names neither. */
 function missionPasses(card: Record<string, unknown> | null | undefined, at: NonNullable<ShipRowTo['at']>): boolean {

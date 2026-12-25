@@ -587,9 +587,14 @@ export type ExamineOf =
  * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
  * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
  * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
- * of the discarded card").
+ * of the discarded card"), or (#2841) one for each unstopped personnel the player commands that passes `test`, at most
+ * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)".
  */
-export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' } | { kind: 'discardedCost' };
+export type ShownCount =
+  | number
+  | { kind: 'completedMissions'; missionType: 'planet' }
+  | { kind: 'discardedCost' }
+  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number };
 
 /**
  * "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log.
@@ -2080,6 +2085,11 @@ export type FromSourceOf =
 export interface RevealedThisWayOf {
   kind: 'revealedThisWay';
   couldBeFacedThere?: true;
+  /**
+   * Only a dilemma of this printed cost or less (#2841, Malcolm Reed Weapons Expert's "If that dilemma costs 3 or less,
+   * place it face up beneath your non-[HQ] mission"); one that costs more stays where it was.
+   */
+  maxCost?: number;
 }
 
 /** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards" (#2340, #2354). */
@@ -2274,6 +2284,16 @@ export interface BeneathPickedMissionTo {
    * Overcoming Dilemmas" puts an overcome dilemma beneath the attempted mission (Glossary › attempting missions, p. 16).
    */
   attempted?: true;
+  /**
+   * Only a mission worth this many points or more (#2841, Leeta Union Member's "your mission that is worth 40 or more
+   * points"), as `PerMissionTest.minPoints` reads them: the points of the view, a change to them included.
+   */
+  minPoints?: number;
+  /**
+   * "beneath this mission" of a card at a mission (#2841, Assimilated Transport): only the mission the ability's own card
+   * is at, with no pick; none when it is at none.
+   */
+  here?: true;
 }
 
 /** Whether a place beneath a mission is a pick of the player's (#2491), not the mission of a card title. */

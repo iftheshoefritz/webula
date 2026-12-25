@@ -236,6 +236,7 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
   const { target, card: name } = play;
   const model = name ? playModelOf(name) : undefined;
   if (!name || !model) return null;
+  if (model.needsOpponentDilemmaPile && table.opponent !== 'bot') return null;
   // The Enterprise's "play at cost -4 to ignore its next ability" (#1811): the choice taken ignores the effect.
   if (
     model.ignoredByCostChoice &&

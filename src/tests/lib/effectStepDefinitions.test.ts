@@ -187,6 +187,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Dukat Pah-Wraith Puppet 0': '#3044',
   'Charles Tucker III Damaged Engineer 0': '#3044',
   'U.S.S. Defiant Stolen Warship 0': '#3044',
+  // Orders on the bot's dilemma pile (#2841): `botDilemmaPile20b.test.ts`.
+  'Malcolm Reed Weapons Expert 0': '#2841',
+  'Assimilated Transport 0': '#2841',
   // Orders on the cards beneath Ferenginar (#3042): `ferenginarOrders.test.ts`.
   'Ishka Moogie 0': '#3042',
   'Zek The Grand Nagus 0': '#3042',
@@ -222,6 +225,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'U.S.S. Enterprise-D Humanitarian Envoy': '#2873',
   // #2848: the "When you play" downloads of `whenPlayedDownloads.test.ts`.
   'Lwaxana Troi Psychic Tutor': '#2848',
+  // #2841: Worf's examine of the bot's dilemma pile, of `botDilemmaPile20b.test.ts`.
+  'Worf Principled Warrior': '#2841',
   'Jean-Luc Picard Battleship Captain': '#2785',
   'Logan Black': '#2848',
   'Fontaine Enigmatic Rebel': '#2849',
