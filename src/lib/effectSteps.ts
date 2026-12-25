@@ -310,7 +310,9 @@ export interface DrawInstead {
  *   dilemma pile, hand, or discard pile" (Play and Draw Cards › Important Game Terms, p. 9), and a download places the
  *   card in the hand (same section), so a count after a download does not count the downloaded card. Fajo's Menagerie's
  *   "for each non-Hand Weapon equipment you command". A cost's destroy of "one of your non-Hand Weapon equipment"
- *   (Grav-Plating Trap, `CostDestroyOf`) reads `commandedCardsOf` too, not this selector.
+ *   (Grav-Plating Trap, `CostDestroyOf`) reads `commandedCardsOf` too, not this selector. With `test` (#3071), only the
+ *   cards that pass it; with `stopped`, the stopped ones too, for a verb that uses none of their characteristics: U.S.S.
+ *   Relativity Federation Timeship's "place each non-[Fut] personnel you command in his or her owner's discard pile".
  * - `commandedNotOwned` (#2449): the cards in play the player commands but does not own (`commandedNotOwnedOf`), stopped
  *   ones too, "When your card is stopped, you do not "lose command" of that card" (Glossary › stopped, p. 19); "a
  *   personnel you command but do not own" (p. 9) with a personnel test. A cost's place of one is `CostPlaceOf` of the
@@ -347,7 +349,7 @@ export interface DrawInstead {
  */
 export type CardSelector =
   | { kind: 'coverUsers' }
-  | { kind: 'commanded' }
+  | { kind: 'commanded'; test?: DownloadTest[]; stopped?: true }
   | { kind: 'commandedNotOwned' }
   | { kind: 'namedPersonnel' }
   | { kind: 'eventSubject' }

@@ -7,6 +7,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import {
+  discardableFromHand,
   downloadTakes,
   isDamageCard,
   type DownloadTest,
@@ -543,11 +544,23 @@ export const orderRandomCandidatesOf = (table: TableState, step: CostStep, sourc
  * Whether the player can pay the cost of an option of a `chooseOne` (#2567, Tampering With Time's "stop one of your
  * [Fut] personnel"): the counts of its steps, as a trigger's offer reads them. An option with no cost always can. An
  * option that begins combat or an engagement (#2652, All-Out War's "begin combat or an engagement") can only while a
- * group may begin it, as an order's own combat (`pendingOrders`).
+ * group may begin it, as an order's own combat (`pendingOrders`). An option that leads with a discard of the hand, no
+ * "may", can only while a card of the hand passes its test (#3071, Data Loyal Brother's "you must discard an event from
+ * hand or stop this personnel"): with none, the other option is the one the player can do.
  */
-export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sourceId: string): boolean =>
-  costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } }) &&
-  option.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0);
+export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sourceId: string): boolean => {
+  const lead = option.steps[0];
+  return (
+    costPayable(table, option.cost ?? [], sourceId, { counts: { randomOf: () => [] } }) &&
+    option.steps.every((step) => step.kind !== 'combat' || beginGroupsOf(table, step).length > 0) &&
+    !(
+      lead?.kind === 'discard' &&
+      lead.of.kind === 'fromHand' &&
+      !lead.may &&
+      !discardableFromHand(lead.of, table.hand).some((c) => c.id !== sourceId)
+    )
+  );
+};
 
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
