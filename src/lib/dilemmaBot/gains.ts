@@ -213,6 +213,16 @@ export interface PersonnelGain {
   grant?: PartnerTest;
   /** The grant leaves its source out (#2971), `SelfGain.others`. */
   grantOthers?: true;
+  /** The attribute requirements it lets the group meet with another attribute (#3020), `SelfGain.meets`: no change of a profile. */
+  meets?: AttributeMeet;
+}
+
+/** An attribute requirement met with the total of another attribute (#3020), as indexes: 0 Integrity, 1 Cunning, 2 Strength. */
+export interface AttributeMeet {
+  required: number;
+  by: number;
+  /** The personnel whose attribute `by` counts. Absent: every one. */
+  who?: PartnerTest;
 }
 
 /**
@@ -280,6 +290,13 @@ export interface SelfGain {
    * skills that dilemma's own checks read (`requiredSkillsOf` of `pile/play.ts`), as a dilemma "requires a skill" (#1761).
    */
   dilemmaRequires?: string[];
+  /**
+   * "While this personnel is attempting a mission, you may meet Integrity requirements with Strength instead." (#3020): each
+   * requirement on the attribute `required`, of a dilemma or of the mission, may be met with the total of `by`, of the
+   * personnel that pass `who` when it is present ("using the Integrity of your [TOS] personnel involved"). The gain
+   * changes no attribute; the play reads it while its personnel is unstopped (`attributeMeets.ts`).
+   */
+  meets?: { required: PersonnelQuantity; by: PersonnelQuantity; who?: PartnerTest };
 }
 
 /**
@@ -419,6 +436,8 @@ export function countedGainOf(gain: PersonnelGain, n: number): PersonnelGain {
 
 const CONDITION_OF_SPAN: Record<GainSpan, GainCondition> = { facingDilemma: 'facing', attemptingMission: 'attempting' };
 
+const ATTRIBUTE_INDEX: Record<PersonnelQuantity, number> = { integrity: 0, cunning: 1, strength: 2 };
+
 /** The `PersonnelGain` the bot reads of a `SelfGain` row (#2109). */
 export function personnelGainOf(row: SelfGain): PersonnelGain {
   const skills = new Array(BOT_SKILLS.length).fill(0);
@@ -434,6 +453,15 @@ export function personnelGainOf(row: SelfGain): PersonnelGain {
     skills,
     attrs: [attrs.integrity ?? 0, attrs.cunning ?? 0, attrs.strength ?? 0],
     ...(row.nextAbility ? { nextAbility: true as const } : {}),
+    ...(row.meets
+      ? {
+          meets: {
+            required: ATTRIBUTE_INDEX[row.meets.required],
+            by: ATTRIBUTE_INDEX[row.meets.by],
+            ...(row.meets.who ? { who: row.meets.who } : {}),
+          },
+        }
+      : {}),
     ...(row.to ? { grant: row.to, ...(row.others ? { grantOthers: true as const } : {}) } : {}),
     ...(row.dilemmaRequires ? { dilemmaRequires: row.dilemmaRequires.map((skill) => SKILL_INDEX[skill.toLowerCase()]) } : {}),
   };
