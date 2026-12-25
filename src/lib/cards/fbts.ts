@@ -1,7 +1,7 @@
 // The card definitions of FBtS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { defineCard, type CardDefinition } from './model';
-import { mustCommand } from './modifierAbilities';
+import { mustCommand, selfGain } from './modifierAbilities';
 import { discardACard, tableCondition } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { discardFromHand } from '../effectSteps';
@@ -112,6 +112,16 @@ export const FBtS: CardDefinition[] = [
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       limit: ONCE_PER_DILEMMA,
       steps: [{ kind: 'lose', target: 'self', of: { kind: 'skillItHas' }, until: 'dilemma', oneLevel: true }],
+    }),
+  ]),
+  defineCard('Martok Founder False Flag Officer', [
+    // (#3020) A change of what meets a requirement, not of an attribute: each Integrity requirement of a dilemma he faces and
+    // of the mission is met by the Strength total when that is higher ("you may"), while he is unstopped. The play reads it,
+    // so there is nothing to tap. Execute Orders › Checking Mission Requirements, p. 12: "You meet an attribute requirement
+    // by totaling all your personnel remaining in the attempt."
+    selfGain('While this personnel is attempting a mission, you may meet Integrity requirements with Strength instead.', {
+      span: 'attemptingMission',
+      meets: { required: 'integrity', by: 'strength' },
     }),
   ]),
 ];

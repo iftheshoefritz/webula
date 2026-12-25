@@ -90,7 +90,7 @@ export const whoHas = (requirements: string): Test => {
   const branches = req(requirements);
   return described(requirements, (s, k) => s.meetsAlone(branches, k));
 };
-export const attrAbove = (a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} > ${n}`, (s, k) => s.attr(k, a) > n);
+export const attrAbove = (a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} > ${n}`, (s, k) => s.attrAsRequired(k, a) > n);
 export const attrBelow = (a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} < ${n}`, (s, k) => s.attr(k, a) < n);
 export const costAtMost =
   (n: number): Test =>

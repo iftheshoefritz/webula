@@ -1,5 +1,6 @@
 import {
   AttemptedMission,
+  AttributeMeet,
   BotTableFacts,
   PartnerTraits,
   countedGainOf,
@@ -45,6 +46,8 @@ export interface BotPersonnel {
    * the attempted mission: in neither profile, as the play settles each against the dilemma faced.
    */
   dilemmaGains?: PersonnelGain[];
+  /** The attribute requirements it lets the group meet with another attribute at the attempted mission (#3020). */
+  attributeMeets?: AttributeMeet[];
 }
 
 /** The profile of `p` that the mission-requirements check reads. */
@@ -186,12 +189,17 @@ export function botPersonnelOf(
   const partnerGains: PersonnelGain[] = [];
   const grants: PersonnelGain[] = [];
   const dilemmaGains: PersonnelGain[] = [];
+  const attributeMeets: AttributeMeet[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
   const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
   for (const gain of card.gains ?? personnelGainsOf(card)) {
     if (lost && loss.nextAbility && gain.nextAbility) continue;
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
+    if (gain.meets) {
+      attributeMeets.push(gain.meets);
+      continue;
+    }
     if (gain.grant) {
       grants.push(gain);
       continue;
@@ -217,6 +225,7 @@ export function botPersonnelOf(
     ...(partnerGains.length ? { partnerGains } : {}),
     ...(grants.length ? { grants } : {}),
     ...(dilemmaGains.length ? { dilemmaGains } : {}),
+    ...(attributeMeets.length ? { attributeMeets } : {}),
   };
 }
 
