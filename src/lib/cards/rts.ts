@@ -42,6 +42,7 @@ import { MINUS } from '../costModels/titles/common';
 import { forEachChosen, PTOL_REVEALS } from '../costModels/titles/opponentCost';
 import { completedMissionModel, tristanAdams } from '../costModels/titles/completedMission';
 import { costAction, costRule } from './costAbilities';
+import { hostRule } from './placeAbilities';
 import { idsAtDestination, isStarfleet } from '../costModels/titles/tableUse';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { preventAboutTo, preventRevealed, takesAllFacing, unstoppedPersonnel } from '../triggers/titles/aboutTo';
@@ -592,5 +593,10 @@ export const RTS: CardDefinition[] = [
         text: () => 'this ship is at one of your non-headquarters missions',
       },
     }),
+  ]),
+  // I.K.S. Voq'leng Ship of Prophecy (#3072): the second clause. The first, "you may play this ship at your [DQ] mission",
+  // is unmodelled.
+  defineCard("I.K.S. Voq'leng Ship of Prophecy", [
+    hostRule('While this ship is at a [DQ] mission, you may play [Kli] personnel and equipment aboard this ship.', WHILE),
   ]),
 ];

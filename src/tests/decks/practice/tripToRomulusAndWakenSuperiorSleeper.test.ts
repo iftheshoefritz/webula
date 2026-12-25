@@ -3,6 +3,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { eventDownloadOf, resolveStageOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { chooseOnePayable } from '../../../app/decks/practice/orders';
 import { resolveModelOf } from '../../../lib/resolveModels';
 import { downloadTakes } from '../../../lib/effectSteps';
 
@@ -143,13 +144,27 @@ describe('Waken Superior Sleeper (#2537)', () => {
   ];
   const discard = [person('gGe', 'Gone Sleeper', 'Genetically Enhanced.', '[Pa]'), person('gPa', 'Gone Pa', '', '[Pa]')];
 
-  it('downloads only a [Pa] Genetically Enhanced personnel', () => {
-    expect(resolveModelOf('Waken Superior Sleeper')?.steps.map((s) => s.kind)).toEqual(['chooseOne']);
+  const khan = person('khan', 'Khan Noonien Singh', 'Genetically Enhanced.', '[Pa]');
+  /** The options of the choice in progress the player may take. */
+  const choices = (game: GameState) => {
+    const lead = resolveStageOf(game)?.lead;
+    if (lead?.kind !== 'chooseOne') throw new Error(`not a choice: ${lead?.kind}`);
+    return lead.options.filter((o) => chooseOnePayable(game.table, o, 'ev')).map((o) => o.text);
+  };
+  const DESTROY = 'destroy this event';
+  const SHUFFLE = 'shuffle this event into your deck';
+
+  it('downloads only a [Pa] Genetically Enhanced personnel, and with no Khan is destroyed', () => {
+    expect(resolveModelOf('Waken Superior Sleeper')?.steps.map((s) => s.kind)).toEqual(['chooseOne', 'chooseOne']);
     const chosen = step(resolving(table({ hand: [WAKEN], drawDeck: deck, discard })), { type: 'effectStep', option: 0 });
     expect(offered(chosen)).toEqual(['dGe']);
     expect(step(chosen, { type: 'effectStep', ids: ['dPa'] })).toBe(chosen);
-    const done = step(chosen, { type: 'effectStep', ids: ['dGe'] });
-    expect(ids(done.table.hand)).toEqual(['dGe']);
+    const taken = step(chosen, { type: 'effectStep', ids: ['dGe'] });
+    expect(ids(taken.table.hand)).toEqual(['dGe']);
+    expect(choices(taken)).toEqual([DESTROY]);
+    // The shuffle is refused without Khan.
+    expect(step(taken, { type: 'effectStep', option: 0 })).toBe(taken);
+    const done = step(taken, { type: 'effectStep', option: 1 });
     expect(done.table.resolving).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['gGe', 'gPa', 'ev']);
   });
@@ -158,9 +173,32 @@ describe('Waken Superior Sleeper (#2537)', () => {
     const chosen = step(resolving(table({ hand: [WAKEN], drawDeck: deck, discard })), { type: 'effectStep', option: 1 });
     expect(resolveStageOf(chosen)?.lead.kind).toBe('place');
     expect(step(chosen, { type: 'effectStep', ids: ['gPa'] })).toBe(chosen);
-    const done = step(chosen, { type: 'effectStep', ids: ['gGe'] });
-    expect(ids(done.table.drawDeck)).toEqual(['dGe', 'dPa', 'dGeOnly', 'gGe']);
-    expect(ids(done.table.discard)).toEqual(['gPa', 'ev']);
+    const placed = step(chosen, { type: 'effectStep', ids: ['gGe'] });
+    expect(ids(placed.table.drawDeck)).toEqual(['dGe', 'dPa', 'dGeOnly', 'gGe']);
+    expect(choices(placed)).toEqual([DESTROY]);
+  });
+
+  it('may be shuffled into the deck while the player commands Khan (#3072)', () => {
+    const start = resolving(table({ hand: [WAKEN], drawDeck: deck, discard, awayTeam: [khan] }));
+    const taken = step(step(start, { type: 'effectStep', option: 0 }), { type: 'effectStep', ids: ['dGe'] });
+    expect(choices(taken)).toEqual([SHUFFLE, DESTROY]);
+    const picked = step(taken, { type: 'effectStep', option: 0 });
+    const done = step(picked, { type: 'effectStep' });
     expect(done.table.resolving).toEqual([]);
+    expect(done.table.effect?.resolving ?? []).toEqual([]);
+    expect(ids(done.table.drawDeck).sort()).toEqual(['dGeOnly', 'dPa', 'ev']);
+    expect(ids(done.table.discard)).toEqual(['gGe', 'gPa']);
+    expect(done.log[done.log.length - 1]).toMatchObject({ kind: 'effectStep', ended: true });
+    // "you may": the player may destroy it instead.
+    const destroyed = step(taken, { type: 'effectStep', option: 1 });
+    expect(ids(destroyed.table.discard)).toEqual(['gGe', 'gPa', 'ev']);
+  });
+
+  it('goes on to the choice when the download or the take has no card (#3072)', () => {
+    const start = resolving(table({ hand: [WAKEN], drawDeck: [deck[1]], awayTeam: [khan] }));
+    for (const option of [0, 1]) {
+      const none = step(step(start, { type: 'effectStep', option }), { type: 'effectStep', ids: [] });
+      expect(choices(none)).toEqual([SHUFFLE, DESTROY]);
+    }
   });
 });

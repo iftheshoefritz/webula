@@ -1661,6 +1661,11 @@ export interface ChooseOneOption {
   text: string;
   steps: Exclude<EffectStep, ChooseOneStep>[];
   /**
+   * "if you command {Khan Noonien Singh}, you may shuffle this event into your deck. Otherwise, destroy this event." (#3072,
+   * Waken Superior Sleeper): the option is offered only while this holds as the choice comes up (`chooseOnePayable`).
+   */
+  condition?: Condition;
+  /**
    * The cost of the option (#2567), paid when it is chosen, before its steps: "stop one of your [Fut] personnel to
    * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). The stop of one of your personnel
    * (`CostStopOf`'s `yourPersonnel`), a reveal of cards of the hand, or (#2865) the kill of the ability's own card. An

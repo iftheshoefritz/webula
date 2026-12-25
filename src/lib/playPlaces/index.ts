@@ -166,6 +166,12 @@ export interface PlaceModel {
   grants?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
   /** The crews a ship of this title on the table takes for `card`. */
   aboard?: (card: PlaceCardRow, table: PlaceTable, ship: PlaceShip, slotIndex: number) => boolean;
+  /**
+   * The cards a card's own host clause takes, "you may play [Kli] personnel and equipment aboard this ship" (#3072, I.K.S.
+   * Voq'leng Ship of Prophecy). The table reads them from the game text (`placeClausesOf`), so this adds no place: it is
+   * the definition's record that the parser reads the clause it quotes.
+   */
+  hosts?: CardSpec[];
   /** A headquarters mission's rule (#2106): the cards it lets the player play there (`headquarters.ts`). */
   headquarters?: CardSpec[];
   /** The icons a card gains while a headquarters' rule reads it: Bajor Terok Nor's "[AU]". */
