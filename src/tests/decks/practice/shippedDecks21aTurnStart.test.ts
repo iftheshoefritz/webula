@@ -241,10 +241,11 @@ describe('Xhosa Sponsored Transport (#3073)', () => {
   it('places one equipment or personnel of the discard pile on top of the deck, through the panel', () => {
     const used = takeOffer(started([captain()]), 'xhosa');
     const { result, dispatch } = panelOf(used);
-    const step = () => result.current.triggerStep as Extract<ReturnType<typeof useEffectStages>['triggerStep'], { step: 'pickFromPile' }>;
-    expect(step()).toMatchObject({ step: 'pickFromPile' });
-    expect(JSON.stringify(step())).not.toContain('Filler ev');
-    expect(dispatch).not.toHaveBeenCalled();
+    const step = () => result.current.triggerStep as Extract<ReturnType<typeof useEffectStages>['triggerStep'], { step: 'orderCost' }>;
+    expect(step()).toMatchObject({ step: 'orderCost', count: 1 });
+    expect(step().cards.map((c) => c.id)).toEqual(['dead', 'tool']);
+    act(() => step().onPay(['tool']));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'effectStep', ids: ['tool'] });
     expect(send(used, { type: 'effectStep', ids: ['ev'] })).toBe(used);
     const placed = send(used, { type: 'effectStep', ids: ['tool'] });
     expect(placed.table.drawDeck[0].id).toBe('tool');
