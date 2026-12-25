@@ -1054,6 +1054,9 @@ export type ExchangePlace =
   // one the player commands in an away team or crew at a mission other than the attempted one. Of a trigger (#2955),
   // `present` one of the attempting group the player picks.
   | { kind: 'commandedPersonnel'; at?: 'present' | 'anotherMission' }
+  // The ability's own card where it is in play (#3043, Borum Selfless Hero's "Exchange this personnel"), in an away team
+  // or a crew: the replacement joins that group.
+  | { kind: 'thisCard' }
   | { kind: 'discardPile' }
   | { kind: 'drawDeck' };
 
@@ -3022,6 +3025,31 @@ export const exchangeHandForBeneath = (count: number, title: string, testText: s
   kind: 'exchange',
   original: { place: { kind: 'hand' }, pick: 'player', count },
   replacement: { place: { kind: 'beneathMission', title }, pick: 'player', test, testText },
+});
+/**
+ * "Exchange an Orb from hand with a [Baj] personnel in your discard pile." (#3043, Ke Hovath The Sirah): a card of the
+ * hand that passes `handTest` with one of the discard pile that passes `discardTest`, both the player's picks. The hand's
+ * card goes to the discard pile, the discard pile's into the hand.
+ */
+export const exchangeHandWithDiscard = (
+  handText: string,
+  handTest: DownloadTest[],
+  discardText: string,
+  discardTest: DownloadTest[],
+): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'hand' }, pick: 'player', test: handTest, testText: handText },
+  replacement: { place: { kind: 'discardPile' }, pick: 'player', test: discardTest, testText: discardText },
+});
+/**
+ * "Exchange this personnel with a [Baj] Leadership personnel in your discard pile" (#3043, Borum Selfless Hero): the
+ * ability's own card, where it is in play, with one of the discard pile that passes `test`, the player's pick. The
+ * replacement takes its place in the away team or crew, and the original goes to the discard pile.
+ */
+export const exchangeThisWithDiscard = (testText: string, test: DownloadTest[]): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'thisCard' } },
+  replacement: { place: { kind: 'discardPile' }, pick: 'player', test, testText },
 });
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>

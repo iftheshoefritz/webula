@@ -470,7 +470,8 @@ export function runStage(
       // exchange, with no pick, may follow another step.
       if ((step.original.pick || step.replacement.pick) && !lead) return null;
       const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const ran = runExchange(table, state.log, used, step, input);
+      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+      const ran = runExchange(table, state.log, used, step, input, source);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;

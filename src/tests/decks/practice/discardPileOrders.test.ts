@@ -142,3 +142,53 @@ describe('Macius (#3043)', () => {
     expect(done.table.discard.map((c) => c.id)).toEqual(['kira']);
   });
 });
+
+describe('Ke Hovath The Sirah (#3043)', () => {
+  const KE = 'Ke Hovath The Sirah';
+  const orb = card('orb', { type: 'event', keywords: 'Artifact. Orb.' });
+  const other = card('other', { type: 'event', keywords: 'Artifact.' });
+  const kira = person('kira', 'Bajoran');
+  const worf = person('worf', 'Klingon', { species: 'Klingon' });
+
+  it('quotes the Order, once each turn', () => {
+    const [model] = orderModelsOf(KE);
+    expect(model.text).toBe('Exchange an Orb from hand with a [Baj] personnel in your discard pile. You may do this only once each turn.');
+    expect(model.limit).toBeDefined();
+  });
+
+  it('exchanges an Orb of the hand with a [Baj] personnel of the discard pile, once each turn', () => {
+    const s = initialGameState(table([real(KE, 'ke')], { hand: [orb, other], discard: [kira, worf] }));
+    const used = run(s, { type: 'useOrder', id: 'ke', order: 0 });
+    // The panel offers the Orb and the [Baj] personnel, a pair or none.
+    const step = panelOf(used);
+    expect(step).toMatchObject({
+      step: 'orderCost',
+      task: 'Exchange an Orb from hand with a [Baj] personnel in your discard pile',
+      count: 2,
+      upTo: true,
+    });
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['orb', 'kira']);
+    expect(step.accepts?.(['orb', 'kira'])).toBe(true);
+    expect(step.accepts?.(['orb'])).toBe(false);
+    // Not an Orb, not a [Baj] personnel: refused.
+    expect(run(used, { type: 'effectStep', handId: 'other', ids: ['kira'] })).toBe(used);
+    expect(run(used, { type: 'effectStep', handId: 'orb', ids: ['worf'] })).toBe(used);
+    const done = run(used, { type: 'effectStep', handId: 'orb', ids: ['kira'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['other', 'kira']);
+    expect(done.table.discard.map((c) => c.id).sort()).toEqual(['orb', 'worf']);
+    expect(gameLogText(done.log)).toMatch(/exchanged orb from hand with kira from the discard pile; kira goes into hand/);
+    // Once each turn.
+    expect(offered(done, 'ke')).toBe(false);
+  });
+
+  it('has no effect with no Orb in hand, and takes no pick then', () => {
+    const s = initialGameState(table([real(KE, 'ke')], { hand: [other], discard: [kira] }));
+    const used = run(s, { type: 'useOrder', id: 'ke', order: 0 });
+    expect(run(used, { type: 'effectStep', handId: 'other', ids: ['kira'] })).toBe(used);
+    const none = run(used, { type: 'effectStep' });
+    expect(none).not.toBe(used);
+    expect(none.table.hand.map((c) => c.id)).toEqual(['other']);
+    expect(gameLogText(none.log)).toMatch(/exchanged no card/);
+  });
+});
