@@ -55,10 +55,10 @@ describe('the definitions (#3020)', () => {
 
   it('name the attributes, and change none', () => {
     expect(personnelGainsOf({ name: MARTOK })).toMatchObject([
-      { condition: 'attempting', attrs: [0, 0, 0], meets: { required: INTEGRITY, by: STRENGTH } },
+      { condition: 'attempting', attrs: [0, 0, 0], meets: { required: [INTEGRITY], by: STRENGTH } },
     ]);
     expect(personnelGainsOf({ name: SMILLIE })).toMatchObject([
-      { mission: { missionIcons: ['[kli]'] }, meets: { required: STRENGTH, by: INTEGRITY, who: { icons: ['[tos]'] } } },
+      { mission: { missionIcons: ['[kli]'] }, meets: { required: [STRENGTH], by: INTEGRITY, who: { icons: ['[tos]'] } } },
     ]);
     expect(card(MARTOK).attrs).toEqual([2, 6, 8]);
   });
@@ -140,7 +140,7 @@ describe('William Smillie Commander in Chief (#3020)', () => {
   it('stays with the group once the partner gains are settled', () => {
     const { personnel } = partnerGroupOf([card(SMILLIE), officer]);
     const meets = groupAttributeMeetsOf(personnel)!;
-    expect(meets).toEqual([{ source: 0, required: STRENGTH, by: INTEGRITY, counts: [true, true] }]);
+    expect(meets).toEqual([{ source: 0, required: [STRENGTH], by: INTEGRITY, counts: [true, true] }]);
     expect(attributeMeeting(STRENGTH, 9, meets, [0, 1], (k, a) => personnel[k].attrs[a as Attr])).toBe(15);
     expect(attributeMeeting(CUNNING, 9, meets, [0, 1], (k, a) => personnel[k].attrs[a as Attr])).toBe(9);
   });

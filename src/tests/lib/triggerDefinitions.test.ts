@@ -1010,6 +1010,8 @@ describe('the registries hold the same rows after their move into the card defin
             // The abilities of #3018: `forbidStopAndUnstop.test.ts`.
             'Tasha Yar Tactical Officer',
             'Rudolph Ransom Devious Captain',
+            // Batch 14b of #2773 (#2826): WYLB.
+            'Sirna Kolrami Famed Strategist',
             // The abilities of #2980: `sameCostExchanges.test.ts`.
             'Worf First Officer',
             'Alyssa Ogawa Chief Medical Officer',

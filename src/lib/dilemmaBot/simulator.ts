@@ -8,6 +8,7 @@ import {
   PersonnelGain,
   SkillLoss,
   gainHoldsAt,
+  overcomesNeeded,
   passesPartnerTest,
   type PartnerRequirement,
   personnelGainsOf,
@@ -49,6 +50,8 @@ export interface BotPersonnel {
   dilemmaGains?: PersonnelGain[];
   /** The attribute requirements it lets the group meet with another attribute at the attempted mission (#3020). */
   attributeMeets?: AttributeMeet[];
+  /** Its gains that hold once the attempt has overcome `after` more dilemmas (#2826), in neither profile until then. */
+  overcomeGains?: { gain: PersonnelGain; after: number }[];
 }
 
 /** The profile of `p` that the mission-requirements check reads. */
@@ -68,6 +71,10 @@ export interface LivePartnerGain {
   /** The indexes into `PileAttempt.personnel` of the partners that pass its test. */
   partners: number[];
   count: number;
+  /** The dilemmas the attempt must overcome before it holds (#2826, `MissionCondition.minBeneath`). */
+  afterOvercome?: number;
+  /** One attribute added to another after the other gains (#2826, `PersonnelGain.adds`). */
+  adds?: PersonnelGain['adds'];
   /** Every skill is 0 while it holds, after the other gains (#2838), `PersonnelGain.noSkills`. */
   noSkills?: true;
   /** The other requirements that must hold too (#2824), `PartnerRequirement.and`. */
@@ -112,6 +119,7 @@ function addGain(profile: Profile, gain: PersonnelGain) {
   // A lost level (#2837) takes one the personnel has: never below none.
   gain.skills.forEach((level, i) => (profile.skills[i] = level < 0 ? Math.max(0, profile.skills[i] + level) : profile.skills[i] + level));
   gain.attrs.forEach((delta, i) => (profile.attrs[i] += delta));
+  if (gain.adds) profile.attrs[gain.adds.to] += profile.attrs[gain.adds.from];
 }
 
 const listOf = (value: string | number | undefined, separator: string) =>
@@ -205,6 +213,7 @@ export function botPersonnelOf(
   const grants: PersonnelGain[] = [];
   const dilemmaGains: PersonnelGain[] = [];
   const attributeMeets: AttributeMeet[] = [];
+  const overcomeGains: { gain: PersonnelGain; after: number }[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
   // A loss with a partner is settled by the group step (#2838), as a partner gain.
   if (loss?.partner)
@@ -213,6 +222,11 @@ export function botPersonnelOf(
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
   for (const gain of card.gains ?? personnelGainsOf(card)) {
     if (lost && loss!.nextAbility && gain.nextAbility) continue;
+    const after = overcomesNeeded(gain, mission);
+    if (after && gainHoldsAt(gain, { ...mission, beneath: undefined }) && !(gain.table && !tableConditionHolds(gain.table, facts))) {
+      overcomeGains.push({ gain, after });
+      continue;
+    }
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
     if (gain.meets) {
       attributeMeets.push(gain.meets);
@@ -244,6 +258,7 @@ export function botPersonnelOf(
     ...(grants.length ? { grants } : {}),
     ...(dilemmaGains.length ? { dilemmaGains } : {}),
     ...(attributeMeets.length ? { attributeMeets } : {}),
+    ...(overcomeGains.length ? { overcomeGains } : {}),
   };
 }
 
@@ -255,6 +270,8 @@ export interface PartnerGainEntry {
   partners: number[];
   count: number;
   and?: PartnerCount[];
+  /** The dilemmas to overcome first (#2826). */
+  afterOvercome?: number;
 }
 
 /** The **other** members of `group` that pass `need` (#1356) for its member `k`, never `k` itself. */
@@ -317,17 +334,23 @@ export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainE
 export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel: P[]; livePartners?: LivePartnerProfile[] } {
   const group = withCountedPartnerGains(input);
   const everyone = group.map(() => 1);
-  const met = [...partnerGainEntriesOf(group), ...grantEntriesOf(group)].filter((e) => partnersPresent(e, everyone));
+  const later: PartnerGainEntry[] = group.flatMap((p, personnel) =>
+    (p.overcomeGains ?? []).map(({ gain, after }) => ({ personnel, gain, partners: [], count: 0, afterOvercome: after })),
+  );
+  // An attribute added to another (#2826) counts last: it adds the attribute as the other gains leave it.
+  const met = [...partnerGainEntriesOf(group), ...grantEntriesOf(group), ...later]
+    .filter((e) => partnersPresent(e, everyone))
+    .sort((a, b) => Number(!!a.gain.adds) - Number(!!b.gain.adds));
   if (!met.length) return { personnel: group };
   const out = group.slice();
   const live = new Map<number, LivePartnerProfile>();
-  for (const { personnel: k, gain, partners, count, and } of met) {
+  for (const { personnel: k, gain, partners, count, and, afterOvercome } of met) {
     const p = out[k];
     const requirement = requirementProfileOf(p);
     const facing: Profile = { skills: p.skills.slice(), attrs: [...p.attrs] as [number, number, number] };
     const required: Profile = { skills: requirement.skills.slice(), attrs: [...requirement.attrs] as [number, number, number] };
     const attempting = gain.condition === 'attempting';
-    for (const profile of attempting ? [facing, required] : [facing]) addGain(profile, gain);
+    if (!afterOvercome) for (const profile of attempting ? [facing, required] : [facing]) addGain(profile, gain);
     out[k] = { ...p, attrs: facing.attrs, skills: facing.skills, requirementProfile: required };
 
     if (!live.has(k)) {
@@ -346,6 +369,8 @@ export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel:
       partners,
       count,
       ...(and ? { and } : {}),
+      ...(afterOvercome ? { afterOvercome } : {}),
+      ...(gain.adds ? { adds: gain.adds } : {}),
       ...(gain.noSkills ? { noSkills: true as const } : {}),
     });
   }

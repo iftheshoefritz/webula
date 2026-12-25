@@ -39,6 +39,7 @@ export type Quantity =
   | 'skillLoss'
   | 'keywords'
   | 'icons'
+  | 'staffedByTitle'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -290,6 +291,11 @@ export interface IconChange {
   who: TraitQuery & { unique?: boolean };
   gain?: string[];
   lose?: string[];
+  /**
+   * Of a ship's row for its crew (#2840): the change holds while an unstopped personnel aboard is the ship's Commander
+   * (`isCommanderOf`): "While your corresponding Commander is aboard this ship, …".
+   */
+  commanderAboard?: true;
 }
 
 /** What a row changes: each quantity with its own change. One shared change is the same function under each. */
@@ -319,6 +325,12 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * `iconChangesOfCore` while the table view builds each personnel in play, so every reader of its icons sees them.
    */
   icons?: IconChange;
+  /**
+   * What staffs the ship whatever its staffing requirements (#2840): "While your Borg Queen is aboard this ship, it is
+   * staffed", an unstopped personnel aboard of this card title, lowercased, the subtitle never read (Glossary › naming
+   * cards, p. 18). Read by `isStaffed` through `staffedByTitleOf`.
+   */
+  staffedByTitle?: string;
   /**
    * The Regions the mission card it is placed on gains (#2571), as the card data writes them: "This mission gains
    * Region: Delphic Expanse" is `['Delphic Expanse']`. Read by `regionsGainedOf` where a mission's row in play is built
