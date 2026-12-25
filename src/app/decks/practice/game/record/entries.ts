@@ -426,7 +426,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[]; removed?: string[] }
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
-    | { step: 'exchangeTop'; card?: string }
+    // With `hand` (#3055, Yelgrun Blunt Negotiator): the cards of the hand put on the bottom of the draw deck, in their
+    // shuffled order, for as many from its bottom, not named either; empty, no card was exchanged. No `card` then.
+    | { step: 'exchangeTop'; card?: string; hand?: string[] }
     // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
     // no attempt was in progress.
     | { step: 'attemptChange' }
@@ -1617,6 +1619,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       s.text !== '' &&
       [s.stopped, s.revealed, s.killed, s.removed].every((names) => names === undefined || isNames(names))
     );
+  if (s.step === 'exchangeTop' && s.hand !== undefined) return s.card === undefined && isNames(s.hand);
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard')
     return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));

@@ -151,6 +151,8 @@ import {
   PRACTICE_BEAM_ORDERS_DISCARD,
   PRACTICE_KEPT_CHOICE_ORDERS_TSV,
   PRACTICE_KEPT_CHOICE_ORDERS_CREW,
+  PRACTICE_CAPTIVE_ORDERS_TSV,
+  PRACTICE_CAPTIVE_ORDERS_CREW,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -411,6 +413,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // `?fixture=kept-choice-orders` (#3054) deals the piles table with Benjamin Sisko Outlaw and Marouk Placing Orders at
   // the end of the crew at Bilana System (`PRACTICE_KEPT_CHOICE_ORDERS_TSV`), for their Orders in the orders segment.
   const isKeptChoiceOrdersFixture = fixture === 'kept-choice-orders';
+  // `?fixture=captive-orders` (#3055) deals the piles table with Yelgrun Blunt Negotiator and Markus Forbes Extraction
+  // Specialist at the end of the crew at Bilana System (`PRACTICE_CAPTIVE_ORDERS_TSV`), for their Orders in the orders
+  // segment.
+  const isCaptiveOrdersFixture = fixture === 'captive-orders';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -532,6 +538,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isSelfChangeOrdersFixture ||
     isBeamOrdersFixture ||
     isKeptChoiceOrdersFixture ||
+    isCaptiveOrdersFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -564,6 +571,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isSelfChangeOrdersFixture ||
     isBeamOrdersFixture ||
     isKeptChoiceOrdersFixture ||
+    isCaptiveOrdersFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -741,6 +749,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_KEPT_CHOICE_ORDERS_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_KEPT_CHOICE_ORDERS_CREW), core: [] as any[], lateHand: [] as any[] };
+    };
+    // The cards `?fixture=captive-orders` adds (#3055): Yelgrun and Markus Forbes to the crew.
+    const captiveOrdersFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_CAPTIVE_ORDERS_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return { hand: [] as any[], crew: named(PRACTICE_CAPTIVE_ORDERS_CREW), core: [] as any[], lateHand: [] as any[] };
     };
     // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
     // the core, Vorta Discipline to the end of the hand.
@@ -1030,6 +1044,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isSelfChangeOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_SELF_CHANGE_ORDERS_TSV, data) };
       if (isBeamOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BEAM_ORDERS_TSV, data) };
       if (isKeptChoiceOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_KEPT_CHOICE_ORDERS_TSV, data) };
+      if (isCaptiveOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_CAPTIVE_ORDERS_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck: DeckList = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -1136,11 +1151,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                             ? beamOrdersFixtureExtras()
                                                             : isKeptChoiceOrdersFixture
                                                               ? keptChoiceOrdersFixtureExtras()
-                                                              : isAttemptTrialFixture
-                                                                ? attemptTrialFixtureExtras()
-                                                                : isAboutToFailFixture
-                                                                  ? aboutToFailFixtureExtras()
-                                                                  : null
+                                                              : isCaptiveOrdersFixture
+                                                                ? captiveOrdersFixtureExtras()
+                                                                : isAttemptTrialFixture
+                                                                  ? attemptTrialFixtureExtras()
+                                                                  : isAboutToFailFixture
+                                                                    ? aboutToFailFixtureExtras()
+                                                                    : null
         : null;
     return { fixtureDeck, extras };
   };

@@ -206,6 +206,9 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Four of Twelve Standardization Drone 0': '#3051',
   "I.S.S. Avenger Admiral's Ship 0": '#3051',
   'Kilana Dissembling Envoy 0': '#3051',
+  // Orders on a captive and on the whole hand (#3055): `captiveAndHandOrders.test.ts`.
+  'Markus Forbes Extraction Specialist 0': '#3055',
+  'Yelgrun Blunt Negotiator 0': '#3055',
   // Orders with a beam and a ship from the discard pile (#3056): `beamAndDiscardShipOrders.test.ts`.
   'Robin Lefler Mission Specialist 0': '#3056',
   'Joaquin Superhuman Lieutenant 0': '#3056',

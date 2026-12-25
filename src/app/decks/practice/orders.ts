@@ -100,12 +100,14 @@ export function orderCardsOf(table: TableState): OrderCard[] {
   for (const [i, slot] of table.missions.entries()) {
     // The mission card itself (#2857): its order, Genesis Planet's, is its front's or its back's by its `offeredWhile`.
     if (slot.mission) add(slot.mission, ['mission'], undefined, i);
-    for (const c of slot.awayTeam) add(c, ['personnel', 'equipment'], slot.awayTeam);
+    // The mission a personnel or an equipment is at too (#3055, Markus Forbes's "If this personnel is at a non-headquarters
+    // mission").
+    for (const c of slot.awayTeam) add(c, ['personnel', 'equipment'], slot.awayTeam, i);
     for (const ship of slot.ships) {
       // The mission the ship is at (#2841, Assimilated Transport's "at one of your non-headquarters missions").
       add(ship, ['ship'], undefined, i);
       const crew = ship.crew ?? [];
-      for (const c of crew) add(c, ['personnel', 'equipment'], crew);
+      for (const c of crew) add(c, ['personnel', 'equipment'], crew, i);
     }
     for (const c of slot.mission?.placedOn ?? []) add(c, ['event']);
   }

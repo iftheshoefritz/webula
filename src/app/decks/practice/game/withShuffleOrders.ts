@@ -355,6 +355,10 @@ export function withShuffleOrders(
       );
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }
+    // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
+    const exchanged = stepOf(steps, 'exchange');
+    if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
+      return { ...action, order: shuffledIds(table.hand) };
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
       // The cards a take into the draw deck takes (Elder T'Pol, #2282, #2360), a place of the discard pile's cards (#2015,
       // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw

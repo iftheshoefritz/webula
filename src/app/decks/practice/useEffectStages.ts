@@ -999,6 +999,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 : {}),
               onPay: (ids) => send({ ids }),
             };
+          // Markus Forbes Extraction Specialist (#3055): a captive of the player's brig into his away team or crew, or none.
+          if (to.kind === 'presentWithThis')
+            return {
+              step: 'orderCost',
+              task: `Place ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} present with this personnel`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              ...(cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           // Joaquin Superhuman Lieutenant (#3056): a ship of the discard pile at the mission of the order's card, or none.
           if (to.kind === 'shipRow')
             return {
@@ -1461,6 +1472,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const cards = faceExchangeCandidatesOf(game, pendingTrigger);
           const task = `Exchange that dilemma with a ${step.filter?.some((f) => f.kind === 'dual') ? 'dual ' : ''}dilemma beneath this mission`;
           return { step: 'orderCost', task, action: 'Exchange', count: 1, upTo: true, cards, onPay: (ids) => send({ ids }) };
+        }
+        if (step.original.all && step.replacement.place.kind === 'drawDeckBottom') {
+          // Yelgrun Blunt Negotiator (#3055): the whole hand, shuffled, for as many cards of the bottom of the deck: a confirm.
+          return {
+            step: 'orderCost',
+            task: table.hand.length
+              ? 'Shuffle your hand and exchange it for an equal number of cards from the bottom of your deck'
+              : 'Your hand is empty: no card is exchanged',
+            action: table.hand.length ? 'Exchange' : 'Done',
+            count: 0,
+            noPick: true,
+            cards: [],
+            onPay: () => send({}),
+          };
         }
         if (step.replacement.place.kind === 'drawDeckTop') {
           // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.

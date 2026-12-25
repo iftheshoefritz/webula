@@ -48,8 +48,8 @@
 //   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
 // - `exchange` (#2302): the verb of Glossary › exchange (p. 17), "any effects that were about to happen to the original
 //   card are transferred to the replacement." Two places, one per side (`ExchangePlace`): the dilemma the trigger's
-//   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top of the draw
-//   deck, a personnel the player commands, the discard pile, the draw deck; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
+//   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top or (#3055) the
+//   bottom of the draw deck, a personnel the player commands, the discard pile, the draw deck; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
 //   goes to the replacement's place (or `originalTo`), the replacement to the original's, through the interpreter's
 //   move primitive (`game/move.ts`), which no row names. Telle Macet's Aide (the dilemma about to be faced with a dual
 //   one beneath the mission), The Trial Never Ended (the dilemma about to be overcome with the top of the dilemma pile,
@@ -1084,6 +1084,8 @@ export type ExchangePlace =
   | { kind: 'dilemmaPileTop' }
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
+  // The bottom cards of the draw deck (#3055), as many as the other side gives, with no pick.
+  | { kind: 'drawDeckBottom' }
   // `at` (#2921): of an attempt ability, `present` the personnel of the attempting group the use chooses, `anotherMission`
   // one the player commands in an away team or crew at a mission other than the attempted one. Of a trigger (#2955),
   // `present` one of the attempting group the player picks.
@@ -1125,6 +1127,11 @@ export interface ExchangeSide {
   /** What a card picked there must be (#2921, "an interrupt"), and its words. */
   test?: DownloadTest[];
   testText?: string;
+  /**
+   * Every card of the place, with no pick (#3055, Yelgrun Blunt Negotiator's "shuffle his or her hand and exchange it"):
+   * of the hand, in a shuffled order the page rolls (`withShuffleOrders`).
+   */
+  all?: true;
 }
 
 /**

@@ -1165,6 +1165,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ...(s.removed?.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
         ];
       case 'exchangeTop':
+        if (s.hand)
+          return [
+            s.hand.length
+              ? `shuffled the hand and put ${cardsText(s.hand)} on the bottom of the draw deck for as many cards from its bottom`
+              : 'exchanged no card',
+          ];
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
       case 'attemptChange':
         return s.drawChange === undefined && s.spendChange === undefined ? ['changed no attempt'] : [];

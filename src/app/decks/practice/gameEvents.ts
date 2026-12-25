@@ -787,6 +787,18 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
           ? [exchangedEvent([heldCard(table.discard, s.card)], [heldCard(onTableCards, s.took)], 'commandedPersonnel', 'discardPile')]
           : [];
       case 'exchangeTop':
+        // Yelgrun Blunt Negotiator (#3055): the hand on the bottom of the draw deck; the cards taken are not named.
+        if (Array.isArray(s.hand))
+          return s.hand.length
+            ? [
+                exchangedEvent(
+                  s.hand.map((name) => heldCard(table.drawDeck, name)),
+                  [],
+                  'hand',
+                  'drawDeckBottom',
+                ),
+              ]
+            : [];
         // Seven of Nine Efficient Analyst: the hand card on top of the draw deck; the card taken is not named.
         return typeof s.card === 'string' ? [exchangedEvent([heldCard(table.drawDeck, s.card)], [], 'hand', 'drawDeckTop')] : [];
       case 'exchange':

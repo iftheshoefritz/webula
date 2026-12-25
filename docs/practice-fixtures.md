@@ -84,3 +84,4 @@ checks") explains both. When you add a fixture, add its line here: its name and 
 - `?fixture=bot-space-seed-nanoprobes`: `bot-space-seed` with Borg Nanoprobes in Moab IV's away team. Use it for a prevented take of command.
 - `?fixture=bot-space-seed-drone`: `bot-space-seed` with Annexation Drone in Moab IV's away team, and only Jessel unstopped beside it, so Space Seed takes command of the Drone. Use it for a card removed from the game when you lose command of it.
 - `?fixture=bot-bio-neural`: Bio-neural Computer Core revealed at Bilana System. Use it for a take of two personnel.
+- `?fixture=captive-orders`: the piles table with Yelgrun Blunt Negotiator and Markus Forbes Extraction Specialist aboard the ship at Bilana System. Use it for the orders of #3055 in the orders step: Yelgrun's kill of a [Dom] non-Changeling present (himself) to exchange the hand for the bottom of the draw deck.
