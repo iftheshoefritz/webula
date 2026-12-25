@@ -683,7 +683,7 @@ export const TV: CardDefinition[] = [
     // discarded" (Glossary › discarding, p. 17), so of a discard of several, the use names one non-Artifact equipment
     // (`eventSubject`). His stop is the cost, so a stopped one is not offered; the place takes that card from the discard
     // pile to the away team of a headquarters mission (`headquartersDestinationsOf`). With none, the stop is paid and
-    // nothing moves. The Order is not modelled yet.
+    // nothing moves.
     triggered(
       { when: 'cards.discarded' },
       triggerRow(
@@ -703,5 +703,24 @@ export const TV: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }] },
       ),
     ),
+    // (#3051) The cost destroys an equipment of her away team or crew (`present`); the change is on her own card
+    // (`thisCard`) until the end of the turn, where she is then, stopped or moved.
+    ordered({
+      text: 'Destroy one of your equipment present to make this personnel attributes +2 until the end of this turn.',
+      cost: [
+        {
+          kind: 'destroy',
+          of: { kind: 'commanded', test: [{ types: ['equipment'] }], text: 'one of your equipment present', present: true },
+        },
+      ],
+      steps: [
+        {
+          kind: 'modify',
+          of: { kind: 'thisCard' },
+          changes: PERSONNEL_PLUS(2),
+          text: 'make this personnel attributes +2 until the end of this turn',
+        },
+      ],
+    }),
   ]),
 ];

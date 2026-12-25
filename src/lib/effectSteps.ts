@@ -588,13 +588,17 @@ export type ExamineOf =
  * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
  * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
  * of the discarded card"), or (#2841) one for each unstopped personnel the player commands that passes `test`, at most
- * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)".
+ * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)", or (#3051) one for each unstopped personnel
+ * of the away team or crew of the ability's card that passes `test`, that card too: Kilana Dissembling Envoy's "equal to
+ * the number of your Changelings present". A stopped personnel is not counted: "You cannot use the … icons, or any other
+ * characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20).
  */
 export type ShownCount =
   | number
   | { kind: 'completedMissions'; missionType: 'planet' }
   | { kind: 'discardedCost' }
-  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number };
+  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number }
+  | { kind: 'personnelPresent'; test: DownloadTest[] };
 
 /**
  * "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log.
@@ -624,6 +628,11 @@ export interface ExamineDrawDeckStep {
   of?: { kind: 'drawDeckTop' };
   /** The cards of the top of the draw deck it examines. */
   count: number;
+  /**
+   * A count read when the stage runs (#3051), which replaces `count` (`withExamineCount`): Kilana Dissembling Envoy's
+   * "a number of cards from the top of your deck equal to the number of your Changelings present".
+   */
+  countOf?: Exclude<ShownCount, number>;
   take: ExamineTakeCount;
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
