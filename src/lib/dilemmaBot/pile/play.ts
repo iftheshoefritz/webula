@@ -165,6 +165,8 @@ export class PlayState {
   private dirty = false;
   /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill` and `requiredSkillsOf`. */
   private readonly skillRead?: (skill: number) => void;
+  /** Called on each check of the group's requirements (#3024); absent outside `modelRequirementsUnmet`. */
+  private readonly requirementsChecked?: (met: boolean) => void;
   /** The personnel with gains against a dilemma that requires some skills (#2973), or null when none has one. */
   private readonly dilemmaGains: ReadonlyArray<{ k: number; gains: PersonnelGain[] }> | null = null;
   /** The gains of `dilemmaGains` that hold against the dilemma faced, by personnel, or null with none: set for its play alone. */
@@ -212,6 +214,7 @@ export class PlayState {
     this.prevented = context.prevented;
     this.chosenBefore = context.chosenBefore?.length ? new Set(context.chosenBefore) : undefined;
     this.skillRead = context.skillRead;
+    this.requirementsChecked = context.requirementsChecked;
     const dilemmaGains = this.group.flatMap((p, k) => (p.dilemmaGains?.length ? [{ k, gains: p.dilemmaGains }] : []));
     if (dilemmaGains.length) this.dilemmaGains = dilemmaGains;
     this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
@@ -354,7 +357,20 @@ export class PlayState {
     const skills = this.skillSums.fill(0);
     const attrs = this.attrSums.fill(0);
     for (let k = 0; k < this.group.length; k++) if (this.alive[k]) this.addProfile(k, skills, attrs, false);
+    if (this.requirementsChecked) this.requirementsChecked(this.facingMeets(branches));
     return this.passes(branches, skills, attrs, () => this.unstopped());
+  }
+
+  /**
+   * Would everyone who faces the dilemma meet one branch of the check (#3024)? It counts a personnel the play stopped or
+   * killed before the check, since "requirements you cannot meet" is asked before the dilemma's first action, when nobody
+   * is selected yet. It acts on no one.
+   */
+  private facingMeets(branches: RequirementBranch[]): boolean {
+    const skills: number[] = new Array(BOT_SKILLS.length).fill(0);
+    const attrs = [0, 0, 0];
+    this.group.forEach((_, k) => this.addProfile(k, skills, attrs, false));
+    return this.branchMetBy(branches, skills, attrs, () => this.group.map((_, k) => k)) !== undefined;
   }
 
   /**
@@ -363,18 +379,28 @@ export class PlayState {
    */
   private passes(branches: RequirementBranch[], skills: number[], attrs: number[], pool: () => number[]): boolean {
     if (this.skillRead) this.branchSkillsRead(branches);
+    const passed = this.branchMetBy(branches, skills, attrs, pool);
+    if (passed && this.stopsSkillUsers)
+      this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
+    return passed !== undefined;
+  }
+
+  /** The branch the sums meet, once the placed dilemmas and the player changed the requirements; it acts on no one. */
+  private branchMetBy(
+    branches: RequirementBranch[],
+    skills: number[],
+    attrs: number[],
+    pool: () => number[],
+  ): RequirementBranch | undefined {
     let checked = branches;
     for (const [model, copies] of this.placed) {
       const change = model.placed?.['dilemma.revealed'];
       if (change) checked = change(checked, copies);
     }
     checked = this.facedRequirements(checked);
-    const passed = this.oneSkillEach()
+    return this.oneSkillEach()
       ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH)
       : metBranch(checked, skills, attrs);
-    if (passed && this.stopsSkillUsers)
-      this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
-    return passed !== undefined;
   }
 
   /** Each skill a branch of a check names, to `skillRead`: the skills the dilemma requires (#1761, #2973). */
@@ -1218,7 +1244,16 @@ export function playPileStack(
   notInStack = 0,
   options: Pick<
     PlayContext,
-    'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'chosenBefore' | 'modifiers' | 'skillRead' | 'requirementsUnread'
+    | 'effects'
+    | 'picks'
+    | 'chooses'
+    | 'checks'
+    | 'prevented'
+    | 'chosenBefore'
+    | 'modifiers'
+    | 'skillRead'
+    | 'requirementsChecked'
+    | 'requirementsUnread'
   > = {},
 ): PileResult {
   const state = new PlayState(
@@ -1234,6 +1269,7 @@ export function playPileStack(
       chosenBefore: options.chosenBefore,
       modifiers: options.modifiers,
       skillRead: options.skillRead,
+      requirementsChecked: options.requirementsChecked,
       requirementsUnread: options.requirementsUnread,
     },
     notInStack,

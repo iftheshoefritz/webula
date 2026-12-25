@@ -304,6 +304,9 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
       return step.of.kind === 'randomAboutToFace' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'
         ? { ...record, killedPersonnel: names }
         : { ...record, killed: true };
+    // Reyga Young Scientist (#3024): cards from beneath a mission, by name.
+    if (step.kind === 'remove' && step.of.kind === 'beneathMission')
+      return { ...record, removedCards: [...(record.removedCards ?? []), ...names] };
     if (step.kind === 'remove') return { ...record, removed: true };
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
     // Ferengi Computer (#2868): the card itself beneath the mission of the title, "placed it beneath Ferenginar".

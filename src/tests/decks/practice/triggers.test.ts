@@ -250,6 +250,14 @@ describe('the trigger registry (#1903)', () => {
       .map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')))
       .map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]),
   );
+  // Each printing's text of a title (#3024): a row quotes one of them, James T. Kirk Living Legend's and not its promo's
+  // older words.
+  const printings = new Map<string, string[]>();
+  for (const r of rows) {
+    const c = r.split('\t').map((x) => x.replace(/^"|"$/g, '').replace(/""/g, '"'));
+    const title = cardTitleOf(c[0] ?? '');
+    printings.set(title, [...(printings.get(title) ?? []), c[26] ?? '']);
+  }
 
   it('quotes a trigger clause of the card data for every row', () => {
     for (const row of TRIGGER_ROWS) {
@@ -263,31 +271,34 @@ describe('the trigger registry (#1903)', () => {
       // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140). A
       // personnel's "… is prevented and overcome" reads as `ongoing`, a whole dilemma's prevent row too (#2141). A
       // dilemma's text is one clause, which a bot dilemma's completion row ends (#2263, Hostile Takeover).
-      const all = clausesOf({ name: row.title, type: data!.type, gametext: data!.text });
-      const triggers = all.filter(
-        (c) =>
-          TRIGGER_CONCERNS.has(c.concern) ||
-          c.concern === 'interrupt' ||
-          (row.source === 'mission' && c.concern === 'mission') ||
-          (preventsRevealedDilemma(row) && c.concern === 'ongoing') ||
-          c.concern === 'dilemma' ||
-          // A trigger whose effect is an attribute change reads as `attributes` (#2799, Tugat, Richard Castillo).
-          c.concern === 'attributes',
-      );
-      // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
-      // World, #2150).
-      const quotes = (c: { text: string }) => (row.source === 'mission' ? c.text.includes(row.text) : c.text.endsWith(row.text));
-      // A row may quote a trigger clause and the clause after it, which its effect runs too (#2568, Quintessence's
-      // "When you do this, discard …").
-      const quotesWithNext = (c: { text: string }) => {
-        const next = all[all.indexOf(c as (typeof all)[number]) + 1];
-        return !!next && `${c.text} ${next.text}`.endsWith(row.text);
-      };
-      // A standing sentence after the trigger joins its clause, and another ability of the card quotes that sentence
-      // (#2975, Artim's "Each unique personnel present is attributes +1.").
-      const quotesBeforeStanding = (c: { text: string }) =>
-        cardDefinitionOf(row.title)!.abilities.some((a) => c.text.endsWith(`${row.text} ${a.clause}`));
-      expect([row.title, triggers.some((c) => quotes(c) || quotesWithNext(c) || quotesBeforeStanding(c))]).toEqual([row.title, true]);
+      const quoted = (printings.get(row.title) ?? [data!.text]).map((text) => {
+        const all = clausesOf({ name: row.title, type: data!.type, gametext: text });
+        const triggers = all.filter(
+          (c) =>
+            TRIGGER_CONCERNS.has(c.concern) ||
+            c.concern === 'interrupt' ||
+            (row.source === 'mission' && c.concern === 'mission') ||
+            (preventsRevealedDilemma(row) && c.concern === 'ongoing') ||
+            c.concern === 'dilemma' ||
+            // A trigger whose effect is an attribute change reads as `attributes` (#2799, Tugat, Richard Castillo).
+            c.concern === 'attributes',
+        );
+        // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
+        // World, #2150).
+        const quotes = (c: { text: string }) => (row.source === 'mission' ? c.text.includes(row.text) : c.text.endsWith(row.text));
+        // A row may quote a trigger clause and the clause after it, which its effect runs too (#2568, Quintessence's
+        // "When you do this, discard …").
+        const quotesWithNext = (c: { text: string }) => {
+          const next = all[all.indexOf(c as (typeof all)[number]) + 1];
+          return !!next && `${c.text} ${next.text}`.endsWith(row.text);
+        };
+        // A standing sentence after the trigger joins its clause, and another ability of the card quotes that sentence
+        // (#2975, Artim's "Each unique personnel present is attributes +1.").
+        const quotesBeforeStanding = (c: { text: string }) =>
+          cardDefinitionOf(row.title)!.abilities.some((a) => c.text.endsWith(`${row.text} ${a.clause}`));
+        return triggers.some((c) => quotes(c) || quotesWithNext(c) || quotesBeforeStanding(c));
+      });
+      expect([row.title, quoted.some(Boolean)]).toEqual([row.title, true]);
     }
   });
 

@@ -338,6 +338,11 @@ export function costCandidates(
     const { test } = step.of;
     return discardPileCards(table).filter((c) => downloadTakes({ test }, c.card));
   }
+  // Reyga Young Scientist (#3024): the player's own cards beneath their mission of the title that pass the test.
+  if (step.kind === 'remove' && step.of.kind === 'beneathMission') {
+    const { test } = step.of;
+    return beneathMissionCards(table, step.of.title).filter((c) => downloadTakes({ test }, c.card));
+  }
   if (step.kind !== 'place') return [];
   const of = step.of;
   if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
@@ -459,6 +464,9 @@ export const costPayable = (
       return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length > 0;
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Reyga Young Scientist (#3024): "remove two Rule cards from beneath your {Ferenginar}" needs two such cards.
+    if (step.kind === 'remove' && step.of.kind === 'beneathMission')
+      return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
     // Rule of Acquisition #239 (#2620): likewise for a place of a card from beneath it; Doctor Chaotica (#2865), of a
     // card on a Holoprogram event.
     if (step.kind === 'place' && (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents'))

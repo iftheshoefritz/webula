@@ -8,7 +8,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
-import { dilemmaRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
+import { dilemmaRequiresSkill, dilemmaRequirementsUnmet } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import {
   STEP_OF_EVENT,
   type GameEvent,
@@ -340,6 +340,7 @@ function revealedDilemmasOf(table: TableState): RevealedDilemmaFacts[] | undefin
     if (!card) return [];
     const n = Number(card.cost);
     let requires: boolean | undefined;
+    let unmet: boolean | undefined;
     return [
       {
         id,
@@ -350,6 +351,14 @@ function revealedDilemmasOf(table: TableState): RevealedDilemmaFacts[] | undefin
             requires = !read || dilemmaRequiresSkill(card, read);
           }
           return requires;
+        },
+        // James T. Kirk Living Legend (#3024): a dilemma that cannot be read against the attempt has none unmet.
+        get requirementsUnmet() {
+          if (unmet === undefined) {
+            const read = pileAttemptOf();
+            unmet = !!read && dilemmaRequirementsUnmet(card, read);
+          }
+          return unmet;
         },
       },
     ];

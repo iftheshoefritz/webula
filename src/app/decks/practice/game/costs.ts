@@ -390,7 +390,7 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
         };
   }
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
-  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
+  if (step.kind === 'remove' && step.of.kind !== 'thisCard') return { removed: names };
   if (step.kind === 'destroy') return { destroyed: names, ...(paid.onThis ? { onThis: paid.onThis } : {}) };
   if (step.kind === 'kill' && step.of.kind === 'captive') return { killed: names };
   // The player's own personnel (#2618), whose kill is a `killed` event, as a trigger's cost records it.
@@ -563,6 +563,11 @@ function costStepPaid(
     if (step.kind === 'reveal') {
       const revealedTitles = ids.map((id) => rowCardTitleOf(findInstanceAnywhere(start, id)?.instance.card ?? {}));
       return { table: start, paid: { step, names, revealedTitles } };
+    }
+    // Reyga Young Scientist (#3024): the picked cards from beneath the mission to the discard pile, set apart there.
+    if (step.kind === 'remove' && step.of.kind === 'beneathMission') {
+      const moved = moveCards(start, ids, { to: 'discard' });
+      return moved ? changed(tableReducer(moved, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names }) : null;
     }
     // Rudolph Ransom Devious Captain (#3018): the choice changes no card.
     if (step.kind === 'choose') return { table: start, paid: { step, names } };

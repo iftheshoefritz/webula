@@ -1516,6 +1516,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(cost.killed === true ? ['killed it'] : []),
     ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
+    ...(isNames(cost.removedCards) && cost.removedCards.length ? [`removed ${cardsText(cost.removedCards)} from the game`] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isIndex(cost.lostPoints) ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length
