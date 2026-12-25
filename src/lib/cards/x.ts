@@ -5,7 +5,7 @@ import { hasAffiliation, hasSkill } from '../modifiers/words';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, notOwnedCannotBeStoppedFacingDilemma, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, notOwnedCannotBeStoppedFacingDilemma, WHILE } from './modifierAbilities';
 import { requiresSkill } from '../tableView';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { downloadEach } from '../effectSteps';
@@ -52,6 +52,16 @@ export const X: CardDefinition[] = [
   ]),
   // (#2462) The grant of Lore The One's immunity to the attempting personnel the player commands but does not own, while
   // she is unstopped and faces the dilemma with them. A player-owned personnel, she included, is stopped as usual.
+  // Queen's Borg Cube (#3068): a permission of the ship's own, read where a card begins an engagement
+  // (`engagementShipsOf`), that lifts "You cannot begin an engagement at a headquarters mission." (Other Important Rules
+  // › Engagements, p. 14) for this ship only.
+  defineCard("Queen's Borg Cube", [
+    modifier(
+      'You may use a card which begins an engagement to begin one involving this ship even if it is at a headquarters mission.',
+      ALWAYS,
+      rowAt('self', 'self', { hqEngagement: true }),
+    ),
+  ]),
   defineCard('Borg Queen Perfectionist', [
     notOwnedCannotBeStoppedFacingDilemma(
       'While this personnel is facing a dilemma, each personnel you command but do not own cannot be stopped.',

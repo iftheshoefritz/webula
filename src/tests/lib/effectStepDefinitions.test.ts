@@ -215,6 +215,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   // Orders with a choice kept until the order is executed again (#3054): `keptChoiceOrders.test.ts`.
   'Benjamin Sisko Outlaw 0': '#3054',
   'Marouk Placing Orders 0': '#3054',
+  // Orders that begin an engagement at this mission and combat involving this personnel (#3068):
+  // `combatEngagementOrders.test.ts`.
+  "Limara'Son Fierce Soldier 0": '#3068',
+  'Metreon Cloud Engage Enemy Ship 0': '#3068',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row. In the
