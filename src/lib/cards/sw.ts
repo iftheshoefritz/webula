@@ -411,9 +411,7 @@ export const SW: CardDefinition[] = [
   defineCard('Cluttering Irrelevancies', [
     // (#2562) An interrupt of the hand, a "When" one, so once each dilemma: "name a skill" is the shared choice of a
     // skill, and the gain and the +2 go to the same chosen Hologram (a species of the card data) until the end of that
-    // dilemma, as Infinite Combinations'. Its last sentence, "At the end of this mission attempt, return that Hologram to
-    // its owner's hand.", is not modelled: the delayed rows (`killedAtEndOfTurn`) wait only for the end of the turn and
-    // act on their own card, and this one would wait for the end of the attempt and act on the use's target (#2430).
+    // dilemma, as Infinite Combinations'.
     usedInAttempt({
       text: 'When your Hologram is facing a dilemma, name a skill. That Hologram gains that skill and is attributes +2 until the end of that dilemma.',
       label: 'Gain a skill, attributes +2',
@@ -425,6 +423,20 @@ export const SW: CardDefinition[] = [
         { kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2) },
       ],
     }),
+    // (#2815) Its last sentence, at either end of the attempt, the fail or the completion, from the discard pile. "That
+    // Hologram" is the target its use recorded, stopped by the fail or not. An attempt an effect ends in another way
+    // (`endAttempt`) has no event, and returns no one.
+    ...(['attemptFailed', 'missionCompleted'] as const).map((kind) =>
+      triggered(
+        { when: kind === 'attemptFailed' ? 'attempt.failed' : 'mission.completed' },
+        {
+          ...triggerRow("At the end of this mission attempt, return that Hologram to its owner's hand.", 'discardPile', { kind }, [
+            { kind: 'return', of: { kind: 'eventSubject' } },
+          ]),
+          afterAbility: 0,
+        },
+      ),
+    ),
   ]),
   defineCard('Delegated Assignment', [
     // An interrupt (#2636, batch 13b-1 of #2361), offered from the hand on a dilemma's pending stop of an unstopped unique

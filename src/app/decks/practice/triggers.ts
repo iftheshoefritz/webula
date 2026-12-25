@@ -45,7 +45,7 @@ import { gameReducer } from './game/gameReducer';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
-import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
+import { entrySegment, type AttemptAbilityUse, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import {
   abilityUsable,
   attemptAbilityUsesOf,
@@ -76,6 +76,8 @@ export interface TriggerOffer {
   source: CardInstance | null;
   /** The source card's display name, or the row's title for the bot's deck. */
   name: string;
+  /** The target of the use that set up a delayed row (#2815), which its `eventSubject` steps act on, by instance id. */
+  usedOn?: string;
 }
 
 // The entries that follow an action and belong to it, so they end none of its offers: a trigger taken or skipped,
@@ -138,6 +140,8 @@ function placedSourcesOf(row: TriggerRow, event: GameEvent, table: TableState): 
       return table.missions.flatMap((slot, i) => (slot.mission && titled(slot.mission) ? [{ instance: slot.mission, slot: i }] : []));
     case 'beneathMission':
       return table.missions.flatMap((slot, i) => slot.underMission.filter(titled).map((instance) => ({ instance, slot: i })));
+    case 'discardPile':
+      return table.discard.filter((c) => titled(c) && !c.removedFromGame).map((instance) => ({ instance }));
     case 'drawDeck':
       // A card in the draw deck (#2958): its first copy alone, as a use of any copy is the same.
       return table.drawDeck
@@ -272,14 +276,25 @@ const setUpIndex = (log: RecordEntry[], index: number, id: string, ability: numb
       (e) => e.turn === turn && attemptAbilityUsesOf(e).some((u) => u.id === id && u.ability === ability && u.killAtEndOfTurn === true),
     );
 
-// Whether the card `id` used its attempt ability `ability` since the latest start of an attempt before the entry
+// The latest use of the attempt ability `ability` by the card `id` since the latest start of an attempt before the entry
 // `index` (#2197), that entry itself too: a use nested in a dilemma's entry stands at that entry.
-function usedInThisAttempt(log: RecordEntry[], index: number, id: string, ability: number): boolean {
+function useInThisAttempt(log: RecordEntry[], index: number, id: string, ability: number): AttemptAbilityUse | undefined {
   for (let i = Math.min(index, log.length - 1); i >= 0; i--) {
-    if (attemptAbilityUsesOf(log[i]).some((u) => u.id === id && u.ability === ability)) return true;
-    if (log[i].kind === 'attemptStarted') return false;
+    const use = attemptAbilityUsesOf(log[i]).findLast((u) => u.id === id && u.ability === ability);
+    if (use) return use;
+    if (log[i].kind === 'attemptStarted') return undefined;
   }
-  return false;
+  return undefined;
+}
+
+// The target of the use that set up the delayed row `row` in the attempt that ends (#2815), while it is in an away team
+// or a crew: a stopped one too, as the fail stops every involved personnel first (Glossary › attempting missions, 5.c,
+// p. 16) and the text acts at the end of the attempt.
+function delayedTargetOf(table: TableState, log: RecordEntry[], index: number, id: string, row: TriggerRow): string | undefined {
+  const target = useInThisAttempt(log, index, id, row.afterAbility ?? -1)?.targetId;
+  return table.missions.some((m) => [m.awayTeam, ...m.ships.map((s) => s.crew ?? [])].some((g) => g.some((c) => c.id === target)))
+    ? target
+    : undefined;
 }
 
 // Whether a delayed row (#1835) is offered at `event` of the entry `index`: at the end of the turn the ability was used
@@ -290,7 +305,7 @@ function usedInThisAttempt(log: RecordEntry[], index: number, id: string, abilit
 // attempt, kill this personnel. Otherwise he is stopped.": offered at the `attemptFailed` or `missionCompleted` event
 // when the card used the ability since the start of the attempt that ends.
 function delayedOffered(log: RecordEntry[], index: number, id: string, ability: number, event: GameEvent): boolean {
-  if (event.kind === 'attemptFailed' || event.kind === 'missionCompleted') return usedInThisAttempt(log, index, id, ability);
+  if (event.kind === 'attemptFailed' || event.kind === 'missionCompleted') return !!useInThisAttempt(log, index, id, ability);
   if (event.kind === 'turnEnding') return setUpBefore(log, index, id, ability, event.turn);
   if (event.kind !== 'turnStarted') return false;
   const used = setUpIndex(log, index, id, ability, event.turn - 1);
@@ -396,6 +411,11 @@ function eventOffers(
       // with no event in it, a random pick with none to roll.
       if (!triggerCostPayable({ row, event, source: instance }, table)) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
+      const usedOn =
+        row.afterAbility !== undefined && instance && namesEventSubject(row)
+          ? delayedTargetOf(table, log, at, instance.id, row)
+          : undefined;
+      if (row.afterAbility !== undefined && namesEventSubject(row) && !usedOn) continue;
       // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
       // tests "this mission".
       const missionIndex = eventMissionIndex(event) ?? slot;
@@ -407,7 +427,14 @@ function eventOffers(
         })
       )
         continue;
-      offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
+      offers.push({
+        target,
+        row,
+        event,
+        source: instance,
+        name: instance?.card ? cardDisplayName(instance.card) : row.title,
+        ...(usedOn ? { usedOn } : {}),
+      });
     }
   }
   return offers;
@@ -556,8 +583,10 @@ export const triggerCostCandidates = (
  * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
  * unstopped personnel present with the source. Empty for an offer of any other event.
  */
-export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): string[] {
+export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source' | 'usedOn'>, table: TableState): string[] {
   const { event, row, source } = offer;
+  // A delayed row (#2815) acts on the target of the use that set it up.
+  if (offer.usedOn) return [offer.usedOn];
   const present = presentSubjectOf(row);
   if (present) {
     // George Primmin Starfleet Security (#2869): "name a unique personnel present", of any event, himself too: the
