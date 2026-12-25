@@ -200,6 +200,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
   stage.lead.kind === 'beginSegment' ||
   stage.lead.kind === 'flipPile' ||
+  // The end of the attempt, its stack back to the dilemma pile (#2982).
+  stage.lead.kind === 'endAttempt' ||
   // The plays from the discard pile a take opens (#2912), which move no card.
   stage.lead.kind === 'playAsIfInHand' ||
   stage.lead.kind === 'stop' ||
@@ -748,6 +750,26 @@ function withFacingGroup(table: TableState, picks: string[][] | undefined): Tabl
   return { ...table, attempt: { ...attempt, revealSnapshot: { ...rest, personnel, ...kept } } };
 }
 
+/**
+ * The table after the cost of an attempt ability (#3023), without the personnel the cost took out of the attempting group
+ * in the reveal snapshot's group: a personnel killed for John Frederick Paxton Man of His Word's "kill your [SF] Dissident
+ * personnel present" faces the dilemma no more, so no choice or selection of it names him. Only before the dilemma's first
+ * action, and never one a kept roll or the recorded choice names already: that selection was made, and the Resolve finds
+ * its action done.
+ */
+function withoutFacingTakenByCost(before: TableState, after: TableState): TableState {
+  const attempt = after.attempt;
+  const snapshot = attempt?.revealSnapshot;
+  if (!attempt || !snapshot || snapshot.resolved || snapshot.applied?.length) return after;
+  const inGroup = (t: TableState) => new Set((attemptingGroupOf(t)?.cards ?? []).map((c) => c.id));
+  const was = inGroup(before);
+  const is = inGroup(after);
+  const named = new Set([...(snapshot.picks ?? []).flat(), ...(snapshot.chosen ?? [])]);
+  const personnel = snapshot.personnel.filter((p) => !was.has(p.id) || is.has(p.id) || named.has(p.id));
+  if (personnel.length === snapshot.personnel.length) return after;
+  return { ...after, attempt: { ...attempt, revealSnapshot: { ...snapshot, personnel } } };
+}
+
 // The skip of a trigger offer (#1904): one `triggerSkipped` entry, which changes no card. Since #2006 only an offer of
 // the response window (`offerInWindow`) is used or skipped: an optional one waits for the mandatory ones.
 export function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
@@ -877,7 +899,7 @@ export function attemptAbilityUseState(
   // Interrupt, p. 5) It passes through the resolving zone (#2595). When nothing answers its play, it goes in and out in
   // this action, and its change applies here; else it waits there for the window of its play (#2675). One a `playFrom`
   // row opens (#2517) is played from the card it is placed on.
-  const afterCost = paid.table;
+  const afterCost = withoutFacingTakenByCost(state.table, paid.table);
   const playedFrom = sourceOf(offer.ability) === 'hand' ? stillPlayedFrom(state.table, afterCost, offer.id) : null;
   const played = playedFrom !== null;
   const onPaid = onPaidOf(state.table, action);
@@ -1038,7 +1060,11 @@ function attemptAbilityChange(
   if (gainSteps.length !== choices.gains.length) return null;
   const gained: { option: GainOption; until: GainUntil; involved?: true }[] = [];
   for (const [i, st] of gainSteps.entries()) {
-    const option = gainOptionsOf(base, st, offer.targetId, choices.costIds, offer.id).find((o) => o.key === choices.gains[i]);
+    const options = gainOptionsOf(base, st, offer.targetId, choices.costIds, offer.id);
+    // A copy of the cost's card that has no skill (#3016, a discarded personnel with none) gives nothing: the cost is
+    // paid, and the use goes on with no gain, its key empty as the page sends it.
+    if (deferredGain(st) && !options.length && choices.gains[i] === '') continue;
+    const option = options.find((o) => o.key === choices.gains[i]);
     if (!option) return null;
     gained.push({ option, until: gainUntilOf(offer.ability, st), ...(st.target === 'involved' ? { involved: true as const } : {}) });
   }

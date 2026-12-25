@@ -91,8 +91,11 @@ describe('the attempt ability registry (#1835)', () => {
     // Meressa Resistance Spy.
     // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
     // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
+    // The abilities of #3016: Gannet Brooks Undercover Operative, Elim Garak Agent of the Obsidian Order, Aamin Marritza
+    // Honorable Patriot.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
+      'Aamin Marritza Honorable Patriot',
       'Advanced Tactical Training',
       'Akorem Laan Misguided Mystic',
       'Alyssa Ogawa Chief Medical Officer',
@@ -120,10 +123,12 @@ describe('the attempt ability registry (#1835)', () => {
       'Dominion Hierarchy',
       'Driven',
       'Dukat Anjohl Tennan',
+      'Elim Garak Agent of the Obsidian Order',
       'Elim Garak Crafty Underling',
       'Explicit Orders',
       'Fiona McKenzie Experienced Corporal',
       'Fitting In',
+      'Gannet Brooks Undercover Operative',
       'Goval Follower of the One',
       'He Speaks in Shale',
       'Helping Hand',
@@ -138,6 +143,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Jadzia Dax Exhilarated Explorer',
       // #2913: the gained text of `kirkExperiencedCommander.test.ts`.
       'James T. Kirk Experienced Commander',
+      'John Frederick Paxton Man of His Word',
       'John Harriman Captain of the Enterprise',
       'Jonathan Archer Damaged Captain',
       'Julian Bashir Displaced Doctor',
@@ -159,6 +165,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Michael Eddington Loyal Leader',
       'Mission Briefing',
       'Mortimer Harren Reclusive Genius',
+      'Naomi Wildman Astrometrics Officer',
       'Naomi Wildman Obliging Assistant',
       'Natural Instincts',
       'Neural Transceiver',

@@ -40,7 +40,7 @@ import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
-import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
 import { personnel, type TableView, type ViewTableCard } from '../../../lib/tableView';
 import {
   attributeOf,
@@ -56,7 +56,7 @@ import {
 } from '../../../lib/modifiers';
 import { skillLevelsOf } from '../../../lib/attemptAbilities';
 import { stoppableFacingDilemma } from '../../../lib/triggers/titles/aboutTo';
-import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
+import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import type { RecordEntry } from './game/record/entries';
 import { cannotUseOnTable, commandedCardsOf, commandedNotOwnedOf, selectedCardsOf } from './game/select';
 import { asIfInHandOf } from './playFrom';
@@ -281,7 +281,11 @@ export function costCandidates(
   // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
   // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.
   if (step.kind === 'kill' && step.of.kind === 'yourPersonnel') {
-    const { test, presentWithSubject, onPlanet, presentWith } = step.of;
+    const { test, present, presentWithSubject, onPlanet, presentWith } = step.of;
+    // John Frederick Paxton Man of His Word (#3023): "your [SF] Dissident personnel present", one of the source's group,
+    // the source too: the text has no "another". Never a stopped one: "You cannot use another card's text to affect one of
+    // your stopped personnel or ships." (Glossary › stopped, p. 20)
+    const members = present ? new Set((group ?? []).flatMap((c) => (c.stopped ? [] : [c.id]))) : null;
     // Vorta Discipline (#2646): an unstopped one in an away team or crew with another unstopped personnel of the
     // player's that passes `presentWith`; a personnel is never his own partner.
     const partnered = presentWith
@@ -293,22 +297,25 @@ export function costCandidates(
         )
       : null;
     return killYourPersonnelCandidates(table, test, presentWithSubject, onPlanet, targetId).filter(
-      (c) => !partnered || partnered.has(c.id),
+      (c) => (!partnered || partnered.has(c.id)) && (!members || members.has(c.id)),
     );
   }
   // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
   // with `present` (#2617, Brutal Experiments), only one of the source's group.
   // With `presentWithSubject` (#2868, Earring of Li Nalas), only one of the away team or crew of the personnel `targetId`;
-  // with `or`, one of any of its scopes.
+  // with `or`, one of any of its scopes. With `costAtLeastFacedDilemma` (#3023, Naomi Wildman Astrometrics Officer), only
+  // one whose printed cost is at least the faced dilemma's; none with no dilemma faced.
   if (step.kind === 'destroy' && step.of.kind === 'commanded') {
     const scopes = destroyScopesOf(step.of);
     const subjectGroup = new Set(groupHolding(table, targetId).map((c) => c.id));
     const members = new Set((group ?? []).map((c) => c.id));
+    const faced = facedDilemmaOf(table);
     return commandedCardsOf(table).filter((c) =>
       scopes.some(
-        ({ test, present, presentWithSubject }) =>
+        ({ test, present, presentWithSubject, costAtLeastFacedDilemma }) =>
           (!present || members.has(c.id)) &&
           (!presentWithSubject || (subjectGroup.has(c.id) && c.id !== targetId)) &&
+          (!costAtLeastFacedDilemma || (!!faced && printedCostOf(c) >= printedCostOf(faced))) &&
           downloadTakes({ test }, c.card),
       ),
     );
@@ -435,12 +442,13 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
-    if (step.kind === 'stop' && step.of.kind === 'thisCard')
+    if (step.kind === 'stop' && (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent'))
       return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
     // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
+    // A kill of a personnel present (#3023) reads the source's `group`.
     if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-      return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length > 0;
+      return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length > 0;
     // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
     if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
     // Reyga Young Scientist (#3024): "remove two Rule cards from beneath your {Ferenginar}" needs two such cards.

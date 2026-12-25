@@ -1283,6 +1283,24 @@ export function runStage(
       if (lead) record = { step: 'flipPile', count: order.length };
       continue;
     }
+    if (step.kind === 'endAttempt') {
+      // Kes Getting Back (#2982): the faced dilemma and the rest of the stack, in stack order, to the bottom of the
+      // dilemma pile, then the attempt's end as Attempt done makes it, not failed. Its end clears the reveal snapshot
+      // and `Attempt.timed` with the attempt.
+      const attempt = table.attempt;
+      if (!attempt) {
+        if (lead) record = { step: 'endAttempt', returned: [] };
+        continue;
+      }
+      const ids = table.dilemmaStack.map((c) => c.id);
+      const returned = ids.map((id) => cardName(table, id));
+      const mission = missionName(table, attempt.missionIndex);
+      const moved = ids.length ? moveCards(table, ids, { to: 'dilemmaPile', position: 'bottom' }) : table;
+      if (!moved) return null;
+      table = tableReducer(moved, { type: 'endAttempt', notFailed: true });
+      if (lead) record = { step: 'endAttempt', mission, returned };
+      continue;
+    }
     if (step.kind === 'stop') {
       // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784).
       const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;

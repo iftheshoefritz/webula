@@ -473,6 +473,13 @@ const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: s
 const printedCostOf = (start: TableState, ids: string[]): number =>
   ids.reduce((sum, id) => sum + (Number(findInstanceAnywhere(start, id)?.instance.card?.cost) || 0), 0);
 
+// The unstopped personnel of the away team or crew that holds `id` (#2982), other than that card.
+function unstoppedPresentWith(table: TableState, id: string): string[] {
+  const groups = table.missions.flatMap((m) => [m.awayTeam, ...m.ships.map((s) => s.crew ?? [])]);
+  const group = groups.find((g) => g.some((c) => c.id === id)) ?? [];
+  return group.filter((c) => c.id !== id && c.card?.type === 'personnel' && !c.stopped).map((c) => c.id);
+}
+
 // The payment of one cost step on `start`: the pick `ids` must be `costPickCount` distinct cards of the step's
 // candidates, or it is refused (null), and a payment that changes nothing is refused too. A step with options (#2016)
 // needs `option`, an index of its options: the pick is then the count of that option, all of its candidates, so a
@@ -603,7 +610,11 @@ function costStepPaid(
     // Krim Thoughtful Tactician (#2026): "stop this personnel", refused when the card is already stopped, as a
     // trigger's stop of its own card is.
     if (findInstanceAnywhere(start, sourceId)?.instance.stopped) return null;
-    return changed(tableReducer(start, { type: 'setStopped', ids: [sourceId], stopped: true }), { names });
+    // Kes Getting Back (#2982): she and each unstopped personnel present, the card first.
+    const ids = step.of.kind === 'thisAndPresent' ? [sourceId, ...unstoppedPresentWith(start, sourceId)] : [sourceId];
+    return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), {
+      names: step.of.kind === 'thisAndPresent' ? ids.map((id) => cardName(start, id)) : names,
+    });
   }
   if (step.kind === 'return') {
     // "return him to his owner's hand" (#2021): the source to the hand, and the ship it was aboard, for "that ship".

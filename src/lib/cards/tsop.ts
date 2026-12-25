@@ -89,6 +89,30 @@ export const TSOP: CardDefinition[] = [
       ]),
     ),
   ]),
+  defineCard('Naomi Wildman Astrometrics Officer', [
+    // (#3023, 12b-1-1 of #2979) A "While … facing a dilemma" action of her own, Overrun's change of the faced dilemma's
+    // random selections (Glossary › selections, p. 19), keyed to that dilemma to the end of the attempt. The cost, what
+    // comes before "to" (Glossary › actions, p. 15), destroys an event of hers with the keyword Temporal whose printed
+    // cost is at least the faced dilemma's (`costAtLeastFacedDilemma`): the offer, the pick and the payment all leave a
+    // cheaper one out.
+    usedInAttempt({
+      text: 'While this personnel is facing a dilemma, you may destroy your Temporal event that has a cost greater than or equal to the cost of that dilemma to make each random selection made by that dilemma your choice instead. This effect lasts until the end of the mission attempt.',
+      label: 'Random selections are your choice',
+      window: 'facingDilemma',
+      cost: [
+        {
+          kind: 'destroy',
+          of: {
+            kind: 'commanded',
+            test: [{ types: ['event'], keywords: ['temporal'] }],
+            costAtLeastFacedDilemma: true,
+            text: 'your Temporal event that has a cost greater than or equal to the cost of that dilemma',
+          },
+        },
+      ],
+      steps: [{ kind: 'changeSelection', to: 'randomIsPlayerChoice' }],
+    }),
+  ]),
   defineCard('Number One Reputable Officer', [
     costAction(
       "You may play this personnel at cost +2 to choose up to three of your personnel in your opponents' brigs and place them at your headquarters mission.",
@@ -254,6 +278,31 @@ export const TSOP: CardDefinition[] = [
             ],
           },
           until: 'turn',
+        },
+      ],
+    }),
+  ]),
+  defineCard('Gannet Brooks Undercover Operative', [
+    // (#3016) A row of her own, offered for the whole attempt: "(When/While) . . . is attempting a mission" triggers may
+    // be used until the end of the mission attempt (Glossary › attempting missions, p. 16). The discard before "to" is
+    // the cost (Glossary › actions, p. 15), of a [SF] personnel, an affiliation (#2739). The gain is one skill of the
+    // discarded card's, read on its printed card (`costCard`) once the cost is paid (`deferredGain`), as Discreet
+    // Inquiry's; no limit, each use costs a card.
+    usedInAttempt({
+      text: "While this personnel is attempting a mission, you may discard a [SF] personnel from hand to give her one of the discarded personnel's skills until the end of that mission attempt.",
+      label: 'Gain a skill',
+      cost: [
+        {
+          kind: 'discard',
+          of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], affiliations: ['starfleet'] }], text: 'a [SF] personnel' },
+        },
+      ],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'self',
+          of: { kind: 'copy', from: [{ of: { kind: 'costCard', text: 'the discarded personnel' }, take: { one: 'skill' } }] },
+          until: 'attempt',
         },
       ],
     }),
