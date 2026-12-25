@@ -12,6 +12,7 @@ import {
   attemptedMissionOf,
   gainHoldsAt,
   keywordChangeHolds,
+  partnersMeet,
   passesPartnerTest,
   personnelGainOf,
   tableConditionHolds,
@@ -531,7 +532,7 @@ function selfGainsOn(
     const g = r.changes.selfGain!;
     if (!tableCountsGain(g)) return [];
     if (g.here && !isAt(g, place)) return [];
-    if (g.partner && others.filter((t) => g.partner!.anyOf.some((test) => passesPartnerTest(test, t))).length < g.partner.count) return [];
+    if (g.partner && !partnersMeet(g.partner, others)) return [];
     if (g.table && !tableConditionHolds(g.table, (facts ??= tableFactsOf(view)))) return [];
     return [g];
   });
@@ -715,7 +716,8 @@ export const timedCannotBeKilledOf = (view: Pick<TableView, 'timed'>, id: string
  * Faith), or by a `byDilemmas` row of its own whose condition holds on `view` (Mullibok Gnarled and Battered Old Tree).
  */
 export const cannotBeStoppedByDilemmasOf = (view: TableView, card: ViewCard): boolean =>
-  timedCannotBeStoppedOf(view, card.id) || rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.stop);
+  timedCannotBeStoppedOf(view, card.id) ||
+  rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.stop && !r.changes.byDilemmas.when);
 
 /**
  * Whether the personnel `card` cannot be killed by dilemmas (#2920): for a time (`timedCannotBeKilledOf`, George Primmin
@@ -723,7 +725,8 @@ export const cannotBeStoppedByDilemmasOf = (view: TableView, card: ViewCard): bo
  * Old Tree, Dukat Pah-Wraith Puppet).
  */
 export const cannotBeKilledByDilemmasOf = (view: TableView, card: ViewCard): boolean =>
-  timedCannotBeKilledOf(view, card.id) || rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.kill);
+  timedCannotBeKilledOf(view, card.id) ||
+  rowsAt(view, card, 'self', 'self', 'byDilemmas').some((r) => r.changes.byDilemmas?.kill && !r.changes.byDilemmas.when);
 
 /**
  * Whether a card can use its abilities (#2483): not a stopped personnel or ship (#1942, Glossary › stopped, p. 20), and

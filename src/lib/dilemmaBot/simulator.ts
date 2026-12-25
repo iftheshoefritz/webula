@@ -10,6 +10,7 @@ import {
   gainHoldsAt,
   overcomesNeeded,
   passesPartnerTest,
+  type PartnerRequirement,
   personnelGainsOf,
   personnelLossOf,
   tableConditionHolds,
@@ -76,6 +77,15 @@ export interface LivePartnerGain {
   adds?: PersonnelGain['adds'];
   /** Every skill is 0 while it holds, after the other gains (#2838), `PersonnelGain.noSkills`. */
   noSkills?: true;
+  /** The other requirements that must hold too (#2824), `PartnerRequirement.and`. */
+  and?: PartnerCount[];
+}
+
+/** The members of the group that pass a partner requirement, by index, and how many of them it needs. */
+export interface PartnerCount {
+  partners: number[];
+  count: number;
+  and?: PartnerCount[];
 }
 
 /** A personnel of `PileAttempt.personnel` with partner gains, and its profiles without them. */
@@ -130,6 +140,7 @@ export interface TraitsRow {
   keywords?: string | number;
   icons?: string | number;
   unique?: string | number;
+  cost?: string | number;
   /** Whether the personnel is aboard the ship it is the Commander of (#2973, `PartnerTraits.commandsItsShip`). */
   commandsItsShip?: boolean;
 }
@@ -160,6 +171,7 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
         .match(/\[[a-z0-9]+\]/g) ?? [],
     skills,
     unique: String(card.unique ?? '').toLowerCase() === 'y',
+    printedCost: Number(card.cost) || 0,
     ...(card.commandsItsShip ? { commandsItsShip: true } : {}),
   };
 }
@@ -257,8 +269,25 @@ export interface PartnerGainEntry {
   /** The indexes of the other members of the group that pass one of the gain's partner tests. */
   partners: number[];
   count: number;
+  and?: PartnerCount[];
   /** The dilemmas to overcome first (#2826). */
   afterOvercome?: number;
+}
+
+/** The **other** members of `group` that pass `need` (#1356) for its member `k`, never `k` itself. */
+export function partnerCountOf(group: ReadonlyArray<BotPersonnel>, k: number, need: PartnerRequirement): PartnerCount {
+  const partners: number[] = [];
+  group.forEach((other, j) => {
+    if (j !== k && other.traits && need.anyOf.some((test) => passesPartnerTest(test, other.traits!))) partners.push(j);
+  });
+  return { partners, count: need.count, ...(need.and ? { and: need.and.map((n) => partnerCountOf(group, k, n)) } : {}) };
+}
+
+/** Whether enough of the partners of `c` are among `present`, 1 for each member there. */
+export function partnersPresent(c: PartnerCount, present: ArrayLike<number>): boolean {
+  let count = 0;
+  for (const j of c.partners) count += present[j];
+  return count >= c.count && (!c.and || c.and.every((n) => partnersPresent(n, present)));
 }
 
 /**
@@ -271,12 +300,7 @@ export function partnerGainEntriesOf(group: ReadonlyArray<BotPersonnel>): Partne
   group.forEach((p, k) => {
     for (const gain of p.partnerGains ?? []) {
       if (!gain.partner) continue;
-      const partner = gain.partner;
-      const partners: number[] = [];
-      group.forEach((other, j) => {
-        if (j !== k && other.traits && partner.anyOf.some((test) => passesPartnerTest(test, other.traits!))) partners.push(j);
-      });
-      entries.push({ personnel: k, gain, partners, count: partner.count });
+      entries.push({ personnel: k, gain, ...partnerCountOf(group, k, gain.partner) });
     }
   });
   return entries;
@@ -309,17 +333,18 @@ export function grantEntriesOf(group: ReadonlyArray<BotPersonnel>): PartnerGainE
  */
 export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel: P[]; livePartners?: LivePartnerProfile[] } {
   const group = withCountedPartnerGains(input);
+  const everyone = group.map(() => 1);
   const later: PartnerGainEntry[] = group.flatMap((p, personnel) =>
     (p.overcomeGains ?? []).map(({ gain, after }) => ({ personnel, gain, partners: [], count: 0, afterOvercome: after })),
   );
   // An attribute added to another (#2826) counts last: it adds the attribute as the other gains leave it.
   const met = [...partnerGainEntriesOf(group), ...grantEntriesOf(group), ...later]
-    .filter((e) => e.partners.length >= e.count)
+    .filter((e) => partnersPresent(e, everyone))
     .sort((a, b) => Number(!!a.gain.adds) - Number(!!b.gain.adds));
   if (!met.length) return { personnel: group };
   const out = group.slice();
   const live = new Map<number, LivePartnerProfile>();
-  for (const { personnel: k, gain, partners, count, afterOvercome } of met) {
+  for (const { personnel: k, gain, partners, count, and, afterOvercome } of met) {
     const p = out[k];
     const requirement = requirementProfileOf(p);
     const facing: Profile = { skills: p.skills.slice(), attrs: [...p.attrs] as [number, number, number] };
@@ -343,6 +368,7 @@ export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel:
       attempting,
       partners,
       count,
+      ...(and ? { and } : {}),
       ...(afterOvercome ? { afterOvercome } : {}),
       ...(gain.adds ? { adds: gain.adds } : {}),
       ...(gain.noSkills ? { noSkills: true as const } : {}),

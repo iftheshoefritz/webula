@@ -9,7 +9,8 @@
 import type { Cost } from '../../costSteps';
 import { personnel, type TableView, type ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
-import { cannotBeStoppedOf } from '../../dilemmaBot/gains';
+import { attemptedMissionOf, cannotBeStoppedOf, facedImmunitiesOf, facedPasses, missionPasses, partnersMeet } from '../../dilemmaBot/gains';
+import { partnerTraitsOf } from '../../dilemmaBot/simulator';
 import type { AbilityInput } from '../../cards/model';
 import {
   triggerRow,
@@ -111,7 +112,40 @@ export function stoppableFacingDilemma(view: TableView, id: string | undefined):
   return (
     !!p &&
     !cannotBeStoppedOf({ name: p.title, originalName: p.row?.originalName }) &&
-    !(view.timed ?? []).some((t) => t.targetId === p.id && t.cannotBeStoppedByDilemmas === true)
+    !(view.timed ?? []).some((t) => t.targetId === p.id && t.cannotBeStoppedByDilemmas === true) &&
+    !cannotBeStoppedByFaced(view, p)
+  );
+}
+
+/**
+ * Whether a protection of the unstopped personnel `p` from some dilemmas (#2824, `facedImmunitiesOf`) keeps the dilemma
+ * faced from stopping it, as the bot's play reads it (`PlayState.immuneTo`).
+ */
+function cannotBeStoppedByFaced(view: TableView, p: ViewTableCard): boolean {
+  const faced = view.attempt?.faced;
+  if (!faced || !p.row || p.missionIndex !== view.attempt!.missionIndex) return false;
+  const slot = view.missions.find((m) => m.index === p.missionIndex);
+  const ship = slot?.ships.find((s) => s.id === p.shipId);
+  const others = personnel(view, { unstopped: true }).filter(
+    (o) => o.id !== p.id && o.missionIndex === p.missionIndex && o.shipId === p.shipId && o.row,
+  );
+  return facedImmunitiesOf({ name: p.title, originalName: p.row.originalName }).some(
+    ({ stop, when }) =>
+      stop &&
+      facedPasses(when, faced, p.named) &&
+      (!when.mission ||
+        (!!slot?.card?.row && missionPasses(when.mission, attemptedMissionOf({ ...slot.card.row, points: slot.points })))) &&
+      (!when.shipAffiliation ||
+        !!String(ship?.row?.affiliation ?? '')
+          .toLowerCase()
+          .includes(when.shipAffiliation)) &&
+      (!when.present ||
+        when.present.some((need) =>
+          partnersMeet(
+            need,
+            others.map((o) => partnerTraitsOf(o.row!)),
+          ),
+        )),
   );
 }
 

@@ -4,7 +4,7 @@ import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { commanded, hasAffiliation, hasKeyword, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, WHILE, immuneToDilemmas } from './modifierAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands, commandsNone, playedAboardShip } from '../tableView';
 import { costAction } from './costAbilities';
@@ -143,5 +143,21 @@ export const ALPU: CardDefinition[] = [
       ],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Geology', level: 2 } }],
     }),
+  ]),
+  defineCard("V'Las Treacherous Administrator", [
+    immuneToDilemmas(
+      'While present with two [Rom] personnel or two Vulcans, this personnel cannot be stopped or killed by dilemmas that cost 3 or less.',
+      {
+        stop: true,
+        kill: true,
+        when: {
+          maxCost: 3,
+          present: [
+            { anyOf: [{ affiliation: 'romulan' }], count: 2 },
+            { anyOf: [{ traits: ['vulcan'] }], count: 2 },
+          ],
+        },
+      },
+    ),
   ]),
 ];

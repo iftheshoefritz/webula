@@ -4,7 +4,7 @@ import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/bu
 import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, hasWholeIcon, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, selfGain, WHILE } from './modifierAbilities';
+import { ALWAYS, FACING_DILEMMA, iconChange, modifier, mustCommand, selfGain, WHILE, immuneToDilemmas } from './modifierAbilities';
 import {
   bottomFromHand,
   discardFromHand,
@@ -326,10 +326,8 @@ export const IMD: CardDefinition[] = [
       rowAt('core', 'placedOn', { playFrom: 'allow' }, { words: 'you may play interrupts on this event as if they were in hand' }),
     ),
   ]),
-  // "Order - Name a dilemma. While this personnel is facing that dilemma, he cannot be killed or stopped. This effect
-  // lasts until this order is executed again." (#2024) The order keeps the dilemma title on Data, shown on the card
-  // and in the log; the "While …" clause, his protection while he faces that dilemma, is not enforced: it waits for
-  // the facing-a-dilemma windows of #2004.
+  // The order (#2024) keeps the dilemma's title on Data, shown on the card and in the log, until it is executed again; his
+  // protection (#2824) holds while the dilemma he faces has that title.
   defineCard('Data From the City of Rateg', [
     {
       clause: 'Order - Name a dilemma.',
@@ -337,6 +335,10 @@ export const IMD: CardDefinition[] = [
       opens: { order: true },
       model: { concern: 'order', row: { text: 'Name a dilemma.', cost: [], steps: [nameCard({ kind: 'dilemma' })] } },
     },
+    immuneToDilemmas(
+      'While this personnel is facing that dilemma, he cannot be killed or stopped. This effect lasts until this order is executed again.',
+      { stop: true, kill: true, when: { named: true } },
+    ),
   ]),
   defineCard('Six of Ten Invalidation Drone', [
     // The discard is the cost of the download: with no such card in hand, the player skips. Its cost -1 is a cost model.
@@ -793,6 +795,14 @@ export const IMD: CardDefinition[] = [
       span: 'attemptingMission',
       skills: ['Biology', 'Exobiology', 'Geology'],
       table: { count: 'hand', max: 0 },
+    }),
+  ]),
+  defineCard('Data Battleship Officer', [
+    // (#2824) The one present is another personnel, though he is a [TNG] personnel of cost 6 himself: a card "is present with
+    // any other personnel" (Other Important Rules › Present, p. 13).
+    immuneToDilemmas('While your [TNG] personnel who has a cost of 4 or more is present, this personnel cannot be stopped by dilemmas.', {
+      stop: true,
+      when: { present: [{ anyOf: [{ icons: ['[tng]'], minCost: 4 }], count: 1 }] },
     }),
   ]),
 ];

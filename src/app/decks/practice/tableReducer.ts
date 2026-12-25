@@ -2,6 +2,7 @@
 // issue #130) rather than several `useState` calls so every zone move goes through one place
 // and later slices can add zones/actions without touching how existing zones behave.
 
+import { facedDilemmaOf, faceUpTopOf } from './facedDilemma';
 import type { TimedChange } from '../../../lib/modifiers/model';
 import { beneathRulesOf } from '../../../lib/modifiers';
 import type { CostSource, CostUse } from '../../../lib/costModels/model';
@@ -25,6 +26,8 @@ import {
 } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
 import type { ChargeTarget, EffectStepRecord, PlayEffectRecord, RecordPlace, TriggerTarget } from './game/record/entries';
+
+export { facedDilemmaOf };
 
 export type Face = 'up' | 'down';
 // The core and the brig (#603) are two more flat, top-level zones: the core for any card not at
@@ -1295,28 +1298,10 @@ export function revealSnapshotOf(table: TableState, dilemmaId: string): RevealSn
   };
 }
 
-// The face-up top card of the stack of an attempt in `'face'`, in a deck game or a bot game, or undefined.
-function faceUpTopOf(table: TableState): CardInstance | undefined {
-  const top = table.dilemmaStack[0];
-  return table.attempt?.phase === 'face' && top?.face === 'up' ? top : undefined;
-}
-
 // The face-up top card of the stack of a bot game's attempt in `'face'`, which a reveal snapshot
 // belongs to (#1587), or undefined.
 export function revealedTopCard(table: TableState): CardInstance | undefined {
   return table.attempt?.botDraw !== undefined ? faceUpTopOf(table) : undefined;
-}
-
-// The dilemma being faced (#1956), or undefined: the face-up top card of the stack in `'face'`, in a bot game while
-// its reveal snapshot is not `resolved`. It stops being faced when it leaves the top of the stack (a `resolveDilemma`,
-// a move by hand, `endAttempt`), turns face down, or the attempt goes back to `'choose'`. The `facingDilemma` window
-// of the attempt abilities and the end of a change keyed to a dilemma both read it.
-export function facedDilemmaOf(table: TableState): CardInstance | undefined {
-  const top = faceUpTopOf(table);
-  if (!top) return undefined;
-  const snapshot = table.attempt!.revealSnapshot;
-  if (table.attempt!.botDraw !== undefined && snapshot?.dilemmaId === top.id && snapshot.resolved) return undefined;
-  return top;
 }
 
 // Drops every timed change keyed to a dilemma that is no longer the one being faced (#1956), and `timed` with it when
