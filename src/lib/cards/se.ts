@@ -33,7 +33,7 @@ import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNam
 import { commands, personnel, scoreAtLeast, shipWithAboard, viewCardTitleOf, type Condition } from '../tableView';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { ONCE_EACH_TURN, ONE_COPY_EACH_TURN } from '../useLimit';
-import { scoreOnComplete } from './missionAbilities';
+import { noComplete, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
@@ -339,6 +339,19 @@ export const SE: CardDefinition[] = [
         { prompt: 'inPlace' },
       ),
     ),
+  ]),
+  // "You cannot complete this mission if …" (#2825): the attempt refuses the completion while the condition holds.
+  defineCard('Dorvan V Evacuate Colony', [
+    noComplete('Dorvan V', 'You cannot complete this mission if your [Maq] personnel is on this planet.', {
+      kind: 'awayTeamAny',
+      icon: '[maq]',
+    }),
+  ]),
+  defineCard('Aramis VI Search and Rescue', [
+    noComplete('Aramis VI', 'You cannot complete this mission if your [Maq] personnel is on this planet.', {
+      kind: 'awayTeamAny',
+      icon: '[maq]',
+    }),
   ]),
   defineCard('Lapideas System Geological Survey', [
     scoreOnComplete(

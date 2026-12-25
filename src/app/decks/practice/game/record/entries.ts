@@ -633,6 +633,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         // The ids of the player's personnel stopped during the attempt (#2671), after the stop of 5.c: stopped at the end and
         // not in `Attempt.stoppedAtStart`. Absent in an entry from before.
         stoppedDuring?: string[];
+        // The clause that forbade the completion (#2825, `completionForbiddenOf`), the reason of the fail.
+        refused?: string;
       }
     // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
     // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
