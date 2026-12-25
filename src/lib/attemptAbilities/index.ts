@@ -69,6 +69,8 @@
 // - `modify` of a requirement (#2919, `ModifyRequirementStep`): "reduce each attribute requirement of that dilemma by 2"
 //   (Sinaren), a change of the faced dilemma's attribute requirements until that dilemma ends, which the bot's play of
 //   that dilemma reads (`PileAttempt.faceRequirementChanges`), as it reads a requirement replace.
+//   Its skill form (#2977, `ModifyRequirementSkillStep`): "subtract one level of that skill from that dilemma's
+//   requirements" (Azeni Meressa Resistance Spy), on a skill the requirements name at `atLeast` levels or more.
 // - `score` (#2919): the verb score of the effect steps (`ScoreStep`) after the change, "then lose 5 points for each
 //   mission you have completed" (Dereth Determined Honatta, Sinaren), counted by `scoreStepPoints` as an order's.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
@@ -446,11 +448,19 @@ export interface LoseStep {
    * The chosen personnel, or (#2610) `involved`: "that personnel and each [Bor] personnel present", each unstopped
    * personnel of the attempting group that passes the row's `who`, read before the use. "That personnel" is one of
    * them, so the offer still chooses the personnel facing the dilemma, and a `skillItHas` value reads its skills.
+   * `self` (#2977): the row's own personnel, "make him lose a skill" (Cal Hudson Nostalgic Rebel).
    */
-  target: 'chosenPersonnel' | 'involved';
+  target: 'chosenPersonnel' | 'involved' | 'self';
   /** `allSkills`, every skill; or (#2610) one value the player names (`LoseOf`). */
   of: 'allSkills' | LoseOf;
   until?: GainUntil;
+  /**
+   * A named skill loses one level of it (#2977), not every level (`TimedChange.reducedSkills`): "When a skill is lost
+   * (subtracted), only one level of that skill is lost. However, when all of a personnel's skills are lost
+   * (subtracted), all levels of those skills are lost." (Glossary › skills, p. 19). Absent: every level, the reading
+   * of the rows of #2610.
+   */
+  oneLevel?: true;
 }
 
 /**
@@ -533,6 +543,22 @@ export interface ModifyRequirementStep {
 }
 
 /**
+ * The skill form of the change of the faced dilemma's requirements by a number (#2977): "subtract one level of that
+ * skill from that dilemma's requirements" is `amount: -1`. The player picks a skill the requirements name at `atLeast`
+ * levels or more, as the earlier changes of this dilemma left them (`requirementSkillLevelsOf`), "a dilemma that requires
+ * two or more levels of a skill", and one level of it goes from every branch that names it, until the end of that
+ * dilemma: "When a skill is lost (subtracted), only one level of that skill is lost." (Glossary › skills, p. 19). The
+ * use sets a `TimedChange` on the dilemma with a `subtract` requirement, which the bot's play of that dilemma reads
+ * (`PileAttempt.faceRequirementChanges`).
+ */
+export interface ModifyRequirementSkillStep {
+  kind: 'modify';
+  of: Extract<ReplaceOf, { kind: 'dilemmaRequirementSkill' }>;
+  amount: -1;
+  atLeast: number;
+}
+
+/**
  * The verb place of the effect steps (#2665, `PlaceOf`, `PlaceTo`) after the ability's change: the cards the cost's
  * reveal picked from the hand (`revealedThisWay`), on top of the draw deck, the first picked on top. Discreet Inquiry's
  * "Place the revealed personnel on top of your deck." It counts with the effect steps' place (`oneCardKinds.test.ts`).
@@ -566,6 +592,7 @@ export type AttemptAbilityStep = AttemptAbilityOwnStep | AttemptPlaceStep | Atte
 export type AttemptAbilityOwnStep =
   | ModifyStep
   | ModifyRequirementStep
+  | ModifyRequirementSkillStep
   | ChangeSelectionStep
   | GainStep
   | LoseStep
@@ -778,7 +805,11 @@ export const requirementAttributesReplaceOf = (a: AttemptAbility): ReplaceRequir
 
 /** The step of an ability that changes the faced dilemma's attribute requirements by a number (#2919), if any. */
 export const requirementModifyOf = (a: AttemptAbility): ModifyRequirementStep | undefined =>
-  a.steps.find((s): s is ModifyRequirementStep => s.kind === 'modify' && 'of' in s);
+  a.steps.find((s): s is ModifyRequirementStep => s.kind === 'modify' && 'of' in s && s.of.kind === 'dilemmaRequirementAttributes');
+
+/** The step of an ability that subtracts a level of a skill of the faced dilemma's requirements (#2977), if any. */
+export const requirementSubtractOf = (a: AttemptAbility): ModifyRequirementSkillStep | undefined =>
+  a.steps.find((s): s is ModifyRequirementSkillStep => s.kind === 'modify' && 'of' in s && s.of.kind === 'dilemmaRequirementSkill');
 
 /** The score step of an ability (#2919), if any. */
 export const scoreStepOf = (a: AttemptAbility): AttemptScoreStep | undefined =>

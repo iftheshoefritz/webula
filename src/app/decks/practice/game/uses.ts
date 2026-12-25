@@ -57,6 +57,7 @@ import {
   handExchangeOptionsOf,
   requirementPickable,
   requirementSkillOptionsOf,
+  requirementSubtractOptionsOf,
   selectionChangeRevealOf,
   targetsChosenPersonnel,
   type GainOption,
@@ -74,6 +75,7 @@ import {
   handExchangeOf,
   requirementAttributesReplaceOf,
   requirementModifyOf,
+  requirementSubtractOf,
   requirementSkillReplaceOf,
   scoreStepOf,
   selectionChangeStepOf,
@@ -850,9 +852,12 @@ export function attemptAbilityUseState(
     return state;
   // A change of the faced dilemma's requirements (#2400) needs the player's pick of a skill they name.
   const requirement = requirementSkillReplaceOf(offer.ability);
+  // So does a subtraction of a level of a skill (#2977), of one named at enough levels.
+  const subtract = requirementSubtractOf(offer.ability);
   const facedNow = facedDilemmaOf(state.table);
-  if (!!requirement !== (action.requirementSkill !== undefined)) return state;
+  if (!!(requirement || subtract) !== (action.requirementSkill !== undefined)) return state;
   if (requirement && (!facedNow || !requirementSkillOptionsOf(state.table).includes(action.requirementSkill!))) return state;
+  if (subtract && (!facedNow || !requirementSubtractOptionsOf(state.table, subtract).includes(action.requirementSkill!))) return state;
   // Its attribute form (#2609) takes no pick: the faced dilemma's requirements must total an attribute it replaces.
   const requirementAttributes = requirementAttributesReplaceOf(offer.ability);
   if (requirementAttributes && (!facedNow || !requirementPickable(state.table, offer.ability))) return state;
@@ -1046,6 +1051,7 @@ function attemptAbilityChange(
       losesSkills?: true;
       lostSkills?: string[];
       lostKeywords?: string[];
+      reducedSkills?: string[];
       species?: string;
     },
     until: GainUntil,
@@ -1058,6 +1064,7 @@ function attemptAbilityChange(
       !more.losesSkills &&
       !more.lostSkills?.length &&
       !more.lostKeywords?.length &&
+      !more.reducedSkills?.length &&
       !more.species
     )
       return;
@@ -1073,6 +1080,7 @@ function attemptAbilityChange(
         ...(more.losesSkills ? { losesSkills: true as const } : {}),
         ...(more.lostSkills?.length ? { lostSkills: [...more.lostSkills] } : {}),
         ...(more.lostKeywords?.length ? { lostKeywords: [...more.lostKeywords] } : {}),
+        ...(more.reducedSkills?.length ? { reducedSkills: [...more.reducedSkills] } : {}),
         ...(more.species ? { species: more.species } : {}),
         ...(until === 'dilemma' && faced ? { untilDilemma: faced.id } : {}),
       },
@@ -1086,6 +1094,7 @@ function attemptAbilityChange(
       keywords: option.keywords,
       lostSkills: option.lostSkills,
       lostKeywords: option.lostKeywords,
+      reducedSkills: option.reducedSkills,
       species: option.species,
     };
     if (each && involved) for (const id of involved) set(option.changes, more, until, id);
@@ -1110,14 +1119,18 @@ function attemptAbilityChange(
   const requirementAttributes = requirementAttributesReplaceOf(offer.ability);
   // Sinaren's "reduce each attribute requirement of that dilemma by 2" (#2919): a change by a number, until its end.
   const requirementModify = requirementModifyOf(offer.ability);
+  // A subtraction of one level of the picked skill (#2977), until its end.
+  const requirementSubtract = requirementSubtractOf(offer.ability);
   const replaced =
     requirement && facedNow && choices.requirementSkill !== undefined
       ? { skill: choices.requirementSkill, with: requirement.with.skill, level: requirement.with.level }
-      : requirementAttributes && facedNow
-        ? { attributes: [...requirementAttributes.of.attributes], with: requirementAttributes.with.attribute }
-        : requirementModify && facedNow
-          ? { reduceAttributes: requirementModify.amount }
-          : undefined;
+      : requirementSubtract && facedNow && choices.requirementSkill !== undefined
+        ? { subtract: choices.requirementSkill }
+        : requirementAttributes && facedNow
+          ? { attributes: [...requirementAttributes.of.attributes], with: requirementAttributes.with.attribute }
+          : requirementModify && facedNow
+            ? { reduceAttributes: requirementModify.amount }
+            : undefined;
   if (replaced && facedNow) {
     changed = setUntil(changed, {
       title: offer.ability.title,
@@ -1167,7 +1180,9 @@ function attemptAbilityChange(
     return sum;
   }, {});
   // The values a named lose took (#2610), by the words of its pick: "Navigation", "Drone (keyword)".
-  const lost = gained.flatMap((g) => (g.option.lostSkills?.length || g.option.lostKeywords?.length ? [g.option.key] : []));
+  const lost = gained.flatMap((g) =>
+    g.option.lostSkills?.length || g.option.lostKeywords?.length || g.option.reducedSkills?.length ? [g.option.key] : [],
+  );
   const skills = gained.flatMap((g) => g.option.skills);
   const keywords = gained.flatMap((g) => g.option.keywords);
   const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));

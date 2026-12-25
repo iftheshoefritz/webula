@@ -900,8 +900,13 @@ export interface AttemptAbilityFields {
   lost?: string[];
   // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
   // `with`, in the requirements of `dilemma`, until its end; or (#2609) its attribute requirements on `attributes`
-  // met with `with`; or (#2919) each of its attribute requirements changed by `reduceAttributes`.
-  requirement?: { skill: string; with: string; level: number } | { attributes: string[]; with: string } | { reduceAttributes: number };
+  // met with `with`; or (#2919) each of its attribute requirements changed by `reduceAttributes`; or (#2977) one level of
+  // the skill `subtract` taken from them.
+  requirement?:
+    | { skill: string; with: string; level: number }
+    | { attributes: string[]; with: string }
+    | { reduceAttributes: number }
+    | { subtract: string };
   // The points a score step took off the score after the change (#2919, Sinaren), after the clamp at 0; 0 at a score of 0.
   // Absent with no points to lose.
   lostPoints?: number;

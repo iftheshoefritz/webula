@@ -87,6 +87,8 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2981: Jonathan Archer Damaged Captain, Mortimer Harren Reclusive Genius.
     // The abilities of #2984: Resistance Rifle, Razka Karn Scavenger, Chang Gorkon's Chief of Staff.
     // The ability of #2978: Vidiian Harvester.
+    // The abilities of #2977: Charles Tucker III Chief Engineer, Cal Hudson Nostalgic Rebel, Azeni
+    // Meressa Resistance Spy.
     // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
     // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
@@ -96,10 +98,13 @@ describe('the attempt ability registry (#1835)', () => {
       'Alyssa Ogawa Chief Medical Officer',
       "Arak'Taral Suspicious Second",
       'Ascertain',
+      'Azeni Meressa Resistance Spy',
       'B-4 Dangerous Simpleton',
       'Borg Queen Guardian of the Hive',
+      'Cal Hudson Nostalgic Rebel',
       'Cavit Apprehensive First Officer',
       "Chang Gorkon's Chief of Staff",
+      'Charles Tucker III Chief Engineer',
       'Cluttering Irrelevancies',
       'Columbia The Second Warp Five Ship',
       'Comfort Women',

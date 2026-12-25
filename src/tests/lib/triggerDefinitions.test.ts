@@ -990,6 +990,10 @@ describe('the registries hold the same rows after their move into the card defin
             "Chang Gorkon's Chief of Staff",
             // The ability of #2978: `vidiianHarvester.test.ts`.
             'Vidiian Harvester',
+            // The abilities of #2977: `facingLostSkillRequirements.test.ts`.
+            'Charles Tucker III Chief Engineer',
+            'Cal Hudson Nostalgic Rebel',
+            'Azeni Meressa Resistance Spy',
             // The abilities of #2985: `missionSkillsAndSkillPair.test.ts`.
             'Melora Pazlar Independent Personality',
             'Richard Galen Legendary Archaeologist',

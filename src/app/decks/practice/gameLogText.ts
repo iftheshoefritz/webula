@@ -1448,7 +1448,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
             typeof r.with === 'string' &&
             typeof r.level === 'number'
           ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
-          : '';
+          : // "subtracted one level of Engineer from the requirements of Bynars' Password" (#2977).
+            r && typeof r === 'object' && 'subtract' in r && typeof r.subtract === 'string'
+            ? `subtracted one level of ${r.subtract} from the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'}`
+            : '';
   // "made each random selection of Alice in Wonderland your choice until the end of this mission attempt" (#2528).
   const dilemma = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma';
   const excludedText =

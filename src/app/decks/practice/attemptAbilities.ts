@@ -44,6 +44,7 @@ import {
   valuePickStepsOf,
   replaceStepOf,
   requirementModifyOf,
+  requirementSubtractOf,
   requirementAttributesReplaceOf,
   requirementSkillReplaceOf,
   REQUIREMENT_ATTRIBUTES,
@@ -58,6 +59,7 @@ import {
   type GainSource,
   type GainStep,
   type LoseOf,
+  type ModifyRequirementSkillStep,
   type ModifyStep,
   type ValuePickStep,
   type ReplaceStep,
@@ -271,6 +273,8 @@ export interface GainOption {
   /** The skills and keywords a lose of a named value takes away (#2610): every level of each; absent: none. */
   lostSkills?: string[];
   lostKeywords?: string[];
+  /** The skills a lose of one level takes one level of (#2977), as `TimedChange.reducedSkills`; absent: none. */
+  reducedSkills?: string[];
   /** The species a `species` value makes the target become (#2945), replacing its own; absent: none. */
   species?: string;
 }
@@ -542,7 +546,7 @@ export function gainOptionsOf(
   costIds?: readonly string[],
   sourceId?: string,
 ): GainOption[] {
-  if (step.kind === 'lose') return loseOptionsOf(table, step.of, targetId);
+  if (step.kind === 'lose') return loseOptionsOf(table, step.of, targetId, step.oneLevel);
   if (!gainStepActive(table, step)) return [];
   return valueOptionsOf(table, step.of, targetId, costIds, sourceId);
 }
@@ -554,7 +558,7 @@ export function gainOptionsOf(
  * keyword's its name and " (keyword)", so a skill and a keyword of the same word stay apart, and the pick reads either. The values that an unstopped
  * personnel of the attempting group has, as the table reads it, come first, then the others, each list in its order.
  */
-function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOption[] {
+function loseOptionsOf(table: TableState, of: LoseOf, targetId: string, oneLevel?: true): GainOption[] {
   const group = (attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c));
   const heldSkills = new Set(skillsIn(group.map((c) => skillTextOf(table, c)).join(' ')));
   const { view } = tableReadOf(table);
@@ -564,7 +568,15 @@ function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOpt
       return place ? keywordsOf(view, place.card) : printedKeywordsOf(c);
     }),
   );
-  const skill = (k: string): GainOption => ({ key: k, text: `loses ${k}`, changes: {}, skills: [], keywords: [], lostSkills: [k] });
+  // A lose of one level (#2977) takes one level of the skill, the others stay.
+  const skill = (k: string): GainOption => ({
+    key: k,
+    text: `loses ${k}`,
+    changes: {},
+    skills: [],
+    keywords: [],
+    ...(oneLevel ? { reducedSkills: [k] } : { lostSkills: [k] }),
+  });
   const keyword = (k: string): GainOption => ({
     key: `${k} (keyword)`,
     text: `loses ${k} (keyword)`,
@@ -574,7 +586,8 @@ function loseOptionsOf(table: TableState, of: LoseOf, targetId: string): GainOpt
     lostKeywords: [k.toLowerCase()],
   });
   const held = (o: GainOption) =>
-    (o.lostSkills ?? []).some((k) => heldSkills.has(k)) || (o.lostKeywords ?? []).some((k) => heldKeywords.has(k));
+    [...(o.lostSkills ?? []), ...(o.reducedSkills ?? [])].some((k) => heldSkills.has(k)) ||
+    (o.lostKeywords ?? []).some((k) => heldKeywords.has(k));
   const all = (v: LoseOf): GainOption[] =>
     v.kind === 'skill'
       ? SKILLS.filter((k) => !v.exclude.includes(k)).map(skill)
@@ -731,6 +744,50 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
 }
 
 /**
+ * The levels of each skill the faced dilemma's requirements name (#2977), the most any one branch names ("2 Medical" is
+ * 2, "Medical" 1), as the earlier changes of this dilemma left them: in each branch that names its skill, a replace takes
+ * every level of it and adds its own, and a subtraction takes one level, as `changedRequirements` changes them for the
+ * bot's play. The branches are the bold runs, each split at its "or"s. None with no faced dilemma.
+ */
+export function requirementSkillLevelsOf(table: TableState): Map<string, number> {
+  const levels = new Map<string, number>();
+  const faced = facedDilemmaOf(table);
+  if (!faced?.card) return levels;
+  const runs = dilemmaRequirementsOf(faced.card) ?? [String(faced.card.gametext ?? '').toLowerCase()];
+  const branches = runs
+    .flatMap((run) => run.split(/\bor\b/))
+    .map((text) => {
+      const named = new Map<string, number>();
+      for (const k of SKILLS)
+        for (const m of text.matchAll(new RegExp(`(?:\\b(\\d+) )?\\b${k.toLowerCase()}\\b`, 'g')))
+          named.set(k, Math.max(named.get(k) ?? 0, Number(m[1] ?? 1)));
+      return named;
+    });
+  for (const t of table.attempt?.timed ?? []) {
+    const r = t.targetId === faced.id ? t.requirement : undefined;
+    if (!r) continue;
+    for (const named of branches) {
+      if ('skill' in r && named.has(r.skill)) {
+        named.delete(r.skill);
+        named.set(r.with, (named.get(r.with) ?? 0) + r.level);
+      } else if ('subtract' in r && named.has(r.subtract)) {
+        const left = named.get(r.subtract)! - 1;
+        if (left > 0) named.set(r.subtract, left);
+        else named.delete(r.subtract);
+      }
+    }
+  }
+  for (const named of branches) for (const [k, n] of named) levels.set(k, Math.max(levels.get(k) ?? 0, n));
+  return levels;
+}
+
+/** The skills a subtraction of a requirement level (#2977) may pick, in `SKILLS` order: those named at `atLeast` or more. */
+export const requirementSubtractOptionsOf = (table: TableState, step: ModifyRequirementSkillStep): string[] => {
+  const levels = requirementSkillLevelsOf(table);
+  return SKILLS.filter((k) => (levels.get(k) ?? 0) >= step.atLeast);
+};
+
+/**
  * The attributes the faced dilemma's requirements total (#2609), in `REQUIREMENT_ATTRIBUTES` order: those its bold runs
  * name (its game text when the card data has none), as the earlier attribute replaces of this dilemma left them. None
  * with no faced dilemma.
@@ -761,6 +818,9 @@ export function requirementPickable(table: TableState, a: AttemptAbility): boole
   if (modify) return requirementAttributesOf(table).some((x) => modify.of.attributes.includes(x));
   const attributes = requirementAttributesReplaceOf(a);
   if (attributes) return requirementAttributesOf(table).some((x) => attributes.of.attributes.includes(x));
+  // A subtraction of a level (#2977) needs a skill named at enough levels.
+  const subtract = requirementSubtractOf(a);
+  if (subtract) return requirementSubtractOptionsOf(table, subtract).length > 0;
   return !requirementSkillReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
 }
 
