@@ -40,6 +40,7 @@ export type Quantity =
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'hqEngagement'
   | 'regions'
   | 'consume'
   | 'hqPlacement'
@@ -332,6 +333,13 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * cards, p. 18). Read by `isStaffed` through `staffedByTitleOf`.
    */
   staffedByTitle?: string;
+  /**
+   * A begin of an engagement involving the ship at a headquarters mission (#3068): Queen's Borg Cube's "You may use a
+   * card which begins an engagement to begin one involving this ship even if it is at a headquarters mission", which
+   * lifts "You cannot begin an engagement at a headquarters mission." (Other Important Rules › Engagements, p. 14) for
+   * this ship only. Read by `engagementShipsOf` through `engagesAtHeadquartersOf`.
+   */
+  hqEngagement?: true;
   /**
    * The Regions the mission card it is placed on gains (#2571), as the card data writes them: "This mission gains
    * Region: Delphic Expanse" is `['Delphic Expanse']`. Read by `regionsGainedOf` where a mission's row in play is built
