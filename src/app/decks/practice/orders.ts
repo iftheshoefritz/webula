@@ -235,6 +235,19 @@ export function costCandidates(
           (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)),
       );
   }
+  // Rudolph Ransom Devious Captain (#3018): "choose two of your stopped [Voy] Treachery personnel present", the stopped
+  // personnel of the player's in the source's own group that pass the test, never the source.
+  if (step.kind === 'choose') {
+    const { test } = step.of;
+    return (group ?? []).filter(
+      (c) =>
+        c.id !== sourceId &&
+        !!c.stopped &&
+        typeOf(c) === 'personnel' &&
+        commanderInPlayOf(c) === 'player' &&
+        downloadTakes({ test }, c.card),
+    );
+  }
   // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
   // that passes the test, with `present` of the source's own group, never the source itself.
   if (step.kind === 'return' && step.of.kind === 'yourPersonnel') {
@@ -450,6 +463,8 @@ export const costPayable = (
     // card on a Holoprogram event.
     if (step.kind === 'place' && (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents'))
       return costCandidates(table, step, sourceId ?? '').length > 0;
+    // Rudolph Ransom Devious Captain (#3018): with fewer such stopped personnel in his group, he is not offered.
+    if (step.kind === 'choose') return costCandidates(table, step, sourceId ?? '', opts.group).length >= step.of.count;
     // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered.
     if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
       return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;

@@ -373,13 +373,16 @@ export const placeWaitsForShip = (table: TableState, step: EffectStep, used: Rec
  * snapshot's group, so they face that dilemma: its later actions and the Resolve read them. The kept roll of a random
  * selection stays, as it was made over the group at the reveal. The table as it is with no unresolved snapshot.
  */
-function withJoinedFacing(table: TableState, ids: readonly string[]): TableState {
+export function withJoinedFacing(table: TableState, ids: readonly string[]): TableState {
   const attempt = table.attempt;
   const snapshot = attempt?.revealSnapshot;
   if (!attempt || !snapshot || snapshot.resolved) return table;
   const joined = ids.filter((id) => !snapshot.personnel.some((p) => p.id === id)).map((id) => ({ id, stopped: false }));
-  if (!joined.length) return table;
-  return { ...table, attempt: { ...attempt, revealSnapshot: { ...snapshot, personnel: [...snapshot.personnel, ...joined] } } };
+  // One that was there but stopped at the reveal (#3018) faces the dilemma now.
+  const rejoined = snapshot.personnel.some((p) => p.stopped && ids.includes(p.id));
+  if (!joined.length && !rejoined) return table;
+  const personnel = [...snapshot.personnel.map((p) => (p.stopped && ids.includes(p.id) ? { ...p, stopped: false } : p)), ...joined];
+  return { ...table, attempt: { ...attempt, revealSnapshot: { ...snapshot, personnel } } };
 }
 
 export function runPlace(

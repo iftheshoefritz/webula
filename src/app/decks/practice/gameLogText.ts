@@ -1479,7 +1479,14 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // The play alone of an interrupt whose play a response answered (#2675): its change comes after the window.
   const what = made
     ? `${made} until the end of ${until}`
-    : replaced || examined || requirement || selection || (entry.awaiting === true ? '' : 'used');
+    : replaced ||
+      examined ||
+      requirement ||
+      selection ||
+      // "prevented Data from being stopped by dilemmas until the end of this turn", "unstopped Data and Lore" (#3018).
+      (entry.cannotBeStopped === true ? `prevented ${target} from being stopped by dilemmas until the end of this turn` : '') ||
+      (isNames(entry.unstopped) && entry.unstopped.length ? `unstopped ${cardsText(entry.unstopped)}` : '') ||
+      (entry.awaiting === true ? '' : 'used');
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   // From on a card (#2517): "played it from on Watch Dog".
   const playedFrom = typeof entry.playedFrom === 'string' && entry.playedFrom ? ` from on ${entry.playedFrom}` : '';

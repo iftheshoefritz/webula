@@ -420,6 +420,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
     return paid.revealedCount !== undefined
       ? { revealedCount: paid.revealedCount, ...(paid.revealedOf ? { revealedOf: paid.revealedOf } : {}) }
       : {};
+  // The personnel a cost chose (#3018) are named by the effect that takes them.
+  if (step.kind === 'choose') return {};
   // Chang Gorkon's Chief of Staff (#2984): "lost 2 Treachery".
   if (step.kind === 'lose') return { lostSkill: { skill: step.skill, level: step.level } };
   return { lostPoints: paid.lostPoints ?? 0 };
@@ -562,6 +564,8 @@ function costStepPaid(
       const revealedTitles = ids.map((id) => rowCardTitleOf(findInstanceAnywhere(start, id)?.instance.card ?? {}));
       return { table: start, paid: { step, names, revealedTitles } };
     }
+    // Rudolph Ransom Devious Captain (#3018): the choice changes no card.
+    if (step.kind === 'choose') return { table: start, paid: { step, names } };
     // Covenant (#2398): the picked cards of the discard pile set apart there, removed from the game.
     if (step.kind === 'remove') return changed(tableReducer(start, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names });
     // Grav-Plating Trap (#2403): the picked card the player commands, destroyed: from in play to the discard pile.
@@ -634,6 +638,8 @@ function costStepPaid(
     const table = setUntil(start, { title, sourceId, targetId: sourceId, changes: {}, reducedSkills }, true);
     return { table, paid: { step, names } };
   }
+  // A choice is always a pick, paid above.
+  if (step.kind === 'choose') return null;
   // "Lose 5 points" (#2020): refused at a score of 0, "you must have points to lose to pay this cost" (Play and Draw
   // Cards › Paying Costs, p. 8); a lower score pays it and falls to 0.
   // A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is paid at 0 too, losing 0 (`loseAtZero`).

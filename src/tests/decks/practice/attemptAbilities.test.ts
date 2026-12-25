@@ -93,6 +93,7 @@ describe('the attempt ability registry (#1835)', () => {
     // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
     // The abilities of #3016: Gannet Brooks Undercover Operative, Elim Garak Agent of the Obsidian Order, Aamin Marritza
     // Honorable Patriot.
+    // The abilities of #3018: Tasha Yar Tactical Officer, Rudolph Ransom Devious Captain.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Aamin Marritza Honorable Patriot',
@@ -186,6 +187,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Rise to the Occasion',
       'Rom Professional Soldier',
       'Rousing Reminiscence',
+      'Rudolph Ransom Devious Captain',
       'Rule of Acquisition #33',
       'Secret Agenda',
       'Security Drills',
@@ -198,6 +200,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Storil Courageous Captain',
       'Strength for Our Struggle',
       'Stricken Dumb',
+      'Tasha Yar Tactical Officer',
       'Team of Ambassadors',
       'Team of Infiltrators',
       'The Big Picture',

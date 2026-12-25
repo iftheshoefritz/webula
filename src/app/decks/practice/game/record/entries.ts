@@ -943,6 +943,10 @@ export interface AttemptAbilityFields {
   awaiting?: true;
   // The cards a place step put on top of the draw deck after the change (#2665, Discreet Inquiry), by name.
   placedOnTop?: string[];
+  // The personnel the cost chose that the use unstopped (#3018, Rudolph Ransom Devious Captain), by name.
+  unstopped?: string[];
+  // The target cannot be stopped by dilemmas until the end of the turn (#3018, Tasha Yar Tactical Officer).
+  cannotBeStopped?: true;
 }
 
 // The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
