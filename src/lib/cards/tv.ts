@@ -116,6 +116,18 @@ export const TV: CardDefinition[] = [
       { while: NO_CARDS_IN_DISCARD },
       rowAt('self', 'self', { byDilemmas: { kill: true } }, { condition: NO_CARDS_IN_DISCARD }),
     ),
+    // (#3044) No cost. "a player's discard pile" is the player's own: the opponent's discard pile is not on the solo table
+    // (#2242, #1758). Two cards, or each card when the pile holds fewer (`orEach`): "perform as much as you can"
+    // (Glossary › actions › Effects, p. 15). The removed cards stay in the discard pile, flagged (Glossary › remove from
+    // the game, p. 19).
+    ordered({
+      text: "Examine and remove two cards in a player's discard pile from the game. You may do this only once each turn.",
+      cost: [],
+      limit: ONCE_EACH_TURN,
+      steps: [
+        { kind: 'removeFromGame', of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 2, atLeast: 2, orEach: true } },
+      ],
+    }),
   ]),
   defineCard('Mullibok Gnarled and Battered Old Tree', [
     // (#2920) "When you have ten or more cards" is read as a standing "While": the protection holds while the discard

@@ -1590,7 +1590,9 @@ export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true }
   | { kind: 'thisCard' }
   | { kind: 'sourceCard' }
-  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number }
+  // With `orEach` (#3044), `atLeast` or each card of the source when it holds fewer: Dukat Pah-Wraith Puppet's "remove two
+  // cards", an effect that does as much as it can (Glossary › actions › Effects, p. 15), where a cost must be paid in full.
+  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number; orEach?: true }
   | { kind: 'randomFromSource'; source: CardSource }
   // Each card of `source` that passes `test`, with no pick (#2639): Cultist Attack's "removes all interrupts in his or
   // her discard pile from the game". The discard pile's source leaves out the cards removed already (`sourceCardsOf`).
