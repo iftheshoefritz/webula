@@ -91,6 +91,7 @@ describe('the attempt ability registry (#1835)', () => {
     // Meressa Resistance Spy.
     // The abilities of #2985: Melora Pazlar Independent Personality, Richard Galen Legendary Archaeologist.
     // The abilities of #2980: Worf First Officer, Alyssa Ogawa Chief Medical Officer.
+    // The abilities of #3017: Julian Bashir "Unnatural Freak", Santos Squad Leader.
     // The abilities of #3016: Gannet Brooks Undercover Operative, Elim Garak Agent of the Obsidian Order, Aamin Marritza
     // Honorable Patriot.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
@@ -146,6 +147,7 @@ describe('the attempt ability registry (#1835)', () => {
       'John Frederick Paxton Man of His Word',
       'John Harriman Captain of the Enterprise',
       'Jonathan Archer Damaged Captain',
+      'Julian Bashir "Unnatural Freak"',
       'Julian Bashir Displaced Doctor',
       'Juliana Tainer Unknowing Automaton',
       'Kasidy Yates Resolute Bride',
@@ -187,6 +189,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Rom Professional Soldier',
       'Rousing Reminiscence',
       'Rule of Acquisition #33',
+      'Santos Squad Leader',
       'Secret Agenda',
       'Security Drills',
       'Shady Resources',
