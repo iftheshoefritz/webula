@@ -418,7 +418,8 @@ export type EffectStepRecord = EffectStepTail &
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
-    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string }
+    // `becomes` (#3056, Joaquin Superhuman Lieutenant): the affiliation the ship now keeps, from a ship of the discard pile.
+    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string; becomes?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
@@ -1609,7 +1610,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       : typeof s.ship === 'string' &&
           typeof s.mission === 'string' &&
           (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
-          (s.shipId === undefined || typeof s.shipId === 'string');
+          (s.shipId === undefined || typeof s.shipId === 'string') &&
+          (s.becomes === undefined || (typeof s.becomes === 'string' && s.becomes !== ''));
   if (s.step === 'option')
     return (
       isIndex(s.option) &&

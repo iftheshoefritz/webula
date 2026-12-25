@@ -690,27 +690,35 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'atOneMission') {
           // Invasive Transporters, Dimensional Shifting (#2623): a ship and its mission as chips, then any number of the
           // cards there; with no such ship, a confirm that places none.
+          // Robin Lefler Mission Specialist (#3056): a beam (`orDown`) at the order's mission, aboard a ship or down to the
+          // mission, a chip for each.
           const of = step.of;
-          const ships = atOneMissionShips(table, of);
+          const beam = to.kind === 'aboardShipThere' && !!to.orDown;
+          const ships = atOneMissionShips(table, of, to, pendingOrder?.id);
           const chosen = optionPick !== undefined && ships[optionPick] ? optionPick : 0;
           const at = ships[chosen];
+          const missionText = (p: (typeof ships)[number]) => cardDisplayName(table.missions[p.missionIndex].mission!.card!);
           const shipText = (p: (typeof ships)[number]) =>
-            `${cardDisplayName(p.ship.card!)} at ${cardDisplayName(table.missions[p.missionIndex].mission!.card!)}`;
+            p.ship ? `${cardDisplayName(p.ship.card!)} at ${missionText(p)}` : `down to ${missionText(p)}`;
           if (!at)
             return {
               step: 'orderCost',
-              task: `Place ${of.text} at a mission aboard a ship there: no ship of yours has one at its mission`,
-              action: 'Place none',
+              task: beam
+                ? `Beam ${of.text}: none is there to beam`
+                : `Place ${of.text} at a mission aboard a ship there: no ship of yours has one at its mission`,
+              action: beam ? 'Beam none' : 'Place none',
               count: 0,
               noPick: true,
               cards: [],
               onPay: () => send({ ids: [] }),
             };
-          const cards = atOneMissionCandidates(table, of, at.missionIndex, at.ship.id);
+          const cards = atOneMissionCandidates(table, of, at.missionIndex, at.ship?.id);
           return {
             step: 'orderCost',
-            task: `Place any number of ${of.text} aboard ${shipText(at)}`,
-            action: 'Place',
+            task: beam
+              ? `Beam any number of ${of.text} ${at.ship ? `aboard ${shipText(at)}` : shipText(at)}`
+              : `Place any number of ${of.text} aboard ${shipText(at)}`,
+            action: beam ? 'Beam' : 'Place',
             count: cards.length,
             upTo: true,
             cards,
@@ -719,7 +727,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               : {}),
             onPay: (ids) => {
               setOptionPick(undefined);
-              send({ ids, missionIndex: at.missionIndex, shipId: at.ship.id });
+              send({ ids, missionIndex: at.missionIndex, ...(at.ship ? { shipId: at.ship.id } : {}) });
             },
           };
         }
@@ -764,7 +772,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               send({ ...(missionIndex === undefined ? {} : { missionIndex }), ...(shipId === undefined ? {} : { shipId }) }),
           };
         }
-        if (to.kind === 'shipRow') {
+        if (to.kind === 'shipRow' && step.of.kind !== 'pickedFromSource') {
           // Geordi La Forge Battleship Engineer (#2021, #2347): the ship his cost recorded, to a mission the player picks.
           const shipId = pendingOrder?.ship;
           const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
@@ -999,6 +1007,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               action: 'Place',
               count: Math.min(from.upTo, cards.length),
               ...(cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
+          // Joaquin Superhuman Lieutenant (#3056): a ship of the discard pile at the mission of the order's card, or none.
+          if (to.kind === 'shipRow')
+            return {
+              step: 'orderCost',
+              task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it at ${to.atText}`,
+              action: 'Place',
+              count: Math.min(from.upTo, cards.length),
+              upTo: true,
               cards,
               onPay: (ids) => send({ ids }),
             };

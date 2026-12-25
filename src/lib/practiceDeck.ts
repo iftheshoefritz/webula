@@ -938,6 +938,15 @@ export const PRACTICE_SELF_CHANGE_ORDERS_CREW = [
   'Four of Twelve Standardization Drone',
   'Engineering Kit',
 ];
+// The cards `?fixture=beam-orders` (#3056) adds to the `?fixture=piles` table: Robin Lefler Mission Specialist and
+// Joaquin Superhuman Lieutenant at the end of the crew of the ship at Bilana System, and U.S.S. Centaur Patrolling Ship
+// in the discard pile. Joaquin's order places the Centaur on the ship row of Bilana System, Non-Aligned; Robin's order
+// stops her and beams stopped personnel of that mission aboard a ship there.
+export const PRACTICE_BEAM_ORDERS_TSV = `1\tRobin Lefler Mission Specialist
+1\tJoaquin Superhuman Lieutenant
+1\tU.S.S. Centaur Patrolling Ship`;
+export const PRACTICE_BEAM_ORDERS_CREW = ['Robin Lefler Mission Specialist', 'Joaquin Superhuman Lieutenant'];
+export const PRACTICE_BEAM_ORDERS_DISCARD = ['U.S.S. Centaur Patrolling Ship'];
 // The cards `?fixture=kept-choice-orders` (#3054) adds to the `?fixture=piles` table, at the end of the crew of the ship
 // at Bilana System: Benjamin Sisko Outlaw, whose order chooses Honor or Treachery personnel present to be Cunning +1, and
 // Marouk Placing Orders, whose order names one of the unique personnel present, both until the order is executed again.
