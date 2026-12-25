@@ -74,6 +74,8 @@ export interface LivePartnerGain {
   afterOvercome?: number;
   /** One attribute added to another after the other gains (#2826, `PersonnelGain.adds`). */
   adds?: PersonnelGain['adds'];
+  /** Every skill is 0 while it holds, after the other gains (#2838), `PersonnelGain.noSkills`. */
+  noSkills?: true;
 }
 
 /** A personnel of `PileAttempt.personnel` with partner gains, and its profiles without them. */
@@ -201,10 +203,13 @@ export function botPersonnelOf(
   const attributeMeets: AttributeMeet[] = [];
   const overcomeGains: { gain: PersonnelGain; after: number }[] = [];
   const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
-  const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
+  // A loss with a partner is settled by the group step (#2838), as a partner gain.
+  if (loss?.partner)
+    partnerGains.push({ condition: 'attempting', partner: loss.partner, skills: skills.map(() => 0), attrs: [0, 0, 0], noSkills: true });
+  const lost = !!loss?.table && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
   for (const gain of card.gains ?? personnelGainsOf(card)) {
-    if (lost && loss.nextAbility && gain.nextAbility) continue;
+    if (lost && loss!.nextAbility && gain.nextAbility) continue;
     const after = overcomesNeeded(gain, mission);
     if (after && gainHoldsAt(gain, { ...mission, beneath: undefined }) && !(gain.table && !tableConditionHolds(gain.table, facts))) {
       overcomeGains.push({ gain, after });
@@ -340,8 +345,12 @@ export function partnerGroupOf<P extends BotPersonnel>(input: P[]): { personnel:
       count,
       ...(afterOvercome ? { afterOvercome } : {}),
       ...(gain.adds ? { adds: gain.adds } : {}),
+      ...(gain.noSkills ? { noSkills: true as const } : {}),
     });
   }
+  // A loss of all skills (#2838) comes after every gain ("modifications", 2 and 4, Glossary, p. 18).
+  for (const k of live.keys())
+    if (live.get(k)!.gains.some((g) => g.noSkills)) for (const profile of [out[k], out[k].requirementProfile!]) profile.skills.fill(0);
   return { personnel: out, livePartners: Array.from(live.values()) };
 }
 
