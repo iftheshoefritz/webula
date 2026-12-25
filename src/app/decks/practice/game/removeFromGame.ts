@@ -111,7 +111,9 @@ export function removedCardsOf(
       if (!Array.isArray(ids)) return null;
       const from = sourceCardsOf(table, step.of.source);
       const picked = [...new Set(ids)];
-      if (picked.length !== ids.length || picked.length > step.of.upTo || picked.length < (step.of.atLeast ?? 0)) return null;
+      // With `orEach` (#3044), each card of a source that holds fewer than `atLeast`.
+      const least = step.of.orEach ? Math.min(step.of.atLeast ?? 0, from.length) : (step.of.atLeast ?? 0);
+      if (picked.length !== ids.length || picked.length > step.of.upTo || picked.length < least) return null;
       const cards = picked.map((id) => from.find((c) => c.id === id));
       return cards.every((c): c is CardInstance => c !== undefined) ? cards : null;
     }
