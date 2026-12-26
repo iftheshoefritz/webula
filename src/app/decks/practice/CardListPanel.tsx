@@ -467,7 +467,14 @@ function CardListPanelCard({
         )}
         {/* #1676: the whole card shows the attributes card text changes over its printed boxes. */}
         {!artCrop && (
-          <WholeCardAttributeBoxes card={card} imageSrc={cardImageUrl(card)} width={cardWidth} height={cardHeight} onTable={onTable} />
+          <WholeCardAttributeBoxes
+            card={card}
+            imageSrc={cardImageUrl(card)}
+            width={cardWidth}
+            height={cardHeight}
+            onTable={onTable}
+            className={greyed ? STOPPED_IMAGE_CLASSNAME : ''}
+          />
         )}
         {instance.removedFromGame && <RemovedFromGameLabel />}
         <KeptAffiliationLabel affiliation={instance.keptAffiliation} />
@@ -594,7 +601,15 @@ function PanelHost({
               className={`rounded-md shadow-md ${host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}`}
               style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
             />
-            {rangeShown && <ShipRangeLeftBox imageSrc={cardImageUrl(card)} width={cardWidth} height={cardHeight} range={rangeShown} />}
+            {rangeShown && (
+              <ShipRangeLeftBox
+                imageSrc={cardImageUrl(card)}
+                width={cardWidth}
+                height={cardHeight}
+                range={rangeShown}
+                className={host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}
+              />
+            )}
             {showPlacedOn && (
               <WholeCardAttributeBoxes
                 card={card}
@@ -602,6 +617,7 @@ function PanelHost({
                 width={cardWidth}
                 height={cardHeight}
                 onTable={rangeInfo.attributes?.[host.id]}
+                className={host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}
               />
             )}
           </div>

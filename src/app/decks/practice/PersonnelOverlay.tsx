@@ -715,6 +715,7 @@ function PrintedBoxPatch({
   label,
   text,
   direction,
+  className = '',
 }: {
   testId: string;
   box: PrintedBox;
@@ -724,6 +725,8 @@ function PrintedBoxPatch({
   label: string;
   text: string;
   direction?: AttributeDirection;
+  // The stopped look of the image (#3097): the patch repaints the scan in colour, so it greys with it.
+  className?: string;
 }) {
   const x = (scan: number) => (scan * width) / SCAN_WIDTH;
   const y = (scan: number) => (scan * height) / SCAN_HEIGHT;
@@ -744,7 +747,7 @@ function PrintedBoxPatch({
       data-testid={testId}
       role="img"
       aria-label={label}
-      className="absolute pointer-events-none"
+      className={`absolute pointer-events-none ${className}`}
       style={{
         left,
         top,
@@ -792,11 +795,13 @@ export function ShipRangeLeftBox({
   width,
   height,
   range,
+  className,
 }: {
   imageSrc: string;
   width: number;
   height: number;
   range: ShipRangeShown;
+  className?: string;
 }) {
   return (
     <PrintedBoxPatch
@@ -808,6 +813,7 @@ export function ShipRangeLeftBox({
       label={range.label}
       text={range.text}
       direction={range.direction}
+      className={className}
     />
   );
 }
@@ -823,12 +829,14 @@ export function WholeCardAttributeBoxes({
   width,
   height,
   onTable,
+  className,
 }: {
   card: { type?: unknown; integrity?: unknown; cunning?: unknown; strength?: unknown; weapons?: unknown; shields?: unknown } | undefined;
   imageSrc: string;
   width: number;
   height: number;
   onTable: AttributesOnTable | undefined;
+  className?: string;
 }) {
   if (!onTable || !card) return null;
   const keys = hasPersonnelOverlay(card) ? ATTRIBUTES : hasShipOverlay(card) ? (['weapons', 'shields'] as const) : [];
@@ -850,6 +858,7 @@ export function WholeCardAttributeBoxes({
             label={`${attributeName(attribute)} ${value}, printed ${printed}`}
             text={String(value)}
             direction={direction}
+            className={className}
           />
         );
       })}

@@ -59,6 +59,7 @@ import PileCarousel, { type CarouselChoice } from './PileCarousel';
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import CountBadge from './CountBadge';
 import IconText from '../../../components/IconText';
+import { MeasuredAttributePatches } from './CalculatedAttributePatches';
 
 // The choice mode of the carousel for a step of the panel (#2382), portalled to the body: the panel's own layer is a
 // stacking context below the carousel's, and the panel hides while it shows.
@@ -460,7 +461,7 @@ function PlayedCard({
       data-played-card={instance.id}
       onClick={onTap}
       {...hold}
-      className="block shrink-0 rounded-md focus:outline-hidden"
+      className="relative block shrink-0 rounded-md focus:outline-hidden"
       style={NO_CALLOUT_STYLE}
       aria-label={onTap ? `Show ${name}` : name}
     >
@@ -473,6 +474,14 @@ function PlayedCard({
         alt={name}
         className="rounded-md shadow-md"
         style={{ ...NO_CALLOUT_STYLE, ...imageStyle }}
+      />
+      {/* #3097: a personnel or a ship played onto the table is in play, so it shows its calculated
+          attributes over the printed boxes, in the panel and in the mini card. */}
+      <MeasuredAttributePatches
+        instance={instance}
+        imageSrc={cardImageUrl(instance.card)}
+        className="absolute left-0 top-0"
+        style={imageStyle}
       />
     </button>
   );
