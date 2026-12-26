@@ -5,7 +5,7 @@ import path from 'path';
 // section "What goes in this file" allows. The budget counts bytes, not
 // characters, and includes the block that `next dev` appends at the end.
 const AGENTS_MD = path.join(__dirname, '..', '..', 'AGENTS.md');
-const BUDGET_BYTES = 40 * 1024;
+const BUDGET_BYTES = 22 * 1024;
 
 describe('AGENTS.md', () => {
   it('stays within its size budget', () => {

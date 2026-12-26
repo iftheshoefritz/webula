@@ -10,8 +10,9 @@ its code (a comment beside it), its tests, or a file in `docs/`.
 
 Add to this file or edit it only for one of these circumstances:
 
-1. **A new command, script or tool** that agents run, such as a new `scripts/*.sh` helper, a
-   new `yarn` script, or a new flag of `practice_drag.sh`.
+1. **A new command, script or tool** that agents run, such as a new `scripts/*.sh` helper or a
+   new `yarn` script. A new browser-check technique, such as a new flag of `practice_drag.sh`,
+   goes in `docs/browser-checks.md`.
 2. **A change to validation, CI, deployment or the workflows**, such as a new CI job, a new
    trigger label, or a change to the turn limit.
 3. **A trap that cost an agent a run, or that would fail silently**, such as a check that
@@ -174,12 +175,8 @@ bash scripts/copy_card_data.sh
 
 ### `scripts/copy_images.sh`
 
-Downloads into `public/cardimages` the card images that
-`public/cards_with_processed_columns.txt` names, from `sets/setimages/general/` of
-the same repo. Run it after `copy_card_data.sh`. By default it fetches only the
-images that are missing; `--all` downloads every image again. It splits a
-`front,back` `ImageFile` into two images, and at the end it lists the images
-GitHub does not have.
+Downloads into `public/cardimages` the card images that the card data names. Run it after
+`copy_card_data.sh`; its header comment lists its options.
 
 ```bash
 bash scripts/copy_images.sh
@@ -187,39 +184,29 @@ bash scripts/copy_images.sh
 
 ### `scripts/extract_card_options.sh`
 
-Extracts unique `Class` and `Species` values from `public/cards_with_processed_columns.txt` and writes them as hardcoded TypeScript constants into `src/lib/missionRequirements.ts` between sentinel comments.
-
-**When to run:** After updating `public/cards_with_processed_columns.txt` with new card data.
+Writes the `SHIP_CLASSES` and `SPECIES` constants of `src/lib/missionRequirements.ts` from the
+card data. Run it after every update of `public/cards_with_processed_columns.txt`.
 
 ```bash
 bash scripts/extract_card_options.sh
 ```
 
-The script:
-1. Reads the TSV card data file
-2. Extracts sorted unique non-empty values for `Class` and `Species` columns
-3. Overwrites the `SHIP_CLASSES` and `SPECIES` constant blocks in `src/lib/missionRequirements.ts`
-
-The script is idempotent — safe to re-run after every card data update.
-
 ### `scripts/deckpadd_to_lackey.js`
 
-Converts trekcc.org DeckPADD deck files to the LackeyCCG deck format that the deck
-builder reads. The comment at the top of the script describes both formats and the
-command.
+Converts trekcc.org DeckPADD deck files to the LackeyCCG deck format; its header comment
+describes both formats and the command.
 
-`championship-decks/`, at the top of the repository, holds the converted Championship decks. It is
-not under `public/`, and no deck of it has a public URL: a test fails when `public/` holds a
-Championship deck file. When you add a deck file, add its row to `index.json` in that folder, with
-`authorizedUse: false` until the deck's owner gives Webula permission to show the deck to every
-user. The API routes read the folder from the function bundle, so check a change to it with
-`yarn build && yarn start`. `public/beginner-decks/` holds the Beginner Decks of trekcc.org.
-`docs/championship-decks.md` holds the routes, the early-access rule and the Beginner Decks; read it
-before you change them.
+`championship-decks/`, at the top of the repository, holds the converted Championship decks. No
+deck of it has a public URL: a test fails when `public/` holds a Championship deck file. When you
+add a deck file, add its row to `index.json` in that folder, with `authorizedUse: false` until the
+deck's owner gives Webula permission to show the deck to every user. The API routes read the folder
+from the function bundle, so check a change to it with `yarn build && yarn start`.
+`public/beginner-decks/` holds the Beginner Decks of trekcc.org. `docs/championship-decks.md` holds
+the routes, the early-access rule and the Beginner Decks; read it before you change them.
 
-The DeckPADD download (`/decklists/?mode=download&deckID=<id>`) needs a trekcc.org
-login, and Cloudflare blocks `curl`. Get the files from a browser where the owner
-is logged in, with `fetch` inside the page.
+The DeckPADD download (`/decklists/?mode=download&deckID=<id>`) needs a trekcc.org login, and
+Cloudflare blocks `curl`. Get the files from a browser where the owner is logged in, with `fetch`
+inside the page.
 
 ## Stats
 
@@ -252,58 +239,36 @@ yarn format:check # prettier --check . : ESLint checks no layout
 
 Run `yarn format` before you commit.
 
-`yarn test` alone is not enough. It does not check types: `next/jest` compiles
-with SWC, which strips the types, so a test with a type error still runs and
-passes.
+`yarn test` alone is not enough: `next/jest` compiles with SWC, which strips the types, so a test
+with a type error still runs and passes. `yarn build` alone is not enough either: Next.js 16
+stopped linting in `next build` (#372), so `yarn lint` is the only lint check. `yarn build` does
+catch type errors in every file `tsconfig.json` includes, the tests too (#1062), and errors thrown
+while it pre-renders the static pages.
 
-`yarn build` alone is not enough either. It does not lint: Next.js 16 removed
-`next lint` and stopped linting in `next build` (#372), so `yarn lint` is the only
-lint check. Vercel deploys with `yarn build`, and that step catches two more
-classes of error:
-
-1. TypeScript type errors in every file that `tsconfig.json` includes, the tests too.
-   Next.js 16 runs `tsc` over the whole project (#1062).
-2. Errors thrown at build time while Next.js pre-renders the static pages.
-
-The two type checks run two versions of TypeScript (#1240). `yarn typecheck` runs
-TypeScript 7, the native compiler, from the alias devDependency `typescript-7`
-(`"typescript-7": "npm:typescript@^7.0.2"`), by path:
-`node node_modules/typescript-7/bin/tsc --noEmit -p .`. Every tool that loads
-`typescript` as a library keeps TypeScript 6, the `typescript` devDependency: ESLint
-through `typescript-eslint`, `next build`, `ts-node` for `jest.config.ts`, and the
-editor plugin `next`. TypeScript 7 has no compiler API, and
-`typescript-eslint` throws "does not support TS 7.0" on it. #1270 tracks moving
-`typescript` itself to 7 and dropping the alias, once `typescript-eslint` supports it. A
-change must pass both checks. Both packages ship a `tsc` bin and yarn links only one of
-them into `node_modules/.bin`, so do not rely on a bare `tsc`: run the compiler by its
-path, `node node_modules/typescript/bin/tsc` for 6 or
+The two type checks run two versions of TypeScript (#1240). `yarn typecheck` runs TypeScript 7
+from the alias devDependency `typescript-7`. Every tool that loads `typescript` as a library
+(`typescript-eslint`, `next build`, `ts-node` for `jest.config.ts`) keeps TypeScript 6, since
+TypeScript 7 has no compiler API; #1270 tracks dropping the alias. A change must pass both. Both
+packages ship a `tsc` bin and yarn links only one of them into `node_modules/.bin`, so do not rely
+on a bare `tsc`: run `node node_modules/typescript/bin/tsc` for 6 or
 `node node_modules/typescript-7/bin/tsc` for 7.
 
-`yarn build` builds with webpack, `next build --webpack`, and not with Turbopack, the
-default of Next.js 16. `@serwist/next` builds the service worker, `public/sw.js`, in a
-`webpack` function of `next.config.mjs`, and a Turbopack build refuses a config with a
-`webpack` key. `yarn dev` runs on Turbopack: the Serwist plugin is disabled in
-development and builds no worker there. So the two bundlers differ. A CSS `@import url(...)`,
-for one, must come before every rule under Turbopack, and webpack let it follow the
-Tailwind imports.
+`yarn build` builds with webpack, not Turbopack, because `@serwist/next` builds the service worker
+in a `webpack` function of `next.config.mjs`, which a Turbopack build refuses. `yarn dev` runs on
+Turbopack and builds no worker. So the two bundlers differ: a CSS `@import url(...)`, for one, must
+come before every rule under Turbopack, and webpack let it follow the Tailwind imports.
+`next dev` writes to `.next/dev`, so a `yarn build` while the dev server runs does not break it.
 
-`yarn lint` runs the ESLint CLI, `eslint .`, and fails on a crash such as
-`Error while loading rule` (#370). ESLint is on 9, with the flat config
-`eslint.config.mjs`, which imports the flat config of `eslint-config-next/core-web-vitals`
-directly. It ignores `.next/`, `public/` (the built `sw.js`), `node_modules/` and
-`coverage/`. `eslint-config-next` 16 brings `eslint-plugin-react-hooks` 7, and its React
-Compiler rules, `react-hooks/refs`, `react-hooks/set-state-in-effect` and
-`react-hooks/preserve-manual-memoization` among them, are at their `eslint-config-next`
-defaults, errors (#1302). An `eslint-disable` comment for a rule that reports nothing is a warning.
+`yarn lint` fails on a crash such as `Error while loading rule` (#370). It ignores `.next/`,
+`public/` (the built `sw.js`), `node_modules/` and `coverage/`. The React Compiler rules of
+`eslint-plugin-react-hooks` 7, such as `react-hooks/refs`, `react-hooks/set-state-in-effect` and
+`react-hooks/preserve-manual-memoization`, are errors (#1302). An `eslint-disable` comment for a
+rule that reports nothing is a warning.
 
-CI runs the five commands as five parallel jobs, `test`, `typecheck`, `lint`,
-`build` and `format`, so a red check tells you which one failed. Run them independently while
-you work.
-
-Vercel runs two of them in one chain. The `buildCommand` in `vercel.json` is
-`yarn typecheck && yarn build`, so a type error stops the deployment before the
-build starts. Vercel runs no Jest (#1250): a test failure does not stop a
-deployment, and the CI `test` job is the only test gate.
+CI runs the five commands as five parallel jobs, `test`, `typecheck`, `lint`, `build` and
+`format`, so a red check tells you which one failed. Vercel runs `yarn typecheck && yarn build`
+(`vercel.json`) and no Jest (#1250): a test failure does not stop a deployment, and the CI `test`
+job is the only test gate.
 
 ### A second checkout
 
@@ -361,19 +326,14 @@ today.
 A label that the run does not remove starts the run again when somebody removes it and
 adds it back.
 
-`ready-for-dev` is the one exception: the owner applies it. This holds in every kind of
-session, an Actions workflow, a cloud session, or a local session. Leave the label off the
-issues you create, such as the sub-issues of the issue you work on, and off the issues you
-update. When you make an issue that is ready to implement, say so in the issue body.
-
-The label starts the implementation run, and the owner decides when that run starts. A
-request to capture or write issues is not a request to start that run. Apply the label only
-when the owner tells you to in the session, for named issues. A `/drive-issues` invocation
-(`.claude/skills/drive-issues/SKILL.md`) is such an instruction for the issues it names.
-
-A bot account cannot apply the label in any case. A run that a bot starts, such as an agent
-in a GitHub Actions workflow, stops at once with "Workflow initiated by non-human actor", and
-the repository gets an `agent-error:startup-failure` label for work that never ran.
+`ready-for-dev` is the one exception: only the owner applies it, in every kind of session (an
+Actions workflow, a cloud session, a local one), and decides when the implementation run starts.
+Leave it off the issues you create or update, such as sub-issues; say in the body when an issue is
+ready to implement. A request to capture or write issues is not a request to start that run. Apply
+the label only when the owner tells you to in the session, for named issues; a `/drive-issues`
+invocation (`.claude/skills/drive-issues/SKILL.md`) is such an instruction for the issues it names.
+A bot account cannot apply it in any case: the run stops at once with "Workflow initiated by
+non-human actor", and the repository gets an `agent-error:startup-failure` label.
 
 ## PR Requirements
 
@@ -401,266 +361,38 @@ run that hit the turn limit left the section on "Pending." with the code already
 
 When verifying changes to the deck builder (`/decks`), always visit `/decks?fixture=1` — this loads a pre-populated fixture deck (see `src/lib/practiceDeck.ts` and the fixture handling in `src/components/DeckBuilderClient.tsx`) so you can verify UI that depends on cards being present (analysis tabs, card lists, mission selectors, charts, etc.). Visiting `/decks` alone shows only the empty state. The fixture URL bypasses authentication and localStorage, so no login or saved deck is required.
 
-### The minimum screen
-
-The smallest screen the practice table supports is an iPhone SE (2nd generation) in landscape,
-667×375 CSS px (`MIN_SCREEN` in `tableScale.ts`).
-
-Scale 1 is a 320 px tall table, so at 667×375 the table draws at a scale of about 1.17. A layout
-that must fit the minimum screen must fit it at that scale. `agent-browser` opens an 800×600 page.
-To check that a layout fits the minimum screen, set the size first:
-
-```bash
-npx agent-browser set viewport 667 375
-```
-
-Headless Chromium, a desktop and Android give a safe-area inset of 0, so a check there does not test
-the inset layout of an iPhone.
-
-Read `docs/practice-table.md` before you change the layout or the scale of the practice table, its
-turn controls, the turn and its counters, or a card-text model.
-
 ### Browser checks
 
 Start the dev server with `NEXT_PUBLIC_AGENT_BROWSER=1 yarn dev`, which hides the consent banner and
 the Next.js dev tools button. `agent-browser` is a devDependency pinned to `0.39.1`, which needs
 Node 24, so `npx agent-browser` runs the copy in `node_modules`. Do not run `yarn install`. Parallel
 agents each set their own `AGENT_BROWSER_SESSION`, or one replaces the other's page.
+`docs/practice-fixtures.md` lists the fixtures of the practice table.
 
-The practice table saves its game in localStorage, and a fixture keeps its game under
-`practiceGame:fixture=<value>`, so a reload shows the game of the last visit. `reset=1` deals the
-fixture again, and the new game replaces the save. The game menu splash opens on every load and
-covers the table; `menu=0` starts with it closed. The usual check URL is
-`/decks/practice?fixture=1&reset=1&menu=0`. `practice_drag.sh` stops with a message when the
-splash is open.
+Read `docs/browser-checks.md` before any browser check beyond the smoke check: it holds the
+`agent-browser` commands and traps. Its sections: The saved game and the fixtures (`reset=1`,
+`menu=0`), The minimum screen, `practice_drag.sh` (drag a card to a target), Undo, A mission
+attempt, Desktop mode: a fine pointer, Touch, modifier keys, and screen size, The service worker
+and offline checks, A click that does not click, To check a state that exists only during a drag,
+To check a state that exists only after a drop, and The clips of the Controls panel.
 
-`docs/practice-fixtures.md` lists every fixture, with its deal and when to use it. The two of most checks:
-
-- `?fixture=1`: a plain new game with no hand ("Draw 7"). Use it for a fresh game, the draw deck or the dilemma pile.
-- `?fixture=piles`: a hand of 7, an away team at Moab IV (mission 0), a crewed ship at Bilana System (mission 2), the brig and the core. Use it for most checks of the table.
-
-The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
-interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.
-`docs/practice-table.md` describes the places of the table; read it before you change one.
-
-#### `practice_drag.sh`
-
-To check a drag and drop on the practice table, use the script. It takes a card ID and a target
-name, a `data-zone`, or, when no element has that `data-zone`, a `data-testid` (a name, not a CSS
-selector), and prints the zone the card is in after the drag. For a card that left the DOM (a
-mission pile, a closed hand, a pile's bottom), it prints the badge whose `aria-label` gained a card,
-and says so when none or more than one did. Each printed name is a valid target, except two
-fallbacks: the counter of the cards on a mission prints the mission's name, and a crew badge with
-no `data-zone` ancestor prints the ship's name. If it prints a `card-list-panel-` name, the card did
-not move. The script opens a closed hand that holds the card and closes it again; it opens no card
-list panel, mission pile or crew. When the card is covered, it names what covers it and how to
-clear it. `--touch` drags with a finger.
-
-```bash
-bash scripts/practice_drag.sh card-7 core
-bash scripts/practice_drag.sh card-8 brig
-bash scripts/practice_drag.sh card-39 ship-row-0                 # prints crew-card-39
-bash scripts/practice_drag.sh card-1 mission-pile-awayTeam-0     # prints mission-pile-awayTeam-0
-bash scripts/practice_drag.sh --touch card-7 core
-```
-
-| Target | Takes |
-|---|---|
-| `hand`, `dilemmaHand` | the card into the hand |
-| `core`, `brig` | the card; the script aims at free space, not under the closed hand's fan |
-| `on-<id>` | a core or brig card: the zone, or placed on that card after an 800 ms hold |
-| `draw-pile-top`, `draw-pile-bottom`, `dilemma-pile-top`, `dilemma-pile-bottom` | the card on that end; the script prints the half |
-| `mission-under-<i>` | a dilemma under the mission |
-| `mission-on-<i>` | a dilemma placed on the mission; a personnel or equipment to the away team; a ship to the ship row |
-| `mission-pile-awayTeam-<i>` | the badge, shown only with an away team; a drop there lands on `mission-on-<i>` |
-| `ship-row-<i>` | a ship only; any other card stays where it was |
-| `crew-<ship id>` | a personnel or equipment boards; a ship goes to its row; any other card is placed on the ship |
-| `dilemmaStack`, `stack-slot-<id>` | the attempt layout's stack, before that card |
-| `resolving` | the Play target, which shows only while a resolve-on-play event is dragged from the hand with "Resolve events in a panel" on, or an interrupt whose order the orders segment offers |
-
-A card list panel's grid (`card-list-panel-<location>`, for the draw deck `card-list-panel-drawDeck`)
-is not a drop target: use its `data-testid` to find or open the panel, not to aim a drag. A drag
-out of an open panel lands (of a carousel, its middle card); a drag into one cannot. To put a card into a
-crew, drag it out of a mission's card list panel onto `crew-<ship id>`.
-
-Do not build a hand drag by hand. A mouse down on the open hand closes the fan and the table
-reflows, so read the target's rect after the drag starts; the cards of the fan overlap, so find a
-point where `document.elementFromPoint` returns the card; and a release less than 24 px from the
-press point cancels the drag. `collisionDetection.ts` ranks a drop by `pointerWithin` first, so the
-pointer must stop inside the target. `npx agent-browser drag '<from>' '<to>'` works only for a card
-no other card covers, such as one in a card list panel: on a hand card it reports `Done` and moves
-nothing.
-
-`practice_drag.sh` does not hold, so it never places a card on a core or brig card. To check a
-placement, time the hold with `cdp_input.sh mouse-path` (or `touch-path`): it presses, makes the
-8 px first move, glides to each `<x>,<y>,<hold-ms>` in turn, and releases at the last, in one call.
-A sequence of `agent-browser` calls cannot rest for less than about 600 ms each. To see when a card
-armed, watch `data-highlight` with a `MutationObserver`: the armed `on-<id>` gets `over`.
-
-```bash
-bash scripts/cdp_input.sh mouse-path 391 575 227,592,500 227,547,300 227,592,1000
-```
-
-Give `data-zone` only to a real drop target, and `data-card-id` to a draggable card; a zone name is
-a value of `Zone` in `tableReducer.ts`. Use `data-testid` for an element a test must find but a
-drag must not target. The Jest tests call `onDragEnd` directly, so only the browser checks the
-pointer sensor and the drop targets on the real layout.
-
-### Undo
-
-To compare the draw deck before and after an undo, read it from the save; the histories are under
-the game's key followed by `:history`:
-`JSON.parse(localStorage.getItem('practiceGame:fixture=piles')).table.drawDeck.map(c => c.id)`.
-
-### A mission attempt
-
-On `?fixture=piles`, Moab IV (mission 0) is a planet mission with the away team: tap the lower half
-of its card, wait out the 250 ms double-tap window, then tap Attempt and Start. Bilana System
-(mission 2) is a space mission with the crewed ship: tap the ship, then Attempt. The attempt is
-saved, so start with `reset=1`. The mission row is not mounted in the attempt layout, so the other
-missions' drop targets do not exist then: tap View full table. At a space mission, aim a drop at
-the away team at `mission-on-<i>`.
-
-```bash
-# on ?fixture=attempt-choose, after Draw dilemma and a drop or two into the stack
-bash scripts/practice_drag.sh card-82 stack-slot-card-77   # prints dilemmaStack
-# on ?fixture=attempt, where card-7 is an event in the hand
-bash scripts/practice_drag.sh card-7 attempt-placed-on-2
-# on ?fixture=piles, in an attempt at Moab IV
-bash scripts/practice_drag.sh card-1 attempt-away-team-0   # prints attempt-away-team-0
-```
-
-### Desktop mode: a fine pointer
-
-Headless Chromium has no pointer device, so the page draws its touch layout and `(hover: hover)`,
-which every Tailwind `hover:` class needs, does not match. A check that names the desktop, a mouse
-or hover must open the page with the script, and no other method:
-
-```bash
-bash scripts/agent_browser_desktop.sh 'http://localhost:3000/decks/practice?fixture=piles&reset=1&menu=0'
-```
-
-Quote the URL. It prints `pointer: fine = true` and `hover: hover = true` and exits 0, or `false`
-and exits 1. Do not patch `window.matchMedia` with `--init-script`: CSS still sees no pointer. The
-script restarts only your session; it stays in desktop mode until `npx agent-browser close`.
-
-### Touch, modifier keys, and screen size
-
-`scripts/cdp_input.sh` sends raw CDP input to the open page and prints the pointer events the page
-saw. A point is `<x> <y>` or a CSS selector.
-
-```bash
-bash scripts/cdp_input.sh tap 20 20
-bash scripts/cdp_input.sh pan '[data-testid="card-list-panel-awayTeam"]' 0 -200   # prints scrollTop before and after
-bash scripts/cdp_input.sh double-tap '[data-card-id="<the mission card id>"]'      # double-click on desktop
-bash scripts/cdp_input.sh mouse-drag 408 48 300 150 --mod shift                    # shift, ctrl, meta, alt
-bash scripts/cdp_input.sh touch-path 297 190 377,194,150 319,593,400 --first 10,0
-```
-
-A pan the browser takes ends in `pointercancel`. Do not use `Input.synthesizeScrollGesture`: it
-scrolls nothing headless. A double-tap needs two presses within 250 ms, so use `double-tap`, not
-two `tap` runs. `agent-browser keydown Shift` sets no `shiftKey` on later mouse events: use `--mod`.
-A selection box must start on empty grid space, not the scrollbar, and with no hover preview open
-(open the panel with a DOM `click()`). The first move of `touch-path` and `mouse-path` is mostly
-upward, which a scrolling grid takes as a pan: in a panel use `--first` with a sideways move.
-
-For a screen size, `bash scripts/agent_browser_desktop.sh --screen 1920x1080 '<url>'`, then
-`cdp_input.sh click '[data-testid="fullscreen-button"]'`; fullscreen needs a trusted click. With no
-fine pointer: `npx agent-browser close`, then
-`npx agent-browser --args "--screen-info={1920x1080}" open '<url>'`.
-
-### The service worker and offline checks
-
-`yarn dev` builds and registers no service worker. For a check of the worker or offline play, run
-`yarn build && NEXT_PUBLIC_AGENT_BROWSER=1 yarn start`, never beside `yarn dev` (both use port
-3000). Pages in `SHELL_PATHS` register it. Open the page online first and check
-`navigator.serviceWorker.controller`, then:
-
-```bash
-bash scripts/cdp_input.sh offline-reload 'http://localhost:3000/decks/practice?fixture=1&menu=0'
-```
-
-The network comes back when the command ends; the page stays as it loaded, so read it with
-`snapshot` or `eval`. A URL that starts with `chrome-error://` is a page the worker did not serve.
-To ask for an update, run
-`npx agent-browser eval "navigator.serviceWorker.getRegistration().then(r=>r.update())"`.
-
-### A click that does not click
-
-`npx agent-browser click 'button:has-text("<label>")'` fails silently on this page: it reports
-success and the button does not fire. Click by `ref=eN` from a snapshot, or use the DOM and read
-the result in the same call:
-
-```bash
-npx agent-browser eval "(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='Shuffle');b.click();return 'clicked'})()"
-```
-
-### To check a state that exists only during a drag
-
-`agent-browser drag` finishes in one call. To read a mid-drag state, such as a drop highlight, hold
-the drag open:
-
-```bash
-npx agent-browser mouse move <x> <y>      # over the card to drag
-npx agent-browser mouse down
-npx agent-browser mouse move <x+4> <y-8>  # small move first
-npx agent-browser mouse move <tx> <ty>    # then to the target
-npx agent-browser eval "..."              # read the DOM here
-npx agent-browser mouse up
-```
-
-The small first move matters: the `PointerSensor` needs 8 px, so a single large move starts no
-drag. Get coordinates with `npx agent-browser get box '[data-zone="..."]'`.
-
-### To check a state that exists only after a drop
-
-The landed cue, a badge's bump and the drag overlay last about 450 ms, shorter than one call.
-Record them:
-
-```bash
-bash scripts/watch_landed.sh install            # again after every open or reload
-bash scripts/practice_drag.sh card-8 core
-bash scripts/watch_landed.sh print              # prints the record, then clears it
-```
-
-### The clips of the Controls panel
-
-A row of `src/app/decks/practice/controls.ts` that sets `clip` plays a clip from
-`public/controls/`. With the dev server running:
-
-```bash
-bash scripts/record_controls.sh mission-drop-halves           # both columns of one row
-bash scripts/record_controls.sh mission-drop-halves touch     # one column
-bash scripts/record_controls.sh --all
-```
-
-It needs `ffmpeg`, and warns when a file is over 200 KB. A row's gesture is its entry of `GESTURES`
-in `scripts/record_controls.mjs`. No CI job runs it: when you change a gesture a clip shows,
-record that row and commit the files in the same PR. `controlClipFiles.test.ts` fails when a file
-is missing or over 200 KB.
-
-`next dev` writes to `.next/dev`, so a `yarn build` while the dev server runs does not break it.
+Read `docs/practice-table.md` before you change the layout or the scale of the practice table, its
+turn controls, the turn and its counters, or a card-text model.
 
 ## Fixing bugs
 When asked to fix a bug do your best to write a test that fails without the bug fix. Weigh up the cost and brittleness of writing the test and comment in the PR with the circumstances that made you feel like you couldn't write a useful test. 
 
 ## Fixing Existing PRs
 
-When asked to fix or update an existing pull request:
-1. Check out the PR's existing branch (do NOT create a new branch from main).
-2. Make targeted changes on top of the existing commits.
-3. Run `yarn test`, `yarn typecheck`, `yarn lint` and `yarn build`, then fix any failures.
-4. Commit with a message like `fix: <short description> (follow-up for #<pr-number>)`.
-5. Push to the same branch — this will update the open PR automatically.
-6. Do NOT open a new PR unless explicitly asked.
+When asked to fix or update an existing pull request, check out the PR's existing branch (not a
+new branch from main), make targeted changes on top of its commits, run the five validation
+commands, commit with a message like `fix: <short description> (follow-up for #<pr-number>)`, and
+push to the same branch. Do not open a new PR unless asked.
 
 ### Fallback: no push permission to the original branch
 
-If you do not have permission to push to the original branch:
-1. Create a new branch based on the original PR's branch (NOT from main).
-2. Commit your changes there.
-3. Open a new PR targeting the original PR's branch as the base (not main).
-4. Describe the new PR as a fix/follow-up for the original PR number.
+Create a new branch from the original PR's branch (not from main), commit there, and open a PR
+that targets the original PR's branch, described as a follow-up for the original PR number.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
