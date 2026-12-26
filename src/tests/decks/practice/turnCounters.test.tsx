@@ -78,29 +78,18 @@ describe("the counter of the turn's counters (#1607)", () => {
     });
   };
 
-  const switchOn = async () => {
-    const menuButton = screen.getByRole('button', { name: 'Game menu' });
-    if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
-    fireEvent.click(screen.getByTestId('game-menu-settings-item'));
-    const toggle = screen.getByTestId('game-menu-turn-counters');
-    expect(toggle).toHaveTextContent('Counters: Off');
-    await act(async () => {
-      fireEvent.click(toggle);
-    });
-    expect(toggle).toHaveTextContent('Counters: On');
-    fireEvent.click(menuButton);
-  };
-
-  it('shows "Apply card text to attributes" after Counters, off by default, and keeps a change (#1668)', async () => {
+  it('shows "Apply card text to attributes" first after Controls, with no Counters setting, off by default, and keeps a change (#1668)', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
     const menuButton = screen.getByRole('button', { name: 'Game menu' });
     if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
     fireEvent.click(screen.getByTestId('game-menu-settings-item'));
-    const counters = screen.getByTestId('game-menu-turn-counters');
+    // The counters always show (#3095): Settings holds no "Counters" button.
+    expect(screen.queryByTestId('game-menu-turn-counters')).toBeNull();
     const toggle = screen.getByTestId('game-menu-card-text-attributes');
-    expect(counters.nextElementSibling).toBe(toggle);
+    expect(within(screen.getByTestId('game-menu-settings')).getAllByRole('button')[0]).toHaveTextContent('Controls');
+    expect(toggle.previousElementSibling).toHaveTextContent('Controls');
     expect(toggle).toHaveTextContent('Apply card text to attributes: Off');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await act(async () => {
@@ -137,14 +126,16 @@ describe("the counter of the turn's counters (#1607)", () => {
     expect(openSettings()).toHaveTextContent('Resolve events in a panel: On');
   });
 
-  it('shows no counter, chip or list while the setting is off, its default', async () => {
+  it('shows the counter and the chip on a device that stored the old setting "Counters: Off" (#3095)', async () => {
+    localStorage.setItem('practice-turn-counters', 'false');
     await act(async () => {
       render(<PracticeDrawPage />);
     });
+    await drawOpeningHand();
+    expect(screen.getByTestId('turn-counters')).toHaveTextContent('0/7');
     await draw();
-    expect(screen.queryByTestId('turn-counters')).toBeNull();
-    expect(screen.queryByTestId('charge-chip')).toBeNull();
-    expect(screen.queryByTestId('turn-counters-list')).toBeNull();
+    expect(screen.getByTestId('turn-counters')).toHaveTextContent('1/7');
+    expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', expect.stringContaining('(cost 1)'));
   });
 
@@ -152,9 +143,7 @@ describe("the counter of the turn's counters (#1607)", () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    await switchOn();
     await drawOpeningHand();
-    expect(localStorage.getItem('practice-turn-counters')).toBe('true');
     const counter = screen.getByTestId('turn-counters');
     expect(counter).toHaveTextContent('0/7');
     expect(within(screen.getByTestId('turn-score-column')).getByTestId('turn-counters')).toBe(counter);
@@ -181,7 +170,6 @@ describe("the counter of the turn's counters (#1607)", () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    await switchOn();
     await drawOpeningHand();
     const column = screen.getByTestId('turn-score-column');
     const counterRow = within(column).getByTestId('turn-counters-row');
@@ -212,7 +200,6 @@ describe("the counter of the turn's counters (#1607)", () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    await switchOn();
     const column = screen.getByTestId('turn-score-column');
     expect(within(column).queryByTestId('turn-counters')).toBeNull();
     await drawOpeningHand();
@@ -226,7 +213,6 @@ describe("the counter of the turn's counters (#1607)", () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    await switchOn();
     await draw();
     expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
     await act(async () => {
@@ -239,7 +225,6 @@ describe("the counter of the turn's counters (#1607)", () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    await switchOn();
     await drawOpeningHand();
     await draw();
     await draw();

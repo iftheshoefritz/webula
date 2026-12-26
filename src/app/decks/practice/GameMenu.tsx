@@ -92,8 +92,6 @@ export function GameMenu({
   onRedo,
   undoRedoRow,
   turnScoreColumn,
-  turnCounters,
-  onToggleTurnCounters,
   cardText,
   onToggleCardText,
   resolveEvents,
@@ -148,9 +146,6 @@ export function GameMenu({
   // The turn and score column shows below the corner buttons, on the full table of either device
   // (#1451): the corner column then takes its width, so both share one centre line (#1447).
   turnScoreColumn: boolean;
-  // The counter of the turn's counters (#1607), a setting of the device, off by default.
-  turnCounters: boolean;
-  onToggleTurnCounters: () => void;
   // "Apply card text to attributes" (#1668), a setting of the device, off by default: the range and
   // span models of the moves.
   cardText: boolean;
@@ -234,15 +229,6 @@ export function GameMenu({
             <div data-testid="game-menu-settings" className="flex max-h-full w-full max-w-[16rem] flex-col gap-2 overflow-y-auto">
               <button type="button" onClick={onControls} className={SPLASH_ITEM_CLASS}>
                 Controls
-              </button>
-              <button
-                type="button"
-                onClick={onToggleTurnCounters}
-                aria-pressed={turnCounters}
-                data-testid="game-menu-turn-counters"
-                className={SPLASH_ITEM_CLASS}
-              >
-                Counters: {turnCounters ? 'On' : 'Off'}
               </button>
               <button
                 type="button"

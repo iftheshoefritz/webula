@@ -8,7 +8,7 @@ import type { RecordCharge } from '../../../app/decks/practice/game/record/facts
 const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: 'Data', draw: false, cost: 3 };
 
 describe('the warnings in the charge chip (#1821)', () => {
-  it('shows each warning below the charge, with Counters on', () => {
+  it('shows each warning below the charge, with charges', () => {
     render(<ChargeChip charges={[charge]} warnings={[{ rule: 'unique', title: 'Data' }]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} />);
     expect(screen.getByText('Data')).toBeInTheDocument();
     const line = screen.getByTestId('charge-warning');
@@ -16,7 +16,7 @@ describe('the warnings in the charge chip (#1821)', () => {
     expect(line).toHaveAttribute('data-rule', 'unique');
   });
 
-  it('shows the warnings alone, with Counters off', () => {
+  it('shows the warnings alone, with no charge', () => {
     render(
       <ChargeChip
         charges={[]}

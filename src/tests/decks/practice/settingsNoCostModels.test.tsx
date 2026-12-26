@@ -67,19 +67,14 @@ describe('the Settings view of the game menu (#1818)', () => {
     fireEvent.click(screen.getByTestId('game-menu-settings-item'));
   };
 
-  it('shows no cost model count, with Counters off and on', async () => {
+  it('shows no cost model count and no Counters setting (#3095)', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
     openSettings();
     expect(screen.queryByTestId('cost-model-coverage')).toBeNull();
     expect(screen.getByTestId('game-menu-settings')).not.toHaveTextContent('Cost models');
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('game-menu-turn-counters'));
-    });
-    expect(screen.getByTestId('game-menu-turn-counters')).toHaveTextContent('Counters: On');
-    expect(screen.queryByTestId('cost-model-coverage')).toBeNull();
-    expect(screen.getByTestId('game-menu-settings')).not.toHaveTextContent('Cost models');
-    expect(screen.getByTestId('game-menu-turn-counters').nextElementSibling).toBe(screen.getByTestId('game-menu-card-text-attributes'));
+    expect(screen.queryByTestId('game-menu-turn-counters')).toBeNull();
+    expect(screen.getByTestId('game-menu-settings')).not.toHaveTextContent('Counters');
   });
 });
