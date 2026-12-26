@@ -255,21 +255,7 @@ function ChargeRow({
   );
 }
 
-// The brief chip after a play or a draw that the table charged, at the top centre of the screen,
-// clear of the hand arc and the bottom row. The page removes it after `CHARGE_CHIP_MS`, so it needs
-// no tap.
-export function ChargeChip({
-  charges,
-  onCorrect,
-  onRaiseLimit,
-  onChoosePersonnel,
-  onChooseDownload,
-  onNameDilemma,
-  uses,
-  deckDiscard,
-  missionSpend,
-  warnings = [],
-}: {
+export type ChargeChipProps = {
   charges: RecordCharge[];
   onCorrect: OnCorrect;
   onRaiseLimit: OnRaiseLimit;
@@ -284,14 +270,24 @@ export function ChargeChip({
   // The play rules the entry broke (#1821), a line each below the charges. A play with no charge
   // shows them alone.
   warnings?: RuleWarning[];
-}) {
+};
+
+// What the chip holds: the charges, the mission's spend and the warnings. The floating chip and the row
+// of the resolving panel (#3106) both show it.
+function ChargeContent({
+  charges,
+  onCorrect,
+  onRaiseLimit,
+  onChoosePersonnel,
+  onChooseDownload,
+  onNameDilemma,
+  uses,
+  deckDiscard,
+  missionSpend,
+  warnings = [],
+}: ChargeChipProps) {
   return (
-    <div
-      role="status"
-      data-testid="charge-chip"
-      className={`fixed left-1/2 -translate-x-1/2 ${LAYER_CHARGE_CHIP} flex flex-col gap-1 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg`}
-      style={{ top: `calc(0.5rem + ${SAFE_INSET_CSS.top})`, width: 'min(16rem, calc(100vw - 9rem))' }}
-    >
+    <>
       {charges.map((charge) => (
         <ChargeRow
           key={targetKey(charge.target)}
@@ -321,6 +317,37 @@ export function ChargeChip({
           {ruleWarningText(warning)}
         </p>
       ))}
+    </>
+  );
+}
+
+// The brief chip after a play or a draw that the table charged, at the top centre of the screen,
+// clear of the hand arc and the bottom row. The page removes it after `CHARGE_CHIP_MS`, so it needs
+// no tap. While a resolving panel is open the page shows `ResolvingCharge` in the panel instead (#3106),
+// since the chip would cover the panel's first line.
+export function ChargeChip(props: ChargeChipProps) {
+  return (
+    <div
+      role="status"
+      data-testid="charge-chip"
+      className={`fixed left-1/2 -translate-x-1/2 ${LAYER_CHARGE_CHIP} flex flex-col gap-1 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg`}
+      style={{ top: `calc(0.5rem + ${SAFE_INSET_CSS.top})`, width: 'min(16rem, calc(100vw - 9rem))' }}
+    >
+      <ChargeContent {...props} />
+    </div>
+  );
+}
+
+// The chip's content as a row of the resolving panel (#3106), for the chip's lifetime. It has its own test id:
+// `useChargeChipBottom` finds the floating chip by `charge-chip`.
+export function ResolvingCharge(props: ChargeChipProps) {
+  return (
+    <div
+      role="status"
+      data-testid="resolving-charge"
+      className="flex shrink-0 flex-col gap-1 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5"
+    >
+      <ChargeContent {...props} />
     </div>
   );
 }

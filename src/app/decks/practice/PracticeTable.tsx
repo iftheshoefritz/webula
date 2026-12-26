@@ -40,7 +40,7 @@ import MissionRow, { missionSlotWidth, underMissionHeadroom } from './MissionRow
 import CardPreview from './CardPreview';
 import DecklistPanel from './DecklistPanel';
 import GameLogPanel from './GameLogPanel';
-import { ChargeChip, TurnCountersList } from './TurnCounters';
+import { ChargeChip, ResolvingCharge, TurnCountersList, type ChargeChipProps } from './TurnCounters';
 import { MissionSpendProvider, type MissionSpendOffer } from './MissionSpendContext';
 import { MissionSpendPicker } from './MissionSpendPicker';
 import { spendLabelOf, spendShortOf } from './missionSpends';
@@ -1020,6 +1020,75 @@ function PracticeDrawContent() {
   const spendPicker = spendPickerSlot !== null ? spendOffers.find((o) => o.slot === spendPickerSlot && o.candidates) : undefined;
   // The offer that a play the charge chip shows enabled, which the chip offers too.
   const chipSpend = chargeChip ? spendOffers.find((o) => o.entries.includes(chargeChip.entry)) : undefined;
+  const chipSpendOffer = chipSpend ? missionSpendOffers.get(chipSpend.slot) : undefined;
+  // The charge's props, for the floating chip or the row of the resolving panel (#3106).
+  const chargeProps: ChargeChipProps = {
+    charges: chipCharges,
+    warnings: chipWarnings,
+    onCorrect: (target, cost, source, count) => {
+      correctCharge(target, cost, source, count);
+      // A correction through the chip keeps it up for its full time again.
+      setChargeChip((chip) => (chip ? { ...chip } : chip));
+    },
+    onRaiseLimit: (target, delta, source) => {
+      raiseLimit(target, delta, source);
+      setChargeChip((chip) => (chip ? { ...chip } : chip));
+    },
+    onChoosePersonnel: (target, source) => {
+      setPersonnelChoice({ target, source });
+      setChargeChip(null);
+    },
+    onChooseDownload: (target, source) => {
+      setDownloadChoice({ target, source });
+      setChargeChip(null);
+    },
+    onNameDilemma: (target, source, cost) => {
+      setDilemmaNaming({ target, source, cost });
+      setChargeChip(null);
+    },
+    uses: {
+      ...cardUseHandlers,
+      onUse: (target, id) => {
+        cardUseHandlers.onUse(target, id);
+        setChargeChip((chip) => (chip ? { ...chip } : chip));
+      },
+    },
+    deckDiscard: {
+      ...deckDiscardHandlers,
+      onDiscard: (target, source) => {
+        deckDiscardHandlers.onDiscard(target, source);
+        setChargeChip((chip) => (chip ? { ...chip } : chip));
+      },
+    },
+    missionSpend: chipSpendOffer
+      ? { label: chipSpendOffer.label, short: chipSpendOffer.short, onSpend: chipSpendOffer.onPress }
+      : undefined,
+  };
+  // The render condition of each resolving panel below, in the order they render, so the last one shown is on top.
+  // The charge moves into the top one while any shows (#3106): the floating chip would cover its first line.
+  const resolvingPanelShows = !!resolvingCard && !resolvingCollapsed && !promptKind;
+  const playedPanelShows = !!pendingPlay && !resolvingCollapsed && promptKind !== 'played';
+  const orderCostPanelShows = !!choosingOrder && !!orderCostStep;
+  const abilityCostPanelShows = !!choosingAbility && !!choosingAbilityInstance && !!abilityCostStep;
+  const examinePanelShows = !!examineStep && !!examineSource;
+  const triggerCostPanelShows = !!choosingTrigger?.source && !!triggerCostStep;
+  const orderPickPanelShows = !!orderPickId && !!orderPickStep && !choosingOrder && !pendingOrder;
+  const orderPanelShows = !!pendingOrder && !resolvingCollapsed;
+  const triggerPanelShows = !!pendingTrigger?.instance && !resolvingCollapsed && promptKind !== 'trigger';
+  const panelsShown = [
+    resolvingPanelShows,
+    playedPanelShows,
+    orderCostPanelShows,
+    abilityCostPanelShows,
+    examinePanelShows,
+    triggerCostPanelShows,
+    orderPickPanelShows,
+    orderPanelShows,
+    triggerPanelShows,
+  ];
+  const topPanel = panelsShown.lastIndexOf(true);
+  // The charge row for the panel at `index` of `panelsShown`, only the top one's.
+  const panelCharge = (index: number) => (chargeChipShown && index === topPanel ? <ResolvingCharge {...chargeProps} /> : undefined);
 
   const toggleCardSelection = (id: string) => {
     setSelectedCardIds((ids) => (ids.includes(id) ? ids.filter((cardId) => cardId !== id) : [...ids, id]));
@@ -1450,56 +1519,7 @@ function PracticeDrawContent() {
         />
         {decklistOpen && <DecklistPanel deck={dealtDeck} onClose={() => setDecklistOpen(false)} />}
         {gameLogOpen && <GameLogPanel log={game.log} onClose={() => setGameLogOpen(false)} />}
-        {chargeChipShown && (
-          <ChargeChip
-            charges={chipCharges}
-            warnings={chipWarnings}
-            onCorrect={(target, cost, source, count) => {
-              correctCharge(target, cost, source, count);
-              // A correction through the chip keeps it up for its full time again.
-              setChargeChip((chip) => (chip ? { ...chip } : chip));
-            }}
-            onRaiseLimit={(target, delta, source) => {
-              raiseLimit(target, delta, source);
-              setChargeChip((chip) => (chip ? { ...chip } : chip));
-            }}
-            onChoosePersonnel={(target, source) => {
-              setPersonnelChoice({ target, source });
-              setChargeChip(null);
-            }}
-            onChooseDownload={(target, source) => {
-              setDownloadChoice({ target, source });
-              setChargeChip(null);
-            }}
-            onNameDilemma={(target, source, cost) => {
-              setDilemmaNaming({ target, source, cost });
-              setChargeChip(null);
-            }}
-            uses={{
-              ...cardUseHandlers,
-              onUse: (target, id) => {
-                cardUseHandlers.onUse(target, id);
-                setChargeChip((chip) => (chip ? { ...chip } : chip));
-              },
-            }}
-            deckDiscard={{
-              ...deckDiscardHandlers,
-              onDiscard: (target, source) => {
-                deckDiscardHandlers.onDiscard(target, source);
-                setChargeChip((chip) => (chip ? { ...chip } : chip));
-              },
-            }}
-            missionSpend={
-              chipSpend
-                ? {
-                    label: missionSpendOffers.get(chipSpend.slot)!.label,
-                    short: missionSpendOffers.get(chipSpend.slot)!.short,
-                    onSpend: missionSpendOffers.get(chipSpend.slot)!.onPress,
-                  }
-                : undefined
-            }
-          />
-        )}
+        {chargeChipShown && topPanel === -1 && <ChargeChip {...chargeProps} />}
         {countersListOpen && (
           <TurnCountersList
             charges={turnCharges(game.log, turn)}
@@ -2453,12 +2473,13 @@ function PracticeDrawContent() {
                               </div>
                               {/* The Play target (#1729), only while the pointer is above its line. */}
                               {playEligible && playTargetAt !== null && <PlayTarget line={playTargetAt} container={gameLayer} />}
-                              {/* The resolving event (#1728): the panel, below the charge chip and the splash, or its small
+                              {/* The resolving event (#1728): the panel, with the charge as its row (#3106), below the splash, or its small
                 card, inside the DndContext and the hold provider, so its card drags and previews.
                 Resolved → Discard is a plain move; Resolved → Remove from game (#1730) is that move and the
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
-                              {resolvingCard && !resolvingCollapsed && !promptKind && (
+                              {resolvingPanelShows && resolvingCard && (
                                 <ResolvingPanel
+                                  charge={panelCharge(0)}
                                   carouselOn={pileCarouselOn}
                                   instance={resolvingCard}
                                   count={table.resolving.length}
@@ -2577,8 +2598,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
-                              {pendingPlay && !resolvingCollapsed && promptKind !== 'played' && (
+                              {playedPanelShows && pendingPlay && (
                                 <ResolvingPanel
+                                  charge={panelCharge(1)}
                                   carouselOn={pileCarouselOn}
                                   instance={pendingPlay.instance}
                                   hidden={draggingInstance !== null}
@@ -2607,8 +2629,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
-                              {choosingOrder && orderCostStep && (
+                              {orderCostPanelShows && choosingOrder && orderCostStep && (
                                 <ResolvingPanel
+                                  charge={panelCharge(2)}
                                   carouselOn={pileCarouselOn}
                                   instance={choosingOrder.instance}
                                   hidden={draggingInstance !== null}
@@ -2626,8 +2649,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* A "while facing a dilemma" ability (#1959): the pick of its cost, with Cancel; the use then needs no panel. */}
-                              {choosingAbility && choosingAbilityInstance && abilityCostStep && (
+                              {abilityCostPanelShows && choosingAbilityInstance && abilityCostStep && (
                                 <ResolvingPanel
+                                  charge={panelCharge(3)}
                                   carouselOn={pileCarouselOn}
                                   instance={choosingAbilityInstance}
                                   hidden={draggingInstance !== null}
@@ -2645,8 +2669,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
-                              {examineStep && examineSource && (
+                              {examinePanelShows && examineStep && examineSource && (
                                 <ResolvingPanel
+                                  charge={panelCharge(4)}
                                   carouselOn={pileCarouselOn}
                                   instance={examineSource}
                                   hidden={draggingInstance !== null}
@@ -2663,8 +2688,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
-                              {choosingTrigger?.source && triggerCostStep && (
+                              {triggerCostPanelShows && choosingTrigger?.source && triggerCostStep && (
                                 <ResolvingPanel
+                                  charge={panelCharge(5)}
                                   carouselOn={pileCarouselOn}
                                   instance={choosingTrigger.source}
                                   hidden={draggingInstance !== null}
@@ -2682,8 +2708,9 @@ function PracticeDrawContent() {
                                 />
                               )}
                               {/* The pick of the order of an interrupt of several (#2659), dropped on the Play target. */}
-                              {orderPickId && orderPickStep && !choosingOrder && !pendingOrder && (
+                              {orderPickPanelShows && orderPickStep && (
                                 <ResolvingPanel
+                                  charge={panelCharge(6)}
                                   carouselOn={pileCarouselOn}
                                   instance={orderPickOrders[0].instance}
                                   hidden={draggingInstance !== null}
@@ -2704,8 +2731,9 @@ function PracticeDrawContent() {
                 is the resolving card: Resolved → Discard (or → Remove from game) ends the order, as an event's play ends.
                 A card in play stays where it is, so its button reads Resolved. Cancel shows before the first step and
                 takes back the use, its cost and the play of the interrupt. */}
-                              {pendingOrder && !resolvingCollapsed && (
+                              {orderPanelShows && pendingOrder && (
                                 <ResolvingPanel
+                                  charge={panelCharge(7)}
                                   carouselOn={pileCarouselOn}
                                   instance={pendingOrder.instance}
                                   count={orderResolving ? table.resolving.length : 1}
@@ -2745,8 +2773,9 @@ function PracticeDrawContent() {
                               )}
                               {/* A trigger taken (#1904): its source card and the step, with Skip or Done. */}
                               {/* An interrupt the trigger played (#2595) shows as a resolving event's (#2659), with Resolved → Discard. */}
-                              {pendingTrigger?.instance && !resolvingCollapsed && promptKind !== 'trigger' && (
+                              {triggerPanelShows && pendingTrigger?.instance && (
                                 <ResolvingPanel
+                                  charge={panelCharge(8)}
                                   carouselOn={pileCarouselOn}
                                   instance={pendingTrigger.instance}
                                   count={triggerResolving ? table.resolving.length : 1}

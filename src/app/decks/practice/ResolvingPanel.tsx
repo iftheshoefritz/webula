@@ -2862,10 +2862,14 @@ export function ResolvingPanel({
   condition = null,
   carouselOn = false,
   count = 1,
+  charge,
 }: {
   instance: CardInstance;
   // The cards of the resolving zone (#2594), shown on the top card when more than one.
   count?: number;
+  // The charge of the play (#3106), `ResolvingCharge`, in place of the floating chip that would cover the panel:
+  // the first item of the middle column, which it opens for a panel with no step too.
+  charge?: React.ReactNode;
   // During a drag: mounted, with no visibility and no pointer events.
   hidden: boolean;
   // Whether Escape reaches the panel: not while the game menu splash covers it.
@@ -2957,8 +2961,9 @@ export function ResolvingPanel({
             }}
           />
         )}
-        {(step || played || conditionLine) && (
+        {(step || played || conditionLine || charge) && (
           <div className="flex min-h-0 w-64 max-w-[38vw] flex-col gap-2 self-stretch" style={{ maxHeight: PANEL_CARD_HEIGHT }}>
+            {charge}
             {/* What the table checked, which the card does not say. */}
             {conditionLine && (
               <p data-testid="resolve-condition" className="text-xs text-text-muted">

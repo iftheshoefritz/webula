@@ -191,7 +191,7 @@ non-interrupt attempt ability does not pass through the zone.
 
 The game menu's Settings hold settings of the device, each off by default: apply card text
 to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a carousel.
-The counter of the turn's counters and the charge chip are no setting: they always show (#3095). The page stamps a setting onto the action that needs it, so the reducer reads no storage
+The counter of the turn's counters and the charge chip are no setting: they always show (#3095). While a resolving panel is open, the chip's content shows as a row inside the panel (`resolving-charge`) and the floating chip does not show, since it covered the panel's first line (#3106). The page stamps a setting onto the action that needs it, so the reducer reads no storage
 and a change of the setting leaves what was already done as it was.
 
 With "Apply card text to attributes" on, every view of a personnel or a ship in play shows the

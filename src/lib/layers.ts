@@ -38,8 +38,8 @@ export const LAYER_CLOSED_HAND = 'z-[142]';
 export const LAYER_PLAY_TARGET = 'z-[143]';
 export const LAYER_HAND_BACKDROP = 'z-[145]';
 export const LAYER_HAND_FAN = 'z-[146]';
-// The resolving panel (#1728), with its backdrop: over the hand, below the charge chip, so the play's
-// choices stay reachable, and below the splash.
+// The resolving panel (#1728), with its backdrop: over the hand, below the splash. While it is open the
+// charge shows as a row inside it and the charge chip does not show (#3106), so the play's choices stay reachable.
 export const LAYER_RESOLVING_PANEL = 'z-[147]';
 // The prompt of a resolving event (#1870), its row of candidates and its small card: over the open hand's
 // backdrop and arc, so each stays reachable while the arc is open, below the charge chip. It never shows with
