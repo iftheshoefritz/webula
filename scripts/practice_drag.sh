@@ -170,7 +170,7 @@ present() { ev "(()=>document.querySelector('[data-card-id=\"$CARD\"]')?'YES':'N
 # hand carries the hand's data-zone, `hand` or `dilemmaHand`, only while the
 # hand is closed, and it is disabled when the hand is empty. Open each closed
 # hand that holds cards, with a DOM click ("A click that does not click" in
-# AGENTS.md), until one shows the card. A hand that does not hold it is closed
+# docs/browser-checks.md), until one shows the card. A hand that does not hold it is closed
 # again by a DOM click on its backdrop, `Close <label>`, which lands at (0, 0),
 # outside every control the backdrop lets through. Only one hand is open at a
 # time, so opening a hand closes the other one.

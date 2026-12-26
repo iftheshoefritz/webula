@@ -211,7 +211,7 @@ describe('Practice draw: dropping a hand card on the discard pile', () => {
   });
 
   // Browser checks drag with `agent-browser drag '[data-zone="hand"] [data-card-id]' '[data-zone="discard"]'`
-  // (see AGENTS.md), so these selectors are part of the page's contract. Dragging is only
+  // (see `docs/browser-checks.md`), so these selectors are part of the page's contract. Dragging is only
   // possible from the open hand.
   it('marks the zones and the open-hand cards with the selectors that browser checks use', async () => {
     await setupOpenHand([mockManyCards[0]]);
