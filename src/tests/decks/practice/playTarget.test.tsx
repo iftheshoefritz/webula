@@ -62,7 +62,7 @@ jest.mock('@dnd-kit/core', () => {
 });
 
 import React from 'react';
-import { render, act, screen } from '@testing-library/react';
+import { render, act, screen, within } from '@testing-library/react';
 import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { PLAY_TARGET_MARGIN, playTargetEligible, playTargetLine } from '../../../app/decks/practice/playTargetRules';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
@@ -233,6 +233,28 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     act(() => screen.getByTestId('undo-button').click());
     expect(screen.getByTestId('resolving-panel')).toBeInTheDocument();
     expect(saved().table.resolving[0].id).toBe(id);
+  });
+
+  it('shows the charge as a row inside the resolving panel, with no floating chip, and its buttons correct it (#3106)', async () => {
+    await renderTable(true);
+    const id = handIdOf('At What Cost?');
+    startDrag(id);
+    moveTo(id, 100);
+    dropOn(id, 'resolving', 100);
+    const panel = screen.getByTestId('resolving-panel');
+    const row = within(panel).getByTestId('resolving-charge');
+    expect(row).toHaveAttribute('role', 'status');
+    expect(screen.queryByTestId('charge-chip')).toBeNull();
+    const before = screen.getByTestId('turn-counters').textContent;
+    act(() => within(row).getByTestId('charge-plus').click());
+    expect(screen.getByTestId('turn-counters').textContent).not.toBe(before);
+    act(() => within(row).getByTestId('charge-minus').click());
+    expect(screen.getByTestId('turn-counters').textContent).toBe(before);
+    // With the panel closed, the charge shows in the floating chip again.
+    act(() => screen.getByTestId('resolving-discard').click());
+    expect(screen.queryByTestId('resolving-panel')).toBeNull();
+    expect(screen.queryByTestId('resolving-charge')).toBeNull();
+    expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
   });
 
   it('collapses the panel to the small card with View table and with Escape, and a tap on it brings it back (#1728)', async () => {
