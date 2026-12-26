@@ -281,7 +281,7 @@ export function ChargeChip({
   deckDiscard?: DeckDiscardHandlers;
   // A mission's spend that the play the chip shows enabled (#1754, #2098), its button text `short`: "Spend 1: draw 2".
   missionSpend?: { label: string; short: string; onSpend: () => void };
-  // The play rules the entry broke (#1821), a line each below the charges. With Counters off the chip
+  // The play rules the entry broke (#1821), a line each below the charges. A play with no charge
   // shows them alone.
   warnings?: RuleWarning[];
 }) {

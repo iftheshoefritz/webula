@@ -179,9 +179,6 @@ function contentPadding(insets: SafeAreaInsets): React.CSSProperties | undefined
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
-// The localStorage key of the counter's setting (#1607).
-export const TURN_COUNTERS_KEY = 'practice-turn-counters';
-
 // The localStorage key of the setting "Apply card text to attributes" (#1668).
 export const CARD_TEXT_ATTRIBUTES_KEY = 'practice-card-text-attributes';
 
@@ -287,8 +284,6 @@ function PracticeDrawContent() {
   const resolvingToHand = !!resolvingCard && resolvingRespondedExitOf(table, resolvingCard.id) === 'hand';
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
-  // The counter of the turn's counters (#1607) is a setting of the device, not of the saved game.
-  const [turnCountersOn, setTurnCountersOn] = useLocalStorage<boolean>(TURN_COUNTERS_KEY, false);
   // "Apply card text to attributes" (#1668) is a setting of the device too. It joins each move in
   // `withShuffleOrders`, so the range a move used never changes with it.
   const [cardTextOn, setCardTextOn] = useLocalStorage<boolean>(CARD_TEXT_ATTRIBUTES_KEY, false);
@@ -917,7 +912,7 @@ function PracticeDrawContent() {
     raiseLimit,
     cardUseHandlers,
     deckDiscardHandlers,
-  } = useTurnControls({ table, game, dispatch, turnCountersOn, pendingPlay, pendingOrder, pendingTrigger, endOfTurnOffer });
+  } = useTurnControls({ table, game, dispatch, pendingPlay, pendingOrder, pendingTrigger, endOfTurnOffer });
 
   // panel, where a tap names it again (`playNameStepOf`).
   const renaming = renamingId ? findInstanceAnywhere(table, renamingId)?.instance : undefined;
@@ -933,7 +928,7 @@ function PracticeDrawContent() {
     ),
   };
   const tableCardUses = new Map<string, TableCardUse>();
-  if (turnCountersOn && table.segment === 'playAndDraw') {
+  if (table.segment === 'playAndDraw') {
     for (const charge of [...turnCharges(game.log, turn)].reverse()) {
       for (const use of charge.uses ?? []) {
         if (use.used || tableCardUses.has(use.id) || !costUseAvailable(table, use, game.log)) continue;
@@ -1437,8 +1432,6 @@ function PracticeDrawContent() {
           onRedo={handleRedo}
           undoRedoRow={!finePointer && !attemptViewShows}
           turnScoreColumn={!attemptViewShows}
-          turnCounters={turnCountersOn}
-          onToggleTurnCounters={() => setTurnCountersOn((on) => !on)}
           cardText={cardTextOn}
           onToggleCardText={() => setCardTextOn((on) => !on)}
           resolveEvents={resolveEventsOn}
@@ -1459,7 +1452,7 @@ function PracticeDrawContent() {
         {gameLogOpen && <GameLogPanel log={game.log} onClose={() => setGameLogOpen(false)} />}
         {chargeChipShown && (
           <ChargeChip
-            charges={turnCountersOn ? chipCharges : []}
+            charges={chipCharges}
             warnings={chipWarnings}
             onCorrect={(target, cost, source, count) => {
               correctCharge(target, cost, source, count);
@@ -1507,7 +1500,7 @@ function PracticeDrawContent() {
             }
           />
         )}
-        {turnCountersOn && countersListOpen && currentCounters && (
+        {countersListOpen && (
           <TurnCountersList
             charges={turnCharges(game.log, turn)}
             counters={currentCounters}

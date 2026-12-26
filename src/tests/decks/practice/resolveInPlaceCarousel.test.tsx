@@ -85,7 +85,6 @@ describe('Second Edition on ?fixture=costs (#2464)', () => {
   const renderTable = async (carouselOn: boolean) => {
     localStorage.clear();
     localStorage.setItem(PILE_CAROUSEL_KEY, String(carouselOn));
-    localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem('practice-resolve-events', 'true');
     mockSearchParamsValue = new URLSearchParams('fixture=costs&reset=1&menu=0');
     await act(async () => {

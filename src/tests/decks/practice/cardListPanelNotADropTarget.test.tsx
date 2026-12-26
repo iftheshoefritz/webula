@@ -1,4 +1,4 @@
-// #861: `AGENTS.md` says that only a real drop target carries a `data-zone`. The grid of the card
+// #861: `docs/browser-checks.md` says that only a real drop target carries a `data-zone`. The grid of the card
 // list panel broke that rule: it carried `data-zone="card-list-panel-<location>"` and it has no
 // `useDroppable`. `scripts/practice_drag.sh` prints the nearest `data-zone` ancestor of the dragged
 // card, so a drag that aimed at the grid printed the panel name for a card that never moved, and it

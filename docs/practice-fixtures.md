@@ -6,8 +6,8 @@ fixture deals the same table every load. Its deal is in the comment beside it: i
 of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWithPiles` and the
 `FIXTURE_*` constants in `tableReducer.ts`.
 
-Add `reset=1&menu=0` to deal the fixture again and skip the game menu splash; AGENTS.md ("Browser
-checks") explains both. When you add a fixture, add its line here: its name and when to use it.
+Add `reset=1&menu=0` to deal the fixture again and skip the game menu splash; `docs/browser-checks.md`
+explains both. When you add a fixture, add its line here: its name and when to use it.
 
 - `?fixture=1`: a plain new game with no hand ("Draw 7"). Use it for a fresh game, the draw deck or the dilemma pile.
 - `?fixture=piles`: a hand of 7, an away team at Moab IV (mission 0), a crewed ship at Bilana System (mission 2), the brig and the core. Use it for most checks of the table.

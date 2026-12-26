@@ -239,7 +239,7 @@ describe('Practice draw: dropping a table card back into the hand (#644)', () =>
   });
 
   // Browser checks drag with `agent-browser drag '[data-card-id="..."]' '[data-zone="hand"]'`
-  // (see AGENTS.md), so this selector is part of the page's contract.
+  // (see `docs/browser-checks.md`), so this selector is part of the page's contract.
   it('marks the closed hand with the data-zone selector browser checks use', async () => {
     localStorage.setItem('currentDeck', JSON.stringify(mockPersonnelDeck));
     (useDataFetching as jest.Mock).mockReturnValue({ data: mockCardData, loading: false });

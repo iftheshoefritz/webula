@@ -17,23 +17,13 @@ export interface TurnControlsArgs {
   table: TableState;
   game: GameState;
   dispatch: (action: GameAction) => void;
-  turnCountersOn: boolean;
   pendingPlay: PendingPlayEffect | null;
   pendingOrder: PendingOrder | null;
   pendingTrigger: PendingTrigger | null;
   endOfTurnOffer: TriggerOffer | undefined;
 }
 
-export function useTurnControls({
-  table,
-  game,
-  dispatch,
-  turnCountersOn,
-  pendingPlay,
-  pendingOrder,
-  pendingTrigger,
-  endOfTurnOffer,
-}: TurnControlsArgs) {
+export function useTurnControls({ table, game, dispatch, pendingPlay, pendingOrder, pendingTrigger, endOfTurnOffer }: TurnControlsArgs) {
   const { turn } = table;
   // The brief chip of the last charge: the index of its entry in the log. It is page state, so a
   // reload does not bring it back. A newer charge replaces it, undo and redo remove it, and it shows
@@ -71,14 +61,12 @@ export function useTurnControls({
   };
 
   // The counters of the turn (#1607), derived from the log, and the corrections of its charges.
-  const currentLimits = turnCountersOn ? tableLimits(table) : null;
-  const currentCounters = currentLimits
-    ? turnCounters(game.log, turn, currentLimits.grants, currentLimits.caps, currentLimits.choices)
-    : null;
+  const currentLimits = tableLimits(table);
+  const currentCounters = turnCounters(game.log, turn, currentLimits.grants, currentLimits.caps, currentLimits.choices);
   const chipCharges = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryCharges(game.log, chargeChip.entry) : [];
-  // The warnings of the play rules the chip's entry broke (#1821): they show with Counters on or off.
+  // The warnings of the play rules the chip's entry broke (#1821): they show with or without a charge.
   const chipWarnings = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryRuleWarnings(game.log[chargeChip.entry]) : [];
-  const chargeChipShown = (turnCountersOn && chipCharges.length > 0) || chipWarnings.length > 0;
+  const chargeChipShown = chipCharges.length > 0 || chipWarnings.length > 0;
   // `source` names the model whose choice the player took (#1654), and `count` the count of a counted
   // choice (#1695).
   const correctCharge = (target: ChargeTarget, cost: number, source?: string, count?: number) =>

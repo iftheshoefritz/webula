@@ -1,5 +1,5 @@
 // The fixture deals of the practice table: `?fixture=<name>` deals the same table on every load (#802), for
-// the browser checks and the tests. AGENTS.md › "Browser checks" lists the fixtures, and the comment of each
+// the browser checks and the tests. `docs/practice-fixtures.md` lists the fixtures, and the comment of each
 // one below says what it deals: its cards, their places and ids, and what a check sees.
 //
 // `practiceFixtureOf` takes the name and returns the fixture: the flags the deal reads, the deck (`deck`), and

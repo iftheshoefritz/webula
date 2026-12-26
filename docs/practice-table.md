@@ -4,7 +4,7 @@ The rules of the practice table (`/decks/practice`) that the code does not show 
 Read this file before you change the layout or the scale of the table, its turn controls, an
 attempt, the dilemma bot, or a card-text model. The code and its tests hold the detail: the test
 ids, the log text and the card-by-card lists. How to check the table in a browser is in
-`AGENTS.md`.
+`docs/browser-checks.md`.
 
 ## Layout and scale
 
@@ -189,9 +189,9 @@ the step that closed the window and the play one at a time. A prevent drops the 
 stays paid. With no response, the play and the change are one action and one entry, as before. A
 non-interrupt attempt ability does not pass through the zone.
 
-The game menu's Settings hold settings of the device, each off by default: counters, apply card
-text to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a
-carousel. The page stamps a setting onto the action that needs it, so the reducer reads no storage
+The game menu's Settings hold settings of the device, each off by default: apply card text
+to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a carousel.
+The counter of the turn's counters and the charge chip are no setting: they always show (#3095). The page stamps a setting onto the action that needs it, so the reducer reads no storage
 and a change of the setting leaves what was already done as it was.
 
 With "Apply card text to attributes" on, every view of a personnel or a ship in play shows the
