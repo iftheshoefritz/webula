@@ -177,7 +177,6 @@ describe('the turn and score controls in the left column on a touch screen (#133
   });
 
   it('shows the counters between Play and Orders, and hides them past play and draw (#1848, #1873)', async () => {
-    localStorage.setItem('practice-turn-counters', 'true');
     await renderPage();
     const column = screen.getByTestId('turn-score-column');
     const list = within(column).getByTestId('turn-segment-list');
@@ -236,11 +235,10 @@ describe('the turn and score controls in the left column on a touch screen (#133
     shown('0/7');
   });
 
-  it('keeps the counters row mounted and empty with Counters off (#1848)', async () => {
+  it('shows the counter in its row on a fresh render, with no setting (#1848, #3095)', async () => {
     await renderPage();
     const column = screen.getByTestId('turn-score-column');
-    expect(within(column).getByTestId('turn-counters-row')).toBeEmptyDOMElement();
-    expect(within(column).queryByTestId('turn-counters')).toBeNull();
+    expect(within(within(column).getByTestId('turn-counters-row')).getByTestId('turn-counters')).toBeInTheDocument();
   });
 
   it('keeps the round 24 px corner buttons (#1497)', async () => {

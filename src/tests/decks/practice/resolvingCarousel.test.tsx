@@ -72,7 +72,6 @@ const costOf = (id: string) => {
 describe('?fixture=resolving with the carousel on (#2380)', () => {
   beforeEach(async () => {
     localStorage.clear();
-    localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,

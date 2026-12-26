@@ -72,7 +72,6 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     localStorage.clear();
     // These tests check the grid panels of the crews, the away teams and the choices (#2061).
     localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
-    localStorage.setItem('practice-turn-counters', 'true');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: jest.fn().mockImplementation((query: string) => ({

@@ -67,8 +67,8 @@ export function TurnScoreColumn({
   top: number;
   // The round `btn-system` look of the touch corner buttons, or the desktop's `btn-icon` (#1451).
   touch: boolean;
-  // The counters of the turn (#1607), or null while the game menu's setting is off.
-  counters: TurnCounters | null;
+  // The counters of the turn (#1607).
+  counters: TurnCounters;
   onOpenCounters: () => void;
   // What holds the turn (#1728): "Resolve These Are The Voyages first" while an event resolves, or null.
   blockedBy?: string | null;
@@ -144,8 +144,7 @@ export function TurnScoreColumn({
           {/* The segments of the turn, one row each, the current one marked (#1790). The list is no
               control: the next-turn button advances the segment. `turn-segment` is the current row. The
               counter of the turn (#1607), "0/7" alone, sits under Play, indented (#1848), since its
-              counters are spent in play and draw; its label and the list name the grants. With Counters
-              off its row stays empty. In Orders and Discard the row is gone (#1873), so Orders and
+              counters are spent in play and draw; its label and the list name the grants. In Orders and Discard the row is gone (#1873), so Orders and
               Discard move up under Play, and a spacer below the list takes its height and margin, so
               the score does not move. */}
           <ol data-testid="turn-segment-list" className="flex w-full flex-col" aria-label="Segments of the turn">
@@ -174,7 +173,7 @@ export function TurnScoreColumn({
                       className="flex w-full pl-1.5"
                       style={{ height: tapRow, marginTop: 2, marginBottom: 2 }}
                     >
-                      {counters && <TurnCounterButton counters={counters} className={look} style={tapStyle} onOpen={onOpenCounters} />}
+                      <TurnCounterButton counters={counters} className={look} style={tapStyle} onOpen={onOpenCounters} />
                     </div>
                   )}
                 </li>

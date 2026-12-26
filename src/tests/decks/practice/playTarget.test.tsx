@@ -148,7 +148,6 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     localStorage.clear();
     // These tests check the grid panels of the crews, the away teams and the choices (#2061).
     localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
-    localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem('practice-resolve-events', String(resolveEvents));
     mockSearchParamsValue = new URLSearchParams(`fixture=${fixture}&reset=1&menu=0`);
     await act(async () => {
@@ -180,6 +179,15 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
   });
 
   afterEach(() => rectSpy.mockRestore());
+
+  it('offers the optional cost of a play in the charge chip, with no setting stored (#3095)', async () => {
+    await renderTable(false);
+    const id = handIdOf('Goran');
+    startDrag(id);
+    dropOn(id, 'mission-on-0', 300);
+    expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
+    expect(screen.getByTestId('charge-choice')).toBeInTheDocument();
+  });
 
   it('shows above the line only, and a drop on it plays These Are The Voyages into the resolve prompt (#1870)', async () => {
     await renderTable(true);
@@ -312,7 +320,6 @@ describe('a core event with play text on ?fixture=costs (#1796)', () => {
 
   const renderTable = async (resolveEvents: boolean, query = 'fixture=costs&reset=1&menu=0') => {
     if (query.includes('reset=1')) localStorage.clear();
-    localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem('practice-resolve-events', String(resolveEvents));
     mockSearchParamsValue = new URLSearchParams(query);
     await act(async () => {
