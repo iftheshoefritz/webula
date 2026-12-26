@@ -66,6 +66,8 @@ import {
   useCardHoldCallbacks,
 } from './useCardHold';
 import { useLatest } from '../../../hooks/useLatest';
+import { useElementSize } from '../../../hooks/useElementSize';
+import CalculatedAttributePatches from './CalculatedAttributePatches';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
@@ -149,20 +151,6 @@ export function clampCarouselIndex(index: number, count: number): number {
 // The selected cards of the pile, in pile order: the order every action takes them in.
 export function selectedInPileOrder(cards: CardInstance[], selectedIds: string[]): string[] {
   return cards.filter((instance) => selectedIds.includes(instance.id)).map((instance) => instance.id);
-}
-
-function useElementSize(ref: React.RefObject<HTMLElement | null>): { width: number; height: number } {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return size;
 }
 
 // An element's rendered height (`offsetHeight`, 0 in jsdom), re-read when it resizes.
@@ -381,6 +369,15 @@ function CarouselCard({
           alt={name}
           className={`rounded-md shadow-xl ${greyed ? STOPPED_IMAGE_CLASSNAME : ''}`}
           style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
+        />
+        {/* #3097: a card in play shows its calculated attributes, greyed with the image. The patches sit in the
+            button, so a side card's transform moves them with the image. */}
+        <CalculatedAttributePatches
+          instance={instance}
+          imageSrc={cardImageUrl(instance.card)}
+          width={cardWidth}
+          height={cardHeight}
+          className={greyed ? STOPPED_IMAGE_CLASSNAME : ''}
         />
         {instance.removedFromGame && <RemovedFromGameLabel />}
       </button>

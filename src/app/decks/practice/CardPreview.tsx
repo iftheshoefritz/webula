@@ -22,6 +22,8 @@ import type { PreviewSide } from './useCardHold';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import { PREVIEW_MAX_HEIGHT, previewMaxWidth } from './previewSize';
 import type { CSSProperties } from 'react';
+import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from './viewerCardSize';
+import { MeasuredAttributePatches } from './CalculatedAttributePatches';
 
 // The "Face down" badge, shared with the card list panel's mark on a face-down card (#826).
 export const FACE_DOWN_LABEL = 'Face down';
@@ -38,6 +40,9 @@ export const PREVIEW_IMAGE_SIZE_CLASSNAME = 'h-[90%] [@media(pointer:fine)]:max-
 // The black card border (#983), at the width of the desktop preview.
 const PREVIEW_BORDER_STYLE = cardBorderStyle(previewMaxWidth());
 export const PREVIEW_BADGE_TOP_CLASSNAME = 'top-[6%] [@media(pointer:fine)]:top-[max(6%,calc(50%_-_var(--preview-max-h)/2_+_8px))]';
+// The image takes the card's aspect ratio, so the box of the calculated attributes (#3097), placed
+// and sized by the same classes, lies exactly over it.
+const PREVIEW_ASPECT_STYLE: CSSProperties = { aspectRatio: `${CARD_IMAGE_WIDTH} / ${CARD_IMAGE_HEIGHT}` };
 const PREVIEW_ROOT_STYLE = { [PREVIEW_MAX_HEIGHT_VAR]: `${PREVIEW_MAX_HEIGHT}px` } as CSSProperties;
 
 export default function CardPreview({
@@ -75,7 +80,15 @@ export default function CardPreview({
         src={faceUpImageSrc(instance)}
         alt={cardDisplayName(card)}
         className={`absolute ${edge} top-1/2 -translate-y-1/2 ${PREVIEW_IMAGE_SIZE_CLASSNAME} w-auto rounded-lg shadow-2xl`}
-        style={{ ...PREVIEW_BORDER_STYLE, ...edgeInset }}
+        style={{ ...PREVIEW_BORDER_STYLE, ...PREVIEW_ASPECT_STYLE, ...edgeInset }}
+      />
+      {/* #3097: a card in play shows its calculated attributes over the printed boxes. A stopped card's
+          patches stay plain, as its image does. */}
+      <MeasuredAttributePatches
+        instance={instance}
+        imageSrc={faceUpImageSrc(instance)}
+        className={`absolute ${edge} top-1/2 -translate-y-1/2 ${PREVIEW_IMAGE_SIZE_CLASSNAME} w-auto`}
+        style={{ ...PREVIEW_ASPECT_STYLE, ...edgeInset }}
       />
 
       {markFaceDown && face === 'down' && (

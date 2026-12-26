@@ -194,6 +194,12 @@ text to attributes, resolve events in a panel, check uniqueness and limits, and 
 carousel. The page stamps a setting onto the action that needs it, so the reducer reads no storage
 and a change of the setting leaves what was already done as it was.
 
+With "Apply card text to attributes" on, every view of a personnel or a ship in play shows the
+calculated attributes over the printed boxes, with an arrow: the table card, the grid panel, the
+carousel, the large preview and the played card of the resolving panel (#1676, #3097). A card that is
+not in play keeps its printed values in every view, a copy in the deck that a download offers too:
+`attributesOnTableOf` gives an entry only to the cards at a mission.
+
 ## The card-text models
 
 A model is plain data, keyed by the card's whole title, and a new card is a `defineCard` block and a test

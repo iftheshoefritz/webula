@@ -288,6 +288,9 @@ export function TableCardImage({
   // The attributes on the table that differ from the printed ones (#1666).
   const onTable = useRangeUsed().attributes?.[instance.id];
   const rangeShown = uncropped && !isFaceDown && hasShipOverlay(card) ? shipRangeShown(card, rangeLeft, onTable) : null;
+  // #3097: the patches of a whole card repaint the scan in colour, so they take the image's stopped and
+  // completed look.
+  const patchClassName = `${instance.stopped || instance.removedFromGame ? STOPPED_IMAGE_CLASSNAME : ''} ${completed ? COMPLETED_IMAGE_CLASSNAME : ''}`;
   return (
     <div className="relative w-full" style={{ height }}>
       <div className={`table-card-art relative w-full h-full overflow-hidden bg-black/20 ${className}`}>
@@ -327,10 +330,25 @@ export function TableCardImage({
         )}
         {/* #1636: the whole card has no band, so the range left sits over its printed Range box, and
             so does a Range that card text changes (#1666). */}
-        {rangeShown && <ShipRangeLeftBox imageSrc={faceUpImageSrc(instance)} width={width} height={height} range={rangeShown} />}
+        {rangeShown && (
+          <ShipRangeLeftBox
+            imageSrc={faceUpImageSrc(instance)}
+            width={width}
+            height={height}
+            range={rangeShown}
+            className={patchClassName}
+          />
+        )}
         {/* #1676: so do the other attributes card text changes. */}
         {uncropped && !isFaceDown && (
-          <WholeCardAttributeBoxes card={card} imageSrc={faceUpImageSrc(instance)} width={width} height={height} onTable={onTable} />
+          <WholeCardAttributeBoxes
+            card={card}
+            imageSrc={faceUpImageSrc(instance)}
+            width={width}
+            height={height}
+            onTable={onTable}
+            className={patchClassName}
+          />
         )}
         {instance.removedFromGame && <RemovedFromGameLabel />}
         {!isFaceDown && <KeptAffiliationLabel affiliation={instance.keptAffiliation} />}
