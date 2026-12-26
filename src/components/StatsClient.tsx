@@ -332,16 +332,37 @@ function mondayTick(day: string): string | null {
 }
 
 /**
- * The median tokens per run of each Claude workflow by UTC day (#2116): input, cache and output
- * tokens together, all models of a run together. The x axis has a tick for each ISO week, on its
- * Monday. The tooltip names the day and its week, and adds the runs counted and the day's total.
+ * The units of the two token charts: per run (#2116) in millions, per turn (#3102) in thousands, as
+ * a turn holds a few tens of thousands of tokens.
  */
-function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
-  // The window of the trend lines (#2368): a short one shows when a change landed, a long one the direction.
-  const [trendDays, setTrendDays] = useState<TokenTrendDays>(DEFAULT_TOKEN_TREND_DAYS);
+const TOKEN_CHARTS = {
+  run: { testId: 'stats-daily-tokens', divisor: 1e6, yTitle: 'million tokens' },
+  turn: { testId: 'stats-daily-turn-tokens', divisor: 1e3, yTitle: 'thousand tokens' },
+} as const;
+
+/**
+ * The median tokens per run (#2116) or per turn (#3102) of each Claude workflow by UTC day: input,
+ * cache and output tokens together, all models of a run together. The x axis has a tick for each
+ * ISO week, on its Monday. The tooltip names the day and its week, and adds the runs counted (and,
+ * per run, the day's total). Both charts share the window of the trend lines, which `StatsView` holds.
+ */
+function DailyTokensChart({
+  tokens,
+  per,
+  trendDays,
+  setTrendDays,
+}: {
+  tokens: StatsSummary['dailyTokens'];
+  per: keyof typeof TOKEN_CHARTS;
+  trendDays: TokenTrendDays;
+  setTrendDays: (days: TokenTrendDays) => void;
+}) {
+  const { testId, divisor, yTitle } = TOKEN_CHARTS[per];
+  // Two decimals of the unit.
+  const scale = (v: number | null) => (v === null ? null : Math.round(v / (divisor / 100)) / 100);
   return (
     <>
-      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid="stats-daily-tokens-trend-periods">
+      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid={`${testId}-trend-periods`}>
         {TOKEN_TREND_PERIODS.map((days) => (
           <li key={days}>
             <button
@@ -359,32 +380,46 @@ function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
         labels={tokens.days}
         series={tokens.series.map((s) => ({
           label: s.workflow,
-          data: s.medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
+          data: s.medianTokens.map(scale),
           counts: s.counts,
-          trend: s.trendTokens[trendDays].map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
+          trend: s.trendTokens[trendDays].map(scale),
         }))}
-        yTitle="million tokens"
+        yTitle={yTitle}
         formatPoint={(i, j) => {
           const s = tokens.series[i];
-          return `${formatTokens(s?.medianTokens[j] ?? null)} median, ${formatTokens(s?.totals[j] ?? null)} total`;
+          const med = formatTokens(s?.medianTokens[j] ?? null);
+          return per === 'run' ? `${med} median, ${formatTokens(s?.totals[j] ?? null)} total` : `${med} median per turn`;
         }}
         countLabel="runs"
-        legendTestId="stats-daily-tokens-legend"
+        legendTestId={`${testId}-legend`}
         xTick={mondayTick}
         formatTitle={(day) => `${day} (${isoWeek(day)})`}
       />
-      <p className="mt-2 text-xs text-gray-400" data-testid="stats-daily-tokens-caption">
-        Input, cache and output tokens together, by the UTC day the run was created; a tick marks the Monday of each ISO week. A workflow
-        needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the line joins the days with a run across the days with none. A dashed line
-        in the same colour is the trend: the median per run of the {trendDays} days that end on the day. {tokens.leftOut} Claude{' '}
-        {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token counts: Claude stopped at once, the log printed a short result
-        record, or the run is older than the 90 days of log retention and was filed before the cache counts were kept.
-      </p>
+      {per === 'run' ? (
+        <p className="mt-2 text-xs text-gray-400" data-testid={`${testId}-caption`}>
+          Input, cache and output tokens together, by the UTC day the run was created; a tick marks the Monday of each ISO week. A workflow
+          needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the line joins the days with a run across the days with none. A dashed
+          line in the same colour is the trend: the median per run of the {trendDays} days that end on the day. {tokens.leftOut} Claude{' '}
+          {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token counts: Claude stopped at once, the log printed a short
+          result record, or the run is older than the 90 days of log retention and was filed before the cache counts were kept.
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-gray-400" data-testid={`${testId}-caption`}>
+          The tokens of each run, counted as on the chart above, divided by its turns; each point is the median of those runs of the UTC
+          day. A workflow needs {WEEKLY_MIN_RUNS} such runs for a line. A dashed line in the same colour is the trend: the median per run of
+          the {trendDays} days that end on the day, the same window as the chart above. {tokens.leftOut} Claude{' '}
+          {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token counts or no turns: the turns are unknown when the log had
+          expired before they were recorded.
+        </p>
+      )}
     </>
   );
 }
 
 export function StatsView({ stats }: { stats: StatsSummary }) {
+  // The window of the trend lines (#2368), one for both token charts (#3102): a short one shows when a
+  // change landed, a long one the direction.
+  const [trendDays, setTrendDays] = useState<TokenTrendDays>(DEFAULT_TOKEN_TREND_DAYS);
   const showCancelled = stats.workflows.some((w) => w.cancelled > 0);
   const showOther = stats.workflows.some((w) => w.other > 0);
   return (
@@ -477,7 +512,11 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
       </Section>
 
       <Section title="Median tokens per run by day" testId="stats-daily-tokens">
-        <DailyTokensChart tokens={stats.dailyTokens} />
+        <DailyTokensChart tokens={stats.dailyTokens} per="run" trendDays={trendDays} setTrendDays={setTrendDays} />
+      </Section>
+
+      <Section title="Median tokens per turn by day" testId="stats-daily-turn-tokens">
+        <DailyTokensChart tokens={stats.dailyTokensPerTurn} per="turn" trendDays={trendDays} setTrendDays={setTrendDays} />
       </Section>
 
       <Section title="Issues by status" testId="stats-statuses">

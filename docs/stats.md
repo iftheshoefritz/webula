@@ -75,7 +75,7 @@ percentile of the duration, the share of runs that did not succeed, and the turn
 where Claude ran; per CI job the median and 90th percentile; the median duration by ISO week; the
 issue counts per status of the latest snapshot and over time; a histogram of the cycle time of the
 completed issues; the median cycle time of the issues completed in each ISO week; the median
-tokens per run of each Claude workflow by day; and the 20
+tokens per run and per turn of each Claude workflow by day; and the 20
 completed issues slowest from the first label to the close.
 
 The cycle time of an issue runs from `first_label_at` to `closed_at`, for a `kind: 'issue'` with
@@ -121,6 +121,13 @@ the smaller AGENTS.md of 2026-11-27, over about two weeks; the 7-day window show
 few days, with more noise for the workflows of few runs. The summary carries both windows, as the
 page has no run records. The workflow's toggle hides and shows its line with its trend; one more
 toggle, "Trend lines", hides and shows every trend line. The other charts have no trend line.
+
+The tokens per turn chart (#3102) has the same form: the same series, toggles, trend lines and
+caption. Its value of a run is `runTokens` divided by `num_turns` (`runTokensPerTurn`), and each
+point is the median of those ratios of the day (`dailyTokensPerTurn`), not the day's tokens over the
+day's turns, so a long run weighs as one run, as on the per-run chart. A run with no tokens, or with
+`num_turns` null (its log had expired) or 0, is left out and counted in the caption. The y axis is in
+thousands. The window of the trend lines is one for both charts: a pick above either moves both.
 
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public

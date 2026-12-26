@@ -18,6 +18,8 @@ import {
   WEEKLY_MIN_RUNS,
   weeklySeries,
   dailyTokens,
+  dailyTokensPerTurn,
+  runTokensPerTurn,
   workflowStats,
   formatTokens,
 } from '../../lib/stats';
@@ -451,6 +453,49 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
 
   it('carries the series in the summary', () => {
     const runs = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, 1));
-    expect(summarizeStats({ runs, issues: [], items: [] }).dailyTokens).toEqual(dailyTokens(runs));
+    const summary = summarizeStats({ runs, issues: [], items: [] });
+    expect(summary.dailyTokens).toEqual(dailyTokens(runs));
+    expect(summary.dailyTokensPerTurn).toEqual(dailyTokensPerTurn(runs));
+  });
+
+  describe('per turn (#3102)', () => {
+    const turnRun = (workflow: string, start: number, scale: number, numTurns: number | null): RunRecord =>
+      run(workflow, start, 5, 'success', { claude: { num_turns: numTurns, models: full(scale) } });
+
+    it('divides the tokens of a run by its turns, with none for no tokens, null turns or 0 turns', () => {
+      expect(runTokensPerTurn(turnRun('A', 0, 1, 4))).toBe(runTokens(tokenRun('A', 0, 1))! / 4);
+      expect(runTokensPerTurn(turnRun('A', 0, 1, null))).toBeNull();
+      expect(runTokensPerTurn(turnRun('A', 0, 1, 0))).toBeNull();
+      expect(runTokensPerTurn(run('A', 0, 5, 'success', { claude: { num_turns: 3, models: {} } }))).toBeNull();
+      expect(runTokensPerTurn(run('A', 0, 5))).toBeNull();
+    });
+
+    it('takes the median of the runs’ own ratios per day, and leaves out the runs with no turns', () => {
+      const perRun = runTokens(tokenRun('A', 0, 1))!;
+      const runs = [
+        // Day 1: the same tokens over 1, 2, … WEEKLY_MIN_RUNS turns.
+        ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => turnRun('A', i * 10, 1, i + 1)),
+        // Day 2: a long run of 100 turns and a short one of 1 turn.
+        turnRun('A', DAY, 10, 100),
+        turnRun('A', DAY + 10, 1, 1),
+        // Left out: null turns, 0 turns, no tokens.
+        turnRun('A', DAY + 20, 1, null),
+        turnRun('A', DAY + 30, 1, 0),
+        run('A', DAY + 40, 5, 'success', { claude: { num_turns: 3, models: {} } }),
+      ];
+      const result = dailyTokensPerTurn(runs);
+      expect(result.days).toEqual(['2026-10-26', '2026-10-27']);
+      const [a] = result.series;
+      const day1 = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => perRun / (i + 1)).sort((x, y) => x - y);
+      // The nearest-rank median of `median`: the lower middle of an even count.
+      expect(a.medianTokens[0]).toBe(day1[WEEKLY_MIN_RUNS / 2 - 1]);
+      // The long run's ratio is the lower one; a day's tokens over its turns would mix the two.
+      expect(a.medianTokens[1]).toBe(runTokens(tokenRun('A', 0, 10))! / 100);
+      expect(a.counts).toEqual([WEEKLY_MIN_RUNS, 2]);
+      expect(Object.keys(a.trendTokens).map(Number)).toEqual([...TOKEN_TREND_PERIODS]);
+      expect(result.leftOut).toBe(3);
+      // The per-run chart counts the run with no turns, and leaves out only the one with no tokens.
+      expect(dailyTokens(runs).leftOut).toBe(1);
+    });
   });
 });

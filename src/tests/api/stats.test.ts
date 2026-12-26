@@ -20,6 +20,7 @@ describe('/api/stats (#1417)', () => {
       'ciJobs',
       'cycleTime',
       'dailyTokens',
+      'dailyTokensPerTurn',
       'latestRunAt',
       'latestSnapshot',
       'slowestIssues',

@@ -108,7 +108,7 @@ export interface DailyTokens {
     totals: number[];
     trendTokens: Record<TokenTrendDays, (number | null)[]>;
   }[];
-  /** The runs where Claude ran that have no token counts (`runTokens` null), left out of the chart. */
+  /** The runs where Claude ran that have no value (`runTokens` null, or for tokens per turn no turns), left out of the chart. */
   leftOut: number;
 }
 
@@ -155,6 +155,8 @@ export interface StatsSummary {
   ciJobs: JobStats[];
   weekly: WeeklySeries;
   dailyTokens: DailyTokens;
+  /** The median tokens per turn by day (#3102), in the same form. */
+  dailyTokensPerTurn: DailyTokens;
   latestSnapshot: LatestSnapshot | null;
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
@@ -377,11 +379,37 @@ export function runTokens(run: RunRecord): number | null {
  * a rolling median of the runs, not of the daily medians, so a busy day weighs by its runs.
  */
 export function dailyTokens(runs: RunRecord[]): DailyTokens {
+  return dailySeries(runs, runTokens);
+}
+
+/**
+ * The tokens per turn of a run (#3102): `runTokens` divided by `num_turns`. Null when the run has
+ * no tokens, or no turns: `num_turns` null (the log had expired) or 0.
+ */
+export function runTokensPerTurn(run: RunRecord): number | null {
+  const tokens = runTokens(run);
+  const turns = run.claude?.num_turns;
+  if (tokens === null || typeof turns !== 'number' || turns <= 0) return null;
+  return tokens / turns;
+}
+
+/**
+ * The median tokens per turn of each workflow by UTC day (#3102), as `dailyTokens` but of
+ * `runTokensPerTurn`: the median of the runs' own ratios, so a long run weighs as one run, as on the
+ * per-run chart. `totals` sums the ratios, which the page does not show. `leftOut` counts the Claude
+ * runs with no tokens or no turns.
+ */
+export function dailyTokensPerTurn(runs: RunRecord[]): DailyTokens {
+  return dailySeries(runs, runTokensPerTurn);
+}
+
+/** The daily medians, counts, totals and trends of a per-run value of the Claude runs. */
+function dailySeries(runs: RunRecord[], valueOf: (run: RunRecord) => number | null): DailyTokens {
   const counted: { run: RunRecord; tokens: number; day: string }[] = [];
   let leftOut = 0;
   for (const run of runs) {
     if (!run.claude) continue;
-    const tokens = runTokens(run);
+    const tokens = valueOf(run);
     if (tokens === null) leftOut++;
     else counted.push({ run, tokens, day: utcDate(run.created_at) });
   }
@@ -580,6 +608,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     ciJobs: ciJobStats(runs),
     weekly: weeklySeries(runs),
     dailyTokens: dailyTokens(runs),
+    dailyTokensPerTurn: dailyTokensPerTurn(runs),
     latestSnapshot: latestSnapshot(issues),
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),
