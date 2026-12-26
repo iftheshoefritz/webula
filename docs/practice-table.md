@@ -4,7 +4,7 @@ The rules of the practice table (`/decks/practice`) that the code does not show 
 Read this file before you change the layout or the scale of the table, its turn controls, an
 attempt, the dilemma bot, or a card-text model. The code and its tests hold the detail: the test
 ids, the log text and the card-by-card lists. How to check the table in a browser is in
-`AGENTS.md`.
+`docs/browser-checks.md`.
 
 ## Layout and scale
 

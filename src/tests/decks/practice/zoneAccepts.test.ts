@@ -5,7 +5,7 @@ import { dragPlayPlaces, highlightState, playPlaceEligible } from '../../../app/
 // rejects. Issue #644's acceptance check caught this for the closed dilemma hand — a personnel
 // card dragged over it must not highlight the hand as a valid drop target, even though `isOver`
 // is true for it. A real browser drag is the only way to hold the pointer still over a zone
-// (`AGENTS.md`'s "mid-drag" technique), so this exercises `highlightState` directly instead.
+// (the "mid-drag" technique of `docs/browser-checks.md`), so this exercises `highlightState` directly instead.
 describe('highlightState', () => {
   it('shows no highlight when the pointer is over a zone that rejects the dragged type', () => {
     expect(highlightState('dilemmaHand', 'personnel', true)).toBeUndefined();

@@ -67,7 +67,7 @@ const STEP_WAIT_MS = 16;
 // move hits a hover preview the previous call left open, and only closes it (#1256).
 const HOVER_SETTLE_MS = 100;
 // The first move of a drag. The `PointerSensor` in `page.tsx` needs 8 px before a drag starts,
-// so a single large move does not start it (see the mid-drag section of AGENTS.md).
+// so a single large move does not start it (see the mid-drag section of docs/browser-checks.md).
 const FIRST_MOVE = { dx: 4, dy: -8 };
 
 // The rest on the park point of a drag before its jump to the target (#1832): long enough for the

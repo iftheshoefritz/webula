@@ -239,7 +239,7 @@ describe('Practice draw: dropping a card on the draw deck (#743)', () => {
     expect(document.body.querySelector('[aria-label="hand, 8 cards, tap to open"]')).not.toBeNull();
   });
 
-  // Browser checks drag with `scripts/practice_drag.sh` (see AGENTS.md), so these selectors are
+  // Browser checks drag with `scripts/practice_drag.sh` (see `docs/browser-checks.md`), so these selectors are
   // part of the page's contract.
   it('marks both halves with the data-zone selectors browser checks use', async () => {
     await setupOpenHand();
