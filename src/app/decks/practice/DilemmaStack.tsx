@@ -5,6 +5,7 @@ import { CSSProperties, Fragment, ReactNode, useLayoutEffect, useRef, useState }
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { CardInstance } from './tableReducer';
+import type { FacingAbility } from './facingAbilities';
 import { DilemmaIcon } from './MissionRow';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { RevealIcon } from './CardListPanel';
@@ -181,9 +182,10 @@ export function DilemmaStackPile({
   // One per swap of a source card (#2917): `source` names the card on the button, Dessert Disaster or Weyoun.
   replacePicks?: { cardId: string; source: string; from: string; to: string; text: string }[];
   onReplacePick?: (cardId: string, from: string, to: string) => void;
-  // The "while facing a dilemma" abilities of the core (#1959), Security Drills: each card's button, and its picks of
-  // a personnel and a skill. The page offers them only while the revealed dilemma is unresolved.
-  abilities?: { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }[];
+  // The "while facing a dilemma" abilities of the cards the attempt row does not show (#3117): of the core (#1959),
+  // Security Drills, of the hand and of the ship, and in the leaned attempt of the personnel too. Each has a button, and
+  // its picks of a personnel and a skill. The page offers them only while the revealed dilemma is unresolved.
+  abilities?: Pick<FacingAbility, 'key' | 'name' | 'title' | 'picks'>[];
 }) {
   const { setNodeRef, highlight, landedNonce } = useDilemmaStackZone();
   // The list of Dessert Disaster's swaps, open or closed. A new snapshot has its own swaps.

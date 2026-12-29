@@ -211,7 +211,7 @@ const handCostCountOf = (a: AttemptAbility): number =>
 export const handExchangeOptionsOf = (table: TableState, step: HandBeneathExchangeStep): CardInstance[] =>
   beneathMissionCards(table, step.replacement.place.title).filter((c) => downloadTakes({ test: step.replacement.test ?? [] }, c.card));
 
-const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
+export const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
 
 /**
  * The skills of a personnel on the table, lowercased: its printed ones, those the table gives it (`skillsGainedOf`,

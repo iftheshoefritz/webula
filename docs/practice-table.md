@@ -1096,7 +1096,9 @@ dilemma is resolved only after its last action. A re-play from a progress keeps 
 their checks too, and reads the table now only for the actions after them. A press applies the list
 from the progress to the first moment, the point after one action and before the next, where a
 "While … facing a dilemma" offer exists, or to the end with none (#2070, `botResolveSplitOf`). A
-"While attempting a mission" offer never stops a press. At a stop, and once a progress exists, the
+"While attempting a mission" offer never stops a press. A personnel in the attempt row shows that offer as
+a "Use" badge on its card, and every other source, and the leaned attempt, as a button of the dilemma
+stack (#3117, `splitFacingAbilities`). At a stop, and once a progress exists, the
 preview reads "Next: " and what the press applies, "Next: overcome; it goes under Bilana System".
 Let's Try That Again and Dessert Disaster are offered only before the first action.
 

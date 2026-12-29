@@ -1,5 +1,6 @@
 import { pendingTriggersOf, sameTriggerTarget, endOfTurnOffered } from './triggers';
 import { responseWindowOf } from './responseWindow';
+import type { FacingAbility } from './facingAbilities';
 import { useState } from 'react';
 import { type TriggerUsePick, triggerUseStepOf } from './triggerUsePick';
 import { ResolveStep } from './ResolvingPanel';
@@ -345,10 +346,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   // then a skill of the player's choice. The next step's picks replace the card's list until the last is picked.
   const [gainChoice, setGainChoice] = useState<{ id: string; index: number; targetId: string; keys: string[] } | null>(null);
   const facingAbilities = (() => {
-    const byCard = new Map<
-      string,
-      { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }
-    >();
+    const byCard = new Map<string, FacingAbility>();
     const offers = facingDilemmaOffersOf(game);
     const choice =
       gainChoice && offers.some((o) => o.id === gainChoice.id && o.ability.index === gainChoice.index && o.targetId === gainChoice.targetId)
@@ -356,7 +354,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
         : null;
     for (const o of offers) {
       const key = `${o.id}:${o.ability.index}`;
-      const entry = byCard.get(key) ?? { key, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
+      const entry = byCard.get(key) ?? { key, cardId: o.id, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
       byCard.set(key, entry);
       const base = { id: o.id, index: o.ability.index, targetId: o.targetId };
       const chosen = choice && choice.id === o.id && choice.index === o.ability.index;

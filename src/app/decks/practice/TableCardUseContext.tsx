@@ -21,6 +21,11 @@ const TableCardUseContext = createContext<ReadonlyMap<string, TableCardUse>>(new
 
 export const TableCardUseProvider = TableCardUseContext.Provider;
 
+// Every offered use, by card id: the attempt row draws the cards that have one first (#3117).
+export function useTableCardUses(): ReadonlyMap<string, TableCardUse> {
+  return useContext(TableCardUseContext);
+}
+
 export function useTableCardUse(id: string): TableCardUse | undefined {
   return useContext(TableCardUseContext).get(id);
 }
