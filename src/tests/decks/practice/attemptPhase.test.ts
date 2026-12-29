@@ -198,7 +198,7 @@ describe('the save of the phase of an attempt (#1189)', () => {
 });
 
 describe('the view key of an attempt (#1189)', () => {
-  it('stays the same through a change of phase and a draw, so View full table stays', () => {
+  it('stays the same through a change of phase and a draw, so the full table stays', () => {
     const started = attempting();
     const key = attemptViewKey(started.attempt);
     const drawn = tableReducer(started, counted);

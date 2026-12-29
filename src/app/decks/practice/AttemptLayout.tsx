@@ -1,8 +1,8 @@
 'use client';
 
 // The attempt layout (#1164): while a mission attempt is in progress (#1163), the table shows this in
-// place of the mission row. A strip across the top holds the status, draw/spend N, View full table
-// and Attempt done. Below it, left to right: the attempted mission, larger than on the table and
+// place of the mission row. A strip across the top holds the status, draw/spend N, the eye button
+// ("View the full table") and Attempt done. Below it, left to right: the attempted mission, larger than on the table and
 // drawn whole, with everything its card does on the table (`MissionCard`); the away team badge and
 // every ship on the mission's ship row; and the dilemma stack. The bottom row stays below, unchanged.
 //
@@ -41,7 +41,7 @@
 // drawn (#1191, `AttemptDrawDilemma`). The strip sits at the top, so the open dilemma hand arc,
 // which rises from the bottom edge, never covers the button.
 //
-// The whole strip is the View full table hold target during a drag from the row of the attempting
+// The whole strip is the full-table hold target during a drag from the row of the attempting
 // personnel in the facing phase (#1342, #1368: the button alone was too small to land a drag on): a
 // droppable of its own, `VIEW_FULL_TABLE_HOLD_ID`, that no drop route takes, so a release on it moves
 // nothing, and a hold of `PLACE_ON_HOLD_MS` on it switches to the full table mid-drag
@@ -86,6 +86,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import AttemptPersonnelRow, { attemptAwayTeamDropId, attemptCrewDropId, type BotRowMarks } from './AttemptPersonnelRow';
 
 import { VIEW_FULL_TABLE_HOLD_ID } from './viewFullTableHold';
+import ViewTableButton from './ViewTableButton';
 import IconText from '../../../components/IconText';
 
 export { VIEW_FULL_TABLE_HOLD_ID };
@@ -135,10 +136,10 @@ export default function AttemptLayout({
   onBotDraw,
   onSetPhase,
 }: {
-  // Parked for the rest of a drag after the hold over View full table (#1342): hidden, with only
+  // Parked for the rest of a drag after the hold over the eye button (#1342): hidden, with only
   // the row of the attempting personnel mounted.
   parked?: boolean;
-  // A drag from the row runs in the facing phase, so the strip takes the View full table hold
+  // A drag from the row runs in the facing phase, so the strip takes the full-table hold
   // (#1342, #1368).
   viewFullTableHoldEnabled?: boolean;
   // The active modifiers of a bot attempt in `'face'` (#1598), `attemptModifiersText`; '' shows no line.
@@ -446,7 +447,7 @@ export function AttemptStrip({
   // Only a bot game's attempt has the bot's numbers (#1291). The bot draws and chooses at Start
   // (#1299), or after the 2.a responses (#2151), so its strip has no Draw dilemma, no drawn count and no phase button.
   const botGame = attempt.botDraw !== undefined;
-  // The View full table hold (#1342) covers the whole strip (#1368). During a drag that may take it,
+  // The full-table hold (#1342) covers the whole strip (#1368). During a drag that may take it,
   // the strip shows the table's rings: `valid`, and `over` while the pointer is on it. Every other
   // drag never sees its droppable.
   const { setNodeRef: setHoldRef, isOver: holdOver } = useDroppable({
@@ -521,7 +522,7 @@ export function AttemptStrip({
           Bot draws
         </button>
       )}
-      <div className="ml-auto flex shrink-0 flex-row gap-1">
+      <div className="ml-auto flex shrink-0 flex-row items-center gap-1">
         {botGame ? null : attempt.phase === 'choose' ? (
           <button
             type="button"
@@ -541,14 +542,7 @@ export function AttemptStrip({
             Back to choosing
           </button>
         )}
-        <button
-          type="button"
-          data-testid="attempt-view-full-table"
-          onClick={onViewFullTable}
-          className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
-        >
-          View full table
-        </button>
+        <ViewTableButton testId="attempt-view-full-table" label="View the full table" onClick={onViewFullTable} />
         {donePrompt && (
           <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
             <IconText text={donePrompt} />

@@ -26,7 +26,7 @@ import { PLAY_TARGET_ID } from './playTargetRules';
 // inside a 72x26 px row, so a dragged card's rect touches the ship almost anywhere in the row,
 // and every such drop boarded the ship regardless of where the player aimed.
 //
-// Stage 2 never returns the View full table hold (#1368): it covers the whole attempt strip, and a
+// Stage 2 never returns the full-table hold (#1368): it covers the whole attempt strip, and a
 // dragged card whose rect only grazes the strip, with the pointer in a gap below it, would start the
 // switch to the full table. The hold is reached only with the pointer inside the strip.
 //

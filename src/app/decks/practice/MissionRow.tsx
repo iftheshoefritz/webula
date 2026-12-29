@@ -2006,7 +2006,7 @@ export default function MissionRow({
             />
             {veiled && (
               // The veil over every other mission (#2247): about 85% of the felt's colour. It takes the
-              // pointer, so nothing behind it reacts to a tap; View full table reaches the rest.
+              // pointer, so nothing behind it reacts to a tap; the eye button reaches the rest.
               <div
                 data-testid={`lean-veil-${idx}`}
                 aria-hidden

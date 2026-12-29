@@ -70,6 +70,8 @@ import { useElementSize } from '../../../hooks/useElementSize';
 import CalculatedAttributePatches from './CalculatedAttributePatches';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
+import ViewTableButton from './ViewTableButton';
+import { EyeIcon } from './practiceIcons';
 import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
@@ -607,19 +609,14 @@ export default function PileCarousel({
             )}
           </div>
           <div className="grow" />
-          <button
-            type="button"
-            data-testid="pile-carousel-hide"
+          <ViewTableButton
+            testId="pile-carousel-hide"
+            label="Hide the search to look at the table"
             onClick={() => {
               setHelpOpen(false);
               setPeeking(true);
             }}
-            aria-label="Hide the search to look at the table"
-            title="Hide to look at the table"
-            className={`shrink-0 flex items-center justify-center ${finePointer ? 'btn-icon w-10 h-10' : 'btn-system w-11 h-11'}`}
-          >
-            <EyeOffIcon className="w-6 h-6" />
-          </button>
+          />
           {onShuffle && (
             <button type="button" onClick={onShuffle} className="btn-primary shrink-0">
               Shuffle
@@ -872,42 +869,5 @@ export default function PileCarousel({
         </div>
       </div>
     </div>
-  );
-}
-
-function EyeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-function EyeOffIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5" />
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-      <path d="M3 3l18 18" />
-    </svg>
   );
 }

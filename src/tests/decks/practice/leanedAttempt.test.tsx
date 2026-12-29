@@ -219,7 +219,7 @@ describe('the attempt on the leaned table (#2247)', () => {
     expect(zone).toHaveTextContent('2');
   });
 
-  it('leans back with View full table, and in again with Back to attempt', async () => {
+  it('leans back with the eye button, and in again with Back to attempt', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
     localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await renderPage();

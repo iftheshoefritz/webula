@@ -93,7 +93,7 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
   // to the top of the bottom row.
   const gameLayerHeight = useElementHeight(gameLayer);
   // Issue #1465: the bottom row grows on a large screen, up to a cap. The full table and the attempt
-  // layout share it, so View full table does not resize the row.
+  // layout share it, so the full table does not resize the row.
   const bottomRowScale = computeBottomRowScale({
     gameLayerWidth,
     gameLayerHeight,
@@ -119,7 +119,7 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
     shipsPerRow(missionScale),
   );
   // Issue #1164: an attempt in progress shows the attempt layout in place of the mission row, until
-  // View full table. Page state, not part of the save: the attempt the player chose the full table
+  // The full table during an attempt. Page state, not part of the save: the attempt the player chose the full table
   // for, by its identity (#1189), so a change of phase or a draw keeps the full table, and a new
   // attempt, a restored game, or a reload opens in the attempt layout.
   const attemptKey = attemptViewKey(table.attempt);
@@ -135,11 +135,11 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
   // The attempt view shows in one of two modes (#2247): the flat attempt layout with the lean setting
   // off (`attemptLayoutShows`), or the leaned table with it on (`attemptLeaned`), where the table stays
   // mounted and the camera leans in on the attempted mission. The flat layout alone has the row of the
-  // attempting personnel, its sizes, the parked mode and the View full table hold.
+  // attempting personnel, its sizes, the parked mode and the full-table hold.
   const attemptViewShows = attemptKey !== null && fullTableFor !== attemptKey;
   const attemptLayoutShows = attemptViewShows && !leanInOn;
   const attemptLeaned = attemptViewShows && leanInOn;
-  // Issue #1342: a drag from the row of the attempting personnel that holds over View full table
+  // Issue #1342: a drag from the row of the attempting personnel that holds over the eye button
   // switches to the full table mid-drag. The attempt layout then stays mounted, parked, until that
   // drag ends: hidden, with only the row, so the node the press started on stays in the document
   // (WebKit sends a touch's events to it, as `CardHand` explains) and no droppable mounts twice.

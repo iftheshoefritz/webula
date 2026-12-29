@@ -1,7 +1,7 @@
 // The resolving event (#1728): the modal panel that shows the top card of `TableState.resolving` while its
-// text resolves, and the small card it collapses to under View table or Escape.
+// text resolves, and the small card it collapses to under the eye button or Escape.
 //
-// The panel shows the event as a whole card, with Resolved → Discard, Cancel and View table, and first of
+// The panel shows the event as a whole card, with Resolved → Discard, Cancel and the eye button, and first of
 // them Resolved → Remove from game for an event whose text removes it from the game (#1730). Its card,
 // and the small card, drag out under `panelDraggableId` like a card list panel's, so the page's drag
 // handlers find the card in `resolving` and the drop lands wherever any drop of it lands. The panel is no
@@ -58,6 +58,7 @@ import PileCarousel, { type CarouselChoice } from './PileCarousel';
 
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import CountBadge from './CountBadge';
+import ViewTableButton from './ViewTableButton';
 import IconText from '../../../components/IconText';
 import { MeasuredAttributePatches } from './CalculatedAttributePatches';
 
@@ -379,7 +380,7 @@ export interface PlayedSubject {
   onEnd: () => void;
 }
 
-// The small card of View table, the size of a pile card at scale 1.
+// The small card of the eye button, the size of a pile card at scale 1.
 export const RESOLVING_MINI_WIDTH = 56; // px
 const MINI_HEIGHT = Math.round((RESOLVING_MINI_WIDTH * CARD_IMAGE_HEIGHT) / CARD_IMAGE_WIDTH);
 
@@ -590,7 +591,7 @@ function HandOption({
  * (Vidiian Organ Bank, The Crossing). The panel owns whether it shows (`open`), so its own Escape layer steps aside
  * while the carousel is up. The carousel's Confirm calls the step's own callback, as the panel's button does; its
  * Cancel is the panel's; Close, the backdrop and Escape go back to the panel, whose list the carousel replaces with
- * the pick and a button that opens the carousel again, and which keeps Resolved → Discard and View table.
+ * the pick and a button that opens the carousel again, and which keeps Resolved → Discard and the eye button.
  */
 export interface StepCarousel {
   open: boolean;
@@ -3100,16 +3101,16 @@ export function ResolvingPanel({
               Cancel
             </button>
           )}
-          <button type="button" data-testid="resolving-view-table" className={secondary} onClick={onViewTable}>
-            View table
-          </button>
+          <div className="flex justify-center">
+            <ViewTableButton testId="resolving-view-table" label="Hide the panel to look at the table" onClick={onViewTable} />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// The small card of View table, at the right side of the screen, above the table: a tap brings the panel
+// The small card of the eye button, at the right side of the screen, above the table: a tap brings the panel
 // back, a hold previews the event, and it drags out like the panel's card.
 // A played card (#1800) does not drag: it stands on the table.
 // Beside the prompt (#1870, `raised`) it sits over the open hand's backdrop and arc, so a tap reaches it.

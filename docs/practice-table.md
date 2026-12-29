@@ -1009,7 +1009,7 @@ layout's, lies centred on the stack's slot, as tall as the mission card (`leaned
 attempt strip (`AttemptStrip`) shows flat over the top, out of flow, and the turn and score column
 hides, while the row keeps its left padding. The attempted mission's strips move out, each overlapping
 the card by 10% of its width (`placedOnStripLayout`). The flat layout's row of the attempting
-personnel, its parking and the View full table hold do not apply.
+personnel, its parking and the full-table hold do not apply.
 
 At an away team attempt (#2248) the away team lies face down on the mission card, the flat choice's
 pile (`AttemptPersonnelPile`) with its count: as tall as the card as drawn, its top half way down the
@@ -1018,7 +1018,7 @@ card and its left edge over the quadrant icon, so the title, the art and the poi
 the event and dilemma counts move to a badge strip below the pile, on a desktop too. A tap on the
 pile opens the away team (`onOpenPile`, the carousel with that setting on), and a hold or a hover
 previews the mission. The mission's `mission-on-<i>` half reaches over the whole pile and the badge
-strip, so a drop on the pile joins the away team; the ship row lies below it. View full table
+strip, so a drop on the pile joins the away team; the ship row lies below it. The eye button
 shows the badge again.
 
 The leaned attempt has no personnel row, so a dilemma's choice (#2250) is made in the carousel. While

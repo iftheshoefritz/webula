@@ -202,9 +202,9 @@ export const CONTROL_ROWS: ControlRow[] = [
   {
     id: 'attempt-full-table',
     section: 'Mission attempt',
-    action: 'View full table, Back to attempt',
+    action: 'The eye button, Back to attempt',
     ...both(
-      'View full table shows the whole table and the attempt goes on. The full table shows no dilemma stack: ' +
+      'The eye button at the right of the attempt strip shows the whole table, and the attempt goes on. The full table shows no dilemma stack: ' +
         'Back to attempt, on the attempted mission, returns to the attempt.',
     ),
   },

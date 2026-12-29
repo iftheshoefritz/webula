@@ -144,7 +144,7 @@ export interface EffectStagesArgs {
 }
 
 export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand, pileCarouselOn = false }: EffectStagesArgs) {
-  // Issue #1728: the resolving event shows in the modal panel, or after View table or Escape as a small
+  // Issue #1728: the resolving event shows in the modal panel, or after the eye button or Escape as a small
   // card. Page state, not part of the save: an event that starts resolving, a restore, a reload and an
   // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
   // The subject is the card whose play text is resolving: the event, or else the personnel or ship whose
