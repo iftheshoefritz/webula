@@ -42,3 +42,17 @@ export function selectAllButton(cards: CardInstance[], selectedIds: string[]): S
   const allSelected = cards.length > 0 && cards.every((instance) => selectedIds.includes(instance.id));
   return { allSelected, nextSelection: allSelected ? [] : cards.map((instance) => instance.id) };
 }
+
+// Select at random (#3118), of the crew's and the away team's carousel: a dilemma's "randomly select" by hand. "When a
+// card is to be chosen by random selection, shuffle together all eligible cards … and let your opponent indicate a single
+// card, at random, from this group" (Rulebook v4, Glossary › selections, p. 19). A stopped personnel does not face the
+// dilemma, so it is not eligible. A tap adds one personnel to the selection, so "randomly select two" is two taps.
+// `rand` is the page's, never a reducer's: the selection is not part of the game record.
+export function randomlySelectable(cards: CardInstance[], selectedIds: string[]): CardInstance[] {
+  return stopButtons(cards, selectedIds).unstoppedPersonnel.filter((instance) => !selectedIds.includes(instance.id));
+}
+
+export function randomSelection(cards: CardInstance[], selectedIds: string[], rand: () => number = Math.random): string | null {
+  const eligible = randomlySelectable(cards, selectedIds);
+  return eligible[Math.floor(rand() * eligible.length)]?.id ?? null;
+}

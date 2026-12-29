@@ -2304,8 +2304,8 @@ function PracticeDrawContent() {
                                   />
                                 )}
                                 {/* #2249: with the setting on, a ship's crew and a mission's away team show in the carousel
-                  too, with their panels' actions less Shuffle and Download, and without the ship's
-                  own section. */}
+                  too, with their panels' actions less Download, with Select at random (#3118), and without the
+                  ship's own section. */}
                                 {carouselPile === 'crew' && openCrewShip && (
                                   <PileCarousel
                                     pile="crew"
@@ -2320,6 +2320,7 @@ function PracticeDrawContent() {
                                     onSetStopped={setStoppedForSelection}
                                     onDiscard={discardSelection}
                                     onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                                    onShuffle={() => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } })}
                                     hidden={draggingInstance !== null}
                                   />
                                 )}
@@ -2352,6 +2353,12 @@ function PracticeDrawContent() {
                                     onFlip={flipSelection}
                                     onDiscard={discardSelection}
                                     onAttempt={attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })}
+                                    onShuffle={() =>
+                                      dispatch({
+                                        type: 'shuffle',
+                                        location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: 'awayTeam' },
+                                      })
+                                    }
                                     hidden={draggingInstance !== null}
                                   />
                                 )}
