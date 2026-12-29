@@ -157,8 +157,9 @@ export interface CostDeckCard {
   species: string[];
 }
 
-/** An event the player commands (#1749): its title (`cardTitleOf`) and its keywords, lowercased. */
+/** An event the player commands (#1749): its title (`cardTitleOf`), its keywords, lowercased, and its instance id (#3111). */
 export interface CostEventCard {
+  id?: string;
   title: string;
   keywords: string[];
 }

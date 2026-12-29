@@ -227,6 +227,8 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // order of the card definitions; `whenPlayedDrawOrDownload.test.ts` tests those of #2785, and
 // `whenPlayedPlacesRevealsTakes.test.ts` those of #2874.
 const PLAYS_ADDED_SINCE: Record<string, string> = {
+  // #3111: the draw of the keyword Ritual, `ritualDraw.test.ts`.
+  'Shadows of the Night': '#3111',
   // #2878: the "When you play" clauses of `whenPlayedHeadquartersAboardShip.test.ts`.
   'Leonardo da Vinci Renaissance Man': '#2878',
   // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.
@@ -265,6 +267,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Crom Open-minded': '#2875',
   Simmons: '#2785',
   'Seven of Nine Undercover Operative': '#2785',
+  Emanations: '#3111',
   'Juel Ducane Above Reproach': '#2910',
   // #2875: the "When you play" counts of `whenPlayedMissionCoreCounts.test.ts`.
   "B'Etor Ambitious Renegade": '#2875',
@@ -282,6 +285,8 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'Benjamin Sisko Man of Two Worlds': '#2879',
   'Dukat Cardassian Representative': '#2848',
   'Trellium-D': '#2872',
+  'Klingon Tea Ceremony': '#3111',
+  'Alvera Tree Ritual': '#3111',
   'Kathryn Janeway Regretful Leader': '#2848',
   // #2903: the "When you play" clauses of `whenPlayedDiscardPileAndShip.test.ts`.
   'Kira Nerys Lela': '#2903',
@@ -303,6 +308,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   'William Gardner': '#2909',
   'Winn Adami Uneasy Shepherd': '#2849',
   'Regency 1 Alliance Flagship': '#2877',
+  'Code of the Ushaan': '#3111',
   'Quark True Ferengi': '#2849',
   'Ruk Old One Servitor': '#2902',
   Kol: '#2909',
@@ -348,6 +354,7 @@ const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #3090: the effects of an optional play cost, `optionalCostEffects22b.test.ts`.
   'Helen Noel Enterprise Psychiatrist': '#3090',
   'Vash Duplicitous Damsel': '#2849',
+  'Playing by the Rules': '#3111',
   'Spock Statesman': '#2785',
 };
 // The resolve models since the move, each with the issue that added it: `tackingAndChristening.test.ts` and

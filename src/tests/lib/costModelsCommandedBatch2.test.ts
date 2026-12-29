@@ -156,9 +156,9 @@ describe('the cards cheaper while you command certain cards, batch 2 (#1749)', (
     };
     const f = costFactsOf(table);
     expect(f.events).toEqual([
-      { title: 'e1', keywords: ['assault'] },
-      { title: 'e2', keywords: ['maneuver', 'assault'] },
-      { title: 'e3', keywords: [] },
+      { id: 'e1', title: 'e1', keywords: ['assault'] },
+      { id: 'e2', title: 'e2', keywords: ['maneuver', 'assault'] },
+      { id: 'e3', title: 'e3', keywords: [] },
     ]);
     expect(charge('Gowron Celebrated Leader', 4, f).cost).toBe(3);
   });

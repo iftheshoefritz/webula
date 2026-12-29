@@ -3,12 +3,14 @@
 import { facedDilemmaBeneathMission } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
+import { ritualDraw } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { printedHeadquartersRule } from './placeAbilities';
 
 export const AR: CardDefinition[] = [
   defineCard('Cardassia Prime Subjugated Planet', [printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.')]),
   defineCard('Playing by the Rules', [
+    ritualDraw(),
     // "Plays in your core." (#2491, part A of #2484) The return the row answers: Facing Dilemmas (p. 11), "Sometimes a
     // dilemma will tell you to place it in a specific location, like back in your opponent's dilemma pile (place such
     // cards face up on the bottom of that pile)". The event `aboutToReturn` holds only in a bot game, while the faced

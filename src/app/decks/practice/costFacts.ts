@@ -146,7 +146,7 @@ export function costFactsOfView(view: TableView): CostFacts {
     missions: view.missions.map((m) => costMissionOf(view, m)),
     pending: view.pending,
     plays: view.plays,
-    events: view.events.map((e) => ({ title: e.title, keywords: e.keywords })),
+    events: view.events.map((e) => ({ id: e.id, title: e.title, keywords: e.keywords })),
     commandedCosts: commandedCostsOf(view),
     captives: sourceOf(view).captivesOf(),
     drawDeckTop: view.drawDeck.slice(0, DECK_TOP_FACTS).map((c) => ({ id: c.id, type: c.type, species: speciesOf(c.row) })),

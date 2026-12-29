@@ -785,6 +785,19 @@ export function commandsNone(selection: Selection | Selection[], options: Requir
 }
 
 /**
+ * "If you do not command <an event>" of a card the player just played (#3111): holds while no event but the played one,
+ * `at.id`, passes `q`. The played card already stands on the table when its text resolves, and "that game text may not
+ * reference the characteristics of the played card" (Glossary › playing a card, p. 18).
+ */
+export function commandsNoOtherEvent(q: EventQuery, options: Required<ConditionOptions>): Condition {
+  return condition(
+    (reader, at) => events(reader, q).every((e) => e.id !== undefined && e.id === at?.id),
+    () => options.text,
+    options,
+  );
+}
+
+/**
  * "While you have no cards in hand" (#2518, Lustful Distraction): holds while the view's hand is empty. A `CostFacts`
  * source has no hand and never holds it.
  */

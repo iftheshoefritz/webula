@@ -52,6 +52,7 @@ const TSV_ROWS = (() => {
     type: r[col('Type')],
     mission: r[col('Mission')],
     gametext: r[col('gametext')] ?? '',
+    keywords: r[col('Keywords')] ?? '',
   }));
 })();
 const firstRowOf = (title: string) => TSV_ROWS.find((r) => cardTitleOf(r.name).toLowerCase() === title.toLowerCase());
@@ -277,8 +278,12 @@ describe('the tags of the card definitions (#1997)', () => {
     const tsv = firstRowOf(title);
     expect(tsv).toBeDefined();
     // A headquarters' play rule that the card data leaves out is quoted from the printed card (#2106), and no other
-    // clause is.
-    if (a.printed) {
+    // clause is, but the reminder text of the keyword Ritual (#3111).
+    if (a.printed && a.model?.concern === 'play') {
+      expect(tsv!.type).toBe('Event');
+      expect(squash(tsv!.keywords)).toMatch(/\bRitual\./);
+      expect(clause).toBe('When you play this event, if you do not command a Ritual, draw a card.');
+    } else if (a.printed) {
       expect([tsv!.type, tsv!.mission]).toEqual(['Mission', 'H']);
       expect(clause).toMatch(/^You may play [^.]+ at this mission\.$/);
       expect(a.model?.concern === 'place' && !!a.model.row.headquarters).toBe(true);

@@ -24,7 +24,7 @@ import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, aboutToPlayTriggersOf
 import { recordEntryFor } from './record/entryFor';
 import type { RecordEntry } from './record/entries';
 import type { GameAction, GameState } from './state';
-import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, playWindowOpen } from './pending';
+import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, playWindowOpen, withPlayConditionKept } from './pending';
 import { withEffectEnds, withPlaysRecorded, withResolvingRecorded } from './effectInProgress';
 import { cancelResolvingState, laterResolveState, withPreventUse, withResolvingSettled } from './resolve';
 import {
@@ -53,10 +53,15 @@ import { attemptAbilityUseState, orderCancelState, orderUseState, triggerSkipSta
 // action that changes the table empties the redo history, logged or not, and so do a deal and a
 // reset.
 // The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`), and so do
-// the records of the resolving cards (#2594, `withResolvingRecorded`). An interrupt with nothing left to run leaves the
+// the records of the resolving cards (#2594, `withResolvingRecorded`). A play whose condition is read as it is played
+// keeps the answer (#3111, `withPlayConditionKept`). An interrupt with nothing left to run leaves the
 // zone once the responses to its play are done (#2596, `withResolvingSettled`), in the same action.
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  const recorded = withResolvingRecorded(state, action, withPlaysRecorded(state, action, heldPlayAnswered(state, action)));
+  const recorded = withResolvingRecorded(
+    state,
+    action,
+    withPlayConditionKept(withPlaysRecorded(state, action, heldPlayAnswered(state, action))),
+  );
   return withResolvingSettled(state, action, recorded);
 }
 
