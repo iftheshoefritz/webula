@@ -18,7 +18,33 @@ The set is **done** when every issue in it is merged, closed, or waiting on the 
 
 Arguments: `$ARGUMENTS`
 
-## 0. Tools: `gh api` REST and the CCR routes
+## 0. First: the latest `origin/main`
+
+Do this before any other step, and before you read `AGENTS.md`, `docs/`, the code or the
+issues. A cloud session clones the repository when it starts, and its branch can be behind
+`origin/main`, so the checkout can hold an old `AGENTS.md`, old docs and an old copy of
+this skill. Run, in one call:
+
+```bash
+before=$(git rev-parse HEAD)
+git fetch origin main
+git merge --ff-only origin/main || echo "NOT FAST-FORWARDED"
+git diff --stat "$before" origin/main -- .claude/skills/drive-issues/SKILL.md
+```
+
+- When the merge fast-forwards (the branch held no commits of its own), the working tree is
+  `origin/main`. Read files from it as usual.
+- When it prints `NOT FAST-FORWARDED` (the branch has commits of its own, or uncommitted
+  changes), do not merge or reset. Read each file with `git show origin/main:<path>`, and
+  tell the owner in one line that the checkout is not `main`.
+- When the last command prints a change, the skill text you were invoked with is old. Read
+  `git show origin/main:.claude/skills/drive-issues/SKILL.md` and follow that version from here.
+
+`main` moves while this skill runs. Run `git fetch origin main` again before each dispatch
+(§4) and each gate check (§7), and read `AGENTS.md` and the files you check from
+`origin/main` (`git show origin/main:<path>`).
+
+## 0a. Tools: `gh api` REST and the CCR routes
 
 This skill runs in a cloud session that the owner starts. A local session has no
 `send_later` and no `ccr/` routes.
@@ -95,6 +121,9 @@ ready when an implementation slot frees up: a slot is one of the in-flight limit
 
 ## 4. Apply labels, and check that the run started
 
+Run `git fetch origin main` before you dispatch (§0), and read the workflows and AGENTS.md
+from `origin/main`.
+
 Add a label with `POST issues/{n}/labels` and remove one with `DELETE issues/{n}/labels/<name>`.
 A PR is labelled the same way, by its number. Before you use a label for the first
 time in a session, read its workflow (`grep -rn "github.event.label.name" .github/workflows/`)
@@ -109,7 +138,7 @@ per call, and read the labels again (`GET issues/{n}`) after the call to check i
 
 **`ready-for-dev`.** AGENTS.md leaves the label to the owner, and a bot cannot apply it.
 The owner's invocation of this skill delegates the label to this session. `gh` acts as the
-owner's account (§0), so the label should count as a human's. Verify it on the first one:
+owner's account (§0a), so the label should count as a human's. Verify it on the first one:
 a few minutes after you label, list the runs of `claude-implement.yml`
 (`GET actions/workflows/claude-implement.yml/runs?event=issues`) and check that the newest run for that issue is running, not
 failed in its first minute and not followed by an `agent-error:startup-failure` label. If
@@ -163,7 +192,8 @@ description goes in a code comment, a test or a file in `docs/`.
 
 ## 7. Merge gate
 
-Merge a PR only when **all** of these hold on its current head commit:
+Run `git fetch origin main` first (§0). Merge a PR only when **all** of these hold on its
+current head commit:
 
 1. It is not a draft, and no `needs-human-input`, `visual-check` or `agent-review` label
    is pending.

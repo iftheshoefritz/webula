@@ -23,7 +23,29 @@ that already covers it.
 
 Arguments: `$ARGUMENTS`
 
-## 0. Tools: `gh api` REST
+## 0. First: the latest `origin/main`
+
+Do this before any other step, and before you read `AGENTS.md`, `docs/`, the code or the
+issues. A cloud session clones the repository when it starts, and its branch can be behind
+`origin/main`, so the checkout can hold an old `AGENTS.md`, old docs and an old copy of
+this skill. Run, in one call:
+
+```bash
+before=$(git rev-parse HEAD)
+git fetch origin main
+git merge --ff-only origin/main || echo "NOT FAST-FORWARDED"
+git diff --stat "$before" origin/main -- .claude/skills/capture-issues/SKILL.md
+```
+
+- When the merge fast-forwards (the branch held no commits of its own), the working tree is
+  `origin/main`. Read files from it as usual.
+- When it prints `NOT FAST-FORWARDED` (the branch has commits of its own, or uncommitted
+  changes), do not merge or reset. Read each file with `git show origin/main:<path>`, and
+  tell the owner in one line that the checkout is not `main`.
+- When the last command prints a change, the skill text you were invoked with is old. Read
+  `git show origin/main:.claude/skills/capture-issues/SKILL.md` and follow that version from here.
+
+## 0a. Tools: `gh api` REST
 
 This skill runs in a cloud session, the same kind as `/drive-issues`. GraphQL and the
 GitHub MCP (`mcp__github__*`) are not available in a Claude Code session. Do every GitHub
@@ -49,8 +71,9 @@ ideas in one message become two issues.
 
 ## 3. Look up enough to file it
 
-Run `git fetch` and read `origin/main`. The owner tests the deployed version, and a local
-branch is often behind it. For each idea:
+Run `git fetch origin main` again, since the collection can take a while, and read the code
+from `origin/main` as in §0. The owner tests the deployed version, and a local branch is
+often behind it. For each idea:
 
 1. Find the page and the component it refers to. Unless the owner names another page, an
    idea refers to the practice table (`/decks/practice`).
