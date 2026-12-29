@@ -111,6 +111,15 @@ for (const hour of [10, 15]) {
     }),
   );
 }
+// A run whose log had expired before #2385 (#3102): tokens and no turns, so it is on the per-run token
+// chart and in the left-out count of the per-turn chart.
+runs.push(
+  run('Claude Visual Check', '2026-10-27T18:00:00Z', 9, 'success', {
+    num_turns: null,
+    total_cost_usd_estimate: 1.5,
+    models: models(1.3),
+  }),
+);
 // A ghost run (#1989): no job started, and GitHub ended it after 30 days. It counts in the table's
 // Runs and Not success of Claude Visual Check, and gives no duration to the table or the weekly chart.
 runs.push({ ...run('Claude Visual Check', '2026-10-20T16:00:00Z', 30 * 24 * 60, 'failure'), jobs: [] });

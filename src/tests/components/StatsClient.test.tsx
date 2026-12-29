@@ -230,7 +230,12 @@ describe('StatsClient (#1417)', () => {
     });
     const { series } = STATS_FIXTURE.dailyTokens;
     const legend = screen.getByTestId('stats-daily-tokens-legend');
-    const chart = () => mockCharts.filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`)).pop()!;
+    // The per-run chart, not the per-turn chart (#3102), which has the same labels.
+    const perRun = series[0].medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100));
+    const chart = () =>
+      mockCharts
+        .filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`) && JSON.stringify(c[0].data) === JSON.stringify(perRun))
+        .pop()!;
     const trends = () => chart().slice(series.length);
     expect(trends().map((d) => d.label)).toEqual(series.map((s) => `${s.workflow} trend`));
     trends().forEach((d, i) => {
@@ -262,7 +267,12 @@ describe('StatsClient (#1417)', () => {
     });
     const { series } = STATS_FIXTURE.dailyTokens;
     const toMillions = (v: number | null) => (v === null ? null : Math.round(v / 1e4) / 100);
-    const chart = () => mockCharts.filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`)).pop()!;
+    // The per-run chart, not the per-turn chart (#3102), which has the same labels.
+    const perRun = series[0].medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100));
+    const chart = () =>
+      mockCharts
+        .filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`) && JSON.stringify(c[0].data) === JSON.stringify(perRun))
+        .pop()!;
     const trends = () => chart().slice(series.length);
     const periods = screen.getByTestId('stats-daily-tokens-trend-periods');
     const buttons = within(periods).getAllByRole('button');
@@ -284,6 +294,53 @@ describe('StatsClient (#1417)', () => {
     chart()
       .slice(0, series.length)
       .forEach((d, i) => expect(d.data).toEqual(series[i].medianTokens.map(toMillions)));
+  });
+
+  it('charts the median tokens per turn by day, with toggles, the trend window it shares with the per-run chart and a caption (#3102)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => {
+      render(<StatsClient />);
+    });
+    const { days, series, leftOut } = STATS_FIXTURE.dailyTokensPerTurn;
+    expect(screen.getByTestId('stats-daily-turn-tokens')).toHaveTextContent('Median tokens per turn by day');
+    const legend = screen.getByTestId('stats-daily-turn-tokens-legend');
+    expect(
+      within(legend)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([...series.map((s) => s.workflow), 'Trend lines']);
+    expect(series.length).toBeGreaterThanOrEqual(3);
+    const toThousands = (v: number | null) => (v === null ? null : Math.round(v / 10) / 100);
+    const perTurn = series[0].medianTokens.map(toThousands);
+    const chart = () =>
+      mockCharts.filter((c) => c.length === 2 * series.length && JSON.stringify(c[0].data) === JSON.stringify(perTurn)).pop()!;
+    expect(chart()[0].data).toHaveLength(days.length);
+    chart()
+      .slice(0, series.length)
+      .forEach((d, i) => expect(d.data).toEqual(series[i].medianTokens.map(toThousands)));
+    chart()
+      .slice(series.length)
+      .forEach((d, i) => expect(d.data).toEqual(series[i].trendTokens[28].map(toThousands)));
+    // A run with tokens and no turns: counted per run, left out per turn.
+    expect(leftOut).toBe(STATS_FIXTURE.dailyTokens.leftOut + 1);
+    const caption = screen.getByTestId('stats-daily-turn-tokens-caption');
+    expect(caption).toHaveTextContent(`${leftOut} Claude runs are left out for no token counts or no turns`);
+    expect(caption).toHaveTextContent('the median per run of the 28 days that end on the day');
+
+    // One window for both charts: a pick on either moves both.
+    const runButtons = within(screen.getByTestId('stats-daily-tokens-trend-periods')).getAllByRole('button');
+    const turnButtons = within(screen.getByTestId('stats-daily-turn-tokens-trend-periods')).getAllByRole('button');
+    fireEvent.click(turnButtons[0]);
+    expect(runButtons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(turnButtons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(caption).toHaveTextContent('the median per run of the 7 days that end on the day');
+    expect(screen.getByTestId('stats-daily-tokens-caption')).toHaveTextContent('the median per run of the 7 days that end on the day');
+    chart()
+      .slice(series.length)
+      .forEach((d, i) => expect(d.data).toEqual(series[i].trendTokens[7].map(toThousands)));
+    fireEvent.click(runButtons[1]);
+    expect(turnButtons[1]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('never renders the fixture in production', async () => {
