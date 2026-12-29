@@ -823,8 +823,9 @@ alone drags out, a tap on a side card brings it to the middle, and a tap on the 
 it. A sideways drag that starts on a side card scrolls, a card per half a middle-card width, and
 flings on by its speed at the release (#2367). The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
 with a mark for each selected card: no arrows, end labels or position text (#2245). With the setting
-"Choose cards in a carousel" on, the default, a crew and an away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
-for the away team, Flip, but no Shuffle or Download; a stopped card is greyed there, as on the table.
+"Choose cards in a carousel" on, the default, a crew and an away team open in the carousel too (#2249), with Shuffle, Attempt, Stop, Stop all, Select all, Select at random, Discard and,
+for the away team, Flip, but no Download. Select at random (#3118) adds one unstopped personnel to the selection at each tap, for a
+dilemma's random selection by hand; a stopped card is greyed there, as on the table.
 The carousel's choice mode (`choice`, #2380) serves a resolution's choice of cards not in the hand: the top bar
 holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card
 shows the caller's label of it; an unavailable card is greyed and cannot be picked; a single pick is replaced by

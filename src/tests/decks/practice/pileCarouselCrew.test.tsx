@@ -1,5 +1,5 @@
 // #2249: with "Choose cards in a carousel" on, a tap on a ship opens its crew in the carousel, and a
-// tap on an away team opens the away team there, with the actions of their panels less Shuffle and
+// tap on an away team opens the away team there, with the actions of their panels less
 // Download. A stopped card is greyed. With the setting off the grid panels open as before.
 let mockSearchParamsValue = new URLSearchParams();
 jest.mock('next/navigation', () => ({
@@ -104,15 +104,16 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
     });
   });
 
-  it('opens the crew in the carousel, with its actions and no Shuffle or Download', async () => {
+  it('opens the crew in the carousel, with its actions and Shuffle, and no Download', async () => {
     await renderPiles(true);
     await tapShip();
     const carousel = screen.getByTestId('pile-carousel');
     expect(carousel).toHaveAttribute('data-pile', 'crew');
     expect(title()).toBe(`Crew · ${saved().table.missions[2].ships[0].crew.length} cards`);
     expect(screen.getByTestId('card-list-panel-crew')).toBeInTheDocument();
-    for (const name of ['Stop', 'Stop all', 'Select all', 'Discard']) expect(carouselButton(name)).not.toBeNull();
-    for (const name of ['Shuffle', 'Download', 'Flip']) expect(within(carousel).queryByRole('button', { name })).toBeNull();
+    for (const name of ['Stop', 'Stop all', 'Select all', 'Select at random', 'Discard']) expect(carouselButton(name)).not.toBeNull();
+    expect(within(carousel).queryByRole('button', { name: 'Shuffle' })).not.toBeNull();
+    for (const name of ['Download', 'Flip']) expect(within(carousel).queryByRole('button', { name })).toBeNull();
   });
 
   it('opens the away team in the carousel, with Flip too', async () => {
@@ -122,7 +123,7 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
     expect(title()).toBe(`Away team · ${saved().table.missions[0].awayTeam.length} cards`);
     expect(screen.getByTestId('attempt-button')).toBeInTheDocument();
     expect(carouselButton('Flip')).not.toBeNull();
-    expect(within(screen.getByTestId('pile-carousel')).queryByRole('button', { name: 'Shuffle' })).toBeNull();
+    expect(within(screen.getByTestId('pile-carousel')).queryByRole('button', { name: 'Shuffle' })).not.toBeNull();
   });
 
   it('stops every personnel with Stop all and greys them', async () => {
@@ -149,6 +150,42 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
     await tap(carouselButton('Select all')!);
     expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent(`${saved().table.missions[2].ships[0].crew.length} selected`);
     expect(carouselButton('Select none')).not.toBeNull();
+  });
+
+  // #3118: a dilemma's "randomly select" by hand.
+  const teamIds = () => saved().table.missions[0].awayTeam.map((c: { id: string }) => c.id) as string[];
+
+  it('shuffles the away team, and an undo gives the old order back', async () => {
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+    await renderPiles(true);
+    await tapAwayTeam();
+    const before = teamIds();
+    await tap(within(screen.getByTestId('pile-carousel')).getByRole('button', { name: 'Shuffle' }));
+    random.mockRestore();
+    expect(teamIds()).not.toEqual(before);
+    expect([...teamIds()].sort()).toEqual([...before].sort());
+    await tap(screen.getByRole('button', { name: /^undo/i }));
+    expect(teamIds()).toEqual(before);
+  });
+
+  it('selects one more personnel at each tap on Select at random, and none is left once all are selected', async () => {
+    await renderPiles(true);
+    await tapAwayTeam();
+    const personnel = saved().table.missions[0].awayTeam.filter((c: { key: string }) => saved().dealtDeck[c.key].row.type === 'personnel');
+    for (let n = 1; n <= personnel.length; n++) {
+      await tap(carouselButton('Select at random')!);
+      expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent(`${n} selected`);
+    }
+    expect(carouselButton('Select at random')).toBeDisabled();
+  });
+
+  it('shows no Select at random in the search of the draw deck', async () => {
+    await renderPiles(true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
+    });
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'drawDeck');
+    expect(carouselButton('Select at random')).toBeNull();
   });
 
   it('opens the grid panels with the setting off', async () => {

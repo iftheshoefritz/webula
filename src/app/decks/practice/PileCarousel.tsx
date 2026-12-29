@@ -13,8 +13,9 @@
 // bottom row too: it hides during a drag, so every zone of the table is open to the drop.
 //
 // A ship's crew and a mission's away team show in it too (#2249), with the actions of their panels
-// less Shuffle and Download: Attempt, Stop, Stop all, Select all, Discard, and Flip for the away
-// team. The crew carousel leaves out the ship and the cards placed on it, which the crew panel shows.
+// less Download: Shuffle, Attempt, Stop, Stop all, Select all, Discard, and Flip for the away
+// team. They alone have Select at random (#3118, `stopRules.ts`), for a dilemma's random selection by hand:
+// each tap selects one more unstopped personnel and brings it to the middle. The crew carousel leaves out the ship and the cards placed on it, which the crew panel shows.
 // A stopped card is greyed, as on the table.
 //
 // The faced dilemma's choice (#2250): in the leaned attempt, a tap on a Resolve preview that waits for
@@ -74,7 +75,7 @@ import ViewTableButton from './ViewTableButton';
 import { EyeIcon } from './practiceIcons';
 import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
-import { selectAllButton, stopButtons } from './stopRules';
+import { randomSelection, randomlySelectable, selectAllButton, stopButtons } from './stopRules';
 import { TableCardUseBadge } from './TableCardUseContext';
 import IconText from '../../../components/IconText';
 
@@ -432,7 +433,7 @@ export default function PileCarousel({
   // every selected card is already removed, so the button reads "Return to game" then.
   onSetRemovedFromGame?: (ids: string[], removedFromGame: boolean) => void;
   // The crew's and the away team's actions (#2249), each shown only when passed. `onSetStopped`
-  // brings Stop or Unstop for the selected personnel, Stop all or Unstop all, and Select all.
+  // brings Stop or Unstop for the selected personnel, Stop all or Unstop all, Select all and Select at random.
   onSetStopped?: (ids: string[], stopped: boolean) => void;
   onFlip?: (ids: string[]) => void;
   onAttempt?: () => void;
@@ -473,6 +474,12 @@ export default function PileCarousel({
     selectedIds,
   );
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
+  const selectAtRandom = () => {
+    const id = randomSelection(cards, selectedIds);
+    if (!id) return;
+    onSelectIds([...selectedIds, id]);
+    setIndex(cards.findIndex((instance) => instance.id === id));
+  };
   // The choice mode's picks, in the order the caller keeps them, and the middle card's label.
   const picks = choice ? selectedIds.filter((id) => cards.some((instance) => instance.id === id)) : [];
   const picksValid = !!choice && picks.length >= (choice.min ?? choice.count) && picks.length <= choice.count;
@@ -727,6 +734,15 @@ export default function PileCarousel({
                     className={actionClassName}
                   >
                     {allSelected ? 'Select none' : 'Select all'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="pile-carousel-select-random"
+                    onClick={selectAtRandom}
+                    disabled={randomlySelectable(cards, selectedIds).length === 0}
+                    className={actionClassName}
+                  >
+                    Select at random
                   </button>
                 </>
               )}
