@@ -44,6 +44,7 @@ import {
   triggerWindowOf,
   attemptRandomCandidatesOf,
 } from '../triggers';
+import { showsOnItsCard } from '../startOfTurnUses';
 import {
   attemptAbilitiesOf,
   attemptingGroupOf,
@@ -804,10 +805,11 @@ export function triggerSkipState(state: GameState, action: { target: TriggerTarg
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-// A Pass (#2006): the window's optional offers, skipped in one `triggersPassed` entry, which one undo takes back.
+// A Pass (#2006): the optional offers of the window that show as chips, skipped in one `triggersPassed` entry, which one undo takes back.
 // Refused while a mandatory response stands, or with no offer.
 export function triggersPassState(state: GameState): GameState {
-  const pass = triggerWindowOf(state)?.pass ?? [];
+  // An offer that shows as a badge on its card (#3115) is not among the chips Pass answers.
+  const pass = (triggerWindowOf(state)?.pass ?? []).filter((o) => !showsOnItsCard(state.table, o));
   if (!pass.length) return state;
   const entry: RecordEntry = {
     kind: 'triggersPassed',

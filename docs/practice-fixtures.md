@@ -20,7 +20,7 @@ explains both. When you add a fixture, add its line here: its name and when to u
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
 - `?fixture=transwarp`: the piles table with Grid 986 in place of Bilana System, under the crewed ship, and Transwarp Conduit at the end of the hand. Use it for a ship moved by a card's effect.
-- `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
+- `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for the "Use" badges of the start of the turn.
 - `?fixture=playable`: the piles table with a headquarters, damaged ships, Tosk aboard and play places in hand. Use it for those or a mandatory clause.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
 - `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.

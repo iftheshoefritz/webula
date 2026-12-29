@@ -31,7 +31,7 @@ import { CardInstance } from './tableReducer';
 import OverlapRow from './OverlapRow';
 import { fullCardHeight, viewerCardSize, VIEWER_TOP_INSET } from './viewerCardSize';
 import CountBadge from './CountBadge';
-import { TableCardUseBadge } from './TableCardUseContext';
+import { TableCardUseBadge, TableCardUseMark } from './TableCardUseContext';
 import { useDraggedCardType } from './DraggedCardTypeContext';
 import { highlightClassName, highlightState } from './zoneAccepts';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
@@ -603,6 +603,7 @@ export default function CardHand({
                           }}
                         >
                           <ClosedFanCard instance={instance} width={closedFan.cardWidth} />
+                          <TableCardUseMark id={instance.id} />
                         </div>
                       );
                     })}
