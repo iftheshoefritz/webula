@@ -17,7 +17,7 @@ import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../triggers/tit
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
-import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, ritualDraw, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costRule } from './costAbilities';
 import { onLimit, withRows } from '../costModels/rows';
@@ -121,6 +121,7 @@ export const SET_60S: CardDefinition[] = [
     modifier('Each ship in play is Range +1.', ALWAYS, rowAt('core', 'shipsOnRows', { range: 1 })),
   ]),
   defineCard('Shadows of the Night', [
+    ritualDraw(),
     // Every slot of the table is the player's. A set value: `spanOf` applies it before the reductions (#1827).
     modifier(
       "Plays in your core. When the Range required to move a ship to or from its owner's space mission is 4 or less, if that ship is Temporal or costs 3 or more, the Range required becomes 5.",

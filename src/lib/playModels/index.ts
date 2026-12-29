@@ -60,6 +60,11 @@ export interface PlayModel {
    * cards." With the choice not taken, or taken back, the play has no pending effect.
    */
   onlyWithCostChoice?: true;
+  /**
+   * Whether `condition` decides the effect (#3111): it is read once, as the card is played, and when it does not hold the
+   * play has no pending effect. Without this the condition is a hint, read live, and the player may still take the steps.
+   */
+  conditionAtPlay?: true;
   /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
   prompt?: 'inPlace';
   /**

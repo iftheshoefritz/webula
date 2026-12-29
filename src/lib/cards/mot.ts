@@ -26,7 +26,7 @@ import { defineCard, type CardDefinition } from './model';
 import { hostRule, NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { ALWAYS, modifier, ON_PLACE, WHILE } from './modifierAbilities';
 import { discardACard, playDownload, tableCondition, titled } from '../playModels/rows';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, ritualDraw, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -86,6 +86,7 @@ export const MoT: CardDefinition[] = [
   // a picked event or interrupt goes to the bottom of the draw deck, unrevealed, and the other picks into the hand. On
   // the solo table it acts against its own player, as it does to its owner; the bot keeps no hand, so it takes nothing.
   defineCard('Emanations', [
+    ritualDraw(),
     triggered(
       { when: 'cards.aboutToTake' },
       triggerRow(

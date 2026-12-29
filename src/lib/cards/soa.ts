@@ -6,7 +6,7 @@ import { commanded, hasIcon, hasWord, inEngagement, isPersonnel, isShip } from '
 import { atHeadquartersMission, commandsKeywordCard, ships, shipWithAboard } from '../tableView';
 import { beginCombat, discardFromHand, download, draw, losePoints, shuffle, unstop } from '../effectSteps';
 import type { CostStep } from '../costSteps';
-import { ordered, whenPlayed } from './effectAbilities';
+import { ordered, ritualDraw, whenPlayed } from './effectAbilities';
 import { triggerRow } from '../triggers/model';
 import { wonInvolving } from '../triggers/titles/combat';
 import { triggered } from './actionAbilities';
@@ -134,6 +134,7 @@ export const SOA: CardDefinition[] = [
     ),
   ]),
   defineCard('Code of the Ushaan', [
+    ritualDraw(),
     // "Plays in your core. Each player cannot spend more than seven counters during their Play and Draw Cards
     // segments." While it is in the core, the turn's limit is never above 7, whatever the grants and raises.
     {

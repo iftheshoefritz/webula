@@ -18,7 +18,7 @@ export const headquartersRule = (clause: string): AbilityInput => ({
 
 /**
  * A headquarters mission's rule that is printed on the card and absent from the card data, which leaves it out of
- * most headquarters' text (#2106). `cardDefinitions.test.ts` accepts the mark on a headquarters' rule only.
+ * most headquarters' text (#2106). `cardDefinitions.test.ts` accepts the mark on a headquarters' rule and on a Ritual's draw only.
  */
 export const printedHeadquartersRule = (clause: string): AbilityInput => ({ ...headquartersRule(clause), printed: true });
 

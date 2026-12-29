@@ -1,11 +1,12 @@
 // The abilities of the effect-step rows (#1998): a "when you play" model, an event's resolve model and an order,
-// each an action that wraps one row. A leaf, as `model.ts` is (it says why): it imports the row types, never a
-// registry.
+// each an action that wraps one row, and the draw of the keyword Ritual. A leaf, as `model.ts` is (it says why): it
+// imports the row types and the leaf builders, never a registry.
 
-import type { EffectStep } from '../effectSteps';
+import { draw, type EffectStep } from '../effectSteps';
 import type { OrderModel } from '../orderModels';
-import type { PlayRow } from '../playModels/rows';
+import { tableCondition, type PlayRow } from '../playModels/rows';
 import type { ResolveModel } from '../resolveModels';
+import { commandsNoOtherEvent } from '../tableView';
 import type { AbilityInput } from './model';
 
 /**
@@ -26,6 +27,25 @@ export const whenPlayed = (clause: string, row: PlayRow): AbilityInput => ({
  * the cost ability quotes that sentence, and `clause` is the text that follows it, "Those cards must be …".
  */
 export const boughtByCost = (clause: string, row: PlayRow): AbilityInput => whenPlayed(clause, { ...row, onlyWithCostChoice: true });
+
+/**
+ * The draw of the keyword Ritual (#3111), which each event with it calls. The card data keeps the keyword and drops its
+ * reminder text: "Ritual. (When you play this event, if you do not command a Ritual, draw a card. Cards you own cannot
+ * destroy this event.)", the wording of Errata 2 of The Continuing Committee to Alvera Tree Ritual, 3 February 2013
+ * (https://cardguide.fandom.com/wiki/Alvera_Tree_Ritual_(Errata_2)_(PP)). The rulebook, version 4, does not name it.
+ * A Ritual that a card places in the core is not played, so it draws nothing (Glossary › play and place, p. 18). The
+ * second sentence is not modelled. A title holds one play model, so a Ritual with a "when you play" clause of its own
+ * must join this draw to it.
+ */
+export const ritualDraw = (): AbilityInput => ({
+  ...whenPlayed('When you play this event, if you do not command a Ritual, draw a card.', {
+    steps: [draw(1)],
+    condition: tableCondition(commandsNoOtherEvent({ keyword: 'ritual' }, { text: 'you do not command another Ritual' })),
+    conditionAtPlay: true,
+    text: 'Draw a card.',
+  }),
+  printed: true,
+});
 
 /**
  * The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. `options.prompt` is how

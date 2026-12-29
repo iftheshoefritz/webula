@@ -195,7 +195,7 @@ const commandedEventsOf = (table: TableState): CardInstance[] =>
   ].filter((c) => text(c.card?.type) === 'event');
 
 const eventsOf = (table: TableState): CostEventCard[] =>
-  commandedEventsOf(table).map((c) => ({ title: cardTitleOf(cardDisplayName(c.card)), keywords: keywordsOf(c) }));
+  commandedEventsOf(table).map((c) => ({ id: c.id, title: cardTitleOf(cardDisplayName(c.card)), keywords: keywordsOf(c) }));
 
 const printedCostOf = (c: CardInstance): number => {
   const cost = Number.parseInt(String(c.card?.cost ?? ''), 10);

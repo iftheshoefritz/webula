@@ -208,7 +208,8 @@ export interface Ability {
   model?: ConcernRow;
   /**
    * The clause is printed on the card and absent from the card data: a headquarters mission's play rule, which the
-   * card data leaves out (#2106, `placeAbilities.ts`). No other ability carries it.
+   * card data leaves out (#2106, `placeAbilities.ts`), or the reminder text of the keyword Ritual (#3111, `ritualDraw`).
+   * No other ability carries it.
    */
   printed?: true;
 }

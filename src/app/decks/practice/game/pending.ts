@@ -4,7 +4,8 @@
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, resolvingTop, TableState } from '../tableReducer';
-import { resolvingPlayEntryOf, resolvingTopRecord } from './effectInProgress';
+import { resolvingPlayEntryOf, resolvingTopRecord, withPlaysInProgress } from './effectInProgress';
+import type { GameState } from './state';
 import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
@@ -229,6 +230,23 @@ const countersLeftOf = ({ table, log }: { table: TableState; log: RecordEntry[] 
 // (`withEffectEnds`), so a later play and a Cancel of the play end it, and a Cancel of a later play brings it back.
 // The Enterprise's choice (#1811) is a counted fact of the charge, read from the record. Null otherwise.
 export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry[] }): PendingPlayEffect | null {
+  const pending = latestPlayEffectOf(state);
+  return pending?.model.conditionAtPlay && pending.condition?.status === 'notMet' ? null : pending;
+}
+
+/**
+ * The state with the condition of the latest play kept on its record, for a model whose condition is read as the card is
+ * played (#3111, `conditionAtPlay`), so a later change of the table neither offers the effect nor takes it back.
+ */
+export function withPlayConditionKept(state: GameState): GameState {
+  const plays = state.table.effect?.plays;
+  const play = plays?.at(-1);
+  if (!plays || !play || play.condition || !playModelOf(play.card)?.conditionAtPlay) return state;
+  const condition = latestPlayEffectOf(state)?.condition?.status;
+  return condition ? { ...state, table: withPlaysInProgress(state.table, [...plays.slice(0, -1), { ...play, condition }]) } : state;
+}
+
+function latestPlayEffectOf(state: { table: TableState; log: RecordEntry[] }): PendingPlayEffect | null {
   const { table } = state;
   if (table.segment !== 'playAndDraw') return null;
   const play = table.effect?.plays?.at(-1);

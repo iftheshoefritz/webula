@@ -1,7 +1,7 @@
 import type { CardDefinition } from '../../../lib/cards';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
-import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { pendingPlayEffectOf, pendingTriggerOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
@@ -591,6 +591,16 @@ describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () 
       const one = send(taken, { type: 'effectStep', ids: ['r1'] });
       expect(one.table.core.map((c) => c.id)).toEqual(['r1']);
       expect(one.table.discard).toEqual([]);
+    });
+
+    // #3111: "A place is not a play" (Glossary › play and place, p. 18), so the Ritual's "When you play this event" is not due.
+    it('places a Ritual with no draw', () => {
+      const tea = named('tea', 'Klingon Tea Ceremony', { keywords: 'Ritual.' });
+      const taken = take(draw7(table([HQ, KREETASSA], { drawDeck: [...hand(7), deckCard('d1'), tea] })), 'kreetassa');
+      const done = send(taken, { type: 'effectStep', ids: ['tea'] });
+      expect(done.table.core.map((c) => c.id)).toEqual(['tea']);
+      expect(pendingPlayEffectOf(done)).toBeNull();
+      expect(done.table.hand).toHaveLength(7);
     });
   });
 });
