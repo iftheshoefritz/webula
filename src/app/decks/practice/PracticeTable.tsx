@@ -93,7 +93,7 @@ import { useMissingImageCount } from './offlineDecks';
 import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile } from './usePracticePanels';
 import { usePracticeDrag } from './usePracticeDrag';
 import { usePracticeLayout } from './usePracticeLayout';
-import { useTurnControls } from './useTurnControls';
+import { useFloatingCharge, useTurnControls } from './useTurnControls';
 import { useEffectStages } from './useEffectStages';
 import { useEffectOffers } from './useEffectOffers';
 import { splitFacingAbilities } from './facingAbilities';
@@ -912,7 +912,7 @@ function PracticeDrawContent() {
     currentCounters,
     chipCharges,
     chipWarnings,
-    chargeChipShown,
+    chargeShown,
     correctCharge,
     raiseLimit,
     cardUseHandlers,
@@ -1124,8 +1124,16 @@ function PracticeDrawContent() {
     triggerPanelShows,
   ];
   const topPanel = panelsShown.lastIndexOf(true);
+  // The floating chip shows for its 5 seconds, and only with no panel open; the row stays with its panel (#3110).
+  const floatingCharge = useFloatingCharge({
+    chargeChip,
+    setChargeChip,
+    panelOpen: topPanel !== -1,
+    inProgress: !!resolvingCard || !!pendingPlay || !!pendingOrder || !!pendingTrigger,
+  });
+  const chargeChipShown = chargeShown && floatingCharge;
   // The charge row for the panel at `index` of `panelsShown`, only the top one's.
-  const panelCharge = (index: number) => (chargeChipShown && index === topPanel ? <ResolvingCharge {...chargeProps} /> : undefined);
+  const panelCharge = (index: number) => (chargeShown && index === topPanel ? <ResolvingCharge {...chargeProps} /> : undefined);
 
   const toggleCardSelection = (id: string) => {
     setSelectedCardIds((ids) => (ids.includes(id) ? ids.filter((cardId) => cardId !== id) : [...ids, id]));
@@ -1571,7 +1579,7 @@ function PracticeDrawContent() {
         />
         {decklistOpen && <DecklistPanel deck={dealtDeck} onClose={() => setDecklistOpen(false)} />}
         {gameLogOpen && <GameLogPanel log={game.log} onClose={() => setGameLogOpen(false)} />}
-        {chargeChipShown && topPanel === -1 && <ChargeChip {...chargeProps} />}
+        {chargeChipShown && <ChargeChip {...chargeProps} />}
         {countersListOpen && (
           <TurnCountersList
             charges={turnCharges(game.log, turn)}
