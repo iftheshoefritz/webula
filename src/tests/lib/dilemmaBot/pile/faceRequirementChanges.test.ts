@@ -5,7 +5,7 @@ import { BOT_SKILLS, parseRequirementBranches } from '../../../../lib/dilemmaBot
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
 import type { DilemmaModel, PileAttempt, PilePersonnel, RequirementChange } from '../../../../lib/dilemmaBot/pile/model';
 import { changedRequirements, playPileStack } from '../../../../lib/dilemmaBot/pile/play';
-import { REQUIREMENTS_UNREAD, pileResolveOf } from '../../../../lib/dilemmaBot/pile/resolve';
+import { REQUIREMENTS_UNREAD, UNKEPT_ROLL, pileResolveOf } from '../../../../lib/dilemmaBot/pile/resolve';
 import { REGISTRY, modelOf } from '../../../../lib/dilemmaBot/pile/registry';
 
 // Issue #2400: the player's change of the faced dilemma's requirements, "replace all levels of any one skill in that
@@ -314,7 +314,6 @@ describe('the hand-written models read the changed requirements (#2416)', () => 
     return r.resolvable ? 'resolvable' : r.reason;
   };
   const MOVES = 'the dilemma moves personnel, which the table cannot apply yet';
-  const ROLL = 'the number of personnel depends on the roll';
 
   it('Hippocratic Oath: Medical → 2 Programming, the Medical personnel is no personnel to place', () => {
     // A second personnel, so that the group meets the mission's Cunning>0 without the one placed.
@@ -369,7 +368,7 @@ describe('the hand-written models read the changed requirements (#2416)', () => 
     const group = [person('Telepath', { telepathy: 1 }), person('B', {}), person('C', {}), person('D', {})];
     expect(play('Ghosts of Reality', attemptOf(group, [toProgramming('telepathy')]), 2)).toMatchObject({ unread: 0, killed: 4 });
     expect(play('Ghosts of Reality', attemptOf(group), 2).killed).toBe(3);
-    expect(resolveOf('Ghosts of Reality', attemptOf(group, [toProgramming('telepathy')]))).toBe(ROLL);
+    expect(resolveOf('Ghosts of Reality', attemptOf(group, [toProgramming('telepathy')]))).toBe('resolvable');
   });
 
   it('Chula: The Precipice: Leadership → 2 Programming, no half has the personnel with it', () => {
@@ -377,7 +376,7 @@ describe('the hand-written models read the changed requirements (#2416)', () => 
     const group = ids(6).map((id) => ({ ...person(id, { leadership: 1, honor: 1 }), attrs: [5, 6, 5] as [number, number, number] }));
     expect(play('Chula: The Precipice', attemptOf(group, [toProgramming('leadership')]))).toMatchObject({ unread: 0, stopped: 3 });
     expect(play('Chula: The Precipice', attemptOf(group))).toMatchObject({ stopped: 0 });
-    expect(resolveOf('Chula: The Precipice', attemptOf(group, [toProgramming('leadership')]))).toBe(ROLL);
+    expect(resolveOf('Chula: The Precipice', attemptOf(group, [toProgramming('leadership')]))).toBe(UNKEPT_ROLL);
   });
 });
 

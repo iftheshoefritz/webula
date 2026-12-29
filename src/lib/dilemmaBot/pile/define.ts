@@ -37,8 +37,10 @@ export interface Extras {
   oneSkillEach?: DilemmaModel['oneSkillEach'];
 }
 
-/** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). */
-export const ROLL_THEN_CHOOSE = 'the choice follows a roll';
+/** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). The player
+ * reads it, so it says "random selection", the rulebook's term, and not the code's "roll" (#3116).
+ */
+export const ROLL_THEN_CHOOSE = 'the choice follows a random selection';
 
 /** A list of models and the builder that adds to it: `dilemma(title, kind, printedCost, family, play, extras)`. */
 /**

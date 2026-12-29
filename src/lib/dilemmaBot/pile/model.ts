@@ -447,7 +447,8 @@ export type PlayEffect = {
     | { op: 'label'; label: string }
     /**
      * A random selection (#1588): `count` asked, from `pool`, and the `ks` it picked. `order` marks a
-     * selection of the whole pool as a random order, whose use depends on the roll (Chula: The Precipice).
+     * selection of the whole pool as a random order: `selectUntil`, whose `ks` end with the personnel that ended it (#3116), and
+     * Chula: The Precipice, whose `ks` are the whole order.
      */
     | { op: 'select'; count: number; pool: number[]; ks: number[]; order?: true }
     /**
