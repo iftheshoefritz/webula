@@ -432,7 +432,9 @@ export const REQUIREMENTS_UNREAD = "the bot's model of this dilemma cannot read 
 export const RANDOM_ORDER_CHOSEN = "the bot's model of this dilemma cannot take a chosen order from the row selection";
 
 /** The reason of a random select with no roll the reveal kept (#1628). */
-export const NOT_ROLLED = 'the random selection is not rolled yet';
+export const NOT_ROLLED = 'the random selection is not made yet';
+/** The reason of a result rolled outside a select (`PlayState.roll`), which the reveal does not keep (Chula: The Precipice). */
+export const UNKEPT_ROLL = 'the result depends on a random selection the table does not keep yet';
 /**
  * Why the table cannot apply the play's records, or null. `rolled`: the selects are the roll the reveal
  * kept (#1594, #1628); a random select with no kept roll gets no Resolve.
@@ -441,7 +443,7 @@ function noResolveReason(kept: PlayEffect[], rolled: boolean): string | null {
   if (kept.some((e) => e.op === 'playerChooses' && !isChoice(e))) return 'the player chooses';
   if (kept.some((e) => e.op === 'move')) return 'the dilemma moves personnel, which the table cannot apply yet';
   if (kept.some((e) => e.op === 'loseShip')) return 'the dilemma takes the ship, which the table cannot apply yet';
-  if (kept.some((e) => e.op === 'roll' || (e.op === 'select' && e.order))) return 'the number of personnel depends on the roll';
+  if (kept.some((e) => e.op === 'roll')) return UNKEPT_ROLL;
   if (!rolled && kept.some((e) => e.op === 'select')) return NOT_ROLLED;
   return null;
 }
@@ -818,9 +820,9 @@ function picksFrom(input: PileResolveInput, picks: ReadonlyArray<ReadonlyArray<s
 /**
  * The roll at the reveal of `row` (#1594, #1628): the card ids each random select of its own play picks,
  * rolled with `rand`, in call order. Undefined when the play makes no such select (a select with a `why`,
- * as Chula: The Game's, is not its own), and for a select of the whole pool in order (`selectUntil`),
- * whose Resolve the table refuses. The page rolls it before the `flip` that takes the reveal snapshot,
- * and the snapshot keeps it.
+ * as Chula: The Game's, is not its own). A selection "until" (`selectUntil`, #3116) keeps the personnel
+ * it selected, not the rest of the order, so every reader of the picks reads them as the selected personnel. The page rolls it before the `flip` that takes the reveal
+ * snapshot, and the snapshot keeps it.
  */
 export function pileRevealPicksOf(
   row: LabelRow,
@@ -858,8 +860,10 @@ export function pileRevealPicksOf(
     return ks;
   };
   const { own } = recordPlay(withRevealedCost(attempt, model, input.revealed ?? []), model, modelsOf(input.rest ?? []), { picks });
-  if (!picked.length || own.some((e) => e.op === 'select' && e.order)) return undefined;
-  return picked;
+  if (!picked.length) return undefined;
+  // `picks` gave a selection "until" the order of its whole pool, before the selection ended.
+  const orders = own.flatMap((e) => (e.op === 'select' && e.order ? [e.ks.map((k) => input.personnelIds[k] ?? '')] : []));
+  return picked.map((ids) => orders.find((o) => o.length && o.every((id, i) => ids[i] === id)) ?? ids);
 }
 
 /**
@@ -952,7 +956,7 @@ function overcomeResolve(source: string, input: PileResolveInput): PileResolve {
  * the snapshot's group, with the attempt's spend, as `pileLabelOf` takes it; the cost of `revealed` counts
  * as spent, and the play faces the `rest` after it, as the label's does. No Resolve, with a reason, for a
  * title the registry lacks, a choice the table cannot make (`DilemmaModel.noChoice`, `playerChoice`), one
- * that moves personnel or takes the ship, and one whose number of personnel depends on the roll.
+ * that moves personnel or takes the ship, and one with a roll the reveal does not keep (`UNKEPT_ROLL`).
  *
  * Where the player chooses personnel (#1593), the preview and the press play with `input.selected` as
  * the choice (`choiceOf`). Until every call has its personnel, and while a selected personnel is one no

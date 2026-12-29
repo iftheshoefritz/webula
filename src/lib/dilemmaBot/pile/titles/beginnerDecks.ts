@@ -101,9 +101,10 @@ dilemma(
 dilemma('Casualties', D, 3, 'own', (s) => {
   const ks = s.unstopped();
   const fewest = Math.min(...ks.map((k) => s.group[k].skillDots));
-  const [k] = s.playerChooses(ks.filter((j) => s.group[j].skillDots === fewest));
-  if (fewest < 4) s.kill([k]);
-  else s.stop([k]);
+  // Empty until the player has chosen.
+  const chosen = s.playerChooses(ks.filter((j) => s.group[j].skillDots === fewest));
+  if (fewest < 4) s.kill(chosen);
+  else s.stop(chosen);
 });
 
 dilemma('Compassionate Interference', P, 2, 'reveal-or-else', revealOrElse('biology', 'geology'));

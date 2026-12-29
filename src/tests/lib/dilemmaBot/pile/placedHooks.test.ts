@@ -1,7 +1,7 @@
 import { migratedModifiers } from '../../../../app/decks/practice/savedGame';
 import { BOT_SKILLS, parseRequirementBranches } from '../../../../lib/dilemmaBot/requirements';
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
-import { setModelLookup } from '../../../../lib/dilemmaBot/pile/define';
+import { ROLL_THEN_CHOOSE, setModelLookup } from '../../../../lib/dilemmaBot/pile/define';
 import { DilemmaModel, PileAttempt, PileModifiers, PilePersonnel, PileTable } from '../../../../lib/dilemmaBot/pile/model';
 import { PlayState, playPileStack } from '../../../../lib/dilemmaBot/pile/play';
 import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
@@ -120,8 +120,8 @@ describe('noChoice (#2102)', () => {
   const input = { personnelIds: ids, snapshotIds: ids, where: () => ({ at: 'row' as const, stopped: false }) };
 
   it.each([
-    ['The Captain\'s "Guest"', 'the choice follows a roll'],
-    ['Toe to Toe', 'the choice follows a roll'],
+    ['The Captain\'s "Guest"', ROLL_THEN_CHOOSE],
+    ['Toe to Toe', ROLL_THEN_CHOOSE],
     ['Distraction', 'the player stops personnel until their costs total 4'],
     ['Dramatis Personae', 'the player breaks a tie'],
   ])('%s gets no Resolve: %s', (title, reason) => {

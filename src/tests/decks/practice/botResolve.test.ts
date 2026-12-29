@@ -143,7 +143,7 @@ describe('botResolveOf (#1588)', () => {
   it('gives no Resolve for a random kill with no kept roll (#1628)', () => {
     expect(botResolveOf(revealed('Environmental Contaminants'))).toEqual({
       resolvable: false,
-      reason: 'the random selection is not rolled yet',
+      reason: 'the random selection is not made yet',
     });
   });
 

@@ -1,6 +1,15 @@
 // Issue #1588: the Resolve of the revealed dilemma, from the reveal snapshot's group: the preview, the
 // random picks of a press, and the player's own moves.
-import { NOT_ROLLED, PileResolveWhere, pileResolveOf, pileRevealPicksOf } from '../../../../lib/dilemmaBot/pile/resolve';
+import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
+import {
+  NOT_ROLLED,
+  PileResolveWhere,
+  RANDOM_ORDER_CHOSEN,
+  REQUIREMENTS_UNREAD,
+  UNKEPT_ROLL,
+  pileResolveOf,
+  pileRevealPicksOf,
+} from '../../../../lib/dilemmaBot/pile/resolve';
 import { PileCardRow, PileTableInput, pileAttemptOf } from '../../../../lib/dilemmaBot/pile/tableAttempt';
 
 const person = (name: string, skills = 'Physics') => ({
@@ -148,8 +157,74 @@ describe('pileResolveOf (#1588)', () => {
     expect(resolve('Not A Dilemma Anyone Printed').resolvable).toBe(false);
   });
 
-  it('gives no Resolve when the number of personnel depends on the roll', () => {
-    expect(resolve('Chula: The Precipice')).toEqual({ resolvable: false, reason: 'the number of personnel depends on the roll' });
+  it('gives no Resolve for a result rolled outside a select, which the reveal does not keep', () => {
+    expect(resolve('Chula: The Precipice', {}, { roll: 0 })).toEqual({ resolvable: false, reason: UNKEPT_ROLL });
+  });
+
+  // "Randomly select personnel until …" (#3116): the reveal makes the selection and keeps the personnel it selected, no
+  // one after them.
+  describe('a selection "until"', () => {
+    const TITLES = ['Ghosts of Reality', 'Chula: The Chandra', 'Intimidation', 'Inquest', 'Miner Revolt'];
+    // Each roll takes the first personnel left: Alpha, Beta, Gamma, Delta.
+    const reveal = (title: string, overrides: Partial<PileTableInput> = {}, skills?: string[]) => {
+      const { attempt, personnelIds } = setup(overrides, skills);
+      return pileRevealPicksOf(row(title), attempt, { personnelIds, rand: () => 0 })!;
+    };
+    const kills = (r: ReturnType<typeof resolve>) => {
+      if (!r.resolvable) throw new Error(r.reason);
+      return r;
+    };
+
+    it.each(TITLES)('%s keeps its selection at the reveal, and gives a Resolve for exactly those', (title) => {
+      const picks = reveal(title);
+      expect(picks).toHaveLength(1);
+      const r = kills(resolve(title, {}, { revealPicks: picks }));
+      expect(r.changes.flatMap((c) => c.ids)).toEqual(picks[0]);
+      expect(r.steps?.selects).toEqual(picks);
+      expect(resolve(title)).toEqual({ resolvable: false, reason: NOT_ROLLED });
+    });
+
+    it('ends with the first Telepathy personnel, and a replay kills the same', () => {
+      const skills = ['Physics', 'Telepathy', 'Physics', 'Physics'];
+      const revealPicks = reveal('Ghosts of Reality', {}, skills);
+      expect(revealPicks).toEqual([['card-1', 'card-2']]);
+      const r = kills(resolve('Ghosts of Reality', {}, { revealPicks }, {}, skills));
+      expect(r.preview).toBe('Kills 2');
+      expect(r.changes).toEqual([{ op: 'kill', ids: ['card-1', 'card-2'] }]);
+      expect(resolve('Ghosts of Reality', {}, { revealPicks }, {}, skills)).toEqual(r);
+      // A swap (#1847) of one of the selected for the Telepathy personnel ends nothing sooner: the selection was made.
+      const swapped = kills(resolve('Ghosts of Reality', {}, { revealPicks: [['card-2', 'card-3', 'card-4']] }, {}, skills));
+      expect(swapped.changes).toEqual([{ op: 'kill', ids: ['card-2', 'card-3', 'card-4'] }]);
+    });
+
+    it('ends when one attribute of the selected totals more than 20', () => {
+      // 5 each: four total 20, which is not more than 20; with a Strength of 11 for Gamma, three total 21.
+      const group = (strength: number) => ({
+        cards: NAMES.map((name, i) => ({ card: { ...person(name), ...(i === 2 ? { strength } : {}) }, id: IDS[i] })),
+      });
+      expect(reveal('Ghosts of Reality', group(5))).toEqual([IDS]);
+      expect(reveal('Ghosts of Reality', group(11))).toEqual([['card-1', 'card-2', 'card-3']]);
+    });
+  });
+
+  it('gives a Resolve that waits for the player to choose who Casualties kills', () => {
+    const pending = resolve('Casualties');
+    if (!pending.resolvable) throw new Error(pending.reason);
+    expect(pending.pending).toEqual({ candidates: IDS });
+    const chosen = resolve('Casualties', {}, { selected: ['card-2'] });
+    if (!chosen.resolvable) throw new Error(chosen.reason);
+    expect(chosen.changes).toEqual([{ op: 'kill', ids: ['card-2'] }]);
+  });
+
+  it('gives no reason that says "roll", the word of the code for the rulebook\'s "random selection" (#3116)', () => {
+    const reasons = [NOT_ROLLED, UNKEPT_ROLL, RANDOM_ORDER_CHOSEN, REQUIREMENTS_UNREAD];
+    expect(REGISTRY.size).toBeGreaterThan(100);
+    for (const model of REGISTRY.values()) {
+      if (model.noChoice) reasons.push(model.noChoice);
+      const r = resolve(model.title);
+      if (!r.resolvable) reasons.push(r.reason);
+    }
+    expect(reasons.filter((r) => /\broll/i.test(r))).toEqual([]);
   });
 
   it('gives the take of command, core, hand and remove ops', () => {
@@ -349,9 +424,8 @@ describe('every random selection rolls at the reveal, and the preview names each
     expect(rollOf('Temptation')).toEqual([['card-1', 'card-2', 'card-3']]);
   });
 
-  it('rolls nothing for a title with no select, selectUntil, or Chula: The Game', () => {
+  it('rolls nothing for a title with no select, or Chula: The Game', () => {
     expect(rollOf('Well-Prepared Defenses')).toBeUndefined();
-    expect(rollOf('Inquest', { mission: spaceMission, missions: [{ mission: spaceMission }] })).toBeUndefined();
     expect(rollOf('Chula: The Game')).toBeUndefined();
   });
 

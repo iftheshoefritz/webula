@@ -688,14 +688,14 @@ export class PlayState {
   /**
    * Up to `count` different unstopped personnel, in a random order, from `pool` or the whole group. With
    * the recorder on, it records the selection (#1588); `order` marks a selection of the whole pool whose
-   * order the play reads, and `why` a selection that is not the dilemma's own (Chula: The Game). While the
+   * order the play reads, `until` ends that order after the first personnel with whom it holds (#3116), and `why` a selection that is not the dilemma's own (Chula: The Game). While the
    * first dilemma of the stack is faced, `picks`, when set, decides the selection in place of the roll. `botChoice` marks
    * the opponent's choice made random (#2524), so `picks` can tell it from a select the play made before the change.
    */
   select(
     count: number,
     pool: number[] = this.unstopped(),
-    { order, why, botChoice }: { order?: boolean; why?: string; botChoice?: true } = {},
+    { order, until, why, botChoice }: { order?: boolean; until?: (selected: number[]) => boolean; why?: string; botChoice?: true } = {},
   ): number[] {
     // The personnel excluded from the faced dilemma's random selections (#2611) are not eligible for its own.
     if (!why && this.excluded && this.selectionChanged('excludeChosen')) pool = pool.filter((k) => !this.excluded!.includes(k));
@@ -724,6 +724,12 @@ export class PlayState {
         [out[i], out[j]] = [out[j], out[i]];
       }
       picked = out.slice(0, take);
+    }
+    // Fewer than the pool is a selection the reveal kept, which already ended: it stands as it was made, also after a
+    // swap of one of its personnel (#1847).
+    if (until && picked.length === pool.length) {
+      const end = picked.findIndex((_, i) => until(picked.slice(0, i + 1)));
+      if (end !== -1) picked = picked.slice(0, end + 1);
     }
     if (this.effects)
       this.record({ op: 'select', count, pool: pool.slice(), ks: picked.slice(), ...(order ? { order: true as const } : {}) }, why);

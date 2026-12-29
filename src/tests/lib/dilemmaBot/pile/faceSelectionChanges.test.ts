@@ -92,6 +92,9 @@ describe("randomIsPlayerChoice: a random selection of the faced dilemma becomes 
       snapshotIds: ids.slice(0, 4),
     });
     expect(r).toEqual({ resolvable: false, reason: RANDOM_ORDER_CHOSEN });
+    // A selection "until" is a random order too (#3116): the player's choice gives it no order either.
+    const ghosts = pileResolveOf({ originalName: 'Ghosts of Reality' }, attemptOf(group(), ['randomIsPlayerChoice']), input);
+    expect(ghosts).toEqual({ resolvable: false, reason: RANDOM_ORDER_CHOSEN });
   });
 
   it('a later dilemma of the stack still rolls', () => {
