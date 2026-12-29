@@ -66,6 +66,7 @@ import { attemptWarningsOf } from './attemptRules';
 import { ruleWarningText } from './playRules';
 import { AttemptDialog } from './AttemptPanel';
 import { useBotAttemptStart } from './useBotAttemptStart';
+import ActionMenu from './ActionMenu';
 import AttemptLayout, { AttemptStrip, type AttemptStripProps } from './AttemptLayout';
 import { type BotRowMarks } from './AttemptPersonnelRow';
 import {
@@ -95,6 +96,7 @@ import { usePracticeLayout } from './usePracticeLayout';
 import { useTurnControls } from './useTurnControls';
 import { useEffectStages } from './useEffectStages';
 import { useEffectOffers } from './useEffectOffers';
+import { splitFacingAbilities } from './facingAbilities';
 import { practiceGameKey, usePracticeSave } from './usePracticeSave';
 import { gameReducer } from './game/gameReducer';
 import { withShuffleOrders } from './game/withShuffleOrders';
@@ -299,6 +301,8 @@ function PracticeDrawContent() {
   // The end of each move of the camera, so dnd-kit measures the droppables where they stopped.
   const [leanMoves, setLeanMoves] = useState(0);
   const [countersListOpen, setCountersListOpen] = useState(false);
+  // The key of the facing ability of a personnel in the attempt row whose picks are open (#3117), or null.
+  const [rowAbilityOpen, setRowAbilityOpen] = useState<string | null>(null);
   // The picker of a choice of personnel (#1712): the charge that offered it and the model's title. It
   // is page state, and the chip's timer does not close it: it stays open until Confirm or Cancel.
   const [personnelChoice, setPersonnelChoice] = useState<{ target: ChargeTarget; source: string } | null>(null);
@@ -1005,6 +1009,24 @@ function PracticeDrawContent() {
     tableCardUses.set(id, { ...uses[0], ...(uses.length > 1 ? { more: uses.slice(1) } : {}) });
   }
 
+  // The facing ability of a personnel in the attempt row is used from its card there (#3117), and every other from the
+  // dilemma stack, which has them all while no row shows (the leaned attempt).
+  const { row: rowAbilities, stack: stackAbilities } = splitFacingAbilities(
+    facingAbilities,
+    attemptLayoutShows ? (attemptPersonnelCards ?? []) : [],
+  );
+  for (const [id, uses] of rowAbilities) {
+    const offered = uses.map((ability, i) => ({
+      label: ability.title,
+      short: uses.length > 1 ? `Use ${i + 1}` : 'Use',
+      onUse: () => setRowAbilityOpen(ability.key),
+    }));
+    const { more = [], ...first } = tableCardUses.get(id) ?? {};
+    const all = [...offered, ...('label' in first ? [first as TableCardUse] : []), ...more];
+    tableCardUses.set(id, { ...all[0], ...(all.length > 1 ? { more: all.slice(1) } : {}) });
+  }
+  const openRowAbility = [...rowAbilities.values()].flat().find((ability) => ability.key === rowAbilityOpen);
+
   // The spends of counters the missions allow (#1754, #2098), in both counter modes, from the offers of
   // `missionSpendOffersOf`. The mission card shows each as a button. A press spends at once, or, when a step
   // needs a choice, opens the picker of its candidates.
@@ -1432,12 +1454,27 @@ function PracticeDrawContent() {
         onSelectAgain={() => selectAgainEvent && dispatch({ type: 'selectAgain', eventId: selectAgainEvent.id })}
         replacePicks={replacePicks}
         onReplacePick={(cardId, from, to) => dispatch({ type: 'replacePick', cardId, from, to })}
-        abilities={facingAbilities}
+        abilities={stackAbilities}
       />
     );
 
   return (
     <>
+      {openRowAbility && (
+        <ActionMenu
+          title={openRowAbility.title}
+          label={`Use ${openRowAbility.name}`}
+          closeLabel={`Close the picks of ${openRowAbility.name}`}
+          testId="attempt-row-ability-picks"
+          actions={openRowAbility.picks.map((pick) => ({
+            key: pick.key,
+            text: pick.text,
+            testId: 'attempt-row-ability-pick',
+            onTake: pick.onPick,
+          }))}
+          onClose={() => setRowAbilityOpen(null)}
+        />
+      )}
       {/* Scroll room only. Mobile Safari hides its toolbar when the document scrolls, and keeps it
           hidden only while the document is taller than the toolbar-hidden viewport (100lvh). An
           app added to the home screen has no toolbar, and a scrolled document there takes a tap

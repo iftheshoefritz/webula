@@ -28,6 +28,11 @@
 // on the backdrop, Escape, or any change of the selection closes it too. The away team is stored face down, and the row shows it face up,
 // as the panel does (#964). A stopped personnel shows greyed out (#679).
 //
+// A personnel whose "While this personnel is facing a dilemma" ability can be used shows the "Use" badge on its
+// card (#3117, `TableCardUseBadge`), which opens the ability's picks, and is drawn before the cards without one,
+// so the badge is in sight before a scroll. The dilemma stack shows only the abilities of the other sources: a
+// card of the core or the hand, the ship. In the leaned attempt, which shows no row, it shows them all.
+//
 // The row is a droppable of its own: dnd-kit keeps one registration per id, and the ship's art
 // already has `crew-<id>`, so the row takes `attempt-crew-<id>` or `attempt-away-team-<i>`. A drop
 // on the crew row routes as a drop on the ship's art, and a drop on the away team row as a drop on
@@ -36,7 +41,6 @@
 // and a panel's copies drag under `panelDraggableId`.
 
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useDroppable } from '@dnd-kit/core';
 import { CardInstance } from './tableReducer';
 import TableCard from './TableCard';
@@ -49,10 +53,9 @@ import { ShuffleIcon, panelScrollClassName, useScrollsVertically } from './CardL
 import { ScrollIndicator } from './ScrollIndicator';
 import { PANEL_SCROLLS_ATTRIBUTE } from './panelGesture';
 import type { AttemptMoveDestination } from './attempt';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
+import ActionMenu from './ActionMenu';
+import { TableCardUseBadge, useTableCardUses } from './TableCardUseContext';
 import { ATTEMPT_PERSONNEL_BUTTONS_HEIGHT, ATTEMPT_PERSONNEL_GAP, attemptPersonnelCropHeight } from './tableScale';
-import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 export const attemptAwayTeamDropId = (missionIndex: number): string => `attempt-away-team-${missionIndex}`;
 export const attemptCrewDropId = (shipId: string): string => `attempt-crew-${shipId}`;
@@ -80,6 +83,11 @@ export function botMarkedFirst(cards: CardInstance[], marks: BotRowMarks | null)
   const byId = new Map(cards.map((instance) => [instance.id, instance]));
   const first = marks.selected.flatMap((id) => byId.get(id) ?? []);
   return [...first, ...cards.filter((instance) => !marks.selected.includes(instance.id))];
+}
+
+// The cards with a use (#3117), then the others, each in stored order. The marked personnel still come before both.
+export function usableFirst(cards: CardInstance[], uses: { has: (id: string) => boolean }): CardInstance[] {
+  return [...cards.filter((c) => uses.has(c.id)), ...cards.filter((c) => !uses.has(c.id))];
 }
 
 export const attemptPersonnelScrollTestId = (dropId: string): string => `${dropId}-scroll`;
@@ -146,6 +154,7 @@ export default function AttemptPersonnelRow({
   const draggedType = useDraggedCardType();
   const highlight = highlightState(kind, draggedType, isOver);
   const landedNonce = useLandedNonce(landedKey);
+  const uses = useTableCardUses();
   const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
     cards,
     selectedIds,
@@ -160,7 +169,6 @@ export default function AttemptPersonnelRow({
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const moveMenuOpen = selectedInRow.length > 0 && moveMenuFor === selectionKey;
-  useEscapeLayer(() => setMoveMenuFor(null), moveMenuOpen);
   const buttonClassName = 'btn-primary whitespace-nowrap h-full !px-2 !py-0 text-[10px] leading-none';
 
   return (
@@ -238,45 +246,21 @@ export default function AttemptPersonnelRow({
           </button>
         )}
       </div>
-      {moveMenuOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <>
-            <button
-              type="button"
-              className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
-              onClick={() => setMoveMenuFor(null)}
-              aria-label="Close the Move to list"
-            />
-            <div
-              role="menu"
-              aria-label={`Move ${selectedInRow.length} card${selectedInRow.length === 1 ? '' : 's'} to`}
-              data-testid="attempt-move-to-menu"
-              className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col gap-1 overflow-y-auto overscroll-contain rounded-md border border-white/10 bg-bg-secondary p-2 shadow-lg`}
-              style={{ maxHeight: safeModalMaxHeight(90), width: safeModalWidth('18rem') }}
-            >
-              <h2 className="px-1 text-xs font-semibold text-text-primary">
-                Move {selectedInRow.length} card{selectedInRow.length === 1 ? '' : 's'} to
-              </h2>
-              {moveDestinations.map((destination) => (
-                <button
-                  key={destination.key}
-                  type="button"
-                  role="menuitem"
-                  data-testid={`attempt-move-to-${destination.key}`}
-                  onClick={() => {
-                    setMoveMenuFor(null);
-                    onMoveSelection(destination);
-                  }}
-                  className="rounded px-2 py-1 text-left text-xs text-text-primary hover:bg-white/10"
-                >
-                  {destination.label}
-                </button>
-              ))}
-            </div>
-          </>,
-          document.body,
-        )}
+      {moveMenuOpen && (
+        <ActionMenu
+          title={`Move ${selectedInRow.length} card${selectedInRow.length === 1 ? '' : 's'} to`}
+          label={`Move ${selectedInRow.length} card${selectedInRow.length === 1 ? '' : 's'} to`}
+          closeLabel="Close the Move to list"
+          testId="attempt-move-to-menu"
+          actions={moveDestinations.map((destination) => ({
+            key: destination.key,
+            text: destination.label,
+            testId: `attempt-move-to-${destination.key}`,
+            onTake: () => onMoveSelection(destination),
+          }))}
+          onClose={() => setMoveMenuFor(null)}
+        />
+      )}
       <div
         ref={setNodeRef}
         data-zone={dropId}
@@ -301,7 +285,7 @@ export default function AttemptPersonnelRow({
               className="grid justify-center"
               style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, ${cardWidth}px)`, gap: ATTEMPT_PERSONNEL_GAP }}
             >
-              {botMarkedFirst(cards, botMarks).map((instance) => {
+              {botMarkedFirst(usableFirst(cards, uses), botMarks).map((instance) => {
                 const selected = selectedIds.includes(instance.id);
                 const botSelected = !!botMarks?.selected.includes(instance.id);
                 const botMet = botSelected && !!botMarks?.met.includes(instance.id);
@@ -322,6 +306,7 @@ export default function AttemptPersonnelRow({
                       showFace
                       panY={scrolls}
                     />
+                    <TableCardUseBadge id={instance.id} />
                     {/* Inside the card, so the scroller's edge never clips the ring. */}
                     {selected && <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-accent" />}
                     {botSelected && (
