@@ -261,7 +261,7 @@ export function usePracticeDrag({
     viewFullTableTimerRef.current = null;
   };
 
-  // The hold over View full table (#1342) is open to a drag from the row of the attempting
+  // The hold over the eye button (#1342) is open to a drag from the row of the attempting
   // personnel, in the facing phase only.
   const viewFullTableHoldEnabled =
     attemptLayoutShows &&
@@ -273,7 +273,7 @@ export function usePracticeDrag({
   // than the dragged card, a timer starts, and after `PLACE_ON_HOLD_MS` it arms that card. Any
   // change of target clears the timer and the armed card, so a drop then goes to the zone again.
   const handleDragOver = (event: DragOverEvent) => {
-    // Over View full table (#1342), a timer of `PLACE_ON_HOLD_MS` switches to the full table and
+    // Over the eye button (#1342), a timer of `PLACE_ON_HOLD_MS` switches to the full table and
     // parks the attempt layout; any other target clears it. The button unmounts with the switch,
     // and the new target that dnd-kit then reports clears nothing that still runs.
     if (viewFullTableHoldEnabled && event.over?.id === VIEW_FULL_TABLE_HOLD_ID) {

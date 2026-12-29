@@ -654,7 +654,7 @@ function PracticeDrawContent() {
     return charge && !charge.choiceTaken && charge.source?.title === downloadChoice.source && isDownloadChoice(choice) ? choice : null;
   })();
   // The camera over the table (#2246). With the setting on, an attempt leans it in on the attempted
-  // mission (#2247), and View full table or the attempt's end takes it back to rest. With no attempt
+  // mission (#2247), and the eye button or the attempt's end takes it back to rest. With no attempt
   // view, `?lean=<mission index>` aims it too, a dev hook.
   const leanParam = searchParams.get('lean');
   const leanDevSlot =

@@ -257,7 +257,7 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
   });
 
-  it('collapses the panel to the small card with View table and with Escape, and a tap on it brings it back (#1728)', async () => {
+  it('collapses the panel to the small card with the eye button and with Escape, and a tap on it brings it back (#1728)', async () => {
     await renderTable(true);
     const id = handIdOf('At What Cost?');
     startDrag(id);

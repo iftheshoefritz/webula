@@ -848,7 +848,7 @@ describe('PracticeDrawPage', () => {
       expect(screen.getByRole('button', { name: /^hand, 7 cards, tap to open$/i })).toBeInTheDocument();
     });
 
-    it('shows the dilemma hand in the dilemma choice, and not after View full table or Face dilemmas', async () => {
+    it('shows the dilemma hand in the dilemma choice, and not after the eye button or Face dilemmas', async () => {
       localStorage.setItem(
         'currentDeck',
         JSON.stringify({

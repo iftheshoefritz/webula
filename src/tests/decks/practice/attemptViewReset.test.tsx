@@ -1,4 +1,4 @@
-// Issue #1307: the page state that View full table and the dilemma stack's panel keep resets when the
+// Issue #1307: the page state that the eye button and the dilemma stack's panel keep resets when the
 // attempt ends or the attempt layout goes away, during render rather than in an effect.
 let mockSearchParamsValue = new URLSearchParams();
 jest.mock('next/navigation', () => ({
@@ -118,7 +118,7 @@ describe('the view of an attempt (#1307)', () => {
     expect(screen.getByTestId('attempt-layout')).toBeInTheDocument();
   });
 
-  it('keeps the panel of the dilemma stack closed after View full table and Back to attempt', async () => {
+  it('keeps the panel of the dilemma stack closed after the eye button and Back to attempt', async () => {
     await renderFixture('attempt');
     await click(screen.getAllByRole('button', { name: /^Dilemma stack, 4 cards/ })[0]);
     expect(screen.getByTestId('card-list-panel-dilemmaStack')).toBeInTheDocument();

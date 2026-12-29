@@ -1,5 +1,5 @@
 // Issue #1342: in the facing phase, a drag from the row of the attempting personnel that holds over
-// View full table for `PLACE_ON_HOLD_MS` switches to the full table without ending the drag. The
+// the eye button for `PLACE_ON_HOLD_MS` switches to the full table without ending the drag. The
 // attempt layout stays parked, hidden, with only the row, until the drag ends.
 let mockSearchParamsValue = new URLSearchParams();
 jest.mock('next/navigation', () => ({
@@ -133,7 +133,7 @@ const end = async (id: string, overId: string | null) => {
   });
 };
 
-// A drag from the crew row held over View full table until the switch.
+// A drag from the crew row held over the eye button until the switch.
 const holdOverViewFullTable = async (id: string) => {
   await start(id);
   await over(id, VIEW_FULL_TABLE_HOLD_ID);
@@ -153,7 +153,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('a hold over View full table during a drag from the attempt row (#1342)', () => {
+describe('a hold over the eye button during a drag from the attempt row (#1342)', () => {
   it('switches to the full table mid-drag, and a drop on the hand moves the card in one log entry', async () => {
     await renderFixture('attempt');
     const [id] = crewIds();

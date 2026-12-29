@@ -110,8 +110,8 @@ On `?fixture=piles`, Moab IV (mission 0) is a planet mission with the away team:
 of its card, wait out the 250 ms double-tap window, then tap Attempt and Start. Bilana System
 (mission 2) is a space mission with the crewed ship: tap the ship, then Attempt. The attempt is
 saved, so start with `reset=1`. The mission row is not mounted in the attempt layout, so the other
-missions' drop targets do not exist then: tap View full table. At a space mission, aim a drop at
-the away team at `mission-on-<i>`.
+missions' drop targets do not exist then: tap the eye button ("View the full table"). At a space
+mission, aim a drop at the away team at `mission-on-<i>`.
 
 ```bash
 # on ?fixture=attempt-choose, after Draw dilemma and a drop or two into the stack

@@ -327,7 +327,7 @@ describe('Saved practice game (#976)', () => {
     expect(screen.getByTestId('attempt-layout')).toBeInTheDocument();
   });
 
-  it('shows the attempt layout in place of the mission row, with View full table and Back to attempt (#1164)', async () => {
+  it('shows the attempt layout in place of the mission row, with the eye button and Back to attempt (#1164)', async () => {
     mockAttemptDeck();
     mockSearchParamsValue = new URLSearchParams('fixture=attempt&reset=1');
     await renderPage();
@@ -341,7 +341,7 @@ describe('Saved practice game (#976)', () => {
     for (const i of [0, 1, 3, 4]) expect(zones(`mission-on-${i}`)).toBe(0);
     expect(screen.queryByTestId('attempt-overlay-2')).toBeNull();
 
-    // View full table: the mission row, with Back to attempt, and only that, over the mission.
+    // The eye button: the mission row, with Back to attempt, and only that, over the mission.
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-view-full-table'));
     });
@@ -380,7 +380,7 @@ describe('Saved practice game (#976)', () => {
     );
   });
 
-  it('restores a game saved mid-attempt in the attempt layout, even after View full table (#1164)', async () => {
+  it('restores a game saved mid-attempt in the attempt layout, even after the eye button (#1164)', async () => {
     mockAttemptDeck();
     mockSearchParamsValue = new URLSearchParams('fixture=attempt&reset=1');
     const first = await renderPage();

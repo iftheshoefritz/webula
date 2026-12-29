@@ -122,7 +122,7 @@ describe('collisionDetection', () => {
     expect(result[0].id).toBe('ship-row-0');
   });
 
-  describe('the View full table hold over the attempt strip (#1368)', () => {
+  describe('the full-table hold over the attempt strip (#1368)', () => {
     const rects = {
       [VIEW_FULL_TABLE_HOLD_ID]: rect(60, 0, 600, 44),
       'mission-under-2': rect(60, 52, 100, 70),
