@@ -113,18 +113,52 @@ describe('?fixture=turnstart (#2162)', () => {
     expect(order(saved())).toEqual(before);
   });
 
+  // #3115: an optional start-of-turn offer shows as the "Use" badge of its card, not as a chip.
+  // The closed hand is one button, so it holds a mark, and the open one the badge.
+  const badgeNames = () => {
+    const { table, nameOf } = saved();
+    const cards = [...table.missions.map((m: { mission: unknown }) => m.mission), ...table.hand] as { id: string; key: string }[];
+    const ids = new Set(
+      [...screen.queryAllByTestId('table-card-use'), ...screen.queryAllByTestId('table-card-use-mark')].map((b) =>
+        b.getAttribute('data-use-card'),
+      ),
+    );
+    return cards.filter((c) => ids.has(c.id)).map(nameOf);
+  };
+  const badgeOf = (name: RegExp) => screen.getAllByTestId('table-card-use').find((b) => name.test(b.title))!;
+
   it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
     await deal();
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
-    expect(chipNames()).toEqual(
-      expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Kreetassa Perform Intricate Ritual', 'Levin']),
-    );
-    while (screen.queryAllByTestId('trigger-offer-skip').length) fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
+    expect(badgeNames()).toEqual([
+      'Ceti Alpha V Forge Settlement',
+      'Boreth Place of Questions',
+      'Kreetassa Perform Intricate Ritual',
+      'Levin',
+    ]);
+    expect(chipNames()).toEqual([]);
+    expect(screen.queryByTestId('trigger-offers-collapsed')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
-    expect(chipNames()).toContain('Ceti Alpha V Forge Settlement');
-    expect(chipNames()).not.toContain('Boreth Place of Questions');
-    expect(chipNames()).not.toContain('Kreetassa Perform Intricate Ritual');
-    expect(chipNames()).not.toContain('Levin');
+    expect(badgeNames()).toEqual(['Ceti Alpha V Forge Settlement']);
+    expect(chipNames()).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(KEY)!).log.map((e: { kind: string }) => e.kind)).not.toContain('triggerSkipped');
+  });
+
+  it('takes the offer with a tap on the badge, which then goes, and the others stay', async () => {
+    await deal();
+    fireEvent.click(screen.getByTestId('draw-opening-hand'));
+    fireEvent.click(screen.getByTestId('hand-closed-fan'));
+    fireEvent.click(badgeOf(/^Levin:/));
+    expect(saved().table.hand.map(saved().nameOf)).not.toContain('Levin');
+    expect(badgeNames()).not.toContain('Levin');
+  });
+
+  it('ends the offers with the next action, and logs no skip', async () => {
+    await deal();
+    fireEvent.click(screen.getByTestId('draw-opening-hand'));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
+    expect(badgeNames()).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(KEY)!).log.map((e: { kind: string }) => e.kind)).not.toContain('triggerSkipped');
   });
 });

@@ -47,6 +47,26 @@ export function TableCardUseBadge({ id, corner = 'topLeft' }: { id: string; corn
   );
 }
 
+// The badge as a mark (#3115), for a card inside a button of its own: the closed hand, whose tap opens the hand, where the
+// badge is a button. Without it an offer of a hand card, such as a start-of-turn one, shows nowhere while the hand is closed.
+export function TableCardUseMark({ id }: { id: string }) {
+  const use = useTableCardUse(id);
+  if (!use) return null;
+  return (
+    <span
+      data-testid="table-card-use-mark"
+      data-use-card={id}
+      className={`absolute top-0.5 left-0.5 ${BADGE_CLASSNAME} flex items-center justify-center`}
+    >
+      {shortOf(use)}
+    </span>
+  );
+}
+
+const BADGE_CLASSNAME =
+  'min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-[10px] font-bold leading-none text-black shadow-md';
+const shortOf = (use: TableCardUse): string => use.short ?? use.label.match(/−\d+$/)?.[0] ?? 'Use';
+
 function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse; className?: string }) {
   return (
     <button
@@ -60,9 +80,9 @@ function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse;
       }}
       aria-label={use.label}
       title={use.label}
-      className={`${className} min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-[10px] font-bold leading-none text-black shadow-md`}
+      className={`${className} ${BADGE_CLASSNAME}`}
     >
-      {use.short ?? use.label.match(/−\d+$/)?.[0] ?? 'Use'}
+      {shortOf(use)}
     </button>
   );
 }

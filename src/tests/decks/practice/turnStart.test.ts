@@ -6,6 +6,7 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
+import { showsOnItsCard } from '../../../app/decks/practice/startOfTurnUses';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { anyOpponentHasHadTurn } from '../../../lib/tableView';
 import { renderHook } from '@testing-library/react';
@@ -57,6 +58,7 @@ function mockInventedDefinitions(): CardDefinition[] {
     ]),
     defineCard('Invented Beacon', [turnStart('At the start of your turn, draw a card.', 'core', {})]),
     defineCard('Invented Lantern', [turnStart('At the start of your turn, you may draw a card.', 'core', { may: true })]),
+    defineCard('Invented Sailor', [turnStart('At the start of your turn, you may draw a card.', 'table', { may: true })]),
   ];
 }
 
@@ -110,6 +112,32 @@ const skip = (game: GameState, source: string) =>
   send(game, { type: 'skipTrigger', target: pendingTriggersOf(game)[indexOfOffer(game, source)].target });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 
+// Issue #3115: where an offer shows, as the badge of its card or as a chip.
+describe('the badge of an optional start-of-turn offer (#3115)', () => {
+  const badges = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).filter((o) => showsOnItsCard(game.table, o)).map((o) => o.name);
+  const chips = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).filter((o) => !showsOnItsCard(game.table, o)).map((o) => o.name);
+  const sailor = (id: string) => card(id, { type: 'personnel', name: 'invented sailor', originalName: 'Invented Sailor' });
+  const withTeam = (t: TableState): TableState => ({
+    ...t,
+    missions: t.missions.map((m, i) => (i === 1 ? { ...m, awayTeam: [sailor('sailor')] } : m)),
+  });
+
+  it('keeps a mandatory offer a chip, and shows the badges once it is answered', () => {
+    const game = nextTurn(initialGameState(table([HQ, OUTPOST], { core: [event('beacon', 'Invented Beacon')] })));
+    expect([chips(game), badges(game)]).toEqual([['Invented Beacon'], []]);
+    const answered = skip(game, 'beacon');
+    expect([chips(answered), badges(answered)]).toEqual([[], ['Invented Outpost']]);
+  });
+
+  it('keeps the chip of a card out of sight, in an away team, and Pass skips that chip alone', () => {
+    const game = nextTurn(initialGameState(withTeam(table([HQ, OUTPOST]))));
+    expect([chips(game), badges(game)]).toEqual([['Invented Sailor'], ['Invented Outpost']]);
+    const passed = send(game, { type: 'passTriggers' });
+    expect([chips(passed), badges(passed)]).toEqual([[], ['Invented Outpost']]);
+    expect(send(passed, { type: 'passTriggers' })).toBe(passed);
+  });
+});
+
 describe('the start of the turn (#2149)', () => {
   // "When your turn begins, you may complete any actions that happen "at the start of each of your turns." … You may
   // perform them in any order." (Turn Sequence, p. 8)
@@ -150,7 +178,7 @@ describe('the start of the turn (#2149)', () => {
     ]);
   });
 
-  it('keeps a mandatory row in the mandatory stage, with Skip, ahead of an optional one; Pass leaves it', () => {
+  it('keeps a mandatory row in the mandatory stage, with Skip, ahead of an optional one', () => {
     const game = nextTurn(initialGameState(table([HQ, OUTPOST], { core: [event('beacon', 'Invented Beacon')] })));
     const window = triggerWindowOf(game);
     expect(window?.stage).toBe('mandatory');
@@ -158,10 +186,11 @@ describe('the start of the turn (#2149)', () => {
     expect(window?.pass).toEqual([]);
     // Pass skips nothing while the mandatory row stands.
     expect(send(game, { type: 'passTriggers' })).toBe(game);
-    // Skip is kept; then the optional stage, which Pass leaves.
+    // Skip is kept; then the optional stage, whose offer shows on its card, so Pass leaves it (#3115).
     const skipped = skip(game, 'beacon');
     expect(triggerWindowOf(skipped)?.stage).toBe('optional');
-    expect(offered(send(skipped, { type: 'passTriggers' }))).toEqual([]);
+    expect(send(skipped, { type: 'passTriggers' })).toBe(skipped);
+    expect(offered(skip(skipped, 'outpost'))).toEqual([]);
   });
 
   it('has no opponent who has had a turn on the solo table', () => {

@@ -110,9 +110,10 @@ import { resolvingRespondedExitOf } from './game/resolve';
 import { ChargeTarget } from './game/record/entries';
 import { entryCharges, gameCompletionsOf, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
-import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf } from './triggers';
+import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, type TriggerOffer } from './triggers';
 import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
+import { showsOnItsCard } from './startOfTurnUses';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
@@ -1015,15 +1016,29 @@ function PracticeDrawContent() {
     facingAbilities,
     attemptLayoutShows ? (attemptPersonnelCards ?? []) : [],
   );
-  for (const [id, uses] of rowAbilities) {
-    const offered = uses.map((ability, i) => ({
-      label: ability.title,
-      short: uses.length > 1 ? `Use ${i + 1}` : 'Use',
-      onUse: () => setRowAbilityOpen(ability.key),
-    }));
+  // Puts the uses before those the card has already, each a badge.
+  const addCardUses = (id: string, uses: Omit<TableCardUse, 'more'>[]) => {
     const { more = [], ...first } = tableCardUses.get(id) ?? {};
-    const all = [...offered, ...('label' in first ? [first as TableCardUse] : []), ...more];
+    const all = [...uses, ...('label' in first ? [first as TableCardUse] : []), ...more];
     tableCardUses.set(id, { ...all[0], ...(all.length > 1 ? { more: all.slice(1) } : {}) });
+  };
+  for (const [id, uses] of rowAbilities)
+    addCardUses(
+      id,
+      uses.map((ability, i) => ({
+        label: ability.title,
+        short: uses.length > 1 ? `Use ${i + 1}` : 'Use',
+        onUse: () => setRowAbilityOpen(ability.key),
+      })),
+    );
+  // The optional start-of-turn offers show on their cards (#3115, `startOfTurnUses.ts`), and every other one as a chip.
+  const takeTrigger = (offer: TriggerOffer) =>
+    triggerUseNeedsPick(offer, table) ? setTriggerChoice({ target: offer.target }) : dispatch({ type: 'useTrigger', target: offer.target });
+  const windowOffers = triggerWindow?.offers ?? [];
+  const chipOffers = windowOffers.filter((offer) => !showsOnItsCard(table, offer));
+  for (const offer of windowOffers) {
+    if (!offer.source || !showsOnItsCard(table, offer)) continue;
+    addCardUses(offer.source.id, [{ label: `${offer.name}: ${offer.row.text}`, short: 'Use', onUse: () => takeTrigger(offer) }]);
   }
   const openRowAbility = [...rowAbilities.values()].flat().find((ability) => ability.key === rowAbilityOpen);
 
@@ -2855,19 +2870,15 @@ function PracticeDrawContent() {
                               )}
                               {/* The trigger offers of the last action (#1904), below the charge chip. */}
                               <TriggerOffers
-                                offers={triggerWindow?.offers ?? []}
+                                offers={chipOffers}
                                 playing={(table.heldPlay?.moves ?? []).map((m) => pickName(m.id))}
                                 waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
-                                passable={(triggerWindow?.pass.length ?? 0) > 0}
+                                passable={chipOffers.some((offer) => triggerWindow?.pass.includes(offer))}
                                 onPass={() => dispatch({ type: 'passTriggers' })}
                                 chipShown={chargeChipShown}
                                 hidden={draggingInstance !== null}
                                 escapeActive={!menuShown}
-                                onUse={(offer) =>
-                                  triggerUseNeedsPick(offer, table)
-                                    ? setTriggerChoice({ target: offer.target })
-                                    : dispatch({ type: 'useTrigger', target: offer.target })
-                                }
+                                onUse={takeTrigger}
                                 onSkip={(offer) => dispatch({ type: 'skipTrigger', target: offer.target })}
                               />
                             </MissionSpendProvider>
