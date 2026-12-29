@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
-import { ChargeChip, ResolvingCharge } from '../../../app/decks/practice/TurnCounters';
+import { useFloatingCharge, type ChargeChipEntry } from '../../../app/decks/practice/useTurnControls';
+import { CHARGE_CHIP_MS, ChargeChip, ResolvingCharge } from '../../../app/decks/practice/TurnCounters';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
@@ -52,5 +53,50 @@ describe('the charge in the resolving panel (#3106)', () => {
     rerender(panel());
     expect(screen.queryByTestId('resolving-charge')).toBeNull();
     expect(screen.getByTestId('resolving-panel').children).toHaveLength(2);
+  });
+});
+
+// #3110: the entry outlives the floating chip only while something is in progress, so a later panel never shows the
+// charge of an earlier play.
+describe('the last charge after the chip timed out (#3110)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const setup = (state: { panelOpen: boolean; inProgress: boolean }) =>
+    renderHook(
+      (now: { panelOpen: boolean; inProgress: boolean }) => {
+        const [chargeChip, setChargeChip] = React.useState<ChargeChipEntry | null>({ entry: 0 });
+        return { chargeChip, setChargeChip, floating: useFloatingCharge({ chargeChip, setChargeChip, ...now }) };
+      },
+      { initialProps: state },
+    );
+  const wait = (ms: number) =>
+    act(() => {
+      jest.advanceTimersByTime(ms);
+    });
+
+  it('drops the entry with nothing in progress', () => {
+    const { result } = setup({ panelOpen: false, inProgress: false });
+    expect(result.current.floating).toBe(true);
+    wait(CHARGE_CHIP_MS);
+    expect(result.current).toMatchObject({ floating: false, chargeChip: null });
+  });
+
+  it('keeps the entry while the small card shows, and drops it when that ends with the panel closed', () => {
+    const { result, rerender } = setup({ panelOpen: false, inProgress: true });
+    wait(CHARGE_CHIP_MS);
+    expect(result.current).toMatchObject({ floating: false, chargeChip: { entry: 0 } });
+    rerender({ panelOpen: false, inProgress: false });
+    expect(result.current.chargeChip).toBeNull();
+  });
+
+  it('starts the time again with a correction', () => {
+    const { result } = setup({ panelOpen: false, inProgress: false });
+    wait(CHARGE_CHIP_MS - 100);
+    act(() => result.current.setChargeChip((chip) => (chip ? { ...chip } : chip)));
+    wait(CHARGE_CHIP_MS - 100);
+    expect(result.current.floating).toBe(true);
+    wait(200);
+    expect(result.current.floating).toBe(false);
   });
 });

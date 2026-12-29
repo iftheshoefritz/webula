@@ -64,6 +64,7 @@ jest.mock('@dnd-kit/core', () => {
 import React from 'react';
 import { render, act, screen, within } from '@testing-library/react';
 import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
+import { CHARGE_CHIP_MS } from '../../../app/decks/practice/TurnCounters';
 import { PLAY_TARGET_MARGIN, playTargetEligible, playTargetLine } from '../../../app/decks/practice/playTargetRules';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 
@@ -255,6 +256,65 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     expect(screen.queryByTestId('resolving-panel')).toBeNull();
     expect(screen.queryByTestId('resolving-charge')).toBeNull();
     expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
+  });
+
+  // #3110: only the floating chip is timed. Fake timers start after the table has rendered.
+  describe('the time of the charge (#3110)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    const playAtWhatCost = async (resolveEvents = true) => {
+      await renderTable(resolveEvents);
+      jest.useFakeTimers();
+      const id = handIdOf('At What Cost?');
+      startDrag(id);
+      moveTo(id, 100);
+      dropOn(id, resolveEvents ? 'resolving' : 'core', 100);
+    };
+    const wait = (ms: number) =>
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+    const expectChipForItsTime = () => {
+      wait(CHARGE_CHIP_MS - 100);
+      expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
+      wait(200);
+      expect(screen.queryByTestId('charge-chip')).toBeNull();
+    };
+
+    it('keeps the row in the open panel, and shows the chip for its full time once the panel closes', async () => {
+      await playAtWhatCost();
+      wait(2 * CHARGE_CHIP_MS);
+      const row = within(screen.getByTestId('resolving-panel')).getByTestId('resolving-charge');
+      const before = screen.getByTestId('turn-counters').textContent;
+      act(() => within(row).getByTestId('charge-plus').click());
+      expect(screen.getByTestId('turn-counters').textContent).not.toBe(before);
+      wait(2 * CHARGE_CHIP_MS);
+      act(() => screen.getByTestId('resolving-discard').click());
+      expectChipForItsTime();
+    });
+
+    it('shows the row again when the panel opens from the small card after the chip timed out', async () => {
+      await playAtWhatCost();
+      wait(2 * CHARGE_CHIP_MS);
+      act(() => screen.getByTestId('resolving-view-table').click());
+      expectChipForItsTime();
+      act(() => screen.getByTestId('resolving-mini').querySelector('button')!.click());
+      expect(within(screen.getByTestId('resolving-panel')).getByTestId('resolving-charge')).toBeInTheDocument();
+      expect(screen.queryByTestId('charge-chip')).toBeNull();
+    });
+
+    it('removes the row with an undo', async () => {
+      await playAtWhatCost();
+      wait(2 * CHARGE_CHIP_MS);
+      act(() => screen.getByTestId('undo-button').click());
+      expect(screen.queryByTestId('resolving-charge')).toBeNull();
+      expect(screen.queryByTestId('charge-chip')).toBeNull();
+    });
+
+    it('times the chip as before with no panel', async () => {
+      await playAtWhatCost(false);
+      expectChipForItsTime();
+    });
   });
 
   it('collapses the panel to the small card with the eye button and with Escape, and a tap on it brings it back (#1728)', async () => {

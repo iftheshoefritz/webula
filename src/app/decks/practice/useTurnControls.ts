@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { CHARGE_CHIP_MS, type UseHandlers, type DeckDiscardHandlers } from './TurnCounters';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { tableLimits, turnCounters, entryCharges } from './game/record/facts';
@@ -23,17 +23,45 @@ export interface TurnControlsArgs {
   endOfTurnOffer: TriggerOffer | undefined;
 }
 
+// The last charge, by the index of its entry in the log. A correction through the chip or the row makes a new object of
+// it, which starts the chip's time again.
+export type ChargeChipEntry = { entry: number };
+
+// How long the last charge shows (#3110). The row of a resolving panel stays while the panel is open. The floating chip
+// shows for `CHARGE_CHIP_MS` with no panel open: from the charge, from a correction, or from the moment the panel closes
+// or collapses to its small card. The entry outlives the chip while a card, an order or a trigger is still in progress
+// (`inProgress`), so the panel shows the row again when it opens from the small card. After that it goes with the chip,
+// or a later panel would show the charge of an earlier play.
+export function useFloatingCharge({
+  chargeChip,
+  setChargeChip,
+  panelOpen,
+  inProgress,
+}: {
+  chargeChip: ChargeChipEntry | null;
+  setChargeChip: Dispatch<SetStateAction<ChargeChipEntry | null>>;
+  panelOpen: boolean;
+  inProgress: boolean;
+}): boolean {
+  const [timedOut, setTimedOut] = useState<ChargeChipEntry | null>(null);
+  const floating = chargeChip !== null && !panelOpen && chargeChip !== timedOut;
+  // Adjusted during render: an open panel gives the chip its full time again for when it closes.
+  if (panelOpen && timedOut) setTimedOut(null);
+  if (chargeChip && chargeChip === timedOut && !panelOpen && !inProgress) setChargeChip(null);
+  useEffect(() => {
+    if (!floating) return;
+    const timer = setTimeout(() => setTimedOut(chargeChip), CHARGE_CHIP_MS);
+    return () => clearTimeout(timer);
+  }, [chargeChip, floating]);
+  return floating;
+}
+
 export function useTurnControls({ table, game, dispatch, pendingPlay, pendingOrder, pendingTrigger, endOfTurnOffer }: TurnControlsArgs) {
   const { turn } = table;
-  // The brief chip of the last charge: the index of its entry in the log. It is page state, so a
-  // reload does not bring it back. A newer charge replaces it, undo and redo remove it, and it shows
+  // The last charge, for the floating chip or the row of a resolving panel; `useFloatingCharge` times it. It is page
+  // state, so a reload does not bring it back. A newer charge replaces it, undo and redo remove it, and it shows
   // only while its entry is of the current turn, so the next turn removes it too.
-  const [chargeChip, setChargeChip] = useState<{ entry: number } | null>(null);
-  useEffect(() => {
-    if (!chargeChip) return;
-    const timer = setTimeout(() => setChargeChip(null), CHARGE_CHIP_MS);
-    return () => clearTimeout(timer);
-  }, [chargeChip]);
+  const [chargeChip, setChargeChip] = useState<ChargeChipEntry | null>(null);
   // Moves the turn to its next segment, or at the end of the turn raises the turn counter by one and
   // unstops every stopped personnel card on the table (#718, #1605).
   // The turn waits while an event resolves (#1728): the reducer ignores the action then too.
@@ -66,7 +94,7 @@ export function useTurnControls({ table, game, dispatch, pendingPlay, pendingOrd
   const chipCharges = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryCharges(game.log, chargeChip.entry) : [];
   // The warnings of the play rules the chip's entry broke (#1821): they show with or without a charge.
   const chipWarnings = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryRuleWarnings(game.log[chargeChip.entry]) : [];
-  const chargeChipShown = chipCharges.length > 0 || chipWarnings.length > 0;
+  const chargeShown = chipCharges.length > 0 || chipWarnings.length > 0;
   // `source` names the model whose choice the player took (#1654), and `count` the count of a counted
   // choice (#1695).
   const correctCharge = (target: ChargeTarget, cost: number, source?: string, count?: number) =>
@@ -99,7 +127,7 @@ export function useTurnControls({ table, game, dispatch, pendingPlay, pendingOrd
     currentCounters,
     chipCharges,
     chipWarnings,
-    chargeChipShown,
+    chargeShown,
     correctCharge,
     raiseLimit,
     cardUseHandlers,

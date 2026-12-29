@@ -21,7 +21,7 @@ import { ruleWarningText, type RuleWarning } from './playRules';
 // The table's charge is a suggestion, so each one has Free, minus and plus. The UI word for a charge
 // of nothing is "Free": "place" already means a card placed on another card.
 
-// How long the chip shows after a charge, or after a correction through it.
+// How long the floating chip shows after a charge, after a correction through it, or after the resolving panel closes.
 export const CHARGE_CHIP_MS = 5000;
 
 // "Draw" for a draw, the card's name for a play, "A card" for an unseen one.
@@ -322,8 +322,8 @@ function ChargeContent({
 }
 
 // The brief chip after a play or a draw that the table charged, at the top centre of the screen,
-// clear of the hand arc and the bottom row. The page removes it after `CHARGE_CHIP_MS`, so it needs
-// no tap. While a resolving panel is open the page shows `ResolvingCharge` in the panel instead (#3106),
+// clear of the hand arc and the bottom row. The page removes it after `CHARGE_CHIP_MS` (`useFloatingCharge`),
+// so it needs no tap. While a resolving panel is open the page shows `ResolvingCharge` in the panel instead (#3106),
 // since the chip would cover the panel's first line.
 export function ChargeChip(props: ChargeChipProps) {
   return (
@@ -338,7 +338,8 @@ export function ChargeChip(props: ChargeChipProps) {
   );
 }
 
-// The chip's content as a row of the resolving panel (#3106), for the chip's lifetime. It has its own test id:
+// The chip's content as a row of the resolving panel (#3106). It covers nothing, so it stays while the
+// panel is open (#3110), and no button moves under the player's finger. It has its own test id:
 // `useChargeChipBottom` finds the floating chip by `charge-chip`.
 export function ResolvingCharge(props: ChargeChipProps) {
   return (
