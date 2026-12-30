@@ -50,7 +50,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     id: 'open-hand',
     section: 'Basics',
     action: 'Open and close the hand',
-    ...both('Tap the hand to open it. Tap outside the fan to close it.'),
+    ...tapOrClick('Tap the hand to open it. Tap outside the fan to close it.'),
   },
   {
     id: 'playable-cards',
