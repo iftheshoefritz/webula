@@ -1,5 +1,5 @@
 // The prompt mode of a resolving event (#1870, a spike of #1849): an event whose resolve row sets
-// `prompt: 'inPlace'` (#2112) resolves in place, with no modal panel. A thin bar at the top centre, below the charge chip, holds the task, the count of the
+// `prompt: 'inPlace'` (#2112) resolves in place, with no modal panel. A thin bar at the top centre holds the task, the count of the
 // pick, the confirm button and Cancel; the draw step shows a row of the candidate personnel above the bottom
 // row, and the bottom step picks the cards in the hand arc (`CardHand`'s `choice`). `presentationOf` is the
 // one place that decides between the panel, the prompt and the carousel, so every other event and step keeps the panel.
@@ -29,7 +29,7 @@
 // dispatch the step's own callbacks, the actions the panel dispatches, so the models, the log and the reducers do not
 // change.
 
-import React, { useLayoutEffect, useState } from 'react';
+import React from 'react';
 import { LAYER_RESOLVE_PROMPT } from '../../../lib/layers';
 import { printedCost } from '../../../lib/playCost';
 import type { ResolveModel } from '../../../lib/resolveModels';
@@ -95,31 +95,8 @@ export function handPickLabelOf(step: HandPromptStep): string {
   }
 }
 
-// The gap between the charge chip and the prompt, and the prompt's top with no chip.
-export const PROMPT_GAP = 4; // px
-
-// The bottom of the charge chip, measured while it shows and on every resize of it, or null with no chip. The
-// trigger offers (#1904) sit below it the same way.
-export function useChargeChipBottom(chipShown: boolean): number | null {
-  const [bottom, setBottom] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const chip = chipShown ? document.querySelector<HTMLElement>('[data-testid="charge-chip"]') : null;
-    if (!chip) return;
-    const measure = () => setBottom(chip.getBoundingClientRect().bottom);
-    measure();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(chip);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [chipShown]);
-  return chipShown ? bottom : null;
-}
-
 // The bar of a prompt (#1870, #1928): the task, the count of the picks, the confirm button and an optional Cancel,
-// at the top centre, below the charge chip. `prefix` names its test ids: `resolve-prompt`, `discard-prompt`.
+// at the top centre. `prefix` names its test ids: `resolve-prompt`, `discard-prompt`.
 function PromptBar({
   prefix,
   dataStep,
@@ -131,7 +108,6 @@ function PromptBar({
   onCancel,
   onSkip,
   noCount = false,
-  chipShown,
   hidden,
 }: {
   prefix: string;
@@ -146,10 +122,8 @@ function PromptBar({
   onSkip?: () => void;
   // A step with no pick (#2463, a fixed draw): no count.
   noCount?: boolean;
-  chipShown: boolean;
   hidden: boolean;
 }) {
-  const chipBottom = useChargeChipBottom(chipShown);
   return (
     <div
       role="status"
@@ -157,7 +131,7 @@ function PromptBar({
       data-step={dataStep}
       className={`fixed left-1/2 -translate-x-1/2 ${LAYER_RESOLVE_PROMPT} flex items-center gap-2 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1 shadow-lg`}
       style={{
-        top: chipBottom !== null ? chipBottom + PROMPT_GAP : `calc(0.5rem + ${SAFE_INSET_CSS.top})`,
+        top: `calc(0.5rem + ${SAFE_INSET_CSS.top})`,
         maxWidth: 'calc(100vw - 9rem)',
         visibility: hidden ? 'hidden' : 'visible',
         pointerEvents: hidden ? 'none' : undefined,
@@ -207,7 +181,6 @@ function PromptBar({
 export function ResolvePrompt({
   step,
   picks,
-  chipShown,
   hidden,
   escapeActive,
   onCollapse,
@@ -219,8 +192,6 @@ export function ResolvePrompt({
   // The page's `resolveChoice`, already cut to the cards still in play: the one personnel of the draw step, or
   // the cards of the hand in tap order.
   picks: string[];
-  // Whether the charge chip shows, so the prompt sits below it.
-  chipShown: boolean;
   // During a drag: mounted, with no visibility and no pointer events, as the panel.
   hidden: boolean;
   escapeActive: boolean;
@@ -242,7 +213,6 @@ export function ResolvePrompt({
     dataStep: step.step,
     onCancel: step.step === 'bottom' ? undefined : onCancel,
     onSkip,
-    chipShown,
     hidden,
   };
   const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
@@ -333,7 +303,6 @@ export function ResolvePrompt({
 export function DiscardPrompt({
   count,
   picks,
-  chipShown,
   hidden,
   escapeActive,
   onDiscard,
@@ -343,7 +312,6 @@ export function DiscardPrompt({
   count: number;
   // The picks still in the hand, in tap order.
   picks: string[];
-  chipShown: boolean;
   hidden: boolean;
   escapeActive: boolean;
   onDiscard: (ids: string[]) => void;
@@ -361,7 +329,6 @@ export function DiscardPrompt({
       confirm={`Discard ${count}`}
       onConfirm={() => onDiscard(picks)}
       onCancel={onCancel}
-      chipShown={chipShown}
       hidden={hidden}
     />
   );

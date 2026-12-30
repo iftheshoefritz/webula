@@ -68,11 +68,31 @@ describe('the choice of personnel in the charge row (#1712)', () => {
   it('opens the picker, and is disabled once taken', () => {
     const onChoosePersonnel = jest.fn();
     const { rerender } = render(
-      <ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} onChoosePersonnel={onChoosePersonnel} />,
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge()]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+        onChoosePersonnel={onChoosePersonnel}
+      />,
     );
     fireEvent.click(screen.getByTestId('charge-choice'));
     expect(onChoosePersonnel).toHaveBeenCalledWith(target, 'Common Purpose');
-    rerender(<ChargeChip charges={[charge(true)]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} onChoosePersonnel={onChoosePersonnel} />);
+    rerender(
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge(true)]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+        onChoosePersonnel={onChoosePersonnel}
+      />,
+    );
     expect(screen.getByTestId('charge-choice')).toBeDisabled();
     expect(screen.getByTestId('charge-choice')).toHaveAccessibleName('Common Purpose: Stop personnel…, taken');
   });

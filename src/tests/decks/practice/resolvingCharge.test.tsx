@@ -24,7 +24,7 @@ const props = {
 
 describe('the charge in the resolving panel (#3106)', () => {
   it('holds what the chip holds, with its own test id', () => {
-    const { unmount } = render(<ChargeChip {...props} />);
+    const { unmount } = render(<ChargeChip {...props} open escapeActive onOpen={() => {}} onClose={() => {}} />);
     const chip = screen.getByTestId('charge-chip');
     const chipButtons = within(chip)
       .getAllByRole('button')
@@ -98,5 +98,24 @@ describe('the last charge after the chip timed out (#3110)', () => {
     expect(result.current.floating).toBe(true);
     wait(200);
     expect(result.current.floating).toBe(false);
+  });
+
+  it('does not time out while open, and gives the chip its full time after it closes (#3139)', () => {
+    const { result } = setup({ panelOpen: false, inProgress: false });
+    act(() => result.current.setChargeChip((chip) => (chip ? { ...chip, open: true } : chip)));
+    wait(CHARGE_CHIP_MS * 3);
+    expect(result.current).toMatchObject({ floating: true, chargeChip: { entry: 0, open: true } });
+    act(() => result.current.setChargeChip((chip) => (chip ? { entry: chip.entry } : chip)));
+    wait(CHARGE_CHIP_MS - 100);
+    expect(result.current.floating).toBe(true);
+    wait(200);
+    expect(result.current.floating).toBe(false);
+  });
+
+  it('closes the open chip when a panel opens (#3139)', () => {
+    const { result, rerender } = setup({ panelOpen: false, inProgress: true });
+    act(() => result.current.setChargeChip((chip) => (chip ? { ...chip, open: true } : chip)));
+    rerender({ panelOpen: true, inProgress: true });
+    expect(result.current.chargeChip).toEqual({ entry: 0 });
   });
 });
