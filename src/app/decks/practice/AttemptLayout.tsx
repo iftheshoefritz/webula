@@ -519,19 +519,21 @@ export function AttemptStrip({
         </div>
       )}
       {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
-      {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
-        <button
-          type="button"
-          data-testid="attempt-bot-draw"
-          onClick={onBotDraw}
-          disabled={!!botDrawHeldBy}
-          aria-label={botDrawHeldBy ?? undefined}
-          className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
-        >
-          {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
-        </button>
-      )}
       <div className="ml-auto flex shrink-0 flex-row items-center gap-1">
+        {/* At the right with Attempt done (#3138): the trigger offers' stack at the top centre covers the strip's middle,
+            and the button shows while optional offers stand. */}
+        {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
+          <button
+            type="button"
+            data-testid="attempt-bot-draw"
+            onClick={onBotDraw}
+            disabled={!!botDrawHeldBy}
+            aria-label={botDrawHeldBy ?? undefined}
+            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+          >
+            {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
+          </button>
+        )}
         {botGame ? null : attempt.phase === 'choose' ? (
           <button
             type="button"
