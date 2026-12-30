@@ -3,8 +3,8 @@
 //
 // | Moment                                         | Playable                                                       |
 // |------------------------------------------------|----------------------------------------------------------------|
-// | Play and draw: no attempt, nothing resolving   | Personnel, ships, equipment and events whose charge fits the   |
-// |                                                | counters left; an event that resolves at once only while       |
+// | Play and draw: no attempt, nothing resolving,  | Personnel, ships, equipment and events whose charge fits the   |
+// | no play held for its prevents                  | counters left; an event that resolves at once only while       |
 // |                                                | `playTargetEligible` shows the Play target for it.             |
 // | Orders                                         | The interrupts whose order `availableOrdersOf` offers.         |
 // | An attempt, where hand abilities open          | Each interrupt `attemptAbilitiesOf` offers with `source: hand`. |
@@ -107,7 +107,6 @@ export function handPlayableOf({
 
   let facts: ReturnType<typeof costFactsOf> | null = null;
   let left: number | null = null;
-  const playAndDrawOpen = table.segment === 'playAndDraw' && !table.attempt && !table.resolving.length;
 
   // A play in play and draw at one of `zones`: the first place whose charge fits and, with the setting on, that warns
   // of nothing; else the reason of the first place.
@@ -155,8 +154,13 @@ export function handPlayableOf({
       out.set(instance.id, not('Not during an attempt'));
       continue;
     }
-    if (!playAndDrawOpen) {
+    if (table.resolving.length) {
       out.set(instance.id, not('Something is resolving'));
+      continue;
+    }
+    // The held card is still in the hand while the prevents of its play stand (#2057, `TableState.heldPlay`).
+    if (table.heldPlay) {
+      out.set(instance.id, not('A play waits for a response'));
       continue;
     }
     if (type === 'event') {

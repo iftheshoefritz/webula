@@ -103,4 +103,10 @@ describe('the playable cards of the hand (#2998)', () => {
     const table = tableWithHand([SIMMONS], { resolving: [instance('r-1', rowNamed('Tricorder'))] });
     expect(of(table).get(SIMMONS.id)).toEqual({ playable: false, reason: 'Something is resolving' });
   });
+
+  it('while a play waits for its prevents, neither the held card nor another is playable', () => {
+    const heldPlay = { moves: [{ type: 'move' as const, id: SIMMONS.id, from: 'hand' as const, to: 'core' as const }] };
+    const table = tableWithHand([SIMMONS, TRICORDER], { heldPlay });
+    for (const c of [SIMMONS, TRICORDER]) expect(of(table).get(c.id)).toEqual({ playable: false, reason: 'A play waits for a response' });
+  });
 });
