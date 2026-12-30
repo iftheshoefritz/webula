@@ -65,7 +65,11 @@ export interface PlayModel {
    * play has no pending effect. Without this the condition is a hint, read live, and the player may still take the steps.
    */
   conditionAtPlay?: true;
-  /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
+  /**
+   * How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the draws on the prompt bar,
+   * and the download and the exchange's table side in the carousel. The hand-arc steps are on the prompt bar for every
+   * row (#3160).
+   */
   prompt?: 'inPlace';
   /**
    * A bot game only (#2841), as an order's `needsOpponentDilemmaPile`: the effect reads "an opponent's dilemma pile",

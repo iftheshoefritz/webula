@@ -366,7 +366,8 @@ export const IMD: CardDefinition[] = [
         'table',
         { kind: 'turnStarted' },
         [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-        // The discard on the prompt (#2463), where a card of cost less than 4 is dimmed; the download in the panel.
+        // The discard on the prompt (#2463), where a card of cost less than 4 is dimmed; the opt-in puts the download in the
+        // carousel with the carousel on, and the panel with it off (#2464).
         { may: true, prompt: 'inPlace' },
       ),
     ),

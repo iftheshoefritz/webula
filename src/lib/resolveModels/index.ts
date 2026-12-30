@@ -22,9 +22,10 @@ export interface ResolveModel {
   title: string;
   steps: EffectStep[];
   /**
-   * How the table shows the steps (#2112): `'inPlace'` resolves the draws and the steps whose cards are in the hand
-   * arc (#2463: the bottom, a discard from hand, a discard to draw, the hand side of an exchange) in the thin prompt
-   * bar, with no panel (`presentationOf`, #1870); absent, every step shows in the resolving panel.
+   * How the table shows the steps (#2112): `'inPlace'` resolves the draws in the thin prompt bar, and the download and
+   * the exchange's table side in the carousel when it is on, with no panel (`presentationOf`, #1870, #2464); absent,
+   * they show in the resolving panel. The steps whose cards are in the hand arc (the bottom, a discard from hand, a
+   * discard to draw, the hand side of an exchange) are on the prompt for every row, with or without it (#3160).
    */
   prompt?: 'inPlace';
   /**

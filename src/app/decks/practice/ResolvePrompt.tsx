@@ -2,7 +2,8 @@
 // `prompt: 'inPlace'` (#2112) resolves in place, with no modal panel. A thin bar at the top centre holds the task, the count of the
 // pick, the confirm button and Cancel; the draw step shows a row of the candidate personnel above the bottom
 // row, and the bottom step picks the cards in the hand arc (`CardHand`'s `choice`). `presentationOf` is the
-// one place that decides between the panel, the prompt and the carousel, so every other event and step keeps the panel.
+// one place that decides between the panel, the prompt and the carousel; a draw or a download of a row with no opt-in
+// keeps the panel.
 //
 // With "Choose cards in a carousel" on (#2380, of #2363), the draw step's candidates show in the choice mode of
 // `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
@@ -13,10 +14,11 @@
 // carousel is `PersonnelChoiceCarousel`, the one choice of personnel on the table that the resolving panel's steps
 // and Common Purpose use too (#2381).
 //
-// #2463: the steps whose cards are in the hand arc resolve on the prompt too, for a card that opts in, whether its row
-// is an event's resolve, a "when you play" effect or a trigger: the bottom, a discard from hand (Niala, Enabran Tain's
-// second stage, Six of Ten), a discard to draw (That's the Last Time), and the hand side of an exchange (Vidiian Organ
-// Bank, The Crossing), whose "Next" hands the pick to the table side. A fixed draw (Miracle Working) is a bar
+// #2463: the steps whose cards are in the hand arc resolve on the prompt too, whether the row is an event's resolve, a
+// "when you play" effect or a trigger: the bottom, a discard from hand (Niala, Enabran Tain's second stage, Six of
+// Ten), a discard to draw (That's the Last Time), and the hand side of an exchange (Vidiian Organ Bank, The Crossing),
+// whose "Next" hands the pick to the table side. #3160: they do so for every row, with no opt-in; an order keeps the
+// panel. A fixed draw (Miracle Working) is a bar
 // with only a confirm. A card of the hand that the step does not offer is dimmed and takes no tap. The end controls
 // copy the panel's for the subject: an event's Cancel, hidden on the bottom step (after the draw); a played card's or a
 // trigger's Skip on a "may" stage, and no Cancel. Escape collapses the prompt to the small card, never cancels.
@@ -69,18 +71,24 @@ export type CarouselPromptStep = Extract<PromptStep, { step: 'draw' | 'download'
  * (#2380): the draw step's choice of personnel, the download (#2464), and the exchange's table side once its hand side
  * is picked (`handPick`, #2464), while "Choose cards in a carousel" is on. With it off the download and the exchange's
  * table side keep the panel. `model` is the row of the effect's card, an event's resolve, a "when you play" effect or a
- * trigger (#2463), each with its own opt-in.
+ * trigger (#2463). The steps whose cards are in the hand arc (the bottom, a discard from hand, a discard to draw, the
+ * hand side of an exchange) are on the prompt for every row (#3160); the row's opt-in `prompt: 'inPlace'` decides only
+ * the draws, the download and the exchange's table side.
  */
 export function presentationOf(
   model: Pick<ResolveModel, 'prompt'> | undefined,
   step: ResolveStep | undefined,
   carouselOn = false,
 ): 'panel' | 'prompt' | 'carousel' {
-  if (!model || !step || model.prompt !== 'inPlace') return 'panel';
+  if (!step) return 'panel';
+  // #3160: the steps whose cards are in the hand arc are on the prompt for every row, with no opt-in.
+  if (step.step === 'bottom' || step.step === 'discardDraw' || step.step === 'discardFromHand') return 'prompt';
+  if (step.step === 'exchange' && step.handPick === undefined) return 'prompt';
+  if (model?.prompt !== 'inPlace') return 'panel';
   if (step.step === 'draw') return step.fixed === undefined && carouselOn ? 'carousel' : 'prompt';
   if (step.step === 'download') return carouselOn ? 'carousel' : 'panel';
-  if (step.step === 'exchange') return step.handPick === undefined ? 'prompt' : carouselOn ? 'carousel' : 'panel';
-  return step.step === 'bottom' || step.step === 'discardDraw' || step.step === 'discardFromHand' ? 'prompt' : 'panel';
+  if (step.step === 'exchange') return carouselOn ? 'carousel' : 'panel';
+  return 'panel';
 }
 
 // The words of a hand pick's `aria-label` after its number, by the step (#2463).
