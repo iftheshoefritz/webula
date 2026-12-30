@@ -375,11 +375,14 @@ function PracticeDrawContent() {
   // The cover step of a completion (#2269): the mission slot whose completion waits on its cover. It opens before
   // anything is dispatched, only when a row on the table reads the cover (`completionReadsCover`).
   const [coverStep, setCoverStep] = useState<number | null>(null);
+  // The one in-page confirm of the table (#1473), and its notice (#3186), rendered inside the game layer.
+  const { confirm, notice, dialog: confirmDialog } = useTableConfirm();
   // A completion the mission forbids in the attempt in progress there (#2825): refused, and the player told why. The
-  // strip shows it too, and Attempt done fails the attempt, whose log entry quotes the clause.
+  // strip shows it too, and Attempt done fails the attempt, whose log entry quotes the clause. The reason shows in
+  // the table's notice (#3186), not `window.alert`, which takes the table out of fullscreen on iPadOS.
   const refuseCompletion = (missionIndex: number): boolean => {
     const refused = !table.missions[missionIndex]?.completed && attemptCompletionRefusedOf(table, missionIndex);
-    if (refused) window.alert(`Cannot complete: ${refused}`);
+    if (refused) void notice(`Cannot complete: ${refused}`);
     return !!refused;
   };
   // A completion of a mission with an effect on the player's cards (#1757): Gateway flips at once, every
@@ -813,8 +816,6 @@ function PracticeDrawContent() {
   // Keeps the centre of the drag overlay under the pointer, whatever the size of the source card (#955).
   const overlayModifiers = useMemo(() => [createCenterOnPointerModifier()], []);
 
-  // The one in-page confirm of the table (#1473), rendered inside the game layer.
-  const { confirm, dialog: confirmDialog } = useTableConfirm();
   // The deck dealt now and its loads (`useDeckLoad.ts`), and the save of the game (`usePracticeSave.ts`).
   const deckLoad = useDeckLoad({
     searchParams,
