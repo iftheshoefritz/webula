@@ -1138,7 +1138,7 @@ describe('the registries hold the same rows after their move into the card defin
 });
 
 // The order of the offer chips (#1999): `pendingTriggersOf` offers the rows of one event in registry order, and the
-// definitions come in the order of the set files, so the registry sorts them (`inChipOrder`, #2097): by the step of
+// definitions come in the order of the sets, so the registry sorts them (`inChipOrder`, #2097): by the step of
 // the event's kind, by the stage of the response window, then by the `rank` of the ability.
 describe('the order of the trigger chips (#1999)', () => {
   it.each<[GameEventKind, string[]]>([
@@ -1164,7 +1164,7 @@ describe('the order of the trigger chips (#1999)', () => {
         // His mandatory removal when the attempt he is involved in ends (#2943): In.
         'Timicin Irresolute Scientist',
         'Mission Accomplished',
-        // The rows that count or read the cover (#2283), mandatory, take their places by set file: NE, Ctkr, RtG, Leg.
+        // The rows that count or read the cover (#2283), mandatory, take their places by set: NE, Ctkr, RtG, Leg.
         'Solbor Faithful Attendant',
         // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
         "Ixtana'Rax Honored Elder",
@@ -1322,7 +1322,7 @@ describe('the order of the trigger chips (#1999)', () => {
       [
         STORIL,
         WORF,
-        // The end-of-turn events (#2190) take their places by set file, among the rows before them.
+        // The end-of-turn events (#2190) take their places by set, among the rows before them.
         'Rule of Acquisition #102',
         'Sensing a Trap',
         IKATIKA,
@@ -1334,7 +1334,7 @@ describe('the order of the trigger chips (#1999)', () => {
         'Meridian Explore Extradimensional World',
         'Meridian Explore Extradimensional World',
         'Tosk Noble Prey',
-        // #2963: Eddington's kill, by set file (SW).
+        // #2963: Eddington's kill, by set (SW).
         'Michael Eddington Loyal Leader',
         'Oo-mox',
         'Tellarite Cargo Lane Automated Repair Station',

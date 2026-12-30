@@ -39,7 +39,7 @@ import {
 
 // The definitions of the invented personnel of `row` (#2109), which the projection finds as it finds a real card's.
 const INVENTED = new Map<string, CardDefinition>();
-// A proxy, not a spread: the module is still loading when a set file's import of `playPlaces/headquarters` (#2106)
+// A proxy, not a spread: the module is still loading when a card file's import of `playPlaces/headquarters` (#2106)
 // reaches this mock again, and a spread would read `CARD_DEFINITIONS` before it is initialized.
 jest.mock('../../../lib/cards', () => {
   const actual = jest.requireActual('../../../lib/cards');

@@ -1,11 +1,14 @@
-// The card definitions (#1997) and the indexes the registries read. One file per set, keyed by the set of the
-// card's first row in `public/cards_with_processed_columns.txt`; a new set adds its file to `DEFINITIONS_BY_SET`.
+// The card definitions (#1997) and the indexes the registries read. A folder per set, keyed by the set of the card's
+// first row in `public/cards_with_processed_columns.txt`, holds one file per card, named by `cardSlugOf` (`slug.ts`)
+// of its title, and an `index.ts` that lists them (#2265). A helper of one card is in that card's file; one that
+// several cards of a set share is in the folder's `shared.ts`. A new card adds its file and its line in the set's
+// index; a new set adds its folder to `DEFINITIONS_BY_SET`.
 //
 // `indexOf(concern)` lists the rows of that concern in definition order: the order of the sets, then of the cards
-// in a file, then of the abilities on a card. A registry appends it to its hand-written rows, and the comment
+// in a set's index, then of the abilities on a card. A registry appends it to its hand-written rows, and the comment
 // beside each spread says whether its reader depends on that order. The trigger and cost registries sort their rows
-// by properties of the abilities instead (`inChipOrder`, `inCostOrder`, #2097), so the order of the set files decides
-// only their ties.
+// by properties of the abilities instead (`inChipOrder`, `inCostOrder`, #2097), so the order of the sets and of
+// each set's index decides only their ties.
 //
 // It imports no registry, only leaf modules (`model.ts` says why).
 
@@ -89,7 +92,7 @@ import { WPAD } from './wpad';
 
 export * from './model';
 
-/** The definition files, by the set code of the card data's `Set` column. */
+/** The definitions of each set folder, by the set code of the card data's `Set` column. */
 export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition[]>> = {
   '60S': SET_60S,
   ALPU,

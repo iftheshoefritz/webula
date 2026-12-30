@@ -1,0 +1,11 @@
+import { defineCard } from '../model';
+import { costAction } from '../costAbilities';
+import { commandingTitled } from '../../costModels/titles/namedGroup';
+import { withRows } from '../../costModels/rows';
+
+export default defineCard('Rodriguez', [
+  costAction(
+    'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
+    withRows({ title: 'Rodriguez', family: 'ownCost' }, commandingTitled('Khan Noonien Singh', 2)),
+  ),
+]);

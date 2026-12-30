@@ -1,6 +1,6 @@
 // The builders of the modifier rows of the card definitions (#2000): a row with no title, which `defineCard` stamps,
 // the changes several cards share, and the play requirements in the words of their cards. It is a leaf, as
-// `model.ts` and `words.ts` are: the registry (`index.ts`) imports `src/lib/cards/`, so a set file that imported the
+// `model.ts` and `words.ts` are: the registry (`index.ts`) imports `src/lib/cards/`, so a card file that imported the
 // registry would be a cycle.
 
 import { AFFILIATION_ABBREVIATIONS } from '../missionRequirements';
