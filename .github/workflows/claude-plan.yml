@@ -111,6 +111,8 @@ jobs:
             - Which parts of the system own that behaviour today, named as above, and how they fit together.
             - What has to change conceptually, and anything that has to change with it to stay consistent.
             - Existing abstractions that should be reused rather than reinvented.
+            - For a change that adds or changes UI: read `docs/ui-guide.md`, and name the component of the
+              guide that the change reuses, or say why it needs a new one.
             - How the change can be verified — what a test should assert, and what to look at in the running
               app. Where the deck builder is involved, verification uses `/decks?fixture=1` (see AGENTS.md).
             - Anything the issue leaves genuinely undecided, called out as an open question rather than

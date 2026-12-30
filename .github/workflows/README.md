@@ -18,7 +18,7 @@ The `ignoreCommand` in `vercel.json` skips the Vercel build for a commit whose m
 
 ## Claude Implementation Plan (`claude-plan.yml`)
 **Event:** Issue labeled `needs-plan`
-**Action:** Claude investigates the codebase and writes an `## Implementation Plan` section into a single comment on the issue, then removes the `needs-plan` label. The plan describes what needs to change in the abstract and names code concepts (modules, components, hooks, functions, classes, types) rather than file lists or line numbers. `claude-implement.yml` reads comments, so it picks the plan up from there.
+**Action:** Claude investigates the codebase and writes an `## Implementation Plan` section into a single comment on the issue, then removes the `needs-plan` label. The plan describes what needs to change in the abstract and names code concepts (modules, components, hooks, functions, classes, types) rather than file lists or line numbers. A plan that adds or changes UI names the component of `docs/ui-guide.md` that it reuses, or says why it needs a new one. `claude-implement.yml` reads comments, so it picks the plan up from there.
 
 Re-labelling the issue rewrites that same comment rather than adding another. The comment is identified by a `<!-- claude-plan -->` marker on its first line and replaced wholesale via the comments API. On a rewrite Claude keeps the existing structure, carries over anything it did not learn was wrong, and states only the current intent — discarded options and "previously we thought…" notes are deleted, so the comment always reads as the plan as it stands today. Since an edit is invisible in the issue timeline, a rewrite is followed by a brief one-line comment linking to the plan and saying what changed.
 
@@ -107,7 +107,7 @@ An agent that installs the dependencies itself spends turns on it, and its first
 
 ## Claude Visual Check (`claude-visual-check.yml`)
 **Event:** PR labeled `visual-check`
-**Action:** Claude reads the acceptance checks of the issue the PR closes, runs them in the browser against the dev server, writes the `## Visual Verification` section into the PR body, marks the PR ready for review, and removes the `visual-check` label.
+**Action:** Claude reads the acceptance checks of the issue the PR closes, runs them in the browser against the dev server, compares the new screen with the nearest existing screen of `docs/ui-guide.md` and reports each difference, writes the `## Visual Verification` section into the PR body, marks the PR ready for review, and removes the `visual-check` label.
 
 The check is a separate workflow because it used most of the turns of `claude-implement.yml` and ran last. Run 35314198627 on issue #605 stopped at the turn limit with the code complete, both checks green, and the `## Visual Verification` section still on "Pending.". A separate run gets its own turn limit, and the branch is already pushed, so it risks nothing.
 

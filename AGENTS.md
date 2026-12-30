@@ -77,6 +77,9 @@ yarn format:check # The format check of CI
 `docs/search-results.md` holds the rules of the view mode and the hover image. Read it before you
 change either.
 
+`docs/ui-guide.md` names the component to reuse for each job of the player. Read it before you add or
+change UI.
+
 ### Search Query Syntax
 The search supports advanced query syntax defined in `src/lib/constants.ts`:
 - Text fields: name, type, affiliation, skills, keywords, gametext, etc.
