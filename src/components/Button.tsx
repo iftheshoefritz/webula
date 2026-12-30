@@ -12,6 +12,7 @@ import type { ButtonHTMLAttributes } from 'react';
 // as a component, not as one more class). There is no `tailwind-merge`, so two utilities of one property
 // are decided by CSS order, not by class order: a caller's `className` carries only layout (`w-full`,
 // `self-start`), and the size of the text is the `size` prop.
+// `size="sm"` makes primary, secondary and danger small: `px-2 py-1 text-3xs`.
 // `type` defaults to "button", so a Button inside a form never submits it by accident.
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'icon';
@@ -36,7 +37,8 @@ function variantClass(variant: Variant, size: Size): string {
   switch (variant) {
     case 'primary':
       // `btn-primary` has no disabled look, so a disabled primary, such as an empty title's Save, dims here.
-      return 'btn-primary disabled:opacity-50';
+      // The utilities of `sm` override `btn-primary`'s padding and text, which sit in `@layer components` (#3155).
+      return size === 'sm' ? `btn-primary disabled:opacity-50 ${sizeClass('sm')}` : 'btn-primary disabled:opacity-50';
     case 'icon':
       return size === 'sm' ? 'btn-icon btn-icon-sm' : 'btn-icon';
     case 'secondary':

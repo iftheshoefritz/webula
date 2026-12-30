@@ -1,6 +1,7 @@
 import React from 'react';
 import { LAYER_CHARGE_CHIP } from '../../../lib/layers';
 import Dialog from '../../../components/Dialog';
+import Popover from '../../../components/Popover';
 import {
   choiceDiscardTop,
   countedCost,
@@ -15,7 +16,6 @@ import { ChargeTarget } from './game/record/entries';
 import { RecordCharge, TurnCounters } from './game/record/facts';
 import type { TurnSegment } from './tableReducer';
 import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
-import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { COLUMN_GAP, STACK_WIDTH, useAnchorAbovePile } from './useAnchorAbovePile';
 import { ruleWarningText, type RuleWarning } from './playRules';
 
@@ -340,8 +340,8 @@ export const chargeHasChoice = ({ charges, missionSpend }: Pick<ChargeChipProps,
 // The brief chip after a play or a draw that the table charged, at the bottom right, above the dilemma pile and to the
 // left of the ability stack's column (#3139, `useAnchorAbovePile`). Closed, it is one line: each charge's card and cost,
 // the card cut and the cost whole (#1797), the warnings of a broken play rule in amber, and a mark when the charge
-// offers a choice. A tap opens the full content with Free, minus and plus; a tap outside or Escape closes it. The page
-// removes it after `CHARGE_CHIP_MS` (`useFloatingCharge`), and not while it is open. While a resolving panel is open
+// offers a choice. A tap opens the full content with Free, minus and plus, in the shared `Popover` (#3155): its X, a tap
+// outside or Escape closes it. The page removes it after `CHARGE_CHIP_MS` (`useFloatingCharge`), and not while it is open. While a resolving panel is open
 // the page shows `ResolvingCharge` in the panel instead (#3106), since the chip would cover the panel's first line.
 export function ChargeChip({
   open,
@@ -350,7 +350,6 @@ export function ChargeChip({
   onClose,
   ...props
 }: ChargeChipProps & { open: boolean; escapeActive: boolean; onOpen: () => void; onClose: () => void }) {
-  useEscapeLayer(onClose, escapeActive && open);
   const anchor = useAnchorAbovePile(true);
   const right = anchor
     ? `${anchor.right + STACK_WIDTH + COLUMN_GAP}px`
@@ -362,27 +361,16 @@ export function ChargeChip({
   const name = [costs, ...warnings.map(ruleWarningText), marked ? 'a choice is available' : ''].filter(Boolean).join('. ');
   return (
     <>
-      {open && <div data-testid="charge-chip-backdrop" aria-hidden className={`fixed inset-0 ${LAYER_CHARGE_CHIP}`} onClick={onClose} />}
+      {/* The closed line stays in its status box, so a screen reader hears a new cost; the open view is a popover
+          (#3155), so no status holds buttons. */}
       <div
         role="status"
         data-testid="charge-chip"
         data-open={open || undefined}
         className={`fixed ${LAYER_CHARGE_CHIP} animate-fade-in`}
-        style={{
-          right,
-          bottom,
-          maxWidth: `min(${open ? '16rem' : '12rem'}, calc(100vw - ${right} - 0.5rem - ${SAFE_INSET_CSS.left}))`,
-        }}
+        style={{ right, bottom, maxWidth: `min(12rem, calc(100vw - ${right} - 0.5rem - ${SAFE_INSET_CSS.left}))` }}
       >
-        {open ? (
-          <div
-            data-testid="charge-chip-open"
-            className="flex flex-col gap-1 overflow-auto rounded-sm border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg"
-            style={{ width: '16rem', maxWidth: '100%', maxHeight: `calc(100dvh - ${bottom} - 0.5rem - ${SAFE_INSET_CSS.top})` }}
-          >
-            <ChargeContent {...props} />
-          </div>
-        ) : (
+        {!open && (
           <button
             type="button"
             data-testid="charge-chip-line"
@@ -418,6 +406,25 @@ export function ChargeChip({
           </button>
         )}
       </div>
+      {open && (
+        <Popover
+          onClose={onClose}
+          label="Cost"
+          backdropLabel="Close the cost"
+          title="Cost"
+          layer={LAYER_CHARGE_CHIP}
+          right={right}
+          bottom={bottom}
+          width="16rem"
+          escapeActive={escapeActive}
+          testId="charge-chip-open"
+          backdropTestId="charge-chip-backdrop"
+        >
+          <div className="flex flex-col gap-1">
+            <ChargeContent {...props} />
+          </div>
+        </Popover>
+      )}
     </>
   );
 }

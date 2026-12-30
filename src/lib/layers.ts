@@ -47,12 +47,13 @@ export const LAYER_RESOLVING_PANEL = 'z-[147]';
 // backdrop and arc, so each stays reachable while the arc is open, below the charge chip. It never shows with
 // the resolving panel, so the two share a value.
 export const LAYER_RESOLVE_PROMPT = 'z-[147]';
-// The trigger offers (#1904): their stack of card images above the dilemma pile (#3137), and its open view. Over the
+// The trigger offers (#1904): their stack of card images above the dilemma pile (#3137), and its open view, a
+// `Popover` (#3155) whose backdrop and box share this layer. Over the
 // open hand and the table's badges, below a card list panel. They never show with the prompt or the resolving panel,
 // since the offers wait for them.
 export const LAYER_TRIGGER_OFFERS = 'z-[147]';
-// The brief chip of a charge (#1607), at the top of the screen: above the table and the open hand,
-// below a card list panel.
+// The brief chip of a charge (#1607), above the dilemma pile (#3139), and its open view, a `Popover` (#3155): above
+// the table and the open hand, below a card list panel.
 export const LAYER_CHARGE_CHIP = 'z-[148]';
 export const LAYER_CARD_LIST_PANEL = 'z-[150]';
 export const LAYER_MENU_SPLASH = 'z-[160]';

@@ -25,10 +25,12 @@ const props = {
 describe('the charge in the resolving panel (#3106)', () => {
   it('holds what the chip holds, with its own test id', () => {
     const { unmount } = render(<ChargeChip {...props} open escapeActive onOpen={() => {}} onClose={() => {}} />);
-    const chip = screen.getByTestId('charge-chip');
+    // The open view is a popover (#3155): its buttons are the content's and the shared X.
+    const chip = screen.getByTestId('charge-chip-open');
     const chipButtons = within(chip)
       .getAllByRole('button')
-      .map((b) => b.getAttribute('data-testid'));
+      .map((b) => b.getAttribute('data-testid'))
+      .filter((id) => id !== 'panel-close');
     unmount();
     render(<ResolvingCharge {...props} />);
     expect(screen.queryByTestId('charge-chip')).toBeNull();

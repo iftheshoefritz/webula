@@ -24,7 +24,8 @@ for the small screen. Never give a standard name another value in the theme:
 `src/tests/themeStandardNames.test.ts` fails when it does.
 
 **Press a button.** `Button` (`src/components/Button.tsx`): `primary` for the main action, `secondary`
-beside it, `danger`, and `icon` for a glyph with an `aria-label`. A look is shared as a component,
+beside it, `danger`, and `icon` for a glyph with an `aria-label`. `size="sm"` makes a small primary,
+secondary or danger (#3155); a `className` carries only layout. A look is shared as a component,
 not as one more class (#3127). See it on Compare deck of `/decks?fixture=1`.
 
 **Answer a dialog.** `Dialog` (`src/components/Dialog.tsx`): the backdrop, the box, the X at the top
@@ -32,6 +33,12 @@ right (`PanelCloseButton`, #1780), a tap on the backdrop and Escape close it, an
 the top layer. Only the body scrolls, so the X and the last button stay in view at 667×375. A dialog
 over a dialog passes `nested`. See it in Compare deck of `/decks?fixture=1`, or the decklist of the game
 menu on `/decks/practice?fixture=piles`.
+
+**Open a small view from a place.** `Popover` (`src/components/Popover.tsx`): the backdrop, the frame,
+the title and the X of `Dialog`, at the place the caller gives, such as above the dilemma pile
+(#3155). It does not dim, so the cards beside it stay in view; a view the game waits on, such as a
+mandatory response, passes `dim`. Use it for a view tied to a spot on the table; use `Dialog` for a
+choice that is not. See it on the ability stack of `/decks/practice?fixture=bot-responses`.
 
 **Close a panel.** Every panel has a close button at its top right corner (#1780):
 `PanelCloseButton` (`src/components/PanelCloseButton.tsx`). See it on a card list panel of
@@ -64,9 +71,13 @@ badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (
 an available ability, green for a selection. See it on `/decks/practice?fixture=turnstart`.
 
 **A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
-of card images with an amber border, directly above the dilemma pile, which a tap opens to Use or
-Skip each offer; a mandatory response opens by itself (#3137). See it on
+of card images with an amber border, directly above the dilemma pile (#3137). A tap opens a `Popover`
+to Use or Skip each offer (#3155); a mandatory response opens by itself, and dims the table. See it on
 `/decks/practice?fixture=bot-responses`.
+
+**The cost of a play.** `ChargeChip` (in `src/app/decks/practice/TurnCounters.tsx`): one line to the
+left of the ability stack, with each card and its cost (#3139). A tap opens a `Popover` titled Cost,
+with Free, minus and plus (#3155). See it after a play on `/decks/practice?fixture=costs`.
 
 **Act on the cards of a place.** `cardActions()` and `CardActions`
 (`src/app/decks/practice/CardActions.tsx`): one list for the grid panel and the carousel (#3132). An

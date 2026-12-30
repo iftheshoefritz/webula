@@ -87,6 +87,7 @@ import AttemptPersonnelRow, { attemptAwayTeamDropId, attemptCrewDropId, type Bot
 
 import { VIEW_FULL_TABLE_HOLD_ID } from './viewFullTableHold';
 import ViewTableButton from './ViewTableButton';
+import Button from '../../../components/Button';
 import IconText from '../../../components/IconText';
 
 export { VIEW_FULL_TABLE_HOLD_ID };
@@ -543,16 +544,17 @@ export function AttemptStrip({
         {/* Next to Attempt done, after the eye button (#3138): the trigger offers' stack at the top centre covers the rest of
             the strip at 667×375, and the button shows while optional offers stand. */}
         {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             data-testid="attempt-bot-draw"
             onClick={onBotDraw}
             disabled={!!botDrawHeldBy}
             aria-label={botDrawHeldBy ?? undefined}
-            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-3xs"
+            className="shrink-0 whitespace-nowrap"
           >
             {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
-          </button>
+          </Button>
         )}
         {donePrompt && (
           <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-3xs font-bold text-amber-300">

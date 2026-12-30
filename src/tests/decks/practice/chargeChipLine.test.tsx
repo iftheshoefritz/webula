@@ -52,6 +52,21 @@ describe('the closed charge line (#3139)', () => {
     expect(screen.queryByTestId('charge-chip-open')).toBeNull();
   });
 
+  // #3155: the open view is the shared popover, with the shared X; the closed line keeps its status box.
+  it('opens into a popover titled Cost, with the shared X, that does not dim', () => {
+    render(<Chip />);
+    fireEvent.click(screen.getByTestId('charge-chip-line'));
+    const view = screen.getByRole('dialog', { name: 'Cost' });
+    expect(view).toBe(screen.getByTestId('charge-chip-open'));
+    expect(screen.getByRole('heading', { name: 'Cost' })).toBeInTheDocument();
+    expect(screen.getByTestId('charge-chip')).toHaveAttribute('role', 'status');
+    expect(screen.getByTestId('charge-chip')).not.toContainElement(view);
+    expect(screen.getByTestId('charge-chip-backdrop')).not.toHaveClass('bg-black/40');
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    expect(screen.queryByTestId('charge-chip-open')).toBeNull();
+    expect(screen.getByTestId('charge-chip-line')).toBeInTheDocument();
+  });
+
   it('shows a broken rule in the closed line, with or without a charge', () => {
     const { rerender } = render(<Chip warnings={[{ rule: 'unique', title: 'Invented Officer' }]} />);
     expect(screen.getByTestId('charge-line-warning')).toHaveTextContent('Unique: Invented Officer is already in play');

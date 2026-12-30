@@ -61,7 +61,7 @@ describe('TriggerOffers (#1904, #3137)', () => {
     renderOffers({ offers: [optional('Distant Exploration', 'a')], onSkip, onPass, passable: true });
     for (const close of [
       () => fireEvent.keyDown(window, { key: 'Escape' }),
-      () => fireEvent.click(screen.getByTestId('trigger-offers-close')),
+      () => fireEvent.click(screen.getByRole('button', { name: 'Close panel' })),
       () => fireEvent.click(screen.getByTestId('trigger-offers-backdrop')),
     ]) {
       fireEvent.click(screen.getByTestId('trigger-offers-open'));
@@ -78,6 +78,28 @@ describe('TriggerOffers (#1904, #3137)', () => {
     renderOffers({ offers: [offer('Mandatory', 'a', mandatoryRow)] });
     expect(screen.getByTestId('trigger-offers-mandatory')).toBeInTheDocument();
     expect(screen.getByTestId('trigger-offer-use')).toBeInTheDocument();
+  });
+
+  // #3155: the open view is the shared popover. Only a mandatory response dims the table.
+  it('dims the table for a mandatory response only, and Use is a small primary', () => {
+    const { unmount } = renderOffers({ offers: [offer('Mandatory', 'a', mandatoryRow)] });
+    expect(screen.getByTestId('trigger-offers-backdrop')).toHaveClass('bg-black/40');
+    expect(screen.getByRole('dialog', { name: 'Mandatory response' })).toBe(screen.getByTestId('trigger-offers'));
+    unmount();
+    renderOffers({ offers: [optional('Distant Exploration', 'a')] });
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    expect(screen.getByTestId('trigger-offers-backdrop')).toHaveClass('bg-transparent');
+    expect(screen.getByTestId('trigger-offers-backdrop')).not.toHaveClass('bg-black/40');
+    expect(screen.getByTestId('trigger-offer-use')).toHaveClass('btn-primary', 'px-2', 'text-3xs', 'h-7');
+  });
+
+  it('while hidden during a drag, takes no pointer events and ignores Escape', () => {
+    const { rerender } = renderOffers({ offers: [offer('Mandatory', 'a', mandatoryRow)] });
+    rerender(<TriggerOffers offers={[offer('Mandatory', 'a', mandatoryRow)]} hidden escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
+    expect(screen.getByTestId('trigger-offers').style.pointerEvents).toBe('none');
+    expect(screen.getByTestId('trigger-offers-backdrop').style.visibility).toBe('hidden');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('trigger-offers')).toBeInTheDocument();
   });
 
   it('closes again for a new set of offers', () => {
