@@ -345,6 +345,9 @@ All PRs from automated agents MUST include:
 - A `## Visual Verification` section in the PR body describing which pages were visited and what was confirmed
 - If the dev server or browser fails, a `## Dev Server Issues` section with the full error output (do NOT skip or omit this step)
 
+A PR with a change a player sees adds `changelog/<issue>.md` in the form of `docs/changelog.md`; one
+with none (a workflow, a script, a test, docs) adds no file.
+
 To write a section into the body of a pull request, use `scripts/replace_pr_section.sh`.
 Never use `gh pr edit --body`. `--body` replaces the whole body, and an agent that writes
 the body again drops parts of it, such as the `Closes #<issue>` line.

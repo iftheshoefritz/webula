@@ -1,9 +1,9 @@
 import { Providers } from './providers';
 import '../styles/globals.css';
 import type { Metadata, Viewport } from 'next';
-import Link from 'next/link';
 import ConsentBanner from '../components/ConsentBanner';
 import ErrorBoundary from '../components/ErrorBoundary';
+import SiteFooter from '../components/SiteFooter';
 
 import React from 'react';
 
@@ -39,11 +39,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         <Providers>
           <ErrorBoundary>{children}</ErrorBoundary>
           <ConsentBanner />
-          <footer className="text-center text-3xs text-gray-500 py-4">
-            <Link href="/privacy" className="underline hover:text-gray-300">
-              Privacy Policy
-            </Link>
-          </footer>
+          <SiteFooter />
         </Providers>
       </body>
     </html>

@@ -76,6 +76,14 @@ describe('the Controls item of the game menu (#1088)', () => {
     expect(screen.queryByRole('dialog', { name: 'Controls' })).not.toBeInTheDocument();
   });
 
+  it('has an About item in Settings & help that links to /about (#3163)', async () => {
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Settings & help' }));
+    expect(within(screen.getByTestId('game-menu-settings')).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+  });
+
   it('opens on load with controls=1, over the table rather than the menu', async () => {
     mockSearchParams = new URLSearchParams('controls=1');
     await act(async () => {
