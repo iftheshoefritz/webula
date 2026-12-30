@@ -11,11 +11,12 @@ module.exports = {
         // it, so the edge of the modal shows where a tap closes it.
         'bg-raised': '#262b26',
 
-        // Text
+        // Text. Every text colour but `text-disabled` (placeholders and decorative glyphs) reaches
+        // the WCAG 4.5:1 contrast on each background; muted text does not go on `bg-raised`, where
+        // it reaches only 4.07:1 (#3133). `src/tests/themeContrast.test.ts` checks both.
         'text-primary': '#e8e6e3',
         'text-secondary': '#999999',
-        'text-tertiary': '#888888',
-        'text-muted': '#666666',
+        'text-muted': '#888888',
         'text-disabled': '#555555',
 
         // Primary Accent (Sage Green)

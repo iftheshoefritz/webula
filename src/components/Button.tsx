@@ -21,7 +21,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const SECONDARY =
-  'inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-transparent font-medium text-text-tertiary ' +
+  'inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-transparent font-medium text-text-muted ' +
   'transition-colors duration-150 enabled:hover:border-white/20 enabled:hover:text-text-secondary disabled:opacity-50';
 
 function variantClass(variant: Variant, size: Size): string {
