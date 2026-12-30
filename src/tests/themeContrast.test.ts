@@ -56,6 +56,18 @@ describe('the contrast of the theme', () => {
     expect(failing).toEqual([]);
   });
 
+  // Tailwind drops an unknown colour with no error, so a colour that leaves the theme would leave its text unstyled.
+  it('every text-text-* class of src names a colour of the theme', () => {
+    const unknown = filesUnder(join(ROOT, 'src'))
+      .filter((path) => !path.includes(`${join('src', 'tests')}`))
+      .flatMap((path) =>
+        [...readFileSync(path, 'utf8').matchAll(/\btext-(text-[a-z]+)/g)]
+          .filter((match) => !(match[1] in colors))
+          .map((match) => `${relative(ROOT, path)} ${match[0]}`),
+      );
+    expect(unknown).toEqual([]);
+  });
+
   it('no source puts muted text on the raised background', () => {
     const offenders = filesUnder(join(ROOT, 'src'))
       .filter((path) => !path.includes(`${join('src', 'tests')}`))
