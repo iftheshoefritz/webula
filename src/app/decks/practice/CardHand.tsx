@@ -281,7 +281,7 @@ function DraggableFanCard({
       {pick != null && (
         <span
           data-testid="hand-pick-number"
-          className="pointer-events-none absolute left-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[11px] font-semibold text-white shadow"
+          className="pointer-events-none absolute left-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white shadow"
         >
           {pick + 1}
         </span>
