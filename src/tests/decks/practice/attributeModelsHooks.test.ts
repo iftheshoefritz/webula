@@ -66,12 +66,11 @@ const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
 const of = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p);
-const off = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p, false);
 
-// The ship's Range, Weapons and Shields on the table, with the setting on and off.
-const read = (table: AttributeTable, s: CardInstance, cardText = true) => ({
-  range: shipRangeOnTable(table, s, cardText),
-  ...shipAttributesOnTable(table, s, cardText),
+// The ship's Range, Weapons and Shields on the table.
+const read = (table: AttributeTable, s: CardInstance) => ({
+  range: shipRangeOnTable(table, s),
+  ...shipAttributesOnTable(table, s),
 });
 const SHIP_PRINTED = { range: 7, weapons: 7, shields: 6 };
 const shipPlus = (n: number) => ({ range: 7 + n, weapons: 7 + n, shields: 6 + n });
@@ -89,7 +88,6 @@ describe('The Sword of Kahless (#1683)', () => {
     expect(of(table, honor)).toEqual(SWORD);
     expect(of(table, both)).toEqual(SWORD);
     expect(of(table, plain)).toEqual(PRINTED);
-    expect(off(table, klingon)).toEqual(PRINTED);
   });
 
   it('changes no personnel of another group', () => {
@@ -106,7 +104,6 @@ describe("Miles O'Brien Ill-Equipped Storyteller (#1683)", () => {
     const m = miles();
     const table = awayTeam([m, equipment('Orb', { keywords: 'artifact. orb.' })]);
     expect(of(table, m)).toEqual({ ...PRINTED, integrity: 7 });
-    expect(off(table, m)).toEqual(PRINTED);
   });
 
   it('gives nothing with another equipment, or an Orb in another group', () => {
@@ -122,7 +119,6 @@ describe("Humanity's Worst Enemy (#1683)", () => {
     const dissident = personnel('Rebel', { affiliation: 'starfleet', keywords: 'dissident.' });
     const table = awayTeam([dissident], [], { core: [enemy()] });
     expect(of(table, dissident)).toEqual({ ...PRINTED, cunning: 7, strength: 5 });
-    expect(off(table, dissident)).toEqual(PRINTED);
   });
 
   it('gives nothing to a [SF] personnel who is no Dissident, a Dissident of another affiliation, or with no event in the core', () => {
@@ -140,7 +136,6 @@ describe('Exceed Engine Output (#1683)', () => {
   it('makes the ship it is placed on Weapons -2 and Shields -2, its Range as printed', () => {
     const s = { ...ship('Ship'), placedOn: [event('Exceed Engine Output *A', { keywords: 'maneuver. pursuit.' })] };
     expect(read(withShip(s), s)).toEqual({ range: 7, weapons: 5, shields: 4 });
-    expect(read(withShip(s), s, false)).toEqual(SHIP_PRINTED);
   });
 
   it('changes nothing from the core', () => {
@@ -156,7 +151,6 @@ describe('Morgan Bateson Confident Commander (#1683)', () => {
     const m = morgan();
     const table = awayTeam([m], [], { core: [event('Plain Event', { keywords: 'maneuver.' })] });
     expect(of(table, m)).toEqual(plus(1));
-    expect(off(table, m)).toEqual(PRINTED);
   });
 
   it('gives nothing with a Temporal event in the core, on a mission or on a ship', () => {
@@ -184,7 +178,6 @@ describe('Quark True Ferengi (#1683)', () => {
     const q = quark();
     const table = awayTeam([q], [], { core: [rule('Rule A'), rule('Rule A'), rule('Rule B'), event('Other')] });
     expect(of(table, q)).toEqual({ ...PRINTED, cunning: 8 });
-    expect(off(table, q)).toEqual(PRINTED);
   });
 
   it('gives nothing with no Rule in the core', () => {
@@ -208,7 +201,6 @@ describe('Tog Lecherous DaiMon (#1683)', () => {
   it('is attributes +1 with four cards beneath Ferenginar', () => {
     const t = tog();
     expect(of(tableWith(t, 'Ferenginar Financial Hub', 4), t)).toEqual(plus(1));
-    expect(off(tableWith(t, 'Ferenginar Financial Hub', 4), t)).toEqual(PRINTED);
   });
 
   it('gives nothing with three cards beneath Ferenginar, or four beneath another mission', () => {
@@ -225,7 +217,6 @@ describe('Nog Defiant Captain (#1683)', () => {
   it('makes his [DS9] ship attributes +1 for each [Fut] personnel aboard, himself too', () => {
     const s = ship('Ship', [nog(), fut(), personnel('Plain')], { icons: '[ds9]' });
     expect(read(withShip(s), s)).toEqual(shipPlus(2));
-    expect(read(withShip(s), s, false)).toEqual(SHIP_PRINTED);
   });
 
   it('stops at +4', () => {
@@ -251,7 +242,6 @@ describe('Jasad (#1683)', () => {
     });
     // Captures A, C and Both; Punishments A, B and Both.
     expect(read(table, s)).toEqual(shipPlus(6));
-    expect(read(table, s, false)).toEqual(SHIP_PRINTED);
   });
 
   it('gives nothing aboard a ship that is not [Car], or with no Capture or Punishment card', () => {

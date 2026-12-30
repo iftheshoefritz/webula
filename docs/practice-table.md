@@ -189,12 +189,13 @@ the step that closed the window and the play one at a time. A prevent drops the 
 stays paid. With no response, the play and the change are one action and one entry, as before. A
 non-interrupt attempt ability does not pass through the zone.
 
-The game menu's Settings hold settings of the device, each off by default: apply card text
-to attributes, resolve events in a panel, check uniqueness and limits, and search piles in a carousel.
-The counter of the turn's counters and the charge chip are no setting: they always show (#3095). While a resolving panel is open, the chip's content shows as a row inside the panel (`resolving-charge`) and the floating chip does not show, since it covered the panel's first line (#3106). The row stays while the panel is open; when the panel closes or collapses to its small card, the chip shows for its 5 seconds (#3110). The floating chip sits at the bottom right, above the dilemma pile and to the left of the column of the ability stack, which stays reserved while no ability shows (#3139, `useAnchorAbovePile.ts`). Closed, it is one line, the card and its cost, the warning of a broken play rule in amber, and a mark `⋯` when the charge offers a choice; a tap opens Free, minus, plus and the choices, which stay until a tap outside or Escape closes them. The page stamps a setting onto the action that needs it, so the reducer reads no storage
-and a change of the setting leaves what was already done as it was.
+The game menu's Settings hold settings of the device, each off by default: resolve events in a
+panel, check uniqueness and limits, and search piles in a carousel.
+The counter of the turn's counters and the charge chip are no setting: they always show (#3095). While a resolving panel is open, the chip's content shows as a row inside the panel (`resolving-charge`) and the floating chip does not show, since it covered the panel's first line (#3106). The row stays while the panel is open; when the panel closes or collapses to its small card, the chip shows for its 5 seconds (#3110). The floating chip sits at the bottom right, above the dilemma pile and to the left of the column of the ability stack, which stays reserved while no ability shows (#3139, `useAnchorAbovePile.ts`). Closed, it is one line, the card and its cost, the warning of a broken play rule in amber, and a mark `⋯` when the charge offers a choice; a tap opens Free, minus, plus and the choices, which stay until a tap outside or Escape closes them. The page stamps "check uniqueness and limits" onto the action that needs it, so the reducer reads no
+storage and a change of the setting leaves what was already done as it was. Card text always applies
+to attributes: it is no setting (#3096).
 
-With "Apply card text to attributes" on, every view of a personnel or a ship in play shows the
+Every view of a personnel or a ship in play shows the
 calculated attributes over the printed boxes, with an arrow: the table card, the grid panel, the
 carousel, the large preview and the played card of the resolving panel (#1676, #3097). A card that is
 not in play keeps its printed values in every view, a copy in the deck that a download offers too:

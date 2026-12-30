@@ -80,9 +80,7 @@ interface Pending {
  * or a mission whose requirements the bot cannot read, `start` hands the action over at once.
  * When the first answer lets the bot redraw with `redrawRow` (`botRedraws`, #1563), it puts the
  * drawn dilemmas on the bottom of the pile, face up, draws as many again and asks a second time,
- * under the same pending state, and the action carries both draws. `cardText` is the setting "Apply
- * card text to attributes" (#1668), which the action stamps on the attempt (#1665). `redrawRow` is the
- * page's `botRedrawUseOf` of the game, read from the log (#2113). `completions` is the page's `gameCompletionsOf` of the
+ * under the same pending state, and the action carries both draws. `redrawRow` is the page's `botRedrawUseOf` of the game, read from the log (#2113). `completions` is the page's `gameCompletionsOf` of the
  * log (#2964), the missions completed this game, which the attempt holds only once it starts.
  *
  * `draw` is the second half of a split Start (#2151): the attempt in progress waited in step 2.a while a response
@@ -92,7 +90,6 @@ interface Pending {
 export function useBotAttemptStart(
   table: TableState,
   onAction: (action: BotAttemptAction | BotDrawAction) => void,
-  cardText = false,
   redrawRow: TriggerRow | null = null,
   completions: number[] = [],
 ) {
@@ -169,11 +166,10 @@ export function useBotAttemptStart(
     missionIndex: number,
     shipId: string | undefined,
     seed: number,
-    withText: boolean,
     chosenBy: string | undefined,
   ) => {
     if (pending.current) return;
-    const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, withText, completions));
+    const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, completions));
     const { random } = built;
     const searched = chosenBy !== undefined && !random && count > 0;
     const { drawn, pile } = searched
@@ -205,33 +201,28 @@ export function useBotAttemptStart(
     post(request);
   };
 
-  // The setting "Apply card text to attributes" (#1668): the search reads the attributes on the table
-  // with it on, and the action stamps it, so the attempt keeps it for the label and the Resolve (#1665).
+  // The search reads the attributes on the table (#1665).
   const start = (fields: BotStartFields, seed: number = newBotSeed()) =>
     run(
-      { type: 'botAttempt', ...fields, ...(cardText ? { cardText: true as const } : {}) },
+      { type: 'botAttempt', ...fields },
       fields.botDraw,
       fields.botSpend,
       fields.missionIndex,
       fields.shipId,
       seed,
-      cardText,
       dilemmasChosenFromPileBy(table, fields.personnel),
     );
 
-  // The attempt's own setting, which its start stamped.
   const draw = (seed: number = newBotSeed()) => {
     const attempt = table.attempt;
     if (!attempt || attempt.botSpend === undefined) return;
-    const withText = attempt.cardText === true;
     run(
-      { type: 'botDrawDilemmas', ...(withText ? { cardText: true as const } : {}) },
+      { type: 'botDrawDilemmas' },
       attempt.draw,
       attempt.spend,
       attempt.missionIndex,
       attempt.shipId,
       seed,
-      withText,
       dilemmasChosenFromPileBy(table, attempt.personnel),
     );
   };

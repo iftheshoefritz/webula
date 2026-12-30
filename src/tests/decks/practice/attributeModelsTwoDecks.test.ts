@@ -45,7 +45,6 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
 const of = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p);
-const off = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p, false);
 const filler = (n: number) => Array.from({ length: n }, () => card('Filler', 'event'));
 const completed = (m: CardInstance) => ({ mission: m, completed: true });
 
@@ -65,7 +64,6 @@ describe.each([
     expect(of(table, s)).toEqual(PRINTED);
     expect(of(table, fed)).toEqual(PRINTED);
     expect(of(table, aboard)).toEqual(PRINTED);
-    expect(off(table, baj)).toEqual(PRINTED);
     const stopped = tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [{ ...s, stopped: true }, baj] }]));
     expect(of(stopped, baj)).toEqual(PRINTED);
   });
@@ -92,7 +90,6 @@ describe('Beverly Crusher Encouraging Commander (#1670)', () => {
     expect(of(table, uniqueTng)).toEqual(PRINTED);
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, b)).toEqual(PRINTED);
-    expect(off(table, e)).toEqual(PRINTED);
   });
 
   it('gives nothing in an away team or aboard another ship', () => {
@@ -111,7 +108,6 @@ describe('Dukat Pah-Wraith Puppet (#1670)', () => {
     const missions = slotsOf([{ mission: mission('Here'), awayTeam: [d] }]);
     expect(of(tableOf(missions), d)).toEqual({ integrity: 5, cunning: 10, strength: 8 });
     expect(of(tableOf(missions, { discard: filler(1) }), d)).toEqual(PRINTED);
-    expect(off(tableOf(missions), d)).toEqual(PRINTED);
   });
 });
 
@@ -124,7 +120,6 @@ describe('Emanuel Stevens (#1670)', () => {
     const e = emanuel();
     const table = tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [e, { ...dissident(), stopped: true }] }]));
     expect(of(table, e)).toEqual(plus(1));
-    expect(off(table, e)).toEqual(PRINTED);
   });
 
   it('gives nothing with the partner not stopped, not [SF], or in another group, nor alone and stopped', () => {
@@ -145,7 +140,6 @@ describe('Martinez (#1670)', () => {
     const missions = slotsOf([{ mission: mission('Here'), awayTeam: [m] }]);
     expect(of(tableOf(missions, { score: 39 }), m)).toEqual(PRINTED);
     expect(of(tableOf(missions, { score: 40 }), m)).toEqual(plus(1));
-    expect(off(tableOf(missions, { score: 40 }), m)).toEqual(PRINTED);
   });
 });
 
@@ -157,7 +151,6 @@ describe('Motura Eminent Sculptor (#1670)', () => {
     expect(of(tableOf(slotsOf([here, completed(mission('A'))])), m)).toEqual(plus(1));
     const two = tableOf(slotsOf([here, completed(mission('A')), completed(space('B'))]));
     expect(of(two, m)).toEqual(PRINTED);
-    expect(off(tableOf(slotsOf([here])), m)).toEqual(PRINTED);
   });
 });
 
@@ -169,7 +162,6 @@ describe('Nadia Myers (#1670)', () => {
     const two = tableOf(slotsOf([here, completed(space('A')), completed(space('B'))]));
     expect(of(two, n)).toEqual(plus(2));
     expect(of(tableOf(slotsOf([here, completed(space('A')), completed(mission('B'))])), n)).toEqual(PRINTED);
-    expect(off(two, n)).toEqual(PRINTED);
   });
 });
 
@@ -181,7 +173,6 @@ describe('Neelix Valued Guide (#1670)', () => {
     expect(of(tableOf(slotsOf([here, completed(space('A'))])), n)).toEqual(plus(1));
     const three = tableOf(slotsOf([here, completed(space('A')), completed(space('B')), completed(space('C'))]));
     expect(of(three, n)).toEqual(plus(3));
-    expect(off(three, n)).toEqual(PRINTED);
   });
 });
 
@@ -191,7 +182,6 @@ describe('Nog Bar Owner (#1670)', () => {
     const missions = slotsOf([{ mission: mission('Here'), awayTeam: [n] }]);
     expect(of(tableOf(missions, { hand: filler(5) }), n)).toEqual(PRINTED);
     expect(of(tableOf(missions, { hand: filler(6) }), n)).toEqual(plus(3));
-    expect(off(tableOf(missions, { hand: filler(6) }), n)).toEqual(PRINTED);
   });
 });
 
@@ -208,7 +198,6 @@ describe('Odo Curzon Odo (#1670)', () => {
     const many = tableOf(missions, { discard: Array.from({ length: 6 }, () => discarded('diplomacy')) });
     expect(of(many, o)).toEqual({ integrity: 5, cunning: 10, strength: 4 });
     expect(of(tableOf(missions), o)).toEqual(PRINTED);
-    expect(off(some, o)).toEqual(PRINTED);
   });
 });
 
@@ -221,7 +210,6 @@ describe('Travis Mayweather Damaged Navigator (#1670)', () => {
     const nx = ship('Enterprise', [t], { affiliation: 'starfleet' });
     const table = tableOf(slotsOf([{ mission: delphic(), ships: [nx] }]), { rangeUsed: { [nx.id]: 1 } });
     expect(of(table, t)).toEqual(plus(1));
-    expect(off(table, t)).toEqual(PRINTED);
   });
 
   it('gives nothing with 5 Range left, a non-[SF] ship, or at a mission outside the region', () => {

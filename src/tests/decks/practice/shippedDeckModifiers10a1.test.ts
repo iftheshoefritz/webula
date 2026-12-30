@@ -85,7 +85,7 @@ function table(ships: CardInstance[], more: Partial<TableState> = {}): TableStat
     ...more,
   };
 }
-const read = (t: TableState, s: CardInstance) => ({ range: shipRangeOnTable(t, s, true), ...shipAttributesOnTable(t, s, true) });
+const read = (t: TableState, s: CardInstance) => ({ range: shipRangeOnTable(t, s), ...shipAttributesOnTable(t, s) });
 const PRINTED = { range: 7, weapons: 7, shields: 6 };
 
 describe('the order of the completed missions (#2968)', () => {

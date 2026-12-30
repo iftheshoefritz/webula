@@ -62,13 +62,13 @@ import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
-import { shipAttributesOnTable } from './attributeModels';
-import { shipRangeOnTable } from './shipRange';
+import { shipAttributesOf } from './attributeModels';
+import { shipRangeOf } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { isConsume, modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
+import { isConsume, modifierCardOf, personnelRowInPlay, type TableRead, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -123,8 +123,8 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const { attempt, dilemmaStack } = table;
   const top = dilemmaStack[0];
   if (!attempt || !top) return null;
-  const cardText = !!attempt.cardText;
-  const live = pileTableInputOf(table, attempt.missionIndex, attempt.shipId, cardText);
+  const live = pileTableInputOf(table, attempt.missionIndex, attempt.shipId);
+  const read = tableReadOf(table);
   // The snapshot's personnel, each looked up wherever the card is now, with the snapshot's stopped flag,
   // and the equipment of the row as it stands, which the snapshot does not hold.
   const input: PileTableInput =
@@ -134,7 +134,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
-              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table), cardText);
+              const row = found && personnelRowOnTable(table, read, found, personnelRowInPlay(found, table));
               return {
                 // Aboard the ship it is the Commander of (#2973), as the live crew marks it: Tal Celes's partner test reads it.
                 card: row && live.cards.some((c) => c.id === p.id && c.card?.commandsItsShip) ? { ...row, commandsItsShip: true } : row,
@@ -896,21 +896,22 @@ export function faceHooksOf(table: TableState, rand: Rand, prevented: string | n
 const NO_OWN_GAINS: OwnGains = { gains: false };
 
 // A personnel's row with its Integrity, Cunning and Strength on the table (#1665), the attribute
-// models of #1664 added to the printed values, when `cardText` is on; the row as it is otherwise, and
-// for any card that is not a personnel. The attribute models read the `TableState` and its instance.
+// models of #1664 added to the printed values; the row as it is for any card that is not a personnel. The attribute models read the `TableState` and its instance.
 // The skills the cards on the table give it (#1836), `skillsGainedOf`, and the skills an ability made it gain for a
 // time (#1958), `timedSkillsOf`, follow its printed skills, so the bot counts a skill it gains as one more level. They
 // are not listed skills: `listedSkills` keeps the printed ones, for the pile's first skill.
 // The personnel's own gains, its `selfGain` rows, stay out of the row (#2110): the bot counts each of them itself, from
 // the rows (`personnelGainsOf`), once, and settles the partner gains again before each dilemma (#1357).
+// `read` is the reader of `table`, which the caller builds once for its whole group (#3096): one per personnel made the
+// bot's label rebuild the table view for every card.
 function personnelRowOnTable(
   table: TableState,
+  read: TableRead,
   card: CardInstance | undefined,
   row: CardInstance['card'],
-  cardText: boolean,
 ): CardInstance['card'] {
-  if (!cardText || !card || row?.type !== 'personnel') return row;
-  const { view } = tableReadOf(table);
+  if (!card || row?.type !== 'personnel') return row;
+  const { view } = read;
   const target = modifierCardOf(card);
   const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
@@ -959,31 +960,24 @@ function personnelRowOnTable(
 }
 
 // A personnel's row with the species a timed change made it become (#2945, Juliana Tainer Unknowing Automaton's "become
-// a species of your choice until the end of that dilemma"), whatever "Apply card text to attributes" says, as Leap of
-// Faith's protection is read: the species replaces the printed one, so the bot's species tests read it alone.
+// a species of your choice until the end of that dilemma"), as Leap of Faith's protection is read: the species replaces the printed one, so the bot's species tests read it alone.
 const withTimedSpecies = (row: CardInstance['card'], species: string | undefined): CardInstance['card'] =>
   row && species !== undefined ? { ...row, species } : row;
 
 // A personnel's row marked aboard the ship it is the Commander of (#2973, `commandsItsShip`), when its group attempts
-// aboard that ship, whatever "Apply card text to attributes" says: the bot reads the own gains either way, and a partner
-// test of the crew reads the mark. An away team is aboard no ship, so none of it is marked.
+// aboard that ship: the bot reads the own gains, and a partner test of the crew reads the mark. An away team is aboard no ship, so none of it is marked.
 const withShipCommand = (row: CardInstance['card'], ship: ViewTableCard | undefined): CardInstance['card'] =>
   ship && row?.type === 'personnel' && isCommanderOf(String(row.keywords ?? ''), viewCardTitleOf(ship))
     ? { ...row, commandsItsShip: true }
     : row;
 
-// A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.
-function shipRowOnTable(
-  table: TableState,
-  ship: CardInstance | undefined,
-  row: CardInstance['card'],
-  cardText: boolean,
-): CardInstance['card'] {
-  if (!cardText || !ship || !row) return row;
+// A ship's row with its Range, Weapons and Shields on the table (#1665).
+function shipRowOnTable(read: TableRead, ship: CardInstance | undefined, row: CardInstance['card']): CardInstance['card'] {
+  if (!ship || !row) return row;
   return {
     ...row,
-    range: shipRangeOnTable(table, ship, true),
-    ...shipAttributesOnTable(table, ship, true),
+    range: shipRangeOf(read, ship),
+    ...shipAttributesOf(read, ship),
   };
 }
 
@@ -1033,20 +1027,13 @@ const consumeTitlesOf = (table: TableState): string[] => [
 ];
 
 // What `pileAttemptOf` reads of the table for an attempt at `missionIndex` with `shipId` (#1508): the
-// bot's stack as the attempt starts, and the label of each dilemma the player faces (#1519). With
-// `cardText`, the setting "Apply card text to attributes" (#1668) as the attempt froze it, the
+// bot's stack as the attempt starts, and the label of each dilemma the player faces (#1519). The
 // attempting personnel and ship carry their attributes on the table (#1665), so the card text adds
-// to the printed value before the dilemmas' modifiers; off, the printed values.
+// to the printed value before the dilemmas' modifiers.
 // A projection of the table view (#1879): every table fact comes from `tableViewOf`, built once.
 // `completions`, the missions completed this game (#2964, `gameCompletionsOf` of the log), for a start the attempt does
 // not hold yet; an attempt in progress holds its own.
-export function pileTableInputOf(
-  table: TableState,
-  missionIndex: number,
-  shipId?: string,
-  cardText = false,
-  completions?: number[],
-): PileTableInput {
+export function pileTableInputOf(table: TableState, missionIndex: number, shipId?: string, completions?: number[]): PileTableInput {
   // The bot builds its stack before the attempt is on the table, so the view gets the attempt here (#2926): Bilana System's
   // "While your personnel are attempting this mission" holds as the bot chooses, as it holds when the dilemmas are faced.
   // Its `began` (#2927) is the count the start will record, so System J-25's "involving ten or more personnel" holds too,
@@ -1064,19 +1051,18 @@ export function pileTableInputOf(
   const consumeTitles = consumeTitlesOf(table);
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
-  // The instances the attribute models read, by id, only with `cardText` on.
-  const instances = cardText ? (attemptingCards(table, missionIndex, shipId) ?? []) : [];
+  // The reader of the table as it stands, built once for the group and its ship.
+  const read = tableReadOf(table);
+  // The instances the attribute models read, by id.
+  const instances = attemptingCards(table, missionIndex, shipId) ?? [];
   const instanceOf = (id: string) => instances.find((c) => c.id === id);
-  const shipInstance = cardText && ship ? table.missions[missionIndex]?.ships.find((s) => s.id === ship.id) : undefined;
+  const shipInstance = ship ? table.missions[missionIndex]?.ships.find((s) => s.id === ship.id) : undefined;
   const attempting = attemptingViewCards(mission, shipId).filter((c) => c.type === 'personnel' && !c.stopped);
   const botCommanded = (table.botCommanded ?? []).filter((c) => ownerOf(c) !== 'bot').map((c) => c.card);
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
-      card: withShipCommand(
-        withTimedSpecies(personnelRowOnTable(table, instanceOf(c.id), c.row, cardText), timedSpeciesOf(view, c.id)),
-        ship,
-      ),
+      card: withShipCommand(withTimedSpecies(personnelRowOnTable(table, read, instanceOf(c.id), c.row), timedSpeciesOf(view, c.id)), ship),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
       // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn"; or a standing
@@ -1091,7 +1077,7 @@ export function pileTableInputOf(
       missionIndex,
       attempting.map((c) => c.row),
     ),
-    ship: ship && shipRowOnTable(table, shipInstance, ship.row, cardText),
+    ship: ship && shipRowOnTable(read, shipInstance, ship.row),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
     // The cards on the attempting ship (#2187): the bot's dilemmas there act on the group aboard (Quantum Filament).
     ...(ship?.placedOn.length ? { placedOnShip: ship.placedOn.map((c) => c.row) } : {}),
@@ -1214,11 +1200,12 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const view = tableViewOf(table);
   const shipId = table.attempt?.missionIndex === missionIndex ? table.attempt.shipId : undefined;
   const live = pileTableInputOf(table, missionIndex, shipId);
+  const read = tableReadOf(table);
   const input: PileTableInput = {
     ...live,
     // The equipment of the row stays, which a counted gain of the equipment present reads (#2965).
     cards: [
-      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table), true) })),
+      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, read, c, personnelRowInPlay(c, table)) })),
       ...live.cards.filter((c) => c.card?.type === 'equipment'),
     ],
     mission: missionRowOnTable(
@@ -1419,8 +1406,6 @@ export interface BotRevealFixture {
   spend?: number;
   /** The slot attempted with its away team in place of Bilana System's crewed ship (#1761). */
   awayTeamSlot?: number;
-  /** The attempt applies card text to attributes (#1668), whatever the setting, so the bot reads an ability's gain (#1959). */
-  cardText?: true;
   /** A second copy of the revealed dilemma it adds and places beneath the attempted mission, overcome there (#2397). */
   beneath?: true;
   /** The personnel of the attempting group, by title, it stops before the attempt starts (#2452). */
@@ -1460,16 +1445,16 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of an own gain at the end of Bilana System's crew
   // (#2964, `PRACTICE_BOT_GAINS_TSV`): their gains count in the attempt's totals. The attempt applies card text, so the bot
   // counts the gain of U.S.S. Centaur, its crewed ship, to its [DS9] crew (#2967, `personnelRowOnTable`).
-  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002', cardText: true },
+  'bot-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // Conflict of Interests, as `bot-resolve-noeffect`, with two personnel of a gain to the others present at the end of
   // Bilana System's crew (#2966, `PRACTICE_BOT_GROUP_GAINS_TSV`): their gains count in the crew's totals.
   'bot-group-gains': { title: 'Conflict of Interests', collectorsInfo: '26V002' },
   // Bynars' Password, "2 Engineer or 2 Programming", as `bot-drills`, with Silik Chameleon at the end of Bilana System's
   // crew (#2983, `PRACTICE_BOT_REQUIRED_SKILL_TSV`): the attempt strip offers his gain of a skill the dilemma requires.
-  'bot-required-skill': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
+  'bot-required-skill': { title: "Bynars' Password", collectorsInfo: '1C012' },
   // Bynars' Password, as `bot-required-skill`, with the two personnel of `PRACTICE_BOT_MISSION_SKILLS_TSV` at the end of
   // the crew (#2985): the attempt strip offers their gains once the score is above 0.
-  'bot-mission-skills': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
+  'bot-mission-skills': { title: "Bynars' Password", collectorsInfo: '1C012' },
   // A Pattern of Lies: the reveal rolls three personnel and keeps them, so the preview reads "Choose 1 of the
   // selected to be stopped" (or "Stops 3" when the three share a species), the same after a reload (#1594).
   'bot-resolve-pattern': { title: 'A Pattern of Lies', collectorsInfo: '10C001' },
@@ -1511,7 +1496,7 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Bilana System's crew, with Security Drills at the end of the core (#1959, `PRACTICE_BOT_DRILLS_TSV`) and the two
   // [Fed] U.S.S. Relativity in the hand. The preview reads "Stops Data Lucasian Chair *VP"; after Security Drills makes
   // a personnel with Engineer or Programming gain it, "No effect". The attempt applies card text, so the bot reads it.
-  'bot-drills': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
+  'bot-drills': { title: "Bynars' Password", collectorsInfo: '1C012' },
   // Command Decisions, "Choose a personnel who has Leadership or Officer to be stopped. If you cannot, randomly select a
   // personnel to be killed.", at Bilana System's crew, with Relam and Revised Chakotay at the end of the crew, Security
   // Drills at the end of the core and Chakotay First Officer at the end of the hand (#2093,
@@ -1706,7 +1691,7 @@ export function fixtureBotLabelAttempt(
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
   return {
     stops,
-    start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
+    start: { ...start, botDraw: n, botSpend: spend ?? n },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
       ...(onMission && mission ? [{ type: 'move' as const, id: onMission.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),

@@ -130,16 +130,14 @@ export function modifierValuesOf(table: TableState): unknown {
   const offTable = [...table.hand, ...table.brig];
   const people = [...groups, ...offTable].filter((c) => c.card?.type === 'personnel' || c.card?.type === 'equipment');
   const ships = [...rowShips, ...offTable.filter((c) => c.card?.type === 'ship')];
-  const p = (on: boolean) => people.map((c) => Object.values(personnelAttributesOnTable(table, c, on)));
-  const s = (on: boolean) => ships.map((c) => [...Object.values(shipAttributesOnTable(table, c, on)), shipRangeOnTable(table, c, on)]);
-  const span = (on: boolean) =>
-    ships.map((ship) => [0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => moveSpanTotal(table.missions, i, j, ship, table.core, on))));
   return {
-    personnel: [p(true), p(false)],
-    ships: [s(true), s(false)],
-    attributesOnTable: attributesOnTableOf(table, true),
+    personnel: people.map((c) => Object.values(personnelAttributesOnTable(table, c))),
+    ships: ships.map((c) => [...Object.values(shipAttributesOnTable(table, c)), shipRangeOnTable(table, c)]),
+    attributesOnTable: attributesOnTableOf(table),
     ranges: shipRangesOnTable(table, table.rangeUsed),
-    span: [span(true), span(false)],
+    span: ships.map((ship) =>
+      [0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => moveSpanTotal(table.missions, i, j, ship, table.core))),
+    ),
   };
 }
 

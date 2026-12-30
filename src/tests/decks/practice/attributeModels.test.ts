@@ -135,21 +135,6 @@ describe('Dark Dissension (#1664)', () => {
   });
 });
 
-describe('the option "Apply card text to attributes" off (#1664, #1668)', () => {
-  it('reads every personnel and ship at its printed values', () => {
-    const away = personnel('Away', { cost: '1', icons: '[tn]' });
-    const s = ship('Ship', { icons: '[tn]' });
-    const missions = slotsOf([
-      { mission: mission('Forty', '40', [enterpriseJ()]), awayTeam: [away] },
-      { mission: orlitus(), ships: [s] },
-    ]);
-    const core = [darkDissension()];
-    expect(personnelAttributesOnTable(tableOf(missions, core), away)).toEqual({ integrity: 5, cunning: 8, strength: 5 });
-    expect(personnelAttributesOnTable(tableOf(missions, core), away, false)).toEqual(PRINTED);
-    expect(shipAttributesOnTable(tableOf(missions, core), s, false)).toEqual({ weapons: 7, shields: 6 });
-  });
-});
-
 describe('the registry of attribute models (#1664)', () => {
   it.each([
     ['U.S.S. Enterprise-J', enterpriseJ()],

@@ -93,8 +93,8 @@ describe('Tal Celes Imprecise Analyst (#2973)', () => {
     });
     const crewOf = (t: TableState) => t.missions[slot].ships.find((s) => s.id === shipId)!.crew ?? [];
     const find = (cards: CardInstance[], name: string) => cards.find((c) => c.card?.originalName === name)!;
-    const talOf = (t: TableState, cardText = true) => {
-      const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, slot, shipId, cardText));
+    const talOf = (t: TableState) => {
+      const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, slot, shipId));
       const p = attempt.personnel[personnelIds.indexOf(find(crewOf(t), TAL).id)];
       return {
         facing: p.attrs.map((n, a) => n - p.printed.attrs[a]),
@@ -105,13 +105,10 @@ describe('Tal Celes Imprecise Analyst (#2973)', () => {
     it('is attributes +2 aboard U.S.S. Voyager with Janeway, its Commander, in the crew', () => {
       expect(crewOf(base).map((c) => c.card?.originalName)).toEqual(expect.arrayContaining([TAL, JANEWAY]));
       expect(talOf(withShip(base, VOYAGER))).toEqual({ facing: [2, 2, 2], requirement: NONE });
-      // The bot reads her own gains whether or not card text applies to attributes.
-      expect(talOf(withShip(base, VOYAGER), false).facing).toEqual([2, 2, 2]);
     });
 
     it('gains nothing aboard a ship no personnel of the crew is the Commander of', () => {
       expect(talOf(withShip(base, GALAXY)).facing).toEqual(NONE);
-      expect(talOf(withShip(base, GALAXY), false).facing).toEqual(NONE);
     });
   });
 

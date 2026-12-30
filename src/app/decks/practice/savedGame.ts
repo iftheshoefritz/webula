@@ -280,7 +280,8 @@ const isValidAttempt = (table: TableState): boolean => {
     // A bot attempt's record of its stack (#1556).
     (botStack === undefined || isIdList(botStack)) &&
     (botRevealed === undefined || isIdList(botRevealed)) &&
-    // The setting "Apply card text to attributes" a bot attempt froze (#1665).
+    // The setting "Apply card text to attributes" a bot attempt froze (#1665), which #3096 removed: a save from
+    // before still holds it, and it loads, unread, so the check stays rather than a strip in `repairTable`.
     (cardText === undefined || cardText === true)
   );
 };

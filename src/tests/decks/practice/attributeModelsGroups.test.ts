@@ -41,7 +41,6 @@ const tableOf = (missions: MissionSlot[], hand: CardInstance[] = []): AttributeT
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const PLUS_ONE = { integrity: 6, cunning: 7, strength: 5 };
 const of = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p);
-const off = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p, false);
 
 describe('Nador Curious Commander (#1667)', () => {
   const nador = () => personnel('Nador Curious Commander', { icons: '[cmd][au]' });
@@ -63,7 +62,6 @@ describe('Nador Curious Commander (#1667)', () => {
     expect(of(table, n)).toEqual({ integrity: 6, cunning: 7, strength: 5 });
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, elsewhere)).toEqual(PRINTED);
-    expect(off(table, au)).toEqual(PRINTED);
   });
 
   it('gives nothing while the completed mission is worth 39', () => {
@@ -140,7 +138,6 @@ describe('Doran (#1667)', () => {
       ]),
     );
     expect(of(table, d)).toEqual({ integrity: 4, cunning: 6, strength: 6 });
-    expect(off(table, d)).toEqual(DORAN);
   });
 
   it('gives nothing at two [Car] personnel, nor with a second Doran, nor counting the brig or the hand', () => {
@@ -197,7 +194,6 @@ describe('Brennan Scott (#1667)', () => {
     expect(of(tableOf(missions, hand(2)), b)).toEqual({ integrity: 6, cunning: 6, strength: 6 });
     expect(of(tableOf(missions, hand(9)), b)).toEqual({ integrity: 0, cunning: 0, strength: 0 });
     expect(of(tableOf(missions), b)).toEqual({ integrity: 8, cunning: 8, strength: 8 });
-    expect(off(tableOf(missions, hand(2)), b)).toEqual({ integrity: 8, cunning: 8, strength: 8 });
   });
 
   it('is unchanged in the hand', () => {

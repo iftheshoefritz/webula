@@ -219,7 +219,7 @@ describe('an attempt ability with a cost of several parts (#2012)', () => {
     const before = attempt(deck(5));
     const used = run(before, use(['h1']));
     expect(ids(used.table.discard)).toEqual(['h1', 'k0', 'k1']);
-    expect(attributesOnTableOf(used.table, true).p1?.integrity).toBe(7);
+    expect(attributesOnTableOf(used.table).p1?.integrity).toBe(7);
     expect(used.log).toHaveLength(1);
     expect(logEntryText(used.log[0])).toBe(
       'Invented Drills: discarded Deck h1, discarded Deck k0 and Deck k1 from the top of the draw deck, made Crewman p1 Integrity +2 until the end of Invented Snare',

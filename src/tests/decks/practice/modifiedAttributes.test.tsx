@@ -1,5 +1,4 @@
-// Issue #1666: with the setting "Apply card text to attributes" on (#1668), the bands of the
-// personnel and the ships show the attributes on the table, and each value that differs from the
+// Issue #1666: the bands of the personnel and the ships show the attributes on the table, and each value that differs from the
 // printed one carries an arrow, up in green or down in red. A ship's Range compares its Range on the
 // table, never the range left. Every card here is invented but the models' titles.
 jest.mock('@dnd-kit/core', () => {
@@ -54,28 +53,22 @@ const renderPersonnel = (c: CardInstance, onTable?: Parameters<typeof PersonnelO
   );
 
 describe('attributesOnTableOf (#1666)', () => {
-  it("gives a [TN] personnel at a mission Dark Dissension's values with the setting on", () => {
+  it("gives a [TN] personnel at a mission Dark Dissension's values", () => {
     const tn = personnel('Tn Dissident', { icons: '[TN]' });
     const other = personnel('Plain Officer');
     const missions = slotsOf([{ awayTeam: [tn, other] }]);
-    expect(attributesOnTableOf(tableOf(missions, [card('Dark Dissension', 'event')]), true)).toEqual({
+    expect(attributesOnTableOf(tableOf(missions, [card('Dark Dissension', 'event')]))).toEqual({
       [tn.id]: { integrity: 4, cunning: 7 },
     });
-  });
-
-  it('is empty with the setting off', () => {
-    const tn = personnel('Tn Dissident', { icons: '[TN]' });
-    expect(attributesOnTableOf(tableOf(slotsOf([{ awayTeam: [tn] }]), [card('Dark Dissension', 'event')]), false)).toEqual({});
   });
 
   it('covers the crew of a ship and the ship, its Range too', () => {
     const medic = personnel('Medic', { affiliation: 'Federation', skills: 'Medical' });
     const pasteur = ship('U.S.S. Pasteur Medical Ship', { icons: '[TN]' }, [medic]);
     const missions = slotsOf([{ ships: [pasteur] }]);
-    const map = attributesOnTableOf(tableOf(missions, []), true);
+    const map = attributesOnTableOf(tableOf(missions, []));
     expect(map[pasteur.id]).toEqual({ range: 12 });
     expect(map[medic.id]).toBeUndefined();
-    expect(attributesOnTableOf(tableOf(missions, []), false)).toEqual({});
   });
 
   it('never marks a blank printed value', () => {

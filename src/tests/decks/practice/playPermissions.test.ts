@@ -43,7 +43,7 @@ function table(over: Partial<TableState> & { awayTeam?: CardInstance[]; missionC
 }
 
 const run = (start: TableState, action: GameAction, checkRules = true) => {
-  const chosen = withShuffleOrders(start, action, [], false, checkRules);
+  const chosen = withShuffleOrders(start, action, [], checkRules);
   return { state: gameReducer(initialGameState(start), chosen), chosen };
 };
 

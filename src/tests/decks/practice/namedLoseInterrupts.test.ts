@@ -44,9 +44,7 @@ const gametextOf = (title: string) => String(cardData.find((r) => r.originalName
 const rowOf = (title: string, index = 0) => ATTEMPT_ABILITIES.find((a) => a.title === title && a.index === index)!;
 // The skills of a personnel as the bot reads them, with the card text on.
 const botSkills = (s: GameState, id: string) =>
-  String(
-    pileTableInputOf(s.table, s.table.attempt!.missionIndex, s.table.attempt!.shipId, true).cards.find((c) => c.id === id)!.card?.skills,
-  );
+  String(pileTableInputOf(s.table, s.table.attempt!.missionIndex, s.table.attempt!.shipId).cards.find((c) => c.id === id)!.card?.skills);
 const keywords = (s: GameState, id: string) => {
   const { view } = tableReadOf(s.table);
   return keywordsOf(view, groupOf(view, id)!.card);

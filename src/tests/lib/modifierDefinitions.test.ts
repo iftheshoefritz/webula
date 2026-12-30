@@ -236,12 +236,12 @@ describe('the order of the modifier rows (#2000)', () => {
   const hurried = card('hurried', 'Hurried Departure', { type: 'event' });
 
   it('Shadows of the Night sets the total before Hurried Departure takes 3 off, in either order of the core', () => {
-    expect(spanOf(from, to, ship, [], true)).toBe(4);
-    expect(spanOf(from, to, ship, [shadows], true)).toBe(5);
-    expect(spanOf(from, to, ship, [hurried], true)).toBe(1);
+    expect(spanOf(from, to, ship, [])).toBe(4);
+    expect(spanOf(from, to, ship, [shadows])).toBe(5);
+    expect(spanOf(from, to, ship, [hurried])).toBe(1);
     // The total of 4 becomes 5, and 3 comes off what it set; the other way round it would be 5.
-    expect(spanOf(from, to, ship, [shadows, hurried], true)).toBe(2);
-    expect(spanOf(from, to, ship, [hurried, shadows], true)).toBe(2);
+    expect(spanOf(from, to, ship, [shadows, hurried])).toBe(2);
+    expect(spanOf(from, to, ship, [hurried, shadows])).toBe(2);
   });
 
   it('the rows in the reverse order of the titles give the same rows by title and the same titles', () => {

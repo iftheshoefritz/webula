@@ -90,7 +90,6 @@ function table({
       spend: 2,
       phase,
       drawn: 0,
-      cardText: true,
       botDraw: 2,
       botSpend: 2,
       botStack: stack.map((c) => c.id),
@@ -110,7 +109,7 @@ const gain = (targetId: string, skill?: string, id = 'practice'): GameAction => 
 const under: MoveTarget = { zone: 'missionPile', missionIndex: 0, pile: 'underMission' };
 const SECURITY = SKILL_INDEX.security;
 
-const pileOf = (s: GameState): PileAttempt => pileAttemptOf(pileTableInputOf(s.table, 0, undefined, true)).attempt;
+const pileOf = (s: GameState): PileAttempt => pileAttemptOf(pileTableInputOf(s.table, 0, undefined)).attempt;
 const playOf = (attempt: PileAttempt, modifiers?: PlayModifiers) =>
   new PlayState({ attempt: modifiers ? { ...attempt, modifiers } : attempt, rand: seededRandom(1) });
 

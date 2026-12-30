@@ -55,7 +55,6 @@ describe('?fixture=bot-drills (#1959)', () => {
 
   it('offers Security Drills on the revealed dilemma, for each personnel, with the skills each has', () => {
     const s = deal();
-    expect(s.table.attempt?.cardText).toBe(true);
     expect(preview(s)).toBe('Stops Data Lucasian Chair *VP');
     const offers = attemptAbilitiesOf(s).filter((o) => o.id === drillsOf(s).id);
     expect(offers.length).toBeGreaterThan(1);

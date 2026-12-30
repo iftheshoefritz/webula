@@ -25,10 +25,9 @@
 // flipped between three letters and one with the rounding of each width. Its plain capitals and
 // short words need no inset as wide as the personnel's small capitals do.
 //
-// With the setting "Apply card text to attributes" on (#1668), both bands show the attributes on the
-// table (#1666, `attributesOnTableOf`) in place of the printed ones, and each value that differs from
-// the printed value carries an arrow left of its number: up in green for a rise, down in red for a
-// fall. The arrow takes its width from the word: a ship's words drop a tier sooner, and a personnel's
+// Both bands show the attributes on the table (#1666, `attributesOnTableOf`) in place of the printed
+// ones, and each value that differs from the printed value carries an arrow left of its number: up in
+// green for a rise, down in red for a fall. The arrow takes its width from the word: a ship's words drop a tier sooner, and a personnel's
 // word that would squeeze below `MIN_LABEL_SQUEEZE` beside an arrow goes, leaving the arrow and the
 // number. Range compares the Range on the table with the printed Range, never the range left.
 import auIcon from '../../../../public/icons/icon_au.gif';
@@ -821,8 +820,7 @@ export function ShipRangeLeftBox({
 // The attributes card text changes on a whole card (#1676), each patched over its printed box with
 // its arrow: a personnel's Integrity, Cunning and Strength, a ship's Weapons and Shields. The Range
 // is `ShipRangeLeftBox`'s. Each patch is `whole-card-<attribute>`, its `aria-label` "Integrity 3,
-// printed 4". An unmodified value, and every value with "Apply card text to attributes" off, draws
-// none.
+// printed 4". An unmodified value draws none.
 export function WholeCardAttributeBoxes({
   card,
   imageSrc,
