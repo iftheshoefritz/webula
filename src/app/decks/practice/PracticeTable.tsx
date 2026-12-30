@@ -61,7 +61,8 @@ import {
 } from './dilemmaTitles';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
-import useLocalStorage from '../../../hooks/useLocalStorage';
+import useSetting from '../../../hooks/useSetting';
+import { SETTINGS, settingInEffect } from '../../../lib/settings';
 import { attemptWarningsOf } from './attemptRules';
 import { ruleWarningText } from './playRules';
 import { AttemptDialog } from './AttemptPanel';
@@ -175,7 +176,7 @@ import { DilemmaPileButton, DiscardPile, DrawPileButton, PileControls, TablePlan
 import { DilemmaStackFaceUp, DilemmaStackPile } from './DilemmaStack';
 import { RotateDeviceOverlay } from './RotateDeviceOverlay';
 import { RemeasureDroppables } from './RemeasureDroppables';
-import { LEAN_IN_KEY, leanStackSlot, useLeanCamera } from './useLeanCamera';
+import { leanStackSlot, useLeanCamera } from './useLeanCamera';
 
 // Issue #1337: the turn and score controls of the full table, in the column left of the mission row
 // (`TOUCH_CONTROLS_COLUMN`), below the corner buttons: the turn over the next-turn button, then the
@@ -196,16 +197,10 @@ function contentPadding(insets: SafeAreaInsets): React.CSSProperties | undefined
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
-// The localStorage key of the setting "Resolve events automatically" (#1727).
-export const RESOLVE_EVENTS_KEY = 'practice-resolve-events';
-
-// The localStorage key of the setting "Check uniqueness and limits" (#1821).
-export const CHECK_RULES_KEY = 'practice-check-rules';
-
-// The localStorage key of the setting "Choose cards in a carousel" (#1899), on by default (#2061): a
-// dilemma's choice, a crew, an away team and a resolution's choices open in the carousel in place of
-// the grid. The draw deck, the dilemma pile and the discard pile always open `PileCarousel` (#2061).
-export const PILE_CAROUSEL_KEY = 'practice-pile-carousel';
+// The localStorage keys of the practice settings, whose entries `src/lib/settings.ts` holds.
+export const RESOLVE_EVENTS_KEY = SETTINGS.resolveEvents.key;
+export const CHECK_RULES_KEY = SETTINGS.checkRules.key;
+export const PILE_CAROUSEL_KEY = SETTINGS.pileCarousel.key;
 
 // The deck each hand's "→ top" and "→ bottom" buttons send its selected cards to (#994).
 const HAND_DECK = { hand: 'drawDeck', dilemmaHand: 'dilemmaPile' } as const;
@@ -299,14 +294,21 @@ function PracticeDrawContent() {
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
   // Whether a played event that resolves goes to the resolving zone (#1727); the Play target reads it.
-  const [resolveEventsOn, setResolveEventsOn] = useLocalStorage<boolean>(RESOLVE_EVENTS_KEY, false);
+  const [resolveEventsOn, setResolveEventsOn] = useSetting('resolveEvents');
   // Whether a play or a placement checks uniqueness and the limits per mission and per ship (#1821). It
   // joins each action in `withShuffleOrders`, so the reducer reads no storage; it blocks no move.
-  const [checkRulesOn, setCheckRulesOn] = useLocalStorage<boolean>(CHECK_RULES_KEY, false);
-  const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, true);
-  const [leanInStored, setLeanInOn] = useLocalStorage<boolean>(LEAN_IN_KEY, false);
+  const [checkRulesOn, setCheckRulesOn] = useSetting('checkRules');
+  const [pileCarouselOn, setPileCarouselOn] = useSetting('pileCarousel');
+  const [leanInStored, setLeanInOn] = useSetting('leanIn');
+  const practiceSettings = { resolveEvents: resolveEventsOn, checkRules: checkRulesOn, pileCarousel: pileCarouselOn, leanIn: leanInStored };
+  const practiceSettingSetters = {
+    resolveEvents: setResolveEventsOn,
+    checkRules: setCheckRulesOn,
+    pileCarousel: setPileCarouselOn,
+    leanIn: setLeanInOn,
+  };
   // #2250: the lean is in effect only with the carousel on, which opens its crews, away teams and choices.
-  const leanInOn = leanInStored && pileCarouselOn;
+  const leanInOn = settingInEffect('leanIn', practiceSettings);
   // The end of each move of the camera, so dnd-kit measures the droppables where they stopped.
   const [leanMoves, setLeanMoves] = useState(0);
   const [countersListOpen, setCountersListOpen] = useState(false);
@@ -1625,14 +1627,8 @@ function PracticeDrawContent() {
           onRedo={handleRedo}
           undoRedoRow={!finePointer && !attemptViewShows}
           turnScoreColumn={!attemptViewShows}
-          resolveEvents={resolveEventsOn}
-          onToggleResolveEvents={() => setResolveEventsOn((on) => !on)}
-          checkRules={checkRulesOn}
-          onToggleCheckRules={() => setCheckRulesOn((on) => !on)}
-          pileCarousel={pileCarouselOn}
-          onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
-          leanIn={leanInStored}
-          onToggleLeanIn={() => setLeanInOn((on) => !on)}
+          settings={practiceSettings}
+          onToggleSetting={(id) => practiceSettingSetters[id]((on) => !on)}
           botGame={table.opponent === 'bot'}
           botPile={table.botPile}
           plainDeck={plainDeck}

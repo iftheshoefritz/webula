@@ -14,6 +14,14 @@ import UpdatePrompt from '../../../components/UpdatePrompt';
 import type { ServiceWorkerUpdate } from './useServiceWorker';
 import { FullscreenIcon, GameLogIcon, MenuIcon, RedoIcon, UndoIcon } from './practiceIcons';
 import { CONTROLS_COLUMN_WIDTH } from './TurnScoreColumn';
+import {
+  PRACTICE_SETTING_IDS,
+  SETTINGS,
+  settingEnabled,
+  settingInEffect,
+  type BooleanSettingId,
+  type SettingValues,
+} from '../../../lib/settings';
 
 // A home for the controls that act on the whole game rather than one zone (#722): Reset, and
 // Load deck (#780), which opens the Drive picker. Reset throws away the current game, so the
@@ -92,14 +100,8 @@ export function GameMenu({
   onRedo,
   undoRedoRow,
   turnScoreColumn,
-  resolveEvents,
-  onToggleResolveEvents,
-  checkRules,
-  onToggleCheckRules,
-  pileCarousel,
-  onTogglePileCarousel,
-  leanIn,
-  onToggleLeanIn,
+  settings,
+  onToggleSetting,
   botGame,
   botPile,
   plainDeck,
@@ -144,19 +146,9 @@ export function GameMenu({
   // The turn and score column shows below the corner buttons, on the full table of either device
   // (#1451): the corner column then takes its width, so both share one centre line (#1447).
   turnScoreColumn: boolean;
-  // The setting "Resolve events automatically" (#1727).
-  resolveEvents: boolean;
-  onToggleResolveEvents: () => void;
-  // The setting "Check uniqueness and limits" (#1821).
-  checkRules: boolean;
-  onToggleCheckRules: () => void;
-  // The setting "Choose cards in a carousel" (#1899): a crew, an away team and a choice open in the carousel.
-  // The draw deck, the dilemma pile and the discard pile open it whatever the setting (#2061).
-  pileCarousel: boolean;
-  onTogglePileCarousel: () => void;
-  // The setting "Lean in on a mission" (#2246), the camera over the table.
-  leanIn?: boolean;
-  onToggleLeanIn?: () => void;
+  // The values of the practice settings, which Settings & help toggles in the order of `src/lib/settings.ts`.
+  settings: Pick<SettingValues, BooleanSettingId>;
+  onToggleSetting: (id: BooleanSettingId) => void;
   // A game against the dilemma bot (#1289), and the name of the bot's pile (#1520).
   botGame: boolean;
   // The bot game's pile, absent for the Chula pile: Make available offline keeps it (#2119).
@@ -224,51 +216,32 @@ export function GameMenu({
               <button type="button" onClick={onControls} className={SPLASH_ITEM_CLASS}>
                 Controls
               </button>
-              <button
-                type="button"
-                onClick={onToggleResolveEvents}
-                aria-pressed={resolveEvents}
-                data-testid="game-menu-resolve-events"
-                className={SPLASH_ITEM_CLASS}
-              >
-                Resolve events automatically: {resolveEvents ? 'On' : 'Off'}
-              </button>
-              <button
-                type="button"
-                onClick={onToggleCheckRules}
-                aria-pressed={checkRules}
-                data-testid="game-menu-check-rules"
-                className={SPLASH_ITEM_CLASS}
-              >
-                Check uniqueness and limits: {checkRules ? 'On' : 'Off'}
-              </button>
-              <button
-                type="button"
-                onClick={onTogglePileCarousel}
-                aria-pressed={pileCarousel}
-                data-testid="game-menu-pile-carousel"
-                className={SPLASH_ITEM_CLASS}
-              >
-                Choose cards in a carousel: {pileCarousel ? 'On' : 'Off'}
-              </button>
-              {/* #2250: the leaned table opens the crews, the away teams and a dilemma's choice in the
-                  carousel, so the lean needs the carousel. Off while the carousel is off; the stored
-                  setting stays, so turning the carousel back on restores it. */}
-              <button
-                type="button"
-                onClick={onToggleLeanIn}
-                disabled={!pileCarousel}
-                aria-pressed={!!leanIn && pileCarousel}
-                data-testid="game-menu-lean-in"
-                className={`${SPLASH_ITEM_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`}
-              >
-                Lean in on a mission: {leanIn && pileCarousel ? 'On' : 'Off'}
-                {!pileCarousel && (
-                  <span data-testid="game-menu-lean-in-note" className="block text-3xs font-normal">
-                    Needs Choose cards in a carousel
-                  </span>
-                )}
-              </button>
+              {PRACTICE_SETTING_IDS.map((id) => {
+                const entry = SETTINGS[id];
+                const enabled = settingEnabled(id, settings);
+                const on = settingInEffect(id, settings);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onToggleSetting(id)}
+                    disabled={!enabled}
+                    aria-pressed={on}
+                    data-testid={entry.testId}
+                    className={
+                      entry.enabledWhen ? `${SPLASH_ITEM_CLASS} disabled:opacity-50 disabled:cursor-not-allowed` : SPLASH_ITEM_CLASS
+                    }
+                  >
+                    {entry.label}: {on ? 'On' : 'Off'}
+                    {/* A setting that needs another is Off while the other is off; its stored value stays (#2250). */}
+                    {!enabled && entry.enabledWhen && (
+                      <span data-testid={`${entry.testId}-note`} className="block text-3xs font-normal">
+                        Needs {SETTINGS[entry.enabledWhen].label}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
               <button type="button" onClick={() => setView('offline')} className={SPLASH_ITEM_CLASS}>
                 {offlineItemLabel(offline.progress)}
               </button>

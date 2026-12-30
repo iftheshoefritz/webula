@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import posthog from 'posthog-js';
+import { readSetting, writeSetting } from '../lib/settings';
 
 // Preview deployments and the dev server of an agent browser check (NEXT_PUBLIC_AGENT_BROWSER=1) have
 // no real visitor to ask. There the banner only covers the bottom of the page and blocks clicks and drags.
@@ -16,7 +17,7 @@ const subscribeStorage = (onChange: () => void) => {
   return () => window.removeEventListener('storage', onChange);
 };
 
-const consentNeeded = () => !bannerIsDisabled() && localStorage.getItem('analytics_consent') === null;
+const consentNeeded = () => !bannerIsDisabled() && readSetting('analyticsConsent') === null;
 
 export default function ConsentBanner() {
   // Hidden on the server and through hydration, so the pre-rendered page has no banner.
@@ -25,7 +26,7 @@ export default function ConsentBanner() {
   const visible = needed && !answered;
 
   function accept() {
-    localStorage.setItem('analytics_consent', 'true');
+    writeSetting('analyticsConsent', true);
     // Re-init PostHog with full (non-anonymous) settings now that consent was given.
     // PostHog is already loaded in anonymous mode; calling init again with the same
     // instance name upgrades the configuration for the current session.
@@ -38,7 +39,7 @@ export default function ConsentBanner() {
   }
 
   function decline() {
-    localStorage.setItem('analytics_consent', 'false');
+    writeSetting('analyticsConsent', false);
     setAnswered(true);
   }
 
