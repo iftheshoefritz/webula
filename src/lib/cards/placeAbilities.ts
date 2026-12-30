@@ -73,3 +73,17 @@ export const reportsToRule = (
     },
   },
 });
+
+/**
+ * "You cannot command another headquarters mission or {Terrasphere 8}." (#3098): a rule of the deck that the deck
+ * builder reads (`deckRules.ts`). The missions it names besides the headquarters are the clause's `{…}` references.
+ */
+export const noOtherHeadquartersRule = (clause: string): AbilityInput => ({
+  clause,
+  is: 'continuous',
+  opens: { always: true },
+  model: {
+    concern: 'deck',
+    row: { text: clause, noOtherHeadquarters: true, nor: [...clause.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]) },
+  },
+});

@@ -9,7 +9,7 @@ import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands, commandsNone, playedAboardShip } from '../tableView';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
-import { printedHeadquartersRule } from './placeAbilities';
+import { noOtherHeadquartersRule, printedHeadquartersRule } from './placeAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -100,6 +100,7 @@ export const ALPU: CardDefinition[] = [
   ]),
   defineCard('Luna Orpheus Mining Facility', [
     printedHeadquartersRule('You may play [SF] ships, [SF] Dissident personnel, [Non] Human personnel, and equipment at this mission.'),
+    noOtherHeadquartersRule('You cannot command another headquarters mission.'),
   ]),
   defineCard('Vorik Unflappable', [
     // (#2799, 9d of #2768) A "While … attempting a mission" action, the whole attempt (Glossary › attempting missions,

@@ -13,6 +13,7 @@
 
 import type { AttemptAbility } from '../attemptAbilities';
 import type { CostModel } from '../costModels/model';
+import type { DeckRuleRow } from '../deckRules';
 import type { MissionAbility, MissionModel } from '../missionModels';
 import type { ModifierRow } from '../modifiers/model';
 import type { OrderModel } from '../orderModels';
@@ -159,7 +160,8 @@ export type ConcernRow =
   | { concern: 'mission'; row: MissionAbility; label: string }
   | { concern: 'attemptAbility'; row: AttemptAbility }
   | { concern: 'place'; row: PlaceModel }
-  | { concern: 'requirement'; row: CardRequirementRow };
+  | { concern: 'requirement'; row: CardRequirementRow }
+  | { concern: 'deck'; row: DeckRuleRow };
 
 export type Concern = ConcernRow['concern'];
 
@@ -175,6 +177,7 @@ export interface ConcernIndex {
   attemptAbility: AttemptAbility;
   place: PlaceModel;
   requirement: CardRequirementRow;
+  deck: DeckRuleRow;
 }
 
 /** Whether an ability is a continuous effect ("simply in effect and … not actions") or an action. */
