@@ -48,3 +48,6 @@ tsconfig.tsbuildinfo
 public/sw.js
 public/sw.js.map
 public/swe-worker-*.js
+
+# changelog backfill worksheets (scripts/changelog_backfill.mjs)
+/changelog-worksheets/
