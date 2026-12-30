@@ -135,6 +135,7 @@ import {
   triggerUnstopCandidatesOf,
   eventDownloadOf,
 } from './pending';
+import { unhandledKind } from '../../../../lib/unhandledKind';
 
 // What `runStage` runs: an effect's stage, a stage of a mission's spend of counters (#2098) at the mission `slot`, or
 // the steps of a state effect (#3099, `stateEffects.ts`) of the card `id`.
@@ -1049,54 +1050,58 @@ export function runStage(
       record = ran.record;
       continue;
     }
-    if (step.kind === 'chooseValue' && step.of.kind === 'skill') {
-      // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
-      // Welcome (#2698): any skill less its exclusions, named for the opponent.
-      // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
-      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.skill !== 'string') return null;
-      if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
-      // Benjamin Sisko Outlaw (#3054): a pick that lasts while the card stays in play.
-      table = tableReducer(table, {
-        type: 'setNamed',
-        id: subject.pending.id,
-        named: input.skill,
-        ...(step.of.inPlay ? { namedInPlay: true as const } : {}),
-      });
-      record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
-      continue;
-    }
-    if (step.kind === 'chooseValue' && step.of.kind === 'affiliation' && step.of.anyOn) {
-      // Sector 21396 Commandeer Prototype (#2823): any affiliation, kept on the ship the download before it placed, which
-      // the download's stage always places.
-      const ship = downloadedShipOf(table, recordsSoFar(start, subject));
-      if (!ship || typeof input.affiliation !== 'string' || !chooseAffiliationOptions(table, step.of).includes(input.affiliation))
-        return null;
-      table = tableReducer(table, { type: 'setKeptAffiliation', id: ship.id, affiliation: input.affiliation });
-      record = { step: 'affiliation', card: cardName(start, ship.id), affiliation: input.affiliation };
-      continue;
-    }
-    if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
-      // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
-      // none to pick the step takes no pick, and executing the order again ends the earlier effect.
-      if (subject.kind !== 'order') return null;
-      const options = chooseAffiliationOptions(table, step.of);
-      if (
-        options.length === 0
-          ? input.affiliation !== undefined
-          : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)
-      ) {
-        return null;
+    if (step.kind === 'chooseValue') {
+      if (step.of.kind === 'skill') {
+        // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
+        // Welcome (#2698): any skill less its exclusions, named for the opponent.
+        // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
+        if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.skill !== 'string') return null;
+        if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
+        // Benjamin Sisko Outlaw (#3054): a pick that lasts while the card stays in play.
+        table = tableReducer(table, {
+          type: 'setNamed',
+          id: subject.pending.id,
+          named: input.skill,
+          ...(step.of.inPlay ? { namedInPlay: true as const } : {}),
+        });
+        record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
+        continue;
       }
-      table = tableReducer(table, {
-        type: 'setKeptAffiliation',
-        id: subject.pending.id,
-        ...(input.affiliation ? { affiliation: input.affiliation } : {}),
-      });
-      record = {
-        step: 'affiliation',
-        card: cardName(start, subject.pending.id),
-        ...(input.affiliation ? { affiliation: input.affiliation } : {}),
-      };
+      if (step.of.kind === 'affiliation' && step.of.anyOn) {
+        // Sector 21396 Commandeer Prototype (#2823): any affiliation, kept on the ship the download before it placed, which
+        // the download's stage always places.
+        const ship = downloadedShipOf(table, recordsSoFar(start, subject));
+        if (!ship || typeof input.affiliation !== 'string' || !chooseAffiliationOptions(table, step.of).includes(input.affiliation))
+          return null;
+        table = tableReducer(table, { type: 'setKeptAffiliation', id: ship.id, affiliation: input.affiliation });
+        record = { step: 'affiliation', card: cardName(start, ship.id), affiliation: input.affiliation };
+        continue;
+      }
+      if (step.of.kind === 'affiliation') {
+        // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
+        // none to pick the step takes no pick, and executing the order again ends the earlier effect.
+        if (subject.kind !== 'order') return null;
+        const options = chooseAffiliationOptions(table, step.of);
+        if (
+          options.length === 0
+            ? input.affiliation !== undefined
+            : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)
+        ) {
+          return null;
+        }
+        table = tableReducer(table, {
+          type: 'setKeptAffiliation',
+          id: subject.pending.id,
+          ...(input.affiliation ? { affiliation: input.affiliation } : {}),
+        });
+        record = {
+          step: 'affiliation',
+          card: cardName(start, subject.pending.id),
+          ...(input.affiliation ? { affiliation: input.affiliation } : {}),
+        };
+        continue;
+      }
+      // An `of` that none of the blocks above handles changes nothing, as before.
       continue;
     }
     if (step.kind === 'chooseOne') {
@@ -1510,6 +1515,9 @@ export function runStage(
       table = next;
       continue;
     }
+    // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time
+    // a kind the code no longer knows, from a saved game, falls off the loop as before.
+    unhandledKind(step);
   }
   if (toTop) {
     const topped = downloadOntoDrawDeck(table, toTop);
