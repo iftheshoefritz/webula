@@ -20,12 +20,12 @@ the pairs that must stay readable.
 
 **Press a button.** `Button` (`src/components/Button.tsx`): `primary` for the main action, `secondary`
 beside it, `danger`, and `icon` for a glyph with an `aria-label`. A look is shared as a component,
-not as one more class (#3127). See it in the dialogs of `/decks?fixture=1`.
+not as one more class (#3127). See it on Compare deck of `/decks?fixture=1`.
 
 **Answer a dialog.** `Dialog` (`src/components/Dialog.tsx`): the backdrop, the box, the X at the top
 right (`PanelCloseButton`, #1780), a tap on the backdrop and Escape close it, and Escape closes only
 the top layer. Only the body scrolls, so the X and the last button stay in view at 667×375. A dialog
-over a dialog passes `nested`. See it in Save as of `/decks?fixture=1`, or the decklist of the game
+over a dialog passes `nested`. See it in Compare deck of `/decks?fixture=1`, or the decklist of the game
 menu on `/decks/practice?fixture=piles`.
 
 **Close a panel.** Every panel has a close button at its top right corner (#1780):
@@ -47,12 +47,12 @@ either.
 
 **Look at the table.** `ViewTableButton` (`src/app/decks/practice/ViewTableButton.tsx`), the big
 struck-out eye, hides a panel, a carousel or a layout so the player sees the table (#3109). It is
-not the open eye that reveals a card. See it on the resolving panel of
-`/decks/practice?fixture=resolving`.
+not the open eye that reveals a card. See it on the carousel that `/decks/practice?fixture=resolving` opens, or on any panel of
+`/decks/practice?fixture=piles`.
 
 **Resolve a card.** Every card that resolves uses the same resolving panel (#2659): `ResolvingPanel`
-(`src/app/decks/practice/ResolvingPanel.tsx`), with its steps, its prompt and its small card. Add a
-step to it; do not write a panel for one card. See it on `/decks/practice?fixture=resolving`.
+(`src/app/decks/practice/ResolvingPanel.tsx`), with its steps, its prompt and its small card. Add a step to it; do not write a panel for one card. See it on `/decks/practice?fixture=resolving`:
+its X collapses the step's carousel to the small card, which a tap opens again.
 
 **An ability is available.** It looks different from a selected item (#3115): the amber **Use**
 badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (#3125). Amber is for
@@ -65,8 +65,7 @@ Skip each offer; a mandatory response opens by itself (#3137). See it on
 
 **Act on the cards of a place.** `cardActions()` and `CardActions`
 (`src/app/decks/practice/CardActions.tsx`): one list for the grid panel and the carousel (#3132). An
-action that cannot act yet shows disabled, not hidden. See it on a crew of
-`/decks/practice?fixture=piles`.
+action that cannot act yet shows disabled, not hidden. See it on the away team of `/decks/practice?fixture=piles`.
 
 **Pick cards.** The hand, the carousel and the grid panel select with the same green as
 `ChoiceOption` (#3131). A pile opens in `PileCarousel` (`src/app/decks/practice/PileCarousel.tsx`):
