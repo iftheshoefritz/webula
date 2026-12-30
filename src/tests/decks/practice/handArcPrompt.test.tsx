@@ -130,10 +130,19 @@ describe('a "when you play" discard on the prompt (#2463)', () => {
     expect(result.current.handPicks).toEqual(['h3', 'h1']);
   });
 
-  it('keeps the panel for a card that does not opt in (Damar Martyred Outlaw)', () => {
-    const { result } = stagesOf(played(table({ hand: [TRICORDER, DAMAR] }), 'damar'));
-    expect(result.current.promptStep).toBeUndefined();
-    expect(result.current.playedStep).toMatchObject({ step: 'discardFromHand' });
+  it('puts the discard of a card with no opt-in on the prompt too, with the same entry and one undo (#3160)', () => {
+    const start = played(table({ hand: [TRICORDER, PHASER, DAMAR] }), 'damar');
+    const { result, sent } = stagesOf(start);
+    expect(result.current.promptKind).toBe('played');
+    expect(result.current.promptStep).toMatchObject({ step: 'discardFromHand', count: 1 });
+    act(() => result.current.toggleHandPick('h1'));
+    const step = result.current.promptStep;
+    if (step?.step !== 'discardFromHand') throw new Error('no discard step');
+    step.onDiscard(result.current.handPicks);
+    expect(sent).toEqual([{ type: 'effectStep', ids: ['h1'] }]);
+    const done = run(start, sent[0]);
+    expect(done.log).toEqual(run(start, { type: 'effectStep', ids: ['h1'] }).log);
+    expect(gameReducer(done, { type: 'undo' }).table.hand.map((c) => c.id)).toEqual(['h1', 'h2', 'damar']);
   });
 });
 

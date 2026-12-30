@@ -595,6 +595,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
 | `triggerRowField byHand` | Ferocity | Kurn Bajoran Security Officer |
+| `triggerRowField prompt` | Six of Ten Invalidation Drone (#3160) | Sonak Recommended Science Officer (a download) |
 | `effectStep endAttempt` | Kes Getting Back (#2982) | none in the data yet |
 | `card.selector thisAndPresent` | Kes Getting Back (#2982) | none in the data yet |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
@@ -748,14 +749,16 @@ The "when you play" rows, the events' resolve rows and the orders are all in the
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,
 `resolvedAs(clause, steps, options)` and `ordered(row)` of `cards/effectAbilities.ts` wrap one row; the builders of a
 templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
-`src/lib/playModels/rows.ts`, a leaf. A row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112; a field of
-a "when you play" row or a trigger row too, #2463) shows the effect's draws and the steps whose cards are in the hand
-arc in the thin prompt bar of `ResolvePrompt.tsx` instead of the resolving panel: the bottom, a discard from hand, a
-discard to draw, and the hand side of an exchange, whose "Next" hands the pick to the table side. A fixed draw
+`src/lib/playModels/rows.ts`, a leaf. The steps whose cards are in the hand arc resolve in the thin prompt bar of
+`ResolvePrompt.tsx` instead of the resolving panel, for every event, "when you play" effect and trigger, with no
+opt-in (#3160): the bottom, a discard from hand, a discard to draw, and the hand side of an exchange, whose "Next"
+hands the pick to the table side. A row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112; a field of a
+"when you play" row or a trigger row too, #2463) adds the effect's draws to the prompt, and the download and the
+exchange's table side to the carousel below; with no `prompt` those keep the panel. A fixed draw
 is a bar with only a confirm; a card of the hand the step does not offer is dimmed and takes no tap. An event's
 prompt has Cancel where its panel has it (not on the bottom step); a played card's or a trigger's has Skip on a
 "may" stage and no Cancel. A hand-arc step with nothing to pick that the panel explains (a discard to draw with an
-empty hand, an exchange with no side, a download with no personnel available) keeps the panel. An order keeps the panel. With no `prompt` every step uses the
+empty hand, an exchange with no side, a download with no personnel available) keeps the panel. An order keeps the
 panel. With "Choose
 cards in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
 (#2380): its top bar holds the task, the count, "Draw N" and Cancel, the label under the middle card its place and

@@ -1859,7 +1859,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // With the carousel on, the draw step is `promptStep` too, and `promptInCarousel` (#2380) says it chooses in the
   // carousel's choice mode instead of the candidate row and the prompt bar; the picks are the same `resolveChoice`.
   // #2463: the subject of the prompt is the resolving card, a pending "when you play" effect or a trigger in
-  // progress, each with the opt-in of its own row; an order keeps the panel.
+  // progress; an order keeps the panel. Its hand-arc steps are on the prompt for every row (#3160), and its draws and
+  // download follow the opt-in of its own row.
   const promptSubject: {
     kind: 'resolving' | 'played' | 'trigger';
     id: string;

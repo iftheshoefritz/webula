@@ -819,7 +819,11 @@ export interface TriggerRow {
    * and each card's row says when the bot takes it.
    */
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
-  /** How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the hand-arc steps on the prompt bar. */
+  /**
+   * How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the draws on the prompt bar,
+   * and the download and the exchange's table side in the carousel. The hand-arc steps are on the prompt bar for every
+   * row (#3160).
+   */
   prompt?: 'inPlace';
   /**
    * The part of the row's effect the player does by hand (#2735), the twin of `CombatStep.ifWinByHand`: an effect on an
