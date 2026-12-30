@@ -12,7 +12,9 @@
 //    response actions" (step 8). A copy is a source, so each copy offers its own: "he or she must perform that action
 //    once for each copy";
 // 4. the optional ones (step 9). "The opportunity to take response actions ends when all players pass
-//    consecutively": Pass skips every optional offer that stands, in one `triggersPassed` entry.
+//    consecutively": Pass skips every optional offer that stands, in one `triggersPassed` entry. The player's next step
+//    does too (#3138, `declinedStepState`): the bot's Resolve, its draw, Attempt done or a draw declines them, in its own
+//    entry, so an optional offer never holds the game; a mandatory one does (`stepHeldBy`).
 //
 // "All interrupt response actions are optional. For non-interrupt response actions, optional response actions use the
 // word 'may'. Mandatory response actions do not": `responseOfRow` reads that from the card definitions. A `botDeck`
