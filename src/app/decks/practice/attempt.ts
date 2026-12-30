@@ -62,13 +62,13 @@ import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
-import { shipAttributesOnTable } from './attributeModels';
-import { shipRangeOnTable } from './shipRange';
+import { shipAttributesOf } from './attributeModels';
+import { shipRangeOf } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { isConsume, modifierCardOf, personnelRowInPlay, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
+import { isConsume, modifierCardOf, personnelRowInPlay, type TableRead, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -124,6 +124,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const top = dilemmaStack[0];
   if (!attempt || !top) return null;
   const live = pileTableInputOf(table, attempt.missionIndex, attempt.shipId);
+  const read = tableReadOf(table);
   // The snapshot's personnel, each looked up wherever the card is now, with the snapshot's stopped flag,
   // and the equipment of the row as it stands, which the snapshot does not hold.
   const input: PileTableInput =
@@ -133,7 +134,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
-              const row = found && personnelRowOnTable(table, found, personnelRowInPlay(found, table));
+              const row = found && personnelRowOnTable(table, read, found, personnelRowInPlay(found, table));
               return {
                 // Aboard the ship it is the Commander of (#2973), as the live crew marks it: Tal Celes's partner test reads it.
                 card: row && live.cards.some((c) => c.id === p.id && c.card?.commandsItsShip) ? { ...row, commandsItsShip: true } : row,
@@ -901,9 +902,16 @@ const NO_OWN_GAINS: OwnGains = { gains: false };
 // are not listed skills: `listedSkills` keeps the printed ones, for the pile's first skill.
 // The personnel's own gains, its `selfGain` rows, stay out of the row (#2110): the bot counts each of them itself, from
 // the rows (`personnelGainsOf`), once, and settles the partner gains again before each dilemma (#1357).
-function personnelRowOnTable(table: TableState, card: CardInstance | undefined, row: CardInstance['card']): CardInstance['card'] {
+// `read` is the reader of `table`, which the caller builds once for its whole group (#3096): one per personnel made the
+// bot's label rebuild the table view for every card.
+function personnelRowOnTable(
+  table: TableState,
+  read: TableRead,
+  card: CardInstance | undefined,
+  row: CardInstance['card'],
+): CardInstance['card'] {
   if (!card || row?.type !== 'personnel') return row;
-  const { view } = tableReadOf(table);
+  const { view } = read;
   const target = modifierCardOf(card);
   const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
@@ -964,12 +972,12 @@ const withShipCommand = (row: CardInstance['card'], ship: ViewTableCard | undefi
     : row;
 
 // A ship's row with its Range, Weapons and Shields on the table (#1665).
-function shipRowOnTable(table: TableState, ship: CardInstance | undefined, row: CardInstance['card']): CardInstance['card'] {
+function shipRowOnTable(read: TableRead, ship: CardInstance | undefined, row: CardInstance['card']): CardInstance['card'] {
   if (!ship || !row) return row;
   return {
     ...row,
-    range: shipRangeOnTable(table, ship),
-    ...shipAttributesOnTable(table, ship),
+    range: shipRangeOf(read, ship),
+    ...shipAttributesOf(read, ship),
   };
 }
 
@@ -1043,6 +1051,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   const consumeTitles = consumeTitlesOf(table);
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
+  // The reader of the table as it stands, built once for the group and its ship.
+  const read = tableReadOf(table);
   // The instances the attribute models read, by id.
   const instances = attemptingCards(table, missionIndex, shipId) ?? [];
   const instanceOf = (id: string) => instances.find((c) => c.id === id);
@@ -1052,7 +1062,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
-      card: withShipCommand(withTimedSpecies(personnelRowOnTable(table, instanceOf(c.id), c.row), timedSpeciesOf(view, c.id)), ship),
+      card: withShipCommand(withTimedSpecies(personnelRowOnTable(table, read, instanceOf(c.id), c.row), timedSpeciesOf(view, c.id)), ship),
       stopped: c.stopped,
       ...(c.notOwned ? { notOwned: true as const } : {}),
       // Leap of Faith (#2685): "he or she cannot be stopped by dilemmas until the end of this turn"; or a standing
@@ -1067,7 +1077,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       missionIndex,
       attempting.map((c) => c.row),
     ),
-    ship: ship && shipRowOnTable(table, shipInstance, ship.row),
+    ship: ship && shipRowOnTable(read, shipInstance, ship.row),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
     // The cards on the attempting ship (#2187): the bot's dilemmas there act on the group aboard (Quantum Filament).
     ...(ship?.placedOn.length ? { placedOnShip: ship.placedOn.map((c) => c.row) } : {}),
@@ -1190,11 +1200,12 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const view = tableViewOf(table);
   const shipId = table.attempt?.missionIndex === missionIndex ? table.attempt.shipId : undefined;
   const live = pileTableInputOf(table, missionIndex, shipId);
+  const read = tableReadOf(table);
   const input: PileTableInput = {
     ...live,
     // The equipment of the row stays, which a counted gain of the equipment present reads (#2965).
     cards: [
-      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, personnelRowInPlay(c, table)) })),
+      ...involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, read, c, personnelRowInPlay(c, table)) })),
       ...live.cards.filter((c) => c.card?.type === 'equipment'),
     ],
     mission: missionRowOnTable(
