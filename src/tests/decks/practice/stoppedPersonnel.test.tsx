@@ -177,7 +177,7 @@ describe('Practice draw: stopping a personnel card (#679)', () => {
   it('stops a personnel card from its panel: a tap selects it, and "Stop" greys it and flips to "Unstop" (#764)', async () => {
     const { panel } = await personnelInBrigPanel();
     const panelCardImg = () => panel.querySelector('img');
-    expect(screen.queryByRole('button', { name: /^stop$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^stop$/i })).toBeDisabled();
 
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Data' }));
@@ -373,7 +373,7 @@ describe('Practice draw: stopping or unstopping more than one selected personnel
     await dealIntoCore(['Personnel 1', 'Personnel 2', 'Personnel 3', 'Tricorder']);
     await openCorePanel('Personnel 1');
 
-    expect(screen.queryByRole('button', { name: /^stop$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^stop$/i })).toBeDisabled();
 
     await selectCard('Personnel 1');
     await selectCard('Personnel 2');
@@ -443,6 +443,6 @@ describe('Practice draw: stopping or unstopping more than one selected personnel
 
     await selectCard('Tricorder');
 
-    expect(screen.queryByRole('button', { name: /^stop$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^stop$/i })).toBeDisabled();
   });
 });
