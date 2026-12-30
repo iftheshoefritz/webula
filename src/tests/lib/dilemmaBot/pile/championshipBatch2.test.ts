@@ -2,10 +2,11 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { BOT_SKILLS, parseRequirementBranches } from '../../../../lib/dilemmaBot/requirements';
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
-import { PileAttempt, PilePersonnel, PileResult, PileShip, PileTable, costOf } from '../../../../lib/dilemmaBot/pile/model';
+import { PileAttempt, PilePersonnel, PileResult, PileShip, PileTable, PlayEffect, costOf } from '../../../../lib/dilemmaBot/pile/model';
 import { playPileStack } from '../../../../lib/dilemmaBot/pile/play';
 import { botPileOf } from '../../../../lib/dilemmaBot/pile/pile';
 import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
+import { destinationOf } from '../../../../lib/dilemmaBot/pile/resolve';
 import { isLegalPileStack } from '../../../../lib/dilemmaBot/pile/search';
 
 // The Championship titles of batch 2 (#1516): the coverage of the Championship piles, the plays of their
@@ -224,6 +225,60 @@ describe('the bot-side titles of #1320', () => {
     expect(REGISTRY.get('Hazardous Materials')).toMatchObject({
       category: '5b',
       assumption: 'the bot commands 2 Trellium-D, so two personnel are killed',
+    });
+  });
+
+  describe('placed on the ship when the unless fails (#3192)', () => {
+    const DAMAGE = 'its Damage is dropped: it fires on a card the bot plays (#2242)';
+    const destination = (title: string, attempt: PileAttempt, prevent = false) => {
+      const kept: PlayEffect[] = [];
+      const result = playPileStack(attempt, [REGISTRY.get(title)!], seededRandom(1), undefined, 0, {
+        effects: (e) => kept.push(e),
+        ...(prevent ? { prevented: (op) => op === 'kill' } : {}),
+      });
+      return { result, to: destinationOf(REGISTRY.get(title)!, kept) };
+    };
+
+    it('Hazardous Materials goes on the ship after its two kills, unless the survivors hold a branch', () => {
+      const none = destination('Hazardous Materials', space(group(4)));
+      expect(none.result).toMatchObject({ killed: 2, notUnder: 1 });
+      expect(none.to).toBe('placedOnShip');
+      for (const skills of <Record<string, number>[]>[
+        { engineer: 1, medical: 1, security: 1 },
+        { anthropology: 1, navigation: 1, officer: 1 },
+      ]) {
+        // Every personnel holds the branch, so two survive the kills.
+        const met = destination('Hazardous Materials', space(group(4, { skills })));
+        expect(met.result).toMatchObject({ killed: 2 });
+        expect(met.result.notUnder ?? 0).toBe(0);
+        expect(met.to).toBe('under');
+      }
+      // The group holds the first branch before the kills, and both are killed: the unless counts the survivors.
+      const lone = [person('E', { skills: { engineer: 1 } }), ...group(1, { skills: { medical: 1, security: 1 } })];
+      expect(destination('Hazardous Materials', space(lone)).result).toMatchObject({ killed: 2, notUnder: 1 });
+      expect(REGISTRY.get('Hazardous Materials')!.gap).toBe(DAMAGE);
+    });
+
+    it('Macrovirus goes on the ship with its kill, at a space attempt only', () => {
+      const kill = destination('Macrovirus', space(group(3)));
+      expect(kill.result).toMatchObject({ killed: 1, stopped: 0, notUnder: 1 });
+      expect(kill.to).toBe('placedOnShip');
+      // A prevented kill does not prevent the placement.
+      const prevented = destination('Macrovirus', space(group(3)), true);
+      expect(prevented.result).toMatchObject({ killed: 0, notUnder: 1 });
+      expect(prevented.to).toBe('placedOnShip');
+      // Each stop branch: beneath the mission.
+      const scientists = group(2, { skills: { exobiology: 1, science: 1 } });
+      const stop = destination('Macrovirus', space([...scientists, person('C')]));
+      expect(stop.result).toMatchObject({ stopped: 1, killed: 0 });
+      expect(stop.to).toBe('under');
+      // At a planet mission there is no attempting ship: beneath the mission.
+      const planet = destination('Macrovirus', attemptOf(group(3)));
+      expect(planet.result).toMatchObject({ killed: 1 });
+      expect(planet.result.notUnder ?? 0).toBe(0);
+      expect(planet.to).toBe('under');
+      expect(REGISTRY.get('Macrovirus')!.gap).toContain(DAMAGE);
+      expect(REGISTRY.get('Macrovirus')!.gap).toContain('planet');
     });
   });
 

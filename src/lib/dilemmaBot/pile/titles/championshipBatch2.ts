@@ -35,6 +35,8 @@ const { models, dilemma } = dilemmaList();
 
 const IN_CORE = 'it is placed in your core when it fires, and the top card of your deck each turn is dropped (#1478)';
 const ON_SHIP = 'it is placed on your ship when it fires, and its Damage is dropped (#1478)';
+/** The two titles placed on the ship (#3192): their Damage fires on a card the bot plays, which waits on #2242. */
+const DAMAGE_DROPPED = 'its Damage is dropped: it fires on a card the bot plays (#2242)';
 
 /** "For each of your completed missions, this dilemma is cost -1." */
 const lessCompleted = (cost: number) => (a: PileAttempt) => Math.max(0, cost - a.table.completedMissions);
@@ -189,11 +191,24 @@ dilemma(
   S,
   3,
   'random-select',
-  (s) => {
-    s.label('2 Trellium-D');
-    killRandom(2)(s);
-  },
-  { category: '5b', assumption: 'the bot commands 2 Trellium-D, so two personnel are killed', gap: ON_SHIP },
+  // "Unless you have Engineer, Medical, and Security or Anthropology, Navigation, and Officer, place this dilemma on your
+  // ship" (#3192): the kills come first, so a killed skill-holder no longer counts. A space dilemma, so the attempt is
+  // always aboard a ship, and the removal of damage at a headquarters (#2188) may remove it.
+  (() => {
+    const engineer = req('Engineer and Medical and Security');
+    const anthropology = req('Anthropology and Navigation and Officer');
+    const place = unlessGroup(
+      (s) => s.has(engineer) || s.has(anthropology),
+      (s) => s.notPlacedUnder('on your ship', 'placedOnShip'),
+      'Engineer, Medical, and Security or Anthropology, Navigation, and Officer',
+    );
+    return (s: PlayState) => {
+      s.label('2 Trellium-D');
+      killRandom(2)(s);
+      place(s);
+    };
+  })(),
+  { category: '5b', assumption: 'the bot commands 2 Trellium-D, so two personnel are killed', gap: DAMAGE_DROPPED },
 );
 
 dilemma(
@@ -484,15 +499,24 @@ dilemma(
   (() => {
     const branches = req('2 Exobiology and 2 Science');
     const medicalSecurity = req('Medical and Security');
+    // "that personnel is killed and this dilemma is placed on your ship at this mission" (#3192). A prevented kill
+    // still places it: "A dilemma's instructions are broken down into actions" ("2. Execute Orders" › "Facing
+    // Dilemmas", p. 11), and "If a card, action, or effect is prevented, no further response actions to that card,
+    // action, or effect may be taken" (Glossary › "Response actions", p. 15): the prevent stops the kill, not the
+    // placement. A personnel that cannot be killed is the same: "that action is ignored" (p. 11). At a planet the
+    // attempt has no ship, so the dilemma goes beneath the mission, as the owner chose on #3192.
     return selectRandom(1, (s, sel) => {
       if (s.has(branches) || (handWeapons(s) > 0 && s.has(medicalSecurity))) s.stop(sel);
-      else s.kill(sel);
+      else {
+        s.kill(sel);
+        if (s.attempt.ship) s.notPlacedUnder('on your ship', 'placedOnShip');
+      }
     });
   })(),
   {
     category: '8',
     assumption: 'the stop and the kill only',
-    gap: ON_SHIP,
+    gap: `${DAMAGE_DROPPED}; at a planet mission it goes beneath the mission, not on a ship there`,
   },
 );
 
