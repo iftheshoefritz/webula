@@ -13,8 +13,8 @@ import React, { useState } from 'react';
 import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
 import { PROMPT_GAP, useChargeChipBottom } from './ResolvePrompt';
 import { offerSkippable, type TriggerOffer } from './triggers';
-import { useEscapeLayer } from './useEscapeLayer';
-import { SAFE_INSET_CSS } from './useSafeAreaInsets';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
+import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
 import IconText from '../../../components/IconText';
 
 const offerKey = (o: TriggerOffer): string =>

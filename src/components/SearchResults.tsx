@@ -4,7 +4,7 @@ import { VirtuosoGrid, Virtuoso } from 'react-virtuoso';
 import { CardDef, DeckList } from '../types';
 import { AFFILIATION_ICONS } from '../lib/missionRequirements';
 import { useIsClient } from '../hooks/useMediaQuery';
-import { FINE_POINTER_QUERY } from '../app/decks/practice/useFinePointer';
+import { FINE_POINTER_QUERY } from '../hooks/useFinePointer';
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, fullCardHeight } from '../app/decks/practice/viewerCardSize';
 import { previewEnlarges, previewHeightFor, previewMaxWidth } from '../app/decks/practice/previewSize';
 import { cardImageUrl, isPlaytestCard, showCardMissing } from '../lib/cardImageUrl';

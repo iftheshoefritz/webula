@@ -7,7 +7,7 @@ import { nextSegmentOf, TurnSegment, SCORE_MAX, SCORE_MIN, SCORE_STEP } from './
 import { TurnCounterButton } from './TurnCounters';
 import { TurnCounters } from './game/record/facts';
 import { TOUCH_CONTROLS_COLUMN, type TurnScoreColumnLayout } from './tableScale';
-import { safeAreaMargins } from './useSafeAreaInsets';
+import { safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 
 // The left edge of the column, `left-2`, and its width, which stops 4 px short of the mission row.
 const CONTROLS_COLUMN_LEFT = 8; // px

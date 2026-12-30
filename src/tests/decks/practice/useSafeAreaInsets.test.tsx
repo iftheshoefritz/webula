@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { insetsFromStyle, parseInsetPx, useSafeAreaInsets } from '../../../app/decks/practice/useSafeAreaInsets';
+import { insetsFromStyle, parseInsetPx, useSafeAreaInsets } from '../../../hooks/useSafeAreaInsets';
 
 // Issue #1383: the safe-area insets, read from the computed paddings of a probe element.
 describe('parseInsetPx', () => {
