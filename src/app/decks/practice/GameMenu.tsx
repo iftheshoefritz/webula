@@ -144,7 +144,7 @@ export function GameMenu({
   // The turn and score column shows below the corner buttons, on the full table of either device
   // (#1451): the corner column then takes its width, so both share one centre line (#1447).
   turnScoreColumn: boolean;
-  // The setting "Resolve events in a panel" (#1727).
+  // The setting "Resolve events automatically" (#1727).
   resolveEvents: boolean;
   onToggleResolveEvents: () => void;
   // The setting "Check uniqueness and limits" (#1821).
@@ -231,7 +231,7 @@ export function GameMenu({
                 data-testid="game-menu-resolve-events"
                 className={SPLASH_ITEM_CLASS}
               >
-                Resolve events in a panel: {resolveEvents ? 'On' : 'Off'}
+                Resolve events automatically: {resolveEvents ? 'On' : 'Off'}
               </button>
               <button
                 type="button"

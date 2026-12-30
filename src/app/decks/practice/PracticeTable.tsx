@@ -196,7 +196,7 @@ function contentPadding(insets: SafeAreaInsets): React.CSSProperties | undefined
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
-// The localStorage key of the setting "Resolve events in a panel" (#1727).
+// The localStorage key of the setting "Resolve events automatically" (#1727).
 export const RESOLVE_EVENTS_KEY = 'practice-resolve-events';
 
 // The localStorage key of the setting "Check uniqueness and limits" (#1821).

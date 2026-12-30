@@ -86,6 +86,10 @@ tap rows from the free height, between 32 and 44 px. Where 32 px does not fit, t
 In fullscreen on iPadOS, WebKit draws its own close X over the top-left corner, and no CSS reaches
 it. The corner column moves below it, and the table hides its own fullscreen button there, so the X
 is the one way out. On a touch screen the corner buttons take the look of that X (`.btn-system`).
+Safari on iPadOS also ends fullscreen on a quick swipe down anywhere on the page, and the page cannot
+stop it: WebKit's swipe-down exit reads no scroll position, `overscroll-behavior`, `touch-action` or
+`preventDefault()` (#1474, WebKit bugs 206855 and 227387); the home-screen app is the way to play
+without the swipe.
 
 ## The turn
 
@@ -129,7 +133,7 @@ beneath the top carries on where it stopped once it is the top again. With more 
 top card shows the zone's count in a count badge, in the panel and on the small card; there is no
 fanned stack. A move into the zone waits until it is empty: only a use puts a card on top. An
 interrupt played by its use, as an order, a response or an attempt ability, passes through the zone
-whatever the "Resolve events in a panel" setting (#2595): it is the top while the stages of its order
+whatever the "Resolve events automatically" setting (#2595): it is the top while the stages of its order
 or trigger run, and goes to the discard pile, or out of the game, after the last stage. Its panel is
 the resolving event's (#2659): the stage's step, the condition line, and Resolved → Discard (or →
 Remove from game), which ends the order or trigger. An order's Cancel shows before its first step,
@@ -220,7 +224,7 @@ so the next turn and an undo give a use back. The registries:
   share. Steps that need no input of their own join the step before them in one stage: one panel,
   one action, one log entry.
 - Order models (`src/lib/orderModels/`): the "Order - …" clauses, used in the orders segment. An interrupt's
-  order is used by a drag of the interrupt onto the Play target, whatever the "Resolve events in a panel" setting, and
+  order is used by a drag of the interrupt onto the Play target, whatever the "Resolve events automatically" setting, and
   the interrupt has no Order badge (#2659); an interrupt of several orders asks for one in the panel first. A card in
   play keeps its Order badge. The use plays the interrupt to the discard pile, or
   out of the game with the row's `removeFromGame` (#2402): "You may execute only one order at a time. This includes
@@ -913,7 +917,7 @@ panel, where the cards on the ship show below it and drag off it. With the carou
 opens the crew in the carousel, which leaves out the ship and the cards on it. The bare ship row takes only a
 ship.
 
-**The Play target.** With "Resolve events in a panel" on, a drag from the hand of one event that
+**The Play target.** With "Resolve events automatically" on, a drag from the hand of one event that
 resolves when played (`resolvesOnPlay`) shows a Play target over the table above the bottom row
 (`PlayTarget.tsx`, `playTargetRules.ts`), outside an attempt and while nothing resolves. A drop
 there is a charged play into the resolving zone; below the line every target takes the card as

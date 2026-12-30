@@ -78,7 +78,7 @@ describe("the counter of the turn's counters (#1607)", () => {
     });
   };
 
-  it('shows "Resolve events in a panel" first after Controls, with no Counters setting and no card text setting (#3095, #3096)', async () => {
+  it('shows "Resolve events automatically" first after Controls, with no Counters setting and no card text setting (#3095, #3096)', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
@@ -92,7 +92,7 @@ describe("the counter of the turn's counters (#1607)", () => {
     expect(screen.getByTestId('game-menu-resolve-events').previousElementSibling).toHaveTextContent('Controls');
   });
 
-  it('shows "Resolve events in a panel", off by default, and keeps it on a reload (#1727)', async () => {
+  it('shows "Resolve events automatically", off by default, and keeps it on a reload (#1727)', async () => {
     const openSettings = () => {
       const menuButton = screen.getByRole('button', { name: 'Game menu' });
       if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
@@ -104,18 +104,18 @@ describe("the counter of the turn's counters (#1607)", () => {
       view = render(<PracticeDrawPage />);
     });
     const toggle = openSettings();
-    expect(toggle).toHaveTextContent('Resolve events in a panel: Off');
+    expect(toggle).toHaveTextContent('Resolve events automatically: Off');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await act(async () => {
       fireEvent.click(toggle);
     });
-    expect(toggle).toHaveTextContent('Resolve events in a panel: On');
+    expect(toggle).toHaveTextContent('Resolve events automatically: On');
     expect(localStorage.getItem('practice-resolve-events')).toBe('true');
     view.unmount();
     await act(async () => {
       render(<PracticeDrawPage />);
     });
-    expect(openSettings()).toHaveTextContent('Resolve events in a panel: On');
+    expect(openSettings()).toHaveTextContent('Resolve events automatically: On');
   });
 
   it('shows the counter and the chip on a device that stored the old setting "Counters: Off" (#3095)', async () => {

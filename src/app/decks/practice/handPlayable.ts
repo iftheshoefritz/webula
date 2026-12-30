@@ -169,7 +169,7 @@ export function handPlayableOf({
           instance.id,
           playTargetEligible({ resolveEvents, table, group: [instance], fromHand: true })
             ? playAt(instance, ['resolving'])
-            : not('Needs "Resolve events in a panel"'),
+            : not('Needs "Resolve events automatically"'),
         );
       } else out.set(instance.id, playAt(instance, ['core']));
       continue;
