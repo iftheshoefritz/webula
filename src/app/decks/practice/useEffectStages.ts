@@ -127,6 +127,7 @@ import { presentationOf, type HandPromptStep, type PromptStep } from './ResolveP
 import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
 import type { GameState } from './game/state';
+import { unhandledKind } from '../../../lib/unhandledKind';
 
 // The stages of the effect in progress (#2226): the resolving event's, the pending "when you play" effect's, the
 // order's and the trigger's, each read through the readers of the game model, and the panel or prompt of each
@@ -1834,6 +1835,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;
         return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
+      // No panel: these run with no input (`isAutomaticStep`, `stageNeedsNoInput`).
+      case 'preventEngagement':
+      case 'flipMission':
+      case 'beginSegment':
+      case 'flipPile':
+      case 'restoreRange':
+      case 'endAttempt':
+      case 'stop':
+      case 'unrevealedDilemma':
+        return undefined;
+      default:
+        return unhandledKind(step);
     }
   };
   const resolvingCard = resolvingTop(table);
