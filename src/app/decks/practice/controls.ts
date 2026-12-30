@@ -29,19 +29,34 @@ export type ControlRow = {
 // The same text for touch and for a mouse.
 const both = (text: string) => ({ touch: text, mouse: text });
 
+// The text for touch, and for a mouse with each "Tap" and "tap" read as "Click" and "click".
+const tapOrClick = (text: string) => ({ touch: text, mouse: text.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click') });
+
 export const CONTROL_ROWS: ControlRow[] = [
   // Basics
+  {
+    id: 'opening-hand',
+    section: 'Basics',
+    action: 'Draw the opening hand',
+    ...both('Draw 7, in the left column of a new game, draws 7 cards at no cost.'),
+  },
   {
     id: 'draw-card',
     section: 'Basics',
     action: 'Draw a card',
-    ...both('Tap the draw deck.'),
+    ...tapOrClick('Tap the draw deck. In the Play segment a draw costs 1 counter.'),
   },
   {
     id: 'open-hand',
     section: 'Basics',
     action: 'Open and close the hand',
     ...both('Tap the hand to open it. Tap outside the fan to close it.'),
+  },
+  {
+    id: 'playable-cards',
+    section: 'Basics',
+    action: 'See what you can play',
+    ...both('In the open hand, a blue ring marks each card you can play now. Drag any other card to read why you cannot.'),
   },
   {
     id: 'card-preview',
@@ -58,10 +73,22 @@ export const CONTROL_ROWS: ControlRow[] = [
     clip: { touch: true, mouse: true },
   },
   {
+    id: 'drag-cost',
+    section: 'Basics',
+    action: 'See the cost of a play',
+    ...both(
+      'While you drag a card over a place where it would be played, a badge on it shows the cost. ' +
+        "It turns amber when the play takes you over the turn's limit.",
+    ),
+  },
+  {
     id: 'no-rules',
     section: 'Basics',
     action: 'The rules',
-    ...both('The table does not enforce the rules: a card lands almost anywhere you drop it.'),
+    ...both(
+      'The table leaves most rules to you: a card lands almost anywhere you drop it. ' +
+        'Turn on "Check uniqueness and limits" in Settings & help for a warning when a play breaks one of those rules.',
+    ),
   },
 
   // Missions and ships
@@ -92,8 +119,12 @@ export const CONTROL_ROWS: ControlRow[] = [
     id: 'complete-mission',
     section: 'Missions and ships',
     action: 'Complete a mission',
-    touch: 'Double-tap the mission card. Completing scores nothing, so change the score by hand.',
-    mouse: 'Double-click the mission card, or Tab to it and press Enter. Completing scores nothing, so change the score by hand.',
+    touch:
+      'Double-tap the mission card. Completing scores nothing, so change the score by hand. ' +
+      'Some missions then open a panel with their effect.',
+    mouse:
+      'Double-click the mission card, or Tab to it and press Enter. Completing scores nothing, so change the score by hand. ' +
+      'Some missions then open a panel with their effect.',
     clip: { touch: true, mouse: true },
   },
   {
@@ -108,17 +139,25 @@ export const CONTROL_ROWS: ControlRow[] = [
     id: 'open-panel',
     section: 'Piles and panels',
     action: 'Open a panel',
-    touch:
-      'Tap the away team badge, the slivers above a mission, the event or dilemma badge, a card in the core or the brig, or, during an attempt, the dilemma stack.',
-    mouse:
-      'Click the away team badge, the slivers above a mission, the event or dilemma badge, a card in the core or the brig, or, during an attempt, the dilemma stack.',
+    ...tapOrClick(
+      'Tap the away team badge, the slivers above a mission, the event or dilemma badge, the discard pile, a card in the core or the brig, or, during an attempt, the dilemma stack. ' +
+        'Crews, away teams and piles open in a carousel.',
+    ),
+  },
+  {
+    id: 'carousel',
+    section: 'Piles and panels',
+    action: 'Look through a carousel',
+    ...tapOrClick('Tap a side card or the slider to bring a card to the middle, or drag a side card sideways to scroll.'),
   },
   {
     id: 'drag-out-of-panel',
     section: 'Piles and panels',
     action: 'Move a card out of a panel',
-    touch: 'Drag it onto the table. A first move up or down scrolls the panel, and a first move sideways drags the card.',
-    mouse: 'Drag it onto the table.',
+    touch:
+      'Drag it onto the table. In a carousel, drag the middle card. ' +
+      'In a grid, a first move up or down scrolls, and a first move sideways drags the card.',
+    mouse: 'Drag it onto the table. In a carousel, drag the middle card.',
     clip: { touch: true },
   },
   {
@@ -135,6 +174,15 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Look at the top or bottom of a pile',
     ...both('The eye button, then Reveal top or Reveal bottom. Nothing moves.'),
   },
+  {
+    id: 'view-table',
+    section: 'Piles and panels',
+    action: 'Look at the table behind a panel',
+    ...both(
+      'The crossed-out eye hides the panel or the carousel. The small card a panel leaves brings it back, ' +
+        'and so does the Back to button of a carousel.',
+    ),
+  },
 
   // Mission attempt (#1224)
   {
@@ -143,10 +191,12 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Start an attempt',
     touch:
       'Tap the bottom half of a planet mission to open its away team, or tap a ship at a space mission to open its crew, then tap Attempt. ' +
-      'Set the personnel and the number to subtract, read "draw/spend N", and tap Start.',
+      'Set the personnel and the number to subtract, read "draw/spend N", and tap Start. ' +
+      "Against the bot, Draw and Spend are the bot's numbers.",
     mouse:
       'Click the bottom half of a planet mission to open its away team, or click a ship at a space mission to open its crew, then click Attempt. ' +
-      'Set the personnel and the number to subtract, read "draw/spend N", and click Start.',
+      'Set the personnel and the number to subtract, read "draw/spend N", and click Start. ' +
+      "Against the bot, Draw and Spend are the bot's numbers.",
   },
   {
     id: 'draw-dilemma',
@@ -154,7 +204,8 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Draw dilemma',
     ...both(
       'In the dilemma choice, each Draw dilemma draws one dilemma into the dilemma hand and opens it. ' +
-        'The count beside it, "Drawn 3 of 9", does not stop you at N: past it, it turns amber.',
+        'The count beside it, "Drawn 3 of 9", does not stop you at N: past it, it turns amber. ' +
+        'Against the bot, the bot draws and chooses.',
     ),
   },
   {
@@ -193,11 +244,11 @@ export const CONTROL_ROWS: ControlRow[] = [
   {
     id: 'attempt-personnel-buttons',
     section: 'Mission attempt',
-    action: 'Stop, Stop all, Unstop all, Shuffle',
-    touch:
-      'While facing dilemmas, under the attempting personnel: tap cards to select them, then Stop or Unstop. Stop all stops every one, Unstop all unstops every one once all are stopped, and Shuffle shuffles the away team or the crew.',
-    mouse:
-      'While facing dilemmas, under the attempting personnel: click cards to select them, then Stop or Unstop. Stop all stops every one, Unstop all unstops every one once all are stopped, and Shuffle shuffles the away team or the crew.',
+    action: 'Stop, Stop all, Select all, Shuffle, Move to…',
+    ...tapOrClick(
+      'While facing dilemmas, under the attempting personnel: tap cards to select them, then Stop or Unstop. Stop all stops every one, Unstop all unstops every one once all are stopped, and Shuffle shuffles the away team or the crew. ' +
+        'Select all selects every card, and Move to… sends the selected cards to another place.',
+    ),
   },
   {
     id: 'attempt-full-table',
@@ -211,8 +262,11 @@ export const CONTROL_ROWS: ControlRow[] = [
   {
     id: 'attempt-done',
     section: 'Mission attempt',
-    action: 'Done',
-    ...both('Moves every dilemma still in the dilemma stack under the mission, face up, and ends the attempt.'),
+    action: 'Attempt done',
+    ...both(
+      'Ends the attempt and puts the dilemmas left in the stack under the mission, face up. ' +
+        'Complete the mission first: if it is not complete, the attempt fails and its remaining personnel are stopped.',
+    ),
   },
 
   // More than one card
@@ -220,8 +274,10 @@ export const CONTROL_ROWS: ControlRow[] = [
     id: 'select',
     section: 'More than one card',
     action: 'Select',
-    touch: 'Tap the cards in a panel or in the open hand.',
-    mouse: 'Click the cards in a panel or in the open hand, or drag a box on the empty space. Shift, Ctrl or Cmd adds to the selection.',
+    touch: 'Tap the cards in a panel or in the open hand. In a carousel, tap the middle card.',
+    mouse:
+      'Click the cards in a panel or in the open hand. In a carousel, click the middle card. ' +
+      'Or drag a box on the empty space. Shift, Ctrl or Cmd adds to the selection.',
     clip: { mouse: true },
   },
   {
@@ -235,7 +291,8 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'More than one card',
     action: 'Stop personnel',
     ...both(
-      'Select, then Stop. A crew panel or an away team panel also has Stop all, which reads Unstop all once every personnel is stopped.',
+      'Select, then Stop. A crew panel or an away team panel also has Stop all, which reads Unstop all once every personnel is stopped. ' +
+        'Select all selects every card there, and Select at random adds one personnel that is not stopped.',
     ),
   },
   {
@@ -252,41 +309,105 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Buttons',
     action: 'Next turn',
     ...both(
-      'The turn button shows the turn and its segment: Play, Orders, Discard. A press goes to the next segment; at the end of the turn it adds 1 to the turn and unstops every personnel.',
+      'The turn button shows the turn and its segment: Play, Orders, Discard. A press goes to the next segment; at the end of the turn it adds 1 to the turn and unstops every personnel. ' +
+        'It waits while a card resolves.',
     ),
   },
-  { id: 'score', section: 'Buttons', action: 'Score − / +', ...both('Changes the score by hand.') },
+  {
+    id: 'counters',
+    section: 'Buttons',
+    action: 'Counters',
+    ...tapOrClick(
+      'The number under Play, such as 3/7, shows the counters you spent and the limit of the turn. Tap it to see each cost, correct one, or change the limit.',
+    ),
+  },
+  {
+    id: 'cost-line',
+    section: 'Buttons',
+    action: 'The cost of a play',
+    ...tapOrClick(
+      'After a play, a line above the dilemma pile shows its cost for 5 seconds. Tap it, then Free, minus or plus, to make the play free or to change the cost.',
+    ),
+  },
+  {
+    id: 'abilities',
+    section: 'Buttons',
+    action: 'Use an ability',
+    ...tapOrClick(
+      'A stack of cards above the dilemma pile holds the abilities you can use now: tap it, then Use or Skip. ' +
+        'A small button on a card, such as Order, uses that card.',
+    ),
+  },
+  {
+    id: 'play-target',
+    section: 'Buttons',
+    action: 'Resolve an event',
+    ...both(
+      'With "Resolve events in a panel" on, drag an event that resolves at once up onto the Play target, and follow the panel. ' +
+        'An interrupt with an order goes there too, in the Orders segment.',
+    ),
+  },
+  {
+    id: 'discard-excess',
+    section: 'Buttons',
+    action: 'Discard down to 7',
+    ...both('In the Discard segment with more than 7 cards in hand, pick the extra cards in the hand, then Discard.'),
+  },
+  { id: 'score', section: 'Buttons', action: 'Score − / +', ...both('Changes the score by 5.') },
   {
     id: 'shuffle',
     section: 'Buttons',
     action: 'Shuffle',
-    ...both('On the draw deck, the dilemma pile, and in a panel.'),
+    ...both('On the draw deck and the dilemma pile, and in the panel or carousel of a pile, a crew or an away team.'),
   },
   {
     id: 'selection-buttons',
     section: 'Buttons',
     action: 'Discard, Flip, Top, Bottom',
-    ...both('Act on the selection in a panel or the open hand.'),
+    ...both(
+      'Act on the selection in a panel or a carousel. In the open hand, → top and → bottom send the selected cards to the draw deck. ' +
+        'In the discard pile, Remove from game takes them out of the game.',
+    ),
   },
   {
     id: 'fullscreen',
     section: 'Buttons',
     action: 'Fullscreen',
-    ...both('The button under the menu button. It is missing where the browser cannot go fullscreen, such as on iPhone Safari.'),
+    ...both(
+      'The button under the menu button. On an iPhone it shows how to add the table to the home screen instead. ' +
+        'After a reload or a sign-in, Back to fullscreen takes you back.',
+    ),
+  },
+  {
+    id: 'undo-redo',
+    section: 'Buttons',
+    action: 'Undo, Redo',
+    touch: 'The two arrows under the menu button take back the last action, or do it again.',
+    mouse:
+      'The two arrows under the menu button take back the last action, or do it again. ' +
+      'Also Ctrl+Z or Cmd+Z, and Ctrl+Shift+Z, Cmd+Shift+Z or Ctrl+Y.',
   },
   {
     id: 'game-log',
     section: 'Buttons',
     action: 'Game log',
-    ...both('The button under the undo button. Opens the game log.'),
+    ...both('The button under undo and redo. Opens the game log.'),
   },
   {
     id: 'game-menu',
     section: 'Buttons',
     action: 'The game menu',
     ...both(
-      'Continue, Decklist, Load deck, Offline, Controls and Reset. ' +
+      'Continue, Decklist, Load deck, Edit current deck, Reset, and Settings & help. ' +
         'The game saves itself and comes back on the next load, and Reset deals a new game.',
+    ),
+  },
+  {
+    id: 'settings',
+    section: 'Buttons',
+    action: 'Settings & help',
+    ...both(
+      'In the game menu: Controls, Resolve events in a panel, Check uniqueness and limits, Choose cards in a carousel, Lean in on a mission, Offline and About.',
     ),
   },
 ];
