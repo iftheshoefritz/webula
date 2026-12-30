@@ -1,0 +1,101 @@
+# UI guide
+
+Read this file before you add or change UI. Find the job the player does, reuse the component it
+names, and keep the behaviour it gives. A plan that needs a new component says why none of these
+fits. The detail of each component is in the comment at the top of its file; this guide does not
+copy it, and it names no CSS class or size.
+
+Each rule cites the issue where the owner decided it. A pattern that nobody decided is under "Not
+decided" at the end: do not copy it as a rule.
+
+Each entry gives one place to see the component. On the practice table, add `&reset=1&menu=0` to
+the URL; `docs/browser-checks.md` explains both. `docs/practice-fixtures.md` lists the fixtures.
+
+## The whole app
+
+**Colours.** The whole app shares one theme of colours, buttons and dialogs (#3127). A selected item
+is green, the theme's `accent` (#3127, #3131). The `danger` red is for an action that overwrites or
+discards (#3130). The muted text stays light enough to read (#3133). `src/tests/themeContrast.test.ts` holds
+the pairs that must stay readable.
+
+**Press a button.** `Button` (`src/components/Button.tsx`): `primary` for the main action, `secondary`
+beside it, `danger`, and `icon` for a glyph with an `aria-label`. A look is shared as a component,
+not as one more class (#3127). See it in the dialogs of `/decks?fixture=1`.
+
+**Answer a dialog.** `Dialog` (`src/components/Dialog.tsx`): the backdrop, the box, the X at the top
+right (`PanelCloseButton`, #1780), a tap on the backdrop and Escape close it, and Escape closes only
+the top layer. Only the body scrolls, so the X and the last button stay in view at 667×375. A dialog
+over a dialog passes `nested`. See it in Save as of `/decks?fixture=1`, or the decklist of the game
+menu on `/decks/practice?fixture=piles`.
+
+**Close a panel.** Every panel has a close button at its top right corner (#1780):
+`PanelCloseButton` (`src/components/PanelCloseButton.tsx`). See it on a card list panel of
+`/decks/practice?fixture=piles`.
+
+**Pick from a list.** `ChoiceOption` (`src/components/ChoiceOption.tsx`): a `row`, a card `image` or a
+`chip`. Selected is green and shows a check mark or a frame as well as the colour; disabled is
+faded (#3131). See it in the resolve steps of `/decks/practice?fixture=resolving`.
+
+**Read a prompt.** A prompt gives the minimum text for the choice, not the game text (#2660), and
+shows icons, not `[Xxx]` (#2661): `renderWithIcons` of `src/components/IconText.tsx`. See it in
+`ResolvePrompt` (`src/app/decks/practice/ResolvePrompt.tsx`) on `/decks/practice?fixture=resolving`.
+
+## The practice table
+
+`docs/practice-table.md` holds the layout and the scale of the table. Read it before you change
+either.
+
+**Look at the table.** `ViewTableButton` (`src/app/decks/practice/ViewTableButton.tsx`), the big
+struck-out eye, hides a panel, a carousel or a layout so the player sees the table (#3109). It is
+not the open eye that reveals a card. See it on the resolving panel of
+`/decks/practice?fixture=resolving`.
+
+**Resolve a card.** Every card that resolves uses the same resolving panel (#2659): `ResolvingPanel`
+(`src/app/decks/practice/ResolvingPanel.tsx`), with its steps, its prompt and its small card. Add a
+step to it; do not write a panel for one card. See it on `/decks/practice?fixture=resolving`.
+
+**An ability is available.** It looks different from a selected item (#3115): the amber **Use**
+badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (#3125). Amber is for
+an available ability, green for a selection. See it on `/decks/practice?fixture=turnstart`.
+
+**A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
+of card images with an amber border, directly above the dilemma pile, which a tap opens to Use or
+Skip each offer; a mandatory response opens by itself (#3137). See it on
+`/decks/practice?fixture=bot-responses`.
+
+**Act on the cards of a place.** `cardActions()` and `CardActions`
+(`src/app/decks/practice/CardActions.tsx`): one list for the grid panel and the carousel (#3132). An
+action that cannot act yet shows disabled, not hidden. See it on a crew of
+`/decks/practice?fixture=piles`.
+
+**Pick cards.** The hand, the carousel and the grid panel select with the same green as
+`ChoiceOption` (#3131). A pile opens in `PileCarousel` (`src/app/decks/practice/PileCarousel.tsx`):
+a tap on a side card brings it to the middle, a tap on the middle card selects it. See it on the
+draw deck of `/decks/practice?fixture=piles`.
+
+**Look at a card.** The tap acts, the hold looks: a press and hold shows `CardPreview`
+(`src/app/decks/practice/CardPreview.tsx`) through `useCardHold`
+(`src/app/decks/practice/useCardHold.ts`), and the release hides it (#763). A new card on the table
+uses the hook, not a tap. See it on the hand of `/decks/practice?fixture=piles`.
+
+**Drag a card.** `usePracticeDrag` (`src/app/decks/practice/usePracticeDrag.ts`) and the drop targets,
+such as `PlayTarget` (`src/app/decks/practice/PlayTarget.tsx`). A panel or a carousel hides during
+the drag, so every zone stays open to the drop. See it with `scripts/practice_drag.sh` on
+`/decks/practice?fixture=piles`.
+
+**Put an overlay above another.** Add a `LAYER_*` constant in its place in `src/lib/layers.ts`, not a
+bare z-index in the component (#897). Its header comment holds the order.
+
+**Fit the minimum screen.** Every screen of the table works at 667×375 (`MIN_SCREEN` in
+`src/app/decks/practice/tableScale.ts`), with the X and the last button of a dialog in view.
+`docs/browser-checks.md` says how to check it.
+
+## Not decided
+
+- **The colour of a warning.** Amber marks an available ability, and also the warnings of
+  `AttemptPanel`, `CompletionEffectPanel` and `CompletionCoverPanel`. Do not add another amber warning without a decision.
+- **Buttons outside `Button`.** Many buttons still write their own utilities or the `btn-*` classes of
+  `src/styles/globals.css`.
+- **Z-indexes outside the practice table.** The search and the deck builder use bare z-index values.
+- **Sizes and corners.** #3135 gives the text sizes and the corners standard names, and #3136 moves
+  the theme to `globals.css`.
