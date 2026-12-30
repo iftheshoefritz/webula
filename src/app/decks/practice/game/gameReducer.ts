@@ -47,6 +47,7 @@ import {
   withChargeNamed,
 } from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
+import { withStateEffects } from './stateEffects';
 import {
   attemptAbilityUseState,
   declinedStepState,
@@ -71,14 +72,15 @@ import {
 // The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`), and so do
 // the records of the resolving cards (#2594, `withResolvingRecorded`). A play whose condition is read as it is played
 // keeps the answer (#3111, `withPlayConditionKept`). An interrupt with nothing left to run leaves the
-// zone once the responses to its play are done (#2596, `withResolvingSettled`), in the same action.
+// zone once the responses to its play are done (#2596, `withResolvingSettled`), in the same action. Last, a state effect
+// whose condition the action made hold runs, in an entry of its own (#3099, `withStateEffects`).
 export function gameReducer(state: GameState, action: GameAction): GameState {
   const recorded = withResolvingRecorded(
     state,
     action,
     withPlayConditionKept(withPlaysRecorded(state, action, heldPlayAnswered(state, action))),
   );
-  return withResolvingSettled(state, action, recorded);
+  return withStateEffects(state, action, withResolvingSettled(state, action, recorded));
 }
 
 // The actions that leave a held counter draw held (#2439): the answers of its offers, a draw from the draw deck

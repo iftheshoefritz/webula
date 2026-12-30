@@ -947,6 +947,11 @@ export const PRACTICE_BEAM_ORDERS_TSV = `1\tRobin Lefler Mission Specialist
 1\tU.S.S. Centaur Patrolling Ship`;
 export const PRACTICE_BEAM_ORDERS_CREW = ['Robin Lefler Mission Specialist', 'Joaquin Superhuman Lieutenant'];
 export const PRACTICE_BEAM_ORDERS_DISCARD = ['U.S.S. Centaur Patrolling Ship'];
+// The card `?fixture=state-effect` (#3099) adds to the `?fixture=piles` table: Kes Curious Ocampa at the end of the crew
+// of the ship at Bilana System. Moab IV, mission 0, is a planet mission: marking it complete places her in her owner's
+// discard pile, a state effect, in a log entry of its own that one undo takes back.
+export const PRACTICE_STATE_EFFECT_TSV = `1\tKes Curious Ocampa`;
+export const PRACTICE_STATE_EFFECT_CREW = ['Kes Curious Ocampa'];
 // The cards `?fixture=kept-choice-orders` (#3054) adds to the `?fixture=piles` table, at the end of the crew of the ship
 // at Bilana System: Benjamin Sisko Outlaw, whose order chooses Honor or Treachery personnel present to be Cunning +1, and
 // Marouk Placing Orders, whose order names one of the unique personnel present, both until the order is executed again.

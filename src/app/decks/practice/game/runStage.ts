@@ -136,8 +136,9 @@ import {
   eventDownloadOf,
 } from './pending';
 
-// What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
-type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
+// What `runStage` runs: an effect's stage, a stage of a mission's spend of counters (#2098) at the mission `slot`, or
+// the steps of a state effect (#3099, `stateEffects.ts`) of the card `id`.
+type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage } | { kind: 'state'; id: string; stage: EffectStage };
 
 // The name a record of a `chooseValue` keeps (#2330): the names of the steps it replaced, so a save from before loads.
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
@@ -492,10 +493,13 @@ export function runStage(
           ? subject.pending.target.source
           : subject.kind === 'order' || subject.kind === 'play'
             ? subject.pending.id
-            : // Waken Superior Sleeper (#3072): "shuffle this event into your deck", the resolving event itself.
-              subject.kind === 'resolving' && step.of.kind === 'thisCard'
-              ? subject.event.id
-              : undefined;
+            : // Kes Curious Ocampa (#3099): the state effect's own card.
+              subject.kind === 'state'
+              ? subject.id
+              : // Waken Superior Sleeper (#3072): "shuffle this event into your deck", the resolving event itself.
+                subject.kind === 'resolving' && step.of.kind === 'thisCard'
+                ? subject.event.id
+                : undefined;
       const ran = runPlace(table, triggerEntry, source, step, pick, discarded);
       if (!ran) return null;
       table = ran.table;
@@ -1100,7 +1104,7 @@ export function runStage(
       // card; the option's steps are the stages after it.
       // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
       // A play's (#2849, The Doctor Emergency Command Hologram): its options have no cost.
-      if (subject.kind === 'spend' || !isIndex(input.option)) return null;
+      if (subject.kind === 'spend' || subject.kind === 'state' || !isIndex(input.option)) return null;
       const option = step.options[input.option];
       if (!option) return null;
       // An option that begins combat (#2652, All-Out War) only while a group may begin it.

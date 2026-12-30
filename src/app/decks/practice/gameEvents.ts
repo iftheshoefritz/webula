@@ -1898,6 +1898,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'playEffect':
     case 'orderEffect':
     case 'triggerEffect':
+    case 'stateEffect':
       return effectRecordEventsOf(table, entry.effect);
     case 'effectStep':
       // A resolve's stage after its first (#2354): Miracle Working's place of the hand on the bottom of the draw deck.

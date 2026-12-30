@@ -30,6 +30,7 @@ import { PLAY_MODELS } from '../../lib/playModels';
 import { CARD_REQUIREMENT_ROWS } from '../../lib/requirementRules';
 import { DECK_RULE_ROWS } from '../../lib/deckRules';
 import { RESOLVE_MODELS } from '../../lib/resolveModels';
+import { STATE_EFFECT_ROWS } from '../../lib/stateEffects';
 import { TRIGGER_ROWS } from '../../lib/triggers';
 import { clauseUseLimit } from '../../lib/useLimit';
 import { costFixtureTables } from '../fixtures/costTables';
@@ -157,6 +158,7 @@ describe('the derived indexes (#1997)', () => {
     place: PLACE_MODELS,
     requirement: CARD_REQUIREMENT_ROWS,
     deck: DECK_RULE_ROWS,
+    stateEffect: STATE_EFFECT_ROWS,
   };
 
   // An import cycle would leave an index empty while the registry loads: each definition's rows reach the registry.
@@ -234,7 +236,7 @@ describe('the derived indexes (#1997)', () => {
 
 // The tags of every ability agree with its clause and its row (#1997). Nothing reads them yet.
 describe('the tags of the card definitions (#1997)', () => {
-  const CONTINUOUS: Concern[] = ['modifier', 'place', 'requirement', 'deck', 'cost', 'mission'];
+  const CONTINUOUS: Concern[] = ['modifier', 'place', 'requirement', 'deck', 'cost', 'mission', 'stateEffect'];
   const ACTIONS: Concern[] = ['play', 'resolve', 'order', 'trigger', 'attemptAbility', 'mission', 'cost'];
   const CONTINUOUS_MISSION = ['requirements', 'standingCost', 'attributes', 'noComplete'];
   const DURING = { attempting: 'attemptingMission', facingDilemma: 'facingDilemma' } as const;
@@ -304,6 +306,8 @@ describe('the tags of the card definitions (#1997)', () => {
     const noPrevent = m.concern === 'mission' && m.row.trigger === 'onDilemmaReveal' && m.row.reveal.kind === 'noPrevent';
     if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger) || noPrevent).toBe(a.is === 'continuous');
     if (m.concern === 'modifier' && m.row.source === 'played') expect(a.opens).toEqual({ while: 'played' });
+    // A state effect (#3099) opens on the condition it runs on.
+    if (m.concern === 'stateEffect') expect(a.opens).toEqual({ while: m.row.condition });
     // A "When … is facing a dilemma" interrupt of the hand (#2398) opens at `dilemma.action`, an optional response.
     if (m.concern === 'attemptAbility' && kind === 'when') {
       expect([a.opens, a.response, a.mandatory, windowOf(m.row)]).toEqual([
