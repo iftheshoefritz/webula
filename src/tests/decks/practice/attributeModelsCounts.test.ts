@@ -50,7 +50,6 @@ const awayTeam = (cards: CardInstance[], crew: CardInstance[] = [], extra: Parti
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
 const of = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p);
-const off = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p, false);
 
 describe('Slar Gorn Slave Master (#1682)', () => {
   const slar = () => personnel('Slar Gorn Slave Master *A', { icons: '[cmd][pa][au]' });
@@ -60,7 +59,6 @@ describe('Slar Gorn Slave Master (#1682)', () => {
     const s = slar();
     const table = awayTeam([s, au(), { ...au(), stopped: true }, personnel('Plain')], [au()]);
     expect(of(table, s)).toEqual({ ...PRINTED, cunning: 8, strength: 6 });
-    expect(off(table, s)).toEqual(PRINTED);
   });
 
   it('gives nothing alone: he is not present with himself', () => {
@@ -76,7 +74,6 @@ describe('Stefan DeSeve Disillusioned Expatriate (#1682)', () => {
     const s = stefan();
     const table = awayTeam([s, personnel('Rebel', { keywords: 'dissident.' })]);
     expect(of(table, s)).toEqual(plus(1));
-    expect(off(table, s)).toEqual(PRINTED);
   });
 
   it('is attributes +1 while present with a [Fed][Cmd] personnel', () => {
@@ -108,7 +105,6 @@ describe('Tahna Los Voice of the Kohn-Ma (#1682)', () => {
     const t = tahna();
     const table = awayTeam([t, human(), human(), personnel('Bajoran', { species: 'bajoran' })]);
     expect(of(table, t)).toEqual({ ...PRINTED, integrity: 3, strength: 6 });
-    expect(off(table, t)).toEqual(PRINTED);
   });
 
   it('stops at the limit of -3/+3', () => {
@@ -135,7 +131,6 @@ describe('Worf Defiant Commander (#1682)', () => {
     expect(of(table, four)).toEqual(plus(1));
     expect(of(table, three)).toEqual(PRINTED);
     expect(of(table, aboard)).toEqual(PRINTED);
-    expect(off(table, four)).toEqual(PRINTED);
   });
 });
 
@@ -147,7 +142,6 @@ describe('Olamu (#1682)', () => {
     const o = olamu();
     const table = awayTeam([o, baj()], [baj(), baj()]);
     expect(of(table, o)).toEqual(plus(1));
-    expect(off(table, o)).toEqual(PRINTED);
   });
 
   it('gives nothing with two [Baj] personnel and one in the discard pile', () => {
@@ -170,7 +164,6 @@ describe('Nirata (#1682)', () => {
       ]),
     );
     expect(of(table, n)).toEqual({ ...PRINTED, integrity: 7, cunning: 8 });
-    expect(off(table, n)).toEqual(PRINTED);
   });
 
   it('gives nothing with every mission completed or a headquarters', () => {
@@ -198,7 +191,6 @@ describe('Norah Satie Starfleet Investigator (#1682)', () => {
       ]),
     );
     expect(of(table, n)).toEqual(plus(2));
-    expect(off(table, n)).toEqual(PRINTED);
   });
 
   it('gives nothing with no mission completed', () => {
@@ -220,7 +212,6 @@ describe("Hoshi Sato Captain's Woman (#1682)", () => {
     expect(of(table, leader)).toEqual(plus(1));
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, aboard)).toEqual(PRINTED);
-    expect(off(table, leader)).toEqual(PRINTED);
   });
 
   it('gives nothing with one card in hand', () => {
@@ -245,7 +236,6 @@ describe('Malcolm Reed Enthusiastic Major (#1682)', () => {
     const r = reed();
     const table = awayTeam([r, maco()]);
     expect(of(table, r)).toEqual(plus(1));
-    expect(off(table, r)).toEqual(PRINTED);
   });
 
   it('gives nothing with a card in hand, or with the MACO elsewhere', () => {
@@ -260,7 +250,6 @@ describe("T'Pol Not a Slave (#1682)", () => {
   it('is attributes +1 while the hand is empty, and nothing with a card in hand', () => {
     const t = personnel("T'Pol Not a Slave *A");
     expect(of(awayTeam([t]), t)).toEqual(plus(1));
-    expect(off(awayTeam([t]), t)).toEqual(PRINTED);
     expect(of(awayTeam([t], [], { hand: [card('Event', 'event')] }), t)).toEqual(PRINTED);
   });
 });
@@ -283,7 +272,6 @@ describe('Jonathan Archer Defiant Commander (#1682)', () => {
     expect(of(table, member)).toEqual({ ...PRINTED, cunning: 7 });
     expect(of(table, sf)).toEqual(PRINTED);
     expect(of(table, au)).toEqual(PRINTED);
-    expect(off(table, member)).toEqual(PRINTED);
   });
 
   it('adds Integrity +1 aboard an [AU][SF] ship, and none aboard another ship', () => {
@@ -310,7 +298,6 @@ describe('Garvey (#1682)', () => {
   it('is attributes +1 with four cards in hand, and nothing with three', () => {
     const g = personnel('Garvey');
     expect(of(awayTeam([g], [], { hand: hand(4) }), g)).toEqual(plus(1));
-    expect(off(awayTeam([g], [], { hand: hand(4) }), g)).toEqual(PRINTED);
     expect(of(awayTeam([g], [], { hand: hand(3) }), g)).toEqual(PRINTED);
   });
 });

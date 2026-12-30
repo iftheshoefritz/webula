@@ -56,7 +56,6 @@ export interface DeckLoadArgs {
   data: any[];
   completeData: () => Promise<any[]>;
   table: TableState;
-  cardTextOn: boolean;
   dispatch: (action: GameAction) => void;
   dispatchGame: ActionDispatch<[action: GameAction]>;
   setDeckEmpty: Dispatch<SetStateAction<boolean | null>>;
@@ -74,7 +73,6 @@ export function useDeckLoad({
   data,
   completeData,
   table,
-  cardTextOn,
   dispatch,
   dispatchGame,
   setDeckEmpty,
@@ -310,7 +308,7 @@ export function useDeckLoad({
     if (fixturePiles && practiceFixture?.resolving) {
       const dealt = tableReducer(initialTableState, deal);
       const event = dealt.hand.find((c) => c.card?.originalName === RESOLVING_FIXTURE_EVENT);
-      if (event) dispatchGame(withShuffleOrders(dealt, { type: 'move', id: event.id, to: 'resolving' }, [], cardTextOn));
+      if (event) dispatchGame(withShuffleOrders(dealt, { type: 'move', id: event.id, to: 'resolving' }, []));
     }
     setDeckEmpty(isDeckEmpty(deck));
     setDealtDeck(deck);

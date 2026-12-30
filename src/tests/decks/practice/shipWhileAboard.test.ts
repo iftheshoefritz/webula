@@ -78,8 +78,7 @@ describe('Rokassa Tampering Vessel (#2840)', () => {
   });
 
   it("carries the icon into the bot's rows of an attempt aboard the ship", () => {
-    const iconsFor = (t: TableState) =>
-      String(pileTableInputOf(t, 0, 'r', true).cards.find((c) => c.id === 'e')?.card?.icons).toLowerCase();
+    const iconsFor = (t: TableState) => String(pileTableInputOf(t, 0, 'r').cards.find((c) => c.id === 'e')?.card?.icons).toLowerCase();
     expect(iconsFor(tableOf([nador(), evek()]))).toContain('[au]');
     expect(iconsFor(tableOf([evek()]))).not.toContain('[au]');
   });

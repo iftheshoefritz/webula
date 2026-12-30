@@ -2,7 +2,8 @@
 // modelled cards, every value the hook readers gave on `main` before them (`modifierEquivalence.json`, recorded again
 // for #1941, whose shared Region takes 2 off a span total, for #1942, whose stopped personnel and ships are the
 // source of no row, for #2154, whose "about to move" rows change the span totals of the random tables' cards, and for
-// #2957, Shuttlepod Two's "about to move" row, and for #3091, Morik's own gain, which table 191 holds;
+// #2957, Shuttlepod Two's "about to move" row, and for #3091, Morik's own gain, which table 191 holds, and for #3096,
+// which dropped the values with the card text off, so the fixture tables keep the values with it on;
 // each changes only the random tables' digests); the registry refuses a row no evaluator reads;
 // and Biological Distinctiveness, a new row, is data only. The tables are built from the card data, so an update of
 // `cards_with_processed_columns.txt` changes them: check the change, then record the values of the rows again with
@@ -157,13 +158,12 @@ describe('Biological Distinctiveness (#1887)', () => {
 
   it('makes each [Bor] personnel attributes +1 for each personnel on it', () => {
     expect(personnelAttributesOnTable(table(2), borg)).toEqual({ integrity: 7, cunning: 7, strength: 7 });
-    expect(attributesOnTableOf(table(2), true)).toEqual({ [borg.id]: { integrity: 7, cunning: 7, strength: 7 } });
+    expect(attributesOnTableOf(table(2))).toEqual({ [borg.id]: { integrity: 7, cunning: 7, strength: 7 } });
   });
 
-  it('changes nothing with no personnel on it, for a non-[Bor] personnel, or with the card text off', () => {
+  it('changes nothing with no personnel on it, or for a non-[Bor] personnel', () => {
     expect(personnelAttributesOnTable(table(0), borg)).toEqual({ integrity: 5, cunning: 5, strength: 5 });
-    expect(attributesOnTableOf(table(0), true)).toEqual({});
+    expect(attributesOnTableOf(table(0))).toEqual({});
     expect(personnelAttributesOnTable(table(2), other)).toEqual(personnelAttributesOnTable(table(0), other));
-    expect(personnelAttributesOnTable(table(2), borg, false)).toEqual({ integrity: 5, cunning: 5, strength: 5 });
   });
 });

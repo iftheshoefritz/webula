@@ -1,7 +1,6 @@
-// Issue #1665: with the setting "Apply card text to attributes" on (#1668), the dilemma bot reads the
-// attributes on the table, the attribute models of #1664 added to the printed values; off, the printed
-// values. The `botAttempt` action freezes the setting on the attempt. Every card here is invented but
-// the titles of the attribute models and of the dilemma.
+// Issue #1665: the dilemma bot reads the attributes on the table, the attribute models of #1664 added to
+// the printed values, always since #3096 removed the setting "Apply card text to attributes" (#1668).
+// Every card here is invented but the titles of the attribute models and of the dilemma.
 import {
   tableReducer,
   initialTableState,
@@ -63,22 +62,13 @@ describe('the attributes on the table in the pile attempt (#1665)', () => {
   const tng = person('card-3', 'Other', { icons: '[TNG]' });
   const table = tableOf({ mission: planet, awayTeam: [tn, tng] }, { core: [event('card-9', 'Dark Dissension')] });
 
-  it('gives a [TN] personnel Integrity −1 and Cunning +1 with Dark Dissension in the core and the setting on', () => {
-    const { attempt } = pileAttemptOf(pileTableInputOf(table, 0, undefined, true));
+  it('gives a [TN] personnel Integrity −1 and Cunning +1 with Dark Dissension in the core', () => {
+    const { attempt } = pileAttemptOf(pileTableInputOf(table, 0, undefined));
     const [p, q] = attempt.personnel;
     expect(p.attrs).toEqual([4, 6, 5]);
     expect(p.printed.attrs).toEqual([4, 6, 5]);
     expect(p.requirementProfile?.attrs ?? p.attrs).toEqual([4, 6, 5]);
     expect(q.attrs).toEqual([5, 5, 5]);
-  });
-
-  it('gives the printed values with the setting off', () => {
-    const { attempt } = pileAttemptOf(pileTableInputOf(table, 0, undefined, false));
-    expect(attempt.personnel.map((p) => p.attrs)).toEqual([
-      [5, 5, 5],
-      [5, 5, 5],
-    ]);
-    expect(pileTableInputOf(table, 0)).toEqual(pileTableInputOf(table, 0, undefined, false));
   });
 
   it('gives a [TN] ship Weapons +1 and Shields −1 at a space mission', () => {
@@ -95,8 +85,7 @@ describe('the attributes on the table in the pile attempt (#1665)', () => {
       crew: [tn],
     };
     const t = tableOf({ mission: space, ships: [ship] }, { core: [event('card-9', 'Dark Dissension')] });
-    expect(pileAttemptOf(pileTableInputOf(t, 0, 'card-5', true)).attempt.ship).toMatchObject({ range: 7, weapons: 7, shields: 5 });
-    expect(pileAttemptOf(pileTableInputOf(t, 0, 'card-5', false)).attempt.ship).toMatchObject({ range: 7, weapons: 6, shields: 6 });
+    expect(pileAttemptOf(pileTableInputOf(t, 0, 'card-5')).attempt.ship).toMatchObject({ range: 7, weapons: 7, shields: 5 });
   });
 });
 
@@ -113,7 +102,7 @@ describe('a check one point of Cunning short, with U.S.S. Enterprise-J (#1665)',
     placedOn: [event('card-8', 'U.S.S. Enterprise-J')],
   };
   const pile = [dilemma('card-6', 'An Old Debt'), dilemma('card-7', 'Wall of Fire')];
-  const started = (cardText: boolean): TableState =>
+  const started = (): TableState =>
     tableReducer(tableOf({ mission, awayTeam: crew }, { dilemmaPile: pile }), {
       type: 'botAttempt',
       missionIndex: 0,
@@ -125,25 +114,19 @@ describe('a check one point of Cunning short, with U.S.S. Enterprise-J (#1665)',
       drawn: ['card-6', 'card-7'],
       stack: ['card-6', 'card-7'],
       random: false,
-      ...(cardText ? { cardText: true as const } : {}),
     });
   const revealed = (t: TableState) => tableReducer(t, { type: 'flip', id: 'card-6', picks: [['card-4']] });
 
-  it('freezes the setting on the attempt', () => {
-    expect(started(true).attempt?.cardText).toBe(true);
-    expect(started(false).attempt).not.toHaveProperty('cardText');
-  });
-
-  it('passes with the setting on, and fails with it off', () => {
-    const on = botResolveOf(revealed(started(true)));
-    const off = botResolveOf(revealed(started(false)));
-    if (!on.resolvable || !off.resolvable) throw new Error('no Resolve');
+  it('stamps no setting on the attempt, and passes', () => {
+    expect(started().attempt).not.toHaveProperty('cardText');
+    const on = botResolveOf(revealed(started()));
+    if (!on.resolvable) throw new Error('no Resolve');
     expect(on.changes).toEqual([]);
     expect(on.preview).toMatch(/^No effect/);
-    expect(off.changes).toEqual([{ op: 'kill', ids: ['card-4'] }]);
   });
 
-  it('round-trips the frozen setting through a save, and a save without it restores off', () => {
+  // A save from before #3096 holds the setting the attempt froze: it restores, and the field is not read.
+  it('restores a save whose attempt holds the old setting, and one without it', () => {
     const deck = {
       mission: { count: 1, row: { collectorsinfo: '1M1', name: 'Mission', type: 'mission', missiontype: 'p' } },
     } as unknown as DeckList;
@@ -153,7 +136,7 @@ describe('a check one point of Cunning short, with U.S.S. Enterprise-J (#1665)',
       return fromSavedGame(JSON.stringify({ ...save, table: { ...save.table, attempt } }), deck)!.table.attempt;
     };
     const base = { missionIndex: 0, personnel: 3, subtract: 0, phase: 'face', drawn: 2, botDraw: 2, botSpend: 9 };
-    expect(restoreWith({ ...base, cardText: true })?.cardText).toBe(true);
+    expect(restoreWith({ ...base, cardText: true })).toMatchObject(base);
     expect(restoreWith(base)).toBeDefined();
     expect(restoreWith(base)).not.toHaveProperty('cardText');
     expect(restoreWith({ ...base, cardText: 'yes' })).toBeUndefined();

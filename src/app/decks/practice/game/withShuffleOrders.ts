@@ -154,11 +154,6 @@ function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts
   return [action];
 }
 
-// The setting "Apply card text to attributes" (#1668) joins every move while it is on, so the reducer
-// reads no storage and a redo puts back the range the move used.
-const withCardText = (action: TableAction, cardText: boolean): TableAction =>
-  cardText && action.type === 'move' && action.cardText === undefined ? { ...action, cardText: true } : action;
-
 // The play rules each action of `actions` breaks (#1821), stamped on it as `ruleWarnings`, while the setting
 // "Check uniqueness and limits" is on: a move that changed its place, read from the table before it, a play
 // (a charged move) for uniqueness too, and the placement of a resolved dilemma. The actions run in turn, so
@@ -193,27 +188,14 @@ function withRuleWarnings(table: TableState, actions: TableAction[]): TableActio
   });
 }
 
-const withOrderAndCharge = (
-  table: TableState,
-  action: TableAction,
-  turnFacts: TurnFacts,
-  cardText: boolean,
-  checkRules: boolean,
-): TableAction[] => {
-  const chosen = withCharge(table, withShuffleOrder(table, withCardText(action, cardText)), turnFacts);
+const withOrderAndCharge = (table: TableState, action: TableAction, turnFacts: TurnFacts, checkRules: boolean): TableAction[] => {
+  const chosen = withCharge(table, withShuffleOrder(table, action), turnFacts);
   return checkRules ? withRuleWarnings(table, chosen) : chosen;
 };
 
 // `log` is the game's log, for the pending discounts of the turn (#1656). With none, no discount waits.
-// `cardText` is the setting "Apply card text to attributes" (#1668), off by default. `checkRules` is the
-// setting "Check uniqueness and limits" (#1821), off by default: with it off no action carries a warning.
-export function withShuffleOrders(
-  table: TableState,
-  action: GameAction,
-  log: RecordEntry[] = [],
-  cardText = false,
-  checkRules = false,
-): GameAction {
+// `checkRules` is the setting "Check uniqueness and limits" (#1821), off by default: with it off no action carries a warning.
+export function withShuffleOrders(table: TableState, action: GameAction, log: RecordEntry[] = [], checkRules = false): GameAction {
   if (
     action.type === 'undo' ||
     action.type === 'redo' ||
@@ -235,14 +217,14 @@ export function withShuffleOrders(
   // The missions completed this game, from the log (#2964), stamped on a start so the attempt keeps them: Maxwell
   // Forrest's "if the first mission you completed this game was a space mission".
   if ((action.type === 'startAttempt' || action.type === 'botAttempt') && action.completions === undefined && !table.attempt) {
-    return withShuffleOrders(table, { ...action, completions: gameCompletionsOf(log, table) }, log, cardText, checkRules);
+    return withShuffleOrders(table, { ...action, completions: gameCompletionsOf(log, table) }, log, checkRules);
   }
   // A change of who makes the faced dilemma's selections (#2528, Overrun) takes the reveal's kept roll again under the
   // new mode: the play's order of random selects shifts with it. The selects that stay random keep their roll's place
   // in the new play, and any other is rolled here, so the reducer rolls nothing and an undo restores the old picks.
   if (action.type === 'useAttemptAbility') {
     const rolled = attemptCostRolled(table, action);
-    if (rolled !== action) return withShuffleOrders(table, rolled, log, cardText, checkRules);
+    if (rolled !== action) return withShuffleOrders(table, rolled, log, checkRules);
     if (action.revealPicks) return action;
     const before = table.attempt?.revealSnapshot;
     const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
@@ -269,7 +251,7 @@ export function withShuffleOrders(
     const next = tableReducer(table, action);
     if (next.attempt?.revealSnapshot && next.attempt.revealSnapshot !== table.attempt?.revealSnapshot) {
       const hooks = faceHooksOf(next, Math.random, revealedPreventionOf({ table: next, log })?.by ?? null);
-      if (hooks.length) return withShuffleOrders(table, { ...action, hooks }, log, cardText, checkRules);
+      if (hooks.length) return withShuffleOrders(table, { ...action, hooks }, log, checkRules);
     }
   }
   if (action.type === 'useOrder') {
@@ -454,7 +436,7 @@ export function withShuffleOrders(
     const effect = !!completionOf(action.actions);
     let state = table;
     const actions = action.actions.flatMap((a) => {
-      const chosen = effect && a.type === 'move' ? [a] : withOrderAndCharge(state, a, turnFacts, cardText, checkRules);
+      const chosen = effect && a.type === 'move' ? [a] : withOrderAndCharge(state, a, turnFacts, checkRules);
       state = chosen.reduce(tableReducer, state);
       return chosen;
     });
@@ -466,13 +448,7 @@ export function withShuffleOrders(
     const ordered = { ...action, downloadOrder: shuffledIds(table.drawDeck.filter((c) => c.id !== downloadId)) };
     return checkRules ? withRuleWarnings(table, [ordered])[0] : ordered;
   }
-  const chosen = withOrderAndCharge(
-    table,
-    action,
-    action.type === 'move' ? turnFactsOf(log, table.turn) : noTurnFacts(),
-    cardText,
-    checkRules,
-  );
+  const chosen = withOrderAndCharge(table, action, action.type === 'move' ? turnFactsOf(log, table.turn) : noTurnFacts(), checkRules);
   return chosen.length === 1 ? chosen[0] : { type: 'batch', actions: chosen };
 }
 

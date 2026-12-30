@@ -50,7 +50,7 @@ function table(crew: CardInstance[], awayTeam: CardInstance[] = [], gammaTeam: C
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
 const spaceAttempt: GameAction = { type: 'startAttempt', missionIndex: 1, shipId: 'ship', personnel: 2, subtract: 0 };
 const use = (id: string): GameAction => ({ type: 'useAttemptAbility', id, index: 0 });
-const weaponsOf = (s: GameState) => attributesOnTableOf(s.table, true).ship?.weapons;
+const weaponsOf = (s: GameState) => attributesOnTableOf(s.table).ship?.weapons;
 
 describe('the attempt ability registry (#1835)', () => {
   it('holds Storil and the two shipped-deck rows, each with a delayed kill row, and Security Drills (#1959)', () => {
@@ -265,7 +265,6 @@ describe("Storil's ability (#1835)", () => {
       { title: 'Storil Courageous Captain', sourceId: 'storil', targetId: 'ship', changes: { weapons: 5 } },
     ]);
     expect(weaponsOf(used)).toBe(11);
-    expect(attributesOnTableOf(used.table, false)).toEqual({});
     expect(used.log).toHaveLength(before.log.length + 1);
     expect(logEntryText(used.log.at(-1)!)).toBe(
       'Storil Courageous Captain: made U.S.S. Saratoga Weapons +5 until the end of this mission attempt; it is killed at the end of this turn',
@@ -385,11 +384,11 @@ describe("Worf's and Ikat'ika's abilities (#1835)", () => {
 
   it('makes him attributes +2 for the rest of the attempt', () => {
     const used = run(away(2, [worf]), use('worf'));
-    expect(attributesOnTableOf(used.table, true).worf).toEqual({ integrity: 7, cunning: 7, strength: 7 });
+    expect(attributesOnTableOf(used.table).worf).toEqual({ integrity: 7, cunning: 7, strength: 7 });
     expect(logEntryText(used.log.at(-1)!)).toBe(
       'Worf Honorable Explorer: made itself attributes +2 until the end of this mission attempt; it is killed at the end of this turn',
     );
-    expect(attributesOnTableOf(run(used, { type: 'endAttempt' }).table, true).worf).toBeUndefined();
+    expect(attributesOnTableOf(run(used, { type: 'endAttempt' }).table).worf).toBeUndefined();
   });
 
   // Glossary › "actions" › Effects, p. 16: "if one commands a stopped Ikat'ika, Honorable Warrior at the end of his

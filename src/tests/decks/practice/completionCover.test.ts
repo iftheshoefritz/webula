@@ -137,7 +137,7 @@ describe('the cover of a completion (#2262)', () => {
       }).table;
       const cover = defaultCoverOf(table, 0).usedSkills.map((u) => u.id);
       expect([...cover].sort()).toEqual([...users].sort());
-      const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(table, 0, undefined, true));
+      const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(table, 0, undefined));
       const play = new PlayState({ attempt, rand: () => 0 } as PlayContext);
       expect(play.skillUsers(attempt.requirements[0]).map((k) => personnelIds[k])).toEqual(cover);
     }

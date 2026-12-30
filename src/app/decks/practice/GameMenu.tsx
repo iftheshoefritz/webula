@@ -92,8 +92,6 @@ export function GameMenu({
   onRedo,
   undoRedoRow,
   turnScoreColumn,
-  cardText,
-  onToggleCardText,
   resolveEvents,
   onToggleResolveEvents,
   checkRules,
@@ -146,10 +144,6 @@ export function GameMenu({
   // The turn and score column shows below the corner buttons, on the full table of either device
   // (#1451): the corner column then takes its width, so both share one centre line (#1447).
   turnScoreColumn: boolean;
-  // "Apply card text to attributes" (#1668), a setting of the device, off by default: the range and
-  // span models of the moves.
-  cardText: boolean;
-  onToggleCardText: () => void;
   // The setting "Resolve events in a panel" (#1727).
   resolveEvents: boolean;
   onToggleResolveEvents: () => void;
@@ -229,15 +223,6 @@ export function GameMenu({
             <div data-testid="game-menu-settings" className="flex max-h-full w-full max-w-[16rem] flex-col gap-2 overflow-y-auto">
               <button type="button" onClick={onControls} className={SPLASH_ITEM_CLASS}>
                 Controls
-              </button>
-              <button
-                type="button"
-                onClick={onToggleCardText}
-                aria-pressed={cardText}
-                data-testid="game-menu-card-text-attributes"
-                className={SPLASH_ITEM_CLASS}
-              >
-                Apply card text to attributes: {cardText ? 'On' : 'Off'}
               </button>
               <button
                 type="button"

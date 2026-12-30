@@ -24,25 +24,21 @@ export const QUADRANT_SPAN = SPAN_BETWEEN_QUADRANTS;
 // "Region: X" keyword take 2 off (#1941, Rulebook v4, "Order – Move a Ship", p. 10). The rows of the
 // core's events then set the total a move requires (Shadows of the Night, #1827), and last the rows of the core,
 // the two missions, the ship, its crew and the player's mission cards (#2154) take their reductions off it, which
-// never goes below 0, the rulebook's order (#1945): `spanOf` of `src/lib/modifiers` (#1887). With
-// `cardText` false, the setting "Apply card text to attributes" off (#1668), no row applies: the
-// printed spans, the 2 between quadrants and the 2 of a shared Region, rules of the game. A "once each turn" reduction
-// in `spanOnce` (#2957) applies no more this turn.
+// never goes below 0, the rulebook's order (#1945): `spanOf` of `src/lib/modifiers` (#1887). A "once each turn"
+// reduction in `spanOnce` (#2957) applies no more this turn.
 export function moveSpanTotal(
   missions: MissionSlot[],
   fromIndex: number,
   toIndex: number,
   ship: CardInstance,
   core: CardInstance[] = [],
-  cardText = true,
   spanOnce?: string[],
 ): number {
   const from = missions[fromIndex]?.mission ?? null;
   const to = missions[toIndex]?.mission ?? null;
-  if (!cardText) return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), [], false);
   // The table the rows read (#2154): the slots and the core, before the ship moves.
   const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [], spanOnce });
-  return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, true, view);
+  return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, view);
 }
 
 // The "once each turn" span reductions the move of `moveSpanTotal` uses (#2957), which the move records.
@@ -57,39 +53,33 @@ export function moveSpanOnceUsed(
   const from = missions[fromIndex]?.mission ?? null;
   const to = missions[toIndex]?.mission ?? null;
   const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [], spanOnce });
-  return spanOnceUsedBy(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, true, view);
+  return spanOnceUsedBy(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, view);
 }
 
 // A ship's Range on the table as it stands (#1635): its printed Range, plus the modifier rows of the ship
 // itself, of every event placed on a mission card, of every personnel of its crew and every event placed on it
 // (#1648), and for a ship on a ship row of every personnel the player commands that changes ships (#1671) and of
 // every event in the core (Soliton Wave, #1827): `rangeOf` of `src/lib/modifiers` (#1887). It never goes below 0.
-// With `cardText` false (#1668) it is the printed Range.
-export function shipRangeOnTable(table: RangeTable, ship: CardInstance, cardText = true): number {
-  return cardText ? shipRangeOf(tableReadOf(table), ship) : printedRange(ship);
+export function shipRangeOnTable(table: RangeTable, ship: CardInstance): number {
+  return shipRangeOf(tableReadOf(table), ship);
 }
 
-// The Range of `ship` on the table that `read` holds (#1878): what `shipRangeOnTable` gives with the card text on,
-// from a view built once, so an attribute row and `attributesOnTableOf` build none of their own.
+// The Range of `ship` on the table that `read` holds (#1878): what `shipRangeOnTable` gives, from a view built once, so an attribute row and `attributesOnTableOf` build none of their own.
 export function shipRangeOf(read: TableRead, ship: CardInstance): number {
   return rangeOf(read.view, modifierCardOf(ship));
 }
 
 // The Range on the table of every ship with an entry in `rangeUsed`, by the ship's instance id: what
 // `rangeUsedDisplay` reads.
-export function shipRangesOnTable(
-  table: RangeTable,
-  rangeUsed: Record<string, number> | undefined,
-  cardText = true,
-): Record<string, number> {
+export function shipRangesOnTable(table: RangeTable, rangeUsed: Record<string, number> | undefined): Record<string, number> {
   const ranges: Record<string, number> = {};
   if (!rangeUsed) return ranges;
   let read: TableRead | undefined;
   for (const slot of table.missions) {
     for (const ship of slot.ships) {
       if (!(ship.id in rangeUsed)) continue;
-      if (cardText) read ??= tableReadOf(table);
-      ranges[ship.id] = read ? shipRangeOf(read, ship) : printedRange(ship);
+      read ??= tableReadOf(table);
+      ranges[ship.id] = shipRangeOf(read, ship);
     }
   }
   return ranges;

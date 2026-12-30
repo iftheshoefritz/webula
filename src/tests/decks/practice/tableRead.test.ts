@@ -118,7 +118,7 @@ describe('attributesOnTableOf on the ?fixture=attributes table (#1878)', () => {
     const table = attributesTable();
     const ship = table.missions[2].ships[0];
     const kira = ship.crew!.find((c) => String(c.card?.originalName).startsWith('Kira Nerys'))!;
-    const map = attributesOnTableOf(table, true);
+    const map = attributesOnTableOf(table);
     // Kira Nerys Reformed Collaborator, a [TN] personnel, under Dark Dissension: Integrity -1 and Cunning +1; the
     // ship's Range +1 from Soliton Wave.
     expect(map).toEqual({ [kira.id]: { integrity: 3, cunning: 7 }, [ship.id]: { range: 9 } });

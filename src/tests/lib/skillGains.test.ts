@@ -34,8 +34,8 @@ function table(awayTeam: CardInstance[], other: CardInstance[] = [], ship?: Card
 }
 
 const gained = (t: TableState, c: CardInstance) => skillsGainedOf(tableViewOf(t), modifierCardOf(c));
-const botSkills = (t: TableState, id: string, cardText = true, missionIndex = 0, shipId?: string) =>
-  String(pileTableInputOf(t, missionIndex, shipId, cardText).cards.find((c) => c.id === id)?.card?.skills ?? '');
+const botSkills = (t: TableState, id: string, missionIndex = 0, shipId?: string) =>
+  String(pileTableInputOf(t, missionIndex, shipId).cards.find((c) => c.id === id)?.card?.skills ?? '');
 
 describe("Purple Data's Head (#1836)", () => {
   const head = equipment('head', "Purple Data's Head");
@@ -58,10 +58,9 @@ describe("Purple Data's Head (#1836)", () => {
     expect(gained(t, elsewhere)).toEqual([]);
   });
 
-  it('hands them to the bot with the card text on, and changes nothing with it off', () => {
+  it('hands them to the bot', () => {
     expect(botSkills(t, 'sci')).toBe('Science Physics Exobiology Programming Transporters');
     expect(botSkills(t, 'usci')).toBe('Science');
-    expect(botSkills(t, 'sci', false)).toBe('Science Physics');
   });
 });
 
@@ -98,6 +97,6 @@ describe('the shipped-deck skill rows (#1836)', () => {
     const t = table([], [], ship);
     expect(gained(t, thinker)).toEqual(['Telepathy']);
     expect(gained(t, other)).toEqual([]);
-    expect(botSkills(t, 'tt', true, 2, 'ivory')).toBe('Physics Telepathy');
+    expect(botSkills(t, 'tt', 2, 'ivory')).toBe('Physics Telepathy');
   });
 });

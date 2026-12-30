@@ -986,8 +986,8 @@ export const shareRegion = (from: ViewCard, to: ViewCard): boolean => {
  * plus 2 when both slots hold a mission and their quadrants differ, unless a row of either mission, of the ship or
  * of the core waives it, less 2 when the two missions share a Region (#1941), both rules of the game; then, when both
  * slots hold a mission, the set values, then the reductions, each read from the core in core order, the two missions,
- * the ship, each unstopped personnel aboard it and each mission card of `view` (#2154), and a floor of 0. With
- * `cardText` false no row applies. A caller with no `view` gives the core alone, and no mission card's row applies.
+ * the ship, each unstopped personnel aboard it and each mission card of `view` (#2154), and a floor of 0. A caller
+ * with no `view` gives the core alone, and no mission card's row applies.
  *
  * The order of the card effects is the rulebook's (#1945). Rulebook v4, Glossary › "modifications", p. 18: "2) Replace:
  * Any effects that use some form of the verbs "to replace" or "to become" occur. 3) Modify: Any effects that add,
@@ -1003,10 +1003,9 @@ export function spanOf(
   to: ViewCard | null,
   ship: ModifierCard,
   core: readonly ViewCard[],
-  cardText: boolean,
   view: TableView = viewOfCore(core),
 ): number {
-  return spanPartsOf(from, to, ship, core, cardText, view).total;
+  return spanPartsOf(from, to, ship, core, view).total;
 }
 
 /** The key a move records for a "once each turn" span reduction (#2957): its source card and the row's place among its title's rows. */
@@ -1023,10 +1022,9 @@ export function spanOnceUsedBy(
   to: ViewCard | null,
   ship: ModifierCard,
   core: readonly ViewCard[],
-  cardText: boolean,
   view: TableView = viewOfCore(core),
 ): string[] {
-  return spanPartsOf(from, to, ship, core, cardText, view).once;
+  return spanPartsOf(from, to, ship, core, view).once;
 }
 
 function spanPartsOf(
@@ -1034,7 +1032,6 @@ function spanPartsOf(
   to: ViewCard | null,
   ship: ModifierCard,
   core: readonly ViewCard[],
-  cardText: boolean,
   view: TableView,
 ): { total: number; once: string[] } {
   const quadrant = (c: ViewCard) =>
@@ -1048,13 +1045,12 @@ function spanPartsOf(
     const waives = (source: ViewCard, place: SourcePlace) =>
       rows(source, place, 'quadrantWaiver').some((r) => r.changes.quadrantWaiver?.({ source, from, to, ship, view }));
     const waived =
-      cardText &&
-      (waives(from, 'moveMission') || waives(to, 'moveMission') || waives(ship, 'moveShip') || core.some((c) => waives(c, 'core')));
+      waives(from, 'moveMission') || waives(to, 'moveMission') || waives(ship, 'moveShip') || core.some((c) => waives(c, 'core'));
     if (!waived) total += QUADRANT_SPAN;
   }
   if (from && to && shareRegion(from, to)) total -= REGION_SPAN;
   const once: string[] = [];
-  if (!from || !to || !cardText) return { total: Math.max(0, total), once };
+  if (!from || !to) return { total: Math.max(0, total), once };
   // Every place a span row stands (#2154): the core, in core order, then the two missions of the move, the ship,
   // each personnel aboard it, and the mission card of each of the player's slots. A stopped personnel's rows apply
   // nowhere (#1942).

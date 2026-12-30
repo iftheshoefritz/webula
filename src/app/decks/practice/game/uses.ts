@@ -1426,7 +1426,7 @@ function differentAffiliationsPresent(table: TableState): number {
 function shipAttributeOf(table: TableState, q: 'range' | 'weapons' | 'shields'): number {
   const ship = attemptingGroupOf(table)?.ship;
   if (!ship) return 0;
-  return q === 'range' ? shipRangeOnTable(table, ship, true) : shipAttributesOnTable(table, ship, true)[q];
+  return q === 'range' ? shipRangeOnTable(table, ship) : shipAttributesOnTable(table, ship)[q];
 }
 
 // The printed cost of the faced dilemma (#2599, He Speaks in Shale's "add that dilemma's cost to each of that

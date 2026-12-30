@@ -71,7 +71,7 @@ const stopped = (t: TableState, name: string): TableState => {
 
 // The bot's attempting personnel `name` on `t`: its facing and its requirement attributes.
 const botOf = (t: TableState, name: string) => {
-  const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, slot, shipId, true));
+  const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, slot, shipId));
   const k = personnelIds.indexOf(find(crewOf(t), name)!.id);
   expect(k).toBeGreaterThanOrEqual(0);
   const p = attempt.personnel[k];

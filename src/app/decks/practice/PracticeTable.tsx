@@ -190,9 +190,6 @@ function contentPadding(insets: SafeAreaInsets): React.CSSProperties | undefined
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
-// The localStorage key of the setting "Apply card text to attributes" (#1668).
-export const CARD_TEXT_ATTRIBUTES_KEY = 'practice-card-text-attributes';
-
 // The localStorage key of the setting "Resolve events in a panel" (#1727).
 export const RESOLVE_EVENTS_KEY = 'practice-resolve-events';
 
@@ -295,9 +292,6 @@ function PracticeDrawContent() {
   const resolvingToHand = !!resolvingCard && resolvingRespondedExitOf(table, resolvingCard.id) === 'hand';
   // Every shuffle result is chosen here, before the dispatch, and the action carries it (#1401), so
   // `tableReducer` calls no random function and a saved undo or redo step holds the same order.
-  // "Apply card text to attributes" (#1668) is a setting of the device too. It joins each move in
-  // `withShuffleOrders`, so the range a move used never changes with it.
-  const [cardTextOn, setCardTextOn] = useLocalStorage<boolean>(CARD_TEXT_ATTRIBUTES_KEY, false);
   // Whether a played event that resolves goes to the resolving zone (#1727); the Play target reads it.
   const [resolveEventsOn, setResolveEventsOn] = useLocalStorage<boolean>(RESOLVE_EVENTS_KEY, false);
   // Whether a play or a placement checks uniqueness and the limits per mission and per ship (#1821). It
@@ -345,7 +339,7 @@ function PracticeDrawContent() {
       .find((c) => c.target.move === target.move && c.target.card === target.card)
       ?.uses?.some((u) => u.id === id && u.effect === 'revealTop' && !u.used) ?? false;
   const dispatch = (action: GameAction) => {
-    const chosen = withShuffleOrders(table, action, game.log, cardTextOn, checkRulesOn);
+    const chosen = withShuffleOrders(table, action, game.log, checkRulesOn);
     if (actionCharged(chosen) || (actionWarned(chosen) && chosen.type !== 'effectStep')) setChargeChip({ entry: game.log.length });
     // The Enterprise's play aboard itself (#1811) is charged inside the play's own entry, or a new one after a
     // correction, so the chip shows both plays.
@@ -438,23 +432,20 @@ function PracticeDrawContent() {
   // The attributes on the table that differ from the printed ones (#1666), for the arrows of the bands.
   const attributesOnTable = useMemo(
     () =>
-      attributesOnTableOf(
-        {
-          missions: table.missions,
-          core: table.core,
-          hand: table.hand,
-          discard: table.discard,
-          brig: table.brig,
-          score: table.score,
-          rangeUsed: table.rangeUsed,
-          attempt: table.attempt,
-          // The changes until the end of the turn (#2398, #2557), which the bands show too.
-          turnTimed: table.turnTimed,
-          // The order of the completed missions (#2968), which Columbia's and Travis Mayweather's rows read.
-          completions: table.completions,
-        },
-        cardTextOn,
-      ),
+      attributesOnTableOf({
+        missions: table.missions,
+        core: table.core,
+        hand: table.hand,
+        discard: table.discard,
+        brig: table.brig,
+        score: table.score,
+        rangeUsed: table.rangeUsed,
+        attempt: table.attempt,
+        // The changes until the end of the turn (#2398, #2557), which the bands show too.
+        turnTimed: table.turnTimed,
+        // The order of the completed missions (#2968), which Columbia's and Travis Mayweather's rows read.
+        completions: table.completions,
+      }),
     [
       table.missions,
       table.core,
@@ -466,7 +457,6 @@ function PracticeDrawContent() {
       table.attempt,
       table.turnTimed,
       table.completions,
-      cardTextOn,
     ],
   );
   const rangeUsedInfo = useMemo(
@@ -482,7 +472,6 @@ function PracticeDrawContent() {
           completions: table.completions,
         },
         table.rangeUsed,
-        cardTextOn,
       ),
       attributes: attributesOnTable,
       // The current points of the missions (#2926), for their point boxes.
@@ -504,7 +493,6 @@ function PracticeDrawContent() {
       table.attempt,
       table.rangeUsed,
       table.completions,
-      cardTextOn,
       attributesOnTable,
     ],
   );
@@ -828,7 +816,6 @@ function PracticeDrawContent() {
     data,
     completeData,
     table,
-    cardTextOn,
     dispatch,
     dispatchGame,
     setDeckEmpty,
@@ -1371,7 +1358,6 @@ function PracticeDrawContent() {
       dispatch(action);
       closeAfterStart();
     },
-    cardTextOn,
     botRedrawUseOf(game)?.row ?? null,
     gameCompletionsOf(game.log, table),
   );
@@ -1595,8 +1581,6 @@ function PracticeDrawContent() {
           onRedo={handleRedo}
           undoRedoRow={!finePointer && !attemptViewShows}
           turnScoreColumn={!attemptViewShows}
-          cardText={cardTextOn}
-          onToggleCardText={() => setCardTextOn((on) => !on)}
           resolveEvents={resolveEventsOn}
           onToggleResolveEvents={() => setResolveEventsOn((on) => !on)}
           checkRules={checkRulesOn}
@@ -1807,7 +1791,6 @@ function PracticeDrawContent() {
                   subtract,
                   ...bot,
                   ...mission,
-                  ...(cardTextOn ? { cardText: true as const } : {}),
                 };
                 if (botStartSplits(game, begin)) {
                   dispatch({ ...begin, botSplit: true });

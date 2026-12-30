@@ -35,7 +35,7 @@ const tableOf = (team: CardInstance[], extra: Partial<TableState> = {}): TableSt
 const words = (text: string) => text.toLowerCase().split(' ').filter(Boolean).sort();
 // The skills on the table and those the bot counts, against a dilemma and for the mission's requirements.
 const skillsOf = (t: TableState, id = 'x') => {
-  const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, 0, undefined, true));
+  const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, 0, undefined));
   const p = attempt.personnel[personnelIds.indexOf(id)];
   const named = (skills: ArrayLike<number>) => Array.from(skills).flatMap((n, i) => Array<string>(n).fill(BOT_SKILLS[i]));
   const table = skillLevelsOnTableOf(t, id)
@@ -93,9 +93,7 @@ describe('Zayra Bigoted Witness (#2838)', () => {
 
 describe('Zayra Bigoted Witness in an attempt (#2838)', () => {
   it('has his skills again once a dilemma stops the other personnel', () => {
-    const { attempt } = pileAttemptOf(
-      pileTableInputOf(tableOf([inst('x', 'Zayra Bigoted Witness'), inst('c', 'Volnoth')]), 0, undefined, true),
-    );
+    const { attempt } = pileAttemptOf(pileTableInputOf(tableOf([inst('x', 'Zayra Bigoted Witness'), inst('c', 'Volnoth')]), 0, undefined));
     const physics = BOT_SKILLS.indexOf('physics');
     const seen: number[] = [];
     const dilemma = (title: string, play: DilemmaModel['play']): DilemmaModel => ({

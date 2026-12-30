@@ -80,7 +80,7 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameR
 const flip = (id = 'd1'): GameAction => ({ type: 'flip', id });
 const abilityOn = (targetId: string): GameAction => ({ type: 'useAttemptAbility', id: 'drills', index: 0, targetId });
 const under: MoveTarget = { zone: 'missionPile', missionIndex: 0, pile: 'underMission' };
-const integrityOf = (s: GameState, id: string) => attributesOnTableOf(s.table, true)[id]?.integrity ?? 5;
+const integrityOf = (s: GameState, id: string) => attributesOnTableOf(s.table)[id]?.integrity ?? 5;
 const targets = (s: GameState) => attemptAbilitiesOf(s).map((o) => [o.id, o.targetId]);
 
 describe('the attempt ability rows (#1956)', () => {

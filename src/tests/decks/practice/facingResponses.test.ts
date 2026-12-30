@@ -152,18 +152,17 @@ describe('a skill gained at the moment after a select meets the check after it (
   afterAll(() => (REGISTRY as Map<string, unknown>).set(TITLE, real));
 
   // The Drills table, with the dilemma revealed and its roll kept: Simmons and Daniels have Engineer, Tessa Omond none.
-  // "Apply card text to attributes" is on, as on `?fixture=bot-drills`, so the bot counts a gained skill.
   const SELECTED = ['Simmons', 'Tessa Omond Temporal Conspirator', 'Daniels Timeless Guardian'];
   let simmons = '';
   const deal = (): GameState => {
     nervesModelled = false;
     const core = extractDrawDeck(deckFromTsv(PRACTICE_BOT_DRILLS_TSV, cardData));
-    const { table } = dealRevealFixtureWithDeck({ title: TITLE, collectorsInfo: '67V005', cardText: true }, true, { core });
+    const { table } = dealRevealFixtureWithDeck({ title: TITLE, collectorsInfo: '67V005' }, true, { core });
     const group = attemptingGroupOf(table)!.cards;
     const picks = SELECTED.map((name) => group.find((c) => c.card?.originalName === name)!.id);
     simmons = picks[0];
     const snapshot = table.attempt!.revealSnapshot!;
-    return initialGameState({ ...table, attempt: { ...table.attempt!, cardText: true, revealSnapshot: { ...snapshot, picks: [picks] } } });
+    return initialGameState({ ...table, attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, picks: [picks] } } });
   };
   const drillsOf = (s: GameState) => s.table.core.find((c) => c.card?.originalName === SECURITY_DRILLS_TITLE)!;
   const fedOf = (s: GameState) => s.table.hand.find((c) => c.card?.affiliation === 'federation')!.id;

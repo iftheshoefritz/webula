@@ -213,7 +213,7 @@ describe('Urgency (#2263)', () => {
   it("limits the pile engine's check of the mission once it lies there", () => {
     expect(modelOf(URGENCY)).toMatchObject({ goesUnder: false, placement: 'placedOn', oneSkillEach: true });
     const meets = (game: GameState, team: number) => {
-      const { attempt } = pileAttemptOf(pileTableInputOf(game.table, 0, undefined, true));
+      const { attempt } = pileAttemptOf(pileTableInputOf(game.table, 0, undefined));
       const play = new PlayState({ attempt, rand: () => 0 } as PlayContext);
       return play.meetsWithout(team === 1 ? [1] : []);
     };

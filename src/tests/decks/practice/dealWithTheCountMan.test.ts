@@ -100,7 +100,7 @@ describe(`${TITLE} (#2483)`, () => {
     );
     expect(integrity(marked, 'p0')).toBe(0);
     expect(orderCardsOf(marked.table).some((o) => o.instance.id === 'p0')).toBe(false);
-    const botRow = pileTableInputOf(marked.table, 0, undefined, true).cards.find((c) => c.id === 'p0')?.card;
+    const botRow = pileTableInputOf(marked.table, 0, undefined).cards.find((c) => c.id === 'p0')?.card;
     expect(String(botRow?.skills ?? '')).toBe('');
     // A personnel with another title is unaffected: Hoshi keeps her own +1.
     expect(integrity(marked, 'p1')).toBe(3);

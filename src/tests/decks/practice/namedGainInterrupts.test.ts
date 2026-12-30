@@ -228,7 +228,7 @@ describe('Relative Dimensions (#2399)', () => {
   const s = deal({ crew: ['Callaghan'], hand: ['Relative Dimensions'] });
   const callaghan = inPlay(s, 'Callaghan').id;
   const relative = find(s.table.hand, 'Relative Dimensions').id;
-  const shields = shipAttributesOnTable(s.table, crewOf(s), true).shields;
+  const shields = shipAttributesOnTable(s.table, crewOf(s)).shields;
 
   it('is offered for the [SF] Engineer at a space mission, while the hand holds another card to discard', () => {
     expect(offersOf(s, 'Relative Dimensions').map((o) => o.targetId)).toEqual([callaghan]);
@@ -261,8 +261,8 @@ describe('Stricken Dumb (#2399)', () => {
     expect(logEntryText(used.log.at(-1)!)).toMatch(
       /^Stricken Dumb: played it, discarded .+, made Saavik Protegee lose all skills until the end of Bynars' Password$/,
     );
-    // The bot reads her with no skill while it lasts, with the card text on (Apply card text to attributes).
-    const row = pileTableInputOf(used.table, used.table.attempt!.missionIndex, used.table.attempt!.shipId, true).cards.find(
+    // The bot reads her with no skill while it lasts.
+    const row = pileTableInputOf(used.table, used.table.attempt!.missionIndex, used.table.attempt!.shipId).cards.find(
       (c) => c.id === saavik,
     )!.card;
     expect(row?.skills).toBe('');
