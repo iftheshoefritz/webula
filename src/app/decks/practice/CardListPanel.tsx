@@ -100,6 +100,7 @@ import { safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { ScrollIndicator } from './ScrollIndicator';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
+import { HandPlayableRing } from './HandPlayableContext';
 import { TableCardUseBadge } from './TableCardUseContext';
 import { NamedCardBadge } from './NamedCardContext';
 import PanelCloseButton from '../../../components/PanelCloseButton';
@@ -450,6 +451,8 @@ function CardListPanelCard({
           </span>
         )}
       </button>
+      {/* #2998: an interrupt the player may play from on a core card, as if from the hand; a selection's green ring covers it. */}
+      {!selected && <HandPlayableRing id={instance.id} />}
       <TableCardUseBadge id={instance.id} />
       <NamedCardBadge id={instance.id} named={instance.named} />
       {selected && (
