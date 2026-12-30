@@ -22,6 +22,7 @@
 // | Modal dialog (decklist)                | `z-[190]` | `Dialog.tsx`, `DecklistPanel.tsx` |
 // | Nested modal backdrop (#3130)          | `z-[192]` | `Dialog.tsx` (`nested`: the Drive picker's Move dialog) |
 // | Nested modal dialog (#3130)            | `z-[194]` | `Dialog.tsx` (`nested`)  |
+// | Back to fullscreen (#1473)             | `z-[196]` | `PracticeTable.tsx`    |
 // | Card preview (table, decklist image)   | `z-[200]` | `CardPreview.tsx`, `DecklistPanel.tsx` |
 //
 // Every pile count badge shares one stacking context with the table's overlays, so each overlay
@@ -68,4 +69,7 @@ export const LAYER_MODAL = 'z-[190]';
 // dialog below, so a tap on that box closes the top dialog instead of reaching the one below.
 export const LAYER_NESTED_MODAL_BACKDROP = 'z-[192]';
 export const LAYER_NESTED_MODAL = 'z-[194]';
+// The one control back to fullscreen after a sign-in or a reload (#1473): above every dialog, since the sign-in
+// returns with the Load deck picker open, below the card preview.
+export const LAYER_FULLSCREEN_RESTORE = 'z-[196]';
 export const LAYER_CARD_PREVIEW = 'z-[200]';

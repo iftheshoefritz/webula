@@ -69,6 +69,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botDeckRowsOf } from '../../../lib/triggers';
 import { botRedraws } from '../../../app/decks/practice/useBotAttemptStart';
 import { PileSearchResult } from '../../../lib/dilemmaBot/pile/search';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 // --- The reducer and the log -------------------------------------------------------------------
 
@@ -588,7 +589,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
   // Attempt done on the incomplete mission fails it (#2195) and stops the crew (5.c). The test attempts again in the
   // same game, so it unstops the crew in the save, as the next turn would, and reloads.
   const attemptDoneThenUnstop = async () => {
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = answerTableConfirm(true);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });

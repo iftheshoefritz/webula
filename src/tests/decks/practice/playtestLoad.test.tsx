@@ -66,6 +66,7 @@ import { getSession } from 'next-auth/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { DeckList } from '../../../types';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const row = (originalName: string, collectorsinfo: string, type: string, set = 'premiere') => ({
   name: originalName.toLowerCase(),
@@ -109,7 +110,7 @@ describe('playtest cards on the practice table (#1615)', () => {
     localStorage.clear();
     (useDataFetching as jest.Mock).mockReturnValue({ data: publicData, loading: false });
     (getSession as jest.Mock).mockResolvedValue(session);
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     global.fetch = jest.fn((url: string) => {
       if (url.startsWith('/api/drive?')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ files: [fileA] }) });

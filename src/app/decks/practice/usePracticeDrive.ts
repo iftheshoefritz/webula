@@ -4,6 +4,7 @@ import { DRIVE_SCOPE_AUTH_PARAMS } from '../../../hooks/useDriveSync';
 import type { DriveFile, Session } from '../../../hooks/useDriveSync';
 import { isBrowserOnline } from './useOnline';
 import { navigateTo } from './editCurrentDeck';
+import { rememberFullscreen } from './useFullscreen';
 import { fetchChampionshipDecks, groupChampionshipDecks, visibleChampionshipDecks } from '../../../lib/championshipDecks';
 import type { ChampionshipDeck } from '../../../lib/championshipDecks';
 import { fetchBeginnerDecks, visibleBeginnerDecks } from '../../../lib/beginnerDecks';
@@ -88,6 +89,8 @@ export function usePracticeDrive() {
 
   // The sign-in comes back with `?openPicker=true`, so the table opens the picker again (#980).
   const signInToDrive = () => {
+    // The sign-in leaves the page and so ends fullscreen; the table offers it back on return (#1473).
+    rememberFullscreen();
     signIn('google', { callbackUrl: '/decks/practice?openPicker=true' }, DRIVE_SCOPE_AUTH_PARAMS);
   };
 

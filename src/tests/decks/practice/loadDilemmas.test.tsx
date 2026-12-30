@@ -54,6 +54,7 @@ import { toSavedGame } from '../../../app/decks/practice/savedGame';
 import { initialTableState } from '../../../app/decks/practice/tableReducer';
 import { DeckList } from '../../../types';
 import { OPPONENT_DILEMMAS, collectorsKey } from '../../../lib/dilemmaBot/opponentPile';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const pileOf = (type: string) => (type === 'mission' ? 'mission' : type === 'dilemma' ? 'dilemmaPile' : 'drawDeck');
 
@@ -133,7 +134,7 @@ const chulaRows = OPPONENT_DILEMMAS.map((d) => {
   return { collectorsinfo: key, name: d.title.toLowerCase(), originalName: d.title, imagefile: key, type: 'dilemma', pile: 'dilemmaPile' };
 });
 
-let confirmSpy: jest.SpyInstance;
+let confirmSpy: jest.Mock<boolean, [string]>;
 
 describe('the two-step Load deck (#1114)', () => {
   beforeEach(() => {
@@ -145,7 +146,7 @@ describe('the two-step Load deck (#1114)', () => {
     (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: false });
     (deckFromTsv as jest.Mock).mockImplementation((tsv: string) => ({ 'tsv-a': deckA, 'tsv-b': deckB })[tsv]);
     (getSession as jest.Mock).mockResolvedValue(session);
-    confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmSpy = answerTableConfirm(true);
 
     global.fetch = jest.fn((url: string) => {
       if (url.startsWith('/api/drive?')) {
@@ -299,7 +300,7 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
     (useDataFetching as jest.Mock).mockReturnValue({ data: chulaRows, loading: false });
     (deckFromTsv as jest.Mock).mockImplementation((tsv: string) => ({ 'tsv-a': deckA, 'tsv-b': deckB })[tsv]);
     (getSession as jest.Mock).mockResolvedValue(session);
-    confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmSpy = answerTableConfirm(true);
 
     global.fetch = jest.fn((url: string) => {
       if (url.startsWith('/api/drive?')) {

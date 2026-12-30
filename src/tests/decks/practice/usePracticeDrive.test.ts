@@ -6,7 +6,8 @@ jest.mock('next-auth/react', () => ({
 }));
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { getSession } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
+import { FULLSCREEN_RESTORE_KEY } from '../../../app/decks/practice/useFullscreen';
 import { usePracticeDrive } from '../../../app/decks/practice/usePracticeDrive';
 import { resetChampionshipDecksCache } from '../../../lib/championshipDecks';
 import type { ChampionshipDeck } from '../../../lib/championshipDecks';
@@ -141,6 +142,28 @@ describe('usePracticeDrive folder indexes', () => {
 
     await waitFor(() => expect(result.current.championshipEvents).toHaveLength(2));
     expect(result.current.beginnerDecks).toEqual([]);
+  });
+});
+
+// #1473: the sign-in leaves the page, which ends fullscreen, so the table remembers it and offers it back on return.
+describe('usePracticeDrive signInToDrive', () => {
+  afterEach(() => {
+    delete (document as unknown as Record<string, unknown>).fullscreenElement;
+    sessionStorage.clear();
+  });
+
+  it.each([
+    [true, '1'],
+    [false, null],
+  ])('remembers fullscreen only when the table is fullscreen (%s)', (inFullscreen, flag) => {
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: inFullscreen ? document.createElement('div') : null,
+    });
+    const { result } = renderHook(() => usePracticeDrive());
+    act(() => result.current.signInToDrive());
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBe(flag);
+    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/decks/practice?openPicker=true' }, expect.anything());
   });
 });
 

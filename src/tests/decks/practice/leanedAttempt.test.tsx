@@ -112,6 +112,7 @@ import {
 } from '../../../app/decks/practice/MissionRow';
 import { leanedStackSizes } from '../../../app/decks/practice/tableScale';
 import { BOARD_PERSPECTIVE, BOARD_TILT_DEG } from '../../../app/decks/practice/table3d';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const renderPage = async () => {
   let result: ReturnType<typeof render> | undefined;
@@ -244,7 +245,7 @@ describe('the attempt on the leaned table (#2247)', () => {
   it('leans back when the attempt is done', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
     localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     await renderPage();
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));

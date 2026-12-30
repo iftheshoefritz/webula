@@ -54,6 +54,8 @@ import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { PRACTICE_DECK_TSV } from '../../../lib/practiceDeck';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
+import { FULLSCREEN_RESTORE_KEY, resetRestoreOfferForTests } from '../../../app/decks/practice/useFullscreen';
 
 const makeCards = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({
@@ -191,7 +193,7 @@ describe('Load deck in the practice game menu (#780)', () => {
 
   it('deals the chosen deck after a confirm, closes the picker, and Reset deals it again', async () => {
     (getSession as jest.Mock).mockResolvedValue(session);
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     await renderPage();
     expect(await drawPileCount()).toBe(10);
 
@@ -217,7 +219,7 @@ describe('Load deck in the practice game menu (#780)', () => {
 
   it('keeps the game when the confirm is cancelled', async () => {
     (getSession as jest.Mock).mockResolvedValue(session);
-    jest.spyOn(window, 'confirm').mockReturnValue(false);
+    answerTableConfirm(false);
     await renderPage();
 
     await openPicker();
@@ -232,9 +234,73 @@ describe('Load deck in the practice game menu (#780)', () => {
     expect(await drawPileCount()).toBe(10);
   });
 
+  // #1473: the in-page confirm renders inside the game layer, the element in fullscreen, so it shows there, and a
+  // native dialog does not take the table out of fullscreen on iPadOS.
+  it('confirms Reset in the game layer, where Cancel keeps the game', async () => {
+    await renderPage();
+    const layer = screen.getByTestId('practice-game-layer');
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: layer });
+    try {
+      // The game menu's splash shows on load.
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      });
+      const dialog = screen.getByTestId('table-confirm');
+      expect(layer).toContainElement(dialog);
+      expect(dialog).toHaveTextContent('Reset the game? This will throw away the current game.');
+
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      });
+      expect(screen.queryByTestId('table-confirm')).not.toBeInTheDocument();
+      expect(await drawPileCount()).toBe(10);
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fullscreenElement;
+    }
+  });
+
+  // #1473: a sign-in or a reload that ended fullscreen leaves a flag, and the table offers one tap back.
+  it('offers one tap back to fullscreen after a navigation that ended it', async () => {
+    const requestFullscreen = jest.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
+    sessionStorage.setItem(FULLSCREEN_RESTORE_KEY, '1');
+    resetRestoreOfferForTests();
+    try {
+      await renderPage();
+      const restore = screen.getByTestId('fullscreen-restore');
+      expect(screen.getByTestId('practice-game-layer')).toContainElement(restore);
+
+      await act(async () => {
+        fireEvent.click(within(restore).getByRole('button', { name: 'Back to fullscreen' }));
+      });
+      expect(requestFullscreen).toHaveBeenCalledTimes(1);
+      expect(requestFullscreen.mock.contexts[0]).toBe(screen.getByTestId('practice-game-layer'));
+      expect(screen.queryByTestId('fullscreen-restore')).not.toBeInTheDocument();
+      expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBeNull();
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fullscreenEnabled;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).requestFullscreen;
+      sessionStorage.clear();
+    }
+  });
+
+  it('offers no way back to fullscreen on a plain load', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    HTMLElement.prototype.requestFullscreen = jest.fn(() => Promise.resolve());
+    resetRestoreOfferForTests();
+    try {
+      await renderPage();
+      expect(screen.queryByTestId('fullscreen-restore')).not.toBeInTheDocument();
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fullscreenEnabled;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).requestFullscreen;
+    }
+  });
+
   it('keeps the game when the deck fetch fails', async () => {
     (getSession as jest.Mock).mockResolvedValue(session);
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     fetchMock.mockImplementation((url: string) =>
       url.startsWith('/api/drive?')
         ? Promise.resolve({ ok: true, json: () => Promise.resolve({ files: [driveFile] }) })
@@ -330,7 +396,7 @@ describe('the game menu with no deck on the table (#949)', () => {
 
   it('deals a deck picked in the picker, and then the splash has all its items', async () => {
     (getSession as jest.Mock).mockResolvedValue(session);
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     await renderPage();
 
     await openPicker();
