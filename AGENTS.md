@@ -70,6 +70,9 @@ yarn format:check # The format check of CI
 3. `useFilterData` hook applies search queries using `search-query-parser`
 4. Deck state managed with `useLocalStorage` hook for persistence
 
+Every user setting is an entry of `src/lib/settings.ts`, read through `useSetting(id)`; no other module
+names a setting's storage key.
+
 ### Main Pages
 - `/` (`src/app/page.tsx`) - Simple card search interface
 - `/decks` (`src/app/decks/page.tsx`) - Full deck builder with search, deck management, and analytics

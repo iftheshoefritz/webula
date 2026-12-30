@@ -33,20 +33,37 @@ function subscribeKey(key: string, listener: () => void) {
   };
 }
 
-function readStored<T>(key: string, defaultValue: T): T {
+// How a value is stored: JSON unless the caller gives its own (a setting of `src/lib/settings.ts`).
+// `decode` may throw, and a value `isValid` rejects reads as the default. `encode` gives null to
+// remove the key. Every reader of one key uses one codec, since the parsed cache is per key.
+export interface StorageCodec<T> {
+  decode: (raw: string) => unknown;
+  encode: (value: T) => string | null;
+  isValid: (value: unknown) => value is T;
+}
+
+const JSON_CODEC: StorageCodec<unknown> = {
+  decode: (raw) => JSON.parse(raw),
+  encode: (value) => JSON.stringify(value),
+  isValid: (value): value is unknown => true,
+};
+
+function readStored<T>(key: string, defaultValue: T, codec: StorageCodec<T>): T {
   const raw = localStorage.getItem(key);
   if (!raw) return defaultValue;
   const cached = parsed.get(key);
-  if (cached && cached.raw === raw) return cached.value as T;
-  let value: T;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    // Bad stored JSON gives the default.
-    return defaultValue;
+  let value: unknown;
+  if (cached && cached.raw === raw) value = cached.value;
+  else {
+    try {
+      value = codec.decode(raw);
+    } catch {
+      // Bad stored JSON gives the default.
+      return defaultValue;
+    }
+    parsed.set(key, { raw, value });
   }
-  parsed.set(key, { raw, value });
-  return value;
+  return codec.isValid(value) ? value : defaultValue;
 }
 
 const subscribeNothing = () => () => {};
@@ -60,9 +77,14 @@ export function useHydrated(): boolean {
   );
 }
 
-function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
-  // The first default stays, so a caller may pass a fresh object on every render.
+function useLocalStorage<T>(
+  key: string,
+  defaultValue: T,
+  codec: StorageCodec<T> = JSON_CODEC as StorageCodec<T>,
+): [T, React.Dispatch<React.SetStateAction<T>>] {
+  // The first default and codec stay, so a caller may pass fresh objects on every render.
   const [initialDefault] = useState(defaultValue);
+  const [initialCodec] = useState(codec);
 
   // The setter re-renders its own instance through a state update, which React allows during a
   // render (`useDriveSync` sets `deckFile` in render), and notifies only the other instances.
@@ -75,7 +97,7 @@ function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<Re
     },
     [key],
   );
-  const getSnapshot = useCallback(() => readStored(key, initialDefault), [key, initialDefault]);
+  const getSnapshot = useCallback(() => readStored(key, initialDefault, initialCodec), [key, initialDefault, initialCodec]);
   const getServerSnapshot = useCallback(() => initialDefault, [initialDefault]);
   const value = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
@@ -83,15 +105,20 @@ function useLocalStorage<T>(key: string, defaultValue: T): [T, React.Dispatch<Re
   // default over a stored value on load.
   const setValue = useCallback<React.Dispatch<React.SetStateAction<T>>>(
     (action) => {
-      const previous = readStored(key, initialDefault);
+      const previous = readStored(key, initialDefault, initialCodec);
       const next = typeof action === 'function' ? (action as (prev: T) => T)(previous) : action;
-      const raw = JSON.stringify(next);
-      localStorage.setItem(key, raw);
-      parsed.set(key, { raw, value: next });
+      const raw = initialCodec.encode(next);
+      if (raw === null) {
+        localStorage.removeItem(key);
+        parsed.delete(key);
+      } else {
+        localStorage.setItem(key, raw);
+        parsed.set(key, { raw, value: next });
+      }
       rerender();
       notify(key, ownListener.current);
     },
-    [key, initialDefault],
+    [key, initialDefault, initialCodec],
   );
 
   return [value, setValue];
