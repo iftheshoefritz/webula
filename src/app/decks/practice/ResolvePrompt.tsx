@@ -43,8 +43,8 @@ import {
   type ResolveStep,
 } from './ResolvingPanel';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
-import { useEscapeLayer } from './useEscapeLayer';
-import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
+import { SAFE_INSET_CSS, safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './TableCard';
 import type { PersonnelCandidate } from './personnelChoice';
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useEscapeLayer } from './useEscapeLayer';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { DeckList } from '../../../types';
 import PlaytestSignInHint from '../../../components/PlaytestSignInHint';
 import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
@@ -7,7 +7,7 @@ import { LAYER_MENU_BUTTON, LAYER_MENU_BUTTON_OPEN, LAYER_MENU_SPLASH } from '..
 import { useOfflineDecks, type OfflineDeck } from './offlineDecks';
 import { OfflineMenuView, offlineItemLabel, settingsItemLabel } from './OfflineMenuView';
 import { turnCounters } from './game/record/facts';
-import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
+import { SAFE_INSET_CSS, safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { useFullscreen } from './useFullscreen';
 import UpdatePrompt from '../../../components/UpdatePrompt';
 import type { ServiceWorkerUpdate } from './useServiceWorker';

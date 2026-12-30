@@ -145,7 +145,7 @@ import {
   leanedStackSizes,
   turnScoreColumnLayout,
 } from './tableScale';
-import { type SafeAreaInsets, safeAreaMargins } from './useSafeAreaInsets';
+import { type SafeAreaInsets, safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { DraggedCardTypeProvider, PlayPlacesProvider } from './DraggedCardTypeContext';
 import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';

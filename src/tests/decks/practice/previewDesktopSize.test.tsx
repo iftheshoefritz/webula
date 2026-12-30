@@ -5,7 +5,7 @@ import CardPreview, { FACE_DOWN_LABEL } from '../../../app/decks/practice/CardPr
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { cardBorderWidth } from '../../../app/decks/practice/TableCard';
 import { previewMaxWidth } from '../../../app/decks/practice/previewSize';
-import { FINE_POINTER_QUERY, useFinePointer } from '../../../app/decks/practice/useFinePointer';
+import { FINE_POINTER_QUERY, useFinePointer } from '../../../hooks/useFinePointer';
 
 // #946, #1458: on a desktop the preview is no taller than 499 px, and the viewers take a fixed width.
 const faceDown: CardInstance = {

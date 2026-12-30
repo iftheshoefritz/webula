@@ -22,7 +22,7 @@
 
 import React from 'react';
 import { LAYER_CLOSED_HAND, LAYER_HAND_BACKDROP, LAYER_HAND_FAN } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { useLatest } from '../../../hooks/useLatest';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { createPortal } from 'react-dom';
@@ -58,7 +58,7 @@ import {
   arcVisibleBox,
   handArcLayout,
 } from './handArc';
-import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
+import { SAFE_INSET_CSS, safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
 

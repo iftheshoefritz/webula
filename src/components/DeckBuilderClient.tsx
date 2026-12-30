@@ -19,6 +19,7 @@ import KeywordBadge from './KeywordBadge';
 import SpeciesBadge from './SpeciesBadge';
 import AffiliationBadge from './AffiliationBadge';
 import MissionBranchSelector from './MissionBranchSelector';
+import Button from './Button';
 import PileAggregateCostChart from './PileAggregateCostChart';
 import PileAggregateAttributeChart from './PileAggregateAttributeChart';
 import PileAggregateDilemmaTypeChart from './PileAggregateDilemmaTypeChart';
@@ -1210,10 +1211,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 </button>
               </>
             ) : (
-              <button className="btn-secondary text-sm flex items-center gap-2" onClick={openComparePicker}>
+              <Button variant="secondary" onClick={openComparePicker}>
                 <FaBalanceScale />
                 Compare deck
-              </button>
+              </Button>
             )}
           </div>
           <div className="container mx-auto p-4">
@@ -1256,18 +1257,18 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     style={{ aspectRatio: '165/229' }}
                   >
                     <span className="text-xs text-text-secondary mb-1">Add mission</span>
-                    <button onClick={() => searchPile('type:mission missiontype:h')} className="btn-secondary text-xs w-full">
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:h')} className="w-full">
                       HQ
-                    </button>
-                    <button onClick={() => searchPile('type:mission -missiontype:h')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission -missiontype:h')} className="w-full">
                       Any non-HQ
-                    </button>
-                    <button onClick={() => searchPile('type:mission missiontype:s')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:s')} className="w-full">
                       Space
-                    </button>
-                    <button onClick={() => searchPile('type:mission missiontype:p')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:p')} className="w-full">
                       Planet
-                    </button>
+                    </Button>
                   </div>
                 ),
               )}
@@ -1306,18 +1307,18 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     style={{ aspectRatio: '165/229' }}
                   >
                     <span className="text-xs text-text-secondary mb-1">Add mission</span>
-                    <button onClick={() => searchPile('type:mission missiontype:h')} className="btn-secondary text-xs w-full">
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:h')} className="w-full">
                       HQ
-                    </button>
-                    <button onClick={() => searchPile('type:mission -missiontype:h')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission -missiontype:h')} className="w-full">
                       Any non-HQ
-                    </button>
-                    <button onClick={() => searchPile('type:mission missiontype:s')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:s')} className="w-full">
                       Space
-                    </button>
-                    <button onClick={() => searchPile('type:mission missiontype:p')} className="btn-secondary text-xs w-full">
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:p')} className="w-full">
                       Planet
-                    </button>
+                    </Button>
                   </div>
                 )}
                 <button onClick={() => setMissionIndex((i) => (i + 1) % 5)} className="text-2xl px-2" aria-label="Next mission">

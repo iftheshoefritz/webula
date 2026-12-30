@@ -9,7 +9,7 @@ import useFilterData from '../hooks/useFilterData';
 import useSearchViewMode from '../hooks/useSearchViewMode';
 import useScrollVisibility from '../hooks/useScrollVisibility';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useFinePointer } from '../app/decks/practice/useFinePointer';
+import { useFinePointer } from '../hooks/useFinePointer';
 import type { CardData } from '../lib/loadCards';
 import { getCardCounts, formatCardCountLabel } from '../lib/cardCount';
 import { PreviewBanner } from './PreviewBanner';
