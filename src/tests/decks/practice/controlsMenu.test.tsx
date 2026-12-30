@@ -31,6 +31,7 @@ jest.mock('next/link', () => {
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import { CONTROL_ROWS } from '../../../app/decks/practice/controls';
 
 const row = (collectorsinfo: string, originalName: string, type: string) => ({
   collectorsinfo,
@@ -94,5 +95,26 @@ describe('the Controls item of the game menu (#1088)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close controls' }));
     expect(screen.queryByRole('dialog', { name: 'Controls' })).not.toBeInTheDocument();
+  });
+
+  // #3180: a new item of the menu fails here until the Controls panel names it.
+  const rowText = (id: string) => CONTROL_ROWS.find((row) => row.id === id)!.touch;
+  const itemNames = (container: HTMLElement) =>
+    [...within(container).getAllByRole('button'), ...within(container).queryAllByRole('link')]
+      .map((item) => (item.firstChild?.textContent ?? '').replace(/:\s*(On|Off)?\s*$/, '').trim())
+      .filter((name) => name !== '' && name !== 'Back');
+
+  it('names each item of the game menu in the game-menu row, and each item of Settings & help in the settings row (#3180)', async () => {
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    const menuItems = itemNames(screen.getByTestId('game-menu-splash'));
+    expect(menuItems).toContain('Edit current deck');
+    for (const name of menuItems) expect(rowText('game-menu')).toContain(name);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings & help' }));
+    const settingsItems = itemNames(screen.getByTestId('game-menu-settings'));
+    expect(settingsItems).toContain('Lean in on a mission');
+    for (const name of settingsItems) expect(rowText('settings')).toContain(name);
   });
 });
