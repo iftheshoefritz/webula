@@ -97,7 +97,7 @@ describe('Thirst for Knowledge (#2565)', () => {
     ),
   });
   const botAttrsOf = (t: TableState) => {
-    const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, t.attempt!.missionIndex, t.attempt!.shipId, true));
+    const { attempt, personnelIds } = pileAttemptOf(pileTableInputOf(t, t.attempt!.missionIndex, t.attempt!.shipId));
     const saavik = find(crewOf(t), 'Saavik Protegee').id;
     return attempt.personnel[personnelIds.indexOf(saavik)].attrs;
   };

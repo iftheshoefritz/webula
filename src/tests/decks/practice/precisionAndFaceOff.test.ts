@@ -100,7 +100,7 @@ describe("Preeminent Precision's order (#2557)", () => {
     expect(pendingOrderOf(done)).toBeNull();
     expect(shipRangeOnTable(done.table, shipOf(done, 'sh'))).toBe(9);
     // The band of the ship shows it: the map reads the table's `turnTimed`, which PracticeTable passes it.
-    expect(attributesOnTableOf(done.table, true).sh).toEqual({ range: 9 });
+    expect(attributesOnTableOf(done.table).sh).toEqual({ range: 9 });
     expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
     expect(logEntryText(done.log[0])).toContain('stopped Invented eng');
     expect(logEntryText(done.log[0])).toContain('made Invented Ship sh Range +2');

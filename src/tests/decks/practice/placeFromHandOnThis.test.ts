@@ -162,7 +162,7 @@ describe('an attempt ability whose cost places a [Fed] card from hand on its car
     expect(used.table.hand.map((c) => c.id)).toEqual(['h-kli']);
     expect(coreCard(used, 'drills')?.placedOn?.map((c) => c.id)).toEqual(['h-fed']);
     expect(coreCard(used, 'drills')?.placedOn?.at(-1)?.notInPlay).toBe(true);
-    expect(attributesOnTableOf(used.table, true).p1?.integrity).toBe(7);
+    expect(attributesOnTableOf(used.table).p1?.integrity).toBe(7);
     expect(used.log).toHaveLength(before.log.length + 1);
     expect(used.log.at(-1)).toMatchObject({
       kind: 'attemptAbilityUsed',

@@ -40,19 +40,13 @@ export const ATTRIBUTE_REGISTRY: ReadonlyMap<string, { title: string }> = modifi
 export const attributeModelOf = (card: CardInstance | null | undefined): { title: string } | undefined =>
   card ? ATTRIBUTE_REGISTRY.get(titleKeyOf(card)) : undefined;
 
-// A card with no printed value reads 0.
-const printed = (card: CardInstance, field: string): number => Number(card.card?.[field]) || 0;
-
 // A personnel's Integrity, Cunning and Strength on the table as it stands (#1664): the printed values
-// plus every modifier row that applies, each never below 0. With `cardText` false, the setting
-// "Apply card text to attributes" off (#1668), the printed values.
-export function personnelAttributesOnTable(table: AttributeTable, p: CardInstance, cardText = true): PersonnelAttributes {
-  return cardText
-    ? personnelAttributesOf(tableReadOf(table), p)
-    : { integrity: printed(p, 'integrity'), cunning: printed(p, 'cunning'), strength: printed(p, 'strength') };
+// plus every modifier row that applies, each never below 0.
+export function personnelAttributesOnTable(table: AttributeTable, p: CardInstance): PersonnelAttributes {
+  return personnelAttributesOf(tableReadOf(table), p);
 }
 
-// A personnel's attributes on the table that `read` holds (#1878), the card text on: `attributesOnTableOf`
+// A personnel's attributes on the table that `read` holds (#1878): `attributesOnTableOf`
 // reads every card from one view.
 export function personnelAttributesOf(read: TableRead, p: CardInstance): PersonnelAttributes {
   const target = modifierCardOf(p);
@@ -64,12 +58,12 @@ export function personnelAttributesOf(read: TableRead, p: CardInstance): Personn
 }
 
 // A ship's Weapons and Shields on the table as it stands (#1664): the printed values plus every
-// modifier row that applies, each never below 0. With `cardText` false (#1668), the printed values.
-export function shipAttributesOnTable(table: AttributeTable, ship: CardInstance, cardText = true): ShipAttributes {
-  return cardText ? shipAttributesOf(tableReadOf(table), ship) : { weapons: printed(ship, 'weapons'), shields: printed(ship, 'shields') };
+// modifier row that applies, each never below 0.
+export function shipAttributesOnTable(table: AttributeTable, ship: CardInstance): ShipAttributes {
+  return shipAttributesOf(tableReadOf(table), ship);
 }
 
-// A ship's Weapons and Shields on the table that `read` holds (#1878), the card text on.
+// A ship's Weapons and Shields on the table that `read` holds (#1878).
 export function shipAttributesOf(read: TableRead, ship: CardInstance): ShipAttributes {
   const target = modifierCardOf(ship);
   return { weapons: attributeOf(read.view, target, 'weapons'), shields: attributeOf(read.view, target, 'shields') };

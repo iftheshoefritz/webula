@@ -54,10 +54,10 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
   tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
 
-// The ship's Range, Weapons and Shields on the table, with the setting on and off.
-const read = (table: AttributeTable, s: CardInstance, cardText = true) => ({
-  range: shipRangeOnTable(table, s, cardText),
-  ...shipAttributesOnTable(table, s, cardText),
+// The ship's Range, Weapons and Shields on the table.
+const read = (table: AttributeTable, s: CardInstance) => ({
+  range: shipRangeOnTable(table, s),
+  ...shipAttributesOnTable(table, s),
 });
 const PRINTED = { range: 7, weapons: 7, shields: 6 };
 const plus = (n: number) => ({ range: 7 + n, weapons: 7 + n, shields: 6 + n });
@@ -76,7 +76,6 @@ describe('Bird-of-Prey (#1684)', () => {
       crewOf(n, () => paRom()),
     );
     expect(read(withShip(b), b)).toEqual({ range: 7, weapons, shields });
-    expect(read(withShip(b), b, false)).toEqual(PRINTED);
   });
 
   it('keeps its Range clause, and counts no [Rom] personnel without [Pa]', () => {
@@ -93,7 +92,6 @@ describe('Dominion Battleship (#1684)', () => {
   it("is +1 for each of Changeling, Jem'Hadar and Vorta aboard, each species once", () => {
     const all = ship('Dominion Battleship (BP)', [of('changeling'), of("jem'hadar"), of("jem'hadar"), of('vorta')]);
     expect(read(withShip(all), all)).toEqual(plus(3));
-    expect(read(withShip(all), all, false)).toEqual(PRINTED);
     const one = ship('Dominion Battleship', [of("jem'hadar"), of("jem'hadar")]);
     expect(read(withShip(one), one)).toEqual(plus(1));
   });
@@ -110,7 +108,6 @@ describe('Enterprise Finally Ready to Swim (#1684)', () => {
   it('is attributes +2 with three different species aboard', () => {
     const e = ship('Enterprise Finally Ready to Swim *A', [of('human'), of('vulcan'), of('denobulan')]);
     expect(read(withShip(e), e)).toEqual(plus(2));
-    expect(read(withShip(e), e, false)).toEqual(PRINTED);
   });
 
   it('is printed with two species, or a personnel with no species', () => {
@@ -123,7 +120,6 @@ describe('I.K.S. Chontay On the Hunt (#1684)', () => {
   it('is attributes +1 while a Maneuver event is in the core', () => {
     const c = ship('I.K.S. Chontay On the Hunt', [], { affiliation: 'klingon' });
     expect(read(withShip(c, { core: [event('Strike', 'assault. maneuver.')] }), c)).toEqual(plus(1));
-    expect(read(withShip(c, { core: [event('Strike', 'maneuver.')] }), c, false)).toEqual(PRINTED);
   });
 
   it('is printed with no Maneuver event, or a Maneuver interrupt', () => {
@@ -138,7 +134,6 @@ describe("I.K.S. Hegh'ta (#1684)", () => {
     const h = ship("I.K.S. Hegh'ta", [], { affiliation: 'klingon' });
     const space = tableOf(slotsOf([{ mission: mission('Void', { missiontype: 's' }), ships: [h] }]));
     expect(read(space, h)).toEqual({ ...PRINTED, weapons: 9 });
-    expect(read(space, h, false)).toEqual(PRINTED);
     expect(read(withShip(h), h)).toEqual(PRINTED);
   });
 });
@@ -147,7 +142,6 @@ describe("I.K.S. Qel'Poh Clandestine Vessel (#1684)", () => {
   it('is attributes +2 while a personnel is in the brig', () => {
     const q = ship("I.K.S. Qel'Poh Clandestine Vessel *A", [], { affiliation: 'klingon' });
     expect(read(withShip(q, { brig: [personnel('Captive')] }), q)).toEqual(plus(2));
-    expect(read(withShip(q, { brig: [personnel('Captive')] }), q, false)).toEqual(PRINTED);
   });
 
   it('is printed with an empty brig, and adds its 40-point Range clause', () => {
@@ -184,8 +178,6 @@ describe('I.K.S. Vorn Ship of Traitors (#1684)', () => {
     expect(personnelAttributesOnTable(table, spy)).toEqual({ integrity: 6, cunning: 7, strength: 5 });
     expect(personnelAttributesOnTable(table, honest)).toEqual({ integrity: 5, cunning: 6, strength: 4 });
     expect(personnelAttributesOnTable(table, far)).toEqual({ integrity: 5, cunning: 6, strength: 4 });
-    expect(read(table, v, false)).toEqual(PRINTED);
-    expect(personnelAttributesOnTable(table, spy, false)).toEqual({ integrity: 5, cunning: 6, strength: 4 });
   });
 
   it('gives nothing with two [Kli] Treachery aboard, or a non-[Kli] third', () => {
@@ -201,7 +193,6 @@ describe('I.S.S. Enterprise Terran Flagship (#1684)', () => {
   it('is Range +2 with no cards in the hand, Weapons and Shields printed', () => {
     const e = ship('I.S.S. Enterprise Terran Flagship *A', [], { affiliation: 'starfleet' });
     expect(read(withShip(e), e)).toEqual({ ...PRINTED, range: 9 });
-    expect(read(withShip(e), e, false)).toEqual(PRINTED);
     expect(read(withShip(e, { hand: [personnel('Held')] }), e)).toEqual(PRINTED);
   });
 });
@@ -212,7 +203,6 @@ describe("Te'nari Resistance Flagship (#1684)", () => {
   it('is attributes +2 with three Bajoran Resistance personnel aboard', () => {
     const t = ship("Te'nari Resistance Flagship", crewOf(3, fighter), { affiliation: 'bajoran' });
     expect(read(withShip(t), t)).toEqual(plus(2));
-    expect(read(withShip(t), t, false)).toEqual(PRINTED);
   });
 
   it('is printed with two, or a Bajoran without the keyword', () => {
@@ -235,7 +225,6 @@ describe('U.S.S. Ganges One of the First (#1684)', () => {
   ])('with %i [DS9] personnel aboard is attributes +%i', (n, gain) => {
     const g = ship('U.S.S. Ganges One of the First (BP)', crewOf(n, ds9));
     expect(read(withShip(g), g)).toEqual(plus(gain));
-    expect(read(withShip(g), g, false)).toEqual(PRINTED);
   });
 
   it('keeps its Range -3 with more than seven aboard, and counts no [TNG] personnel', () => {
@@ -256,7 +245,6 @@ describe('U.S.S. Valiant Red Squad Training Ship (#1684)', () => {
   ])('with %i Cadets aboard is attributes +%i', (n, gain) => {
     const v = ship('U.S.S. Valiant Red Squad Training Ship *VP', crewOf(n, cadet));
     expect(read(withShip(v), v)).toEqual(plus(gain));
-    expect(read(withShip(v), v, false)).toEqual(PRINTED);
   });
 
   it('is printed with no Cadet aboard', () => {
@@ -275,7 +263,6 @@ describe('Vidiian Interceptor (#1684)', () => {
       ]),
     );
     expect(read(table, v)).toEqual({ range: 8, weapons: 10, shields: 7 });
-    expect(read(table, v, false)).toEqual({ range: 10, weapons: 8, shields: 7 });
     expect(read(withShip(v), v)).toEqual({ range: 10, weapons: 8, shields: 7 });
   });
 });

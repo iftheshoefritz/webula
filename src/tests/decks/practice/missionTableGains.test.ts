@@ -32,7 +32,7 @@ const botOf = (input: PileTableInput, t: TableState, name: string, ids = crewOf(
   const { attempt, personnelIds } = pileAttemptOf(input);
   return attempt.personnel[personnelIds.indexOf(find(ids, name).id)];
 };
-const liveInput = (t: TableState) => pileTableInputOf(t, t.attempt!.missionIndex, t.attempt!.shipId, true);
+const liveInput = (t: TableState) => pileTableInputOf(t, t.attempt!.missionIndex, t.attempt!.shipId);
 
 describe('Joe Carey Next In Line (#2964)', () => {
   const JOE = 'Joe Carey Next In Line';
@@ -84,7 +84,7 @@ describe('Kasidy Yates Freighter Captain (#2964)', () => {
     ...t,
     missions: t.missions.map((m, i) => (i === 0 ? { ...m, awayTeam: [kasidy], ships } : m)),
   });
-  const atPlanet = (p: TableState) => botOf(pileTableInputOf(p, 0, undefined, true), p, KASIDY, [kasidy]);
+  const atPlanet = (p: TableState) => botOf(pileTableInputOf(p, 0, undefined), p, KASIDY, [kasidy]);
 
   it('quotes its clause, a gain while a staffed ship of the player is at the mission', () => {
     expect(gametextOf(KASIDY)).toContain(clauseOf(KASIDY).toLowerCase());
@@ -154,7 +154,7 @@ describe('Maxwell Forrest Starfleet Executive (#2964)', () => {
       log,
     );
     expect(start).toMatchObject({ completions: [slotOf('s')] });
-    const p = botOf(pileTableInputOf(before, base.attempt!.missionIndex, base.attempt!.shipId, true, [slotOf('s')]), base, MAXWELL);
+    const p = botOf(pileTableInputOf(before, base.attempt!.missionIndex, base.attempt!.shipId, [slotOf('s')]), base, MAXWELL);
     expect(p.attrs).toEqual(p.printed.attrs.map((n) => n + 1));
   });
 

@@ -46,7 +46,7 @@ function table(
 }
 
 const play = (start: TableState, action: GameAction, checkRules = true): { state: GameState; chosen: GameAction } => {
-  const chosen = withShuffleOrders(start, action, [], false, checkRules);
+  const chosen = withShuffleOrders(start, action, [], checkRules);
   return { state: gameReducer(initialGameState(start), chosen), chosen };
 };
 const toAwayTeam = (id: string): GameAction => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });

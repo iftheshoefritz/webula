@@ -126,7 +126,7 @@ describe("a download's cards (#3097)", () => {
       brig: [],
       score: 0,
     };
-    const attributes = attributesOnTableOf(table, true);
+    const attributes = attributesOnTableOf(table);
     expect(attributes[atMission.id]).toBeDefined();
     withAttributes(
       attributes,

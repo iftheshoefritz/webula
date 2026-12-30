@@ -52,7 +52,6 @@ const awayTeam = (cards: CardInstance[], crew: CardInstance[] = [], extra: Parti
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
 const of = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p);
-const off = (table: AttributeTable, p: CardInstance) => personnelAttributesOnTable(table, p, false);
 
 describe('Akorem Laan Revered Poet (#1681)', () => {
   const akorem = () => personnel('Akorem Laan Revered Poet', { affiliation: 'bajoran', icons: '[stf][pa]' });
@@ -62,7 +61,6 @@ describe('Akorem Laan Revered Poet (#1681)', () => {
     const a = akorem();
     const table = awayTeam([a], [], { discard: [baj(), baj()] });
     expect(of(table, a)).toEqual(plus(2));
-    expect(off(table, a)).toEqual(PRINTED);
   });
 
   it('gives nothing with one [Baj] personnel and a [Baj] event there', () => {
@@ -85,7 +83,6 @@ describe('Artim Inspirational Child (#1681)', () => {
     expect(of(table, artim)).toEqual(plus(1));
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, aboard)).toEqual(PRINTED);
-    expect(off(table, unique)).toEqual(PRINTED);
     const stopped = awayTeam([{ ...artim, stopped: true }, unique], [aboard]);
     expect(of(stopped, unique)).toEqual(PRINTED);
     expect(of(stopped, { ...artim, stopped: true })).toEqual(PRINTED);
@@ -99,7 +96,6 @@ describe('Bruce Maddox Chair of Robotics (#1681)', () => {
     const m = maddox();
     const table = awayTeam([m, personnel('Android', { species: 'android' })]);
     expect(of(table, m)).toEqual(plus(1));
-    expect(off(table, m)).toEqual(PRINTED);
   });
 
   it('gives nothing when the Android is at another mission', () => {
@@ -128,7 +124,6 @@ describe('Calisthenics Opponent (#1681)', () => {
     const o = opponent();
     const table = awayTeam([o, personnel('Guard', { skills: 'security 2' }), personnel('Clerk', { skills: 'law' })]);
     expect(of(table, o)).toEqual(plus(2));
-    expect(off(table, o)).toEqual(PRINTED);
   });
 
   it('counts only himself with no other Security personnel present', () => {
@@ -149,7 +144,6 @@ describe("Chief O'Brien (#1681)", () => {
     expect(of(table, chief)).toEqual(PRINTED);
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, aboard)).toEqual(PRINTED);
-    expect(off(table, assassin)).toEqual(PRINTED);
   });
 });
 
@@ -164,7 +158,6 @@ describe('Elim Garak Federation Agent (#1681)', () => {
     expect(of(table, garak)).toEqual(PRINTED);
     expect(of(table, plain)).toEqual(PRINTED);
     expect(of(table, away)).toEqual(PRINTED);
-    expect(off(table, spy)).toEqual(PRINTED);
   });
 });
 
@@ -175,7 +168,6 @@ describe('Jadzia Dax Sworn Ally (#1681)', () => {
     const j = jadzia();
     const table = awayTeam([j, personnel('Worf', { species: 'klingon', skills: 'honor security' })]);
     expect(of(table, j)).toEqual(plus(1));
-    expect(off(table, j)).toEqual(PRINTED);
   });
 
   it('gives nothing with a Klingon without Honor and a Human with Honor', () => {
@@ -201,7 +193,6 @@ describe('Kasidy Yates Conflicted Captain (#1681)', () => {
     expect(of(table, m)).toEqual({ ...PRINTED, strength: 6 });
     expect(of(table, k)).toEqual({ ...PRINTED, strength: 6 });
     expect(of(table, plain)).toEqual(PRINTED);
-    expect(off(table, m)).toEqual(PRINTED);
   });
 
   it('gives nothing while present with three [Maq] personnel', () => {
@@ -224,7 +215,6 @@ describe('Kira Nerys Colonel Kira (#1681)', () => {
     expect(of(table, baj)).toEqual(plus(1));
     expect(of(table, k)).toEqual(PRINTED);
     expect(of(table, fed)).toEqual(PRINTED);
-    expect(off(table, baj)).toEqual(PRINTED);
   });
 
   it('gives nothing with no [Fed] personnel present', () => {
@@ -248,7 +238,6 @@ describe('Korax Instigator (#1681)', () => {
       personnel('Pa', { affiliation: 'bajoran', icons: '[pa]' }),
     ]);
     expect(of(table, k)).toEqual({ ...PRINTED, strength: 6 });
-    expect(off(table, k)).toEqual(PRINTED);
   });
 
   it('gives nothing alone: he is not present with himself', () => {
@@ -264,7 +253,6 @@ describe('Quark Little Green Man (#1681)', () => {
     const q = quark();
     const table = awayTeam([q, { ...personnel('Pa', { icons: '[pa]' }), stopped: true }]);
     expect(of(table, q)).toEqual(plus(1));
-    expect(off(table, q)).toEqual(PRINTED);
   });
 
   it('gives nothing with no [Pa] personnel present', () => {
@@ -284,7 +272,6 @@ describe("S'rrel (#1681)", () => {
     const s2 = srrel();
     const both = awayTeam([s2, personnel('Honor', { skills: 'honor' }), personnel('Treachery', { skills: 'treachery' })]);
     expect(of(both, s2)).toEqual({ ...PRINTED, integrity: 7, strength: 6 });
-    expect(off(both, s2)).toEqual(PRINTED);
   });
 
   it('gives nothing with neither present', () => {

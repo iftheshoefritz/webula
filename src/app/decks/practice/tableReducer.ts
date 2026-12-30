@@ -472,12 +472,6 @@ export interface Attempt {
   // requirements. Only `resolveDilemma` sets it, so one undo takes it back; it ends with the attempt.
   // Absent: none, as in a save from before #1597.
   modifiers?: PileModifiers;
-  // A bot game's setting "Apply card text to attributes" (#1668) as the bot chose its stack (#1665):
-  // the bot reads the attributes on the table when it is on. The `botAttempt` action carries it from
-  // the page, and every later bot read of the attempt takes it from here, so a change of the setting
-  // takes effect at the next attempt; a fixture's `startAttempt` may carry it too (#1959). Absent: off, as in
-  // a save from before #1665.
-  cardText?: true;
   // The changes the player's abilities made for the rest of the attempt (#1835), "Weapons +5 until the end of
   // this mission attempt": only `useAttemptAbility` adds one, so one undo takes it back, and it ends with the
   // attempt, or, keyed to a dilemma, when that dilemma is no longer faced (#1956, `pruneDilemmaTimed`). Absent:
@@ -632,8 +626,6 @@ export type TableAction =
   // after it in the same batch put on the bottom of that pile; the page opens the reveal panel on them.
   // `costDiscard` are the cards of the draw deck the play discards from its top (#1744), which the moves
   // after it in the same batch put in the discard pile.
-  // `cardText` is the setting "Apply card text to attributes" (#1668), which the page stamps on the
-  // move (`withShuffleOrders`): absent is off, and the range models do not apply.
   // `ruleWarnings` are the play rules the move breaks (#1821, `ruleWarningsOf` in `playRules.ts`), which the
   // page stamps on it while "Check uniqueness and limits" is on, for the log. The reducer ignores them.
   // `becomes` is the affiliation a play makes the card (#3091, `playedBecomesOf`), which the page stamps on the play; the
@@ -649,7 +641,6 @@ export type TableAction =
       costUses?: CostUse[];
       costReveal?: string[];
       costDiscard?: string[];
-      cardText?: boolean;
       ruleWarnings?: RuleWarning[];
       becomes?: string;
       usesHost?: string;
@@ -731,7 +722,6 @@ export type TableAction =
   // `draw` and `spend` default to `botDraw`/`botSpend`, else N. `drawCards` (#1759) draws that
   // many cards of the draw deck into the hand, free, fewer when it is short, in the same step, and
   // `changes` names the mission's changes for the log.
-  // `cardText` sets the attempt's setting at once, for a fixture's bot attempt (#1959, `BotRevealFixture.cardText`).
   // `botSplit` (#2151): the start of a bot game's Start that waits in step 2.a for a response before the bot
   // draws (`botDrawDilemmas`); only the log reads it.
   | ({ type: 'startAttempt' } & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend'> & AttemptStartExtras & { botSplit?: true })
@@ -776,7 +766,6 @@ export type TableAction =
       stack: string[];
       random: boolean;
       redrawn?: string[];
-      cardText?: true;
       chosenBy?: string;
     }
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
@@ -923,19 +912,13 @@ export { printedRange, printedSpan };
 
 // The range a move of a ship between two ship rows uses (#1634): the span total of the move,
 // `moveSpanTotal` (#1635), the printed spans of the mission it leaves and the mission it goes to,
-// with the quadrant rule and, when `cardText` is on (#1668), the span models. A move that is not one
+// with the quadrant rule and the span models. A move that is not one
 // uses none, so `undefined`.
-export function moveRangeCost(
-  state: TableState,
-  from: TableZone,
-  to: MoveTarget,
-  ship: CardInstance,
-  cardText = false,
-): number | undefined {
+export function moveRangeCost(state: TableState, from: TableZone, to: MoveTarget, ship: CardInstance): number | undefined {
   if (typeof from !== 'object' || from.zone !== 'shipRow' || !isShipRowLocation(to) || from.missionIndex === to.missionIndex) {
     return undefined;
   }
-  return moveSpanTotal(state.missions, from.missionIndex, to.missionIndex, ship, state.core, cardText, state.spanOnce);
+  return moveSpanTotal(state.missions, from.missionIndex, to.missionIndex, ship, state.core, state.spanOnce);
 }
 
 export const initialTableState: TableState = {
@@ -1477,7 +1460,7 @@ function withBotCommand(state: TableState, id: string): TableState {
 // lacks its row.
 function botDrawInto(
   started: TableState,
-  action: { pile: CardInstance[]; drawn: string[]; stack: string[]; redrawn?: string[]; cardText?: true },
+  action: { pile: CardInstance[]; drawn: string[]; stack: string[]; redrawn?: string[] },
 ): TableState {
   const { pile, drawn, stack, redrawn } = action;
   const drawnCards = drawn.map((id) => started.dilemmaPile.find((c) => c.id === id));
@@ -1500,7 +1483,6 @@ function botDrawInto(
     ...faced.attempt!,
     botStack: [...stack],
     botRevealed: [],
-    ...(action.cardText ? { cardText: true as const } : {}),
   };
   return {
     ...faced,
@@ -1674,10 +1656,10 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const movedCards = [movedCard, ...releasedCrew];
       const orderedDestination = action.position === 'top' ? [...movedCards, ...destination] : [...destination, ...movedCards];
       const placed = withCardsAt(afterRemoval, action.to, orderedDestination);
-      const rangeCost = moveRangeCost(state, from, action.to, card, !!action.cardText);
+      const rangeCost = moveRangeCost(state, from, action.to, card);
       // The "once each turn" reductions the move used (#2957), recorded with the range it used.
       const onceUsed =
-        rangeCost !== undefined && action.cardText && typeof from === 'object' && isShipRowLocation(action.to) && from.zone === 'shipRow'
+        rangeCost !== undefined && typeof from === 'object' && isShipRowLocation(action.to) && from.zone === 'shipRow'
           ? moveSpanOnceUsed(state.missions, from.missionIndex, action.to.missionIndex, card, state.core, state.spanOnce)
           : [];
       const moved =
@@ -1990,7 +1972,6 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           ...(botSpend !== undefined ? { botSpend } : {}),
           phase: 'choose',
           drawn: 0,
-          ...(action.cardText ? { cardText: true as const } : {}),
           began: (attemptingCards(state, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length,
           ...(dilemmasBeneathMissionsOf(state) ? { beganBeneath: dilemmasBeneathMissionsOf(state) } : {}),
           ...(action.completions?.length ? { completions: action.completions } : {}),

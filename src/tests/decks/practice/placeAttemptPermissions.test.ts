@@ -88,9 +88,9 @@ describe('a play place (#1917)', () => {
 
   it('stamps the warning on a charged play only with the setting on, and the entry ends with it', () => {
     const move: GameAction = { type: 'move', id: 'anij', to: at(0) };
-    const on = withShuffleOrders(table(), move, [], false, true);
+    const on = withShuffleOrders(table(), move, [], true);
     expect(on.type === 'move' && on.ruleWarnings?.map((w) => w.rule)).toEqual(['playPlace']);
-    const off = withShuffleOrders(table(), move, [], false, false);
+    const off = withShuffleOrders(table(), move, [], false);
     expect(off.type === 'move' && off.ruleWarnings).toBeUndefined();
     const game = gameReducer(initialGameState(table()), on);
     expect(logEntryText(game.log.at(-1)!)).toMatch(/; Anij Guiding Light: this personnel may \(and must\) play to \{Ba'ku Planet\}$/);
@@ -124,9 +124,9 @@ describe('the attempt rules (#1917)', () => {
   it('stamps startAttempt only with the setting on; the entry ends with the warning; one undo takes back the attempt', () => {
     const t = table({ core: [coming] });
     const start: GameAction = { type: 'startAttempt', missionIndex: 0, personnel: 5, subtract: 0 };
-    const off = withShuffleOrders(t, start, [], false, false);
+    const off = withShuffleOrders(t, start, [], false);
     expect(off.type === 'startAttempt' && off.ruleWarnings).toBeUndefined();
-    const on = withShuffleOrders(t, start, [], false, true);
+    const on = withShuffleOrders(t, start, [], true);
     expect(on.type === 'startAttempt' && on.ruleWarnings?.map((w) => w.rule)).toEqual(['attempt']);
     const game = gameReducer(initialGameState(t), on);
     expect(game.table.attempt?.missionIndex).toBe(0);
@@ -153,7 +153,7 @@ describe('the attempt rules (#1917)', () => {
       stack: [],
       random: false,
     };
-    const on = withShuffleOrders(t, bot, [], false, true);
+    const on = withShuffleOrders(t, bot, [], true);
     expect(on.type === 'botAttempt' && on.ruleWarnings?.map((w) => w.title)).toEqual(['Delta Flyer Innovative Vessel']);
     const game = gameReducer(initialGameState(t), on);
     expect(logEntryText(game.log.at(-1)!)).toMatch(/; Delta Flyer Innovative Vessel: personnel aboard this ship cannot attempt missions$/);
@@ -206,7 +206,7 @@ describe('Biogenic Weapon (#2481)', () => {
 
   it('stamps startAttempt with the setting on', () => {
     const t = withWeapon([]);
-    const on = withShuffleOrders(t, { type: 'startAttempt', missionIndex: 0, personnel: 1, subtract: 0 }, [], false, true);
+    const on = withShuffleOrders(t, { type: 'startAttempt', missionIndex: 0, personnel: 1, subtract: 0 }, [], true);
     expect(on.type === 'startAttempt' && on.ruleWarnings?.map((w) => w.title)).toEqual(['Biogenic Weapon']);
   });
 });

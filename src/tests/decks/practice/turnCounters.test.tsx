@@ -78,28 +78,21 @@ describe("the counter of the turn's counters (#1607)", () => {
     });
   };
 
-  it('shows "Apply card text to attributes" first after Controls, with no Counters setting, off by default, and keeps a change (#1668)', async () => {
+  it('shows "Resolve events in a panel" first after Controls, with no Counters setting and no card text setting (#3095, #3096)', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
     const menuButton = screen.getByRole('button', { name: 'Game menu' });
     if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
     fireEvent.click(screen.getByTestId('game-menu-settings-item'));
-    // The counters always show (#3095): Settings holds no "Counters" button.
+    // The counters always show (#3095), and card text always applies to attributes (#3096).
     expect(screen.queryByTestId('game-menu-turn-counters')).toBeNull();
-    const toggle = screen.getByTestId('game-menu-card-text-attributes');
+    expect(screen.queryByTestId('game-menu-card-text-attributes')).toBeNull();
     expect(within(screen.getByTestId('game-menu-settings')).getAllByRole('button')[0]).toHaveTextContent('Controls');
-    expect(toggle.previousElementSibling).toHaveTextContent('Controls');
-    expect(toggle).toHaveTextContent('Apply card text to attributes: Off');
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await act(async () => {
-      fireEvent.click(toggle);
-    });
-    expect(toggle).toHaveTextContent('Apply card text to attributes: On');
-    expect(localStorage.getItem('practice-card-text-attributes')).toBe('true');
+    expect(screen.getByTestId('game-menu-resolve-events').previousElementSibling).toHaveTextContent('Controls');
   });
 
-  it('shows "Resolve events in a panel" after "Apply card text to attributes", off by default, and keeps it on a reload (#1727)', async () => {
+  it('shows "Resolve events in a panel", off by default, and keeps it on a reload (#1727)', async () => {
     const openSettings = () => {
       const menuButton = screen.getByRole('button', { name: 'Game menu' });
       if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
@@ -111,7 +104,6 @@ describe("the counter of the turn's counters (#1607)", () => {
       view = render(<PracticeDrawPage />);
     });
     const toggle = openSettings();
-    expect(screen.getByTestId('game-menu-card-text-attributes').nextElementSibling).toBe(toggle);
     expect(toggle).toHaveTextContent('Resolve events in a panel: Off');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await act(async () => {

@@ -265,7 +265,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   const isCostsFixture = fixture === 'costs' || isResolvingFixture || isRecallFixture;
   // `?fixture=attributes` (#1666) deals the piles table with a [TN] personnel in the ship's crew and
   // Dark Dissension in the core, for the arrows of the attribute bands (`PRACTICE_ATTRIBUTES_TSV`, and
-  // Storil after Kira, `PRACTICE_ATTRIBUTES_STORIL_TSV`). With "Apply card text to attributes" on, Kira's
+  // Storil after Kira, `PRACTICE_ATTRIBUTES_STORIL_TSV`). Kira's
   // band in the crew panel shows Integrity with a red down arrow and Cunning with a green up arrow, and the
   // ship's band its Range +1 (Soliton Wave) with a green up arrow.
   const isAttributesFixture = fixture === 'attributes';

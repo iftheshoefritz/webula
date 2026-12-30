@@ -44,7 +44,7 @@ jest.mock('next/link', () => {
 
 import React from 'react';
 import { render, act } from '@testing-library/react';
-import PracticeDrawPage, { CARD_TEXT_ATTRIBUTES_KEY } from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 
 const KEY = 'practiceGame:fixture=piles';
 const COLUMBIA = 'Columbia The Second Warp Five Ship';
@@ -52,8 +52,9 @@ const COLUMBIA = 'Columbia The Second Warp Five Ship';
 describe('the first completed mission on the page (#2968)', () => {
   beforeEach(() => {
     localStorage.clear();
-    // "Apply card text to attributes" (#1668) is off by default.
-    localStorage.setItem(CARD_TEXT_ATTRIBUTES_KEY, 'true');
+    // The old setting "Apply card text to attributes" (#1668), stored off on this device: since #3096 nothing reads it, and
+    // the card text applies.
+    localStorage.setItem('practice-card-text-attributes', 'false');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: jest.fn().mockImplementation((query: string) => ({

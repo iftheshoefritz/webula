@@ -49,10 +49,10 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
   tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
 
-// The ship's Range, Weapons and Shields on the table, with the setting on and off.
-const read = (table: AttributeTable, s: CardInstance, cardText = true) => ({
-  range: shipRangeOnTable(table, s, cardText),
-  ...shipAttributesOnTable(table, s, cardText),
+// The ship's Range, Weapons and Shields on the table.
+const read = (table: AttributeTable, s: CardInstance) => ({
+  range: shipRangeOnTable(table, s),
+  ...shipAttributesOnTable(table, s),
 });
 const PRINTED = { range: 7, weapons: 7, shields: 6 };
 const plus = (n: number) => ({ range: 7 + n, weapons: 7 + n, shields: 6 + n });
@@ -64,7 +64,6 @@ describe('Groumall Inauspicious Command (#1671)', () => {
     const g = groumall();
     expect(read(withShip(g, { discard: [ship('Wreck')] }), g)).toEqual(plus(2));
     expect(read(withShip(g, { discard: [ship('Wreck'), ship('Hulk')] }), g)).toEqual(plus(2));
-    expect(read(withShip(g, { discard: [ship('Wreck')] }), g, false)).toEqual(PRINTED);
   });
 
   it('is printed with no ship in the discard pile', () => {
@@ -77,7 +76,6 @@ describe('Groumall Inauspicious Command (#1671)', () => {
     const g = groumall();
     const table = withShip(g, { discard: [ship('Wreck')] });
     expect(shipRangesOnTable(table, { [g.id]: 3 })).toEqual({ [g.id]: 9 });
-    expect(shipRangesOnTable(table, { [g.id]: 3 }, false)).toEqual({ [g.id]: 7 });
   });
 });
 
@@ -96,7 +94,6 @@ describe('A. G. Robinson Prototype Captain (#1671)', () => {
     );
     expect(read(table, far)).toEqual(plus(1));
     expect(read(table, fed)).toEqual(PRINTED);
-    expect(read(table, far, false)).toEqual(PRINTED);
     const aboard = ship('Aboard', [robinson()], { affiliation: 'starfleet' });
     expect(read(withShip(aboard), aboard)).toEqual(plus(1));
   });
@@ -114,7 +111,6 @@ describe('Wesley Crusher Battleship Helmsman (#1671)', () => {
   it('makes his ship +1 while another [TNG] personnel with a cost of 4 or more is aboard', () => {
     const s = ship('Ship', [wesley(), personnel('Officer', { icons: '[tng]', cost: '4' })]);
     expect(read(withShip(s), s)).toEqual(plus(1));
-    expect(read(withShip(s), s, false)).toEqual(PRINTED);
   });
 
   it('gives nothing alone, with a cost-3 [TNG] personnel, with a [TN] one, or in an away team', () => {
@@ -139,7 +135,6 @@ describe('Erika Hernandez Comparable Captain (#1671)', () => {
     for (const name of ['Columbia The Second Warp Five Ship', 'Columbia The Second Warp Five Ship *VP']) {
       const c = ship(name, [erika()], { affiliation: 'starfleet', title: 'Columbia' });
       expect(read(withShip(c), c)).toEqual(plus(2));
-      expect(read(withShip(c), c, false)).toEqual(PRINTED);
     }
   });
 
@@ -155,7 +150,6 @@ describe('Geordi La Forge Resolute Presence (#1671)', () => {
   it('makes a Galaxy Class ship he is aboard Weapons +2 and Shields +2, its Range printed', () => {
     const g = ship('Galaxy', [geordi()], { class: 'galaxy class' });
     expect(read(withShip(g), g)).toEqual({ range: 7, weapons: 9, shields: 8 });
-    expect(read(withShip(g), g, false)).toEqual(PRINTED);
   });
 
   it('gives nothing aboard another class', () => {
@@ -174,7 +168,6 @@ describe('I.K.S. Rotarran Ship of Tears (#1671)', () => {
   ])('with %i Honor Klingons aboard is Weapons %i, Range and Shields printed', (n, weapons) => {
     const r = ship('I.K.S. Rotarran Ship of Tears *VP', Array.from({ length: n }, honor));
     expect(read(withShip(r), r)).toEqual({ ...PRINTED, weapons });
-    expect(read(withShip(r), r, false)).toEqual(PRINTED);
   });
 
   it('does not count a Klingon without Honor, or an Honor personnel of another species', () => {
@@ -190,7 +183,6 @@ describe('Keldon Advanced (#1671)', () => {
   it('is attributes +2 while a [Car] Intelligence personnel is aboard, a stopped one too', () => {
     const k = ship('Keldon Advanced', [{ ...personnel('Agent', { affiliation: 'cardassian', skills: 'intelligence' }), stopped: true }]);
     expect(read(withShip(k), k)).toEqual(plus(2));
-    expect(read(withShip(k), k, false)).toEqual(PRINTED);
   });
 
   it('gives nothing for a [Car] personnel without Intelligence, or a non-[Car] Intelligence personnel', () => {
@@ -206,7 +198,6 @@ describe('Sarajevo Starfleet Vessel (#1671)', () => {
   it('is attributes +1 while a Transporters personnel is aboard, and printed with none', () => {
     const s = ship('Sarajevo Starfleet Vessel', [personnel('Chief', { skills: 'engineer transporters' })]);
     expect(read(withShip(s), s)).toEqual(plus(1));
-    expect(read(withShip(s), s, false)).toEqual(PRINTED);
     const none = ship('Sarajevo Starfleet Vessel', [personnel('Pilot', { skills: 'navigation' })]);
     expect(read(withShip(none), none)).toEqual(PRINTED);
   });
@@ -220,7 +211,6 @@ describe('Vedek Assembly Transport (#1671)', () => {
     expect(read(withShip(two), two)).toEqual(plus(2));
     const same = ship('Vedek Assembly Transport', [vedek('vedek.'), vedek('vedek.')]);
     expect(read(withShip(same), same)).toEqual(plus(1));
-    expect(read(withShip(same), same, false)).toEqual(PRINTED);
     const none = ship('Vedek Assembly Transport', [vedek('')]);
     expect(read(withShip(none), none)).toEqual(PRINTED);
   });
@@ -237,7 +227,6 @@ describe('Vidiian Cruiser (#1671)', () => {
       ]),
     );
     expect(read(table, v)).toEqual({ range: 8, weapons: 11, shields: 8 });
-    expect(read(table, v, false)).toEqual({ range: 10, weapons: 9, shields: 8 });
     expect(read(withShip(v), v)).toEqual({ range: 10, weapons: 9, shields: 8 });
   });
 });

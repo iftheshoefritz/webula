@@ -48,7 +48,6 @@ const toRow = (id: string, missionIndex: number) => ({
   type: 'move' as const,
   id,
   to: { zone: 'shipRow' as const, missionIndex },
-  cardText: true,
 });
 const lastText = (log: RecordEntry[]) => logEntryText(log[log.length - 1]);
 
@@ -68,11 +67,10 @@ describe('the span total of a move (#1635)', () => {
   describe('the same Region (#1941)', () => {
     const inRegion = (name: string, quadrant: string, keywords: string, span = '2') => card(name, 'mission', { span, quadrant, keywords });
 
-    it('takes 2 off a move between two missions of the same Region, with card text on or off', () => {
+    it('takes 2 off a move between two missions of the same Region', () => {
       const t = tableOf([inRegion('Bajor', 'a', 'region: bajor system.', '2'), inRegion('Second Moon', 'a', 'region: bajor system.', '3')]);
       expect(moveSpanTotal(t.missions, 0, 1, s)).toBe(3);
       expect(moveSpanTotal(t.missions, 1, 0, s)).toBe(3);
-      expect(moveSpanTotal(t.missions, 0, 1, s, [], false)).toBe(3);
     });
 
     it('reads a Region among other keywords, in any case', () => {
@@ -101,7 +99,6 @@ describe('the span total of a move (#1635)', () => {
     it('never goes below 0', () => {
       const t = tableOf([inRegion('One', 'a', 'region: x.', '0'), inRegion('Two', 'a', 'region: x.', '1')]);
       expect(moveSpanTotal(t.missions, 0, 1, s)).toBe(0);
-      expect(moveSpanTotal(t.missions, 0, 1, s, [], false)).toBe(0);
     });
   });
 
@@ -425,79 +422,69 @@ describe('the (BP) version suffix (#1648)', () => {
   });
 });
 
-// The setting "Apply card text to attributes" (#1668), off by default: off, no range or span model
-// applies, and the 2 between quadrants, a rule of the game, still does. The page stamps it on each
-// move (`withShuffleOrders`), so the range a move used never changes with it.
-describe('the setting "Apply card text to attributes" (#1668)', () => {
+// Card text always applies to the moves (#3096, which removed the setting "Apply card text to attributes" of #1668):
+// a plain move reads the range and span models, and the 2 between quadrants, a rule of the game, still applies.
+describe('the range and span models of a move (#3096)', () => {
   const doctor = () => personnel('Doctor', 'federation', { skills: 'biology medical' });
   const plain = (id: string, missionIndex: number) => ({ type: 'move' as const, id, to: { zone: 'shipRow' as const, missionIndex } });
 
-  it('gives U.S.S. Pasteur its printed Range while off, and Range +5 while on', () => {
+  it('gives U.S.S. Pasteur Range +5', () => {
     const pasteur = ship('U.S.S. Pasteur Medical Ship', 'federation', '7', [doctor()]);
     const t = tableOf([], [pasteur]);
-    expect(shipRangeOnTable(t, pasteur, false)).toBe(7);
-    expect(shipRangeOnTable(t, pasteur, true)).toBe(12);
+    expect(shipRangeOnTable(t, pasteur)).toBe(12);
   });
 
-  it('still adds 2 between quadrants while off, and no waiver or core reduction applies', () => {
+  it('applies the waivers and the core reductions', () => {
     const r = ship('Redemption Medical Vessel', 'vidiian', '9');
     const t = tableOf([mission('Alpha', 'a'), mission('Gamma', 'g')], [r]);
-    expect(moveSpanTotal(t.missions, 0, 1, r, [], false)).toBe(6);
-    expect(moveSpanTotal(t.missions, 0, 1, r, [], true)).toBe(4);
+    expect(moveSpanTotal(t.missions, 0, 1, r, [])).toBe(4);
     const s = ship('Relativity', 'federation', '8');
     const core = [card('Expedient Opportunity', 'event'), card('Hurried Departure', 'event')];
     const wide = tableOf([mission('Wide', 'a', '4'), mission('Gamma', 'g')], [s]);
-    expect(moveSpanTotal(wide.missions, 0, 1, s, core, false)).toBe(8);
-    expect(moveSpanTotal(wide.missions, 0, 1, s, core, true)).toBe(3);
-    const ds = tableOf([ds9(), mission('Gamma', 'g')], [s]);
-    expect(moveSpanTotal(ds.missions, 0, 1, s, [], false)).toBe(5);
+    expect(moveSpanTotal(wide.missions, 0, 1, s, core)).toBe(3);
   });
 
-  it('is off for a move with no setting: the reducer applies no model', () => {
+  it('applies the models to a move that carries no field of a setting', () => {
     const r = ship('Redemption Medical Vessel', 'vidiian', '9');
     const game = gameReducer(initialGameState(tableOf([mission('Alpha', 'a'), mission('Gamma', 'g')], [r])), plain(r.id, 1));
-    expect(game.table.rangeUsed).toEqual({ [r.id]: 6 });
-    expect(lastText(game.log)).toBe('Moved Redemption Medical Vessel from Alpha to Gamma (used range 6, 3 left)');
+    expect(game.table.rangeUsed).toEqual({ [r.id]: 4 });
+    expect(lastText(game.log)).toBe('Moved Redemption Medical Vessel from Alpha to Gamma (used range 4, 5 left)');
   });
 
-  it('stamps the setting on each move, a move of a batch too', () => {
+  it('stamps no setting on a move', () => {
     const s = ship('Relativity', 'federation', '8');
     const t = tableOf([mission('Alpha', 'a'), mission('Beta', 'a')], [s]);
-    expect(withShuffleOrders(t, plain(s.id, 1), [], true)).toMatchObject({ cardText: true });
-    expect(withShuffleOrders(t, plain(s.id, 1), [], false)).not.toHaveProperty('cardText');
-    const batch = withShuffleOrders(t, { type: 'batch', actions: [plain(s.id, 1), plain(s.id, 0)] }, [], true);
-    expect(batch.type === 'batch' && batch.actions.every((a) => a.type === 'move' && a.cardText)).toBe(true);
+    expect(withShuffleOrders(t, plain(s.id, 1), [])).not.toHaveProperty('cardText');
   });
 
-  it('keeps the range a move used on, through an undo and a redo with the setting off', () => {
+  it('keeps the range a move used through an undo and a redo', () => {
     const pasteur = ship('U.S.S. Pasteur Medical Ship', 'federation', '7', [doctor()]);
     const r = ship('Redemption Medical Vessel', 'vidiian', '9');
     const start = initialGameState(tableOf([mission('Alpha', 'a'), mission('Gamma', 'g')], [pasteur, r]));
-    const moved = gameReducer(start, withShuffleOrders(start.table, plain(r.id, 1), start.log, true));
+    const moved = gameReducer(start, withShuffleOrders(start.table, plain(r.id, 1), start.log));
     expect(moved.table.rangeUsed).toEqual({ [r.id]: 4 });
-    const undone = gameReducer(moved, withShuffleOrders(moved.table, { type: 'undo' }, moved.log, false));
+    const undone = gameReducer(moved, withShuffleOrders(moved.table, { type: 'undo' }, moved.log));
     expect(undone.table.rangeUsed).toBeUndefined();
-    const redone = gameReducer(undone, withShuffleOrders(undone.table, { type: 'redo' }, undone.log, false));
+    const redone = gameReducer(undone, withShuffleOrders(undone.table, { type: 'redo' }, undone.log));
     expect(redone.table.rangeUsed).toEqual({ [r.id]: 4 });
   });
 
-  it('leaves rangeUsed as it was when the setting changes after a move; only the Range and later moves read it', () => {
+  it('counts "left" from the changed Range, in the log and on the card', () => {
     const pasteur = ship('U.S.S. Pasteur Medical Ship', 'federation', '7', [doctor()]);
     const start = initialGameState(tableOf([mission('Alpha', 'a'), mission('Beta', 'a', '3'), mission('Gamma', 'g')], [pasteur]));
-    const moved = gameReducer(start, withShuffleOrders(start.table, plain(pasteur.id, 1), start.log, true));
+    const moved = gameReducer(start, withShuffleOrders(start.table, plain(pasteur.id, 1), start.log));
     expect(moved.table.rangeUsed).toEqual({ [pasteur.id]: 5 });
     expect(lastText(moved.log)).toBe('Moved U.S.S. Pasteur Medical Ship from Alpha to Beta (used range 5, 7 left)');
-    expect(shipRangesOnTable(moved.table, moved.table.rangeUsed, false)).toEqual({ [pasteur.id]: 7 });
-    expect(moved.table.rangeUsed).toEqual({ [pasteur.id]: 5 });
-    const again = gameReducer(moved, withShuffleOrders(moved.table, plain(pasteur.id, 2), moved.log, false));
+    expect(shipRangesOnTable(moved.table, moved.table.rangeUsed)).toEqual({ [pasteur.id]: 12 });
+    const again = gameReducer(moved, withShuffleOrders(moved.table, plain(pasteur.id, 2), moved.log));
     expect(again.table.rangeUsed).toEqual({ [pasteur.id]: 12 });
-    expect(lastText(again.log)).toBe('Moved U.S.S. Pasteur Medical Ship from Beta to Gamma (used range 7, over by 5)');
+    expect(lastText(again.log)).toBe('Moved U.S.S. Pasteur Medical Ship from Beta to Gamma (used range 7, 0 left)');
   });
 
-  it.each([true, false])('logs an A→A move with no model the same with the setting %s', (on) => {
+  it('logs an A→A move with no model', () => {
     const s = ship('Relativity', 'federation', '8');
     const start = initialGameState(tableOf([mission('Alpha', 'a'), mission('Alpha Two', 'a')], [s]));
-    const moved = gameReducer(start, withShuffleOrders(start.table, plain(s.id, 1), start.log, on));
+    const moved = gameReducer(start, withShuffleOrders(start.table, plain(s.id, 1), start.log));
     expect(lastText(moved.log)).toBe('Moved Relativity from Alpha to Alpha Two (used range 4, 4 left)');
   });
 });

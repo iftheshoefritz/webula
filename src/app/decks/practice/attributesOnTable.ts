@@ -1,8 +1,7 @@
 // The attributes on the table that differ from the printed ones (#1666), for the bands of the
 // personnel and the ships (`PersonnelOverlay`, `ShipOverlay`) and the Range box of a whole ship card
 // (`ShipRangeLeftBox`). `PracticeTable` builds the map once per table and shares it through
-// `RangeUsedContext`. With the setting "Apply card text to attributes" off (#1668) the map is empty,
-// and every card shows its printed values.
+// `RangeUsedContext`.
 
 import type { CardInstance } from './tableReducer';
 import { type AttributeTable, personnelAttributesOf, shipAttributesOf } from './attributeModels';
@@ -55,8 +54,7 @@ const NONE: Record<string, AttributesOnTable> = {};
 // ship on a ship row, by the card's instance id. A card whose values all equal the printed ones has
 // no entry, nor has a card the readers do not cover (the hand, a pile, the brig, the discard). It builds
 // the table view once (#1878) and reads every card from it.
-export function attributesOnTableOf(table: AttributeTable, cardText: boolean): Record<string, AttributesOnTable> {
-  if (!cardText) return NONE;
+export function attributesOnTableOf(table: AttributeTable): Record<string, AttributesOnTable> {
   const { missions } = table;
   const read = tableReadOf(table);
   const map: Record<string, AttributesOnTable> = {};

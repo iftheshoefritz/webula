@@ -92,7 +92,7 @@ const use = (core: CardInstance[] = [ECHO]) => {
   const used = run(start, { type: 'useAttemptAbility', id: relative, index: 0, targetId: callaghan, ids: [other] });
   return { start, used, callaghan, relative, other };
 };
-const shieldsOf = (s: GameState) => shipAttributesOnTable(s.table, crewOf(s), true).shields;
+const shieldsOf = (s: GameState) => shipAttributesOnTable(s.table, crewOf(s)).shields;
 
 describe('an attempt ability from the hand: the responses to its play before its change (#2675)', () => {
   it('offers a row that hears the play while the interrupt is on top, and the change waits', () => {

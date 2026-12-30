@@ -46,7 +46,7 @@ const onTable = (t: TableState, id: string) =>
     .sort();
 // The skills the bot counts, against a dilemma and for the mission's requirements.
 const forBot = (t: TableState, id: string, shipId?: string) => {
-  const input = pileTableInputOf(t, 0, shipId, true);
+  const input = pileTableInputOf(t, 0, shipId);
   const { attempt, personnelIds } = pileAttemptOf(input);
   const p = attempt.personnel[personnelIds.indexOf(id)];
   const words = (skills: ArrayLike<number>) =>

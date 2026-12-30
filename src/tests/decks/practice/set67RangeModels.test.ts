@@ -52,11 +52,6 @@ describe('Soliton Wave (#1827)', () => {
     expect(shipRangeOnTable(tableOf([{ mission: mission('Here', 's'), ships: [z] }], { core: [event('Soliton Wave')] }), z)).toBe(1);
   });
 
-  it('gives the printed Range with the setting off', () => {
-    const a = ship('Alpha Ship', '7');
-    expect(shipRangeOnTable(tableOf([{ mission: mission('Here', 's'), ships: [a] }], { core: [event('Soliton Wave')] }), a, false)).toBe(7);
-  });
-
   it('gives nothing placed on a mission card or a ship, in the discard pile, or to a ship off the ship rows', () => {
     const a = ship('Alpha Ship', '7');
     const onMission = tableOf([{ mission: { ...mission('Here', 's'), placedOn: [event('Soliton Wave')] }, ships: [a] }]);
@@ -72,8 +67,7 @@ describe('Soliton Wave (#1827)', () => {
   it("shows on the ship's band as a rise over the printed Range", () => {
     const a = ship('Alpha Ship', '7');
     const t = tableOf([{ mission: mission('Here', 's'), ships: [a] }], { core: [event('Soliton Wave')] });
-    expect(attributesOnTableOf(t, true)[a.id]).toEqual({ range: 8 });
-    expect(attributesOnTableOf(t, false)[a.id]).toBeUndefined();
+    expect(attributesOnTableOf(t)[a.id]).toEqual({ range: 8 });
   });
 });
 
@@ -129,16 +123,15 @@ describe('Shadows of the Night (#1827)', () => {
     expect(moveSpanTotal(m, 0, 1, costly(), [event('Hurried Departure'), ...core()])).toBe(2);
   });
 
-  it('changes nothing with the setting off, nor out of the core', () => {
+  it('changes nothing out of the core', () => {
     const m = missions();
-    expect(moveSpanTotal(m, 0, 1, costly(), core(), false)).toBe(3);
     expect(moveSpanTotal(m, 0, 1, costly())).toBe(3);
   });
 
   it('charges 5 to rangeUsed for the move', () => {
     const s = costly();
     const t = tableOf([{ mission: mission('Space', 's', '1'), ships: [s] }, { mission: mission('Planet', 'p', '2') }], { core: core() });
-    const moved = gameReducer(initialGameState(t), { type: 'move', id: s.id, to: { zone: 'shipRow', missionIndex: 1 }, cardText: true });
+    const moved = gameReducer(initialGameState(t), { type: 'move', id: s.id, to: { zone: 'shipRow', missionIndex: 1 } });
     expect(moved.table.rangeUsed).toEqual({ [s.id]: 5 });
   });
 });

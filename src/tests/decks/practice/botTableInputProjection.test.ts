@@ -1,7 +1,7 @@
 // Issue #1879: `pileTableInputOf` and `botTableFactsOf` are projections of the table view. A frozen
 // copy of the builders of before, which walked the `TableState` themselves, is the reference: on the
 // tables of the bot fixtures, and on tables with a stopped personnel, Sphere 117, Crescent Nebula and a
-// named Roadblock, the projections give deep-equal results, with "Apply card text to attributes" off and on.
+// named Roadblock, the projections give deep-equal results.
 import { BOT_REVEAL_FIXTURES, botTableFactsOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { attemptingCards, CardInstance, createCardInstances, TableState } from '../../../app/decks/practice/tableReducer';
 import { personnelAttributesOnTable, shipAttributesOnTable } from '../../../app/decks/practice/attributeModels';
@@ -19,14 +19,14 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 // ---- The reference: the builders as they were before #1879. ----
 
-function oldPersonnelRow(table: TableState, card: CardInstance, cardText: boolean): CardInstance['card'] {
-  if (!cardText || card.card?.type !== 'personnel') return card.card;
-  return { ...card.card, ...personnelAttributesOnTable(table, card, true) };
+function oldPersonnelRow(table: TableState, card: CardInstance): CardInstance['card'] {
+  if (card.card?.type !== 'personnel') return card.card;
+  return { ...card.card, ...personnelAttributesOnTable(table, card) };
 }
 
-function oldShipRow(table: TableState, ship: CardInstance, cardText: boolean): CardInstance['card'] {
-  if (!cardText || !ship.card) return ship.card;
-  return { ...ship.card, range: shipRangeOnTable(table, ship, true), ...shipAttributesOnTable(table, ship, true) };
+function oldShipRow(table: TableState, ship: CardInstance): CardInstance['card'] {
+  if (!ship.card) return ship.card;
+  return { ...ship.card, range: shipRangeOnTable(table, ship), ...shipAttributesOnTable(table, ship) };
 }
 
 // The points of the fixtures' one mission whose text changes them (#2926): Bilana System is worth 10 more, 40, in an attempt
@@ -90,16 +90,16 @@ const oldConsumeTitles = (table: TableState) => [
   ),
 ];
 
-function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: string, cardText = false): PileTableInput {
+function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: string): PileTableInput {
   const slot = table.missions[missionIndex];
   const ship = slot?.ships.find((s) => s.id === shipId);
   return {
     cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) => ({
       ...c,
-      card: withCommand(oldPersonnelRow(table, c, cardText), ship),
+      card: withCommand(oldPersonnelRow(table, c), ship),
     })),
     mission: oldMissionRow(table, missionIndex, ship),
-    ship: ship && oldShipRow(table, ship, cardText),
+    ship: ship && oldShipRow(table, ship),
     placedOn: (slot?.mission?.placedOn ?? []).map((c) => c.card),
     // The cards on the attempting ship (#2187), read straight from the ship.
     ...(ship?.placedOn?.length ? { placedOnShip: ship.placedOn.map((c) => c.card) } : {}),
@@ -138,12 +138,8 @@ const declared = (input: PileTableInput) => ({
 });
 
 function expectSame(table: TableState, missionIndex: number, shipId?: string) {
-  for (const cardText of [false, true]) {
-    expect(declared(pileTableInputOf(table, missionIndex, shipId, cardText))).toEqual(
-      declared(oldPileTableInputOf(table, missionIndex, shipId, cardText)),
-    );
-    expect(botTableFactsOf(table)).toEqual(oldBotTableFactsOf(table));
-  }
+  expect(declared(pileTableInputOf(table, missionIndex, shipId))).toEqual(declared(oldPileTableInputOf(table, missionIndex, shipId)));
+  expect(botTableFactsOf(table)).toEqual(oldBotTableFactsOf(table));
 }
 
 const attemptAt = (table: TableState) => {
@@ -238,7 +234,7 @@ describe('the bot table input is a projection of the table view (#1879)', () => 
 });
 
 // #2110: the row the bot reads leaves out the personnel's own gain rows, which the bot counts itself, so a partner
-// gain counts once with "Apply card text to attributes" on, as with it off.
+// gain counts once.
 describe("the bot counts a personnel's own partner gain once", () => {
   const maddoxIn = () => {
     const base = botLabel();
@@ -260,11 +256,11 @@ describe("the bot counts a personnel's own partner gain once", () => {
     return { table, missionIndex, shipId, maddox };
   };
 
-  it.each([false, true])('with card text %s', (cardText) => {
+  it('with the card text', () => {
     const { table, missionIndex, shipId, maddox } = maddoxIn();
     // The table shows his gain.
-    expect(personnelAttributesOnTable(table, maddox, true)).toEqual({ integrity: 5, cunning: 7, strength: 6 });
-    const input = pileTableInputOf(table, missionIndex, shipId, cardText);
+    expect(personnelAttributesOnTable(table, maddox)).toEqual({ integrity: 5, cunning: 7, strength: 6 });
+    const input = pileTableInputOf(table, missionIndex, shipId);
     const row = input.cards.find((c) => c.id === maddox.id)?.card;
     expect([row?.integrity, row?.cunning, row?.strength].map(Number)).toEqual([4, 6, 5]);
     expect(String(row?.skills)).not.toMatch(/exobiology|science/i);

@@ -128,12 +128,10 @@ export function moveEntry(
       const to = recordPlace(state, move.to);
       const position = ORDERED_PLACES.has(move.to) ? (move.position ?? 'bottom') : undefined;
       const card = unseen ? null : cardDisplayName(found.instance.card);
-      const used = moveRangeCost(state, found.zone, move.to, found.instance, !!move.cardText);
+      const used = moveRangeCost(state, found.zone, move.to, found.instance);
       // The Range is the ship's on the table after the move (#1635), as its card shows it.
       const range =
-        used === undefined
-          ? undefined
-          : { used, left: shipRangeOnTable(next, found.instance, !!move.cardText) - (next.rangeUsed?.[move.id] ?? 0) };
+        used === undefined ? undefined : { used, left: shipRangeOnTable(next, found.instance) - (next.rangeUsed?.[move.id] ?? 0) };
       const cost = typeof move.cost === 'number' ? move.cost : null;
       const source = cost !== null && move.costSource ? move.costSource : null;
       const landed = cost !== null ? findInstanceAnywhere(next, move.id) : null;
