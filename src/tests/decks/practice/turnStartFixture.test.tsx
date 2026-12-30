@@ -137,7 +137,7 @@ describe('?fixture=turnstart (#2162)', () => {
       'Levin',
     ]);
     expect(chipNames()).toEqual([]);
-    expect(screen.queryByTestId('trigger-offers-collapsed')).toBeNull();
+    expect(screen.queryByTestId('trigger-offers-stack')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
     expect(badgeNames()).toEqual(['Ceti Alpha V Forge Settlement']);

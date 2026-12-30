@@ -2,87 +2,112 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import type { TriggerOffer } from '../../../app/decks/practice/triggers';
-import { TRIGGER_ROWS } from '../../../lib/triggers';
+import type { CardInstance } from '../../../app/decks/practice/tableReducer';
+import { TRIGGER_ROWS, responseOfRow } from '../../../lib/triggers';
 
-// Issue #1904: the chips of the trigger offers, Use and Skip, and Escape as a collapse only.
+// Issue #1904: the trigger offers, Use and Skip. Issue #3137: a closed stack of card images above the dilemma pile,
+// which a tap opens; Escape, the close button and a tap outside close it and skip nothing.
 
 const row = (title: string) => TRIGGER_ROWS.find((r) => r.title === title)!;
-const offer = (title: string, source: string): TriggerOffer => ({
+const optionalRow = TRIGGER_ROWS.find((r) => !responseOfRow(r).mandatory)!;
+const mandatoryRow = TRIGGER_ROWS.find((r) => responseOfRow(r).mandatory)!;
+const offer = (title: string, source: string, r = row(title)): TriggerOffer => ({
   target: { entry: 3, source, row: 0, event: 0 },
-  row: row(title),
+  row: r,
   event: { kind: 'missionCompleted', missionIndex: 1, quadrant: 'g', type: 'p', requirements: '', involved: [] },
   source: null,
   name: title,
 });
+const optional = (name: string, source: string) => offer(name, source, optionalRow);
+const sourced = (name: string, source: string): TriggerOffer => ({
+  ...optional(name, source),
+  source: { id: `card-${source}`, card: { name, imagefile: 'img' } } as unknown as CardInstance,
+});
 
-describe('TriggerOffers (#1904)', () => {
-  it('shows one chip per offer, and Use and Skip send that offer', () => {
+const renderOffers = (props: Partial<React.ComponentProps<typeof TriggerOffers>> & { offers: TriggerOffer[] }) =>
+  render(<TriggerOffers hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} {...props} />);
+
+describe('TriggerOffers (#1904, #3137)', () => {
+  it('starts closed for optional offers: the front image, the count and a polite announcement of the cards', () => {
+    renderOffers({ offers: [sourced('Adapt', 'a'), sourced('Hide and Seek', 'b'), optional('Rule card', 'c')] });
+    expect(screen.queryByTestId('trigger-offer-use')).toBeNull();
+    expect(screen.getByTestId('trigger-offers-count').textContent).toBe('3');
+    expect(screen.getByAltText('Adapt')).toBeInTheDocument();
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status.textContent).toBe('3 abilities available: Adapt, Hide and Seek, Rule card');
+  });
+
+  it('opens on a tap, and Use and Skip send that offer', () => {
     const onUse = jest.fn();
     const onSkip = jest.fn();
-    const offers = [offer('Distant Exploration', 'a'), offer('Mission Accomplished', 'b')];
-    render(<TriggerOffers offers={offers} chipShown={false} hidden={false} escapeActive onUse={onUse} onSkip={onSkip} />);
-    const chips = screen.getAllByTestId('trigger-offer');
-    expect(chips.map((c) => c.getAttribute('data-trigger-title'))).toEqual(['Distant Exploration', 'Mission Accomplished']);
+    const offers = [optional('Distant Exploration', 'a'), optional('Mission Accomplished', 'b')];
+    renderOffers({ offers, onUse, onSkip });
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    const cards = screen.getAllByTestId('trigger-offer');
+    expect(cards.map((c) => c.querySelector('[data-testid="trigger-offer-name"]')?.textContent)).toEqual([
+      'Distant Exploration',
+      'Mission Accomplished',
+    ]);
     fireEvent.click(screen.getAllByTestId('trigger-offer-use')[1]);
     expect(onUse).toHaveBeenCalledWith(offers[1]);
     fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
     expect(onSkip).toHaveBeenCalledWith(offers[0]);
   });
 
-  it('collapses on Escape, skips nothing, and opens again on a tap', () => {
+  it('closes on Escape, the close button and a tap outside, and skips nothing', () => {
     const onSkip = jest.fn();
-    render(
-      <TriggerOffers
-        offers={[offer('Distant Exploration', 'a')]}
-        chipShown={false}
-        hidden={false}
-        escapeActive
-        onUse={jest.fn()}
-        onSkip={onSkip}
-      />,
-    );
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByTestId('trigger-offer')).toBeNull();
+    const onPass = jest.fn();
+    renderOffers({ offers: [optional('Distant Exploration', 'a')], onSkip, onPass, passable: true });
+    for (const close of [
+      () => fireEvent.keyDown(window, { key: 'Escape' }),
+      () => fireEvent.click(screen.getByTestId('trigger-offers-close')),
+      () => fireEvent.click(screen.getByTestId('trigger-offers-backdrop')),
+    ]) {
+      fireEvent.click(screen.getByTestId('trigger-offers-open'));
+      expect(screen.getByTestId('trigger-offer')).toBeTruthy();
+      close();
+      expect(screen.queryByTestId('trigger-offer')).toBeNull();
+      expect(screen.getByTestId('trigger-offers-stack')).toBeTruthy();
+    }
     expect(onSkip).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('trigger-offers-collapsed'));
-    expect(screen.getByTestId('trigger-offer')).toBeTruthy();
+    expect(onPass).not.toHaveBeenCalled();
+  });
+
+  it('opens by itself, marked mandatory, for a mandatory response', () => {
+    renderOffers({ offers: [offer('Mandatory', 'a', mandatoryRow)] });
+    expect(screen.getByTestId('trigger-offers-mandatory')).toBeInTheDocument();
+    expect(screen.getByTestId('trigger-offer-use')).toBeInTheDocument();
+  });
+
+  it('closes again for a new set of offers', () => {
+    const { rerender } = renderOffers({ offers: [optional('A', 'a')] });
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    expect(screen.getByTestId('trigger-offers')).toBeTruthy();
+    rerender(<TriggerOffers offers={[optional('B', 'b')]} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
+    expect(screen.queryByTestId('trigger-offers')).toBeNull();
+  });
+
+  it('shows a tile with the name for an offer with no card of its own', () => {
+    renderOffers({ offers: [optional('Rule card', 'a')] });
+    expect(screen.getByTestId('trigger-offer-tile').textContent).toBe('Rule card');
   });
 
   it('renders nothing with no offer', () => {
-    const { container } = render(
-      <TriggerOffers offers={[]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />,
-    );
+    const { container } = renderOffers({ offers: [] });
     expect(container.innerHTML).toBe('');
   });
 
-  it('shows Pass for an optional stage and counts the offers of a later stage (#2006)', () => {
+  it('shows Pass, the pending play and the offers of a later stage in the open view (#2006, #2057)', () => {
     const onPass = jest.fn();
-    const { rerender } = render(
-      <TriggerOffers
-        offers={[offer('Distant Exploration', 'a')]}
-        chipShown={false}
-        hidden={false}
-        escapeActive
-        waiting={2}
-        onUse={jest.fn()}
-        onSkip={jest.fn()}
-        onPass={onPass}
-      />,
-    );
+    const props = { offers: [optional('Distant Exploration', 'a')], playing: ['Kirk'], onPass };
+    const { rerender } = renderOffers({ ...props, waiting: 2 });
+    expect(screen.queryByTestId('trigger-offers-waiting')).toBeNull();
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
     expect(screen.getByTestId('trigger-offers-waiting').textContent).toBe('2 more responses after these');
+    expect(screen.getByTestId('trigger-offers-playing').textContent).toBe('Playing Kirk');
     expect(screen.queryByTestId('trigger-offers-pass')).toBeNull();
-    rerender(
-      <TriggerOffers
-        offers={[offer('Distant Exploration', 'a')]}
-        chipShown={false}
-        hidden={false}
-        escapeActive
-        passable
-        onUse={jest.fn()}
-        onSkip={jest.fn()}
-        onPass={onPass}
-      />,
-    );
+    rerender(<TriggerOffers {...props} passable hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
     expect(screen.queryByTestId('trigger-offers-waiting')).toBeNull();
     fireEvent.click(screen.getByTestId('trigger-offers-pass'));
     expect(onPass).toHaveBeenCalledTimes(1);

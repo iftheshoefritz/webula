@@ -1043,11 +1043,11 @@ function PracticeDrawContent() {
         onUse: () => setRowAbilityOpen(ability.key),
       })),
     );
-  // The optional start-of-turn offers show on their cards (#3115, `startOfTurnUses.ts`), and every other one as a chip.
+  // The optional start-of-turn offers show on their cards (#3115, `startOfTurnUses.ts`), and every other one in the stack of trigger offers (#3137).
   const takeTrigger = (offer: TriggerOffer) =>
     triggerUseNeedsPick(offer, table) ? setTriggerChoice({ target: offer.target }) : dispatch({ type: 'useTrigger', target: offer.target });
   const windowOffers = triggerWindow?.offers ?? [];
-  const chipOffers = windowOffers.filter((offer) => !showsOnItsCard(table, offer));
+  const stackOffers = windowOffers.filter((offer) => !showsOnItsCard(table, offer));
   for (const offer of windowOffers) {
     if (!offer.source || !showsOnItsCard(table, offer)) continue;
     addCardUses(offer.source.id, [{ label: `${offer.name}: ${offer.row.text}`, short: 'Use', onUse: () => takeTrigger(offer) }]);
@@ -2881,14 +2881,13 @@ function PracticeDrawContent() {
                                   onOpen={() => setResolvingCollapsed(false)}
                                 />
                               )}
-                              {/* The trigger offers of the last action (#1904), below the charge chip. */}
+                              {/* The trigger offers of the last action (#1904), a stack of card images above the dilemma pile (#3137). */}
                               <TriggerOffers
-                                offers={chipOffers}
+                                offers={stackOffers}
                                 playing={(table.heldPlay?.moves ?? []).map((m) => pickName(m.id))}
                                 waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
-                                passable={chipOffers.some((offer) => triggerWindow?.pass.includes(offer))}
+                                passable={stackOffers.some((offer) => triggerWindow?.pass.includes(offer))}
                                 onPass={() => dispatch({ type: 'passTriggers' })}
-                                chipShown={chargeChipShown}
                                 hidden={draggingInstance !== null}
                                 escapeActive={!menuShown}
                                 onUse={takeTrigger}
