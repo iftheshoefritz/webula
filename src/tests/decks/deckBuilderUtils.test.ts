@@ -1,6 +1,8 @@
 import {
   aboveMinimumCount,
   belowMaximumCount,
+  brokenMissionRules,
+  brokenMissionRulesMessage,
   buildBulkImportPayloads,
   cardPileFor,
   deckFromTsv,
@@ -680,5 +682,68 @@ describe('three copies of each card title, in all piles (#1972)', () => {
 
   it('names the title in the message', () => {
     expect(titleLimitMessage('Vexa Morn')).toEqual('Vexa Morn: no more than three copies of a card title');
+  });
+});
+
+// "You cannot command another headquarters mission" (#3098): a warning of the mission pile, read from the card definitions.
+describe('the missions that break a mission\'s "You cannot command another headquarters mission"', () => {
+  const mission = (collectorsinfo: string, originalName: string, missiontype: 'H' | 'P' | 'S') => ({
+    collectorsinfo,
+    originalName,
+    name: originalName.toLowerCase(),
+    type: 'mission',
+    missiontype,
+  });
+  const data = [
+    mission('EN03110', 'Unicomplex Root of the Hive Mind', 'H'),
+    mission('EN54025', 'Unicomplex Root of the Hive Mind (MAH)', 'H'),
+    mission('EN01001', 'Bajor Blessed of the Prophets', 'H'),
+    mission('EN46014', 'Bajor Terok Nor', 'H'),
+    mission('EN63032', 'Vidiia Locus of Infection', 'H'),
+    mission('EN63099', 'Terrasphere 8 Starfleet Command Re-creation *VP', 'P'),
+    mission('EN01002', "Founders' Homeworld Home of the Great Link", 'H'),
+    mission('EN01003', 'Cardassia Prime Subjugated Planet', 'H'),
+    mission('EN01004', 'Investigate Rogue Comet', 'S'),
+    mission('EN01005', 'Excavation', 'P'),
+  ];
+  const deckOf = (...names: string[]) => deckFromTsv(names.map((n) => `1\t${n}`).join('\n'), data);
+
+  it('names Unicomplex and another headquarters mission', () => {
+    const broken = brokenMissionRules(deckOf('Unicomplex Root of the Hive Mind', 'Bajor Blessed of the Prophets', 'Excavation'));
+    expect(brokenMissionRulesMessage(broken)).toEqual(
+      'Unicomplex Root of the Hive Mind: you cannot command another Headquarters mission (Bajor Blessed of the Prophets)',
+    );
+  });
+
+  it('warns of nothing for Unicomplex with planet and space missions only', () => {
+    expect(brokenMissionRules(deckOf('Unicomplex Root of the Hive Mind', 'Excavation', 'Investigate Rogue Comet'))).toEqual([]);
+  });
+
+  it('reads a printing variant as its base title, and two printings of one title break nothing', () => {
+    expect(brokenMissionRules(deckOf('Unicomplex Root of the Hive Mind (MAH)', 'Unicomplex Root of the Hive Mind'))).toEqual([]);
+    expect(brokenMissionRules(deckOf('Unicomplex Root of the Hive Mind (MAH)', 'Bajor Terok Nor'))).toHaveLength(2);
+  });
+
+  it('names Terrasphere 8 for Vidiia, a planet mission of the clause', () => {
+    const broken = brokenMissionRules(deckOf('Vidiia Locus of Infection', 'Terrasphere 8 Starfleet Command Re-creation *VP'));
+    expect(broken).toEqual([
+      expect.objectContaining({ mission: 'Vidiia Locus of Infection', breakers: ['Terrasphere 8 Starfleet Command Re-creation'] }),
+    ]);
+    expect(brokenMissionRulesMessage(broken)).toEqual(
+      'Vidiia Locus of Infection: you cannot command another headquarters mission or Terrasphere 8 (Terrasphere 8 Starfleet Command Re-creation)',
+    );
+  });
+
+  it("keeps apart two headquarters of one card title, Bajor, and warns of nothing for Founders' Homeworld", () => {
+    expect(brokenMissionRules(deckOf('Bajor Terok Nor', 'Bajor Blessed of the Prophets'))).toEqual([
+      expect.objectContaining({ mission: 'Bajor Terok Nor', breakers: ['Bajor Blessed of the Prophets'] }),
+    ]);
+    expect(brokenMissionRules(deckOf("Founders' Homeworld Home of the Great Link", 'Bajor Blessed of the Prophets'))).toEqual([]);
+  });
+
+  it('gives one line per rule mission', () => {
+    const broken = brokenMissionRules(deckOf('Bajor Terok Nor', 'Cardassia Prime Subjugated Planet'));
+    expect(broken.map((b) => b.mission)).toEqual(['Bajor Terok Nor', 'Cardassia Prime Subjugated Planet']);
+    expect(brokenMissionRulesMessage(broken).split('\n')).toHaveLength(2);
   });
 });

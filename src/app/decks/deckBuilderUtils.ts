@@ -2,6 +2,7 @@ import posthog from 'posthog-js';
 import { CardDef, DeckList } from '../../types';
 import { cardTitleOf } from '../../lib/cardTitle';
 import { stripVersionSuffix, versionSuffixOf } from '../../lib/cardCount';
+import { brokenDeckRules, type BrokenDeckRule } from '../../lib/deckRules';
 
 export const numericCount = (withPotentialCount?: { count?: number }): number => withPotentialCount?.count ?? 0;
 
@@ -61,6 +62,25 @@ export const titleLimitMessage = (title: string) => `${title}: no more than thre
 
 export const titlesOverLimitMessage = (over: Array<{ title: string; count: number }>) =>
   `More than three copies of a card title: ${over.map(({ title, count }) => `${title} (${count})`).join(', ')}`;
+
+// The rules of a mission's text that the mission pile breaks (#3098), "You cannot command another headquarters
+// mission" (`deckRules.ts`). A warning only: the deck saves, exports and plays as before.
+export const brokenMissionRules = (deck: DeckList): BrokenDeckRule[] =>
+  brokenDeckRules(
+    Object.values(deck)
+      .filter((entry) => entry?.row && numericCount(entry) > 0 && cardPileFor(entry.row) === 'mission')
+      .map((entry) => entry.row),
+  );
+
+// One line per rule mission: "Unicomplex Root of the Hive Mind: you cannot command another Headquarters mission
+// (Bajor Blessed of the Prophets)".
+export const brokenMissionRulesMessage = (broken: BrokenDeckRule[]) =>
+  broken
+    .map(({ mission, text, breakers }) => {
+      const rule = text.replace(/[{}]/g, '').replace(/\.$/, '');
+      return `${mission}: ${rule.charAt(0).toLowerCase()}${rule.slice(1)} (${breakers.join(', ')})`;
+    })
+    .join('\n');
 
 export const aboveMinimumCount = (withPotentialCount?: { count?: number }, minCount = 0): boolean =>
   numericCount(withPotentialCount) > minCount;

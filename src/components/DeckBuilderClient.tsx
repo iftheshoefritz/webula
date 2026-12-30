@@ -67,7 +67,13 @@ import { isEarlyAccessUser } from '../lib/featureFlags';
 import { Tooltip } from 'react-tooltip';
 import type { CardData } from '../lib/loadCards';
 import type { DeckPile } from '../app/decks/deckBuilderUtils';
-import { lackeyText, missingCardsMessage, titleLimitMessage, titlesOverLimitMessage } from '../app/decks/deckBuilderUtils';
+import {
+  brokenMissionRulesMessage,
+  lackeyText,
+  missingCardsMessage,
+  titleLimitMessage,
+  titlesOverLimitMessage,
+} from '../app/decks/deckBuilderUtils';
 import PlaytestSignInHint from './PlaytestSignInHint';
 import {
   type ShareFailure,
@@ -156,6 +162,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     titleLimitNotice,
     dismissTitleLimitNotice,
     overLimitTitles,
+    brokenRules,
   } = useDeckState({
     data,
     dataComplete,
@@ -170,6 +177,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   const overLimitMessage = overLimitTitles.length > 0 ? titlesOverLimitMessage(overLimitTitles) : '';
   const [dismissedOverLimit, setDismissedOverLimit] = useState('');
   const showOverLimit = overLimitMessage !== '' && overLimitMessage !== dismissedOverLimit;
+
+  // The warning of a mission pile that breaks a mission's own rule, "You cannot command another headquarters
+  // mission" (#3098), dismissed the same way.
+  const brokenRulesMessage = brokenRules.length > 0 ? brokenMissionRulesMessage(brokenRules) : '';
+  const [dismissedBrokenRules, setDismissedBrokenRules] = useState('');
+  const showBrokenRules = brokenRulesMessage !== '' && brokenRulesMessage !== dismissedBrokenRules;
 
   const currentDeckRows = useMemo(() => {
     return Object.keys(currentDeck)
@@ -1617,7 +1630,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         </div>
       )}
 
-      {(missingCards > 0 || titleLimitNotice || showOverLimit) && (
+      {(missingCards > 0 || titleLimitNotice || showOverLimit || showBrokenRules) && (
         <div className="fixed top-14 inset-x-0 z-50 flex flex-col items-center gap-2 px-4">
           {missingCards > 0 && (
             <div
@@ -1653,6 +1666,22 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               <span>{overLimitMessage}</span>
               <button
                 onClick={() => setDismissedOverLimit(overLimitMessage)}
+                className="text-amber-200 hover:text-white"
+                aria-label="Dismiss"
+              >
+                <FaTimes />
+              </button>
+            </div>
+          )}
+          {showBrokenRules && (
+            <div
+              role="status"
+              data-testid="deck-headquarters-rule-warning"
+              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3"
+            >
+              <span className="whitespace-pre-line">{brokenRulesMessage}</span>
+              <button
+                onClick={() => setDismissedBrokenRules(brokenRulesMessage)}
                 className="text-amber-200 hover:text-white"
                 aria-label="Dismiss"
               >
