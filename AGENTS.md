@@ -60,7 +60,7 @@ yarn format:check # The format check of CI
 ### Tech Stack
 - Next.js 14 with App Router
 - React 19 with TypeScript
-- Tailwind CSS 4 for styling, through `@tailwindcss/postcss` (`postcss.config.js`). The theme stays in `tailwind.config.js`, which `src/styles/globals.css` loads with `@config` (#375)
+- Tailwind CSS 4 for styling, through `@tailwindcss/postcss` (`postcss.config.js`). The theme is in the `@theme` block of `src/styles/globals.css` (#3136)
 - NextAuth.js for Google OAuth authentication
 - Jest with React Testing Library for tests
 

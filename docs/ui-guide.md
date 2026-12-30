@@ -13,7 +13,8 @@ the URL; `docs/browser-checks.md` explains both. `docs/practice-fixtures.md` lis
 
 ## The whole app
 
-**Colours.** The whole app shares one theme of colours, buttons and dialogs (#3127). A selected item
+**Colours.** The whole app shares one theme of colours, buttons and dialogs (#3127). The theme is the
+`@theme` block of `src/styles/globals.css` (#3136). A selected item
 is green, the theme's `accent` (#3127, #3131). The `danger` red is for an action that overwrites or
 discards (#3130). The muted text stays light enough to read (#3133). `src/tests/themeContrast.test.ts` holds
 the pairs that must stay readable.
@@ -112,4 +113,3 @@ bare z-index in the component (#897). Its header comment holds the order.
 - **Buttons outside `Button`.** Many buttons still write their own utilities or the `btn-*` classes of
   `src/styles/globals.css`.
 - **Z-indexes outside the practice table.** The search and the deck builder use bare z-index values.
-- **Where the theme lives.** #3136 moves it from `tailwind.config.js` to `globals.css`.

@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
-import tailwindConfig from '../../tailwind.config.js';
+import { themeNames } from './themeVariables';
 
 const ROOT = join(__dirname, '..', '..');
 const themeCss = readFileSync(join(ROOT, 'node_modules', 'tailwindcss', 'theme.css'), 'utf8');
@@ -14,11 +14,6 @@ const themeCss = readFileSync(join(ROOT, 'node_modules', 'tailwindcss', 'theme.c
 /** The names of the standard Tailwind variables `--<namespace>-<name>`, with no `--` suffix. */
 const standardNames = (namespace: string): string[] =>
   Array.from(themeCss.matchAll(new RegExp(`--${namespace}-([a-z0-9]+):`, 'g')), (m) => m[1]);
-
-type Theme = Record<string, Record<string, unknown> | undefined>;
-const theme = tailwindConfig.theme as Theme & { extend?: Theme };
-
-const configNames = (key: string): string[] => [...Object.keys(theme[key] ?? {}), ...Object.keys(theme.extend?.[key] ?? {})];
 
 const filesUnder = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -33,18 +28,14 @@ describe('the standard Tailwind names of the theme', () => {
     expect(standardNames('tracking')).toEqual(expect.arrayContaining(['wide', 'wider']));
   });
 
-  it.each([
-    ['fontSize', 'text'],
-    ['borderRadius', 'radius'],
-    ['letterSpacing', 'tracking'],
-  ])('the config gives no standard %s name another value', (key, namespace) => {
+  it.each(['text', 'radius', 'tracking'])('the theme gives no standard --%s-* name another value', (namespace) => {
     const standard = standardNames(namespace);
-    expect(configNames(key).filter((name) => standard.includes(name))).toEqual([]);
+    expect(themeNames(namespace).filter((name) => standard.includes(name))).toEqual([]);
   });
 
   it('holds our three small text sizes, and no name that nothing uses', () => {
-    expect(configNames('fontSize').sort()).toEqual(['2xs', '3xs', '4xs']);
-    expect(configNames('transitionDuration')).toEqual([]);
+    expect(themeNames('text').sort()).toEqual(['2xs', '3xs', '4xs']);
+    expect(themeNames('transition-duration')).toEqual([]);
   });
 
   // An arbitrary text size of 11, 10 or 9 px is `text-2xs`, `text-3xs` or `text-4xs`.
