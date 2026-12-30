@@ -63,6 +63,7 @@ jobs:
 
             1. Implement the feature or fix described in the issue, following the implementation plan if one exists.
             2. Make all necessary code changes, following existing code style and conventions in the codebase.
+               If a player can see the change, add `changelog/${{ github.event.issue.number }}.md` in the form of `docs/changelog.md`. A change with no effect a player sees (a workflow, a script, a test, docs) adds none.
             3. Run `yarn test`, `yarn typecheck`, `yarn lint` and then `yarn build`. All four must pass. `yarn typecheck` checks the types of every file, the tests too. `yarn lint` runs ESLint. `yarn build` checks the types of every file too, does not lint, and pre-renders the static pages, which is what the Vercel deployment does. Fix every test failure, type error, lint error, and pre-render error caused by your changes.
                The dependencies are installed already, and `agent-browser` is one of them, so `npx agent-browser` runs the local copy and downloads nothing. Do not run `yarn install`.
                Keep exploration short: read the "## Implementation Plan" comment on the issue and trust the file names and the function names it gives you, instead of searching the codebase again to find them.
