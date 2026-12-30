@@ -17,7 +17,7 @@ export interface NamedCards {
 const NamedCardContext = createContext<NamedCards>({ ids: new Set(), onName: () => {} });
 
 const BADGE_CLASSNAME =
-  'absolute bottom-1 left-1/2 z-10 max-w-[95%] -translate-x-1/2 truncate rounded-full border border-amber-200 bg-amber-500 px-2 py-0.5 text-[10px] font-bold leading-none text-black shadow-md';
+  'absolute bottom-1 left-1/2 z-10 max-w-[95%] -translate-x-1/2 truncate rounded-full border border-amber-200 bg-amber-500 px-2 py-0.5 text-3xs font-bold leading-none text-black shadow-md';
 
 export const NamedCardProvider = NamedCardContext.Provider;
 

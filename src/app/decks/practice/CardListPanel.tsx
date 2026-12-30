@@ -358,7 +358,7 @@ function CardListPanelCard({
         {...holdListeners}
         className={`relative flex flex-col items-center gap-0.5 focus:outline-hidden ${
           gridScrolls ? 'touch-pan-y' : 'touch-none'
-        } w-full rounded-md ${selected ? 'ring-2 ring-accent' : ''}`}
+        } w-full rounded-sm ${selected ? 'ring-2 ring-accent' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -372,7 +372,7 @@ function CardListPanelCard({
           // cropped by `object-cover object-top`, never squashed.
           <div
             data-testid="panel-card-art"
-            className="relative rounded-md shadow-md overflow-hidden"
+            className="relative rounded-sm shadow-md overflow-hidden"
             style={{ ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
           >
             <CardImage
@@ -422,7 +422,7 @@ function CardListPanelCard({
             width={CARD_IMAGE_WIDTH}
             height={CARD_IMAGE_HEIGHT}
             alt={cardDisplayName(card)}
-            className={`rounded-md shadow-md h-auto ${greyed ? STOPPED_IMAGE_CLASSNAME : ''}`}
+            className={`rounded-sm shadow-md h-auto ${greyed ? STOPPED_IMAGE_CLASSNAME : ''}`}
             style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
           />
         )}
@@ -458,7 +458,7 @@ function CardListPanelCard({
           onClick={onToggleSelect}
           aria-pressed
           aria-label={`Deselect ${cardDisplayName(card)}`}
-          className="absolute top-0.5 right-0.5 w-4 h-4 rounded border flex items-center justify-center text-[9px] leading-none focus:outline-hidden bg-accent border-accent text-white"
+          className="absolute top-0.5 right-0.5 w-4 h-4 rounded border flex items-center justify-center text-4xs leading-none focus:outline-hidden bg-accent border-accent text-white"
         >
           ✓
         </button>
@@ -538,7 +538,7 @@ function PanelHost({
     <div className="relative shrink-0 min-h-0 flex flex-col">
       <div ref={sectionRef} data-testid={testId} className={`grow min-h-0 ${panelScrollClassName(sectionScrolls)} overscroll-contain`}>
         <div
-          className="flex flex-col items-center gap-1 rounded-lg border border-accent/60 bg-white/[0.08] px-3 pt-1 pb-2"
+          className="flex flex-col items-center gap-1 rounded-md border border-accent/60 bg-white/[0.08] px-3 pt-1 pb-2"
           style={showPlacedOn ? { minHeight: crewShipSectionMinHeight(cardWidth, cardHeight) } : undefined}
         >
           {/* The section sits beside the grid (#894), so it takes no height from it: the image keeps
@@ -559,7 +559,7 @@ function PanelHost({
               width={CARD_IMAGE_WIDTH}
               height={CARD_IMAGE_HEIGHT}
               alt={cardDisplayName(card)}
-              className={`rounded-md shadow-md ${host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}`}
+              className={`rounded-sm shadow-md ${host.stopped ? STOPPED_IMAGE_CLASSNAME : ''}`}
               style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
             />
             {rangeShown && (
@@ -758,13 +758,13 @@ export default function CardListPanel({
   // #986, #1016: the border of `PANEL_SURFACE_CLASSNAME` marks the grid's edge against the dimmed
   // table around it, so a tap outside the grid is easy to aim.
   const gridClassName = isOrdered
-    ? `shrink-0 flex flex-col items-stretch gap-1 rounded-lg ${PANEL_SURFACE_CLASSNAME} p-2 w-[86vw] overflow-hidden`
-    : `grow min-h-0 min-w-0 flex flex-wrap items-start justify-center gap-2 rounded-lg ${PANEL_SURFACE_CLASSNAME} p-2 ${panelScrollClassName(gridScrolls)} overscroll-contain`;
+    ? `shrink-0 flex flex-col items-stretch gap-1 rounded-md ${PANEL_SURFACE_CLASSNAME} p-2 w-[86vw] overflow-hidden`
+    : `grow min-h-0 min-w-0 flex flex-wrap items-start justify-center gap-2 rounded-md ${PANEL_SURFACE_CLASSNAME} p-2 ${panelScrollClassName(gridScrolls)} overscroll-contain`;
   // The two end labels sit on their own line above the cards, not at the two ends of the card
   // row: a label in the row takes width from the cards, and the row must keep all of its width
   // for them. The line reads left to right, the same order the
   // cards below it do.
-  const stackEndLabelClassName = 'shrink-0 text-[10px] font-bold uppercase tracking-wide text-text-secondary';
+  const stackEndLabelClassName = 'shrink-0 text-3xs leading-[inherit] font-bold uppercase tracking-[0.08em] text-text-secondary';
 
   // The actions of the row (#3132): the same list the carousel draws, Shuffle last.
   const markFaceDown = onFlip !== undefined && location !== 'awayTeam';
@@ -822,7 +822,7 @@ export default function CardListPanel({
         </div>
       )}
       {isRevealPanel && cards.length === 0 && (
-        <p data-testid="reveal-panel-empty" className="text-xs text-text-muted text-center py-2">
+        <p data-testid="reveal-panel-empty" className="text-3xs text-text-muted text-center py-2">
           No card revealed yet.
         </p>
       )}

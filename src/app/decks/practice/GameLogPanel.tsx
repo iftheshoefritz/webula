@@ -69,26 +69,26 @@ export default function GameLogPanel({ log, onClose }: { log: RecordEntry[]; onC
       bodyTestId="game-log-scroll"
     >
       {log.length === 0 ? (
-        <p className="py-1 text-sm text-text-muted">{EMPTY_LOG_TEXT}</p>
+        <p className="py-1 text-2xs text-text-muted">{EMPTY_LOG_TEXT}</p>
       ) : (
         // Each charge at its corrected cost (#1607).
         logByTurn(effectiveRecord(log)).map(({ turn, segments }, groupIndex) => (
           <section key={groupIndex} data-testid={`game-log-turn-${turn}`} className="mb-3 last:mb-0">
-            <h3 className="text-xs uppercase tracking-wide text-text-muted">Turn {turn}</h3>
+            <h3 className="text-3xs uppercase tracking-[0.08em] text-text-muted">Turn {turn}</h3>
             {segments.map(({ segment, entries }, segmentIndex) => {
               // The counters of a play and draw segment (#1606), from its entries alone.
               const total = segmentTotalText(segment, entries);
               return (
                 <div key={segmentIndex} data-testid="game-log-segment" data-segment={segment} className="mt-1">
-                  <h4 className="text-xs italic text-text-muted">{TURN_SEGMENT_HEADINGS[segment]}</h4>
+                  <h4 className="text-3xs italic text-text-muted">{TURN_SEGMENT_HEADINGS[segment]}</h4>
                   {total && (
-                    <p data-testid="game-log-segment-total" className="text-xs text-text-muted">
+                    <p data-testid="game-log-segment-total" className="text-3xs text-text-muted">
                       <IconText text={total} />
                     </p>
                   )}
                   <ol className="divide-y divide-solid divide-white/[0.06]">
                     {entries.map((entry, i) => (
-                      <li key={i} className="py-1 text-sm text-text-secondary">
+                      <li key={i} className="py-1 text-2xs text-text-secondary">
                         <IconText text={logEntryText(entry)} />
                       </li>
                     ))}

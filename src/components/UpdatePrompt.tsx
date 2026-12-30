@@ -16,7 +16,7 @@ export default function UpdatePrompt({
     <div
       role="status"
       data-testid="update-prompt"
-      className={`flex items-center gap-2 rounded-md border border-accent/50 bg-bg-secondary px-3 py-2 text-sm text-text-primary ${className}`}
+      className={`flex items-center gap-2 rounded-sm border border-accent/50 bg-bg-secondary px-3 py-2 text-2xs text-text-primary ${className}`}
     >
       <span className="flex-1">A new version of Webula is available</span>
       <button
@@ -43,7 +43,7 @@ export default function UpdatePrompt({
           type="button"
           onClick={onDismiss}
           disabled={update.reloading}
-          className="rounded-md px-2 py-1.5 text-sm text-text-secondary hover:text-text-primary disabled:cursor-wait disabled:opacity-50"
+          className="rounded-sm px-2 py-1.5 text-2xs text-text-secondary hover:text-text-primary disabled:cursor-wait disabled:opacity-50"
         >
           Dismiss
         </button>

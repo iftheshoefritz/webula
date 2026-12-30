@@ -29,7 +29,7 @@ export default function MissionBranchSelector({
       {parsed.orBranches ? (
         <>
           <button
-            className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+            className={`text-3xs px-2 py-0.5 rounded-full border transition-colors ${
               selected === null
                 ? 'bg-amber-500 border-amber-500 text-black font-semibold'
                 : 'border-border text-text-secondary hover:border-amber-400 hover:text-amber-300'
@@ -42,7 +42,7 @@ export default function MissionBranchSelector({
           {parsed.orBranches.map((branch, i) => (
             <button
               key={i}
-              className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+              className={`text-3xs px-2 py-0.5 rounded-full border transition-colors ${
                 selected === i
                   ? 'bg-amber-500 border-amber-500 text-black font-semibold'
                   : 'border-border text-text-secondary hover:border-amber-400 hover:text-amber-300'
@@ -56,7 +56,7 @@ export default function MissionBranchSelector({
         </>
       ) : (
         <button
-          className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+          className={`text-3xs px-2 py-0.5 rounded-full border transition-colors ${
             selected !== -1
               ? 'bg-amber-500 border-amber-500 text-black font-semibold'
               : 'border-border text-text-secondary hover:border-amber-400 hover:text-amber-300'
@@ -68,7 +68,7 @@ export default function MissionBranchSelector({
         </button>
       )}
       <button
-        className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+        className={`text-3xs px-2 py-0.5 rounded-full border transition-colors ${
           selected === -1
             ? 'bg-amber-500 border-amber-500 text-black font-semibold'
             : 'border-border text-text-secondary hover:border-amber-400 hover:text-amber-300'

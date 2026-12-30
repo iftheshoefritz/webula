@@ -267,7 +267,7 @@ describe('Practice table: the personnel overlay on a table card (#1176)', () => 
     }
     const clip = screen.getByTestId('personnel-overlay').parentElement!;
     expect(clip.className).toMatch(/overflow-hidden/);
-    expect(clip.className).toMatch(/rounded-md/);
+    expect(clip.className).toMatch(/rounded-sm/);
   });
 
   it('rounds the inner corners where the bottom border meets the sides (#1795)', () => {

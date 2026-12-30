@@ -265,7 +265,7 @@ export default function CardActions({ actions, groups = ['row', 'pile'] }: { act
                 key={action.key}
                 data-card-action={action.key}
                 data-testid={action.testId}
-                className="text-xs text-text-secondary whitespace-nowrap tabular-nums"
+                className="text-3xs text-text-secondary whitespace-nowrap tabular-nums"
               >
                 {action.label}
               </span>
@@ -283,7 +283,7 @@ export default function CardActions({ actions, groups = ['row', 'pile'] }: { act
                 disabled={action.disabled}
                 aria-hidden={action.disabled}
                 tabIndex={action.disabled ? -1 : undefined}
-                className={`text-xs underline text-text-secondary px-1 ${action.disabled ? 'invisible' : ''}`}
+                className={`text-3xs underline text-text-secondary px-1 ${action.disabled ? 'invisible' : ''}`}
               >
                 {action.label}
               </button>

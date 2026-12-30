@@ -9,7 +9,7 @@ import { choiceOptionClassName } from '../../../components/ChoiceOption';
 describe('the choice chip of the resolving panel', () => {
   it.each([true, false])('has the corners and the height of a secondary button (chosen: %s)', (chosen) => {
     const classes = choiceOptionClassName('chip', chosen).split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['rounded', 'min-h-11', 'border', 'text-sm']));
+    expect(classes).toEqual(expect.arrayContaining(['rounded', 'min-h-11', 'border', 'text-2xs']));
     expect(classes).not.toContain('rounded-full');
   });
 

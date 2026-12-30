@@ -20,7 +20,7 @@ import { formatBytes } from './OfflineMenuView';
 export type OfflineChoice = (deck: OfflineDeck, pile?: OfflineBotPile) => void;
 
 const TEXT_BUTTON_CLASS =
-  'h-6 px-2 text-xs bg-white/[0.05] border border-white/10 rounded-md text-text-secondary ' +
+  'h-6 px-2 text-3xs bg-white/[0.05] border border-white/10 rounded-sm text-text-secondary ' +
   'hover:text-text-primary hover:bg-white/[0.1] transition-colors duration-150 cursor-pointer';
 
 export function OfflineDeckList({
@@ -39,7 +39,7 @@ export function OfflineDeckList({
   const [botDeck, setBotDeck] = useState<OfflineDeck | null>(null);
 
   if (decks.length === 0) {
-    return <p className="text-center text-sm text-text-muted">No decks are available offline.</p>;
+    return <p className="text-center text-2xs text-text-muted">No decks are available offline.</p>;
   }
   if (botDeck) {
     return (
@@ -49,7 +49,7 @@ export function OfflineDeckList({
             <FaArrowLeft className="inline mr-1" />
             Back
           </button>
-          <span className="min-w-0 truncate text-sm text-text-muted">The bot&apos;s dilemma pile for {botDeck.name}</span>
+          <span className="min-w-0 truncate text-2xs text-text-muted">The bot&apos;s dilemma pile for {botDeck.name}</span>
         </div>
         <div className="max-h-64 overflow-y-auto overflow-x-hidden" data-testid="offline-deck-bot-pile">
           <ul className="w-full divide-y divide-white/[0.06]">
@@ -77,7 +77,7 @@ export function OfflineDeckList({
         {decks.map((d) => (
           <DriveListRow key={d.fingerprint} name={d.name}>
             <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-              <span className="text-xs text-text-muted">{formatBytes(d.bytes)}</span>
+              <span className="text-3xs text-text-muted">{formatBytes(d.bytes)}</span>
               {botPiles.length > 0 && (
                 <button
                   type="button"
@@ -130,7 +130,7 @@ export function OfflineDeckPicker({
   return (
     <DriveModalShell title="Load deck" label="Load deck" onClose={onClose} testId="offline-deck-picker">
       <p className="px-1 text-text-primary">You are offline — Google Drive is not available.</p>
-      <p className="px-1 mb-2 text-sm text-text-muted">Decks available offline:</p>
+      <p className="px-1 mb-2 text-2xs text-text-muted">Decks available offline:</p>
       <OfflineDeckList decks={decks} botPiles={botPiles} onChoose={onChoose} onPlayEdit={onPlayEdit} />
     </DriveModalShell>
   );

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function ImportTrekccPage() {
   return (
     <div className="min-h-screen bg-gradient-page font-body text-text-primary">
-      <div className="max-w-3xl mx-auto px-4 py-12 text-sm">
+      <div className="max-w-3xl mx-auto px-4 py-12 text-2xs">
         <h1 className="text-2xl font-bold mb-6 text-white">Import from TrekCC</h1>
 
         <p className="mb-4">
@@ -33,7 +33,7 @@ export default function ImportTrekccPage() {
         </p>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">Drag the bookmarklet</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">Drag the bookmarklet</h2>
           <ol className="list-decimal list-inside space-y-2">
             <li>
               Drag this link to your browser&apos;s bookmarks bar:{' '}
@@ -65,7 +65,7 @@ export default function ImportTrekccPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">How it works</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">How it works</h2>
           <p>
             The bookmarklet runs on trekcc.org while you&apos;re signed in, so it can grab your deck the same way trekcc.org already lets
             you export it. For a single deck, it opens that deck in Webula for you to review and save. For several selected decks, it saves

@@ -36,7 +36,7 @@ export function MissionSpendButton({ missionIndex, height }: { missionIndex: num
       className="absolute -top-1 -left-1 z-10 flex items-center rounded-full border border-amber-200 bg-amber-500 px-1 leading-none text-black shadow-md pointer-events-auto"
       style={{ height: Math.max(height, 16) }}
     >
-      <span className="text-[9px] font-bold">{offer.short}</span>
+      <span className="text-4xs leading-[inherit] font-bold">{offer.short}</span>
     </button>
   );
 }

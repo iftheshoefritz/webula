@@ -46,7 +46,7 @@ export default function SkillsCompareTable({ decks }: SkillsCompareTableProps) {
   };
 
   return (
-    <table className="text-sm w-full">
+    <table className="text-2xs w-full">
       <thead>
         <tr>
           <th className="text-left text-text-secondary font-normal py-1 pr-4">Skill</th>

@@ -111,7 +111,7 @@ function readFile(file: File): Promise<ArrayBuffer> {
 function Section({ title, children, testId }: { title: string; children: React.ReactNode; testId: string }) {
   return (
     <section className="mb-8" data-testid={testId}>
-      <h2 className="text-lg font-semibold mb-2 text-white">{title}</h2>
+      <h2 className="text-sm font-semibold mb-2 text-white">{title}</h2>
       {children}
     </section>
   );
@@ -121,10 +121,10 @@ function List({ title, items, testId, tone }: { title: string; items: string[]; 
   if (items.length === 0) return null;
   return (
     <div className="mt-3" data-testid={testId}>
-      <h3 className={`text-sm font-semibold ${tone}`}>
+      <h3 className={`text-2xs font-semibold ${tone}`}>
         {title} ({items.length})
       </h3>
-      <ul className="mt-1 max-h-48 overflow-y-auto text-sm list-disc pl-5">
+      <ul className="mt-1 max-h-48 overflow-y-auto text-2xs list-disc pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -149,7 +149,7 @@ function ReplaceChoice({
   onChange: (replace: string | null) => void;
 }) {
   return (
-    <label className="mt-2 flex items-center gap-2 text-sm">
+    <label className="mt-2 flex items-center gap-2 text-2xs">
       Publish as
       <select
         className="rounded bg-gray-800 border border-gray-600 px-2 py-1"
@@ -174,7 +174,7 @@ function ReplaceChoice({
  */
 function SetNameField({ value, onChange }: { value: string; onChange: (setName: string) => void }) {
   return (
-    <label className="mt-2 flex items-center gap-2 text-sm">
+    <label className="mt-2 flex items-center gap-2 text-2xs">
       Set name
       <input
         type="text"
@@ -206,12 +206,12 @@ export function PlaytestPreviewView({
       <p data-testid="playtest-preview-count">{preview.result.cards} card(s)</p>
       {onSetNameChange && <SetNameField value={setName ?? ''} onChange={onSetNameChange} />}
       {preview.set.name && (
-        <p className="text-sm" data-testid="playtest-preview-set">
+        <p className="text-2xs" data-testid="playtest-preview-set">
           Set {preview.set.name}: {preview.set.replace === null ? 'a new set' : `replaces ${setNameOf(sets, preview.set.replace)}`}
         </p>
       )}
       {preview.set.name && onReplaceChange && <ReplaceChoice sets={sets} value={preview.set.replace} onChange={onReplaceChange} />}
-      <ul className="mt-1 text-sm" data-testid="playtest-preview-types">
+      <ul className="mt-1 text-2xs" data-testid="playtest-preview-types">
         {preview.byType.map(({ type, count }) => (
           <li key={type} data-testid={`playtest-preview-type-${type}`}>
             {type}: {count}
@@ -315,7 +315,7 @@ export function PlaytestUpload({
 
   return (
     <Section title="Upload" testId="playtest-upload">
-      <div className="flex flex-wrap gap-6 text-sm">
+      <div className="flex flex-wrap gap-6 text-2xs">
         <label className="flex flex-col gap-1">
           The playtest TSV
           <input
@@ -353,7 +353,7 @@ export function PlaytestUpload({
         Publish
       </button>
       {progress && (
-        <p className="mt-2 text-sm" data-testid="playtest-publish-progress">
+        <p className="mt-2 text-2xs" data-testid="playtest-publish-progress">
           {progress}
         </p>
       )}
@@ -403,7 +403,7 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
           <span className="flex flex-wrap items-center gap-2">
             Remove {set.name}?
             <button
-              className="text-xs underline text-red-400 hover:text-red-300 disabled:opacity-50"
+              className="text-3xs underline text-red-400 hover:text-red-300 disabled:opacity-50"
               data-testid="playtest-status-remove-confirm"
               disabled={removing}
               onClick={remove}
@@ -411,7 +411,7 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
               Yes, remove
             </button>
             <button
-              className="text-xs underline hover:text-white"
+              className="text-3xs underline hover:text-white"
               data-testid="playtest-status-remove-cancel"
               disabled={removing}
               onClick={() => setConfirming(false)}
@@ -421,7 +421,7 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
           </span>
         ) : (
           <button
-            className="text-xs underline hover:text-white"
+            className="text-3xs underline hover:text-white"
             data-testid="playtest-status-remove"
             aria-label={`Remove ${set.name}`}
             onClick={() => setConfirming(true)}
@@ -430,7 +430,7 @@ function SetRow({ set, api, onRemoved }: { set: PlaytestAdminSet; api: PlaytestA
           </button>
         )}
         {error && (
-          <p className="text-xs text-red-400" data-testid="playtest-status-remove-error">
+          <p className="text-3xs text-red-400" data-testid="playtest-status-remove-error">
             {error}
           </p>
         )}
@@ -444,17 +444,17 @@ function SetsInTesting({ status, api, onRemoved }: { status: PlaytestAdminStatus
   return (
     <Section title="Sets in testing" testId="playtest-status">
       {status.legacyError && (
-        <p className="mb-2 text-sm text-red-400" data-testid="playtest-status-legacy-error">
+        <p className="mb-2 text-2xs text-red-400" data-testid="playtest-status-legacy-error">
           {status.legacyError}
         </p>
       )}
       {status.sets.length === 0 ? (
-        <p className="text-sm text-gray-400" data-testid="playtest-status-empty">
+        <p className="text-2xs text-gray-400" data-testid="playtest-status-empty">
           No set is in testing.
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="text-sm text-left">
+          <table className="text-2xs text-left">
             <thead className="text-gray-400">
               <tr>
                 <th className="pr-4 font-normal">Set</th>
@@ -497,7 +497,7 @@ function Playtesters({ emails, api, onChange }: { emails: string[]; api: Playtes
   return (
     <Section title="Playtesters" testId="playtest-emails">
       <form
-        className="flex gap-2 text-sm"
+        className="flex gap-2 text-2xs"
         onSubmit={async (e) => {
           e.preventDefault();
           if (email.trim() && (await run(api.addEmail(email)))) setEmail('');
@@ -517,19 +517,19 @@ function Playtesters({ emails, api, onChange }: { emails: string[]; api: Playtes
         </button>
       </form>
       {error && (
-        <p className="mt-2 text-sm text-red-400" data-testid="playtest-email-error">
+        <p className="mt-2 text-2xs text-red-400" data-testid="playtest-email-error">
           {error}
         </p>
       )}
       {emails.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-400">No playtesters yet. The owners always have access.</p>
+        <p className="mt-2 text-2xs text-gray-400">No playtesters yet. The owners always have access.</p>
       ) : (
-        <ul className="mt-2 text-sm">
+        <ul className="mt-2 text-2xs">
           {emails.map((row) => (
             <li key={row} className="flex items-center gap-3 py-0.5" data-testid="playtest-email-row">
               <span>{row}</span>
               <button
-                className="text-xs underline hover:text-white"
+                className="text-3xs underline hover:text-white"
                 data-testid="playtest-email-remove"
                 aria-label={`Remove ${row}`}
                 onClick={() => run(api.removeEmail(row))}
@@ -608,7 +608,7 @@ function PlaytestAdminFrame({ title = 'Playtest cards', children }: { title?: st
       <div className="max-w-3xl mx-auto px-3 py-6 sm:px-4 sm:py-10">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-bold text-white">{title}</h1>
-          <Link href="/decks" className="text-sm underline hover:text-white">
+          <Link href="/decks" className="text-2xs underline hover:text-white">
             Deck builder
           </Link>
         </div>

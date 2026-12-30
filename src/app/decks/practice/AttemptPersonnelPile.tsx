@@ -37,7 +37,7 @@ export default function AttemptPersonnelPile({
         width={120}
         height={167}
         alt=""
-        className="pointer-events-none block w-full h-full rounded-md shadow-lg"
+        className="pointer-events-none block w-full h-full rounded-sm shadow-lg"
         style={cardBorderStyle(width)}
       />
       <CountBadge count={count} />

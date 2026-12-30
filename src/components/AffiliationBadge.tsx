@@ -31,7 +31,7 @@ export default function AffiliationBadge({
 
   return (
     <div className="relative m-1 px-2 py-1 rounded bg-white/[0.04] surface-hover">
-      <span className="text-sm text-text-secondary flex items-center gap-1 flex-wrap">
+      <span className="text-2xs text-text-secondary flex items-center gap-1 flex-wrap">
         {count}x<CompareDelta count={count} compareCount={compareCount} /> <AffiliationGlyph affiliation={affiliation} />
         {hasSearch && (
           <button
@@ -47,7 +47,7 @@ export default function AffiliationBadge({
                 onSearch(affiliation, null);
               }
             }}
-            className="ml-0.5 w-4 h-4 flex items-center justify-center text-xs text-text-muted hover:text-text-primary transition-colors cursor-pointer shrink-0"
+            className="ml-0.5 w-4 h-4 flex items-center justify-center text-3xs text-text-muted hover:text-text-primary transition-colors cursor-pointer shrink-0"
           >
             +
           </button>

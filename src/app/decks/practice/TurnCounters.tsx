@@ -124,7 +124,7 @@ function ChargeRow({
   return (
     <div data-testid="charge-row" className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 text-sm text-text-primary">
+        <span className="min-w-0 flex-1 text-2xs text-text-primary">
           <span className="flex min-w-0 items-baseline gap-1">
             <span data-testid="charge-label" title={label} className="min-w-0 truncate">
               {label}
@@ -134,7 +134,11 @@ function ChargeRow({
             </span>
           </span>
           {source && (
-            <span data-testid="charge-source" title="The table's suggestion" className="block truncate text-[11px] text-text-muted">
+            <span
+              data-testid="charge-source"
+              title="The table's suggestion"
+              className="block truncate text-2xs leading-[inherit] text-text-muted"
+            >
               Table: {source.title}, {source.reason}
             </span>
           )}
@@ -145,7 +149,7 @@ function ChargeRow({
           onClick={() => onCorrect(charge.target, 0)}
           disabled={charge.cost === 0}
           aria-label={`${label}: Free`}
-          className="btn-icon h-7 w-auto px-2 text-xs disabled:cursor-default disabled:opacity-40"
+          className="btn-icon h-7 w-auto px-2 text-3xs disabled:cursor-default disabled:opacity-40"
         >
           Free
         </button>
@@ -171,7 +175,7 @@ function ChargeRow({
       </div>
       {source && isCountedChoice(choice) ? (
         <div data-testid="charge-choice-count" className="flex items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-xs text-text-muted">
+          <span className="min-w-0 flex-1 truncate text-3xs text-text-muted">
             {choice.label}:{' '}
             <span data-testid="charge-choice-count-value" className="font-semibold text-text-primary">
               {charge.choiceCount ?? 0}
@@ -227,7 +231,7 @@ function ChargeRow({
             }
             disabled={charge.choiceTaken || deckShort}
             aria-label={`${label}: ${choice.label}${charge.choiceTaken ? ', taken' : deckShort ? ', not available' : ''}`}
-            className="btn-icon h-7 w-auto self-start px-2 text-xs disabled:cursor-default disabled:opacity-60"
+            className="btn-icon h-7 w-auto self-start px-2 text-3xs disabled:cursor-default disabled:opacity-60"
           >
             {choice.label}
             {charge.choiceTaken ? ' (taken)' : ''}
@@ -246,7 +250,7 @@ function ChargeRow({
             onClick={() => uses?.onUse(charge.target, use.id)}
             disabled={use.used || gone}
             aria-label={`${label}: ${use.label}${use.used ? ', used' : gone ? ', not available' : ''}`}
-            className="btn-icon h-7 w-auto self-start px-2 text-xs disabled:cursor-default disabled:opacity-60"
+            className="btn-icon h-7 w-auto self-start px-2 text-3xs disabled:cursor-default disabled:opacity-60"
           >
             {use.label}
             {use.used ? ' (used)' : ''}
@@ -309,13 +313,13 @@ function ChargeContent({
           data-testid="charge-mission-spend"
           onClick={missionSpend.onSpend}
           aria-label={missionSpend.label}
-          className="btn-icon h-7 w-auto self-start px-2 text-xs"
+          className="btn-icon h-7 w-auto self-start px-2 text-3xs"
         >
           {missionSpend.short}
         </button>
       )}
       {warnings.map((warning, i) => (
-        <p key={i} data-testid="charge-warning" data-rule={warning.rule} className="text-xs text-amber-300">
+        <p key={i} data-testid="charge-warning" data-rule={warning.rule} className="text-3xs text-amber-300">
           {ruleWarningText(warning)}
         </p>
       ))}
@@ -373,7 +377,7 @@ export function ChargeChip({
         {open ? (
           <div
             data-testid="charge-chip-open"
-            className="flex flex-col gap-1 overflow-auto rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg"
+            className="flex flex-col gap-1 overflow-auto rounded-sm border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg"
             style={{ width: '16rem', maxWidth: '100%', maxHeight: `calc(100dvh - ${bottom} - 0.5rem - ${SAFE_INSET_CSS.top})` }}
           >
             <ChargeContent {...props} />
@@ -385,7 +389,7 @@ export function ChargeChip({
             aria-label={`${name}. Show the cost`}
             aria-expanded={false}
             onClick={onOpen}
-            className="flex max-w-full flex-col rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-0.5 text-left text-xs shadow-lg"
+            className="flex max-w-full flex-col rounded-sm border border-white/10 bg-bg-secondary/95 px-2 py-0.5 text-left text-3xs shadow-lg"
           >
             {charges.length > 0 && (
               <span className="flex h-5 min-w-0 max-w-full items-center gap-1.5">
@@ -426,7 +430,7 @@ export function ResolvingCharge(props: ChargeChipProps) {
     <div
       role="status"
       data-testid="resolving-charge"
-      className="flex shrink-0 flex-col gap-1 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5"
+      className="flex shrink-0 flex-col gap-1 rounded-sm border border-white/10 bg-bg-secondary/95 px-2 py-1.5"
     >
       <ChargeContent {...props} />
     </div>
@@ -481,13 +485,13 @@ export function TurnCountersList({
       bodyClassName="flex flex-col gap-2"
       footer={
         <div data-testid="turn-counters-limit" className="flex items-center gap-1.5 border-t border-white/10 pt-2">
-          <span className="flex-1 text-sm text-text-primary">
+          <span className="flex-1 text-2xs text-text-primary">
             Limit{' '}
             <span data-testid="turn-counters-limit-value" className="font-semibold">
               {counters.limit}
             </span>
             {parts && (
-              <span data-testid="turn-counters-limit-parts" className="block text-[11px] text-text-muted">
+              <span data-testid="turn-counters-limit-parts" className="block text-2xs leading-[inherit] text-text-muted">
                 {parts}
               </span>
             )}
@@ -527,7 +531,7 @@ export function TurnCountersList({
               onClick={() => onTurnChoice?.(choice.limit, choice.title)}
               disabled={choice.taken}
               aria-label={`${choice.title}: ${choice.label}${choice.taken ? ', taken' : ''}`}
-              className="btn-icon h-7 w-auto self-start px-2 text-xs disabled:cursor-default disabled:opacity-60"
+              className="btn-icon h-7 w-auto self-start px-2 text-3xs disabled:cursor-default disabled:opacity-60"
             >
               {choice.title}: {choice.label}
               {choice.taken ? ' (taken)' : ''}
@@ -541,7 +545,7 @@ export function TurnCountersList({
             const text = pendingDiscountText(discount);
             return (
               <div key={targetKey(discount.origin)} data-testid="pending-discount" className="flex items-center gap-1.5">
-                <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm text-text-primary">
+                <span className="flex min-w-0 flex-1 items-baseline gap-1 text-2xs text-text-primary">
                   <span data-testid="pending-discount-label" title={text} className="min-w-0 truncate">
                     {discount.title}: {discount.label}
                   </span>{' '}
@@ -552,7 +556,7 @@ export function TurnCountersList({
                   data-testid="pending-discount-dismiss"
                   onClick={() => onDismiss?.(discount.origin)}
                   aria-label={`Dismiss ${text}`}
-                  className="btn-icon h-7 w-auto px-2 text-xs"
+                  className="btn-icon h-7 w-auto px-2 text-3xs"
                 >
                   Dismiss
                 </button>
@@ -563,7 +567,7 @@ export function TurnCountersList({
       )}
       <div className="flex flex-col gap-1">
         {charges.length === 0 ? (
-          <p className="text-sm text-text-muted">Nothing charged this turn.</p>
+          <p className="text-2xs text-text-muted">Nothing charged this turn.</p>
         ) : (
           charges.map((charge) => (
             <ChargeRow

@@ -101,7 +101,7 @@ const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(function Se
           className={`input-search${countLabel ? ' pr-44' : ''}`}
         />
         {countLabel && (
-          <span className="absolute right-9 top-1/2 -translate-y-1/2 text-text-muted text-xs whitespace-nowrap pointer-events-none">
+          <span className="absolute right-9 top-1/2 -translate-y-1/2 text-text-muted text-3xs whitespace-nowrap pointer-events-none">
             {countLabel}
           </span>
         )}

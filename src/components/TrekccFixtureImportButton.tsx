@@ -56,7 +56,7 @@ export default function TrekccFixtureImportButton() {
 
   return (
     <section className="mb-8">
-      <h2 className="text-lg font-semibold mb-3 text-white">Verify it works</h2>
+      <h2 className="text-sm font-semibold mb-3 text-white">Verify it works</h2>
       <p className="mb-3">
         Press this button to send {TREKCC_IMPORT_FIXTURE.length} sample decks straight to your Webula Google Drive. Press it again afterward
         — the same {TREKCC_IMPORT_FIXTURE.length} files should update in place instead of duplicating.
@@ -75,7 +75,7 @@ export default function TrekccFixtureImportButton() {
             <li key={i} className="flex justify-between border-b border-gray-700 pb-1">
               <span>
                 {r.title}
-                {r.status === 'failed' && r.error && <span className="block text-xs text-red-400">{r.error}</span>}
+                {r.status === 'failed' && r.error && <span className="block text-3xs text-red-400">{r.error}</span>}
               </span>
               <span className={r.status === 'failed' ? 'text-red-400' : r.status === 'updated' ? 'text-blue-400' : 'text-green-400'}>
                 {r.status}

@@ -10,7 +10,7 @@ const StyledHelp = (): JSX.Element => {
 
   return (
     <div className="mt-3">
-      <button onClick={() => setIsOpen(!isOpen)} className="text-sm text-text-muted hover:text-text-secondary transition-colors">
+      <button onClick={() => setIsOpen(!isOpen)} className="text-2xs text-text-muted hover:text-text-secondary transition-colors">
         {isOpen ? '▼' : '▶'} Search syntax help
       </button>
 
@@ -45,7 +45,7 @@ const StyledHelp = (): JSX.Element => {
           <div className="syntax-panel-title">Text Fields</div>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(textAbbreviations).map(([col, abbr]) => (
-              <span key={col} className="text-xs px-1.5 py-0.5 bg-white/[0.05] rounded text-text-secondary">
+              <span key={col} className="text-3xs px-1.5 py-0.5 bg-white/[0.05] rounded text-text-secondary">
                 {col} <span className="text-text-muted">({abbr})</span>
               </span>
             ))}
@@ -56,7 +56,7 @@ const StyledHelp = (): JSX.Element => {
           <div className="syntax-panel-title">Numeric Fields</div>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(numericAbbreviations).map(([col, abbr]) => (
-              <span key={col} className="text-xs px-1.5 py-0.5 bg-white/[0.05] rounded text-text-secondary">
+              <span key={col} className="text-3xs px-1.5 py-0.5 bg-white/[0.05] rounded text-text-secondary">
                 {col} <span className="text-text-muted">({abbr})</span>
               </span>
             ))}

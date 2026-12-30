@@ -31,7 +31,7 @@ export function MissionSpendPicker({
       bodyClassName="flex flex-col gap-2"
       footer={
         <div className="flex justify-end border-t border-white/10 pt-2">
-          <button type="button" data-testid="mission-spend-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button type="button" data-testid="mission-spend-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-2xs">
             Cancel
           </button>
         </div>
@@ -44,7 +44,7 @@ export function MissionSpendPicker({
           data-testid="mission-spend-choice"
           data-card-choice={c.id}
           onClick={() => onChoose(c.id)}
-          className="flex min-h-11 items-center rounded border border-white/10 px-2 text-left text-sm text-text-primary"
+          className="flex min-h-11 items-center rounded border border-white/10 px-2 text-left text-2xs text-text-primary"
         >
           {c.name}
         </button>

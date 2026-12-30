@@ -50,7 +50,7 @@ type Props = {
 export const editDeckHref = (file: DriveFile) => `/decks?driveFile=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`;
 
 const TEXT_BUTTON_CLASS =
-  'h-6 px-2 text-xs bg-white/[0.05] border border-white/10 rounded-md text-text-secondary ' +
+  'h-6 px-2 text-3xs bg-white/[0.05] border border-white/10 rounded-sm text-text-secondary ' +
   'hover:text-text-primary hover:bg-white/[0.1] transition-colors duration-150 cursor-pointer ' +
   'disabled:opacity-40 disabled:cursor-not-allowed';
 
@@ -204,7 +204,7 @@ export const PracticeDeckPicker: React.FC<Props> = ({
                   </button>
                 </DriveListRow>
               ))}
-              {botPilesLoading && <li className="text-text-secondary text-xs px-3 py-1">Loading more piles…</li>}
+              {botPilesLoading && <li className="text-text-secondary text-3xs px-3 py-1">Loading more piles…</li>}
             </>
           ) : isBrowsingPublicFolder ? (
             publicBrowseRows

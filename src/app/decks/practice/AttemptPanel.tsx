@@ -24,12 +24,12 @@ function NumberField({
 }) {
   const step = (delta: number) => onChange(String(Math.max(0, wholeNumber(value) + delta)));
   return (
-    <label className="flex items-center justify-between gap-2 text-sm text-text-secondary">
+    <label className="flex items-center justify-between gap-2 text-2xs text-text-secondary">
       <span>{label}</span>
       <span className="flex items-center gap-1">
         <button
           type="button"
-          className="btn-icon !h-10 !w-10 text-base"
+          className="btn-icon !h-10 !w-10 text-xs"
           onClick={() => step(-1)}
           aria-label={`Decrease ${label.toLowerCase()}`}
         >
@@ -43,11 +43,11 @@ function NumberField({
           aria-label={label}
           value={value}
           onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
-          className="h-10 w-14 rounded border border-white/20 bg-bg-primary text-center text-base text-text-primary"
+          className="h-10 w-14 rounded border border-white/20 bg-bg-primary text-center text-xs text-text-primary"
         />
         <button
           type="button"
-          className="btn-icon !h-10 !w-10 text-base"
+          className="btn-icon !h-10 !w-10 text-xs"
           onClick={() => step(1)}
           aria-label={`Increase ${label.toLowerCase()}`}
         >
@@ -164,16 +164,16 @@ export function AttemptDialog({
     >
       <NumberField label="Personnel" testId="attempt-personnel" value={personnelText} onChange={setPersonnelText} />
       <NumberField label="Subtract" testId="attempt-subtract" value={subtractText} onChange={setSubtractText} />
-      <p data-testid="attempt-result" className="text-center text-base font-semibold text-text-primary">
+      <p data-testid="attempt-result" className="text-center text-xs leading-4.5 font-semibold text-text-primary">
         {drawSpendText(d, sp)}
       </p>
       {rules?.auto && (
-        <p data-testid="attempt-mission-change" className="text-center text-sm text-text-secondary">
+        <p data-testid="attempt-mission-change" className="text-center text-2xs text-text-secondary">
           {attemptChangeText(rules.auto)}
         </p>
       )}
       {offers.map((offer) => (
-        <label key={offer.key} className="flex items-center gap-2 text-sm text-text-secondary">
+        <label key={offer.key} className="flex items-center gap-2 text-2xs text-text-secondary">
           <input
             type="checkbox"
             data-testid={`attempt-mission-offer-${offer.key}`}
@@ -187,7 +187,7 @@ export function AttemptDialog({
         </label>
       ))}
       {(warningsFor?.(p) ?? []).map((w) => (
-        <p key={w.text} data-testid="attempt-rule-warning" data-rule={w.rule} className="text-center text-sm text-amber-300">
+        <p key={w.text} data-testid="attempt-rule-warning" data-rule={w.rule} className="text-center text-2xs text-amber-300">
           <IconText text={w.text} />
         </p>
       ))}
@@ -225,7 +225,7 @@ export function BackToAttemptButton({ onBack }: { onBack: () => void }) {
         event.stopPropagation();
         onBack();
       }}
-      className="pointer-events-auto rounded bg-accent-dark px-1 py-0.5 text-[9px] font-semibold leading-none text-white whitespace-nowrap"
+      className="pointer-events-auto rounded bg-accent-dark px-1 py-0.5 text-4xs font-semibold leading-none text-white whitespace-nowrap"
     >
       Back to attempt
     </button>

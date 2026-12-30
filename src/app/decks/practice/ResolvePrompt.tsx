@@ -129,7 +129,7 @@ function PromptBar({
       role="status"
       data-testid={prefix}
       data-step={dataStep}
-      className={`fixed left-1/2 -translate-x-1/2 ${LAYER_RESOLVE_PROMPT} flex items-center gap-2 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1 shadow-lg`}
+      className={`fixed left-1/2 -translate-x-1/2 ${LAYER_RESOLVE_PROMPT} flex items-center gap-2 rounded-sm border border-white/10 bg-bg-secondary/95 px-2 py-1 shadow-lg`}
       style={{
         top: `calc(0.5rem + ${SAFE_INSET_CSS.top})`,
         maxWidth: 'calc(100vw - 9rem)',
@@ -137,18 +137,18 @@ function PromptBar({
         pointerEvents: hidden ? 'none' : undefined,
       }}
     >
-      <span data-testid={`${prefix}-task`} className="min-w-0 truncate text-xs text-text-primary">
+      <span data-testid={`${prefix}-task`} className="min-w-0 truncate text-3xs text-text-primary">
         <IconText text={task} />
       </span>
       {!noCount && (
-        <span data-testid={`${prefix}-count`} className="shrink-0 text-xs text-text-muted">
+        <span data-testid={`${prefix}-count`} className="shrink-0 text-3xs text-text-muted">
           {done} of {count}
         </span>
       )}
       <button
         type="button"
         data-testid={`${prefix}-done`}
-        className="btn-primary h-7 shrink-0 whitespace-nowrap px-2 text-xs"
+        className="btn-primary h-7 shrink-0 whitespace-nowrap px-2 text-3xs"
         disabled={done !== count}
         onClick={onConfirm}
       >
@@ -158,7 +158,7 @@ function PromptBar({
         <button
           type="button"
           data-testid={`${prefix}-skip`}
-          className="btn-primary h-7 shrink-0 whitespace-nowrap bg-none bg-white/[0.05] px-2 text-xs"
+          className="btn-primary h-7 shrink-0 whitespace-nowrap bg-none bg-white/[0.05] px-2 text-3xs"
           onClick={onSkip}
         >
           Skip
@@ -168,7 +168,7 @@ function PromptBar({
         <button
           type="button"
           data-testid={`${prefix}-cancel`}
-          className="btn-primary h-7 shrink-0 whitespace-nowrap bg-none bg-white/[0.05] px-2 text-xs"
+          className="btn-primary h-7 shrink-0 whitespace-nowrap bg-none bg-white/[0.05] px-2 text-3xs"
           onClick={onCancel}
         >
           Cancel
@@ -366,7 +366,7 @@ function CandidateCard({
       className="flex flex-col text-left"
     >
       <TableCardImage instance={candidate.card} width={TABLE_CARD_WIDTH} height={TABLE_CARD_ART_HEIGHT} showFace />
-      <span className="flex w-full items-baseline gap-1 px-0.5 text-[9px] leading-3 text-text-secondary" style={{ height: LABEL_HEIGHT }}>
+      <span className="flex w-full items-baseline gap-1 px-0.5 text-4xs leading-3 text-text-secondary" style={{ height: LABEL_HEIGHT }}>
         <span data-testid="resolve-candidate-place" className="line-clamp-2 min-w-0 flex-1">
           {place}
         </span>
@@ -397,7 +397,7 @@ export function ResolveCandidates({
   return (
     <div
       data-testid="resolve-candidates"
-      className={`fixed ${LAYER_RESOLVE_PROMPT} flex gap-1 overflow-x-auto overscroll-contain rounded-md bg-black/60 p-1`}
+      className={`fixed ${LAYER_RESOLVE_PROMPT} flex gap-1 overflow-x-auto overscroll-contain rounded-sm bg-black/60 p-1`}
       style={{
         bottom,
         left: TOUCH_CONTROLS_COLUMN + 8,
@@ -408,7 +408,7 @@ export function ResolveCandidates({
         pointerEvents: hidden ? 'none' : undefined,
       }}
     >
-      {candidates.length === 0 && <p className="px-1 text-xs text-text-muted">No personnel on the table.</p>}
+      {candidates.length === 0 && <p className="px-1 text-3xs text-text-muted">No personnel on the table.</p>}
       {candidates.map(({ candidate, place }) => (
         <CandidateCard
           key={candidate.id}

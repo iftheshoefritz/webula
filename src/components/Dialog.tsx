@@ -92,7 +92,7 @@ export default function Dialog({
         aria-label={label}
         data-testid={testId}
         {...dataAttributes}
-        className={`fixed left-1/2 top-1/2 ${nested ? LAYER_NESTED_MODAL : LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-white/10 bg-bg-secondary shadow-lg ${
+        className={`fixed left-1/2 top-1/2 ${nested ? LAYER_NESTED_MODAL : LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-sm border border-white/10 bg-bg-secondary shadow-lg ${
           compact ? 'gap-1 p-2' : 'gap-2 p-3'
         }`}
         style={{ maxHeight: safeModalMaxHeight(maxHeightVh), width: safeModalWidth(maxWidth) }}
@@ -102,7 +102,7 @@ export default function Dialog({
           className={`flex shrink-0 items-center gap-2 ${title === undefined ? 'justify-end' : 'justify-between'}`}
         >
           {title !== undefined && (
-            <h2 className={compact ? 'px-1 text-xs font-semibold text-text-primary' : 'text-sm font-semibold text-text-primary'}>
+            <h2 className={compact ? 'px-1 text-3xs font-semibold text-text-primary' : 'text-2xs font-semibold text-text-primary'}>
               {title}
             </h2>
           )}

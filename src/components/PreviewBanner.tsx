@@ -6,7 +6,7 @@ export function PreviewBanner({ isPreview }: PreviewBannerProps) {
   if (!isPreview) return null;
 
   return (
-    <div className="bg-yellow-100 border-b border-yellow-300 px-4 py-2 text-sm flex gap-4 flex-wrap">
+    <div className="bg-yellow-100 border-b border-yellow-300 px-4 py-2 text-2xs flex gap-4 flex-wrap">
       <span className="font-semibold text-yellow-800">Preview links:</span>
       <a href="/decks" className="text-blue-700 underline hover:text-blue-900">
         /decks

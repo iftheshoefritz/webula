@@ -45,7 +45,7 @@ export default function ConsentBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-gray-900 border-t border-gray-700 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-300">
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-gray-900 border-t border-gray-700 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-2xs text-gray-300">
       <p>
         All your decks stay in your browser or Google Drive — no one else can access them. We collect anonymous, cookieless page-view counts
         (no IP, no persistent ID) to understand site usage. Accepting enables additional analytics to help us improve the site.{' '}

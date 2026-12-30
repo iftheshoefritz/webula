@@ -171,7 +171,7 @@ function LineChart({
           }}
         />
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs" data-testid={legendTestId}>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-3xs" data-testid={legendTestId}>
         {series.map((s, i) => {
           const shown = !hidden.has(s.label);
           return (
@@ -242,7 +242,7 @@ function CycleTimeChart({ cycleTime }: { cycleTime: CycleTimeHistogram }) {
   const label = (days: number | null) => (days === null ? 'All' : `Last ${days} days`);
   return (
     <>
-      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid="stats-cycle-time-periods">
+      <ul className="mb-2 flex flex-wrap gap-2 text-2xs" data-testid="stats-cycle-time-periods">
         {cycleTime.periods.map((p) => (
           <li key={p.period}>
             <button
@@ -256,16 +256,16 @@ function CycleTimeChart({ cycleTime }: { cycleTime: CycleTimeHistogram }) {
           </li>
         ))}
       </ul>
-      <p className="mb-2 text-sm text-gray-400" data-testid="stats-cycle-time-caption">
+      <p className="mb-2 text-2xs text-gray-400" data-testid="stats-cycle-time-caption">
         {period.total} {period.total === 1 ? 'issue' : 'issues'} closed
         {period.days === null ? '' : ` in the ${period.days} days`} to {date(cycleTime.endAt)}.
       </p>
       {period.total === 0 ? (
-        <p className="text-sm text-gray-400">No completed issue in this period.</p>
+        <p className="text-2xs text-gray-400">No completed issue in this period.</p>
       ) : (
         <BarChart labels={cycleTime.buckets} data={period.counts} yTitle="issues" />
       )}
-      <p className="mt-2 text-xs text-gray-400">
+      <p className="mt-2 text-3xs text-gray-400">
         Completed issues only, from the first label to the close. The last bar counts every issue over 30 days.
       </p>
     </>
@@ -279,7 +279,7 @@ const tdNum = `${td} text-right tabular-nums`;
 function Section({ title, children, testId }: { title: string; children: React.ReactNode; testId: string }) {
   return (
     <section className="mb-8" data-testid={testId}>
-      <h2 className="text-lg font-semibold mb-2 text-white">{title}</h2>
+      <h2 className="text-sm font-semibold mb-2 text-white">{title}</h2>
       {children}
     </section>
   );
@@ -294,7 +294,7 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
   const shown = showOutliers ? completion.withOutliers : completion.withoutOutliers;
   return (
     <>
-      <label className="mb-2 flex items-center gap-2 text-sm">
+      <label className="mb-2 flex items-center gap-2 text-2xs">
         <input
           type="checkbox"
           checked={showOutliers}
@@ -318,7 +318,7 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
         legendTestId="stats-weekly-completion-legend"
         spanGaps={false}
       />
-      <p className="mt-2 text-xs text-gray-400">
+      <p className="mt-2 text-3xs text-gray-400">
         Completed issues, from the first label to the close, by the week of the close. An outlier takes more than{' '}
         {CYCLE_TIME_CAP_SECONDS / 86400} days. A week with no issue is a gap.
       </p>
@@ -362,7 +362,7 @@ function DailyTokensChart({
   const scale = (v: number | null) => (v === null ? null : Math.round(v / (divisor / 100)) / 100);
   return (
     <>
-      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid={`${testId}-trend-periods`}>
+      <ul className="mb-2 flex flex-wrap gap-2 text-2xs" data-testid={`${testId}-trend-periods`}>
         {TOKEN_TREND_PERIODS.map((days) => (
           <li key={days}>
             <button
@@ -396,7 +396,7 @@ function DailyTokensChart({
         formatTitle={(day) => `${day} (${isoWeek(day)})`}
       />
       {per === 'run' ? (
-        <p className="mt-2 text-xs text-gray-400" data-testid={`${testId}-caption`}>
+        <p className="mt-2 text-3xs text-gray-400" data-testid={`${testId}-caption`}>
           Input, cache and output tokens together, by the UTC day the run was created; a tick marks the Monday of each ISO week. A workflow
           needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the line joins the days with a run across the days with none. A dashed
           line in the same colour is the trend: the median per run of the {trendDays} days that end on the day. {tokens.leftOut} Claude{' '}
@@ -404,7 +404,7 @@ function DailyTokensChart({
           result record, or the run is older than the 90 days of log retention and was filed before the cache counts were kept.
         </p>
       ) : (
-        <p className="mt-2 text-xs text-gray-400" data-testid={`${testId}-caption`}>
+        <p className="mt-2 text-3xs text-gray-400" data-testid={`${testId}-caption`}>
           The tokens of each run, counted as on the chart above, divided by its turns; each point is the median of those runs of the UTC
           day. A workflow needs {WEEKLY_MIN_RUNS} such runs for a line. A dashed line in the same colour is the trend: the median per run of
           the {trendDays} days that end on the day, the same window as the chart above. {tokens.leftOut} Claude{' '}
@@ -431,7 +431,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
 
       <Section title="Workflows" testId="stats-workflows">
         <div className="overflow-x-auto">
-          <table className="text-sm min-w-full">
+          <table className="text-2xs min-w-full">
             <thead>
               <tr className="border-b border-white/20">
                 <th className={th}>Workflow</th>
@@ -466,7 +466,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-gray-400">
+        <p className="mt-2 text-3xs text-gray-400">
           Duration: from the start of the run to its end. &ldquo;Not success&rdquo; is the share of runs with any conclusion other than
           success, cancelled runs too. Turns and cost count only the runs where Claude ran. *Cost is an estimate at API prices; the
           workflows run on a subscription.
@@ -475,7 +475,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
 
       <Section title="CI jobs" testId="stats-ci-jobs">
         <div className="overflow-x-auto">
-          <table className="text-sm">
+          <table className="text-2xs">
             <thead>
               <tr className="border-b border-white/20">
                 <th className={th}>Job</th>
@@ -522,8 +522,8 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
       <Section title="Issues by status" testId="stats-statuses">
         {stats.latestSnapshot ? (
           <>
-            <p className="mb-2 text-sm text-gray-400">On {stats.latestSnapshot.date}:</p>
-            <ul className="mb-4 flex flex-wrap gap-2 text-sm">
+            <p className="mb-2 text-2xs text-gray-400">On {stats.latestSnapshot.date}:</p>
+            <ul className="mb-4 flex flex-wrap gap-2 text-2xs">
               {Object.entries(stats.latestSnapshot.counts)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([status, n]) => (
@@ -546,7 +546,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
             />
           </>
         ) : (
-          <p className="text-sm text-gray-400">No snapshot yet.</p>
+          <p className="text-2xs text-gray-400">No snapshot yet.</p>
         )}
       </Section>
 
@@ -560,7 +560,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
 
       <Section title="Slowest issues, first label to close" testId="stats-slowest-issues">
         <div className="overflow-x-auto">
-          <table className="text-sm">
+          <table className="text-2xs">
             <thead>
               <tr className="border-b border-white/20">
                 <th className={th}>Issue</th>
@@ -587,7 +587,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-gray-400">
+        <p className="mt-2 text-3xs text-gray-400">
           Completed issues only. An issue closes when its PR merges, so the close stands in for the merge.
         </p>
       </Section>
@@ -632,7 +632,7 @@ export default function StatsClient() {
       <div className="max-w-5xl mx-auto px-3 py-6 sm:px-4 sm:py-10">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-bold text-white">Agent stats</h1>
-          <Link href="/decks" className="text-sm underline hover:text-white">
+          <Link href="/decks" className="text-2xs underline hover:text-white">
             Deck builder
           </Link>
         </div>

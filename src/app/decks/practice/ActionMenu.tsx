@@ -54,7 +54,7 @@ export default function ActionMenu({
             onClose();
             action.onTake();
           }}
-          className="rounded px-2 py-1 text-left text-xs text-text-primary hover:bg-white/10"
+          className="rounded px-2 py-1 text-left text-3xs text-text-primary hover:bg-white/10"
         >
           <IconText text={action.text} />
         </button>

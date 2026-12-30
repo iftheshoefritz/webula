@@ -143,7 +143,7 @@ export default function FlatCardRow({
   // when a drag starts, so the drop target does not shrink out from under the pointer (#635), and a
   // card stays under the pointer (#831). The outline is an inset `outline`, which takes no content
   // space, so the 80 px cards (#1234), more at a bottom-row scale above 1 (#1465), sit inside it and the row stays level with the draw deck.
-  const boxClassName = `relative rounded-lg outline-2 outline-dashed outline-white/20 -outline-offset-2 ${highlightClassName(highlight)}`;
+  const boxClassName = `relative rounded-md outline-2 outline-dashed outline-white/20 -outline-offset-2 ${highlightClassName(highlight)}`;
   const boxStyle = { width: maxWidth, height: flatCardHeight(rowScale) };
 
   if (cards.length === 0) {
@@ -153,7 +153,7 @@ export default function FlatCardRow({
         data-zone={zone}
         data-highlight={highlight}
         data-landed={landedNonce !== null || undefined}
-        className={`${boxClassName} shrink-0 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1`}
+        className={`${boxClassName} shrink-0 flex items-center justify-center text-text-muted text-3xs text-center leading-tight px-1`}
         style={boxStyle}
       >
         <LandedRing nonce={landedNonce} />

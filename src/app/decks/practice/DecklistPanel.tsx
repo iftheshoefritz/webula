@@ -58,11 +58,11 @@ export default function DecklistPanel({ deck, onClose }: { deck: DeckList; onClo
         const total = entries.reduce((sum, e) => sum + e.count, 0);
         return (
           <section key={pile} data-testid={`decklist-${pile}`} className="mb-3 last:mb-0">
-            <h3 className="text-xs uppercase tracking-wide text-text-muted">
+            <h3 className="text-3xs uppercase tracking-[0.08em] text-text-muted">
               {title} ({total})
             </h3>
             {entries.length === 0 ? (
-              <p className="py-1 text-sm text-text-muted">None</p>
+              <p className="py-1 text-2xs text-text-muted">None</p>
             ) : (
               <ul className="divide-y divide-solid divide-white/[0.06]">
                 {entries.map((e) => (
