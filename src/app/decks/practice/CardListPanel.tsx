@@ -79,7 +79,7 @@
 
 import React, { RefObject, useEffect, useRef, useState } from 'react';
 import { LAYER_CARD_LIST_PANEL } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { cardIdOfDraggable, panelDraggableId } from './panelDragId';
@@ -112,14 +112,14 @@ import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { PANEL_SCROLLS_ATTRIBUTE } from './panelGesture';
 import { BoxSelectRect, useBoxSelect } from './useBoxSelect';
 import { selectAllButton, stopButtons } from './stopRules';
-import { safeAreaMargins } from './useSafeAreaInsets';
+import { safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { ScrollIndicator } from './ScrollIndicator';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
 import { TableCardUseBadge } from './TableCardUseContext';
 import { NamedCardBadge } from './NamedCardContext';
-import PanelCloseButton from './PanelCloseButton';
-import { useFinePointer } from './useFinePointer';
+import PanelCloseButton from '../../../components/PanelCloseButton';
+import { useFinePointer } from '../../../hooks/useFinePointer';
 
 // A plain inline icon (not react-icons, the same reasoning `MissionRow.tsx`'s small badge icons
 // document): every test that renders this page mocks `react-icons/fa` with an explicit list of

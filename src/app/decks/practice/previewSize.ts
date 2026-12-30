@@ -2,7 +2,7 @@
 // Kept apart from `CardPreview.tsx` and `useCardHold.ts`, so the rule is a pure function a test
 // calls with plain numbers.
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, fullCardHeight } from './viewerCardSize';
-import { FINE_POINTER_QUERY } from './useFinePointer';
+import { FINE_POINTER_QUERY } from '../../../hooks/useFinePointer';
 
 // Issue #946, #1458: on a desktop (`(pointer: fine)`) the preview is no taller than the native
 // height of the files in `public/cardimages/`, 357 x 499 px, so the browser never scales the image

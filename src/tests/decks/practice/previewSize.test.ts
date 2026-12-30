@@ -6,7 +6,7 @@ import {
   wholeCardHeight,
 } from '../../../app/decks/practice/previewSize';
 import { fullCardHeight } from '../../../app/decks/practice/viewerCardSize';
-import { FINE_POINTER_QUERY } from '../../../app/decks/practice/useFinePointer';
+import { FINE_POINTER_QUERY } from '../../../hooks/useFinePointer';
 
 // #1458: on a desktop a preview opens only when it is clearly larger than the card on the screen.
 describe('previewEnlarges (#1458)', () => {

@@ -1,4 +1,4 @@
-import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { useMediaQuery } from './useMediaQuery';
 
 // Issue #946: a desktop is a device with a mouse or a touchpad, whatever the size of its screen.
 // `(pointer: fine)` tells it apart from a phone or a tablet, where a finger is the pointer.

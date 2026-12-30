@@ -14,7 +14,18 @@ import GameLogPanel from '../../../app/decks/practice/GameLogPanel';
 import DecklistPanel from '../../../app/decks/practice/DecklistPanel';
 import ControlsPanel from '../../../app/decks/practice/ControlsPanel';
 import HomeScreenHelp from '../../../app/decks/practice/HomeScreenHelp';
-import { CardInstance } from '../../../app/decks/practice/tableReducer';
+import ActionMenu from '../../../app/decks/practice/ActionMenu';
+import { AttemptDialog } from '../../../app/decks/practice/AttemptPanel';
+import { CompletionCoverPanel } from '../../../app/decks/practice/CompletionCoverPanel';
+import { CompletionEffectPanel } from '../../../app/decks/practice/CompletionEffectPanel';
+import type { CompletionEffect } from '../../../app/decks/practice/completionEffects';
+import { DilemmaNamePicker } from '../../../app/decks/practice/DilemmaNamePicker';
+import { DownloadChoicePanel } from '../../../app/decks/practice/DownloadChoicePanel';
+import { MissionSpendPicker } from '../../../app/decks/practice/MissionSpendPicker';
+import { PersonnelChoicePanel } from '../../../app/decks/practice/PersonnelChoicePanel';
+import { TurnCountersList } from '../../../app/decks/practice/TurnCounters';
+import { initialTableState, MISSION_SLOTS, type TableState } from '../../../app/decks/practice/tableReducer';
+import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 
 const makeCard = (n: number, type = 'personnel'): CardInstance =>
   ({
@@ -72,19 +83,108 @@ describe('Practice table: the close X of a card list panel (#1780)', () => {
   });
 });
 
-describe('Practice table: the close X of the modals (#1780)', () => {
+// #3129: every dialog renders through the shared `Dialog`, so each of the 13 has the X, the backdrop and Escape.
+describe('Practice table: the close X of the modals (#1780, #3129)', () => {
+  const noop = () => {};
+  const table: TableState = {
+    ...initialTableState,
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? { id: 'mission', card: { name: 'invented', originalName: 'Invented', type: 'mission' }, face: 'up' } : null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+    })) as TableState['missions'],
+  };
+  const effect = { title: 'Invented', label: 'Invented', kind: 'toDeckBottom', text: 'An invented effect.' } as CompletionEffect;
   const cases: [string, (onClose: () => void) => React.ReactElement, string][] = [
     ['the game log', (onClose) => <GameLogPanel log={[]} onClose={onClose} />, 'Close game log'],
     ['the decklist', (onClose) => <DecklistPanel deck={{}} onClose={onClose} />, 'Close decklist'],
     ['the Controls panel', (onClose) => <ControlsPanel onClose={onClose} rows={[]} />, 'Close controls'],
     ['the home screen help', (onClose) => <HomeScreenHelp onClose={onClose} />, 'Close home screen instructions'],
+    [
+      'the action menu',
+      (onClose) => (
+        <ActionMenu title="Move to" label="Move to" closeLabel="Close the list" testId="action-menu" actions={[]} onClose={onClose} />
+      ),
+      'Close the list',
+    ],
+    [
+      'the attempt',
+      (onClose) => <AttemptDialog mission="Invented" personnel={0} subtract={0} onStart={noop} onCancel={onClose} />,
+      'Cancel the attempt',
+    ],
+    [
+      'the cover of a completion',
+      (onClose) => (
+        <CompletionCoverPanel
+          table={table}
+          missionIndex={0}
+          choice={{ branches: [], personnel: [], cover: { usedSkills: [] } }}
+          onConfirm={noop}
+          onClose={onClose}
+        />
+      ),
+      'Cancel the completion',
+    ],
+    [
+      'the completion effect',
+      (onClose) => <CompletionEffectPanel table={table} missionIndex={0} effect={effect} onComplete={noop} onClose={onClose} />,
+      'Cancel the completion',
+    ],
+    [
+      'the dilemma name picker',
+      (onClose) => <DilemmaNamePicker title="Invented" titles={[]} onChoose={noop} onClose={onClose} />,
+      'Cancel naming a dilemma',
+    ],
+    [
+      'the download choice',
+      (onClose) => (
+        <DownloadChoicePanel title="Invented" label="download" cards={[]} max={1} discount={0} onConfirm={noop} onClose={onClose} />
+      ),
+      'Cancel the download',
+    ],
+    [
+      'the mission spend picker',
+      (onClose) => <MissionSpendPicker title="Invented" counters={1} choices={[]} onChoose={noop} onClose={onClose} />,
+      'Cancel the download',
+    ],
+    [
+      'the personnel choice',
+      (onClose) => <PersonnelChoicePanel title="Invented" groups={[]} onConfirm={noop} onClose={onClose} />,
+      'Cancel the choice of personnel',
+    ],
+    [
+      'the counters of the turn',
+      (onClose) => (
+        <TurnCountersList
+          charges={[]}
+          counters={{ spent: 0, limit: 7, grants: [] }}
+          onCorrect={noop}
+          onRaiseLimit={noop}
+          onAdjustLimit={noop}
+          onClose={onClose}
+        />
+      ),
+      'Close the counters',
+    ],
   ];
+
+  it('covers the 13 dialogs', () => {
+    expect(cases).toHaveLength(13);
+  });
 
   it.each(cases)('%s has the X inside its dialog, and a tap closes it', (_name, make) => {
     const onClose = jest.fn();
     render(make(onClose));
-    const close = within(screen.getByRole('dialog')).getByTestId('panel-close');
+    const close = within(screen.queryByRole('dialog') ?? screen.getByRole('menu')).getByTestId('panel-close');
     fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(cases)('%s closes by Escape', (_name, make) => {
+    const onClose = jest.fn();
+    render(make(onClose));
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

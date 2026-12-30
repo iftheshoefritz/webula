@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useSafeAreaInsets } from './useSafeAreaInsets';
+import { useSafeAreaInsets } from '../../../hooks/useSafeAreaInsets';
 import {
   useTableScale,
   useMissionScale,
@@ -11,7 +11,7 @@ import {
 } from './tableScale';
 import { useFullscreen } from './useFullscreen';
 import { useToolbarScrollRoom } from './toolbarScrollRoom';
-import { useFinePointer } from './useFinePointer';
+import { useFinePointer } from '../../../hooks/useFinePointer';
 import { viewerCardSize } from './viewerCardSize';
 import { usePanelBottomInset } from './panelBottomInset';
 import { useElementWidth, useElementHeight, flatRowWidths } from './flatRowWidths';

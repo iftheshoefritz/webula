@@ -1,5 +1,6 @@
 import React from 'react';
-import { LAYER_CHARGE_CHIP, LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
+import { LAYER_CHARGE_CHIP } from '../../../lib/layers';
+import Dialog from '../../../components/Dialog';
 import {
   choiceDiscardTop,
   countedCost,
@@ -10,11 +11,10 @@ import {
   type PendingDiscount,
 } from '../../../lib/costModels/model';
 import { pendingDiscountText } from '../../../lib/costModels/registry';
-import { useEscapeLayer } from './useEscapeLayer';
 import { ChargeTarget } from './game/record/entries';
 import { RecordCharge, TurnCounters } from './game/record/facts';
 import type { TurnSegment } from './tableReducer';
-import { SAFE_INSET_CSS, safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
+import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
 import { ruleWarningText, type RuleWarning } from './playRules';
 
 // The counters of the turn (#1607): the chip of the last charge and the list of the turn's charges.
@@ -388,92 +388,18 @@ export function TurnCountersList({
   onDismiss?: (target: ChargeTarget) => void;
   onClose: () => void;
 }) {
-  useEscapeLayer(onClose);
   const parts = limitPartsText(counters);
   const choices = counters.choices ?? [];
   return (
-    <>
-      <button
-        type="button"
-        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
-        onClick={onClose}
-        aria-label="Close the counters"
-      />
-      <div
-        role="dialog"
-        aria-label="Counters of this turn"
-        data-testid="turn-counters-list"
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
-        style={{ maxHeight: safeModalMaxHeight(85), width: safeModalWidth('20rem') }}
-      >
-        <h2 className="text-sm font-semibold text-text-primary">
-          Counters: {counters.spent}/{counters.limit}
-        </h2>
-        {choices.length > 0 && (
-          <div data-testid="turn-choices" className="flex flex-col gap-1 border-b border-white/10 pb-2">
-            {choices.map((choice) => (
-              <button
-                key={`${choice.title}-${choice.label}`}
-                type="button"
-                data-testid="turn-choice"
-                data-source={choice.title}
-                data-taken={choice.taken ? 'true' : undefined}
-                onClick={() => onTurnChoice?.(choice.limit, choice.title)}
-                disabled={choice.taken}
-                aria-label={`${choice.title}: ${choice.label}${choice.taken ? ', taken' : ''}`}
-                className="btn-icon h-7 w-auto self-start px-2 text-xs disabled:cursor-default disabled:opacity-60"
-              >
-                {choice.title}: {choice.label}
-                {choice.taken ? ' (taken)' : ''}
-              </button>
-            ))}
-          </div>
-        )}
-        {pending.length > 0 && (
-          <div data-testid="pending-discounts" className="flex flex-col gap-1 border-b border-white/10 pb-2">
-            {pending.map((discount) => {
-              const text = pendingDiscountText(discount);
-              return (
-                <div key={targetKey(discount.origin)} data-testid="pending-discount" className="flex items-center gap-1.5">
-                  <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm text-text-primary">
-                    <span data-testid="pending-discount-label" title={text} className="min-w-0 truncate">
-                      {discount.title}: {discount.label}
-                    </span>{' '}
-                    {!discount.fromDiscardPile && <span className="shrink-0">−{discount.amount}</span>}
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="pending-discount-dismiss"
-                    onClick={() => onDismiss?.(discount.origin)}
-                    aria-label={`Dismiss ${text}`}
-                    className="btn-icon h-7 w-auto px-2 text-xs"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <div className="flex flex-col gap-1 overflow-y-auto">
-          {charges.length === 0 ? (
-            <p className="text-sm text-text-muted">Nothing charged this turn.</p>
-          ) : (
-            charges.map((charge) => (
-              <ChargeRow
-                key={targetKey(charge.target)}
-                charge={charge}
-                onCorrect={onCorrect}
-                onRaiseLimit={onRaiseLimit}
-                onChoosePersonnel={onChoosePersonnel}
-                onChooseDownload={onChooseDownload}
-                onNameDilemma={onNameDilemma}
-                uses={uses}
-                deckDiscard={deckDiscard}
-              />
-            ))
-          )}
-        </div>
+    <Dialog
+      onClose={onClose}
+      label="Counters of this turn"
+      backdropLabel="Close the counters"
+      title={`Counters: ${counters.spent}/${counters.limit}`}
+      testId="turn-counters-list"
+      maxWidth="20rem"
+      bodyClassName="flex flex-col gap-2"
+      footer={
         <div data-testid="turn-counters-limit" className="flex items-center gap-1.5 border-t border-white/10 pt-2">
           <span className="flex-1 text-sm text-text-primary">
             Limit{' '}
@@ -507,8 +433,74 @@ export function TurnCountersList({
             +
           </button>
         </div>
+      }
+    >
+      {choices.length > 0 && (
+        <div data-testid="turn-choices" className="flex flex-col gap-1 border-b border-white/10 pb-2">
+          {choices.map((choice) => (
+            <button
+              key={`${choice.title}-${choice.label}`}
+              type="button"
+              data-testid="turn-choice"
+              data-source={choice.title}
+              data-taken={choice.taken ? 'true' : undefined}
+              onClick={() => onTurnChoice?.(choice.limit, choice.title)}
+              disabled={choice.taken}
+              aria-label={`${choice.title}: ${choice.label}${choice.taken ? ', taken' : ''}`}
+              className="btn-icon h-7 w-auto self-start px-2 text-xs disabled:cursor-default disabled:opacity-60"
+            >
+              {choice.title}: {choice.label}
+              {choice.taken ? ' (taken)' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      {pending.length > 0 && (
+        <div data-testid="pending-discounts" className="flex flex-col gap-1 border-b border-white/10 pb-2">
+          {pending.map((discount) => {
+            const text = pendingDiscountText(discount);
+            return (
+              <div key={targetKey(discount.origin)} data-testid="pending-discount" className="flex items-center gap-1.5">
+                <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm text-text-primary">
+                  <span data-testid="pending-discount-label" title={text} className="min-w-0 truncate">
+                    {discount.title}: {discount.label}
+                  </span>{' '}
+                  {!discount.fromDiscardPile && <span className="shrink-0">−{discount.amount}</span>}
+                </span>
+                <button
+                  type="button"
+                  data-testid="pending-discount-dismiss"
+                  onClick={() => onDismiss?.(discount.origin)}
+                  aria-label={`Dismiss ${text}`}
+                  className="btn-icon h-7 w-auto px-2 text-xs"
+                >
+                  Dismiss
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="flex flex-col gap-1">
+        {charges.length === 0 ? (
+          <p className="text-sm text-text-muted">Nothing charged this turn.</p>
+        ) : (
+          charges.map((charge) => (
+            <ChargeRow
+              key={targetKey(charge.target)}
+              charge={charge}
+              onCorrect={onCorrect}
+              onRaiseLimit={onRaiseLimit}
+              onChoosePersonnel={onChoosePersonnel}
+              onChooseDownload={onChooseDownload}
+              onNameDilemma={onNameDilemma}
+              uses={uses}
+              deckDiscard={deckDiscard}
+            />
+          ))
+        )}
       </div>
-    </>
+    </Dialog>
   );
 }
 

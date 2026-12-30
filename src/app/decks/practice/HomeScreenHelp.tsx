@@ -1,9 +1,6 @@
 import React from 'react';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
-import PanelCloseButton from './PanelCloseButton';
+import Dialog from '../../../components/Dialog';
 import { runsOnIos } from './useFullscreen';
-import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 export type HomeScreenPlatform = 'iosSafari' | 'iosOther' | 'android' | 'other';
 
@@ -31,42 +28,32 @@ const STEPS: Record<HomeScreenPlatform, string[]> = {
 // Close button or Escape closes it, the same as the Controls panel.
 export default function HomeScreenHelp({ onClose }: { onClose: () => void }) {
   const platform = homeScreenPlatform(navigator.userAgent, navigator.maxTouchPoints);
-  useEscapeLayer(onClose);
 
   return (
-    <>
-      <button
-        type="button"
-        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
-        onClick={onClose}
-        aria-label="Close home screen instructions"
-      />
-      <div
-        role="dialog"
-        aria-label="Add to Home Screen"
-        data-testid="home-screen-help"
-        data-platform={platform}
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
-        style={{ maxHeight: safeModalMaxHeight(85), width: safeModalWidth('24rem') }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-text-primary">Play without the browser bars</h2>
-          <PanelCloseButton onClose={onClose} />
-        </div>
-        <p className="mt-1 text-sm text-text-secondary">
-          This browser cannot show the table fullscreen. Add Webula to your home screen to play it as an app.
-        </p>
-        <ol className="mt-2 list-decimal pl-5 text-sm text-text-secondary">
-          {STEPS[platform].map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <div className="mt-3 flex justify-end">
+    <Dialog
+      onClose={onClose}
+      label="Add to Home Screen"
+      backdropLabel="Close home screen instructions"
+      title="Play without the browser bars"
+      testId="home-screen-help"
+      data={{ platform }}
+      maxWidth="24rem"
+      footer={
+        <div className="mt-1 flex justify-end">
           <button type="button" onClick={onClose} className="btn-primary">
             Close
           </button>
         </div>
-      </div>
-    </>
+      }
+    >
+      <p className="text-sm text-text-secondary">
+        This browser cannot show the table fullscreen. Add Webula to your home screen to play it as an app.
+      </p>
+      <ol className="mt-2 list-decimal pl-5 text-sm text-text-secondary">
+        {STEPS[platform].map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </Dialog>
   );
 }

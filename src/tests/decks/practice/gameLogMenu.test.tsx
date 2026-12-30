@@ -32,7 +32,7 @@ import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { EMPTY_LOG_TEXT } from '../../../app/decks/practice/gameLogText';
 import { shuffleArray } from '../../../app/decks/deckBuilderUtils';
-import { FINE_POINTER_QUERY } from '../../../app/decks/practice/useFinePointer';
+import { FINE_POINTER_QUERY } from '../../../hooks/useFinePointer';
 
 const row = (collectorsinfo: string, originalName: string, type: string) => ({
   collectorsinfo,
