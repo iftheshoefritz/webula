@@ -40,6 +40,10 @@ export function runsOnIos(userAgent: string, maxTouchPoints = 0): boolean {
 // top-left corner of a fullscreen element (#1207): iPadOS, in every browser, since all run WebKit.
 // The page cannot move them, so the corner column moves below them while the table is fullscreen.
 // iPhone has no element fullscreen for a `<div>`, so it never gets that far.
+// iPadOS Safari also leaves fullscreen on a quick swipe down anywhere on the page (#1474). WebKit's
+// swipe-down exit reads no scroll position, `overscroll-behavior`, `touch-action` or
+// `preventDefault()`, so no CSS or scroll trick prevents it: https://bugs.webkit.org/show_bug.cgi?id=206855
+// and https://bugs.webkit.org/show_bug.cgi?id=227387. The home-screen app has no such swipe.
 export function drawsSystemFullscreenControls(): boolean {
   return runsOnIos(navigator.userAgent, navigator.maxTouchPoints);
 }

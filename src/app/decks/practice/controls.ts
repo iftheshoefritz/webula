@@ -343,7 +343,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Buttons',
     action: 'Resolve an event',
     ...both(
-      'With "Resolve events in a panel" on, drag an event that resolves at once up onto the Play target, and follow the panel. ' +
+      'With "Resolve events automatically" on, drag an event that resolves at once up onto the Play target, and follow the panel. ' +
         'An interrupt with an order goes there too, in the Orders segment.',
     ),
   },
@@ -375,7 +375,8 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Fullscreen',
     ...both(
       'The button under the menu button. On an iPhone it shows how to add the table to the home screen instead. ' +
-        'After a reload or a sign-in, Back to fullscreen takes you back.',
+        'After a reload or a sign-in, Back to fullscreen takes you back. ' +
+        'On an iPad, a quick swipe down in Safari also leaves fullscreen; the table opened from the home screen does not.',
     ),
   },
   {
@@ -407,7 +408,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Buttons',
     action: 'Settings & help',
     ...both(
-      'In the game menu: Controls, Resolve events in a panel, Check uniqueness and limits, Choose cards in a carousel, Lean in on a mission, Offline and About.',
+      'In the game menu: Controls, Resolve events automatically, Check uniqueness and limits, Choose cards in a carousel, Lean in on a mission, Offline and About.',
     ),
   },
 ];
