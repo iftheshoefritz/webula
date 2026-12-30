@@ -21,9 +21,25 @@ export interface RunRecord {
   claude?: {
     /** Null for a run before #2385's cutoff whose log had expired (`docs/stats.md`). */
     num_turns?: number | null;
+    subtype?: string | null;
     total_cost_usd_estimate?: number;
     models?: Record<string, ModelTokens>;
+    tool_calls?: ToolCalls;
   } | null;
+}
+
+/**
+ * What the main thread's tool calls of a run did (#3162), from `scripts/stats/toolCalls.mjs`.
+ * `per_message` counts the messages by the calls they hold; a call counts under each folder it
+ * names, and the folders under 1% of the calls sum under `other`. `first_edit` is 1-based.
+ */
+export interface ToolCalls {
+  total: number;
+  by_tool: Record<string, number>;
+  per_message: Record<string, number>;
+  bash_kinds: Record<string, number>;
+  folders: Record<string, number>;
+  first_edit: number | null;
 }
 
 /**
@@ -149,6 +165,32 @@ export interface WeeklyCompletion {
   withOutliers: CompletionSeries;
 }
 
+/** The tool calls of a group of runs of one workflow (#3162), summed. */
+export interface ToolCallGroup {
+  runs: number;
+  calls: number;
+  byTool: Record<string, number>;
+  bashKinds: Record<string, number>;
+  /** The `TOOL_CALL_FOLDERS` folders with the most calls, most first, then `other`; a call can count under several. */
+  folders: { folder: string; calls: number }[];
+  medianCalls: number | null;
+  /** The median `first_edit` of the runs that edit. */
+  medianFirstEdit: number | null;
+  /** The runs with no edit call. */
+  noEdit: number;
+  /** The assistant messages with a tool call, and those with exactly one. */
+  messages: number;
+  singleCallMessages: number;
+}
+
+/** The tool calls of a Claude workflow (#3162): the runs that hit the turn limit beside the rest. */
+export interface WorkflowToolCalls {
+  workflow: string;
+  /** `subtype: 'error_max_turns'`; null for none. */
+  stopped: ToolCallGroup | null;
+  finished: ToolCallGroup | null;
+}
+
 export interface StatsSummary {
   latestRunAt: string | null;
   workflows: WorkflowStats[];
@@ -157,6 +199,7 @@ export interface StatsSummary {
   dailyTokens: DailyTokens;
   /** The median tokens per turn by day (#3102), in the same form. */
   dailyTokensPerTurn: DailyTokens;
+  toolCalls: WorkflowToolCalls[];
   latestSnapshot: LatestSnapshot | null;
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
@@ -452,6 +495,68 @@ function daysBetween(first: string, last: string): string[] {
   return days;
 }
 
+/** The folders a group of the tool-call chart (#3162) keeps by name; the rest sum under `other`. */
+export const TOOL_CALL_FOLDERS = 8;
+
+function sumInto(target: Record<string, number>, counts: Record<string, number> | undefined) {
+  for (const [key, n] of Object.entries(counts ?? {})) target[key] = (target[key] ?? 0) + n;
+}
+
+const sortedRecord = (counts: Record<string, number>) => Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+
+function toolCallGroup(list: ToolCalls[]): ToolCallGroup | null {
+  if (list.length === 0) return null;
+  const byTool: Record<string, number> = {};
+  const bashKinds: Record<string, number> = {};
+  const folderCounts: Record<string, number> = {};
+  const perMessage: Record<string, number> = {};
+  for (const t of list) {
+    sumInto(byTool, t.by_tool);
+    sumInto(bashKinds, t.bash_kinds);
+    sumInto(folderCounts, t.folders);
+    sumInto(perMessage, t.per_message);
+  }
+  const named = Object.entries(folderCounts)
+    .filter(([folder]) => folder !== 'other')
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  const rest = named.slice(TOOL_CALL_FOLDERS).reduce((sum, [, n]) => sum + n, folderCounts.other ?? 0);
+  const folders = named.slice(0, TOOL_CALL_FOLDERS).map(([folder, calls]) => ({ folder, calls }));
+  if (rest > 0) folders.push({ folder: 'other', calls: rest });
+  const edits = present(list.map((t) => t.first_edit));
+  return {
+    runs: list.length,
+    calls: list.reduce((sum, t) => sum + t.total, 0),
+    byTool: sortedRecord(byTool),
+    bashKinds: sortedRecord(bashKinds),
+    folders,
+    medianCalls: median(list.map((t) => t.total)),
+    medianFirstEdit: median(edits),
+    noEdit: list.length - edits.length,
+    messages: Object.values(perMessage).reduce((a, b) => a + b, 0),
+    singleCallMessages: perMessage['1'] ?? 0,
+  };
+}
+
+/**
+ * The tool calls of each Claude workflow (#3162), the runs that hit the turn limit
+ * (`error_max_turns`) beside the rest. A workflow needs `WEEKLY_MIN_RUNS` runs with `tool_calls`; a
+ * run filed before #3162, or whose log held no assistant message, has none and is not counted.
+ */
+export function toolCallStats(runs: RunRecord[]): WorkflowToolCalls[] {
+  const byWorkflow = new Map<string, { stopped: ToolCalls[]; finished: ToolCalls[] }>();
+  for (const run of runs) {
+    const toolCalls = run.claude?.tool_calls;
+    if (!toolCalls) continue;
+    const entry = byWorkflow.get(run.workflow) ?? { stopped: [], finished: [] };
+    (run.claude?.subtype === 'error_max_turns' ? entry.stopped : entry.finished).push(toolCalls);
+    byWorkflow.set(run.workflow, entry);
+  }
+  return Array.from(byWorkflow)
+    .filter(([, g]) => g.stopped.length + g.finished.length >= WEEKLY_MIN_RUNS)
+    .sort(([a, x], [b, y]) => y.stopped.length + y.finished.length - (x.stopped.length + x.finished.length) || a.localeCompare(b))
+    .map(([workflow, g]) => ({ workflow, stopped: toolCallGroup(g.stopped), finished: toolCallGroup(g.finished) }));
+}
+
 /** Sums the snapshots of one date across repositories. */
 function snapshotsByDate(snapshots: IssueSnapshot[]): Map<string, LatestSnapshot> {
   const byDate = new Map<string, LatestSnapshot>();
@@ -609,6 +714,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     weekly: weeklySeries(runs),
     dailyTokens: dailyTokens(runs),
     dailyTokensPerTurn: dailyTokensPerTurn(runs),
+    toolCalls: toolCallStats(runs),
     latestSnapshot: latestSnapshot(issues),
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),

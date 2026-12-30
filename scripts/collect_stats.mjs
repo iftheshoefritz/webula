@@ -28,7 +28,14 @@ import { DAY_MS, days, monthWindows, rateLimitWait } from './stats/backfill.mjs'
 import { countIssues } from './stats/issueStatus.mjs';
 import { closedWithin, itemRecord } from './stats/items.mjs';
 import { KINDS, groupByMonth, mergeLines, monthOf, parseLines } from './stats/records.mjs';
-import { claudeFromLog, needsCacheTokens, needsSessionTotals, targetFromLog, withoutSessionTotals } from './stats/resultRecord.mjs';
+import {
+  claudeFromLog,
+  needsCacheTokens,
+  needsSessionTotals,
+  needsToolCalls,
+  targetFromLog,
+  withoutSessionTotals,
+} from './stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from './stats/runPr.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -278,6 +285,7 @@ async function collectRuns(repo, since, until) {
     let numbered = 0;
     let recached = 0;
     let resummed = 0;
+    let retooled = 0;
     let nulled = 0;
     for (const run of runs) {
       if (run.conclusion === 'skipped') {
@@ -300,17 +308,20 @@ async function collectRuns(repo, since, until) {
             numbered++;
           }
         }
-        // A run filed before #2116 with no cache tokens, or before #2385 with the turns of its last
-        // follow-up, gets its `claude` field again from its log, while GitHub keeps it.
+        // A run filed before #2116 with no cache tokens, before #2385 with the turns of its last
+        // follow-up, or before #3162 with no tool calls, gets its `claude` field again from its log,
+        // while GitHub keeps it.
         const recache = needsCacheTokens(filedRecord);
         const resum = needsSessionTotals(filedRecord);
-        if ((recache || resum) && !logExpired(filedRecord)) {
+        const retool = needsToolCalls(filedRecord);
+        if ((recache || resum || retool) && !logExpired(filedRecord)) {
           const log = await runLog(repo, run.id, run.run_attempt);
           const claude = log === null ? undefined : claudeFromLog(log);
           if (claude) {
             revisited = { ...revisited, claude };
             if (recache) recached++;
             if (resum) resummed++;
+            if (retool && claude.tool_calls) retooled++;
           }
         } else if (resum) {
           revisited = withoutSessionTotals(revisited);
@@ -363,7 +374,7 @@ async function collectRuns(repo, since, until) {
     console.log(
       `  ${day}: ${runs.length} listed, ${skipped} skipped, ${incomplete} not complete, ` +
         `${filed} already filed (${numbered} given a PR number, ${recached} given cache tokens, ` +
-        `${resummed} given session totals, ${nulled} given null turns), ` +
+        `${resummed} given session totals, ${retooled} given tool calls, ${nulled} given null turns), ` +
         `${runs.length - skipped - incomplete - filed} fetched (${withClaude} with a result record)`,
     );
     if (records.length > 0) await writeRecords('runs', records);

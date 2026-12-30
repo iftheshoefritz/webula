@@ -90,6 +90,25 @@ describe('StatsClient (#1417)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('shows the tool calls of each Claude workflow, the stopped runs beside the rest (#3162)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => {
+      render(<StatsClient />);
+    });
+    const section = screen.getByTestId('stats-tool-calls');
+    const impl = within(section).getByTestId('stats-tool-calls-claude-issue-implementation');
+    // A row of the table and a column of the folders each.
+    expect(within(impl).getAllByText('Hit the turn limit')).toHaveLength(2);
+    expect(within(impl).getAllByText('Other runs')).toHaveLength(2);
+    expect(within(impl).getByTestId('stats-tool-calls-claude-issue-implementation-tools')).toHaveTextContent('Bash');
+    expect(within(impl).getByTestId('stats-tool-calls-claude-issue-implementation-kinds')).toHaveTextContent('read');
+    expect(within(impl).getByTestId('stats-tool-calls-claude-issue-implementation-folders')).toHaveTextContent('src/lib/cards');
+    // The Visual Check runs never hit the turn limit, so they have one group.
+    const visual = within(section).getByTestId('stats-tool-calls-claude-visual-check');
+    expect(within(visual).queryByText('Hit the turn limit')).not.toBeInTheDocument();
+  });
+
   it('gives every series of the weekly chart a legend toggle that hides and shows it (#1989)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
@@ -156,7 +175,7 @@ describe('StatsClient (#1417)', () => {
       render(<StatsClient />);
     });
     expect(within(screen.getByTestId('stats-cycle-time')).getByText('No completed issue in this period.')).toBeInTheDocument();
-    expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('stats-cycle-time')).queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
 
   it('charts the weekly median completion time, outliers hidden until the checkbox shows them (#2065)', async () => {

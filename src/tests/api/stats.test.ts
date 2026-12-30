@@ -25,6 +25,7 @@ describe('/api/stats (#1417)', () => {
       'latestSnapshot',
       'slowestIssues',
       'statuses',
+      'toolCalls',
       'weekly',
       'weeklyCompletion',
       'workflows',

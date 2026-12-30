@@ -6,6 +6,8 @@
 // `{` alone once the timestamp is gone. The field order of the result record changes between
 // runs, so the record is parsed as a whole object, never read field by field.
 
+import { toolCallsFromMessages } from './toolCalls.mjs';
+
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?/;
 
 /** The log with the timestamp at the start of each line removed. */
@@ -72,10 +74,10 @@ function escapeRawControls(json) {
 }
 
 /**
- * Every top-level JSON object of the log whose `type` is `result`, in log order. An object that
- * parses is taken whole, so a `{` line inside its `result` text starts no other object.
+ * Every top-level JSON object of the log, in log order. An object that parses is taken whole, so a
+ * `{` line inside one of its strings, such as a `result` text or a heredoc, starts no other object.
  */
-export function findResultRecords(logText) {
+export function findLogObjects(logText) {
   const text = stripTimestamps(logText);
   const records = [];
   const re = /^\{[ \t]*$/gm;
@@ -92,9 +94,14 @@ export function findResultRecords(logText) {
       continue;
     }
     parsedUntil = end;
-    if (record && record.type === 'result') records.push(record);
+    if (record && typeof record === 'object') records.push(record);
   }
   return records;
+}
+
+/** Every top-level JSON object of the log whose `type` is `result`, in log order. */
+export function findResultRecords(logText) {
+  return findLogObjects(logText).filter((record) => record.type === 'result');
 }
 
 /** The last top-level JSON object of the log whose `type` is `result`, or null. */
@@ -172,7 +179,8 @@ const sumOrNull = (values) => {
  * counts the records combined.
  */
 export function claudeFromLog(logText) {
-  const session = lastSession(findResultRecords(logText));
+  const objects = findLogObjects(logText);
+  const session = lastSession(objects.filter((record) => record.type === 'result'));
   if (session.length === 0) return undefined;
   const claude = claudeFromRecord(session[session.length - 1]);
   const error = session.find((record) => record.is_error === true || /^error/.test(record.subtype ?? ''));
@@ -183,7 +191,39 @@ export function claudeFromLog(logText) {
     num_turns: sumOrNull(session.map((record) => record.num_turns)),
     duration_ms: sumOrNull(session.map((record) => record.duration_ms)),
     result_records: session.length,
+    ...withToolCalls(objects, session[session.length - 1].session_id),
   };
+}
+
+/**
+ * `{tool_calls}` from the assistant messages of the main thread (#3162), or `{}` when the log holds
+ * none: a workflow without `show_full_output` prints only the result record. A subagent's message
+ * has a `parent_tool_use_id`. Only the messages of the session combined count, so the calls are
+ * those of `num_turns`; a session with no `session_id` takes every message with none.
+ */
+function withToolCalls(objects, sessionId) {
+  const id = sessionId ?? null;
+  const messages = objects.filter(
+    (record) => record.type === 'assistant' && (record.parent_tool_use_id ?? null) === null && (record.session_id ?? null) === id,
+  );
+  const toolCalls = toolCallsFromMessages(messages);
+  return toolCalls ? { tool_calls: toolCalls } : {};
+}
+
+/**
+ * Whether a filed run record has a `claude` field with no `tool_calls` and a model with all four
+ * token counts (#3162), so its log is read again while GitHub keeps it. A short result record, with
+ * null counts, comes from a workflow without `show_full_output`, whose log holds no assistant
+ * message, so it is not fetched again every day. A full record whose log holds none is read again daily until it expires.
+ */
+export function needsToolCalls(record) {
+  const claude = record?.claude;
+  if (!claude || typeof claude !== 'object' || 'tool_calls' in claude) return false;
+  return Object.values(claude.models ?? {}).some((model) =>
+    ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'].every(
+      (key) => typeof model?.[key] === 'number',
+    ),
+  );
 }
 
 /**
