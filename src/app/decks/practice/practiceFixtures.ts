@@ -153,6 +153,8 @@ import {
   PRACTICE_KEPT_CHOICE_ORDERS_CREW,
   PRACTICE_CAPTIVE_ORDERS_TSV,
   PRACTICE_CAPTIVE_ORDERS_CREW,
+  PRACTICE_STATE_EFFECT_TSV,
+  PRACTICE_STATE_EFFECT_CREW,
   PRACTICE_WATCH_DOG_CREW,
   PRACTICE_WATCH_DOG_ON_CORE,
   PRACTICE_WATCH_DOG_TSV,
@@ -417,6 +419,10 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // Specialist at the end of the crew at Bilana System (`PRACTICE_CAPTIVE_ORDERS_TSV`), for their Orders in the orders
   // segment.
   const isCaptiveOrdersFixture = fixture === 'captive-orders';
+  // `?fixture=state-effect` (#3099) deals the piles table with Kes Curious Ocampa at the end of the crew at Bilana System
+  // (`PRACTICE_STATE_EFFECT_TSV`). Moab IV, mission 0, is an uncompleted planet mission: marking it complete places her
+  // in the discard pile, a state effect.
+  const isStateEffectFixture = fixture === 'state-effect';
   // `?fixture=attempt` (#1169) deals the piles table, the same cards and ids, then starts an attempt at
   // Bilana System with the crewed ship and the popup's defaults: the 12 unstopped crew less the 3
   // dilemmas under the mission, so the strip reads "draw/spend 9". Before that it places 4 cards on
@@ -539,6 +545,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isBeamOrdersFixture ||
     isKeptChoiceOrdersFixture ||
     isCaptiveOrdersFixture ||
+    isStateEffectFixture ||
     isAttemptFixture ||
     isBotFixture;
   if (!isFixture) return null;
@@ -572,6 +579,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     isBeamOrdersFixture ||
     isKeptChoiceOrdersFixture ||
     isCaptiveOrdersFixture ||
+    isStateEffectFixture ||
     isAttemptFixture ||
     isBotFixture;
   const withData = (data: any[]) => {
@@ -755,6 +763,12 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       const rows = extractDrawDeck(deckFromTsv(PRACTICE_CAPTIVE_ORDERS_TSV, data));
       const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
       return { hand: [] as any[], crew: named(PRACTICE_CAPTIVE_ORDERS_CREW), core: [] as any[], lateHand: [] as any[] };
+    };
+    // The cards `?fixture=state-effect` adds (#3099): Kes Curious Ocampa to the crew.
+    const stateEffectFixtureExtras = (): FixtureExtras => {
+      const rows = extractDrawDeck(deckFromTsv(PRACTICE_STATE_EFFECT_TSV, data));
+      const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
+      return { hand: [] as any[], crew: named(PRACTICE_STATE_EFFECT_CREW), core: [] as any[], lateHand: [] as any[] };
     };
     // The cards `?fixture=vorta-discipline` adds (#2646): a Treachery Vorta and a Jem'Hadar to the crew, two events to
     // the core, Vorta Discipline to the end of the hand.
@@ -1045,6 +1059,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       if (isBeamOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_BEAM_ORDERS_TSV, data) };
       if (isKeptChoiceOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_KEPT_CHOICE_ORDERS_TSV, data) };
       if (isCaptiveOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_CAPTIVE_ORDERS_TSV, data) };
+      if (isStateEffectFixture) return { ...deck, ...deckFromTsv(PRACTICE_STATE_EFFECT_TSV, data) };
       if (!isBotFixture) return deck;
       const botDeck: DeckList = {
         ...mergeDeckPiles(deck, chulaPileDeck(data), ['dilemmaPile']),
@@ -1153,11 +1168,13 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                               ? keptChoiceOrdersFixtureExtras()
                                                               : isCaptiveOrdersFixture
                                                                 ? captiveOrdersFixtureExtras()
-                                                                : isAttemptTrialFixture
-                                                                  ? attemptTrialFixtureExtras()
-                                                                  : isAboutToFailFixture
-                                                                    ? aboutToFailFixtureExtras()
-                                                                    : null
+                                                                : isStateEffectFixture
+                                                                  ? stateEffectFixtureExtras()
+                                                                  : isAttemptTrialFixture
+                                                                    ? attemptTrialFixtureExtras()
+                                                                    : isAboutToFailFixture
+                                                                      ? aboutToFailFixtureExtras()
+                                                                      : null
         : null;
     return { fixtureDeck, extras };
   };

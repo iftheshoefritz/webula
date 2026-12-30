@@ -270,6 +270,9 @@ describe('the coverage report', () => {
     const report = coverageReport(cardRows(), shippedDecks(), modelledToday, ongoingModelledToday, cardDefinitionOf);
     const of = (title: string) => report.rows.find((r) => r.title === title);
     expect(of('These Are The Voyages')?.clauses.find((c) => c.concern === 'eventResolve')?.modelled).toBe(true);
+    // A state effect (#3099): Kes Curious Ocampa's "While …, place this personnel …" is modelled, so the backlog lists
+    // no missing clause of hers.
+    expect([of('Kes Curious Ocampa')?.missing, of('Kes Curious Ocampa')?.clauses.every((c) => c.modelled)]).toEqual([[], true]);
     expect(report.rows.filter((r) => r.type === 'Dilemma' && !r.missing.length).length).toBeGreaterThan(200);
     for (let i = 1; i < report.rows.length; i++) expect(report.rows[i - 1].decks).toBeGreaterThanOrEqual(report.rows[i].decks);
     const out = process.env.MODEL_BACKLOG;

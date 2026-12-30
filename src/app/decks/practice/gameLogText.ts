@@ -598,6 +598,10 @@ function ownEntryText(entry: RecordEntry): string {
       const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
       return `${card}: ${isPlayEffectRecord(entry.effect) ? playEffectText(entry.effect) : 'no effect'}`;
     }
+    case 'stateEffect':
+      // Kes Curious Ocampa (#3099): "Kes Curious Ocampa: while you command a completed planet mission, placed Kes Curious
+      // Ocampa in the discard pile".
+      return `${entry.card}: while ${entry.condition}, ${isPlayEffectRecord(entry.effect) ? playEffectText(entry.effect) : 'no effect'}`;
     case 'attemptAbilityUsed':
       return attemptAbilityUsedText(entry);
     case 'attemptAbilityEffect':

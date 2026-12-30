@@ -897,6 +897,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
     // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
     | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
+    // A state effect that ran (#3099, `withStateEffects`): its card, the words of its condition and its steps, in an entry
+    // of its own after the action that made the condition hold, so one undo takes back the effect alone.
+    | { kind: 'stateEffect'; card: string; condition: string; effect: PlayEffectRecord }
     // A trigger the player skipped (#1903, `skipTrigger` of #1904): the offer at `target` and its card's name, so the
     // skip is undone and survives a reload.
     | { kind: 'triggerSkipped'; target: TriggerTarget; card: string }
@@ -1271,6 +1274,7 @@ export const RECORD_ENTRY_KINDS: Record<RecordEntry['kind'], true> = {
   orderEffect: true,
   triggerUsed: true,
   triggerEffect: true,
+  stateEffect: true,
   triggerSkipped: true,
   triggersPassed: true,
   attemptAbilityUsed: true,
