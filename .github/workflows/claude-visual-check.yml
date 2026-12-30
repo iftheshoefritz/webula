@@ -117,7 +117,7 @@ jobs:
                Put each difference in look or behaviour in the report, such as another close control, selection
                colour, eye button or button style. Report a difference; do not fix it, as step 6 says.
 
-            5. Read the browser console and the dev server log for errors before you stop the server.
+            5. Read the browser console and the dev server log for errors before you stop the server. Stop it with `bash scripts/stop_dev_server.sh`. Never use `pkill -f` or `pgrep -f`: they kill your own shell.
 
             6. If a check fails because of a bug in the code, fix the bug.
                a. Run `yarn test`, `yarn typecheck`, `yarn lint` and `yarn build`. All four must pass.

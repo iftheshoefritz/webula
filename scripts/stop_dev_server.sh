@@ -32,14 +32,14 @@ fi
 
 # The PIDs of the processes that listen on the port, one per line.
 listeners() {
-  if command -v fuser > /dev/null 2>&1; then
+  # The fuser of macOS takes no `-n tcp`. Its error would read as "no server", so a Mac uses lsof.
+  if [ "$(uname)" != Darwin ] && command -v fuser > /dev/null 2>&1; then
     # fuser writes the PIDs to stdout and the rest to stderr; it exits 1 when
     # no process uses the port.
     fuser -n tcp "$port" 2> /dev/null | tr -s ' \t' '\n' | grep -E '^[0-9]+$' || true
   elif command -v ss > /dev/null 2>&1; then
     ss -Hltnp "sport = :$port" 2> /dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u || true
   elif command -v lsof > /dev/null 2>&1; then
-    # macOS has lsof and neither fuser nor ss.
     lsof -t -nP -iTCP:"$port" -sTCP:LISTEN 2> /dev/null || true
   else
     echo "stop_dev_server: none of fuser, ss and lsof is installed, so the script cannot find the server on port $port." >&2
@@ -66,6 +66,11 @@ restore_next_env() {
 
 pids="$(listeners)"
 if [ -z "$pids" ]; then
+  # A tool that may not see the process prints nothing too, so ask the port itself.
+  if (exec 3<> "/dev/tcp/localhost/$port") 2> /dev/null; then
+    echo "stop_dev_server: port $port answers, but the script cannot find the process that listens on it." >&2
+    exit 1
+  fi
   echo "No server listens on port $port."
   restore_next_env
   exit 0
