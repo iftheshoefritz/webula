@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { FaFolder, FaFolderPlus, FaCheck, FaTimes } from 'react-icons/fa';
 import { FOLDER_MIME_TYPE } from '../app/api/drive/mimeTypes';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
+import Button from './Button';
+import Dialog from './Dialog';
+import { DRIVE_LIST_ROW_CLASS } from './drivePicker/DriveListRow';
 
 type DriveFile = { id: string; name: string; mimeType?: string; parents?: string[] };
 
@@ -44,95 +48,83 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({ deckTitle, driveFile
     setNewFolderName('');
   };
 
+  // While a new folder is typed, Escape cancels it and leaves the dialog open (#3130): this layer joins the Escape
+  // stack after the dialog's, so it is on top, and the next Escape closes the dialog.
+  useEscapeLayer(cancelCreateFolder, creatingFolder);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="absolute inset-0 bg-black opacity-50" onClick={onClose}></div>
-        <div className="bg-bg-secondary p-3 border border-white/10 shadow-lg relative z-20 mx-auto w-11/12 sm:w-3/4 md:w-1/2 lg:w-1/3">
-          <div className="flex justify-between items-center">
-            <span className="text-2xl font-bold mt-4 mb-2 block text-text-primary truncate" title={deckTitle}>
-              Save &quot;{deckTitle}&quot; to&hellip;
-            </span>
-            <button type="button" className="text-text-primary hover:text-text-secondary" onClick={onClose}>
-              <span className="text-2xl">&times;</span>
-            </button>
-          </div>
-          <ul className="w-full max-h-64 overflow-y-auto overflow-x-hidden">
-            {inProgress && <li className="text-text-primary px-3 py-1">please wait...</li>}
-            {!inProgress && (
-              <>
-                <li className="border border-white/10 text-text-primary py-1">
-                  <button
-                    type="button"
-                    aria-label="Save to Root"
-                    className="w-full px-3 text-left text-text-primary hover:text-text-secondary"
-                    onClick={() => onConfirm('appDataFolder')}
-                  >
-                    Root
-                  </button>
-                </li>
-                {folders.map((folder) => (
-                  <li key={folder.id} className="border border-white/10 text-text-primary py-1">
-                    <button
-                      type="button"
-                      aria-label={`Save to ${folder.name}`}
-                      className="w-full px-3 text-left text-text-primary hover:text-text-secondary truncate"
-                      onClick={() => onConfirm(folder.id)}
-                      title={folder.name}
-                    >
-                      <FaFolder className="inline mr-2" />
-                      {folder.name}
-                    </button>
-                  </li>
-                ))}
-                <li className="flex items-center border border-white/10 text-text-primary py-1">
-                  {creatingFolder ? (
-                    <>
-                      <input
-                        type="text"
-                        aria-label="New folder name"
-                        className="flex-1 min-w-0 mx-3 bg-bg-secondary text-text-primary border border-white/10 rounded px-1"
-                        value={newFolderName}
-                        autoFocus
-                        onChange={(e) => setNewFolderName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') confirmCreateFolder();
-                          if (e.key === 'Escape') cancelCreateFolder();
-                        }}
-                      />
-                      <button
-                        type="button"
-                        aria-label="Save new folder"
-                        className="text-text-primary hover:text-text-secondary font-bold py-1 px-2"
-                        onClick={confirmCreateFolder}
-                      >
-                        <FaCheck />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Cancel new folder"
-                        className="text-text-primary hover:text-text-secondary font-bold py-1 px-2"
-                        onClick={cancelCreateFolder}
-                      >
-                        <FaTimes />
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
-                      onClick={startCreateFolder}
-                    >
-                      <FaFolderPlus className="inline mr-2" />
-                      New folder
-                    </button>
-                  )}
-                </li>
-              </>
-            )}
-          </ul>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      onClose={onClose}
+      label={`Save ${deckTitle}`}
+      backdropLabel="Close the save dialog"
+      title={<span title={deckTitle}>Save &quot;{deckTitle}&quot; to&hellip;</span>}
+      maxWidth="28rem"
+    >
+      <ul className="w-full divide-y divide-white/[0.06]">
+        {inProgress && <li className="text-text-primary px-3 py-1">please wait...</li>}
+        {!inProgress && (
+          <>
+            <li className={DRIVE_LIST_ROW_CLASS}>
+              <button
+                type="button"
+                aria-label="Save to Root"
+                className="w-full px-3 text-left text-text-primary hover:text-text-secondary"
+                onClick={() => onConfirm('appDataFolder')}
+              >
+                Root
+              </button>
+            </li>
+            {folders.map((folder) => (
+              <li key={folder.id} className={DRIVE_LIST_ROW_CLASS}>
+                <button
+                  type="button"
+                  aria-label={`Save to ${folder.name}`}
+                  className="w-full px-3 text-left text-text-primary hover:text-text-secondary truncate"
+                  onClick={() => onConfirm(folder.id)}
+                  title={folder.name}
+                >
+                  <FaFolder className="inline mr-2" />
+                  {folder.name}
+                </button>
+              </li>
+            ))}
+            <li className={DRIVE_LIST_ROW_CLASS}>
+              {creatingFolder ? (
+                <>
+                  <input
+                    type="text"
+                    aria-label="New folder name"
+                    className="input flex-1 min-w-0 mx-3"
+                    value={newFolderName}
+                    autoFocus
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') confirmCreateFolder();
+                    }}
+                  />
+                  <div className="flex items-center gap-1">
+                    <Button variant="icon" size="sm" aria-label="Save new folder" onClick={confirmCreateFolder}>
+                      <FaCheck />
+                    </Button>
+                    <Button variant="icon" size="sm" aria-label="Cancel new folder" onClick={cancelCreateFolder}>
+                      <FaTimes />
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
+                  onClick={startCreateFolder}
+                >
+                  <FaFolderPlus className="inline mr-2" />
+                  New folder
+                </button>
+              )}
+            </li>
+          </>
+        )}
+      </ul>
+    </Dialog>
   );
 };

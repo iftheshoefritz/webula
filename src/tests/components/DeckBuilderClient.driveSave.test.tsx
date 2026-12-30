@@ -194,7 +194,7 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByText('×'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     });
 
     expect(screen.queryByRole('button', { name: 'Save to Root' })).not.toBeInTheDocument();

@@ -226,7 +226,7 @@ describe('Load deck in the practice game menu (#780)', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/drive/file-1', expect.anything());
     expect(screen.getByText('Dilemmas for My Drive deck')).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByText('×'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     });
     expect(screen.queryByText('Dilemmas for My Drive deck')).not.toBeInTheDocument();
     expect(await drawPileCount()).toBe(10);
@@ -322,7 +322,7 @@ describe('the game menu with no deck on the table (#949)', () => {
     expect(screen.getByText('Your decks')).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByText('×'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     });
     expect(screen.queryByText('Your decks')).not.toBeInTheDocument();
     expect(splashItems()).toEqual(['Load deck']);

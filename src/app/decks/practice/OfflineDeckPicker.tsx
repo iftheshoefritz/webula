@@ -128,7 +128,7 @@ export function OfflineDeckPicker({
   onClose: () => void;
 }) {
   return (
-    <DriveModalShell title="Load deck" onClose={onClose} dialogLabel="Load deck" testId="offline-deck-picker">
+    <DriveModalShell title="Load deck" label="Load deck" onClose={onClose} testId="offline-deck-picker">
       <p className="px-1 text-text-primary">You are offline — Google Drive is not available.</p>
       <p className="px-1 mb-2 text-sm text-text-muted">Decks available offline:</p>
       <OfflineDeckList decks={decks} botPiles={botPiles} onChoose={onChoose} onPlayEdit={onPlayEdit} />
