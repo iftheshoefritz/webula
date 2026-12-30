@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import type { TriggerOffer } from '../../../app/decks/practice/triggers';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
@@ -91,6 +91,40 @@ describe('TriggerOffers (#1904, #3137)', () => {
   it('shows a tile with the name for an offer with no card of its own', () => {
     renderOffers({ offers: [optional('Rule card', 'a')] });
     expect(screen.getByTestId('trigger-offer-tile').textContent).toBe('Rule card');
+  });
+
+  // A ResizeObserver reports no move, so the stack also watches what is around the pile: a saved attempt loads with the
+  // pile below the screen, and it then moves up with its size unchanged (`?fixture=bot-responses`).
+  it('follows the dilemma pile when it moves and only an element around it resizes', () => {
+    const observed = new Map<Element, () => void>();
+    const original = window.ResizeObserver;
+    window.ResizeObserver = class {
+      constructor(private callback: () => void) {}
+      observe(element: Element) {
+        observed.set(element, this.callback);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    const layer = document.createElement('div');
+    const group = document.createElement('div');
+    group.dataset.testid = 'dilemma-pile-group';
+    layer.append(group);
+    document.body.append(layer);
+    let top = window.innerHeight + 700;
+    group.getBoundingClientRect = () => ({ top, right: window.innerWidth - 16 }) as DOMRect;
+    try {
+      renderOffers({ offers: [optional('A', 'a')] });
+      const stack = screen.getByTestId('trigger-offers-stack');
+      expect(stack.style.right).toBe('16px');
+      expect(parseInt(stack.style.bottom)).toBeLessThan(0);
+      top = window.innerHeight - 100;
+      act(() => observed.get(layer)!());
+      expect(stack.style.bottom).toBe('106px');
+    } finally {
+      layer.remove();
+      window.ResizeObserver = original;
+    }
   });
 
   it('renders nothing with no offer', () => {

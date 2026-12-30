@@ -45,14 +45,18 @@ export const STACK_WIDTH = FRONT_WIDTH + 2 * EDGE; // px
 // The size of a card in the open view.
 const OPEN_WIDTH = 88; // px
 const OPEN_HEIGHT = 123; // px
+// The width of an offer in the open view: room for the whole trigger text, which is the reason to open it.
+const OFFER_WIDTH = 176; // px
 // The gap between the stack and the top of the dilemma pile group.
 const STACK_GAP = 6; // px
 
 type Anchor = { right: number; bottom: number };
 
 // The right and the bottom of the stack, from the rendered dilemma pile group, or null with no group (a test).
-// Measured on each new set of offers, on a resize of the group and on a resize of the window.
-function useAnchorAbovePile(shown: boolean, key: string): Anchor | null {
+// Measured on each render, on a resize of the window, and on a resize of the group or of any element around it: a
+// ResizeObserver reports no move, and the group moves with its size unchanged when the page around it settles, as when
+// a saved attempt loads (`?fixture=bot-responses`).
+function useAnchorAbovePile(shown: boolean): Anchor | null {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   useLayoutEffect(() => {
     const group = shown ? document.querySelector<HTMLElement>('[data-testid="dilemma-pile-group"]') : null;
@@ -67,13 +71,13 @@ function useAnchorAbovePile(shown: boolean, key: string): Anchor | null {
     };
     measure();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(group);
+    for (let element: HTMLElement | null = group; element; element = element.parentElement) observer?.observe(element);
     window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [shown, key]);
+  });
   return anchor;
 }
 
@@ -149,7 +153,7 @@ export function TriggerOffers({
     },
     escapeActive && offers.length > 0 && open,
   );
-  const anchor = useAnchorAbovePile(offers.length > 0, key);
+  const anchor = useAnchorAbovePile(offers.length > 0);
   if (!offers.length) return null;
   const right = anchor ? `${anchor.right}px` : `calc(0.5rem + ${SAFE_INSET_CSS.right})`;
   const bottom = anchor ? `${anchor.bottom}px` : '30%';
@@ -245,7 +249,7 @@ export function TriggerOffers({
                   data-testid="trigger-offer"
                   data-trigger-title={offer.row.title}
                   className="flex shrink-0 flex-col gap-1"
-                  style={{ width: OPEN_WIDTH + 32 }}
+                  style={{ width: OFFER_WIDTH }}
                 >
                   <div className="self-center">
                     <OfferImage offer={offer} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
@@ -253,7 +257,7 @@ export function TriggerOffers({
                   <p data-testid="trigger-offer-name" className="truncate text-xs font-semibold text-text-primary">
                     {offer.name}
                   </p>
-                  <p data-testid="trigger-offer-text" className="line-clamp-4 text-[10px] leading-3 text-text-secondary">
+                  <p data-testid="trigger-offer-text" className="text-[10px] leading-3 text-text-secondary">
                     <IconText text={offer.row.text} />
                   </p>
                   <div className="mt-auto flex gap-1">
