@@ -12,10 +12,10 @@
 // selected card, and the actions act on the selection in pile order. The carousel covers the
 // bottom row too: it hides during a drag, so every zone of the table is open to the drop.
 //
-// A ship's crew and a mission's away team show in it too (#2249), with the actions of their panels
-// less Download: Shuffle, Attempt, Stop, Stop all, Select all, Discard, and Flip for the away
-// team. They alone have Select at random (#3118, `stopRules.ts`), for a dilemma's random selection by hand:
-// each tap selects one more unstopped personnel and brings it to the middle. The crew carousel leaves out the ship and the cards placed on it, which the crew panel shows.
+// A ship's crew and a mission's away team show in it too (#2249), with the actions of their grid panels, from the
+// one list of `CardActions.tsx` (#3132). Select at random (#3118, `stopRules.ts`), for a dilemma's random selection by
+// hand, brings each personnel it picks to the middle. Shuffle sits in the top bar. The crew carousel leaves out the
+// ship and the cards placed on it, which the crew panel shows.
 // A stopped card is greyed, as on the table.
 //
 // The faced dilemma's choice (#2250): in the leaned attempt, a tap on a Resolve preview that waits for
@@ -75,7 +75,7 @@ import ViewTableButton from './ViewTableButton';
 import { EyeIcon } from './practiceIcons';
 import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
-import { randomSelection, randomlySelectable, selectAllButton, stopButtons } from './stopRules';
+import CardActions, { cardActions } from './CardActions';
 import { TableCardUseBadge } from './TableCardUseContext';
 import IconText from '../../../components/IconText';
 
@@ -432,8 +432,7 @@ export default function PileCarousel({
   // The discard pile's Remove from game (#1564): sets `removedFromGame` on the selection, false when
   // every selected card is already removed, so the button reads "Return to game" then.
   onSetRemovedFromGame?: (ids: string[], removedFromGame: boolean) => void;
-  // The crew's and the away team's actions (#2249), each shown only when passed. `onSetStopped`
-  // brings Stop or Unstop for the selected personnel, Stop all or Unstop all, Select all and Select at random.
+  // The crew's and the away team's actions (#2249), each shown only when passed (`cardActions`).
   onSetStopped?: (ids: string[], stopped: boolean) => void;
   onFlip?: (ids: string[]) => void;
   onAttempt?: () => void;
@@ -469,17 +468,6 @@ export default function PileCarousel({
   const count = selected.length;
   const name = PILE_NAME[pile];
   const title = titleOverride ?? PILE_TITLE[pile];
-  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
-    cards,
-    selectedIds,
-  );
-  const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
-  const selectAtRandom = () => {
-    const id = randomSelection(cards, selectedIds);
-    if (!id) return;
-    onSelectIds([...selectedIds, id]);
-    setIndex(cards.findIndex((instance) => instance.id === id));
-  };
   // The choice mode's picks, in the order the caller keeps them, and the middle card's label.
   const picks = choice ? selectedIds.filter((id) => cards.some((instance) => instance.id === id)) : [];
   const picksValid = !!choice && picks.length >= (choice.min ?? choice.count) && picks.length <= choice.count;
@@ -487,7 +475,6 @@ export default function PileCarousel({
   const chooseNone = !!choice && (choice.min ?? choice.count) === 0 && picks.length === 0;
   const middleCard = cards[middle];
   const middleLabel = choice && middleCard ? choice.labelOf?.(middleCard) : undefined;
-  const allSelectedRemoved = count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
 
   useEscapeLayer(() => {
     if (hidden) return;
@@ -498,9 +485,23 @@ export default function PileCarousel({
 
   const go = (next: number) => setIndex(clampCarouselIndex(next, cards.length));
   const dragScroll = useCarouselDragScroll({ middle, count: cards.length, cardWidth: layout.cardWidth, go });
-  const act = (action?: (ids: string[]) => void) => () => {
-    if (count > 0) action?.(selected);
-  };
+  const actions = cardActions({
+    view: 'carousel',
+    place: pile,
+    cards,
+    selectedIds,
+    pileName: name,
+    onSelectIds,
+    onRandomPick: (id) => go(cards.findIndex((instance) => instance.id === id)),
+    onAttempt,
+    onSetStopped,
+    onFlip,
+    onDownload,
+    onDiscard,
+    onSendToDeck,
+    onSetRemovedFromGame,
+    onShuffle,
+  });
 
   const tapMiddle = (instance: CardInstance) => {
     if (!choice) {
@@ -522,8 +523,6 @@ export default function PileCarousel({
       'or drag a side card sideways to scroll; ' +
       'the marks on the slider show where the selected cards are. ' +
       `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
-
-  const actionClassName = 'btn-primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
     <div
@@ -624,11 +623,7 @@ export default function PileCarousel({
               setPeeking(true);
             }}
           />
-          {onShuffle && (
-            <button type="button" onClick={onShuffle} className="btn-primary shrink-0">
-              Shuffle
-            </button>
-          )}
+          <CardActions actions={actions} groups={['pile']} />
           {choice && (
             <>
               {chooseNone ? (
@@ -673,127 +668,7 @@ export default function PileCarousel({
               data-testid="pile-carousel-actions"
               className="shrink-0 flex flex-row flex-wrap items-center justify-center gap-2 pointer-events-auto"
             >
-              <span data-testid="pile-carousel-count" className="text-xs text-text-secondary whitespace-nowrap tabular-nums">
-                {count} selected
-              </span>
-              {/* Always laid out, hidden at 0, so the row keeps its width and stays centred. */}
-              <button
-                type="button"
-                data-testid="pile-carousel-clear"
-                onClick={() => onSelectIds([])}
-                disabled={count === 0}
-                aria-hidden={count === 0}
-                tabIndex={count === 0 ? -1 : undefined}
-                className={`text-xs underline text-text-secondary px-1 ${count === 0 ? 'invisible' : ''}`}
-              >
-                Clear
-              </button>
-              {onAttempt && (
-                <button type="button" data-testid="attempt-button" onClick={onAttempt} className={actionClassName}>
-                  Attempt
-                </button>
-              )}
-              {onSetStopped && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSetStopped(
-                        selectedPersonnel.map((instance) => instance.id),
-                        !allSelectedStopped,
-                      )
-                    }
-                    disabled={selectedPersonnel.length === 0}
-                    className={actionClassName}
-                  >
-                    {allSelectedStopped ? 'Unstop' : 'Stop'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      allPersonnelStopped
-                        ? onSetStopped(
-                            stoppedPersonnel.map((instance) => instance.id),
-                            false,
-                          )
-                        : onSetStopped(
-                            unstoppedPersonnel.map((instance) => instance.id),
-                            true,
-                          )
-                    }
-                    disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
-                    className={actionClassName}
-                  >
-                    {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="panel-select-all"
-                    onClick={() => onSelectIds(nextSelection)}
-                    disabled={cards.length === 0}
-                    className={actionClassName}
-                  >
-                    {allSelected ? 'Select none' : 'Select all'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="pile-carousel-select-random"
-                    onClick={selectAtRandom}
-                    disabled={randomlySelectable(cards, selectedIds).length === 0}
-                    className={actionClassName}
-                  >
-                    Select at random
-                  </button>
-                </>
-              )}
-              {onFlip && (
-                <button type="button" onClick={act(onFlip)} disabled={count === 0} className={actionClassName}>
-                  Flip
-                </button>
-              )}
-              {onDownload && (
-                <button type="button" onClick={act(onDownload)} disabled={count === 0} className={actionClassName}>
-                  Download
-                </button>
-              )}
-              {onDiscard && (
-                <button type="button" onClick={act(onDiscard)} disabled={count === 0} className={actionClassName}>
-                  Discard
-                </button>
-              )}
-              {onSendToDeck && (
-                <>
-                  <button
-                    type="button"
-                    onClick={act((ids) => onSendToDeck(ids, 'top'))}
-                    disabled={count === 0}
-                    aria-label={`Selected cards to the top of the ${name}`}
-                    className={actionClassName}
-                  >
-                    Top
-                  </button>
-                  <button
-                    type="button"
-                    onClick={act((ids) => onSendToDeck(ids, 'bottom'))}
-                    disabled={count === 0}
-                    aria-label={`Selected cards to the bottom of the ${name}`}
-                    className={actionClassName}
-                  >
-                    Bottom
-                  </button>
-                </>
-              )}
-              {onSetRemovedFromGame && (
-                <button
-                  type="button"
-                  data-testid="remove-from-game-button"
-                  onClick={act((ids) => onSetRemovedFromGame(ids, !allSelectedRemoved))}
-                  disabled={count === 0}
-                  className={actionClassName}
-                >
-                  {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
-                </button>
-              )}
+              <CardActions actions={actions} groups={['row']} />
             </div>
           )}
 

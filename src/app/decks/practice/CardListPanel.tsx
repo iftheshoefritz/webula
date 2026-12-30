@@ -45,28 +45,12 @@
 // shows only while the card is selected (#1015): an empty box on every unselected card was
 // clutter, since a tap on the card already selects it. A tap on the shown checkbox deselects.
 //
-// A Shuffle button (#680) sits in every panel given `onShuffle`, last in the row of
-// controls above the cards (#880), rather than on the backdrop — a tap on the backdrop still just closes the panel. `onShuffle`
-// dispatches the `shuffle` table action for whichever zone this panel is currently open for
-// (`page.tsx` picks the right `location` per call site); the reducer puts that zone's cards in a
-// random order in the table state itself, so the panel, the table, and the next time the panel
-// opens all agree on the new order. A tap on Shuffle does not close the panel.
-// A "Stop"/"Unstop" button (#681) shows above the card grid whenever the selection holds one or
-// more personnel cards; a selection with no personnel card at all shows no button, and a
-// non-personnel card in the selection just never changes. The label reads "Stop" once any
-// selected personnel card is not yet stopped, and "Unstop" only once every one of them already
-// is — a tap then sets every selected personnel card's `stopped` flag to that single value in
-// one `onSetStopped` call (owned by `page.tsx`, like the selection itself), never a per-card
-// toggle, so a mixed selection cannot go out of step with itself. The selection stays after the
-// tap, so the player can still drag the same cards next.
-// A "Flip" button (#762) sits beside it, in the panels whose cards the preview can flip: a
-// mission's away team and under-the-mission piles. `page.tsx` passes `onFlip` only for those
-// zones. The dilemma stack's panel gets none (#819): its cards stay face down on the table, but
-// the panel lists them face up so the player can read them to order the stack, and the table's
-// own Reveal control turns the top one over. It shows
-// once the selection holds one or more of this panel's cards, and a tap dispatches the existing
-// `flip` action once per selected card, so each card turns over on its own: a mixed selection
-// stays mixed, inverted. The selection stays after the tap, as with Stop.
+// The row of controls above the cards (#880) holds the actions of `CardActions.tsx` (#3132), the same list the
+// carousel draws for a crew or an away team, with its rules: Shuffle (#680) last, never disabled, and a tap on it
+// does not close the panel; Stop or Unstop (#681) for the selected personnel, disabled while the selection holds
+// none; Flip (#762), in the panels whose cards the preview can flip (`page.tsx` passes `onFlip` only for the
+// mission's away team and under-the-mission piles, and not for the dilemma stack, #819), disabled while nothing is
+// selected. A tap on either keeps the selection, so the player can still drag the same cards next.
 //
 // A card sets `touch-none`, so the browser does not pan the table under a touch drag. Inside a
 // card grid that scrolls (#720) that also stopped the grid from scrolling under a finger, and a
@@ -111,7 +95,7 @@ import { artCropHeight, CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, PANEL_TOP_INSET, vi
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { PANEL_SCROLLS_ATTRIBUTE } from './panelGesture';
 import { BoxSelectRect, useBoxSelect } from './useBoxSelect';
-import { selectAllButton, stopButtons } from './stopRules';
+import CardActions, { cardActions } from './CardActions';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import { ScrollIndicator } from './ScrollIndicator';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
@@ -121,30 +105,7 @@ import { NamedCardBadge } from './NamedCardContext';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
 
-// A plain inline icon (not react-icons, the same reasoning `MissionRow.tsx`'s small badge icons
-// document): every test that renders this page mocks `react-icons/fa` with an explicit list of
-// the icons `page.tsx` itself imports, so a new react-icons import here would need every one of
-// those mocks updated too, for a component this small.
-export function ShuffleIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="w-3 h-3"
-      aria-hidden="true"
-    >
-      <polyline points="16 3 21 3 21 8" />
-      <line x1="4" y1="20" x2="21" y2="3" />
-      <polyline points="21 16 21 21 16 21" />
-      <line x1="15" y1="15" x2="21" y2="21" />
-      <line x1="4" y1="4" x2="9" y2="9" />
-    </svg>
-  );
-}
+export { ShuffleIcon } from './CardActions';
 
 // A plain inline eye icon (#751), for the same reason as `ShuffleIcon`. The dilemma stack's
 // "Reveal top dilemma" control, each pile's reveal button and the reveal panel's "Reveal top" and
@@ -805,48 +766,23 @@ export default function CardListPanel({
   // cards below it do.
   const stackEndLabelClassName = 'shrink-0 text-[10px] font-bold uppercase tracking-wide text-text-secondary';
 
-  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
+  // The actions of the row (#3132): the same list the carousel draws, Shuffle last.
+  const markFaceDown = onFlip !== undefined && location !== 'awayTeam';
+  const deckName = PANEL_LABEL[location].replace(/^Top of the /, '');
+  const actions = cardActions({
+    view: 'grid',
+    place: location,
     cards,
     selectedIds,
-  );
-  const showStopButton = onSetStopped !== undefined && selectedPersonnel.length > 0;
-  const handleStopTap = () =>
-    onSetStopped?.(
-      selectedPersonnel.map((instance) => instance.id),
-      !allSelectedStopped,
-    );
-  // #995: a ship's crew panel and a mission's away team panel also get "Stop all", which stops
-  // every personnel card of the panel, with or without a selection. Once every personnel card
-  // there is stopped it reads "Unstop all" and unstops them (#1560). It is disabled only when the
-  // panel holds no personnel.
-  const showStopAllButton = onSetStopped !== undefined && (location === 'crew' || location === 'awayTeam');
-  const handleStopAllTap = () =>
-    allPersonnelStopped
-      ? onSetStopped?.(
-          stoppedPersonnel.map((instance) => instance.id),
-          false,
-        )
-      : onSetStopped?.(
-          unstoppedPersonnel.map((instance) => instance.id),
-          true,
-        );
-  // #1781: the same two panels get "Select all", which selects every card of the panel, the
-  // equipment too, in place of the selection. Once every card is selected it reads "Select none".
-  const showSelectAllButton = onSelectIds !== undefined && (location === 'crew' || location === 'awayTeam');
-  const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
-  const selectedInPanel = cards.filter((instance) => selectedIds.includes(instance.id));
-  const showFlipButton = onFlip !== undefined && selectedInPanel.length > 0;
-  const handleFlipTap = () => onFlip?.(selectedInPanel.map((instance) => instance.id));
-  const markFaceDown = onFlip !== undefined && location !== 'awayTeam';
-  const showDiscardButton = onDiscard !== undefined;
-  const handleDiscardTap = () => onDiscard?.(selectedInPanel.map((instance) => instance.id));
-  const showSendButtons = onSendToDeck !== undefined;
-  const handleSendTap = (position: 'top' | 'bottom') =>
-    onSendToDeck?.(
-      selectedInPanel.map((instance) => instance.id),
-      position,
-    );
-  const deckName = PANEL_LABEL[location].replace(/^Top of the /, '');
+    pileName: deckName.toLowerCase(),
+    onSelectIds,
+    onAttempt,
+    onSetStopped,
+    onFlip,
+    onDiscard,
+    onSendToDeck,
+    onShuffle,
+  });
 
   // Issue #861: the grid is a selector for the tests and for the scripts, not a drop target. It
   // has no `useDroppable`, and no drag aims at it: the open panel covers the table, and a reorder
@@ -963,15 +899,7 @@ export default function CardListPanel({
           <div data-testid="panel-top-line" className="shrink-0 self-stretch flex flex-row items-start gap-2">
             <div aria-hidden="true" className={`shrink-0 ${finePointer ? 'w-8' : 'w-11'}`} />
             <div className="grow min-w-0 flex flex-row justify-center">
-              {(onAttempt ||
-                onReveal ||
-                showSendButtons ||
-                showStopButton ||
-                showStopAllButton ||
-                showSelectAllButton ||
-                showFlipButton ||
-                showDiscardButton ||
-                onShuffle) && (
+              {(onReveal || actions.length > 0) && (
                 <div data-testid="panel-controls" className="min-w-0 flex flex-row flex-wrap justify-center items-start gap-2">
                   {/* The reveal panel's own controls (#1070, #1078). Both reveal buttons show even with no
                 card in the panel, so an empty panel always has a way to reveal. */}
@@ -997,86 +925,7 @@ export default function CardListPanel({
                       </button>
                     </>
                   )}
-                  {showSendButtons && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleSendTap('top')}
-                        disabled={selectedInPanel.length === 0}
-                        aria-label={`Selected cards to the top of the ${deckName.toLowerCase()}`}
-                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Top
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSendTap('bottom')}
-                        disabled={selectedInPanel.length === 0}
-                        aria-label={`Selected cards to the bottom of the ${deckName.toLowerCase()}`}
-                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Bottom
-                      </button>
-                    </>
-                  )}
-                  {onAttempt && (
-                    <button type="button" onClick={onAttempt} data-testid="attempt-button" className="btn-primary">
-                      Attempt
-                    </button>
-                  )}
-                  {/* The Discard button (#902) stays disabled until a card is selected. */}
-                  {showStopButton && (
-                    <button type="button" onClick={handleStopTap} className="btn-primary">
-                      {allSelectedStopped ? 'Unstop' : 'Stop'}
-                    </button>
-                  )}
-                  {showStopAllButton && (
-                    <button
-                      type="button"
-                      onClick={handleStopAllTap}
-                      disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
-                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
-                    </button>
-                  )}
-                  {showSelectAllButton && (
-                    <button
-                      type="button"
-                      data-testid="panel-select-all"
-                      onClick={() => onSelectIds?.(nextSelection)}
-                      disabled={cards.length === 0}
-                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {allSelected ? 'Select none' : 'Select all'}
-                    </button>
-                  )}
-                  {showFlipButton && (
-                    <button type="button" onClick={handleFlipTap} className="btn-primary">
-                      Flip
-                    </button>
-                  )}
-                  {showDiscardButton && (
-                    <button
-                      type="button"
-                      onClick={handleDiscardTap}
-                      disabled={selectedInPanel.length === 0}
-                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Discard
-                    </button>
-                  )}
-                  {/* The Shuffle button (#680) sits inside the panel, next to the cards, not on the
-                backdrop — a tap on the backdrop still closes the panel, and a tap here does not.
-                It shares this row with the other controls (#880), so the row takes the height of
-                one line from the card grid. It has the `btn-primary` look of Stop (#966), and is
-                never disabled: it acts on the whole pile, not on the selection. */}
-                  {onShuffle && (
-                    <button type="button" onClick={onShuffle} className="btn-primary shrink-0 flex items-center justify-center gap-1">
-                      <ShuffleIcon />
-                      Shuffle
-                    </button>
-                  )}
+                  <CardActions actions={actions} />
                 </div>
               )}
             </div>

@@ -225,7 +225,7 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
     expect(panelImage('awayTeam', 'Personnel 2')).toHaveAttribute('src', '/cardimages/personnel_2.jpg');
     expect(hasMark('awayTeam', 'Personnel 1')).toBe(false);
     expect(hasMark('awayTeam', 'Personnel 2')).toBe(false);
-    expect(screen.queryByRole('button', { name: /^flip$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^flip$/i })).toBeDisabled();
   });
 
   it('flips a selected away team card, beside the Stop button, keeps the selection, and shows no mark either way', async () => {
