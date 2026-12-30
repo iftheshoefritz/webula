@@ -372,6 +372,10 @@ Node 24, so `npx agent-browser` runs the copy in `node_modules`. Do not run `yar
 agents each set their own `AGENT_BROWSER_SESSION`, or one replaces the other's page.
 `docs/practice-fixtures.md` lists the fixtures of the practice table.
 
+Stop the dev server with `bash scripts/stop_dev_server.sh [port]`. Never `pkill -f "next dev"` or
+`pgrep -f ... | xargs kill`: the pattern matches the agent's own shell, which dies with exit code
+144, and the rest of the command never runs (#3142).
+
 Read `docs/browser-checks.md` before any browser check beyond the smoke check: it holds the
 `agent-browser` commands and traps. Its sections: The saved game and the fixtures (`reset=1`,
 `menu=0`), The minimum screen, `practice_drag.sh` (drag a card to a target), Undo, A mission

@@ -80,7 +80,7 @@ jobs:
                  - Run `git pull --rebase`, then push to the same branch (already checked out): `git push origin HEAD`. Never force-push.
                - If your change affects what a page shows or does, check it in the browser. Start the dev server with `NEXT_PUBLIC_AGENT_BROWSER=1 yarn dev`, and follow "Browser checks" in AGENTS.md.
                  - Check only the items in the review comments. Use the page and the viewport that the comments name.
-                 - Check each item one time. After all items pass, stop the dev server.
+                 - Check each item one time. After all items pass, stop the dev server with `bash scripts/stop_dev_server.sh`. Never use `pkill -f` or `pgrep -f`: they kill your own shell.
                - If the browser check made you change code, run `yarn test`, `yarn typecheck`, `yarn lint` and `yarn build` again, then commit and push again as above.
 
             4. **If no code changes are needed for an item:**
