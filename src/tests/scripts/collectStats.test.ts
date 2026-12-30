@@ -12,10 +12,12 @@ import {
   findResultRecords,
   needsCacheTokens,
   needsSessionTotals,
+  needsToolCalls,
   targetFromLog,
   withoutSessionTotals,
 } from '../../../scripts/stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from '../../../scripts/stats/runPr.mjs';
+import { bashKind, callFolders, folderOf, toolCallsFromMessages } from '../../../scripts/stats/toolCalls.mjs';
 
 const fixtures = path.join(__dirname, 'fixtures');
 const log = (name: string) => fs.readFileSync(path.join(fixtures, name), 'utf8');
@@ -180,6 +182,128 @@ describe('the result record parser', () => {
     expect(targetFromLog(log('result-type-first.log'))).toBe(1425);
     expect(targetFromLog(log('result-none.log'))).toBe(1429);
     expect(targetFromLog('no number here')).toBeNull();
+  });
+});
+
+describe('the tool calls of a run (#3162)', () => {
+  const R = '/home/runner/work/webula/webula';
+
+  it('counts the main-thread calls of the session combined', () => {
+    const claude = claudeFromLog(log('tool-calls.log'));
+    expect(claude?.subtype).toBe('error_max_turns');
+    expect(claude?.tool_calls).toEqual({
+      total: 6,
+      by_tool: { Bash: 4, Edit: 1, Read: 1 },
+      per_message: { '1': 4, '2': 1 },
+      bash_kinds: { check: 1, edit: 1, read: 2 },
+      folders: { 'AGENTS.md': 1, 'src/app/decks': 1, 'src/lib/cards': 2 },
+      first_edit: 4,
+    });
+  });
+
+  it('gives no tool_calls to a log with no assistant message', () => {
+    for (const name of ['result-type-first.log', 'result-none.log', 'result-follow-ups.log']) {
+      const claude = claudeFromLog(log(name));
+      expect(claude === undefined || !('tool_calls' in claude)).toBe(true);
+    }
+  });
+
+  it('files the same bytes twice', () => {
+    const record = {
+      repository: 'r',
+      run_id: 1,
+      run_attempt: 1,
+      created_at: '2026-12-01T10:00:00Z',
+      claude: claudeFromLog(log('tool-calls.log')),
+    };
+    const once = mergeLines('runs', '', [record]);
+    expect(mergeLines('runs', once, [{ ...record, claude: claudeFromLog(log('tool-calls.log')) }])).toBe(once);
+  });
+
+  it.each([
+    ["sed -i 's/a/b/' x.ts", 'edit'],
+    ['sed -E -i.bak "s/a/b/" x.ts', 'edit'],
+    ["perl -pi -e 's/a/b/' x.ts", 'edit'],
+    ["cat > notes.md <<'EOF'\nhello\nEOF", 'edit'],
+    ["cat <<'EOF' > notes.md\nhello\nEOF", 'edit'],
+    ['echo hi | tee out.txt', 'edit'],
+    ["python3 - <<'EOF'\nopen('x.ts', 'w').write('y')\nEOF", 'edit'],
+    ["node -e \"require('fs').writeFileSync('x', 'y')\"", 'edit'],
+    ['grep -n foo x.ts && sed -i "s/a/b/" x.ts', 'edit'],
+    ['yarn test 2>&1 | tail -20', 'check'],
+    ['npx jest src/tests/lib', 'check'],
+    ['node node_modules/typescript/bin/tsc --noEmit', 'check'],
+    ['yarn format:check', 'check'],
+    ['git diff --stat | head', 'git'],
+    ['gh issue view 1 --json body', 'gh'],
+    ['gh pr create --draft --body "$(cat <<\'EOF\'\nUse sed -i -> here\nEOF\n)"', 'gh'],
+    ['npx agent-browser snapshot', 'browser'],
+    ['bash scripts/practice_drag.sh a b', 'browser'],
+    ['sed -n 1,40p x.ts', 'read'],
+    ['cat x.ts 2>/dev/null', 'read'],
+    ['cd /repo && grep -rn foo src', 'read'],
+    ["python3 -c 'print(1)'", 'other'],
+    ['sleep 5', 'other'],
+    ['echo .github/ ghost', 'other'],
+  ])('a Bash command %p is %p', (command, kind) => {
+    expect(bashKind(command)).toBe(kind);
+  });
+
+  it.each([
+    ['src/app/decks/practice/PracticeTable.tsx', 'src/app/decks'],
+    ['src/lib/cards/', 'src/lib/cards'],
+    ['src/lib/effectSteps.ts', 'src/lib'],
+    ['docs/rulebook/13-glossary.md', 'docs/rulebook'],
+    ['public/cardimages/a/b.jpg', 'public/cardimages'],
+    ['scripts/stats/toolCalls.mjs', 'scripts/stats'],
+    ['AGENTS.md', 'AGENTS.md'],
+    ['.github/workflows/ci.yml', '.github/workflows'],
+    [`${R}/src/lib/cards/x.ts`, 'src/lib/cards'],
+    [`${R}/docs/stats.md`, 'docs'],
+    ['src/**/*.ts', 'src'],
+    ['src/lib/stats.ts:120', 'src/lib'],
+    ['/tmp/out.log', null],
+    ['/home/runner/.claude/x.json', null],
+    [R, null],
+  ])('the path %p counts under %p', (p, folder) => {
+    expect(folderOf(p)).toBe(folder);
+  });
+
+  it('counts a call once per folder it names', () => {
+    expect(
+      callFolders({ name: 'Bash', input: { command: `grep -n a src/lib/cards/a.ts src/lib/cards/b.ts ${R}/docs/rulebook/x.md /tmp/y` } }),
+    ).toEqual(['docs/rulebook', 'src/lib/cards']);
+    expect(callFolders({ name: 'Grep', input: { pattern: 'x', path: `${R}/src/lib` } })).toEqual(['src/lib']);
+    expect(callFolders({ name: 'Bash', input: { command: 'yarn test' } })).toEqual([]);
+    // A bare name is a pattern more often than a top-level file; a quoted string with a space is text.
+    expect(callFolders({ name: 'Bash', input: { command: 'find src -name GameMenu.tsx; cat package.json' } })).toEqual(['package.json']);
+    expect(
+      callFolders({ name: 'Bash', input: { command: `sed -i "s#from './useLeanCamera'#from '../lib/x'#" src/lib/cards/a.ts` } }),
+    ).toEqual(['src/lib/cards']);
+  });
+
+  it('sums the folders under 1% of the calls under other', () => {
+    const call = (file: string) => ({ type: 'tool_use', name: 'Read', input: { file_path: file } });
+    const messages = [
+      ...Array.from({ length: 199 }, () => ({ message: { content: [call('src/lib/cards/a.ts')] } })),
+      { message: { content: [call('docs/rulebook/a.md')] } },
+      { message: { content: [call('public/x/y.txt'), call('scripts/stats/a.mjs')] } },
+    ];
+    const toolCalls = toolCallsFromMessages(messages);
+    expect(toolCalls?.total).toBe(202);
+    expect(toolCalls?.folders).toEqual({ other: 3, 'src/lib/cards': 199 });
+    expect(toolCalls?.first_edit).toBeNull();
+    expect(toolCallsFromMessages([])).toBeUndefined();
+  });
+
+  it('reads a filed record again only for a full record with no tool_calls', () => {
+    const full = { input_tokens: 1, cache_creation_input_tokens: 2, cache_read_input_tokens: 3, output_tokens: 4 };
+    const short = { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null };
+    expect(needsToolCalls({ claude: { models: { opus: full } } })).toBe(true);
+    expect(needsToolCalls({ claude: { models: { opus: short } } })).toBe(false);
+    expect(needsToolCalls({ claude: { models: { opus: full }, tool_calls: { total: 1 } } })).toBe(false);
+    expect(needsToolCalls({ claude: { models: {} } })).toBe(false);
+    expect(needsToolCalls({})).toBe(false);
   });
 });
 

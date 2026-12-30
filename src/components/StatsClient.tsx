@@ -15,7 +15,7 @@ import {
   formatTokens,
   isoWeek,
 } from '../lib/stats';
-import type { CycleTimeHistogram, StatsSummary, TokenTrendDays } from '../lib/stats';
+import type { CycleTimeHistogram, StatsSummary, TokenTrendDays, ToolCallGroup, WorkflowToolCalls } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
 Chart.register(LineController, LineElement, PointElement, BarController, BarElement, LinearScale, CategoryScale, Tooltip);
@@ -248,6 +248,156 @@ function BarChart({ labels, data, yTitle }: { labels: string[]; data: number[]; 
   );
 }
 
+/** The two groups of the tool-call charts (#3162), in the order of their bars. */
+const TOOL_CALL_GROUPS = [
+  { key: 'stopped', label: 'Hit the turn limit' },
+  { key: 'finished', label: 'Other runs' },
+] as const;
+
+const percent = (n: number, of: number) => (of > 0 ? Math.round((1000 * n) / of) / 10 : 0);
+
+/**
+ * One horizontal bar per group (#3162), stacked to 100%: each key's share of the group's total, with
+ * the legend as a list under the canvas in each key's colour of `colors`.
+ */
+function StackedShareChart({
+  groups,
+  countsOf,
+  colors,
+  testId,
+}: {
+  groups: { label: string; group: ToolCallGroup }[];
+  countsOf: (group: ToolCallGroup) => Record<string, number>;
+  colors: ReadonlyMap<string, string>;
+  testId: string;
+}) {
+  const keys = [...new Set(groups.flatMap((g) => Object.keys(countsOf(g.group))))].sort((a, b) => a.localeCompare(b));
+  const totals = groups.map((g) => Object.values(countsOf(g.group)).reduce((a, b) => a + b, 0));
+  return (
+    <>
+      <div className="relative w-full" style={{ height: 40 + 32 * groups.length }}>
+        <Bar
+          data={{
+            labels: groups.map((g) => g.label),
+            datasets: keys.map((key, i) => ({
+              label: key,
+              data: groups.map((g, j) => percent(countsOf(g.group)[key] ?? 0, totals[j])),
+              backgroundColor: colors.get(key) ?? seriesColor(i, keys.length),
+            })),
+          }}
+          options={{
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, max: 100, ticks: { callback: (v) => `${v}%` } },
+              y: { stacked: true },
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}%` } },
+            },
+          }}
+        />
+      </div>
+      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-3xs text-gray-200" data-testid={testId}>
+        {keys.map((key, i) => (
+          <li key={key} className="flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-sm"
+              style={{ backgroundColor: colors.get(key) ?? seriesColor(i, keys.length) }}
+            />
+            {key}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * The tool calls of one Claude workflow (#3162): the runs that hit the turn limit beside the rest, by
+ * tool, by kind of Bash command and by folder, with the median calls and first edit.
+ */
+function WorkflowToolCallsView({
+  stats,
+  toolColors,
+  kindColors,
+}: {
+  stats: WorkflowToolCalls;
+  toolColors: ReadonlyMap<string, string>;
+  kindColors: ReadonlyMap<string, string>;
+}) {
+  const groups = TOOL_CALL_GROUPS.flatMap(({ key, label }) => (stats[key] ? [{ key, label, group: stats[key] }] : []));
+  const folders = [...new Set(groups.flatMap((g) => g.group.folders.map((f) => f.folder)))].sort((a, b) =>
+    a === 'other' ? 1 : b === 'other' ? -1 : 0,
+  );
+  const folderCalls = (group: ToolCallGroup, folder: string) => group.folders.find((f) => f.folder === folder)?.calls ?? 0;
+  const slug = stats.workflow.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return (
+    <div className="mb-6" data-testid={`stats-tool-calls-${slug}`}>
+      <h3 className="mb-1 text-xs font-semibold text-white">{stats.workflow}</h3>
+      <div className="overflow-x-auto">
+        <table className="text-2xs">
+          <thead>
+            <tr className="border-b border-white/20">
+              <th className={th}>Runs</th>
+              <th className={th}>Count</th>
+              <th className={th}>Median calls</th>
+              <th className={th}>Median first edit</th>
+              <th className={th}>No edit</th>
+              <th className={th}>One call per message</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(({ key, label, group }) => (
+              <tr key={key} className="border-b border-white/10">
+                <td className={td}>{label}</td>
+                <td className={tdNum}>{group.runs}</td>
+                <td className={tdNum}>{group.medianCalls ?? '–'}</td>
+                <td className={tdNum}>{group.medianFirstEdit === null ? '–' : `call ${group.medianFirstEdit}`}</td>
+                <td className={tdNum}>{group.noEdit}</td>
+                <td className={tdNum}>{percent(group.singleCallMessages, group.messages)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 mb-1 text-2xs text-gray-300">Calls by tool</p>
+      <StackedShareChart groups={groups} countsOf={(g) => g.byTool} colors={toolColors} testId={`stats-tool-calls-${slug}-tools`} />
+      <p className="mt-3 mb-1 text-2xs text-gray-300">Bash commands by kind</p>
+      <StackedShareChart groups={groups} countsOf={(g) => g.bashKinds} colors={kindColors} testId={`stats-tool-calls-${slug}-kinds`} />
+      <p className="mt-3 mb-1 text-2xs text-gray-300">Folders the calls name</p>
+      <div className="overflow-x-auto">
+        <table className="text-2xs" data-testid={`stats-tool-calls-${slug}-folders`}>
+          <thead>
+            <tr className="border-b border-white/20">
+              <th className={th}>Folder</th>
+              {groups.map(({ key, label }) => (
+                <th key={key} className={th}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {folders.map((folder) => (
+              <tr key={folder} className="border-b border-white/10">
+                <td className={td}>{folder}</td>
+                {groups.map(({ key, group }) => (
+                  <td key={key} className={tdNum}>
+                    {percent(folderCalls(group, folder), group.calls)}%
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The cycle time of the completed issues, first label to close, as a histogram (#2064), with a filter
  * of the period by `closed_at`. The periods end at the newest close of the records (`stats.ts`).
@@ -449,6 +599,10 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
     ),
   );
   const statusColors = colorsByName(stats.statuses.series.map((s) => s.status));
+  // A tool or a kind of command keeps its colour in every workflow's chart (#3162).
+  const toolGroups = stats.toolCalls.flatMap((w) => [w.stopped, w.finished]).filter((g): g is ToolCallGroup => g !== null);
+  const toolColors = colorsByName(toolGroups.flatMap((g) => Object.keys(g.byTool)));
+  const kindColors = colorsByName(toolGroups.flatMap((g) => Object.keys(g.bashKinds)));
   return (
     <div data-testid="stats-view">
       <p className="mb-6 text-gray-400" data-testid="stats-lag">
@@ -551,6 +705,20 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
           trendDays={trendDays}
           setTrendDays={setTrendDays}
         />
+      </Section>
+
+      <Section title="Tool calls" testId="stats-tool-calls">
+        {stats.toolCalls.length === 0 ? (
+          <p className="text-2xs text-gray-400">No workflow has {WEEKLY_MIN_RUNS} runs with tool calls yet.</p>
+        ) : (
+          stats.toolCalls.map((w) => <WorkflowToolCallsView key={w.workflow} stats={w} toolColors={toolColors} kindColors={kindColors} />)
+        )}
+        <p className="mt-2 text-3xs text-gray-400" data-testid="stats-tool-calls-caption">
+          The tool calls of the main thread of each run, subagents left out, of the Claude workflows with {WEEKLY_MIN_RUNS} runs whose log
+          held them; a run filed before the calls were kept, or whose log printed only its result, has none. The runs that hit the turn
+          limit are beside the others. Each bar is the share of the group&rsquo;s calls, or of its Bash calls. A call counts under each
+          folder it names, so a folder column does not sum to 100%. The first edit is the index of the first call that edits a file.
+        </p>
       </Section>
 
       <Section title="Issues by status" testId="stats-statuses">

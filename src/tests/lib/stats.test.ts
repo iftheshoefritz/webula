@@ -20,10 +20,12 @@ import {
   dailyTokens,
   dailyTokensPerTurn,
   runTokensPerTurn,
+  toolCallStats,
+  TOOL_CALL_FOLDERS,
   workflowStats,
   formatTokens,
 } from '../../lib/stats';
-import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
+import type { IssueSnapshot, ItemRecord, RunRecord, ToolCalls } from '../../lib/stats';
 
 const REPO = 'o/r';
 const at = (minutes: number) => new Date(Date.parse('2026-10-26T00:00:00Z') + minutes * 60000).toISOString();
@@ -497,5 +499,59 @@ describe('the token use of the Claude workflows by day (#2116)', () => {
       // The per-run chart counts the run with no turns, and leaves out only the one with no tokens.
       expect(dailyTokens(runs).leftOut).toBe(1);
     });
+  });
+});
+
+describe('the tool calls of the Claude workflows (#3162)', () => {
+  const calls = (total: number, firstEdit: number | null, folders: Record<string, number> = { 'src/lib': total }): ToolCalls => ({
+    total,
+    by_tool: { Bash: total - 1, Edit: 1 },
+    per_message: { '1': total - 2, '2': 1 },
+    bash_kinds: { edit: 1, read: total - 2 },
+    folders,
+    first_edit: firstEdit,
+  });
+  const claudeRun = (workflow: string, i: number, subtype: string, toolCalls?: ToolCalls) =>
+    run(workflow, i * 60, 10, 'success', { claude: { num_turns: 10, subtype, ...(toolCalls ? { tool_calls: toolCalls } : {}) } });
+
+  it('splits the runs that hit the turn limit from the rest and sums each group', () => {
+    const runs = [
+      ...Array.from({ length: WEEKLY_MIN_RUNS - 3 }, (_, i) => claudeRun('Impl', i, 'success', calls(20, 5))),
+      claudeRun('Impl', 20, 'error_max_turns', calls(80, 30)),
+      claudeRun('Impl', 21, 'error_max_turns', calls(90, null)),
+      claudeRun('Impl', 22, 'error_max_turns', calls(100, 40)),
+      // No tool calls: filed before #3162.
+      claudeRun('Impl', 23, 'success'),
+    ];
+    const [impl] = toolCallStats(runs);
+    expect(impl.workflow).toBe('Impl');
+    expect(impl.finished).toMatchObject({ runs: WEEKLY_MIN_RUNS - 3, calls: 20 * (WEEKLY_MIN_RUNS - 3), medianFirstEdit: 5, noEdit: 0 });
+    expect(impl.stopped).toEqual({
+      runs: 3,
+      calls: 270,
+      byTool: { Bash: 267, Edit: 3 },
+      bashKinds: { edit: 3, read: 264 },
+      folders: [{ folder: 'src/lib', calls: 270 }],
+      medianCalls: 90,
+      medianFirstEdit: 30,
+      noEdit: 1,
+      messages: 267,
+      singleCallMessages: 264,
+    });
+  });
+
+  it('leaves out a workflow with fewer than WEEKLY_MIN_RUNS runs with tool calls', () => {
+    const runs = Array.from({ length: WEEKLY_MIN_RUNS - 1 }, (_, i) => claudeRun('Rare', i, 'success', calls(10, 2)));
+    expect(toolCallStats(runs)).toEqual([]);
+    expect(toolCallStats([...runs, claudeRun('Rare', 30, 'success')])).toEqual([]);
+  });
+
+  it('keeps the folders with the most calls and sums the rest under other', () => {
+    const folders = Object.fromEntries(Array.from({ length: TOOL_CALL_FOLDERS + 2 }, (_, i) => [`f${i}`, 20 - i]));
+    const runs = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => claudeRun('Impl', i, 'success', calls(30, 1, { ...folders, other: 1 })));
+    const group = toolCallStats(runs)[0].finished!;
+    expect(group.folders.map((f) => f.folder)).toEqual([...Array.from({ length: TOOL_CALL_FOLDERS }, (_, i) => `f${i}`), 'other']);
+    expect(group.folders[group.folders.length - 1].calls).toBe(WEEKLY_MIN_RUNS * (12 + 11 + 1));
+    expect(toolCallStats(runs)[0].stopped).toBeNull();
   });
 });
