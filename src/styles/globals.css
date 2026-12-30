@@ -50,6 +50,10 @@
   --color-icon-badge: #a9a9c8;
   --color-skill-tag: #c8a8a8;
 
+  /* The steady ring of a hand card that can be played now (#2998): neither the green of a selected card and of
+     the landed ring, nor the amber of an available ability. */
+  --color-playable: #6fa8dc;
+
   /* Tailwind 3's default sans stack (#375). Tailwind 4's own `--font-sans` has no -apple-system, Roboto,
      Helvetica Neue, Arial or Noto Sans, and the base styles apply it as the page's default font, so the
      shorter stack would change the font on some systems. */

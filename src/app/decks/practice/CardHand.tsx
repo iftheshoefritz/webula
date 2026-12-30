@@ -32,6 +32,7 @@ import OverlapRow from './OverlapRow';
 import { fullCardHeight, viewerCardSize, VIEWER_TOP_INSET } from './viewerCardSize';
 import CountBadge from './CountBadge';
 import { TableCardUseBadge, TableCardUseMark } from './TableCardUseContext';
+import { HandPlayableRing, useHandPlayable } from './HandPlayableContext';
 import { useDraggedCardType } from './DraggedCardTypeContext';
 import { highlightClassName, highlightState } from './zoneAccepts';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
@@ -247,6 +248,8 @@ function DraggableFanCard({
   const { card } = instance;
   const ringed = selected && !choosing;
   const picked = pick != null;
+  // #2998: a card the player can play now has a steady ring of its own; a selection's green ring covers it.
+  const playable = !!useHandPlayable(instance.id)?.playable && !choosing;
 
   return (
     <div className="relative pointer-events-auto">
@@ -255,7 +258,7 @@ function DraggableFanCard({
         {...holdListeners}
         {...attributes}
         data-card-id={instance.id}
-        className={`block focus:outline-hidden touch-none rounded-md ${ringed || picked ? 'ring-2 ring-accent' : ''}`}
+        className={`block focus:outline-hidden touch-none rounded-md ${ringed || picked ? 'ring-2 ring-accent' : playable ? 'ring-2 ring-playable' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -266,6 +269,7 @@ function DraggableFanCard({
         aria-pressed={choosing ? pick !== null : undefined}
         aria-disabled={unoffered || undefined}
         data-unoffered={unoffered || undefined}
+        data-playable={playable || undefined}
       >
         <CardImage
           row={card}
@@ -603,6 +607,7 @@ export default function CardHand({
                           }}
                         >
                           <ClosedFanCard instance={instance} width={closedFan.cardWidth} />
+                          <HandPlayableRing id={instance.id} />
                           <TableCardUseMark id={instance.id} />
                         </div>
                       );
