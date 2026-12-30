@@ -339,7 +339,7 @@ describe('the tags of the card definitions (#1997)', () => {
     for (const m of rules) expect([m.title, firstRowOf(m.title)?.mission]).toEqual([m.title, 'H']);
   });
 
-  it('each definition is in the file of its first row in the card data', () => {
+  it('each definition is in the set folder of its first row in the card data', () => {
     for (const [set, defs] of Object.entries(DEFINITIONS_BY_SET))
       for (const d of defs) expect([d.title, firstRowOf(d.title)?.set]).toEqual([d.title, set]);
   });

@@ -49,7 +49,7 @@ const STEP_RANK = new Map<TimingEvent, number>(TIMING_EVENTS.map((step, i) => [s
 
 /**
  * The trigger rows of `definitions` in chip order (#2097). `pendingTriggersOf` offers the rows of one event in row
- * order, and the definitions come in the order of the set files, which is alphabetical. So the rows are sorted by
+ * order, and the definitions come in the order of `DEFINITIONS_BY_SET` and of each set's index. So the rows are sorted by
  * the place of their event's step in `TIMING_EVENTS`, then by the stage of the response window their ability is
  * offered in (`RESPONSE_STAGES`, mandatory first), then by the ability's `rank`; the sort is stable, so the rest
  * stays in definition order. A card that must show its chip ahead of another sets a `rank` in its own definition.

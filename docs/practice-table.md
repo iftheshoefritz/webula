@@ -245,11 +245,14 @@ so the next turn and an undo give a use back. The registries:
 
 ### The card definitions
 
-`src/lib/cards/` describes a card once (#1997, the start of #1996): `defineCard(title, abilities)`
-in the file of the set of the card's first row in `public/cards_with_processed_columns.txt`
-(one file per set code, `60s.ts`, `cm.ts`, `titw.ts` and the others; a new set adds a file and appends
-it to `DEFINITIONS_BY_SET`), joined in `index.ts` into `CARD_DEFINITIONS`, which throws on two definitions of one
-title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each ability has:
+`src/lib/cards/` describes a card once (#1997, the start of #1996): `defineCard(title, abilities)`,
+the default export of the card's own file, `src/lib/cards/<set>/<slug>.ts` (#2265). The folder is the set of
+the card's first row in `public/cards_with_processed_columns.txt`, in lower case (`60s/`, `cm/`, `titw/`), and
+the slug is `cardSlugOf` (`slug.ts`) of the title: `I.K.S. Qel'Poh` → `i-k-s-qelpoh`. A helper of one card
+stays in its file; one that several cards of a set share is in the folder's `shared.ts`. Each folder's
+`index.ts` lists its cards, and `DEFINITIONS_BY_SET` lists the folders (a new set adds its folder there);
+`index.ts` joins them into `CARD_DEFINITIONS`, which throws on two definitions of one
+title. `cardDefinitionFiles.test.ts` guards the layout. `cardDefinitionOf(name)` finds one by whole title, in any case. Each ability has:
 
 - `clause`: the sentence(s) of the game text it models, quoted.
 - `is`: `'continuous'` or `'action'`. "Continuous effects are simply in effect and are not
@@ -274,9 +277,9 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
   its place, so the `index` of each order after it still matches the text (Optimism).
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
-definition order (set file, then card, then ability), and a comment beside each spread says whether
-its reader depends on that order. The core costs and the trigger offers do, and the set files are in
-alphabetical order, so neither registry keeps it, and neither holds a card title (#2097). `TRIGGER_ROWS`
+definition order (set, then card in the set's index, then ability), and a comment beside each spread
+says whether its reader depends on that order. The core costs and the trigger offers do, and the order
+of `DEFINITIONS_BY_SET` and of each set's index decides only their ties, so neither registry keeps it, and neither holds a card title (#2097). `TRIGGER_ROWS`
 sorts the rows by the step of their event's kind in `TIMING_EVENTS`, then by the stage of the response
 window (cost modifier, prevent, mandatory, optional: `RESPONSE_STAGES`), then by the ability's `rank`,
 then in definition order (`inChipOrder` in `src/lib/triggers/index.ts`); `triggerRowsOf` keeps a card's
@@ -674,7 +677,7 @@ The modifier rows (attributes, Range, span, skills, keywords, icons, Regions and
 `modifier(clause, opens, rowAt(source, target, changes))` of `cards/modifierAbilities.ts`, and a play
 requirement "To play this event, you must command three [Bor] personnel." is
 `mustCommand('event', 3, '[Bor]')`. The shared changes (`attributes`, `shipAttributes`, `when`,
-`others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a set file never imports the registry.
+`others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a card file never imports the registry.
 A "While …" whose condition the row's change reads opens `{ while: 'inChange' }` (`WHILE`), and a
 span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`. `spanOf` reads it from the two
 missions of the move, the ship, a personnel aboard it, any mission card of the player's slots and the core (#2154),
@@ -797,13 +800,15 @@ dilemma on the attempted mission and names no title. So does
 `noChoice`, the reason a title gets no Resolve.
 
 A draft never goes into a definition by itself: check it against the card, and paste its block into
-the card's set file with a test.
+the card's file with a test.
 
 ### Adding a card
 
-1. Find its set file: the set of the card's first row in `public/cards_with_processed_columns.txt`,
-   one file per set code in `src/lib/cards/` (a new set adds a file and appends it to
-   `DEFINITIONS_BY_SET`). If the card has a definition, add to it.
+1. Find its set folder: the set of the card's first row in `public/cards_with_processed_columns.txt`,
+   in lower case, in `src/lib/cards/` (a new set adds a folder with an `index.ts` and appends it to
+   `DEFINITIONS_BY_SET`). If the card has a definition, add to it. Otherwise create
+   `<set>/<slug>.ts`, named by `cardSlugOf` of the title, with `export default defineCard(...)`, and
+   append it to the set's `index.ts`.
 2. Write its `defineCard` with the existing helpers (`costAction`, `costRule`, `whenPlayed`,
    `resolvedAs`, `ordered`, `triggered`, `usedInAttempt`, `modifier`, `missionAbility` and the
    builders of each family), one ability per clause, each quoting its clause and tagged with `is`,
