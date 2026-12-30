@@ -217,7 +217,7 @@ export function playedCardOnTable(table: TableState, name: string, to: RecordPla
 }
 
 // The counters the player has left in the current turn, as the counters strip shows them; below 0 when over the limit.
-const countersLeftOf = ({ table, log }: { table: TableState; log: RecordEntry[] }): number => {
+export const countersLeftOf = ({ table, log }: { table: TableState; log: RecordEntry[] }): number => {
   const { grants, caps, choices } = tableLimits(table);
   const { spent, limit } = turnCounters(log, table.turn, grants, caps, choices);
   return limit - spent;

@@ -12,6 +12,7 @@ jest.mock('@dnd-kit/core', () => ({
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import CardListPanel from '../../../app/decks/practice/CardListPanel';
+import { HandPlayableProvider } from '../../../app/decks/practice/HandPlayableContext';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 
 const makeCard = (n: number, stopped = false): CardInstance =>
@@ -84,4 +85,23 @@ describe('Practice draw: a panel shows the whole card, not the cropped art (#806
     expect(screen.getByTestId('face-down-mark')).toHaveTextContent('Face down');
     expect(image.style.height).toBe('150px');
   });
+});
+
+// #2998: an interrupt on Watch Dog that plays as if from the hand has its ring in the panel of the cards on that card.
+it('rings a card the player can play now, and not a selected one', () => {
+  const panel = (selectedIds: string[]) => (
+    <HandPlayableProvider value={new Map([['card-0', { playable: true as const }]])}>
+      <CardListPanel
+        location="discard"
+        cards={[makeCard(0), makeCard(1)]}
+        onClose={() => {}}
+        selectedIds={selectedIds}
+        onToggleSelect={() => {}}
+      />
+    </HandPlayableProvider>
+  );
+  const { rerender } = render(panel([]));
+  expect(screen.getAllByTestId('hand-playable-ring').map((el) => el.getAttribute('data-playable'))).toEqual(['card-0']);
+  rerender(panel(['card-0']));
+  expect(screen.queryByTestId('hand-playable-ring')).not.toBeInTheDocument();
 });

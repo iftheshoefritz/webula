@@ -18,6 +18,7 @@
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { handPlayableOf } from '../../../app/decks/practice/handPlayable';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
@@ -255,5 +256,26 @@ describe('Escape (#2083)', () => {
     const { s: after } = afterCentralCommand();
     const escape = named(after.table.hand, ESCAPE)!;
     expect(offerOf({ ...after, table: { ...after.table, hand: [escape] } }, ESCAPE)).toBeUndefined();
+  });
+});
+
+describe('the playable cards of the hand in a response window (#2998)', () => {
+  const playableNames = (s: GameState) => {
+    const playable = handPlayableOf({
+      table: s.table,
+      log: s.log,
+      resolveEvents: true,
+      checkRules: false,
+      orderPlayableIds: new Set(),
+      abilityOffers: [],
+      triggerWindow: triggerWindowOf(s),
+    });
+    return s.table.hand.filter((c) => playable.get(c.id)?.playable).map((c) => c.card?.originalName);
+  };
+
+  it('are the interrupts the window offers from the hand, and none before the window opens', () => {
+    const before = deal();
+    expect(playableNames(before)).toEqual([]);
+    expect(playableNames(choose(before, named(crewOf(before), RUSOT)!.id))).toEqual([TCC]);
   });
 });

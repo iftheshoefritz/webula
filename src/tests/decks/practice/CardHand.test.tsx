@@ -7,6 +7,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CardHand from '../../../app/decks/practice/CardHand';
 import CountBadge from '../../../app/decks/practice/CountBadge';
+import { HandPlayableProvider } from '../../../app/decks/practice/HandPlayableContext';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { VIEWER_TOP_INSET } from '../../../app/decks/practice/viewerCardSize';
 import {
@@ -64,6 +65,26 @@ function Harness({
 }
 
 describe('CardHand', () => {
+  // #2998: a hand card that can be played now carries `data-playable`, on the closed fan and on the open fan; one
+  // that cannot carries nothing, and is not dimmed.
+  it('rings the playable cards, closed and open (#2998)', () => {
+    const playable = new Map([
+      ['c0', { playable: true as const }],
+      ['c1', { playable: false as const, reason: 'Orders only' }],
+    ]);
+    render(
+      <HandPlayableProvider value={playable}>
+        <Harness instances={makeInstances(3)} />
+      </HandPlayableProvider>,
+    );
+    const closedButton = screen.getByRole('button', { name: /^hand, 3 cards, tap to open$/i });
+    expect([...closedButton.querySelectorAll('[data-playable]')].map((el) => el.getAttribute('data-playable'))).toEqual(['c0']);
+    fireEvent.click(closedButton);
+    const open = document.body.querySelector('[data-zone="hand"]') as HTMLElement;
+    expect([...open.querySelectorAll('[data-playable]')].map((el) => el.getAttribute('data-card-id'))).toEqual(['c0']);
+    expect((open.querySelector('[data-card-id="c1"]') as HTMLElement).style.opacity).toBe('1');
+  });
+
   it('opens on a tap of the closed hand', () => {
     render(<Harness instances={makeInstances(3)} />);
 
