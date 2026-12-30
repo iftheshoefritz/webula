@@ -100,7 +100,8 @@ describe('?fixture=bot-about-to-face: Empok Nor Deadly Salvage at 3.g (#2185)', 
   });
 
   it('opens again for the next dilemma, which is the second faced', () => {
-    let game = run(deal(), { type: 'useTrigger', target: aboutToFaceTriggersOf(deal())[0].target });
+    const dealt = deal();
+    let game = run(dealt, { type: 'useTrigger', target: aboutToFaceTriggersOf(dealt)[0].target });
     for (let i = 0; i < 10 && !game.table.attempt?.revealSnapshot?.resolved; i++) {
       const step = botResolveStepOf(game);
       if (!step) break;

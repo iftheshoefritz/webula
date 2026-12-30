@@ -161,6 +161,8 @@ describe('Command Decisions and a prevented stop (#2077)', () => {
     expect(done.table.discard).toHaveLength(before);
     expect(done.table.attempt?.revealSnapshot?.picks).toBeUndefined();
     expect(dilemmaEntries(done)).toHaveLength(1);
-    expect(logEntryText(dilemmaEntries(done)[0])).toMatch(new RegExp(`chose ${ENSIGN}; stopped ${ENSIGN}`));
+    expect(logEntryText(dilemmaEntries(done)[0])).toMatch(new RegExp(`chose ${ENSIGN}`));
+    // The press declines the ensign's optional prevent (#3138), so the stop is an entry of its own, which records it.
+    expect(logEntryText(done.log.at(-1)!)).toMatch(new RegExp(`^Passed: ${ENSIGN}; .*stopped ${ENSIGN}`));
   });
 });

@@ -343,7 +343,15 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   return `${head}: ${[...consumed, ...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
 }
 
+// The optional offers the step of an entry declined (#3138), in the words of a Pass, before the step's own text:
+// "Passed: <card>; <the step's text>".
 export function logEntryText(entry: RecordEntry): string {
+  const declined = Array.isArray(entry.declined?.cards) ? entry.declined.cards.filter((c) => typeof c === 'string' && c) : [];
+  const own = ownEntryText(entry);
+  return declined.length ? `Passed: ${declined.join(', ')}; ${own}` : own;
+}
+
+function ownEntryText(entry: RecordEntry): string {
   switch (entry.kind) {
     case 'draw': {
       const cost = typeof entry.cost === 'number' ? ` (cost ${entry.cost})` : '';

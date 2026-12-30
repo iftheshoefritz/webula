@@ -134,6 +134,7 @@ export default function AttemptLayout({
   canDrawDilemma,
   onDrawDilemma,
   onBotDraw,
+  botDrawHeldBy,
   onSetPhase,
 }: {
   // Parked for the rest of a drag after the hold over the eye button (#1342): hidden, with only
@@ -186,9 +187,12 @@ export default function AttemptLayout({
   // The Draw dilemma button of the dilemma choice (#1191): false while the dilemma pile is empty.
   canDrawDilemma: boolean;
   onDrawDilemma: () => void;
-  // A bot game's attempt that waits in step 2.a with no response left (#2151): the bot's draw. The page draws at
-  // once after the last response; the button is there for an undo that lands back in the window.
+  // A bot game's attempt that waits in step 2.a (#2151): the bot's draw. The page draws at once after the last
+  // response; the button is there for an undo that lands back in the window, and, while optional responses of 1.b or
+  // 2.a stand, to go on: the draw declines them (#3138).
   onBotDraw?: () => void;
+  // A mandatory response of 1.b or 2.a holds the bot's draw (#3138): "Resolve <card> first", on the disabled button.
+  botDrawHeldBy?: string | null;
   // The phase button of the strip (#1192): Face dilemmas in the choice, Back to choosing in the facing.
   onSetPhase: (phase: AttemptPhase) => void;
 }) {
@@ -324,6 +328,7 @@ export default function AttemptLayout({
           canDrawDilemma={canDrawDilemma}
           onDrawDilemma={onDrawDilemma}
           onBotDraw={onBotDraw}
+          botDrawHeldBy={botDrawHeldBy}
           onSetPhase={onSetPhase}
         />
       )}
@@ -421,6 +426,7 @@ export interface AttemptStripProps {
   canDrawDilemma: boolean;
   onDrawDilemma: () => void;
   onBotDraw?: () => void;
+  botDrawHeldBy?: string | null;
   onSetPhase: (phase: AttemptPhase) => void;
 }
 
@@ -440,6 +446,7 @@ export function AttemptStrip({
   canDrawDilemma,
   onDrawDilemma,
   onBotDraw,
+  botDrawHeldBy,
   onSetPhase,
 }: AttemptStripProps) {
   const missionName = slot.mission ? cardDisplayName(slot.mission.card) : 'Mission';
@@ -512,14 +519,16 @@ export function AttemptStrip({
         </div>
       )}
       {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
-      {botGame && attempt.phase === 'choose' && onBotDraw && (
+      {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
         <button
           type="button"
           data-testid="attempt-bot-draw"
           onClick={onBotDraw}
+          disabled={!!botDrawHeldBy}
+          aria-label={botDrawHeldBy ?? undefined}
           className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
         >
-          Bot draws
+          {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
         </button>
       )}
       <div className="ml-auto flex shrink-0 flex-row items-center gap-1">
