@@ -86,6 +86,8 @@ to Use or Skip each offer (#3155); a mandatory response opens by itself, and dim
 **The cost of a play.** `ChargeChip` (in `src/app/decks/practice/TurnCounters.tsx`): one line to the
 left of the ability stack, with each card and its cost (#3139). A tap opens a `Popover` titled Cost,
 with Free, minus and plus (#3155). See it after a play on `/decks/practice?fixture=costs`.
+The expected cost before the drop is `DragCostBadge`, on the drag overlay (#1839): it prices the drop with
+`dropMovesOf` and `dropCharges`, so it shows the number the chip then shows.
 
 **Act on the cards of a place.** `cardActions()` and `CardActions`
 (`src/app/decks/practice/CardActions.tsx`): one list for the grid panel and the carousel (#3132). An
