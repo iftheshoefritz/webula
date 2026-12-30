@@ -353,6 +353,7 @@ The terms of a card's game text, as the card definitions of `src/lib/cards/model
 |---|---|---|
 | ability | `Ability`, `CardDefinition.abilities` | `src/lib/cards/model.ts`, one per modelled clause |
 | continuous effect | `is: 'continuous'` | "simply in effect and … not actions" (Glossary › attempting missions, 3.i, p. 16) |
+| continuous effect with a condition that moves a card | `concern: 'stateEffect'`, `StateEffectRow` of `src/lib/stateEffects.ts`, run by `withStateEffects` (#3099) | "They may also create a continuous effect with or without a condition" (Glossary › abilities, p. 15): Kes Curious Ocampa's "While you command a completed planet mission, place this personnel …" runs once when its condition starts to hold |
 | action | `is: 'action'` | requirements, costs ("listed before the word 'to'") and effects (Glossary › actions, p. 15) |
 | response action, its two special types cost modifier and "prevent" | `opens: { when }`, `response: 'costModifier' \| 'prevent' \| 'other'`, `mandatory` | Glossary › actions › Response actions, p. 15 |
 | activated ability, a "While … you may" action | `is: 'action'` with `opens: { while, during }` | Glossary › attributes, ship, p. 16; today's `AttemptAbility` rows |

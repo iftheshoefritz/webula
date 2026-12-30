@@ -20,6 +20,7 @@ import type { PlaceModel } from '../playPlaces';
 import type { PlayModel } from '../playModels';
 import type { CardRequirementRow } from '../requirementRules';
 import type { ResolveModel } from '../resolveModels';
+import type { StateEffectRow } from '../stateEffects';
 import type { Condition } from '../tableView';
 import type { TriggerRow } from '../triggers/model';
 import type { UseLimit } from '../useLimit';
@@ -159,7 +160,8 @@ export type ConcernRow =
   | { concern: 'mission'; row: MissionAbility; label: string }
   | { concern: 'attemptAbility'; row: AttemptAbility }
   | { concern: 'place'; row: PlaceModel }
-  | { concern: 'requirement'; row: CardRequirementRow };
+  | { concern: 'requirement'; row: CardRequirementRow }
+  | { concern: 'stateEffect'; row: StateEffectRow };
 
 export type Concern = ConcernRow['concern'];
 
@@ -175,6 +177,7 @@ export interface ConcernIndex {
   attemptAbility: AttemptAbility;
   place: PlaceModel;
   requirement: CardRequirementRow;
+  stateEffect: StateEffectRow;
 }
 
 /** Whether an ability is a continuous effect ("simply in effect and … not actions") or an action. */

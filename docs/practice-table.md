@@ -228,6 +228,12 @@ so the next turn and an undo give a use back. The registries:
 - Trigger rows (`src/lib/triggers/`): abilities that answer a game event. The offers are derived
   from the log, never stored.
 - Attempt abilities (`src/lib/attemptAbilities/`): "While this personnel is attempting a mission".
+- State effects (`src/lib/stateEffects.ts`, #3099): a continuous "While <condition>, <steps>" whose steps move a
+  card, Kes Curious Ocampa's place of herself in the discard pile. A row holds its `Condition` and steps that need no
+  input. After each action that changes the table, the reducer runs the row of a card the player commands in play
+  whose condition holds and either did not hold before the action or the card was not in play before it
+  (`withStateEffects`, `game/stateEffects.ts`), in a log entry of its own with its own undo. Undo, redo, a restore
+  and a deal never run it, so a card that undo put back stays until the condition stops holding and holds again.
 - Modifiers (`src/lib/modifiers/`): changes to attributes, Range, span and skills, the play
   permissions that the rule check warns about, and the `stop` permission of a personnel that cannot
   be stopped while it faces a dilemma, which only the dilemma bot reads (#2167).
