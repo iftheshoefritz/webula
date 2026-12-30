@@ -146,7 +146,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'table',
     { kind: 'turnStarted' },
     [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-    // The discard on the prompt (#2463).
+    // The download in the carousel with the carousel on (#2464); the discard is on the prompt for every row (#3160).
     { may: true, prompt: 'inPlace' },
   ),
   trigger(
@@ -155,7 +155,6 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'self',
     { kind: 'killed', self: true },
     [discardFromHand(1)],
-    { prompt: 'inPlace' },
   ),
   trigger(
     'Sonak Recommended Science Officer',

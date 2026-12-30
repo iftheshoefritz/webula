@@ -44,12 +44,23 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(resolveModelOf('These Are The Voyages'), drawStep())).toBe('prompt');
     expect(presentationOf(resolveModelOf('These Are The Voyages'), bottom)).toBe('prompt');
   });
-  it('is the panel for a model with no opt-in, and with no step', () => {
+  it('is the prompt for a hand-arc step with no opt-in (#3160), and the panel for a draw or a download without it', () => {
+    expect(resolveModelOf('Days of Atonement')?.prompt).toBeUndefined();
     expect(presentationOf(resolveModelOf('Days of Atonement'), { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} })).toBe(
-      'panel',
+      'prompt',
     );
+    expect(presentationOf(undefined, bottom)).toBe('prompt');
+    expect(presentationOf({}, { step: 'discardFromHand', count: 1, hand: [], onDiscard: () => {} }, true)).toBe('prompt');
+    const exchange: ResolveStep = { step: 'exchange', hand: [], groups: [], onExchange: () => {} };
+    expect(presentationOf(undefined, exchange)).toBe('prompt');
+    expect(presentationOf(undefined, { ...exchange, handPick: 'h' }, true)).toBe('panel');
+    const download: ResolveStep = { step: 'download', groups: [], available: () => true, onDownload: () => {} };
+    for (const carousel of [false, true]) {
+      expect(presentationOf(undefined, drawStep(), carousel)).toBe('panel');
+      expect(presentationOf({}, download, carousel)).toBe('panel');
+    }
     expect(presentationOf(resolveModelOf('These Are The Voyages'), undefined)).toBe('panel');
-    expect(presentationOf(undefined, drawStep())).toBe('panel');
+    expect(presentationOf(undefined, undefined)).toBe('panel');
   });
   it('is the carousel for the draw step with the carousel on, and the prompt for the bottom step either way (#2380)', () => {
     const voyages = resolveModelOf('These Are The Voyages');
@@ -94,20 +105,18 @@ describe('presentationOf of the hand-arc steps (#2463)', () => {
   const discard: ResolveStep = { step: 'discardFromHand', count: 2, hand: [], onDiscard: () => {} };
   const exchange: ResolveStep = { step: 'exchange', hand: [], groups: [], onExchange: () => {} };
   const fixedDraw: ResolveStep = { step: 'draw', groups: [], fixed: 4, onDraw: () => {} };
-  it('is the prompt for each step on an opted-in model, the panel without the opt-in', () => {
-    for (const step of [discardDraw, discard, exchange, fixedDraw]) {
-      expect(presentationOf({ prompt: 'inPlace' }, step)).toBe('prompt');
-      expect(presentationOf({}, step)).toBe('panel');
-    }
+  it('is the prompt for each step on an opted-in model; without the opt-in for the hand-arc steps only (#3160)', () => {
+    for (const step of [discardDraw, discard, exchange, fixedDraw]) expect(presentationOf({ prompt: 'inPlace' }, step)).toBe('prompt');
+    for (const step of [discardDraw, discard, exchange]) expect(presentationOf({}, step)).toBe('prompt');
+    expect(presentationOf({}, fixedDraw)).toBe('panel');
     expect(presentationOf({ prompt: 'inPlace' }, fixedDraw, true)).toBe('prompt');
     expect(presentationOf({ prompt: 'inPlace' }, { step: 'drawUpTo', max: 7, deck: 10, onDraw: () => {} })).toBe('panel');
   });
-  it('opts in the cards of the issue, on their resolve, play and trigger rows', () => {
-    for (const title of ['Miracle Working', "That's the Last Time", 'Downfallen Civilization', 'Vidiian Organ Bank', 'The Crossing'])
-      expect(resolveModelOf(title)?.prompt).toBe('inPlace');
-    for (const title of ['Niala Intelligence Asset', 'Leeta Rebel Supporter', 'Enabran Tain "Retired" Spymaster'])
-      expect(playModelOf(title)?.prompt).toBe('inPlace');
-    expect(playModelOf('Damar Martyred Outlaw')?.prompt).toBeUndefined();
+  it('opts in only the rows with a draw, a download or an exchange, on their resolve, play and trigger rows (#3160)', () => {
+    for (const title of ['Miracle Working', 'Vidiian Organ Bank', 'The Crossing']) expect(resolveModelOf(title)?.prompt).toBe('inPlace');
+    for (const title of ["That's the Last Time", 'Downfallen Civilization']) expect(resolveModelOf(title)?.prompt).toBeUndefined();
+    for (const title of ['Niala Intelligence Asset', 'Leeta Rebel Supporter', 'Enabran Tain "Retired" Spymaster', 'Damar Martyred Outlaw'])
+      expect(playModelOf(title)?.prompt).toBeUndefined();
     expect(TRIGGER_ROWS.find((r) => r.title === 'Six of Ten Invalidation Drone')?.prompt).toBe('inPlace');
   });
   it('confirms a fixed draw with no count, a discard to draw with its one pick, and offers Skip', () => {

@@ -129,7 +129,7 @@ export const SE: CardDefinition[] = [
       {
         steps: [draw(3, { may: true }), bottomFromHand(3)],
         text: 'You may draw three cards, then place three cards from hand on the bottom of your deck in any order.',
-        // The place is picked in the hand arc, on the prompt (#2463), as Enabran Tain "Retired" Spymaster's discard.
+        // The draw on the prompt (#2463); the place is picked in the hand arc, as every hand-arc step (#3160).
         prompt: 'inPlace',
       },
     ),
@@ -349,14 +349,9 @@ export const SE: CardDefinition[] = [
     // Only a dilemma Resolve's kill is a kill.
     triggered(
       { when: 'killed' },
-      // The discard picked in the hand arc, on the prompt (#2463).
-      triggerRow(
-        'When this personnel is killed, you must discard a card from hand.',
-        'self',
-        { kind: 'killed', self: true },
-        [discardFromHand(1)],
-        { prompt: 'inPlace' },
-      ),
+      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [
+        discardFromHand(1),
+      ]),
     ),
   ]),
   // "You cannot complete this mission if …" (#2825): the attempt refuses the completion while the condition holds.

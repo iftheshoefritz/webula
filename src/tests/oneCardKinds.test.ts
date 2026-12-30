@@ -618,6 +618,9 @@ const ALLOWED = new Map<string, string>([
   // The part of a trigger row's effect the player does by hand (#2735), on an opponent's cards, which are not on the
   // table (#2242), the twin of `CombatStep.ifWinByHand`.
   ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
+  // #3160: the hand-arc steps are on the prompt for every row, so a trigger row's opt-in now governs only its draws, its
+  // download and an exchange's table side, which only Six of Ten's download has today.
+  ['triggerRowField prompt', "a trigger row's draws and download on the prompt or in the carousel, not the panel"], // Six of Ten Invalidation Drone; Sonak Recommended Science Officer (a download)
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
