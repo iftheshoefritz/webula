@@ -268,7 +268,7 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
-its reader depends on that order. The core costs and the trigger chips do, and the set files are in
+its reader depends on that order. The core costs and the trigger offers do, and the set files are in
 alphabetical order, so neither registry keeps it, and neither holds a card title (#2097). `TRIGGER_ROWS`
 sorts the rows by the step of their event's kind in `TIMING_EVENTS`, then by the stage of the response
 window (cost modifier, prevent, mandatory, optional: `RESPONSE_STAGES`), then by the ability's `rank`,

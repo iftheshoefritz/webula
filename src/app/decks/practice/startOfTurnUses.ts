@@ -1,7 +1,8 @@
-// Where an optional start-of-turn offer shows (#3115): as the "Use" badge of its card (`TableCardUseBadge`), not as a
-// chip of the trigger stack. "When your turn begins, you may complete any actions that happen 'at the start of each of
-// your turns.' … You may perform them in any order." (Rulebook v4, Turn Sequence, p. 8): the player takes the ones they
-// want, and the next action ends the rest, so a badge asks for no Skip. Every other offer keeps its chip:
+// Where an optional start-of-turn offer shows (#3115): as the "Use" badge of its card (`TableCardUseBadge`), not in
+// the stack of trigger offers (#3137, `TriggerOffers.tsx`). "When your turn begins, you may complete any actions that
+// happen 'at the start of each of your turns.' … You may perform them in any order." (Rulebook v4, Turn Sequence,
+// p. 8): the player takes the ones they want, and the next action ends the rest, so a badge asks for no Skip. Every
+// other offer shows in that stack:
 //
 // - a mandatory one, which the player must see. While one stands, the window (`responseWindow.ts`) holds no optional
 //   offer, so the badges come after it;

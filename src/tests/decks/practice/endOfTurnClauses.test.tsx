@@ -108,7 +108,7 @@ describe('a mandatory clause of the end of the turn (#2189)', () => {
     expect(dispatch(discard, { type: 'skipTrigger', target: offer.target })).toBe(discard);
     // No Pass either: the window's stage is mandatory.
     expect(triggerWindowOf(discard)).toMatchObject({ stage: 'mandatory', pass: [] });
-    render(<TriggerOffers offers={[offer]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
+    render(<TriggerOffers offers={[offer]} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
     expect(screen.getByTestId('trigger-offer-use')).toBeInTheDocument();
     expect(screen.queryByTestId('trigger-offer-skip')).toBeNull();
   });
