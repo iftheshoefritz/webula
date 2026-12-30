@@ -14,7 +14,7 @@
 import { createContext, useContext } from 'react';
 
 // How long the cue shows. Matches the `landed-ring` and `landed-bump` animations in
-// `tailwind.config.js`; under reduced motion the static ring shows for this long instead.
+// `src/styles/globals.css`; under reduced motion the static ring shows for this long instead.
 export const LANDED_CUE_MS = 450;
 
 export interface LandedZones {

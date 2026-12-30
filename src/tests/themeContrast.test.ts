@@ -1,17 +1,18 @@
-// The theme's text is readable (#3133): every text colour of `tailwind.config.js` but `text-disabled`
+// The theme's text is readable (#3133): every text colour of the theme in `globals.css` but `text-disabled`
 // reaches the WCAG 2 contrast of 4.5:1 on each background, and `text-muted`, which reaches only 4.07:1
 // on `bg-raised`, never shares a `className` with it. `text-disabled` is for placeholders and decorative
 // glyphs beside a control, so it is exempt.
 
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
-import tailwindConfig from '../../tailwind.config.js';
+import { themeNames, themeVariables } from './themeVariables';
 
 const ROOT = join(__dirname, '..', '..');
-const colors = tailwindConfig.theme?.extend?.colors as Record<string, unknown>;
+const variables = themeVariables();
+const colors = themeNames('color', variables);
 
-const themeColors = (prefix: string) =>
-  Object.entries(colors).filter((entry): entry is [string, string] => entry[0].startsWith(prefix) && typeof entry[1] === 'string');
+const themeColors = (prefix: string): [string, string][] =>
+  colors.filter((name) => name.startsWith(prefix)).map((name) => [name, variables.get(`--color-${name}`)!]);
 
 /** The WCAG 2 relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
@@ -62,7 +63,7 @@ describe('the contrast of the theme', () => {
       .filter((path) => !path.includes(`${join('src', 'tests')}`))
       .flatMap((path) =>
         [...readFileSync(path, 'utf8').matchAll(/\btext-(text-[a-z]+)/g)]
-          .filter((match) => !(match[1] in colors))
+          .filter((match) => !colors.includes(match[1]))
           .map((match) => `${relative(ROOT, path)} ${match[0]}`),
       );
     expect(unknown).toEqual([]);
