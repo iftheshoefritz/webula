@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { DeckList } from '../../../types';
 import PlaytestSignInHint from '../../../components/PlaytestSignInHint';
@@ -272,6 +273,10 @@ export function GameMenu({
               <button type="button" onClick={() => setView('offline')} className={SPLASH_ITEM_CLASS}>
                 {offlineItemLabel(offline.progress)}
               </button>
+              {/* #3163: a link, not a button. The table saves the game, so leaving loses nothing. */}
+              <Link href="/about" data-testid="menu-about" className={SPLASH_ITEM_CLASS}>
+                About
+              </Link>
               <button type="button" onClick={() => setView('items')} className={SPLASH_ITEM_CLASS}>
                 Back
               </button>
