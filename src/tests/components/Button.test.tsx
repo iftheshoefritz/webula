@@ -50,4 +50,15 @@ describe('Button (#3128)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
   });
+
+  it('fills the danger variant with the theme red (#3130)', () => {
+    render(
+      <Button variant="danger" className="w-full">
+        Overwrite
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Overwrite' });
+    expect(button).toHaveClass('bg-danger', 'text-text-primary', 'px-3', 'py-1.5', 'text-sm', 'w-full');
+    expect(button).not.toHaveClass('btn-primary');
+  });
 });

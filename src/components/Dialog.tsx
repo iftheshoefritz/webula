@@ -2,16 +2,17 @@
 
 import React, { type ReactNode, type Ref, type UIEventHandler } from 'react';
 import { createPortal } from 'react-dom';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../lib/layers';
+import { LAYER_MODAL, LAYER_MODAL_BACKDROP, LAYER_NESTED_MODAL, LAYER_NESTED_MODAL_BACKDROP } from '../lib/layers';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from '../hooks/useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 
-// The one frame of a dialog (#3129): the practice table's dialogs, and later the deck builder's, render through it,
+// The one frame of a dialog (#3129): the practice table's dialogs and the deck builder's (#3130) render through it,
 // so each closes, sizes and scrolls the same way.
 //
 // - The layers: a full-screen backdrop button on `LAYER_MODAL_BACKDROP`, `bg-black/40`, and the centred box on
-//   `LAYER_MODAL`. No other file names `LAYER_MODAL_BACKDROP` (`dialogFrame.test.ts`).
+//   `LAYER_MODAL`. No other file names `LAYER_MODAL_BACKDROP` (`dialogFrame.test.ts`). A dialog opened over another
+//   dialog passes `nested`, which puts both on the two layers above `LAYER_MODAL` (#3130).
 // - Closing: the X (`PanelCloseButton`, #1780) on every dialog, a tap on the backdrop, and Escape. Escape goes
 //   through the stack of `useEscapeLayer` (#1467), so it closes only the top layer: a dialog opened over a card
 //   list panel closes and leaves the panel open.
@@ -35,6 +36,7 @@ export default function Dialog({
   maxHeightVh = 85,
   role = 'dialog',
   compact = false,
+  nested = false,
   portal = false,
   scroll = true,
   testId,
@@ -62,6 +64,8 @@ export default function Dialog({
   role?: 'dialog' | 'menu';
   // The action menu's tighter padding and smaller title.
   compact?: boolean;
+  // A dialog over another dialog, such as the Drive picker's Move dialog.
+  nested?: boolean;
   // Renders in a portal on `document.body`, so a scroll area of the caller never clips it.
   portal?: boolean;
   scroll?: boolean;
@@ -77,13 +81,18 @@ export default function Dialog({
   const dataAttributes = Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]));
   const frame = (
     <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onClose} aria-label={backdropLabel} />
+      <button
+        type="button"
+        className={`fixed inset-0 ${nested ? LAYER_NESTED_MODAL_BACKDROP : LAYER_MODAL_BACKDROP} bg-black/40`}
+        onClick={onClose}
+        aria-label={backdropLabel}
+      />
       <div
         role={role}
         aria-label={label}
         data-testid={testId}
         {...dataAttributes}
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-white/10 bg-bg-secondary shadow-lg ${
+        className={`fixed left-1/2 top-1/2 ${nested ? LAYER_NESTED_MODAL : LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-white/10 bg-bg-secondary shadow-lg ${
           compact ? 'gap-1 p-2' : 'gap-2 p-3'
         }`}
         style={{ maxHeight: safeModalMaxHeight(maxHeightVh), width: safeModalWidth(maxWidth) }}

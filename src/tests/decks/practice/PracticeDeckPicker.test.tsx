@@ -117,7 +117,7 @@ describe('PracticeDeckPicker (#1109)', () => {
   it('closes on the ×', () => {
     const onClose = jest.fn();
     render(<PracticeDeckPicker {...baseProps} onClose={onClose} />);
-    fireEvent.click(screen.getByText('×'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
@@ -236,7 +236,7 @@ describe('PracticeDeckPicker, the two-step load (#1114)', () => {
     expect(screen.getByRole('button', { name: 'Load the missions and draw deck of Deck A' })).toBeInTheDocument();
 
     fireEvent.click(keepCurrent());
-    fireEvent.click(screen.getByText('×'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onPlayBot).not.toHaveBeenCalled();
     expect(onLoadDilemmas).not.toHaveBeenCalled();

@@ -1,37 +1,35 @@
 import React from 'react';
-import { LAYER_MODAL_BACKDROP } from '../../lib/layers';
+import Dialog from '../Dialog';
 
 type Props = {
   title: React.ReactNode;
+  /** The name of the dialog for a screen reader; its backdrop is "Close {label}". */
+  label: string;
   onClose: () => void;
-  /** The layer of the backdrop: `LAYER_MODAL_BACKDROP` for a picker, `LAYER_MODAL` for a dialog over one. */
-  layer?: string;
-  /** Makes the box a labelled dialog: `role="dialog"`, `aria-modal`, and this `aria-label`. */
-  dialogLabel?: string;
+  /** A dialog over the picker, such as its Move dialog: it sits on the layers above the picker's box. */
+  nested?: boolean;
+  /** The row of buttons under the list, which does not scroll. */
+  footer?: React.ReactNode;
   testId?: string;
   children: React.ReactNode;
 };
 
-// The frame every Drive picker shares (#1109): the backdrop, the dialog box, the title and the ×.
-// The box is 11/12 of the screen, capped at 36rem (#1396): a fraction of the screen made it
-// about 375 px wide on an iPad mini, too narrow for a deck name and its buttons.
-export const DriveModalShell: React.FC<Props> = ({ title, onClose, layer = LAYER_MODAL_BACKDROP, dialogLabel, testId, children }) => (
-  <div
-    className={`fixed inset-0 ${layer} overflow-y-auto`}
-    data-testid={testId}
-    {...(dialogLabel !== undefined && { role: 'dialog', 'aria-modal': true, 'aria-label': dialogLabel })}
+// The frame every Drive picker shares (#1109), the shared `Dialog` since #3130: its backdrop, box, title, X and
+// Escape. The box is capped at 36rem (#1396): a fraction of the screen made it about 375 px wide on an iPad mini,
+// too narrow for a deck name and its buttons. `safeModalWidth` keeps it inside 90vw on a phone.
+export const DRIVE_PICKER_MAX_WIDTH = '36rem';
+
+export const DriveModalShell: React.FC<Props> = ({ title, label, onClose, nested = false, footer, testId, children }) => (
+  <Dialog
+    onClose={onClose}
+    label={label}
+    backdropLabel={`Close ${label}`}
+    title={title}
+    footer={footer}
+    maxWidth={DRIVE_PICKER_MAX_WIDTH}
+    nested={nested}
+    testId={testId}
   >
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="absolute inset-0 bg-black opacity-50" data-testid={testId && `${testId}-backdrop`} onClick={onClose}></div>
-      <div className="bg-bg-secondary p-3 border border-white/10 rounded-lg shadow-lg relative z-20 mx-auto w-11/12 max-w-xl">
-        <div className="flex justify-between items-center">
-          <span className="text-2xl font-bold mt-4 mb-2 block min-w-0 truncate text-text-primary">{title}</span>
-          <button type="button" className="text-text-primary hover:text-text-secondary" onClick={onClose} aria-label="Close">
-            <span className="text-2xl">&times;</span>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  </div>
+    {children}
+  </Dialog>
 );

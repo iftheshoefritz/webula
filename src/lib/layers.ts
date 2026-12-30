@@ -18,8 +18,10 @@
 // | Game menu splash                       | `z-[160]` | `PracticeTable.tsx`    |
 // | Game menu + fullscreen button, open    | `z-[170]` | `PracticeTable.tsx`    |
 // | Load deck's missing-cards warning      | `z-[175]` | `PracticeTable.tsx`    |
-// | Modal backdrop (decklist, Drive picker)| `z-[180]` | `DecklistPanel.tsx`, `drivePicker/DriveModalShell.tsx` (`DrivePickerModal.tsx`, `PracticeDeckPicker.tsx`, `OfflineDeckPicker.tsx`) |
-// | Modal dialog (decklist, Drive move)    | `z-[190]` | `DecklistPanel.tsx`, `DrivePickerModal.tsx` (its Move dialog) |
+// | Modal backdrop                         | `z-[180]` | `Dialog.tsx`           |
+// | Modal dialog (decklist)                | `z-[190]` | `Dialog.tsx`, `DecklistPanel.tsx` |
+// | Nested modal backdrop (#3130)          | `z-[192]` | `Dialog.tsx` (`nested`: the Drive picker's Move dialog) |
+// | Nested modal dialog (#3130)            | `z-[194]` | `Dialog.tsx` (`nested`)  |
 // | Card preview (table, decklist image)   | `z-[200]` | `CardPreview.tsx`, `DecklistPanel.tsx` |
 //
 // Every pile count badge shares one stacking context with the table's overlays, so each overlay
@@ -58,7 +60,11 @@ export const LAYER_MENU_BUTTON_OPEN = 'z-[170]';
 // The warning of a Load deck that dropped cards (#1616): above the menu, below a modal.
 export const LAYER_LOAD_WARNING = 'z-[175]';
 // The backdrop and the box of a dialog. `src/components/Dialog.tsx` is the one user of the backdrop (#3129,
-// `dialogFrame.test.ts`); the deck builder's `DriveModalShell` keeps its own until #3130.
+// `dialogFrame.test.ts`): the practice table's dialogs and the deck builder's (#3130) render through it.
 export const LAYER_MODAL_BACKDROP = 'z-[180]';
 export const LAYER_MODAL = 'z-[190]';
+// A dialog over a dialog (#3130), such as the Drive picker's Move dialog: its backdrop sits above the box of the
+// dialog below, so a tap on that box closes the top dialog instead of reaching the one below.
+export const LAYER_NESTED_MODAL_BACKDROP = 'z-[192]';
+export const LAYER_NESTED_MODAL = 'z-[194]';
 export const LAYER_CARD_PREVIEW = 'z-[200]';

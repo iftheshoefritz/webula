@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import Dialog from '../../components/Dialog';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../lib/layers';
+import { LAYER_CARD_PREVIEW, LAYER_MODAL, LAYER_MODAL_BACKDROP, LAYER_NESTED_MODAL, LAYER_NESTED_MODAL_BACKDROP } from '../../lib/layers';
 
 // The shared dialog (#3129): the backdrop and the box on their layers, the X, the backdrop and Escape, the fixed
 // footer, and `role="menu"`.
@@ -18,6 +18,22 @@ describe('Dialog (#3129)', () => {
     expect(box).toHaveAttribute('data-testid', 'invented');
     expect(box.className).toContain(LAYER_MODAL);
     expect(within(box).getByRole('heading', { name: 'Invented' })).toBeInTheDocument();
+  });
+
+  // A dialog over a dialog (#3130): its backdrop covers the box below, and both stay under the card preview.
+  it('puts a nested dialog on the two layers above the modal box', () => {
+    const z = (layer: string) => Number(layer.match(/\d+/)![0]);
+    expect(z(LAYER_MODAL_BACKDROP)).toBeLessThan(z(LAYER_MODAL));
+    expect(z(LAYER_MODAL)).toBeLessThan(z(LAYER_NESTED_MODAL_BACKDROP));
+    expect(z(LAYER_NESTED_MODAL_BACKDROP)).toBeLessThan(z(LAYER_NESTED_MODAL));
+    expect(z(LAYER_NESTED_MODAL)).toBeLessThan(z(LAYER_CARD_PREVIEW));
+    render(
+      <Dialog onClose={() => {}} label="Nested" backdropLabel="Close nested" maxWidth="20rem" nested>
+        <p>Body</p>
+      </Dialog>,
+    );
+    expect(screen.getByRole('button', { name: 'Close nested' }).className).toContain(LAYER_NESTED_MODAL_BACKDROP);
+    expect(screen.getByRole('dialog', { name: 'Nested' }).className).toContain(LAYER_NESTED_MODAL);
   });
 
   it('closes once by the X, once by the backdrop and once by Escape', () => {

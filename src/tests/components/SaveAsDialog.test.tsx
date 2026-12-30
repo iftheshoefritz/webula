@@ -53,7 +53,7 @@ describe('SaveAsDialog', () => {
     const onConfirm = jest.fn();
     const onClose = jest.fn();
     render(<SaveAsDialog {...baseProps} onConfirm={onConfirm} onClose={onClose} />);
-    fireEvent.click(screen.getByText('×'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     expect(onClose).toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -83,5 +83,29 @@ describe('SaveAsDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /new folder/i }));
     fireEvent.click(screen.getByRole('button', { name: /save new folder/i }));
     expect(onCreateFolder).not.toHaveBeenCalled();
+  });
+
+  // #3130: Escape cancels the typing first, and the next Escape closes the dialog.
+  it('cancels a new folder on the first Escape and calls onClose on the second', () => {
+    const onClose = jest.fn();
+    const onCreateFolder = jest.fn();
+    render(<SaveAsDialog {...baseProps} onClose={onClose} onCreateFolder={onCreateFolder} />);
+    fireEvent.click(screen.getByText('New folder'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New folder name' }), { target: { value: 'Typed' } });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'New folder name' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCreateFolder).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is the shared dialog, capped at a fixed width with no screen fractions', () => {
+    render(<SaveAsDialog {...baseProps} />);
+    const box = screen.getByRole('dialog', { name: 'Save My Deck' });
+    expect(box.style.width).toContain('28rem');
+    for (const fraction of ['w-11/12', 'sm:w-3/4', 'md:w-1/2', 'lg:w-1/3']) expect(box).not.toHaveClass(fraction);
   });
 });

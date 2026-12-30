@@ -27,6 +27,13 @@ module.exports = {
           darker: '#3a5a3a',
         },
 
+        // Danger (#3130): `DEFAULT` fills the `danger` Button, an action that overwrites or discards, under
+        // `text-primary` (5.5:1); `light` is the text of an error or a failure on `bg-secondary` (5.6:1).
+        danger: {
+          DEFAULT: '#8e4444',
+          light: '#c87a7a',
+        },
+
         // Category Colors
         cat: {
           missions: '#7a9e7a',

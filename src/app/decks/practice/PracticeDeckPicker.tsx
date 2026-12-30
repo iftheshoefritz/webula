@@ -144,7 +144,7 @@ export const PracticeDeckPicker: React.FC<Props> = ({
   const canPick = (ready && !inProgress) || showChampionship || showBeginner || choosingBotPile;
 
   return (
-    <DriveModalShell title={<span title={title}>{title}</span>} onClose={onClose} testId="practice-deck-picker">
+    <DriveModalShell title={<span title={title}>{title}</span>} label={title} onClose={onClose} testId="practice-deck-picker">
       {canPick && (
         <div className="flex items-center gap-2 px-1 pb-1">
           {source === null ? (

@@ -260,13 +260,13 @@ describe('the practice table while offline (#1053)', () => {
     expect(row).toHaveTextContent(/\d+(\.\d+)? (B|KB|MB)/);
     expect(within(row).getByRole('button', { name: 'Play Offline deck' })).toBeInTheDocument();
 
-    fireEvent.click(within(picker).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Close panel' }));
     expect(screen.queryByTestId('offline-deck-picker')).not.toBeInTheDocument();
 
     // Load deck closed the splash menu; open it again from the menu button.
     fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
     await openPicker();
-    fireEvent.click(screen.getByTestId('offline-deck-picker-backdrop'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close Load deck' }));
     expect(screen.queryByTestId('offline-deck-picker')).not.toBeInTheDocument();
   });
 
