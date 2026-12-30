@@ -1613,7 +1613,15 @@ function PracticeDrawContent() {
         />
         {decklistOpen && <DecklistPanel deck={dealtDeck} onClose={() => setDecklistOpen(false)} />}
         {gameLogOpen && <GameLogPanel log={game.log} onClose={() => setGameLogOpen(false)} />}
-        {chargeChipShown && <ChargeChip {...chargeProps} />}
+        {chargeChipShown && chargeChip && (
+          <ChargeChip
+            {...chargeProps}
+            open={!!chargeChip.open}
+            escapeActive={!menuShown}
+            onOpen={() => setChargeChip((chip) => (chip ? { ...chip, open: true } : chip))}
+            onClose={() => setChargeChip((chip) => (chip ? { entry: chip.entry } : chip))}
+          />
+        )}
         {countersListOpen && (
           <TurnCountersList
             charges={turnCharges(game.log, turn)}
@@ -2616,7 +2624,6 @@ function PracticeDrawContent() {
                                   <ResolvePrompt
                                     step={promptStep}
                                     picks={handPromptStep ? handPicks : resolveChoice}
-                                    chipShown={chargeChipShown}
                                     hidden={draggingInstance !== null}
                                     escapeActive={!menuShown}
                                     onCollapse={() => setResolvingCollapsed(true)}
@@ -2649,7 +2656,6 @@ function PracticeDrawContent() {
                                 <DiscardPrompt
                                   count={discardExcess}
                                   picks={discardPicks}
-                                  chipShown={chargeChipShown}
                                   hidden={draggingInstance !== null}
                                   escapeActive={!menuShown}
                                   onDiscard={(ids) => {

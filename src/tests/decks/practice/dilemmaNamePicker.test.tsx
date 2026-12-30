@@ -23,7 +23,18 @@ describe('the choice to name a dilemma (#1761)', () => {
   it('opens the picker with the cost it sets, and corrects nothing by itself', () => {
     const onNameDilemma = jest.fn();
     const onCorrect = jest.fn();
-    render(<ChargeChip charges={[charge]} onCorrect={onCorrect} onRaiseLimit={jest.fn()} onNameDilemma={onNameDilemma} />);
+    render(
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge]}
+        onCorrect={onCorrect}
+        onRaiseLimit={jest.fn()}
+        onNameDilemma={onNameDilemma}
+      />,
+    );
     fireEvent.click(screen.getByTestId('charge-choice'));
     expect(onNameDilemma).toHaveBeenCalledWith(target, 'Tristan Adams', 4);
     expect(onCorrect).not.toHaveBeenCalled();

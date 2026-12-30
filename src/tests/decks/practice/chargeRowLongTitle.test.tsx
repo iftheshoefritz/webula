@@ -10,7 +10,17 @@ const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: lon
 
 describe('the charge row with a long title (#1797)', () => {
   it('truncates the title alone and keeps the cost outside it', () => {
-    render(<ChargeChip charges={[charge]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} />);
+    render(
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+      />,
+    );
     const label = screen.getByTestId('charge-label');
     const cost = screen.getByTestId('charge-cost');
     expect(label).toHaveTextContent(longTitle);

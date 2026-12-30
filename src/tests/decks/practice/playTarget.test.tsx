@@ -187,6 +187,9 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
     startDrag(id);
     dropOn(id, 'mission-on-0', 300);
     expect(screen.getByTestId('charge-chip')).toBeInTheDocument();
+    // Closed, the chip marks the choice; a tap shows it (#3139).
+    expect(screen.getByTestId('charge-line-mark')).toBeInTheDocument();
+    act(() => screen.getByTestId('charge-chip-line').click());
     expect(screen.getByTestId('charge-choice')).toBeInTheDocument();
   });
 

@@ -15,6 +15,8 @@ import { ChargeTarget } from './game/record/entries';
 import { RecordCharge, TurnCounters } from './game/record/facts';
 import type { TurnSegment } from './tableReducer';
 import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
+import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
+import { COLUMN_GAP, STACK_WIDTH, useAnchorAbovePile } from './useAnchorAbovePile';
 import { ruleWarningText, type RuleWarning } from './playRules';
 
 // The counters of the turn (#1607): the chip of the last charge and the list of the turn's charges.
@@ -321,26 +323,104 @@ function ChargeContent({
   );
 }
 
-// The brief chip after a play or a draw that the table charged, at the top centre of the screen,
-// clear of the hand arc and the bottom row. The page removes it after `CHARGE_CHIP_MS` (`useFloatingCharge`),
-// so it needs no tap. While a resolving panel is open the page shows `ResolvingCharge` in the panel instead (#3106),
-// since the chip would cover the panel's first line.
-export function ChargeChip(props: ChargeChipProps) {
+// Whether the charge offers something to choose (#3139): a model's choice not yet taken, a counted choice, a card's
+// use not yet used, or a mission's spend. The closed line shows a mark for it.
+export const chargeHasChoice = ({ charges, missionSpend }: Pick<ChargeChipProps, 'charges' | 'missionSpend'>): boolean =>
+  !!missionSpend ||
+  charges.some((charge) => {
+    const choice = charge.source?.choice;
+    const choosable = isCountedChoice(choice) || (!!choice && choice.step === undefined && !charge.choiceTaken);
+    return choosable || (charge.uses ?? []).some((use) => !use.used);
+  });
+
+// The brief chip after a play or a draw that the table charged, at the bottom right, above the dilemma pile and to the
+// left of the ability stack's column (#3139, `useAnchorAbovePile`). Closed, it is one line: each charge's card and cost,
+// the card cut and the cost whole (#1797), the warnings of a broken play rule in amber, and a mark when the charge
+// offers a choice. A tap opens the full content with Free, minus and plus; a tap outside or Escape closes it. The page
+// removes it after `CHARGE_CHIP_MS` (`useFloatingCharge`), and not while it is open. While a resolving panel is open
+// the page shows `ResolvingCharge` in the panel instead (#3106), since the chip would cover the panel's first line.
+export function ChargeChip({
+  open,
+  escapeActive,
+  onOpen,
+  onClose,
+  ...props
+}: ChargeChipProps & { open: boolean; escapeActive: boolean; onOpen: () => void; onClose: () => void }) {
+  useEscapeLayer(onClose, escapeActive && open);
+  const anchor = useAnchorAbovePile(true);
+  const right = anchor
+    ? `${anchor.right + STACK_WIDTH + COLUMN_GAP}px`
+    : `calc(0.5rem + ${STACK_WIDTH + COLUMN_GAP}px + ${SAFE_INSET_CSS.right})`;
+  const bottom = anchor ? `${anchor.bottom}px` : '30%';
+  const { charges, warnings = [] } = props;
+  const marked = chargeHasChoice(props);
+  const costs = charges.map((charge) => `${chargeLabel(charge)} ${charge.cost}`).join(', ');
+  const name = [costs, ...warnings.map(ruleWarningText), marked ? 'a choice is available' : ''].filter(Boolean).join('. ');
   return (
-    <div
-      role="status"
-      data-testid="charge-chip"
-      className={`fixed left-1/2 -translate-x-1/2 ${LAYER_CHARGE_CHIP} flex flex-col gap-1 rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg`}
-      style={{ top: `calc(0.5rem + ${SAFE_INSET_CSS.top})`, width: 'min(16rem, calc(100vw - 9rem))' }}
-    >
-      <ChargeContent {...props} />
-    </div>
+    <>
+      {open && <div data-testid="charge-chip-backdrop" aria-hidden className={`fixed inset-0 ${LAYER_CHARGE_CHIP}`} onClick={onClose} />}
+      <div
+        role="status"
+        data-testid="charge-chip"
+        data-open={open || undefined}
+        className={`fixed ${LAYER_CHARGE_CHIP} animate-fade-in`}
+        style={{
+          right,
+          bottom,
+          maxWidth: `min(${open ? '16rem' : '12rem'}, calc(100vw - ${right} - 0.5rem - ${SAFE_INSET_CSS.left}))`,
+        }}
+      >
+        {open ? (
+          <div
+            data-testid="charge-chip-open"
+            className="flex flex-col gap-1 overflow-auto rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-1.5 shadow-lg"
+            style={{ width: '16rem', maxWidth: '100%', maxHeight: `calc(100dvh - ${bottom} - 0.5rem - ${SAFE_INSET_CSS.top})` }}
+          >
+            <ChargeContent {...props} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="charge-chip-line"
+            aria-label={`${name}. Show the cost`}
+            aria-expanded={false}
+            onClick={onOpen}
+            className="flex max-w-full flex-col rounded-md border border-white/10 bg-bg-secondary/95 px-2 py-0.5 text-left text-xs shadow-lg"
+          >
+            {charges.length > 0 && (
+              <span className="flex h-5 min-w-0 max-w-full items-center gap-1.5">
+                {charges.map((charge) => (
+                  <span key={targetKey(charge.target)} className="flex min-w-0 items-baseline gap-1">
+                    <span data-testid="charge-line-label" title={chargeLabel(charge)} className="min-w-0 truncate text-text-primary">
+                      {chargeLabel(charge)}
+                    </span>{' '}
+                    <span data-testid="charge-line-cost" className="shrink-0 font-semibold text-text-primary">
+                      {charge.cost}
+                    </span>
+                  </span>
+                ))}
+                {marked && (
+                  <span data-testid="charge-line-mark" aria-hidden className="shrink-0 font-semibold text-amber-300">
+                    ⋯
+                  </span>
+                )}
+              </span>
+            )}
+            {warnings.map((warning, i) => (
+              <span key={i} data-testid="charge-line-warning" data-rule={warning.rule} className="max-w-full truncate text-amber-300">
+                {ruleWarningText(warning)}
+              </span>
+            ))}
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 
 // The chip's content as a row of the resolving panel (#3106). It covers nothing, so it stays while the
-// panel is open (#3110), and no button moves under the player's finger. It has its own test id:
-// `useChargeChipBottom` finds the floating chip by `charge-chip`.
+// panel is open (#3110), and no button moves under the player's finger. It has its own test id, so a test tells it
+// from the floating chip, `charge-chip`.
 export function ResolvingCharge(props: ChargeChipProps) {
   return (
     <div

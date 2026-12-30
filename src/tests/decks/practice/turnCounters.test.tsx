@@ -152,9 +152,14 @@ describe("the counter of the turn's counters (#1607)", () => {
     expect(counter).toHaveTextContent('1/7');
     const chip = screen.getByTestId('charge-chip');
     expect(chip).toHaveTextContent('Draw 1');
+    expect(within(chip).queryByTestId('charge-free')).toBeNull();
 
+    // A tap opens the chip's controls (#3139).
     await act(async () => {
-      fireEvent.click(within(chip).getByTestId('charge-free'));
+      fireEvent.click(within(chip).getByTestId('charge-chip-line'));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByTestId('charge-chip')).getByTestId('charge-free'));
     });
     expect(counter).toHaveTextContent('0/7');
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', 'Undo: Charged a draw 0 counters (was 1)');

@@ -168,17 +168,46 @@ describe('ChargeRow shows the use beside the choice (#1713)', () => {
   it('renders both buttons, and the use calls its handler until it is used', () => {
     const onUse = jest.fn();
     const { rerender } = render(
-      <ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />,
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge()]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+        uses={{ onUse, available: () => true }}
+      />,
     );
     expect(screen.getByTestId('charge-choice')).toHaveTextContent('Discard a card: −2');
     fireEvent.click(screen.getByTestId('charge-use'));
     expect(onUse).toHaveBeenCalledWith(target, 'n1');
     rerender(
-      <ChargeChip charges={[charge(true)]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />,
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge(true)]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+        uses={{ onUse, available: () => true }}
+      />,
     );
     expect(screen.getByTestId('charge-use')).toBeDisabled();
     expect(screen.getByTestId('charge-use')).toHaveTextContent('(used)');
-    rerender(<ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => false }} />);
+    rerender(
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge()]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+        uses={{ onUse, available: () => false }}
+      />,
+    );
     expect(screen.getByTestId('charge-use')).toBeDisabled();
   });
 });

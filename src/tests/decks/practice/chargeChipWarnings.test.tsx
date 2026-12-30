@@ -9,7 +9,18 @@ const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: 'Da
 
 describe('the warnings in the charge chip (#1821)', () => {
   it('shows each warning below the charge, with charges', () => {
-    render(<ChargeChip charges={[charge]} warnings={[{ rule: 'unique', title: 'Data' }]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} />);
+    render(
+      <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
+        charges={[charge]}
+        warnings={[{ rule: 'unique', title: 'Data' }]}
+        onCorrect={jest.fn()}
+        onRaiseLimit={jest.fn()}
+      />,
+    );
     expect(screen.getByText('Data')).toBeInTheDocument();
     const line = screen.getByTestId('charge-warning');
     expect(line).toHaveTextContent('Unique: Data is already in play');
@@ -19,6 +30,10 @@ describe('the warnings in the charge chip (#1821)', () => {
   it('shows the warnings alone, with no charge', () => {
     render(
       <ChargeChip
+        open
+        escapeActive
+        onOpen={() => {}}
+        onClose={() => {}}
         charges={[]}
         warnings={[{ rule: 'limitPerShip', title: 'Inspiring Leader', place: 'Attack Ship' }]}
         onCorrect={jest.fn()}

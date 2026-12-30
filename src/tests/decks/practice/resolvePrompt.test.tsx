@@ -116,7 +116,7 @@ describe('presentationOf of the hand-arc steps (#2463)', () => {
       <ResolvePrompt
         step={{ step: 'draw', groups: [], fixed: 4, onDraw }}
         picks={[]}
-        chipShown={false}
+
         hidden={false}
         escapeActive
         onCollapse={() => {}}
@@ -133,7 +133,7 @@ describe('presentationOf of the hand-arc steps (#2463)', () => {
       <ResolvePrompt
         step={{ step: 'discardDraw', draw: 2, hand: [], onDiscardDraw }}
         picks={['h1']}
-        chipShown={false}
+
         hidden={false}
         escapeActive
         onCollapse={() => {}}
@@ -155,7 +155,7 @@ describe('the candidate row and the prompt (#1870)', () => {
     const onPick = jest.fn();
     const { rerender } = render(
       <>
-        <ResolvePrompt step={step} picks={[]} chipShown={false} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
+        <ResolvePrompt step={step} picks={[]} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
         <ResolveCandidates step={step} picked={null} bottom={100} hidden={false} onPick={onPick} />
       </>,
     );
@@ -167,7 +167,7 @@ describe('the candidate row and the prompt (#1870)', () => {
     expect(onPick).toHaveBeenCalledWith('p0');
     rerender(
       <>
-        <ResolvePrompt step={step} picks={['p0']} chipShown={false} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
+        <ResolvePrompt step={step} picks={['p0']} hidden={false} escapeActive onCollapse={() => {}} onCancel={() => {}} />
         <ResolveCandidates step={step} picked="p0" bottom={100} hidden={false} onPick={onPick} />
       </>,
     );
@@ -184,7 +184,7 @@ describe('the candidate row and the prompt (#1870)', () => {
       <ResolvePrompt
         step={{ step: 'bottom', count: 3, hand: [], onPlace }}
         picks={['c', 'a', 'b']}
-        chipShown={false}
+
         hidden={false}
         escapeActive
         onCollapse={() => {}}
@@ -199,7 +199,7 @@ describe('the candidate row and the prompt (#1870)', () => {
 
   it('collapses on Escape, and does nothing on Escape while hidden by a drag', () => {
     const onCollapse = jest.fn();
-    const props = { step: drawStep(), picks: [], chipShown: false, escapeActive: true, onCollapse, onCancel: () => {} };
+    const props = { step: drawStep(), picks: [], escapeActive: true, onCollapse, onCancel: () => {} };
     const { rerender } = render(<ResolvePrompt {...props} hidden />);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onCollapse).not.toHaveBeenCalled();
@@ -212,18 +212,14 @@ describe('the candidate row and the prompt (#1870)', () => {
 // Issue #1928: the discard segment's prompt.
 describe('the discard prompt (#1928)', () => {
   const prompt = (picks: string[], onDiscard = jest.fn(), onCancel = jest.fn()) =>
-    render(
-      <DiscardPrompt count={2} picks={picks} chipShown={false} hidden={false} escapeActive onDiscard={onDiscard} onCancel={onCancel} />,
-    );
+    render(<DiscardPrompt count={2} picks={picks} hidden={false} escapeActive onDiscard={onDiscard} onCancel={onCancel} />);
 
   it('asks for the excess, counts the picks, and enables Discard only at the count', () => {
     const { rerender } = prompt([]);
     expect(screen.getByTestId('discard-prompt-task')).toHaveTextContent('Discard 2 cards');
     expect(screen.getByTestId('discard-prompt-count')).toHaveTextContent('0 of 2');
     expect(screen.getByTestId('discard-prompt-done')).toBeDisabled();
-    rerender(
-      <DiscardPrompt count={2} picks={['a']} chipShown={false} hidden={false} escapeActive onDiscard={() => {}} onCancel={() => {}} />,
-    );
+    rerender(<DiscardPrompt count={2} picks={['a']} hidden={false} escapeActive onDiscard={() => {}} onCancel={() => {}} />);
     expect(screen.getByTestId('discard-prompt-count')).toHaveTextContent('1 of 2');
     expect(screen.getByTestId('discard-prompt-done')).toBeDisabled();
   });
@@ -243,7 +239,7 @@ describe('the discard prompt (#1928)', () => {
     fireEvent.click(screen.getByTestId('discard-prompt-cancel'));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(2);
-    rerender(<DiscardPrompt count={2} picks={[]} chipShown={false} hidden escapeActive onDiscard={() => {}} onCancel={onCancel} />);
+    rerender(<DiscardPrompt count={2} picks={[]} hidden escapeActive onDiscard={() => {}} onCancel={onCancel} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(2);
   });

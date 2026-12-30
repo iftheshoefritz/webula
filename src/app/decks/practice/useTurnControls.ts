@@ -24,14 +24,16 @@ export interface TurnControlsArgs {
 }
 
 // The last charge, by the index of its entry in the log. A correction through the chip or the row makes a new object of
-// it, which starts the chip's time again.
-export type ChargeChipEntry = { entry: number };
+// it, which starts the chip's time again. `open`: the floating chip shows its full content after a tap (#3139). A new
+// entry, undo, redo and reset make a closed one.
+export type ChargeChipEntry = { entry: number; open?: boolean };
 
 // How long the last charge shows (#3110). The row of a resolving panel stays while the panel is open. The floating chip
 // shows for `CHARGE_CHIP_MS` with no panel open: from the charge, from a correction, or from the moment the panel closes
 // or collapses to its small card. The entry outlives the chip while a card, an order or a trigger is still in progress
 // (`inProgress`), so the panel shows the row again when it opens from the small card. After that it goes with the chip,
-// or a later panel would show the charge of an earlier play.
+// or a later panel would show the charge of an earlier play. An open chip does not time out, and closing it makes a new
+// object, which gives it its full time again (#3139). A panel that opens closes it.
 export function useFloatingCharge({
   chargeChip,
   setChargeChip,
@@ -47,12 +49,14 @@ export function useFloatingCharge({
   const floating = chargeChip !== null && !panelOpen && chargeChip !== timedOut;
   // Adjusted during render: an open panel gives the chip its full time again for when it closes.
   if (panelOpen && timedOut) setTimedOut(null);
+  if (panelOpen && chargeChip?.open) setChargeChip({ entry: chargeChip.entry });
   if (chargeChip && chargeChip === timedOut && !panelOpen && !inProgress) setChargeChip(null);
+  const timing = floating && !chargeChip.open;
   useEffect(() => {
-    if (!floating) return;
+    if (!timing) return;
     const timer = setTimeout(() => setTimedOut(chargeChip), CHARGE_CHIP_MS);
     return () => clearTimeout(timer);
-  }, [chargeChip, floating]);
+  }, [chargeChip, timing]);
   return floating;
 }
 

@@ -17,12 +17,13 @@
 // An offer with no card of the player's (a rule row, a row of the bot's deck) shows a plain tile with the name of
 // the card that made it (`offerCardOf`).
 
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
 // The registry first: `./triggers` entered first meets a cycle of its imports.
 import { responseOfRow } from '../../../lib/triggers';
 import { offerCardOf, offerSkippable, type TriggerOffer } from './triggers';
 import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
+import { STACK_WIDTH, useAnchorAbovePile } from './useAnchorAbovePile';
 import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
 import IconText from '../../../components/IconText';
 import Button from '../../../components/Button';
@@ -38,49 +39,14 @@ const offerKey = (o: TriggerOffer): string =>
 const isMandatory = (o: TriggerOffer): boolean => responseOfRow(o.row).mandatory;
 
 // The closed stack: the front image, and up to two edges behind it, `EDGE` apart.
-const FRONT_WIDTH = 44; // px
-const FRONT_HEIGHT = 62; // px
 const EDGE = 4; // px
-export const STACK_WIDTH = FRONT_WIDTH + 2 * EDGE; // px
+const FRONT_WIDTH = STACK_WIDTH - 2 * EDGE; // px
+const FRONT_HEIGHT = 62; // px
 // The size of a card in the open view.
 const OPEN_WIDTH = 88; // px
 const OPEN_HEIGHT = 123; // px
 // The width of an offer in the open view: room for the whole trigger text, which is the reason to open it.
 const OFFER_WIDTH = 176; // px
-// The gap between the stack and the top of the dilemma pile group.
-const STACK_GAP = 6; // px
-
-type Anchor = { right: number; bottom: number };
-
-// The right and the bottom of the stack, from the rendered dilemma pile group, or null with no group (a test).
-// Measured on each render, on a resize of the window, and on a resize of the group or of any element around it: a
-// ResizeObserver reports no move, and the group moves with its size unchanged when the page around it settles, as when
-// a saved attempt loads (`?fixture=bot-responses`).
-function useAnchorAbovePile(shown: boolean): Anchor | null {
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
-  useLayoutEffect(() => {
-    const group = shown ? document.querySelector<HTMLElement>('[data-testid="dilemma-pile-group"]') : null;
-    if (!group) return;
-    const measure = () => {
-      const rect = group.getBoundingClientRect();
-      const next = {
-        right: Math.max(0, Math.round(window.innerWidth - rect.right)),
-        bottom: Math.round(window.innerHeight - rect.top + STACK_GAP),
-      };
-      setAnchor((prev) => (prev && prev.right === next.right && prev.bottom === next.bottom ? prev : next));
-    };
-    measure();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    for (let element: HTMLElement | null = group; element; element = element.parentElement) observer?.observe(element);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  });
-  return anchor;
-}
-
 // The image of an offer's card, or a plain tile with its name. A card of the player's previews on a hold.
 function OfferImage({ offer, width, height }: { offer: TriggerOffer; width: number; height: number }) {
   if (offer.source) return <HeldCardImage instance={offer.source} width={width} height={height} />;
