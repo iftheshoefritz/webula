@@ -39,7 +39,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         <Providers>
           <ErrorBoundary>{children}</ErrorBoundary>
           <ConsentBanner />
-          <footer className="text-center text-xs text-gray-500 py-4">
+          <footer className="text-center text-3xs text-gray-500 py-4">
             <Link href="/privacy" className="underline hover:text-gray-300">
               Privacy Policy
             </Link>

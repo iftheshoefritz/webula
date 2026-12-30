@@ -39,7 +39,7 @@
   /* ==================== */
 
   .surface {
-    @apply bg-white/[0.02] border border-white/[0.06] rounded-xl;
+    @apply bg-white/[0.02] border border-white/[0.06] rounded-lg;
   }
 
   .surface-hover {
@@ -63,7 +63,7 @@
   .input,
   .input-search {
     @apply w-full
-           bg-white/[0.05] border border-white/10 rounded-lg
+           bg-white/[0.05] border border-white/10 rounded-md
            px-3.5 py-2.5
            text-[16px] text-text-primary font-body
            placeholder:text-text-disabled
@@ -76,7 +76,7 @@
 
   .input-search-icon {
     @apply absolute right-3.5 top-1/2 -translate-y-1/2
-           text-text-disabled text-base;
+           text-text-disabled text-xs;
   }
 
   /* ==================== */
@@ -85,16 +85,16 @@
 
   .syntax-panel {
     @apply mt-3 p-3
-           bg-black/30 rounded-xl
+           bg-black/30 rounded-lg
            border border-white/[0.04];
   }
 
   .syntax-panel-title {
-    @apply text-xs text-text-muted uppercase tracking-wider mb-2.5;
+    @apply text-3xs text-text-muted uppercase tracking-[0.1em] mb-2.5;
   }
 
   .syntax-panel-list {
-    @apply flex flex-col gap-1.5 text-sm font-mono;
+    @apply flex flex-col gap-1.5 text-2xs font-mono;
   }
 
   .syntax-panel-row {
@@ -106,7 +106,7 @@
   }
 
   .syntax-panel-desc {
-    @apply text-text-muted text-xs;
+    @apply text-text-muted text-3xs;
   }
 
   /* ==================== */
@@ -162,20 +162,20 @@
   .btn-primary {
     @apply px-3 py-1.5
            bg-gradient-button text-text-primary
-           rounded-md text-sm font-medium
+           rounded-sm text-2xs font-medium
            hover:brightness-110 transition-all duration-150
            cursor-pointer;
   }
 
   .btn-icon {
     @apply w-8 h-8 flex items-center justify-center
-           bg-white/[0.05] border border-white/10 rounded-md
+           bg-white/[0.05] border border-white/10 rounded-sm
            text-text-secondary hover:text-text-primary hover:bg-white/[0.1]
            transition-colors duration-150 cursor-pointer;
   }
 
   .btn-icon-sm {
-    @apply w-6 h-6 text-xs;
+    @apply w-6 h-6 text-3xs;
   }
 
   /* The left column of the touch practice table (#1394), in the look of the fullscreen close button
@@ -194,8 +194,8 @@
 
   .filter-chip-add {
     @apply inline-flex items-center gap-1.5 px-2.5 py-1.5
-           bg-white/[0.05] border border-white/10 rounded-lg
-           text-sm text-text-muted hover:text-text-primary hover:bg-white/[0.08]
+           bg-white/[0.05] border border-white/10 rounded-md
+           text-2xs text-text-muted hover:text-text-primary hover:bg-white/[0.08]
            transition-colors cursor-pointer;
   }
 }

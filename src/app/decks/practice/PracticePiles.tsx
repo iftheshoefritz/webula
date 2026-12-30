@@ -154,7 +154,7 @@ function PileDepth({ count, rowScale, faces }: { count: number; rowScale: number
             onError={showCardMissing}
             alt=""
             draggable={false}
-            className="absolute inset-0 w-full h-full rounded-lg object-cover"
+            className="absolute inset-0 w-full h-full rounded-md object-cover"
             style={{
               ...(faces ? cardBorderStyle(cardWidth) : {}),
               transform: `translate(${layer.x}px, ${layer.y}px) rotate(${layer.rotate}deg)`,
@@ -210,7 +210,7 @@ function DiscardPileCard({ topCard, onOpen, rowScale }: { topCard: CardInstance;
         width={120}
         height={167}
         alt="Discard pile"
-        className={`rounded-lg shadow-lg h-auto ${topCard.removedFromGame ? STOPPED_IMAGE_CLASSNAME : ''}`}
+        className={`rounded-md shadow-lg h-auto ${topCard.removedFromGame ? STOPPED_IMAGE_CLASSNAME : ''}`}
         style={{ ...cardBorderStyle(cardWidth), width: cardWidth }}
       />
       {/* A top card removed from the game (#1564) shows the look of the panel's card. */}
@@ -248,7 +248,7 @@ export function DiscardPile({
       data-zone="discard"
       data-highlight={highlight}
       data-landed={landedNonce !== null || undefined}
-      className={`relative flex flex-col items-center gap-1 rounded-lg ${highlightClassName(highlight)}`}
+      className={`relative flex flex-col items-center gap-1 rounded-md ${highlightClassName(highlight)}`}
     >
       <LandedRing nonce={landedNonce} />
       {topCard ? (
@@ -261,7 +261,7 @@ export function DiscardPile({
       ) : (
         <div
           style={pileCardSize(rowScale)}
-          className="rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1"
+          className="rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-3xs text-center leading-tight px-1"
         >
           Discard
         </div>
@@ -314,10 +314,10 @@ function PileHalf({
       aria-label={onDraw ? `${pileName} ${position}, tap to draw` : `${pileName} ${position}`}
       className={`absolute inset-x-0 ${position === 'top' ? 'top-0' : 'bottom-0'} h-1/2 focus:outline-hidden disabled:cursor-not-allowed ${highlightClassName(
         highlight,
-      )} ${position === 'top' ? 'rounded-t-lg' : 'rounded-b-lg'}`}
+      )} ${position === 'top' ? 'rounded-t-md' : 'rounded-b-md'}`}
     >
       {showLabel && isOver && (
-        <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white bg-black/60 rounded">
+        <span className="absolute inset-0 flex items-center justify-center text-4xs leading-[inherit] font-bold text-white bg-black/60 rounded">
           {label}
         </span>
       )}
@@ -410,7 +410,7 @@ function PileArt({ alt, shuffleCount, cardWidth }: { alt: string; shuffleCount: 
       key={shuffleCount}
       data-testid="pile-art"
       data-shuffled={shuffleCount > 0 ? 'true' : undefined}
-      className={`pointer-events-none absolute inset-0 rounded-lg ${
+      className={`pointer-events-none absolute inset-0 rounded-md ${
         shuffleCount > 0 ? 'motion-safe:animate-pile-shuffle motion-reduce:animate-pile-shuffle-ring' : ''
       }`}
     >
@@ -419,7 +419,7 @@ function PileArt({ alt, shuffleCount, cardWidth }: { alt: string; shuffleCount: 
         width={120}
         height={167}
         alt={alt}
-        className="rounded-lg shadow-lg group-hover:shadow-accent/30 transition-shadow w-full h-full object-cover"
+        className="rounded-md shadow-lg group-hover:shadow-accent/30 transition-shadow w-full h-full object-cover"
         style={cardBorderStyle(cardWidth)}
       />
     </div>
@@ -496,7 +496,7 @@ export function DilemmaPileButton({
   );
   return (
     <div
-      className={`relative rounded-lg group ${count === 0 ? 'opacity-50' : ''}`}
+      className={`relative rounded-md group ${count === 0 ? 'opacity-50' : ''}`}
       style={size}
       data-testid="dilemma-pile"
       data-pile-count={count}
@@ -510,7 +510,7 @@ export function DilemmaPileButton({
             <PileArt alt="Face-down dilemma pile" shuffleCount={shuffleCount} cardWidth={size.width} />
           </>
         ) : (
-          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1">
+          <div className="pointer-events-none w-full h-full rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-3xs text-center leading-tight px-1">
             Dilemma
           </div>
         )}
@@ -572,7 +572,7 @@ export function DrawPileButton({
   );
   return (
     <div
-      className={`relative rounded-lg group ${count === 0 ? 'opacity-50' : ''}`}
+      className={`relative rounded-md group ${count === 0 ? 'opacity-50' : ''}`}
       style={size}
       data-testid="draw-pile"
       data-pile-count={count}
@@ -586,7 +586,7 @@ export function DrawPileButton({
             <PileArt alt="Face-down draw deck" shuffleCount={shuffleCount} cardWidth={size.width} />
           </>
         ) : (
-          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-xs">
+          <div className="pointer-events-none w-full h-full rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-3xs">
             Empty
           </div>
         )}

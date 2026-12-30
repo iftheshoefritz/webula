@@ -51,12 +51,12 @@ export function DilemmaNamePicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search dilemmas"
           aria-label="Search dilemmas"
-          className="w-full min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-sm text-text-primary"
+          className="w-full min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-2xs text-text-primary"
         />
       }
       footer={
         <div className="flex justify-end border-t border-white/10 pt-2">
-          <button type="button" data-testid="dilemma-name-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button type="button" data-testid="dilemma-name-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-2xs">
             {closeLabel}
           </button>
         </div>
@@ -69,13 +69,13 @@ export function DilemmaNamePicker({
           data-testid="dilemma-name-choice"
           data-dilemma-title={t}
           onClick={() => onChoose(t)}
-          className="flex min-h-11 shrink-0 items-center rounded border border-white/10 px-2 text-left text-sm text-text-primary"
+          className="flex min-h-11 shrink-0 items-center rounded border border-white/10 px-2 text-left text-2xs text-text-primary"
         >
           {t}
         </button>
       ))}
-      {matches.length === 0 && <p className="text-sm text-text-secondary">No dilemma matches.</p>}
-      {matches.length > SHOWN && <p className="text-xs text-text-secondary">{matches.length - SHOWN} more: narrow the search.</p>}
+      {matches.length === 0 && <p className="text-2xs text-text-secondary">No dilemma matches.</p>}
+      {matches.length > SHOWN && <p className="text-3xs text-text-secondary">{matches.length - SHOWN} more: narrow the search.</p>}
     </Dialog>
   );
 }

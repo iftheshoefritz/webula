@@ -78,7 +78,7 @@ export function RemovedFromGameLabel() {
   return (
     <span
       data-testid="removed-from-game-label"
-      className="absolute inset-x-0 top-1/2 -translate-y-1/2 pointer-events-none bg-black/75 text-white text-[10px] font-bold uppercase leading-tight text-center px-0.5 py-0.5"
+      className="absolute inset-x-0 top-1/2 -translate-y-1/2 pointer-events-none bg-black/75 text-white text-3xs font-bold uppercase leading-tight text-center px-0.5 py-0.5"
     >
       Removed from game
     </span>
@@ -95,7 +95,7 @@ export function KeptAffiliationLabel({ affiliation }: { affiliation?: string }) 
       data-testid="kept-affiliation"
       data-affiliation={affiliation}
       title={`Now ${label}`}
-      className="absolute top-1 right-1 z-10 max-w-[70%] truncate pointer-events-none rounded-full border border-sky-200 bg-sky-600 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white shadow-md"
+      className="absolute top-1 right-1 z-10 max-w-[70%] truncate pointer-events-none rounded-full border border-sky-200 bg-sky-600 px-1.5 py-0.5 text-4xs font-bold leading-none text-white shadow-md"
     >
       {label}
     </span>
@@ -269,7 +269,7 @@ export function TableCardImage({
   height,
   uncropped = false,
   completed = false,
-  className = 'rounded-md',
+  className = 'rounded-sm',
   showFace = false,
   rangeLeft,
 }: {

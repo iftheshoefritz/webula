@@ -248,7 +248,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
     <div className="flex items-center gap-1 whitespace-nowrap shrink-0">
       {mode === 'load' && (
         <select
-          className="input w-auto text-sm py-1 px-2"
+          className="input w-auto text-2xs py-1 px-2"
           aria-label={`Load mode for ${label}`}
           value={driveLoadModes[file.id] ?? 'full'}
           onChange={(e) => setDriveLoadModes((prev) => ({ ...prev, [file.id]: e.target.value as LoadMode }))}
@@ -309,7 +309,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
         footer={
           mode === 'compare-multi' && ((isSignedIn && hasDriveScope) || showChampionshipFolder || showBeginnerFolder) ? (
             <div className="flex items-center justify-between pt-1">
-              <span className="text-text-secondary text-sm">{selectedIds.size} selected</span>
+              <span className="text-text-secondary text-2xs">{selectedIds.size} selected</span>
               <Button variant="primary" disabled={selectedIds.size < MIN_COMPARE_SELECTION} onClick={handleConfirmSelection}>
                 Compare {selectedIds.size} deck{selectedIds.size === 1 ? '' : 's'}
               </Button>
@@ -325,7 +325,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                   <li key={pendingSaveKey(save)} className={DRIVE_LIST_ROW_CLASS} data-testid="pending-save-row">
                     <span className="flex-1 min-w-0 px-3 truncate" title={save.title}>
                       {save.title}
-                      <span className="ml-2 text-xs text-text-secondary">
+                      <span className="ml-2 text-3xs text-text-secondary">
                         {save.conflict ? 'Saved in this browser; the Drive copy changed' : 'Saved in this browser, waiting for Drive'}
                       </span>
                     </span>
@@ -343,7 +343,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                 <li key={record.fingerprint} className={DRIVE_LIST_ROW_CLASS} data-testid="offline-deck-row">
                   <span className="flex-1 min-w-0 px-3 truncate" title={record.name}>
                     {record.name}
-                    <span className="ml-2 text-xs text-text-secondary">{record.pendingEdit ? PENDING_EDIT_LABEL : 'Offline deck'}</span>
+                    <span className="ml-2 text-3xs text-text-secondary">{record.pendingEdit ? PENDING_EDIT_LABEL : 'Offline deck'}</span>
                   </span>
                   <button
                     type="button"
@@ -519,7 +519,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                             <div className="flex items-center gap-1 whitespace-nowrap shrink-0">
                               {mode === 'load' && (
                                 <select
-                                  className="input w-auto text-sm py-1 px-2"
+                                  className="input w-auto text-2xs py-1 px-2"
                                   value={driveLoadModes[file.id] ?? 'full'}
                                   onChange={(e) => setDriveLoadModes((prev) => ({ ...prev, [file.id]: e.target.value as LoadMode }))}
                                 >

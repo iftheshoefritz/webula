@@ -213,13 +213,13 @@ export default function SearchResults({
               height={fullCardHeight(hoverImageWidth)}
               loading="lazy"
               alt={row.name}
-              className="rounded-xl block"
+              className="rounded-lg block"
               onMouseEnter={handleLargeHover}
               onMouseLeave={handleLargeUnhover}
               onClick={() => onCardSelected && onCardSelected(row)}
               onContextMenu={(event) => onCardDeselected && onCardDeselected(event, row)}
             />
-            <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
+            <div className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_6px_black] pointer-events-none" />
           </div>
           {currentDeck && (
             <div className="absolute top-0 right-0 bg-black/50 text-white rounded-full px-2 py-1">
@@ -250,7 +250,7 @@ export default function SearchResults({
       const isStyled = variant === 'styled';
 
       const cardWrapperClass = isStyled
-        ? 'relative rounded-lg overflow-hidden transition-transform duration-150 hover:scale-[1.02] hover:shadow-lg'
+        ? 'relative rounded-md overflow-hidden transition-transform duration-150 hover:scale-[1.02] hover:shadow-lg'
         : 'relative';
 
       const count = currentDeck ? currentDeck[row.collectorsinfo]?.row?.count || 0 : 0;
@@ -265,13 +265,13 @@ export default function SearchResults({
               height={229}
               loading="lazy"
               alt={row.name}
-              className="w-full h-auto rounded-xl block"
+              className="w-full h-auto rounded-lg block"
               onClick={() => onCardSelected && onCardSelected(row)}
               onContextMenu={(event) => onCardDeselected && onCardDeselected(event, row)}
               onMouseEnter={(event) => handleHover(row.collectorsinfo, event, true)}
               onMouseLeave={handleUnhover}
             />
-            <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
+            <div className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_6px_black] pointer-events-none" />
           </div>
           {isPlaytestCard(row) && <PlaytestBadge className="absolute top-2 left-2 ml-0 bg-black/80 pointer-events-none" />}
           {currentDeck && count > 0 && (
@@ -281,18 +281,18 @@ export default function SearchResults({
                   e.stopPropagation();
                   onCardDeselected?.(e as any, row);
                 }}
-                className="w-5 h-5 flex items-center justify-center text-white text-base leading-none"
+                className="w-5 h-5 flex items-center justify-center text-white text-xs leading-none"
                 aria-label="Remove one"
               >
                 −
               </button>
-              <span className="text-white text-sm font-mono w-4 text-center">{count}</span>
+              <span className="text-white text-2xs font-mono w-4 text-center">{count}</span>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onCardSelected?.(row);
                 }}
-                className="w-5 h-5 flex items-center justify-center text-white text-base leading-none disabled:opacity-40"
+                className="w-5 h-5 flex items-center justify-center text-white text-xs leading-none disabled:opacity-40"
                 disabled={count >= 3}
                 aria-label="Add one"
               >
@@ -346,14 +346,14 @@ export default function SearchResults({
             {(leftIcon || showCost || showPoints) && (
               <span className="flex items-center shrink-0">
                 {leftIcon}
-                {showCost && <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">{row.cost}</span>}
+                {showCost && <span className="text-sm font-bold font-mono text-text-primary w-6 text-center leading-none">{row.cost}</span>}
                 {showPoints && (
-                  <span className="text-lg font-bold font-mono text-text-primary w-6 text-center leading-none">{row.points}</span>
+                  <span className="text-sm font-bold font-mono text-text-primary w-6 text-center leading-none">{row.points}</span>
                 )}
               </span>
             )}
             <span
-              className="font-bold text-text-primary text-lg leading-none uppercase flex-1 min-w-0 truncate"
+              className="font-bold text-text-primary text-sm leading-none uppercase flex-1 min-w-0 truncate"
               onMouseEnter={(e) => withHover && handleHover(row.collectorsinfo, e)}
               onMouseLeave={handleUnhover}
             >
@@ -367,18 +367,18 @@ export default function SearchResults({
                     e.stopPropagation();
                     onCardDeselected?.(e as any, row);
                   }}
-                  className="w-5 h-5 flex items-center justify-center text-white text-base leading-none"
+                  className="w-5 h-5 flex items-center justify-center text-white text-xs leading-none"
                   aria-label="Remove one"
                 >
                   −
                 </button>
-                <span className="text-white text-xs font-mono w-4 text-center">{deckCount}</span>
+                <span className="text-white text-3xs font-mono w-4 text-center">{deckCount}</span>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onCardSelected?.(row);
                   }}
-                  className="w-5 h-5 flex items-center justify-center text-white text-base leading-none disabled:opacity-40"
+                  className="w-5 h-5 flex items-center justify-center text-white text-xs leading-none disabled:opacity-40"
                   disabled={deckCount >= 3}
                   aria-label="Add one"
                 >
@@ -390,7 +390,7 @@ export default function SearchResults({
 
           {/* Personnel: icons, species, INT|CUN|STR, skills, keywords */}
           {type === 'personnel' && (
-            <div className="text-sm text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
+            <div className="text-2xs text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
               {row.icons && <span className="flex items-center gap-0.5">{renderWithIcons(row.icons)}</span>}
               {row.species && <span>{row.species}</span>}
               {(row.integrity || row.cunning || row.strength) && (
@@ -407,7 +407,7 @@ export default function SearchResults({
 
           {/* Mission: quadrant icon, affiliation, span, keywords, skills */}
           {type === 'mission' && (
-            <div className="text-sm text-text-muted mt-0.5 flex flex-wrap gap-x-2 items-center">
+            <div className="text-2xs text-text-muted mt-0.5 flex flex-wrap gap-x-2 items-center">
               {row.quadrant &&
                 (() => {
                   const qSrc = QUADRANT_TO_ICON[row.quadrant.toLowerCase()];
@@ -431,7 +431,7 @@ export default function SearchResults({
 
           {/* Ship: class, staff icons, R/W/S, keywords */}
           {type === 'ship' && (
-            <div className="text-sm text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
+            <div className="text-2xs text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2">
               {row.class && <span>{row.class}</span>}
               {row.staff && <span className="flex items-center gap-0.5">{renderWithIcons(row.staff)}</span>}
               {(row.range || row.weapons || row.shields) && (
@@ -445,19 +445,19 @@ export default function SearchResults({
 
           {/* Dilemma: keywords (type icon is now in header) */}
           {type === 'dilemma' && row.keywords && (
-            <div className="text-sm text-text-muted mt-0.5 flex flex-wrap gap-x-2">
+            <div className="text-2xs text-text-muted mt-0.5 flex flex-wrap gap-x-2">
               <span>{row.keywords}</span>
             </div>
           )}
 
           {/* Event / Interrupt / Equipment: keywords */}
           {(type === 'event' || type === 'interrupt' || type === 'equipment') && row.keywords && (
-            <div className="text-sm text-text-muted mt-0.5">{row.keywords}</div>
+            <div className="text-2xs text-text-muted mt-0.5">{row.keywords}</div>
           )}
 
           {/* Full gametext */}
           {row.gametext && (
-            <div className="text-sm text-text-muted mt-1 leading-relaxed flex flex-wrap items-center gap-x-0.5">
+            <div className="text-2xs text-text-muted mt-1 leading-relaxed flex flex-wrap items-center gap-x-0.5">
               {renderWithIcons(row.gametext)}
             </div>
           )}

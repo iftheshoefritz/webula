@@ -29,13 +29,13 @@ const DISABLED = 'disabled:cursor-default disabled:opacity-50';
 export function choiceOptionClassName(variant: Variant, selected: boolean): string {
   switch (variant) {
     case 'row':
-      return `flex min-h-11 items-center gap-2 rounded border px-2 text-left text-sm text-text-primary ${DISABLED} ${
+      return `flex min-h-11 items-center gap-2 rounded border px-2 text-left text-2xs text-text-primary ${DISABLED} ${
         selected ? 'border-accent bg-accent/20' : 'border-white/10'
       }`;
     case 'image':
-      return `relative shrink-0 rounded-md border-2 ${DISABLED} ${selected ? 'border-accent bg-accent/20' : 'border-transparent'}`;
+      return `relative shrink-0 rounded-sm border-2 ${DISABLED} ${selected ? 'border-accent bg-accent/20' : 'border-transparent'}`;
     case 'chip':
-      return `min-h-11 rounded border px-2 text-sm ${DISABLED} ${
+      return `min-h-11 rounded border px-2 text-2xs ${DISABLED} ${
         selected ? 'border-accent bg-accent text-white' : 'border-white/10 text-text-primary'
       }`;
   }
@@ -65,7 +65,7 @@ export default function ChoiceOption({ variant, selected, badge, className = '',
       )}
       {children}
       {variant === 'image' && selected && (
-        <span className="pointer-events-none absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white">
+        <span className="pointer-events-none absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-2xs leading-[inherit] font-semibold text-white">
           {badge ?? <CheckMark className="h-3 w-3" />}
         </span>
       )}

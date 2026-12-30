@@ -18,6 +18,11 @@ is green, the theme's `accent` (#3127, #3131). The `danger` red is for an action
 discards (#3130). The muted text stays light enough to read (#3133). `src/tests/themeContrast.test.ts` holds
 the pairs that must stay readable.
 
+**Sizes and corners.** Text sizes, corners and letter spacing use the standard Tailwind names with
+their standard values (#3135). `text-2xs` (11 px), `text-3xs` (10 px) and `text-4xs` (9 px) are ours,
+for the small screen. Never give a standard name another value in the theme:
+`src/tests/themeStandardNames.test.ts` fails when it does.
+
 **Press a button.** `Button` (`src/components/Button.tsx`): `primary` for the main action, `secondary`
 beside it, `danger`, and `icon` for a glyph with an `aria-label`. A look is shared as a component,
 not as one more class (#3127). See it on Compare deck of `/decks?fixture=1`.
@@ -96,5 +101,4 @@ bare z-index in the component (#897). Its header comment holds the order.
 - **Buttons outside `Button`.** Many buttons still write their own utilities or the `btn-*` classes of
   `src/styles/globals.css`.
 - **Z-indexes outside the practice table.** The search and the deck builder use bare z-index values.
-- **Sizes and corners.** #3135 gives the text sizes and the corners standard names, and #3136 moves
-  the theme to `globals.css`.
+- **Where the theme lives.** #3136 moves it from `tailwind.config.js` to `globals.css`.

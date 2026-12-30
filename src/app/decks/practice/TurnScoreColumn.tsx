@@ -80,8 +80,8 @@ export function TurnScoreColumn({
   openingHand?: { onDraw: () => void; empty: boolean } | null;
 }) {
   const { compact, tapRow, listRow, tapText, listText, numberLine } = layout;
-  const label = layout.labels ? 'block text-[10px] uppercase tracking-wide leading-3 text-text-muted' : 'sr-only';
-  const number = compact ? 'text-sm font-semibold' : 'text-lg font-semibold';
+  const label = layout.labels ? 'block text-3xs uppercase tracking-[0.08em] leading-3 text-text-muted' : 'sr-only';
+  const number = compact ? 'text-2xs font-semibold' : 'text-sm font-semibold';
   const look = touch ? 'btn-system' : 'btn-icon';
   const button = `${look} w-full disabled:opacity-50 disabled:cursor-not-allowed`;
   const tapStyle: React.CSSProperties = { height: tapRow, fontSize: tapText };

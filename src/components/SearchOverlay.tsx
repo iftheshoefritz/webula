@@ -58,16 +58,16 @@ export default function SearchOverlay({ label, hqOptions, selectedHq, anchorRef,
   return (
     <div
       ref={overlayRef}
-      className={`absolute z-50 min-w-[14rem] rounded-lg border border-white/15 bg-bg-secondary shadow-xl py-1 ${alignRight ? 'right-0' : 'left-0'} ${openUpward ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+      className={`absolute z-50 min-w-[14rem] rounded-md border border-white/15 bg-bg-secondary shadow-xl py-1 ${alignRight ? 'right-0' : 'left-0'} ${openUpward ? 'bottom-full mb-1' : 'top-full mt-1'}`}
       role="menu"
     >
-      <div className="px-3 py-2 text-[10px] uppercase tracking-wider text-text-muted bg-white/[0.03] rounded-t-lg border-b border-white/10 mb-1">
+      <div className="px-3 py-2 text-3xs leading-[inherit] uppercase tracking-[0.1em] text-text-muted bg-white/[0.03] rounded-t-md border-b border-white/10 mb-1">
         Search <span className="text-text-secondary capitalize">{label}</span> matching
       </div>
       {activeHq && (
         <button
           role="menuitem"
-          className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-white/10 flex items-center gap-2"
+          className="w-full text-left px-3 py-1.5 text-3xs text-text-primary hover:bg-white/10 flex items-center gap-2"
           onClick={() => onSelect(activeHq.value)}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
@@ -78,7 +78,7 @@ export default function SearchOverlay({ label, hqOptions, selectedHq, anchorRef,
         <button
           key={opt.value}
           role="menuitem"
-          className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-white/10"
+          className="w-full text-left px-3 py-1.5 text-3xs text-text-primary hover:bg-white/10"
           onClick={() => onSelect(opt.value)}
         >
           {opt.label}
@@ -87,14 +87,14 @@ export default function SearchOverlay({ label, hqOptions, selectedHq, anchorRef,
       <div className="border-t border-white/10 mt-1" />
       <button
         role="menuitem"
-        className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-white/10"
+        className="w-full text-left px-3 py-1.5 text-3xs text-text-primary hover:bg-white/10"
         onClick={() => onSelect('currentDeck')}
       >
         Playable in this deck
       </button>
       <button
         role="menuitem"
-        className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-white/10"
+        className="w-full text-left px-3 py-1.5 text-3xs text-text-primary hover:bg-white/10"
         onClick={() => onSelect(null)}
       >
         Any HQ

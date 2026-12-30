@@ -70,7 +70,7 @@ const RadarChart = ({ labels, series }: RadarChartProps) => {
   return (
     <>
       {series.length > 1 && (
-        <div className="flex gap-4 text-xs text-text-secondary mb-2">
+        <div className="flex gap-4 text-3xs text-text-secondary mb-2">
           {series.map((s, i) => {
             const hidden = hiddenLabels.has(s.label);
             return (

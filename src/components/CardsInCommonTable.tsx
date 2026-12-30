@@ -95,7 +95,7 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 text-sm text-text-secondary">
+      <div className="flex items-center gap-2 text-2xs text-text-secondary">
         Appearing in more than
         <div className="flex items-center gap-2">
           <button
@@ -106,7 +106,7 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
           >
             &minus;
           </button>
-          <span className="font-mono text-lg min-w-[2ch] text-center" aria-label="Appearing in more than">
+          <span className="font-mono text-sm min-w-[2ch] text-center" aria-label="Appearing in more than">
             {effectiveThreshold}
           </span>
           <button
@@ -120,7 +120,7 @@ export default function CardsInCommonTable({ decks, filterFunction }: CardsInCom
         </div>
         decks
       </div>
-      <table className="text-sm w-full">
+      <table className="text-2xs w-full">
         <thead>
           <tr>
             <th className="text-left text-text-secondary font-normal py-1 pr-4">

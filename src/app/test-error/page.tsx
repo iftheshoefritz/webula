@@ -33,7 +33,7 @@ function TestErrorPageInner() {
   return (
     <main className="flex flex-col items-center justify-center min-h-screen gap-6 p-8">
       <h1 className="text-2xl font-semibold">Error Boundary Test Page</h1>
-      <p className="text-gray-500 text-sm max-w-md text-center">
+      <p className="text-gray-500 text-2xs max-w-md text-center">
         Use these buttons to verify that the ErrorBoundary and PostHog error monitoring are correctly configured. Check your PostHog
         dashboard for captured exceptions after triggering an error.
       </p>
@@ -50,7 +50,7 @@ function TestErrorPageInner() {
         {serverLoading ? 'Invoking…' : 'Invoke server-side error endpoint'}
       </button>
 
-      {serverResult && <pre className="mt-4 p-4 bg-gray-800 text-gray-200 rounded text-sm max-w-xl overflow-auto">{serverResult}</pre>}
+      {serverResult && <pre className="mt-4 p-4 bg-gray-800 text-gray-200 rounded text-2xs max-w-xl overflow-auto">{serverResult}</pre>}
     </main>
   );
 }

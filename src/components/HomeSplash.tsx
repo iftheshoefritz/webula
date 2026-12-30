@@ -88,16 +88,16 @@ export default function HomeSplash({
             href={startPageHref(page)}
             onClick={(event) => choose(page, event)}
             data-testid={`home-choice-${page}`}
-            className="flex items-center gap-3 rounded-md border border-white/10 bg-bg-secondary px-4 py-2.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary landscape:flex-col landscape:gap-1 landscape:py-4 landscape:text-center"
+            className="flex items-center gap-3 rounded-sm border border-white/10 bg-bg-secondary px-4 py-2.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary landscape:flex-col landscape:gap-1 landscape:py-4 landscape:text-center"
           >
-            <span className="text-xl text-accent" aria-hidden="true">
+            <span className="text-base text-accent" aria-hidden="true">
               {icon}
             </span>
             <span className="flex flex-col">
-              <span className="text-base text-text-primary">{label}</span>
-              <span className="text-xs text-text-muted">{detail}</span>
+              <span className="text-xs leading-4.5 text-text-primary">{label}</span>
+              <span className="text-3xs text-text-muted">{detail}</span>
               {remembered === page && (
-                <span data-testid="home-remembered" className="text-xs text-accent">
+                <span data-testid="home-remembered" className="text-3xs text-accent">
                   Your start page
                 </span>
               )}
@@ -107,7 +107,7 @@ export default function HomeSplash({
       </div>
       {/* No dismiss: a choice leaves it behind, and the search still offers it. */}
       {update?.updateReady && <UpdatePrompt update={update} className="mt-3 w-full max-w-[18rem] landscape:max-w-[40rem]" />}
-      <label className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
+      <label className="mt-3 flex items-center gap-2 text-2xs text-text-secondary">
         <input
           type="checkbox"
           data-testid="home-remember"
@@ -118,7 +118,7 @@ export default function HomeSplash({
         Remember my choice
       </label>
       {remembered !== null && (
-        <p className="mt-1 text-center text-xs text-text-muted">Turn this off and make a choice to forget your start page.</p>
+        <p className="mt-1 text-center text-3xs text-text-muted">Turn this off and make a choice to forget your start page.</p>
       )}
     </div>
   );

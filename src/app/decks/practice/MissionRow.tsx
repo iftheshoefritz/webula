@@ -859,7 +859,7 @@ function MissionToggleButton({
         onSetCompleted(missionIndex, !completed);
       }}
       aria-pressed={completed}
-      className={`sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 ${LAYER_COUNT_BADGE} focus:rounded focus:bg-black/80 focus:px-1 focus:text-[9px] focus:text-text-primary`}
+      className={`sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 ${LAYER_COUNT_BADGE} focus:rounded focus:bg-black/80 focus:px-1 focus:text-4xs focus:text-text-primary`}
     >
       {`Mark ${cardDisplayName(mission.card)} ${completed ? 'not complete' : 'complete'}`}
     </button>
@@ -1473,11 +1473,11 @@ function MissionHalfTarget({
         style={{ right: -(side.gap + side.width), bottom: -reach }}
       >
         <div
-          className={`${partClassName} left-0 bottom-0 rounded-b-lg`}
+          className={`${partClassName} left-0 bottom-0 rounded-b-md`}
           style={{ right: side.gap + side.width, height: `calc(50% + ${reach / 2}px)` }}
         >
           {split && isOver && (
-            <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white bg-black/60 rounded">
+            <span className="absolute inset-0 flex items-center justify-center text-4xs leading-[inherit] font-bold text-white bg-black/60 rounded">
               {label}
             </span>
           )}
@@ -1491,13 +1491,13 @@ function MissionHalfTarget({
       ref={setNodeRef}
       data-zone={dropId}
       data-highlight={highlight}
-      className={`absolute inset-x-0 h-1/2 pointer-events-none ${half === 'under' ? 'top-0 rounded-t-lg' : 'bottom-0 rounded-b-lg'} ${
+      className={`absolute inset-x-0 h-1/2 pointer-events-none ${half === 'under' ? 'top-0 rounded-t-md' : 'bottom-0 rounded-b-md'} ${
         split ? highlightClassName(highlight) : ''
       }`}
       style={reach > 0 ? { [half === 'under' ? 'top' : 'bottom']: -reach, height: `calc(50% + ${reach}px)` } : undefined}
     >
       {split && isOver && (
-        <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white bg-black/60 rounded">
+        <span className="absolute inset-0 flex items-center justify-center text-4xs leading-[inherit] font-bold text-white bg-black/60 rounded">
           {label}
         </span>
       )}
@@ -1813,7 +1813,7 @@ export function MissionCard({
             </>
           ) : (
             <div
-              className="relative w-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[9px]"
+              className="relative w-full rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-4xs leading-[inherit]"
               style={{ height: cardArtHeight }}
             >
               Mission
@@ -2010,7 +2010,7 @@ export default function MissionRow({
               <div
                 data-testid={`lean-veil-${idx}`}
                 aria-hidden
-                className="absolute z-20 rounded-lg"
+                className="absolute z-20 rounded-md"
                 style={{
                   top: -underMissionHeadroom(scale, desktop),
                   bottom: 0,

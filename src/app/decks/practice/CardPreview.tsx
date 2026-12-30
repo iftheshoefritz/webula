@@ -27,7 +27,7 @@ import { MeasuredAttributePatches } from './CalculatedAttributePatches';
 
 // The "Face down" badge, shared with the card list panel's mark on a face-down card (#826).
 export const FACE_DOWN_LABEL = 'Face down';
-export const FACE_DOWN_BADGE_CLASSNAME = 'bg-black/70 text-text-primary text-xs font-medium px-2 py-1 rounded';
+export const FACE_DOWN_BADGE_CLASSNAME = 'bg-black/70 text-text-primary text-3xs font-medium px-2 py-1 rounded';
 
 // Issue #946, #1458: on a desktop (`(pointer: fine)`) the preview is no taller than
 // `PREVIEW_MAX_HEIGHT`, 499 px, the native height of the card image. At 90% of a desktop window it
@@ -79,7 +79,7 @@ export default function CardPreview({
         data-testid="card-preview-enlarged"
         src={faceUpImageSrc(instance)}
         alt={cardDisplayName(card)}
-        className={`absolute ${edge} top-1/2 -translate-y-1/2 ${PREVIEW_IMAGE_SIZE_CLASSNAME} w-auto rounded-lg shadow-2xl`}
+        className={`absolute ${edge} top-1/2 -translate-y-1/2 ${PREVIEW_IMAGE_SIZE_CLASSNAME} w-auto rounded-md shadow-2xl`}
         style={{ ...PREVIEW_BORDER_STYLE, ...PREVIEW_ASPECT_STYLE, ...edgeInset }}
       />
       {/* #3097: a card in play shows its calculated attributes over the printed boxes. A stopped card's

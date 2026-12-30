@@ -585,7 +585,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
         onClick={() => handleToggleMode('include')}
         disabled={disabled}
         aria-pressed={filterMode === 'include'}
-        className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+        className={`text-3xs px-2 py-1 rounded-sm border transition-colors ${
           filterMode === 'include'
             ? 'bg-green-800/50 border-green-600/60 text-green-400'
             : 'bg-white/[0.03] border-white/10 text-text-muted hover:bg-white/[0.08]'
@@ -597,7 +597,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
         onClick={() => handleToggleMode('exclude')}
         disabled={disabled}
         aria-pressed={filterMode === 'exclude'}
-        className={`text-xs px-2 py-1 rounded-md border transition-colors ${
+        className={`text-3xs px-2 py-1 rounded-sm border transition-colors ${
           filterMode === 'exclude'
             ? 'bg-red-900/50 border-red-600/60 text-red-400'
             : 'bg-white/[0.03] border-white/10 text-text-muted hover:bg-white/[0.08]'
@@ -663,8 +663,8 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
           <span
             key={`${filter.rawText}-${index}`}
             className="filter-chip inline-flex items-center gap-1.5 px-2.5 py-1.5
-                     bg-accent/20 border border-accent/40 rounded-lg
-                     text-sm font-mono text-text-primary"
+                     bg-accent/20 border border-accent/40 rounded-md
+                     text-2xs font-mono text-text-primary"
           >
             <button
               onClick={() => handleEditFilter(filter)}
@@ -720,24 +720,24 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
               {renderIncludeExcludeToggle(true)}
               <div className="flex items-center gap-4 my-2">
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs text-text-muted">Min</span>
+                  <span className="text-3xs text-text-muted">Min</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setRangeMin((m) => m - 1)} className="btn-icon btn-icon-sm" aria-label="−">
                       −
                     </button>
-                    <span className="font-mono text-lg min-w-[2ch] text-center">{rangeMin}</span>
+                    <span className="font-mono text-sm min-w-[2ch] text-center">{rangeMin}</span>
                     <button onClick={() => setRangeMin((m) => m + 1)} className="btn-icon btn-icon-sm" aria-label="+">
                       +
                     </button>
                   </div>
                 </div>
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs text-text-muted">Max</span>
+                  <span className="text-3xs text-text-muted">Max</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setRangeMax((m) => m - 1)} className="btn-icon btn-icon-sm" aria-label="−">
                       −
                     </button>
-                    <span className="font-mono text-lg min-w-[2ch] text-center">{rangeMax}</span>
+                    <span className="font-mono text-sm min-w-[2ch] text-center">{rangeMax}</span>
                     <button onClick={() => setRangeMax((m) => m + 1)} className="btn-icon btn-icon-sm" aria-label="+">
                       +
                     </button>
@@ -762,7 +762,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setSkillsSearch(e.target.value)}
                 placeholder="Search skills..."
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -776,7 +776,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectSkill(skill)}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                       >
                         {skill}
@@ -784,7 +784,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">No skills match</p>
+                  <p className="text-3xs text-text-muted py-1">No skills match</p>
                 );
               })()}
             </>
@@ -798,7 +798,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setAffiliationSearch(e.target.value)}
                 placeholder="Search affiliations..."
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -814,7 +814,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                           role="option"
                           aria-selected={false}
                           onClick={() => handleSelectAffiliation(affiliation.value)}
-                          className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                          className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                         >
                           <span className="inline-flex items-center gap-2">
@@ -826,7 +826,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     })}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">No affiliations match</p>
+                  <p className="text-3xs text-text-muted py-1">No affiliations match</p>
                 );
               })()}
             </>
@@ -840,7 +840,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setSetSearch(e.target.value)}
                 placeholder="Search sets..."
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -854,7 +854,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectSet(set.value)}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                       >
                         {set.label}
@@ -862,7 +862,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">No sets match</p>
+                  <p className="text-3xs text-text-muted py-1">No sets match</p>
                 );
               })()}
             </>
@@ -876,7 +876,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setQuadrantSearch(e.target.value)}
                 placeholder="Search quadrants..."
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -890,7 +890,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectQuadrant(quadrant.value)}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                       >
                         {quadrant.label}
@@ -898,7 +898,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">No quadrants match</p>
+                  <p className="text-3xs text-text-muted py-1">No quadrants match</p>
                 );
               })()}
             </>
@@ -912,7 +912,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setTypeSearch(e.target.value)}
                 placeholder="Search types..."
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -926,7 +926,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectType(cardType)}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                       >
                         {cardType}
@@ -934,7 +934,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">No types match</p>
+                  <p className="text-3xs text-text-muted py-1">No types match</p>
                 );
               })()}
             </>
@@ -948,7 +948,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 onChange={(e) => setSimpleTypeaheadSearch(e.target.value)}
                 placeholder={activeSimpleTypeahead.placeholder}
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -973,7 +973,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                             );
                             closePopover();
                           }}
-                          className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                          className="px-2 py-1 text-2xs text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
                         >
                           <span className="inline-flex items-center gap-2">
@@ -985,7 +985,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                     })}
                   </ul>
                 ) : (
-                  <p className="text-xs text-text-muted py-1">{activeSimpleTypeahead.noMatchText}</p>
+                  <p className="text-3xs text-text-muted py-1">{activeSimpleTypeahead.noMatchText}</p>
                 );
               })()}
             </>
@@ -1002,7 +1002,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 }}
                 placeholder={`Enter ${activeTextInputFilter}...`}
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
-                           rounded-md text-text-primary placeholder-text-muted outline-hidden
+                           rounded-sm text-text-primary placeholder-text-muted outline-hidden
                            focus:border-accent/50"
                 autoFocus
               />
@@ -1023,8 +1023,8 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                   <button
                     key={filter}
                     onClick={() => handleSelectTextFilter(filter)}
-                    className="text-xs px-2 py-1 bg-white/[0.05] border border-white/10
-                               rounded-md text-text-secondary hover:text-text-primary
+                    className="text-3xs px-2 py-1 bg-white/[0.05] border border-white/10
+                               rounded-sm text-text-secondary hover:text-text-primary
                                hover:bg-white/[0.08] transition-colors font-mono"
                     aria-label={`${filter}:`}
                   >
@@ -1040,8 +1040,8 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                   <button
                     key={filter}
                     onClick={() => handleSelectNumericFilter(filter)}
-                    className="text-xs px-2 py-1 bg-white/[0.05] border border-white/10
-                               rounded-md text-text-secondary hover:text-text-primary
+                    className="text-3xs px-2 py-1 bg-white/[0.05] border border-white/10
+                               rounded-sm text-text-secondary hover:text-text-primary
                                hover:bg-white/[0.08] transition-colors font-mono"
                     aria-label={`${filter}:`}
                   >

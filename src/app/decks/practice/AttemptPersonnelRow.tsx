@@ -169,7 +169,7 @@ export default function AttemptPersonnelRow({
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const moveMenuOpen = selectedInRow.length > 0 && moveMenuFor === selectionKey;
-  const buttonClassName = 'btn-primary whitespace-nowrap h-full !px-2 !py-0 text-[10px] leading-none';
+  const buttonClassName = 'btn-primary whitespace-nowrap h-full !px-2 !py-0 text-3xs leading-none';
 
   return (
     <div className="relative flex flex-col items-center" style={{ width, gap: SHIP_ROW_GAP }}>
@@ -273,7 +273,7 @@ export default function AttemptPersonnelRow({
         } ${highlightClassName(highlight)}`}
         style={{ width, height }}
       >
-        {cards.length === 0 && <span className="m-auto text-center text-[10px] leading-tight text-text-muted">{label}</span>}
+        {cards.length === 0 && <span className="m-auto text-center text-3xs leading-tight text-text-muted">{label}</span>}
         {cards.length > 0 && (
           <div
             ref={scrollRef}
@@ -308,12 +308,12 @@ export default function AttemptPersonnelRow({
                     />
                     <TableCardUseBadge id={instance.id} />
                     {/* Inside the card, so the scroller's edge never clips the ring. */}
-                    {selected && <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-accent" />}
+                    {selected && <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-inset ring-accent" />}
                     {botSelected && (
                       <span
                         data-testid="attempt-row-bot-mark"
                         title={botMet ? 'Selected by the dilemma; meets its check' : 'Selected by the dilemma'}
-                        className={`pointer-events-none absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white shadow ring-1 ring-white ${
+                        className={`pointer-events-none absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full text-3xs font-bold text-white shadow ring-1 ring-white ${
                           botMet ? 'bg-red-600' : 'bg-amber-500'
                         }`}
                       >

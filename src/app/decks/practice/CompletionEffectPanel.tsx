@@ -142,7 +142,7 @@ export function CompletionEffectPanel({
             type="button"
             data-testid="completion-effect-skip"
             onClick={() => onComplete([])}
-            className="btn-icon min-h-11 w-auto px-3 text-sm"
+            className="btn-icon min-h-11 w-auto px-3 text-2xs"
           >
             Skip
           </button>
@@ -152,7 +152,7 @@ export function CompletionEffectPanel({
               data-testid="completion-effect-destroy"
               disabled={!ships.length}
               onClick={() => onComplete(destroyShipsActions(table, missionIndex))}
-              className="btn-icon min-h-11 w-auto px-3 text-sm disabled:opacity-40"
+              className="btn-icon min-h-11 w-auto px-3 text-2xs disabled:opacity-40"
             >
               Destroy the ships here
             </button>
@@ -162,7 +162,7 @@ export function CompletionEffectPanel({
             data-testid="completion-effect-confirm"
             disabled={!actions}
             onClick={() => actions && onComplete(actions)}
-            className="btn-icon min-h-11 w-auto px-3 text-sm disabled:opacity-40"
+            className="btn-icon min-h-11 w-auto px-3 text-2xs disabled:opacity-40"
           >
             {effect.kind === 'download'
               ? 'Download'
@@ -177,7 +177,7 @@ export function CompletionEffectPanel({
         </div>
       }
     >
-      <p data-testid="completion-effect-text" className="text-xs italic text-text-muted">
+      <p data-testid="completion-effect-text" className="text-3xs italic text-text-muted">
         {effect.watches ? `${effect.title}: ` : ''}
         <IconText text={effect.text} />
       </p>
@@ -185,13 +185,13 @@ export function CompletionEffectPanel({
         <p
           data-testid="completion-effect-total"
           data-over={overCap ? 'true' : undefined}
-          className={`text-xs ${overCap ? 'text-amber-400' : 'text-text-muted'}`}
+          className={`text-3xs ${overCap ? 'text-amber-400' : 'text-text-muted'}`}
         >
           Total cost {total} of {effect.cap}
         </p>
       )}
       {effect.kind === 'kill' && (
-        <p data-testid="completion-effect-total" className="text-xs text-text-muted">
+        <p data-testid="completion-effect-total" className="text-3xs text-text-muted">
           Picked {picked.length} of up to {effect.upTo}: score {(effect.points ?? 0) * picked.length}
         </p>
       )}
@@ -199,13 +199,13 @@ export function CompletionEffectPanel({
         <p
           data-testid="completion-effect-condition"
           data-met={scores ? 'true' : 'false'}
-          className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}
+          className={`text-2xs ${scores ? 'text-text-primary' : 'text-amber-400'}`}
         >
           {`Condition ${scores ? 'met' : 'not met'}: ${completionConditionText(effect.condition)}.`}
         </p>
       )}
       {effect.kind === 'score' && effect.notChecked && (
-        <p data-testid="completion-effect-not-checked" className="text-xs text-text-muted">
+        <p data-testid="completion-effect-not-checked" className="text-3xs text-text-muted">
           {`Not checked: ${effect.notChecked}.`}
         </p>
       )}
@@ -213,7 +213,7 @@ export function CompletionEffectPanel({
         <p
           data-testid="completion-effect-species"
           data-count={species.length}
-          className={`text-sm ${scores ? 'text-text-primary' : 'text-amber-400'}`}
+          className={`text-2xs ${scores ? 'text-text-primary' : 'text-amber-400'}`}
         >
           {involvedPersonnel(table, missionIndex).length === 0
             ? 'No personnel involved.'
@@ -226,7 +226,7 @@ export function CompletionEffectPanel({
         <div className="relative flex min-h-0 flex-col">
           <div ref={scrollRef} className={`min-h-0 overscroll-contain ${panelScrollClassName(scrolls)}`}>
             {candidates.length === 0 ? (
-              <p className="text-sm text-text-muted">
+              <p className="text-2xs text-text-muted">
                 <IconText text={empty} />
               </p>
             ) : (
@@ -244,7 +244,7 @@ export function CompletionEffectPanel({
                       onClick={() => toggle(c.id)}
                     >
                       <span className="min-w-0 flex-1 truncate">{cardDisplayName(c.card)}</span>
-                      <span className="shrink-0 text-xs text-text-muted">cost {costOf(c)}</span>
+                      <span className="shrink-0 text-3xs text-text-muted">cost {costOf(c)}</span>
                     </ChoiceOption>
                   );
                 })}
@@ -274,7 +274,7 @@ export function CompletionEffectPanel({
         </div>
       )}
       {note && (
-        <p data-testid="completion-effect-note" className="text-xs text-amber-400">
+        <p data-testid="completion-effect-note" className="text-3xs text-amber-400">
           {note}
         </p>
       )}

@@ -246,14 +246,14 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
     <div className="page-container p-4 flex flex-col gap-6 text-text-primary max-w-5xl mx-auto">
       <header>
         <h1 className="text-2xl font-bold">Dilemma bot lab</h1>
-        <p className="text-sm text-text-secondary">
+        <p className="text-2xs text-text-secondary">
           Choose a deck, one of its missions, a crew and N. The bot draws from its Chula pile and chooses an ordered dilemma stack with the
           pile bot&apos;s beam search, the search the practice table uses (#1509).
         </p>
       </header>
 
       <section className="surface p-4 flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">1. The deck and the mission</h2>
+        <h2 className="text-sm font-semibold">1. The deck and the mission</h2>
         <select
           className="input max-w-md"
           value={deckIndex ?? ''}
@@ -279,7 +279,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
           </select>
         )}
         {mission && (
-          <p className="text-sm" data-testid="lab-requirements">
+          <p className="text-2xs" data-testid="lab-requirements">
             Requirements: {mission.requirements}{' '}
             {branches ? (
               <span className="text-accent">(the bot reads these)</span>
@@ -291,9 +291,9 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
       </section>
 
       <section className="surface p-4 flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">2. The crew</h2>
+        <h2 className="text-sm font-semibold">2. The crew</h2>
         <div className="flex flex-wrap gap-2 items-center">
-          <label className="text-sm flex items-center gap-1">
+          <label className="text-2xs flex items-center gap-1">
             Size
             <input
               className="input w-16"
@@ -325,14 +325,14 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
             Add
           </button>
           {crew.length > 0 && (
-            <button className="text-sm underline text-text-secondary" onClick={() => setCrew([])}>
+            <button className="text-2xs underline text-text-secondary" onClick={() => setCrew([])}>
               Remove all
             </button>
           )}
         </div>
-        {message && <p className="text-sm text-red-400">{message}</p>}
+        {message && <p className="text-2xs text-red-400">{message}</p>}
         {crew.length > 0 && (
-          <table className="text-sm w-full" data-testid="lab-crew">
+          <table className="text-2xs w-full" data-testid="lab-crew">
             <thead className="text-text-secondary text-left">
               <tr>
                 <th>Personnel</th>
@@ -369,7 +369,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
           </table>
         )}
         {mission && crew.length > 0 && (
-          <p className="text-sm" data-testid="lab-meets">
+          <p className="text-2xs" data-testid="lab-meets">
             {crew.length} personnel.{' '}
             {meets ? 'They meet the mission requirements.' : 'They do not meet the mission requirements, so every stack fails the attempt.'}
           </p>
@@ -377,8 +377,8 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
       </section>
 
       <section className="surface p-4 flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">3. The attempt and the draw</h2>
-        <div className="flex flex-wrap gap-4 items-center text-sm">
+        <h2 className="text-sm font-semibold">3. The attempt and the draw</h2>
+        <div className="flex flex-wrap gap-4 items-center text-2xs">
           <label className="flex items-center gap-1">
             N
             <input
@@ -412,14 +412,14 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
           <button className="btn-primary" onClick={draw} data-testid="lab-draw">
             Draw N dilemmas
           </button>
-          <span className="text-sm text-text-secondary" data-testid="lab-drawn">
+          <span className="text-2xs text-text-secondary" data-testid="lab-drawn">
             {drawn.length
               ? `${drawn.length} dilemmas drawn, in the order drawn: the first on the left. Hold or hover a card to preview it.`
               : 'Nothing drawn yet.'}
           </span>
         </div>
         {drawn.length > 0 && <DrawnCards drawn={drawn} cards={dilemmaCards} />}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs">
           {OPPONENT_DILEMMAS.map((d) => (
             <label key={d.title} className="flex items-center gap-1">
               <input type="checkbox" checked={drawn.includes(d.title)} onChange={() => toggleTitle(d.title)} />
@@ -427,11 +427,11 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
             </label>
           ))}
         </div>
-        <p className="text-sm text-text-secondary">{stackCount.toLocaleString()} legal ordered stacks.</p>
+        <p className="text-2xs text-text-secondary">{stackCount.toLocaleString()} legal ordered stacks.</p>
       </section>
 
       <section className="surface p-4 flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">4. The bot&apos;s choice</h2>
+        <h2 className="text-sm font-semibold">4. The bot&apos;s choice</h2>
         <div className="flex flex-wrap gap-2">
           <button
             className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
@@ -442,28 +442,28 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
             {running ? 'Choosing…' : 'Choose the stack'}
           </button>
         </div>
-        {!attempt && <p className="text-sm text-text-secondary">Choose a deck, then a mission whose requirements the bot reads.</p>}
+        {!attempt && <p className="text-2xs text-text-secondary">Choose a deck, then a mission whose requirements the bot reads.</p>}
         {running && (
-          <p className="text-sm" role="status" data-testid="lab-status">
+          <p className="text-2xs" role="status" data-testid="lab-status">
             The bot is choosing a stack…
           </p>
         )}
         {searchError && (
-          <p className="text-sm text-red-400" data-testid="lab-search-error">
+          <p className="text-2xs text-red-400" data-testid="lab-search-error">
             {searchError}
           </p>
         )}
         {chosen && <ResultView response={chosen} />}
         {samples.length > 0 && (
-          <details className="text-sm" data-testid="lab-samples">
+          <details className="text-2xs" data-testid="lab-samples">
             <summary className="cursor-pointer">Three sample plays of the chosen stack</summary>
             {samples.map((sample, i) => (
               <div key={i} className="mt-2 flex flex-col gap-1">
-                <pre className="whitespace-pre-wrap text-xs bg-bg-secondary p-2 rounded" data-testid="lab-sample">
+                <pre className="whitespace-pre-wrap text-3xs bg-bg-secondary p-2 rounded" data-testid="lab-sample">
                   {sample.lines.join('\n')}
                 </pre>
                 {sample.labels.length > 0 && (
-                  <ul className="text-xs text-text-secondary list-disc pl-5" data-testid="lab-sample-labels">
+                  <ul className="text-3xs text-text-secondary list-disc pl-5" data-testid="lab-sample-labels">
                     {sample.labels.map((l, k) => (
                       <li key={k}>
                         {l.title}: {l.label}
@@ -555,7 +555,7 @@ function DrawnCards({ drawn, cards }: { drawn: string[]; cards: Record<string, C
             }}
           >
             <TableCardImage instance={instance} width={TABLE_CARD_WIDTH} height={TABLE_CARD_ART_HEIGHT} />
-            <span className="absolute bottom-1 right-1 bg-black/70 text-text-primary text-xs font-medium px-1 rounded pointer-events-none">
+            <span className="absolute bottom-1 right-1 bg-black/70 text-text-primary text-3xs font-medium px-1 rounded pointer-events-none">
               {i + 1}
             </span>
           </div>
@@ -596,8 +596,8 @@ function ScoreLine({ score }: { score: PileStackScore }) {
 function ResultView({ response }: { response: LabResponse }) {
   const { result, baseline, ms, thread } = response;
   return (
-    <div className="flex flex-col gap-2 text-sm" data-testid="lab-result">
-      <p className="text-base">
+    <div className="flex flex-col gap-2 text-2xs" data-testid="lab-result">
+      <p className="text-xs leading-4.5">
         <strong data-testid="lab-result-stack">{stackText(result.best.stack)}</strong>
       </p>
       <p data-testid="lab-result-score">
@@ -622,7 +622,7 @@ function ResultView({ response }: { response: LabResponse }) {
 
 function RankTable({ ranked, caption }: { ranked: PileStackScore[]; caption: string }) {
   return (
-    <table className="text-xs w-full" data-testid="lab-ranked">
+    <table className="text-3xs w-full" data-testid="lab-ranked">
       <caption className="text-left text-text-secondary">{caption}</caption>
       <thead className="text-left text-text-secondary">
         <tr>

@@ -123,13 +123,13 @@ export function OfflineMenuView({
         {deckIsOffline ? 'Available offline ✓' : 'Make available offline'}
       </button>
       {progress && (
-        <p role="status" data-testid="offline-progress" className="text-center text-sm text-text-muted">
+        <p role="status" data-testid="offline-progress" className="text-center text-2xs text-text-muted">
           {refreshing && 'Refreshing offline decks: '}
           {progress.done} / {progress.total} cards · {formatBytes(progress.bytes)}
         </p>
       )}
       {!downloading && failed.length > 0 && (
-        <div data-testid="offline-failed" className="rounded-md border border-red-400/40 bg-red-900/20 p-2 text-sm text-text-secondary">
+        <div data-testid="offline-failed" className="rounded-sm border border-red-400/40 bg-red-900/20 p-2 text-2xs text-text-secondary">
           <p className="mb-1">These cards did not download:</p>
           <ul className="mb-2 max-h-24 list-disc overflow-y-auto pl-5">
             {failed.map((f) => (
@@ -141,7 +141,7 @@ export function OfflineMenuView({
           </button>
         </div>
       )}
-      <div data-testid="offline-decks-list" className="rounded-md border border-white/10 bg-bg-secondary p-2 text-sm text-text-secondary">
+      <div data-testid="offline-decks-list" className="rounded-sm border border-white/10 bg-bg-secondary p-2 text-2xs text-text-secondary">
         {decks.length === 0 ? (
           <p className="text-center text-text-muted">No offline decks yet.</p>
         ) : (
@@ -163,7 +163,7 @@ export function OfflineMenuView({
                     type="button"
                     onClick={() => onEdit(d)}
                     aria-label={`Edit ${d.name}`}
-                    className="ml-auto shrink-0 rounded border border-white/10 px-2 py-0.5 text-xs hover:bg-white/[0.1] hover:text-text-primary"
+                    className="ml-auto shrink-0 rounded border border-white/10 px-2 py-0.5 text-3xs hover:bg-white/[0.1] hover:text-text-primary"
                   >
                     Edit
                   </button>
@@ -172,7 +172,7 @@ export function OfflineMenuView({
                   type="button"
                   onClick={() => remove(d.deck)}
                   aria-label={`Remove ${d.name}`}
-                  className="shrink-0 rounded border border-white/10 px-2 py-0.5 text-xs hover:bg-white/[0.1] hover:text-text-primary"
+                  className="shrink-0 rounded border border-white/10 px-2 py-0.5 text-3xs hover:bg-white/[0.1] hover:text-text-primary"
                 >
                   Remove
                 </button>
@@ -181,7 +181,7 @@ export function OfflineMenuView({
           </ul>
         )}
         {storage && (
-          <p data-testid="offline-storage" className="mt-2 text-center text-xs text-text-muted">
+          <p data-testid="offline-storage" className="mt-2 text-center text-3xs text-text-muted">
             Storage used: {formatBytes(storage.usage)}
             {storage.quota > 0 && ` of ${formatBytes(storage.quota)}`}
           </p>

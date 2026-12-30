@@ -104,7 +104,7 @@ export function TapDebugOverlay({ standalone }: { standalone: boolean | null }) 
           style={{ left: tap.x, top: tap.y }}
         />
       ))}
-      <div className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/80 px-2 py-1 font-mono text-[10px] leading-tight text-white">
+      <div className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-black/80 px-2 py-1 font-mono text-3xs leading-tight text-white">
         <div>{numbers}</div>
         {last && (
           <div>

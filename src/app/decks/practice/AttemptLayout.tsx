@@ -476,15 +476,15 @@ export function AttemptStrip({
       className={`flex flex-row items-center gap-1 rounded bg-black/40 px-2 text-text-primary ${highlightClassName(stripHighlight)}`}
       style={{ height: ATTEMPT_STRIP_HEIGHT, marginLeft: ATTEMPT_STRIP_GUTTER }}
     >
-      <span data-testid="attempt-status" className="min-w-0 shrink-[1000] truncate text-xs">
+      <span data-testid="attempt-status" className="min-w-0 shrink-[1000] truncate text-3xs">
         Attempting {missionName}
         {ship && ` with ${cardDisplayName(ship.card)}`}
       </span>
-      <span data-testid="attempt-draw-spend" className="whitespace-nowrap text-sm font-bold">
+      <span data-testid="attempt-draw-spend" className="whitespace-nowrap text-2xs font-bold">
         {drawSpendText(attempt.draw, attempt.spend)}
       </span>
       {modifiersText && (
-        <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-xs text-amber-300">
+        <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-3xs text-amber-300">
           <IconText text={modifiersText} />
         </span>
       )}
@@ -494,7 +494,7 @@ export function AttemptStrip({
           data-testid="attempt-completion-refused"
           title={completionRefused}
           aria-label={`Cannot complete: ${completionRefused}`}
-          className="shrink-0 whitespace-nowrap text-xs text-red-300"
+          className="shrink-0 whitespace-nowrap text-3xs text-red-300"
         >
           Cannot complete
         </span>
@@ -511,7 +511,7 @@ export function AttemptStrip({
               data-source-id={a.cardId}
               title={a.title}
               onClick={a.onUse}
-              className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+              className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-3xs"
             >
               <IconText text={a.label} />
             </button>
@@ -525,7 +525,7 @@ export function AttemptStrip({
             type="button"
             data-testid="attempt-face-dilemmas"
             onClick={() => onSetPhase('face')}
-            className="btn-primary whitespace-nowrap !px-2 !py-1 text-xs"
+            className="btn-primary whitespace-nowrap !px-2 !py-1 text-3xs"
           >
             Face dilemmas
           </button>
@@ -534,7 +534,7 @@ export function AttemptStrip({
             type="button"
             data-testid="attempt-back-to-choosing"
             onClick={() => onSetPhase('choose')}
-            className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
+            className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-3xs"
           >
             Back to choosing
           </button>
@@ -549,13 +549,13 @@ export function AttemptStrip({
             onClick={onBotDraw}
             disabled={!!botDrawHeldBy}
             aria-label={botDrawHeldBy ?? undefined}
-            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-3xs"
           >
             {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
           </button>
         )}
         {donePrompt && (
-          <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
+          <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-3xs font-bold text-amber-300">
             <IconText text={donePrompt} />
           </span>
         )}
@@ -563,7 +563,7 @@ export function AttemptStrip({
           type="button"
           data-testid="attempt-done"
           onClick={onEndAttempt}
-          className={`btn-primary whitespace-nowrap !px-2 !py-1 text-xs ${donePrompt ? 'ring-2 ring-amber-300 motion-safe:animate-pulse' : ''}`}
+          className={`btn-primary whitespace-nowrap !px-2 !py-1 text-3xs ${donePrompt ? 'ring-2 ring-amber-300 motion-safe:animate-pulse' : ''}`}
         >
           Attempt done
         </button>
@@ -695,7 +695,7 @@ export function AttemptDrawDilemma({ attempt, canDraw, onDraw }: { attempt: Atte
         data-testid="attempt-draw-dilemma"
         onClick={onDraw}
         disabled={!canDraw}
-        className="btn-primary whitespace-nowrap flex items-center justify-center gap-1 !px-2 !py-1 text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="btn-primary whitespace-nowrap flex items-center justify-center gap-1 !px-2 !py-1 text-2xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <DilemmaIcon className="w-4 h-4" />
         Draw dilemma
@@ -703,7 +703,7 @@ export function AttemptDrawDilemma({ attempt, canDraw, onDraw }: { attempt: Atte
       <span
         data-testid="attempt-drawn-count"
         data-over={over ? 'true' : undefined}
-        className={`whitespace-nowrap text-sm font-bold ${over ? 'text-amber-400' : ''}`}
+        className={`whitespace-nowrap text-2xs font-bold ${over ? 'text-amber-400' : ''}`}
       >
         Drawn {attempt.drawn} of {n}
       </span>
