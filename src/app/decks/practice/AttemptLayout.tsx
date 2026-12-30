@@ -520,20 +520,6 @@ export function AttemptStrip({
       )}
       {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
       <div className="ml-auto flex shrink-0 flex-row items-center gap-1">
-        {/* At the right with Attempt done (#3138): the trigger offers' stack at the top centre covers the strip's middle,
-            and the button shows while optional offers stand. */}
-        {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
-          <button
-            type="button"
-            data-testid="attempt-bot-draw"
-            onClick={onBotDraw}
-            disabled={!!botDrawHeldBy}
-            aria-label={botDrawHeldBy ?? undefined}
-            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
-          >
-            {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
-          </button>
-        )}
         {botGame ? null : attempt.phase === 'choose' ? (
           <button
             type="button"
@@ -554,6 +540,20 @@ export function AttemptStrip({
           </button>
         )}
         <ViewTableButton testId="attempt-view-full-table" label="View the full table" onClick={onViewFullTable} />
+        {/* Next to Attempt done, after the eye button (#3138): the trigger offers' stack at the top centre covers the rest of
+            the strip at 667×375, and the button shows while optional offers stand. */}
+        {botGame && attempt.phase === 'choose' && (onBotDraw || botDrawHeldBy) && (
+          <button
+            type="button"
+            data-testid="attempt-bot-draw"
+            onClick={onBotDraw}
+            disabled={!!botDrawHeldBy}
+            aria-label={botDrawHeldBy ?? undefined}
+            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+          >
+            {botDrawHeldBy ? `Bot draws: ${botDrawHeldBy}` : 'Bot draws'}
+          </button>
+        )}
         {donePrompt && (
           <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
             <IconText text={donePrompt} />
