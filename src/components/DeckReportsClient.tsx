@@ -14,6 +14,7 @@ import AffiliationGlyph from './AffiliationGlyph';
 import PileAggregateCostChart from './PileAggregateCostChart';
 import PileAggregateAttributeChart from './PileAggregateAttributeChart';
 import PileAggregateRadarChart from './PileAggregateRadarChart';
+import Button from './Button';
 import { CardDef } from '../types';
 import { deckFromTsv } from '../app/decks/deckBuilderUtils';
 import { PRACTICE_DECK_TSV, PRACTICE_DECK_TSV_2 } from '../lib/practiceDeck';
@@ -306,16 +307,16 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
       </div>
 
       <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06] flex-wrap">
-        <button className="btn-secondary text-sm flex items-center gap-2" onClick={openPicker}>
+        <Button variant="secondary" onClick={openPicker}>
           <FaFolderOpen />
           Select decks
-        </button>
+        </Button>
 
         <div className="flex items-center gap-2 ml-auto">
-          <button className="btn-secondary text-sm flex items-center gap-2" onClick={openReportsPicker}>
+          <Button variant="secondary" onClick={openReportsPicker}>
             <FaFolderOpen />
             My Reports
-          </button>
+          </Button>
           {hasDeck && (
             <>
               <input
@@ -326,15 +327,10 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
                 onChange={(e) => setReportName(e.target.value)}
                 className="bg-white/[0.05] text-text-primary text-sm py-1.5 px-2 rounded border border-white/10 placeholder:text-text-disabled focus:outline-hidden focus:border-accent/40"
               />
-              <button
-                type="button"
-                className="btn-secondary text-sm flex items-center gap-2"
-                disabled={!reportName.trim() || savingReport}
-                onClick={saveReport}
-              >
+              <Button variant="secondary" disabled={!reportName.trim() || savingReport} onClick={saveReport}>
                 <FaSave />
                 {savingReport ? 'Saving...' : 'Save as Report'}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -372,10 +368,10 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
           ))}
         </ul>
         {decks.length < 5 && (
-          <button className="btn-secondary text-sm flex items-center gap-2 self-start" onClick={openPicker}>
+          <Button variant="secondary" className="self-start" onClick={openPicker}>
             <FaFolderOpen />
             Add deck
-          </button>
+          </Button>
         )}
       </div>
 
