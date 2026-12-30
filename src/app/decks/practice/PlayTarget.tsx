@@ -20,10 +20,10 @@ export function PlayTarget({ line, container }: { line: number; container: HTMLE
       data-zone={PLAY_TARGET_ID}
       data-testid="play-target"
       data-highlight={highlight}
-      className={`fixed inset-x-0 top-0 ${LAYER_PLAY_TARGET} pointer-events-none flex items-center justify-center rounded-lg bg-accent/10 ${highlightClassName(highlight)}`}
+      className={`fixed inset-x-0 top-0 ${LAYER_PLAY_TARGET} pointer-events-none flex items-center justify-center rounded-md bg-accent/10 ${highlightClassName(highlight)}`}
       style={{ height: Math.max(0, line) }}
     >
-      <span className="rounded-full bg-black/60 px-4 py-1 text-lg font-semibold text-text-primary">Play</span>
+      <span className="rounded-full bg-black/60 px-4 py-1 text-sm font-semibold text-text-primary">Play</span>
     </div>,
     container,
   );

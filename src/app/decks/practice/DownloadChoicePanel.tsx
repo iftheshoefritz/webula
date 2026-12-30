@@ -34,7 +34,7 @@ export function DownloadOption({
       style={NO_CALLOUT_STYLE}
     >
       <span className="min-w-0 flex-1 truncate">{cardDisplayName(card.card)}</span>
-      <span className="shrink-0 text-xs text-text-muted">cost {printedCost(card.card)}</span>
+      <span className="shrink-0 text-3xs text-text-muted">cost {printedCost(card.card)}</span>
     </ChoiceOption>
   );
 }
@@ -79,7 +79,7 @@ export function DownloadChoicePanel({
       bodyClassName="gap-2"
       footer={
         <div className="flex justify-end gap-2 border-t border-white/10 pt-2">
-          <button type="button" data-testid="download-choice-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button type="button" data-testid="download-choice-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-2xs">
             Cancel
           </button>
           <button
@@ -87,20 +87,20 @@ export function DownloadChoicePanel({
             data-testid="download-choice-confirm"
             disabled={picked.length === 0}
             onClick={() => onConfirm(picked)}
-            className="btn-icon min-h-11 w-auto px-3 text-sm disabled:cursor-default disabled:opacity-50"
+            className="btn-icon min-h-11 w-auto px-3 text-2xs disabled:cursor-default disabled:opacity-50"
           >
             Download
           </button>
         </div>
       }
     >
-      <p data-testid="download-choice-summary" className="text-xs text-text-muted">
+      <p data-testid="download-choice-summary" className="text-3xs text-text-muted">
         {picked.length} of {max} chosen; each plays at cost −{discount} this turn
       </p>
       <div className="relative flex min-h-0 flex-col">
         <div ref={scrollRef} className={`flex min-h-0 flex-col gap-1 overscroll-contain ${panelScrollClassName(scrolls)}`}>
           {cards.length === 0 ? (
-            <p className="text-sm text-text-muted">No event in the draw deck.</p>
+            <p className="text-2xs text-text-muted">No event in the draw deck.</p>
           ) : (
             cards.map((c) => (
               <DownloadOption

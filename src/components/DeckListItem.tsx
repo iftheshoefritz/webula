@@ -85,8 +85,8 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
   const hoverImage = (
     <div className={previewLayer ? `fixed ${previewLayer} pointer-events-none` : 'absolute left-0 z-50'} style={imageStyle}>
       <div className="relative">
-        <img src={imageSrc} onError={showCardMissing} alt={name} width={288} height={400} loading="lazy" className="rounded-xl block" />
-        <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
+        <img src={imageSrc} onError={showCardMissing} alt={name} width={288} height={400} loading="lazy" className="rounded-lg block" />
+        <div className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_6px_black] pointer-events-none" />
       </div>
     </div>
   );
@@ -118,7 +118,7 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
         ) : (
           <span className="w-6 text-center">{count}x</span>
         )}
-        <div onMouseEnter={handleHover} onMouseLeave={handleUnhover} onTouchStart={handleTouchStart} className="text-sm">
+        <div onMouseEnter={handleHover} onMouseLeave={handleUnhover} onTouchStart={handleTouchStart} className="text-2xs">
           <CardName title={originalTitle} subtitle={originalSubtitle} name={name} unique={unique} />
           {playtest && <PlaytestBadge />}
         </div>

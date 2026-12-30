@@ -298,11 +298,11 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
   return (
     <div className="min-h-screen bg-gradient-page font-body text-text-primary flex flex-col">
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] bg-[#131713]">
-        <Link href="/decks" className="flex items-center gap-2 text-text-muted hover:text-text-primary transition-colors text-sm">
+        <Link href="/decks" className="flex items-center gap-2 text-text-muted hover:text-text-primary transition-colors text-2xs">
           <FaArrowLeft />
           Back to Deck Builder
         </Link>
-        <span className="text-lg font-display font-medium text-text-primary">Deck Reports</span>
+        <span className="text-sm font-display font-medium text-text-primary">Deck Reports</span>
         <div className="w-24" />
       </div>
 
@@ -325,7 +325,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
                 placeholder="Report name"
                 value={reportName}
                 onChange={(e) => setReportName(e.target.value)}
-                className="bg-white/[0.05] text-text-primary text-sm py-1.5 px-2 rounded border border-white/10 placeholder:text-text-disabled focus:outline-hidden focus:border-accent/40"
+                className="bg-white/[0.05] text-text-primary text-2xs py-1.5 px-2 rounded border border-white/10 placeholder:text-text-disabled focus:outline-hidden focus:border-accent/40"
               />
               <Button variant="secondary" disabled={!reportName.trim() || savingReport} onClick={saveReport}>
                 <FaSave />
@@ -339,13 +339,13 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
       {!hasDeck && (
         <div className="flex flex-col items-center justify-center flex-1 text-text-muted gap-2 p-8">
           <FaChartBar className="text-4xl" />
-          <p className="text-lg">No deck selected.</p>
-          <p className="text-sm">Select decks from Google Drive to see their report.</p>
+          <p className="text-sm">No deck selected.</p>
+          <p className="text-2xs">Select decks from Google Drive to see their report.</p>
         </div>
       )}
 
       <div className="p-4 flex flex-col gap-4">
-        <h2 className="text-xl font-bold text-text-secondary">Selected decks</h2>
+        <h2 className="text-base font-bold text-text-secondary">Selected decks</h2>
         <ul className="flex flex-col gap-2">
           {decks.map((deck) => (
             <li
@@ -354,7 +354,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
             >
               <span className="text-text-primary truncate">
                 {deck.name}
-                {deck.error && <span className="text-red-400 text-xs ml-2">({deck.error})</span>}
+                {deck.error && <span className="text-red-400 text-3xs ml-2">({deck.error})</span>}
               </span>
               <button
                 type="button"
@@ -377,39 +377,39 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
 
       <div className="p-4 flex flex-col gap-8">
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Overview</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Overview</h2>
           <PileAggregateRadarChart decks={decks} />
         </section>
       </div>
 
       <div className="p-4 flex flex-col gap-8">
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Personnel skills</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Personnel skills</h2>
           <SkillsCompareTable decks={decks} />
         </section>
       </div>
 
       <div className="p-4 flex flex-col gap-8">
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Costs</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Costs</h2>
           <div className="flex flex-col lg:flex-row">
             <div className="w-full lg:w-1/2">
-              <span className="text-lg font-semibold mt-4 mb-2 block text-text-secondary">Draw Deck</span>
+              <span className="text-sm font-semibold mt-4 mb-2 block text-text-secondary">Draw Deck</span>
               <PileAggregateCostChart decks={decks} filterFunction={(row) => row.pile === 'drawDeck'} type="line" />
             </div>
             <div className="w-full lg:w-1/2">
-              <span className="text-lg font-semibold mt-4 mb-2 block text-text-secondary">Dilemma Pile</span>
+              <span className="text-sm font-semibold mt-4 mb-2 block text-text-secondary">Dilemma Pile</span>
               <PileAggregateCostChart decks={decks} filterFunction={(row) => row.pile === 'dilemmaPile'} type="line" />
             </div>
           </div>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Attributes</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Attributes</h2>
           <div className="flex flex-col lg:flex-row">
             {(['integrity', 'cunning', 'strength'] as const).map((attr) => (
               <div key={attr} className="w-full lg:w-1/3">
-                <span className="text-lg font-semibold mt-4 mb-2 block text-text-secondary capitalize">{attr}</span>
+                <span className="text-sm font-semibold mt-4 mb-2 block text-text-secondary capitalize">{attr}</span>
                 <PileAggregateAttributeChart
                   decks={decks}
                   filterFunction={(row) => row.pile === 'drawDeck' && row.type === 'personnel'}
@@ -424,7 +424,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
 
       <div className="p-4 flex flex-col gap-8">
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Keywords</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Keywords</h2>
           <CharacteristicCompareTable
             decks={decks}
             label="Keyword"
@@ -444,7 +444,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Species</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Species</h2>
           <CharacteristicCompareTable
             decks={decks}
             label="Species"
@@ -464,7 +464,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Affiliation</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Affiliation</h2>
           <IconCompareTable
             decks={decks}
             label="Affiliation"
@@ -480,7 +480,7 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Icons</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Icons</h2>
           <IconCompareTable
             decks={decks}
             label="Icon"
@@ -502,17 +502,17 @@ export default function DeckReportsClient({ data: publicData }: DeckReportsClien
 
       <div className="p-4 flex flex-col gap-8">
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Mission cards in common</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Mission cards in common</h2>
           <CardsInCommonTable decks={decks} filterFunction={(row) => row.pile === 'mission'} />
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Draw deck cards in common</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Draw deck cards in common</h2>
           <CardsInCommonTable decks={decks} filterFunction={(row) => row.pile === 'drawDeck'} />
         </section>
 
         <section>
-          <h2 className="text-xl font-bold mb-2 text-text-secondary">Dilemma cards in common</h2>
+          <h2 className="text-base font-bold mb-2 text-text-secondary">Dilemma cards in common</h2>
           <CardsInCommonTable decks={decks} filterFunction={(row) => row.pile === 'dilemmaPile'} />
         </section>
       </div>

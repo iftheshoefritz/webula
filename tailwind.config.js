@@ -83,31 +83,14 @@ module.exports = {
         mono: ['IBM Plex Mono', 'monospace'],
       },
 
+      // Text sizes under the standard Tailwind sizes, for the small screen (#3135). The names are
+      // not Tailwind's, so nobody takes them for a standard size. The theme never gives a standard
+      // name of text, corner or letter spacing another value: `src/tests/themeStandardNames.test.ts`
+      // checks it.
       fontSize: {
-        xxs: ['9px', { lineHeight: '1' }],
-        xs: ['10px', { lineHeight: '1.2' }],
-        sm: ['11px', { lineHeight: '1.5' }],
-        base: ['12px', { lineHeight: '1.5' }],
-        md: ['13px', { lineHeight: '1.5' }],
-        lg: ['14px', { lineHeight: '1.4' }],
-        xl: ['15px', { lineHeight: '1.4' }],
-        '2xl': ['22px', { lineHeight: '1.2' }],
-        '3xl': ['28px', { lineHeight: '1.1' }],
-      },
-
-      letterSpacing: {
-        tight: '0.02em',
-        normal: '0.05em',
-        wide: '0.08em',
-        wider: '0.1em',
-        widest: '0.15em',
-      },
-
-      borderRadius: {
-        sm: '3px',
-        md: '4px',
-        lg: '6px',
-        xl: '8px',
+        '2xs': ['11px', { lineHeight: '1.5' }],
+        '3xs': ['10px', { lineHeight: '1.2' }],
+        '4xs': ['9px', { lineHeight: '1' }],
       },
 
       backgroundImage: {
@@ -115,13 +98,6 @@ module.exports = {
         'gradient-button': 'linear-gradient(135deg, #4a6a4a 0%, #3a5a3a 100%)',
         'gradient-bar-green': 'linear-gradient(180deg, #7a9e7a 0%, #4a6a4a 100%)',
         'gradient-bar-amber': 'linear-gradient(180deg, #8a7a5a 0%, #5a4a3a 100%)',
-      },
-
-      transitionDuration: {
-        fast: '100ms',
-        default: '150ms',
-        slow: '200ms',
-        expand: '300ms',
       },
 
       // The large card preview fades in when it opens (#763). A face-down pile riffles when

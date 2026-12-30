@@ -1554,7 +1554,7 @@ function PracticeDrawContent() {
             <div
               role="status"
               data-testid="deck-missing-cards-warning"
-              className="pointer-events-auto bg-amber-900/90 border border-amber-700 text-amber-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3"
+              className="pointer-events-auto bg-amber-900/90 border border-amber-700 text-amber-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3"
             >
               <span>{missingCardsMessage(missingCards)}</span>
               <PlaytestSignInHint />
@@ -1862,13 +1862,13 @@ function PracticeDrawContent() {
             {olderRecord ? (
               // The builder edited the deck after it was made available offline (#2285).
               <>
-                <p className="text-lg text-text-primary">The current version of {olderRecord.name} is not available offline.</p>
-                <p className="text-sm">You can play the offline version, which may be older.</p>
+                <p className="text-sm text-text-primary">The current version of {olderRecord.name} is not available offline.</p>
+                <p className="text-2xs">You can play the offline version, which may be older.</p>
               </>
             ) : (
               <>
-                <p className="text-lg text-text-primary">This deck is not available offline.</p>
-                <p className="text-sm">Choose a deck that is available offline to play instead.</p>
+                <p className="text-sm text-text-primary">This deck is not available offline.</p>
+                <p className="text-2xs">Choose a deck that is available offline to play instead.</p>
               </>
             )}
             <div className="w-full max-w-sm">
@@ -1886,7 +1886,7 @@ function PracticeDrawContent() {
                   Play with text cards
                 </button>
                 {textCardCount !== null && (
-                  <p data-testid="text-card-count" className="text-sm">
+                  <p data-testid="text-card-count" className="text-2xs">
                     {textCardCount === 1 ? '1 card will show as text' : `${textCardCount} cards will show as text`}
                   </p>
                 )}
@@ -1898,8 +1898,8 @@ function PracticeDrawContent() {
         {!deckNotOffline && isEmpty && (
           <div className="flex flex-col items-center justify-center flex-1 text-text-muted gap-2 p-8">
             <FaLayerGroup className="text-4xl" />
-            <p className="text-lg">No draw cards in deck.</p>
-            <p className="text-sm">Add cards to your draw deck in the deck builder, then come back here.</p>
+            <p className="text-sm">No draw cards in deck.</p>
+            <p className="text-2xs">Add cards to your draw deck in the deck builder, then come back here.</p>
             <Link href="/decks" className="mt-4 btn-icon">
               Go to Deck Builder
             </Link>
@@ -2922,7 +2922,7 @@ function PracticeDrawContent() {
                     width={120}
                     height={167}
                     alt={draggingShowsBack ? 'Face-down card' : cardDisplayName(draggingInstance.card)}
-                    className="rounded-lg shadow-md w-14 h-auto"
+                    className="rounded-md shadow-md w-14 h-auto"
                     style={PILE_CARD_BORDER_STYLE}
                   />
                   {/* Shows how many cards this drag carries (#677), for a multi-select drag. */}

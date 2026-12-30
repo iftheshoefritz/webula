@@ -23,14 +23,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const SECONDARY =
-  'inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-transparent font-medium text-text-muted ' +
+  'inline-flex items-center justify-center gap-2 rounded-sm border border-white/10 bg-transparent font-medium text-text-muted ' +
   'transition-colors duration-150 enabled:hover:border-white/20 enabled:hover:text-text-secondary disabled:opacity-50';
 
 const DANGER =
-  'inline-flex items-center justify-center gap-2 rounded-md bg-danger font-medium text-text-primary ' +
+  'inline-flex items-center justify-center gap-2 rounded-sm bg-danger font-medium text-text-primary ' +
   'transition-all duration-150 enabled:hover:brightness-110 disabled:opacity-50';
 
-const sizeClass = (size: Size) => (size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm');
+const sizeClass = (size: Size) => (size === 'sm' ? 'px-2 py-1 text-3xs' : 'px-3 py-1.5 text-2xs');
 
 function variantClass(variant: Variant, size: Size): string {
   switch (variant) {

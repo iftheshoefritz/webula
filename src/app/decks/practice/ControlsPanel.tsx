@@ -31,14 +31,14 @@ export default function ControlsPanel({ onClose, rows = CONTROL_ROWS }: { onClos
       data={{ column }}
       maxWidth="32rem"
       headerExtra={
-        <div role="group" aria-label="Show the controls for" className="flex overflow-hidden rounded-md border border-white/10">
+        <div role="group" aria-label="Show the controls for" className="flex overflow-hidden rounded-sm border border-white/10">
           {COLUMNS.map(({ column: value, label }) => (
             <button
               key={value}
               type="button"
               aria-pressed={column === value}
               onClick={() => setPicked(value)}
-              className={`px-3 py-1 text-sm ${
+              className={`px-3 py-1 text-2xs ${
                 column === value ? 'bg-white/[0.15] text-text-primary' : 'text-text-muted hover:bg-white/[0.08] hover:text-text-primary'
               }`}
             >
@@ -50,12 +50,12 @@ export default function ControlsPanel({ onClose, rows = CONTROL_ROWS }: { onClos
     >
       {controlsBySection(rows).map(({ section, rows: sectionRows }) => (
         <section key={section} className="mb-3 last:mb-0">
-          <h3 className="text-xs uppercase tracking-wide text-text-muted">{section}</h3>
+          <h3 className="text-3xs uppercase tracking-[0.08em] text-text-muted">{section}</h3>
           <dl className="divide-y divide-solid divide-white/[0.06]">
             {sectionRows.map((row) => {
               const files = clipFiles(row, column);
               return (
-                <div key={row.id} data-testid={`control-${row.id}`} className="py-1 text-sm">
+                <div key={row.id} data-testid={`control-${row.id}`} className="py-1 text-2xs">
                   <dt className="font-medium text-text-primary">{row.action}</dt>
                   <dd className="text-text-secondary">{row[column]}</dd>
                   {/* Keyed by the file, so a switch of the column loads the other clip. */}

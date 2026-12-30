@@ -105,7 +105,7 @@ export function renderWithIcons(text: string, className: string = 'inline h-4 w-
     .filter(Boolean);
 }
 
-// The icon size of the practice table's `text-xs` lines: one em, so a line does not grow.
+// The icon size of the practice table's `text-3xs` lines: one em, so a line does not grow.
 const TABLE_ICON_CLASS = 'inline h-[1em] w-[1em] align-[-0.125em]';
 
 // A practice-table text, such as a prompt, a step's words, an offer's label or a log line, with its

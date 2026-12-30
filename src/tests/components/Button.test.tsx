@@ -58,7 +58,7 @@ describe('Button (#3128)', () => {
       </Button>,
     );
     const button = screen.getByRole('button', { name: 'Overwrite' });
-    expect(button).toHaveClass('bg-danger', 'text-text-primary', 'px-3', 'py-1.5', 'text-sm', 'w-full');
+    expect(button).toHaveClass('bg-danger', 'text-text-primary', 'px-3', 'py-1.5', 'text-2xs', 'w-full');
     expect(button).not.toHaveClass('btn-primary');
   });
 });

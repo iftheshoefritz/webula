@@ -64,7 +64,7 @@ export function TableCardUseMark({ id }: { id: string }) {
 }
 
 const BADGE_CLASSNAME =
-  'min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-[10px] font-bold leading-none text-black shadow-md';
+  'min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-3xs font-bold leading-none text-black shadow-md';
 const shortOf = (use: TableCardUse): string => use.short ?? use.label.match(/−\d+$/)?.[0] ?? 'Use';
 
 function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse; className?: string }) {

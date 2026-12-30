@@ -53,7 +53,7 @@ function OfferImage({ offer, width, height }: { offer: TriggerOffer; width: numb
   return (
     <span
       data-testid="trigger-offer-tile"
-      className="flex items-center justify-center overflow-hidden rounded-md bg-bg-raised p-1 text-center text-[9px] font-semibold leading-3 text-text-primary"
+      className="flex items-center justify-center overflow-hidden rounded-sm bg-bg-raised p-1 text-center text-4xs font-semibold leading-3 text-text-primary"
       style={{ width, height }}
     >
       {offerCardOf(offer)}
@@ -72,7 +72,7 @@ function HeldCardImage({ instance, width, height }: { instance: CardInstance; wi
         width={width}
         height={height}
         alt={instance.card.name}
-        className="rounded-md"
+        className="rounded-sm"
         style={{ ...NO_CALLOUT_STYLE, width, height }}
       />
     </span>
@@ -144,7 +144,7 @@ export function TriggerOffers({
           <span
             key={i}
             aria-hidden
-            className="absolute rounded-md border border-amber-400/60 bg-bg-secondary"
+            className="absolute rounded-sm border border-amber-400/60 bg-bg-secondary"
             style={{
               width: FRONT_WIDTH,
               height: FRONT_HEIGHT,
@@ -160,7 +160,7 @@ export function TriggerOffers({
           data-trigger-title={front.row.title}
           aria-label={`Show ${offers.length === 1 ? 'the ability' : `${offers.length} abilities`}: ${names.join(', ')}`}
           aria-expanded={open}
-          className="absolute right-0 top-0 block rounded-md border-2 border-amber-400 shadow-lg focus:outline-hidden"
+          className="absolute right-0 top-0 block rounded-sm border-2 border-amber-400 shadow-lg focus:outline-hidden"
           style={{ width: FRONT_WIDTH + 4, height: FRONT_HEIGHT + 4, margin: -2 }}
           onClick={() => setOpen(true)}
         >
@@ -186,7 +186,7 @@ export function TriggerOffers({
             aria-label={mandatory ? 'Mandatory response' : 'Abilities'}
             data-testid="trigger-offers"
             data-mandatory={mandatory || undefined}
-            className={`fixed ${LAYER_TRIGGER_OFFERS} flex flex-col gap-1 rounded-md border border-amber-400/40 bg-bg-secondary/95 p-2 shadow-lg animate-fade-in`}
+            className={`fixed ${LAYER_TRIGGER_OFFERS} flex flex-col gap-1 rounded-sm border border-amber-400/40 bg-bg-secondary/95 p-2 shadow-lg animate-fade-in`}
             style={{
               right,
               bottom: `calc(0.5rem + ${SAFE_INSET_CSS.bottom})`,
@@ -196,7 +196,7 @@ export function TriggerOffers({
             }}
           >
             <div className="flex items-center gap-2">
-              <p className="flex-1 truncate text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+              <p className="flex-1 truncate text-3xs leading-[inherit] font-semibold uppercase tracking-[0.08em] text-amber-300">
                 {mandatory ? <span data-testid="trigger-offers-mandatory">Mandatory response</span> : 'Available'}
               </p>
               <Button variant="icon" size="sm" data-testid="trigger-offers-close" aria-label="Close" onClick={() => setOpen(false)}>
@@ -204,7 +204,7 @@ export function TriggerOffers({
               </Button>
             </div>
             {playing.length > 0 && (
-              <p data-testid="trigger-offers-playing" className="truncate px-1 text-[10px] font-semibold text-amber-300">
+              <p data-testid="trigger-offers-playing" className="truncate px-1 text-3xs leading-[inherit] font-semibold text-amber-300">
                 Playing {playing.join(', ')}
               </p>
             )}
@@ -220,17 +220,17 @@ export function TriggerOffers({
                   <div className="self-center">
                     <OfferImage offer={offer} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
                   </div>
-                  <p data-testid="trigger-offer-name" className="truncate text-xs font-semibold text-text-primary">
+                  <p data-testid="trigger-offer-name" className="truncate text-3xs font-semibold text-text-primary">
                     {offer.name}
                   </p>
-                  <p data-testid="trigger-offer-text" className="text-[10px] leading-3 text-text-secondary">
+                  <p data-testid="trigger-offer-text" className="text-3xs leading-3 text-text-secondary">
                     <IconText text={offer.row.text} />
                   </p>
                   <div className="mt-auto flex gap-1">
                     <Button
                       variant="primary"
                       data-testid="trigger-offer-use"
-                      className="h-7 flex-1 px-2 text-xs"
+                      className="h-7 flex-1 px-2 text-3xs"
                       onClick={() => onUse(offer)}
                     >
                       Use
@@ -254,7 +254,7 @@ export function TriggerOffers({
             {(waiting > 0 || (passable && onPass)) && (
               <div className="flex items-center justify-end gap-2 px-1">
                 {waiting > 0 && (
-                  <p data-testid="trigger-offers-waiting" className="flex-1 text-[10px] text-text-secondary">
+                  <p data-testid="trigger-offers-waiting" className="flex-1 text-3xs leading-[inherit] text-text-secondary">
                     {waiting === 1 ? '1 more response after these' : `${waiting} more responses after these`}
                   </p>
                 )}

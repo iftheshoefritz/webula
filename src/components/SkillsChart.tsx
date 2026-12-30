@@ -76,7 +76,7 @@ function SkillRow({
   };
 
   return (
-    <div className="relative flex items-center gap-2 text-sm py-0.5 rounded">
+    <div className="relative flex items-center gap-2 text-2xs py-0.5 rounded">
       <span className="w-28 capitalize text-text-primary">{skill}</span>
       <div className="relative flex flex-1 h-5 rounded overflow-hidden bg-white/10">
         {count > 0 && <div className="bg-blue-500/70 h-full" style={{ width: `${(count / max) * 100}%` }} />}
@@ -149,7 +149,7 @@ export default function SkillsChart({
   return (
     <div className="space-y-1 px-2 py-1">
       {hasMissionReqs && (
-        <div className="flex gap-4 text-xs text-text-secondary mb-2">
+        <div className="flex gap-4 text-3xs text-text-secondary mb-2">
           <span className="flex items-center gap-1">
             <span className="inline-block w-3 h-3 rounded-sm bg-blue-500/70" />
             Personnel skills

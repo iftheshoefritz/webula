@@ -39,11 +39,11 @@ export const DriveConflictDialog: React.FC<DriveConflictDialogProps> = ({ deckTi
         </div>
       }
     >
-      <p className="text-text-secondary text-sm mb-4">
+      <p className="text-text-secondary text-2xs mb-4">
         The Google Drive copy of {deckTitle} changed since you loaded it, so the save you made offline did not go to Drive. Overwrite the
         Drive copy with this deck, or save this deck under another title.
       </p>
-      <label className="block text-sm text-text-secondary mb-1" htmlFor="drive-conflict-new-title">
+      <label className="block text-2xs text-text-secondary mb-1" htmlFor="drive-conflict-new-title">
         New title
       </label>
       <input

@@ -32,7 +32,7 @@ import { LAYER_COUNT_BADGE } from '../../../lib/layers';
 export default function CountBadge({ count, landedNonce = null }: { count: number; landedNonce?: number | null }) {
   return (
     <span
-      className={`absolute -top-2 -right-2 ${LAYER_COUNT_BADGE} bg-accent text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center shadow`}
+      className={`absolute -top-2 -right-2 ${LAYER_COUNT_BADGE} bg-accent text-white text-3xs font-bold rounded-full w-6 h-6 flex items-center justify-center shadow`}
     >
       <span key={landedNonce ?? undefined} className={landedBumpClassName(landedNonce)}>
         {count}

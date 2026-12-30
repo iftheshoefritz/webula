@@ -116,7 +116,7 @@ export default function BulkImportClient() {
 
   return (
     <div className="min-h-screen bg-gradient-page font-body text-text-primary">
-      <div className="max-w-2xl mx-auto px-4 py-12 text-sm">
+      <div className="max-w-2xl mx-auto px-4 py-12 text-2xs">
         <h1 className="text-2xl font-bold mb-6 text-white">Import decks from TrekCC</h1>
 
         {status === 'loading' && <p>Loading your decks…</p>}
@@ -146,7 +146,7 @@ export default function BulkImportClient() {
                 <li key={i} className="flex justify-between border-b border-gray-700 pb-1">
                   <span>
                     {r.title}
-                    {r.status === 'failed' && r.error && <span className="block text-xs text-red-400">{r.error}</span>}
+                    {r.status === 'failed' && r.error && <span className="block text-3xs text-red-400">{r.error}</span>}
                   </span>
                   <span className={r.status === 'failed' ? 'text-red-400' : r.status === 'updated' ? 'text-blue-400' : 'text-green-400'}>
                     {r.status}

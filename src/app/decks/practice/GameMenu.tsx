@@ -64,7 +64,7 @@ import { CONTROLS_COLUMN_WIDTH } from './TurnScoreColumn';
 // corner, so the column moves down below them, all four buttons together (#1207). Everywhere else
 // it stays at `top-2`, in and out of fullscreen.
 const SPLASH_ITEM_CLASS =
-  'block w-full rounded-md border border-white/10 bg-bg-secondary px-6 py-2.5 text-center text-base text-text-secondary hover:bg-white/[0.1] hover:text-text-primary';
+  'block w-full rounded-sm border border-white/10 bg-bg-secondary px-6 py-2.5 text-center text-xs leading-4.5 text-text-secondary hover:bg-white/[0.1] hover:text-text-primary';
 
 export function GameMenu({
   open,
@@ -180,7 +180,7 @@ export function GameMenu({
   // counts them at `DESKTOP_CORNER_BUTTON`. Touch keeps the round 24 px buttons, and the attempt
   // layout, with only `MENU_BUTTON_GUTTER` left of the attempt body, the small icons.
   const wideButtons = !touch && turnScoreColumn;
-  const cornerButton = touch ? 'btn-system w-6 h-6 text-xs' : wideButtons ? 'btn-icon w-full h-7' : 'btn-icon btn-icon-sm';
+  const cornerButton = touch ? 'btn-system w-6 h-6 text-3xs' : wideButtons ? 'btn-icon w-full h-7' : 'btn-icon btn-icon-sm';
   // The splash opens on the item list every time: the view goes back to the list when it closes,
   // adjusted during render on the change of `open`.
   const [prevOpen, setPrevOpen] = useState(open);
@@ -279,7 +279,7 @@ export function GameMenu({
               >
                 Lean in on a mission: {leanIn && pileCarousel ? 'On' : 'Off'}
                 {!pileCarousel && (
-                  <span data-testid="game-menu-lean-in-note" className="block text-xs font-normal">
+                  <span data-testid="game-menu-lean-in-note" className="block text-3xs font-normal">
                     Needs Choose cards in a carousel
                   </span>
                 )}
@@ -294,7 +294,7 @@ export function GameMenu({
           ) : noDeck ? (
             <div className="grid w-full max-w-[16rem] grid-cols-1 gap-2 landscape:max-w-[28rem] landscape:grid-cols-2">
               {update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="landscape:col-span-2" />}
-              <PlaytestSignInHint className="justify-center rounded-md border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-sm text-amber-100 landscape:col-span-2" />
+              <PlaytestSignInHint className="justify-center rounded-sm border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-2xs text-amber-100 landscape:col-span-2" />
               <button type="button" onClick={onLoadDeck} className={`${SPLASH_ITEM_CLASS} landscape:col-span-2`}>
                 Load deck
               </button>
@@ -302,13 +302,13 @@ export function GameMenu({
           ) : (
             <div className="grid w-full max-w-[16rem] grid-cols-1 gap-2 landscape:max-w-[28rem] landscape:grid-cols-2">
               {botGame && (
-                <p data-testid="game-menu-bot-game" className="text-center text-sm text-text-secondary landscape:col-span-2">
+                <p data-testid="game-menu-bot-game" className="text-center text-2xs text-text-secondary landscape:col-span-2">
                   {deckName} vs the bot ({botPileName})
                 </p>
               )}
               {update.updateReady && <UpdatePrompt update={update} onDismiss={update.dismiss} className="landscape:col-span-2" />}
               {/* A playtester's device, signed out (#1660). */}
-              <PlaytestSignInHint className="justify-center rounded-md border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-sm text-amber-100 landscape:col-span-2" />
+              <PlaytestSignInHint className="justify-center rounded-sm border border-amber-700 bg-amber-900/60 px-3 py-2 text-center text-2xs text-amber-100 landscape:col-span-2" />
               <button type="button" onClick={onClose} className={`${SPLASH_ITEM_CLASS} landscape:col-span-2`}>
                 Continue
               </button>

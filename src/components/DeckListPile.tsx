@@ -18,7 +18,7 @@ const DeckListPile: React.FC<DeckListPileProps> = ({ pileName, cardsForPile, inc
   return (
     <div className="relative">
       {onSearch && (
-        <button onClick={onSearch} className="btn-icon text-sm absolute top-0 right-0" title={`Search ${pileName}`}>
+        <button onClick={onSearch} className="btn-icon text-2xs absolute top-0 right-0" title={`Search ${pileName}`}>
           <FaPlus />
         </button>
       )}

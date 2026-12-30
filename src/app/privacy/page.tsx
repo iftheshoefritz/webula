@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-gradient-page font-body text-text-primary">
-      <div className="max-w-3xl mx-auto px-4 py-12 text-sm">
+      <div className="max-w-3xl mx-auto px-4 py-12 text-2xs">
         <h1 className="text-2xl font-bold mb-6 text-white">Privacy Policy</h1>
         <p className="mb-4 text-gray-400">Last updated: March 2026</p>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">1. Who we are</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">1. Who we are</h2>
           <p>
             Webula is a Star Trek CCG 2nd Edition deck-builder and card-search application. The data controller is the Webula project. For
             privacy questions, open an issue at the project&apos;s GitHub repository.
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">2. Data we collect</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">2. Data we collect</h2>
 
           <h3 className="font-semibold mt-4 mb-2 text-gray-100">2a. Anonymous analytics (PostHog — always on)</h3>
           <p>
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">3. Data retention</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">3. Data retention</h2>
           <ul className="list-disc list-inside space-y-2">
             <li>
               <strong>Anonymous analytics:</strong> PostHog retains aggregate page-view data per their own retention policy. No per-user
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">4. Your rights</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">4. Your rights</h2>
           <p>
             Under GDPR you have the right to access, rectify, erase, and port your data, and to object to or restrict processing. For Drive
             data, you can delete deck files directly in the app or revoke Webula&apos;s access at{' '}
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3 text-white">5. Third-party services</h2>
+          <h2 className="text-sm font-semibold mb-3 text-white">5. Third-party services</h2>
           <ul className="list-disc list-inside space-y-2">
             <li>
               <strong>PostHog</strong> — analytics platform. See their{' '}

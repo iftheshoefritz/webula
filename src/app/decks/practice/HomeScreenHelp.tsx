@@ -46,10 +46,10 @@ export default function HomeScreenHelp({ onClose }: { onClose: () => void }) {
         </div>
       }
     >
-      <p className="text-sm text-text-secondary">
+      <p className="text-2xs text-text-secondary">
         This browser cannot show the table fullscreen. Add Webula to your home screen to play it as an app.
       </p>
-      <ol className="mt-2 list-decimal pl-5 text-sm text-text-secondary">
+      <ol className="mt-2 list-decimal pl-5 text-2xs text-text-secondary">
         {STEPS[platform].map((step) => (
           <li key={step}>{step}</li>
         ))}

@@ -360,7 +360,7 @@ function CarouselCard({
         aria-label={label}
         aria-pressed={middle ? selected : undefined}
         tabIndex={middle ? 0 : -1}
-        className={`relative block w-full h-full rounded-md touch-none focus:outline-hidden ${selected ? 'ring-4 ring-accent' : ''}`}
+        className={`relative block w-full h-full rounded-sm touch-none focus:outline-hidden ${selected ? 'ring-4 ring-accent' : ''}`}
         style={NO_CALLOUT_STYLE}
       >
         <CardImage
@@ -370,7 +370,7 @@ function CarouselCard({
           width={CARD_IMAGE_WIDTH}
           height={CARD_IMAGE_HEIGHT}
           alt={name}
-          className={`rounded-md shadow-xl ${greyed ? STOPPED_IMAGE_CLASSNAME : ''}`}
+          className={`rounded-sm shadow-xl ${greyed ? STOPPED_IMAGE_CLASSNAME : ''}`}
           style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
         />
         {/* #3097: a card in play shows its calculated attributes, greyed with the image. The patches sit in the
@@ -389,7 +389,7 @@ function CarouselCard({
         <span
           aria-hidden="true"
           data-testid="pile-carousel-selected-mark"
-          className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-accent text-white text-xs font-bold flex items-center justify-center shadow pointer-events-none"
+          className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-accent text-white text-3xs font-bold flex items-center justify-center shadow pointer-events-none"
         >
           ✓
         </span>
@@ -563,27 +563,27 @@ export default function PileCarousel({
         <div data-testid="pile-carousel-top" className="relative shrink-0 flex flex-row items-center gap-2 pointer-events-auto">
           {choice ? (
             <>
-              <h2 data-testid="pile-carousel-task" className="min-w-0 truncate text-sm font-semibold text-text-primary">
+              <h2 data-testid="pile-carousel-task" className="min-w-0 truncate text-2xs font-semibold text-text-primary">
                 <IconText text={choice.task} />
               </h2>
               {choice.summary ? (
                 <span
                   data-testid="pile-carousel-choice-summary"
-                  className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap"
+                  className="shrink-0 text-3xs text-text-secondary tabular-nums whitespace-nowrap"
                 >
                   {choice.summary(picks)}
                 </span>
               ) : (
                 <span
                   data-testid="pile-carousel-choice-count"
-                  className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap"
+                  className="shrink-0 text-3xs text-text-secondary tabular-nums whitespace-nowrap"
                 >
                   {picks.length} of {choice.count}
                 </span>
               )}
             </>
           ) : (
-            <h2 className="text-sm font-semibold text-text-primary whitespace-nowrap">
+            <h2 className="text-2xs font-semibold text-text-primary whitespace-nowrap">
               {title} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
             </h2>
           )}
@@ -599,7 +599,7 @@ export default function PileCarousel({
             >
               <span
                 aria-hidden="true"
-                className="w-5 h-5 rounded-full border border-text-secondary text-text-secondary text-xs font-bold flex items-center justify-center"
+                className="w-5 h-5 rounded-full border border-text-secondary text-text-secondary text-3xs font-bold flex items-center justify-center"
               >
                 ?
               </span>
@@ -608,7 +608,7 @@ export default function PileCarousel({
               <div
                 role="tooltip"
                 data-testid="pile-carousel-help-text"
-                className="absolute left-0 top-9 w-72 rounded-md bg-bg-raised text-text-primary text-xs leading-snug p-2 shadow-lg z-10"
+                className="absolute left-0 top-9 w-72 rounded-sm bg-bg-raised text-text-primary text-3xs leading-snug p-2 shadow-lg z-10"
               >
                 {help}
               </div>
@@ -689,7 +689,7 @@ export default function PileCarousel({
             }}
           >
             {cards.length === 0 && (
-              <p className="absolute inset-0 flex items-center justify-center text-sm text-text-secondary">The {name} is empty.</p>
+              <p className="absolute inset-0 flex items-center justify-center text-2xs text-text-secondary">The {name} is empty.</p>
             )}
             {layout.slots.map((slot) => {
               const instance = cards[slot.index];
@@ -714,7 +714,7 @@ export default function PileCarousel({
           {choice && (
             <p
               data-testid="pile-carousel-label"
-              className="shrink-0 truncate text-center text-xs text-text-secondary pointer-events-none"
+              className="shrink-0 truncate text-center text-3xs text-text-secondary pointer-events-none"
               style={{ height: CHOICE_LABEL_HEIGHT, lineHeight: `${CHOICE_LABEL_HEIGHT}px` }}
             >
               {middleLabel}

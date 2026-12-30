@@ -196,7 +196,7 @@ function ClosedFanCard({ instance, width }: { instance: CardInstance; width: num
         width={120}
         height={167}
         alt=""
-        className="rounded-lg shadow-md h-auto"
+        className="rounded-md shadow-md h-auto"
         style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(width), width }}
       />
     </div>
@@ -255,7 +255,7 @@ function DraggableFanCard({
         {...holdListeners}
         {...attributes}
         data-card-id={instance.id}
-        className={`block focus:outline-hidden touch-none rounded-lg ${ringed || picked ? 'ring-2 ring-accent' : ''}`}
+        className={`block focus:outline-hidden touch-none rounded-md ${ringed || picked ? 'ring-2 ring-accent' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -274,14 +274,14 @@ function DraggableFanCard({
           width={120}
           height={167}
           alt={cardDisplayName(card)}
-          className="rounded-lg shadow-md h-auto"
+          className="rounded-md shadow-md h-auto"
           style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(width), width }}
         />
       </button>
       {pick != null && (
         <span
           data-testid="hand-pick-number"
-          className="pointer-events-none absolute left-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white shadow"
+          className="pointer-events-none absolute left-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-2xs leading-[inherit] font-semibold text-white shadow"
         >
           {pick + 1}
         </span>
@@ -295,7 +295,7 @@ function DraggableFanCard({
           onClick={onToggleSelect}
           aria-pressed
           aria-label={`Deselect ${cardDisplayName(card)}`}
-          className="absolute top-0.5 right-0.5 w-4 h-4 rounded border flex items-center justify-center text-[9px] leading-none focus:outline-hidden bg-accent border-accent text-white"
+          className="absolute top-0.5 right-0.5 w-4 h-4 rounded border flex items-center justify-center text-4xs leading-none focus:outline-hidden bg-accent border-accent text-white"
         >
           ✓
         </button>
@@ -558,7 +558,7 @@ export default function CardHand({
             onClick={onOpen}
             disabled={open || count === 0}
             aria-label={`${label}, ${count} card${count === 1 ? '' : 's'}, tap to open`}
-            className={`fixed ${LAYER_CLOSED_HAND} focus:outline-hidden disabled:cursor-default rounded-t-lg ${open ? '' : highlightClassName(highlight)}`}
+            className={`fixed ${LAYER_CLOSED_HAND} focus:outline-hidden disabled:cursor-default rounded-t-md ${open ? '' : highlightClassName(highlight)}`}
             style={{
               left: closedBox?.left ?? 0,
               top: closedBox?.top ?? 0,
@@ -571,13 +571,13 @@ export default function CardHand({
             }}
           >
             {closedFan && closedBox && (
-              <div className="absolute inset-0 overflow-hidden rounded-t-lg">
+              <div className="absolute inset-0 overflow-hidden rounded-t-md">
                 {count === 0
                   ? // The empty marker shows only while a drag runs (#929), when it tells the player
                     // where the card can go.
                     dragging && (
                       <div
-                        className="absolute rounded-lg border-2 border-dashed border-white/20 flex items-start justify-center pt-2 text-text-muted text-xs bg-black/30"
+                        className="absolute rounded-md border-2 border-dashed border-white/20 flex items-start justify-center pt-2 text-text-muted text-3xs bg-black/30"
                         style={{
                           left: closedFan.cards[0].centerX - closedFan.cardWidth / 2 - closedBox.left,
                           top: closedFan.cards[0].centerY - closedFan.cardHeight / 2 - closedBox.top,

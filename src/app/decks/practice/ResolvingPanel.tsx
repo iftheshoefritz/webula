@@ -404,7 +404,7 @@ function ResolvingCard({
       data-zone="resolving"
       data-testid={testId}
       data-landed={landedNonce !== null || undefined}
-      className="relative shrink-0 rounded-md"
+      className="relative shrink-0 rounded-sm"
     >
       <button
         ref={setNodeRef}
@@ -413,7 +413,7 @@ function ResolvingCard({
         onClick={onTap}
         {...attributes}
         {...holdListeners}
-        className="block touch-none rounded-md focus:outline-hidden"
+        className="block touch-none rounded-sm focus:outline-hidden"
         style={{ ...NO_CALLOUT_STYLE, opacity: isDragging ? 0.5 : 1 }}
         aria-label={onTap ? `Show ${name}` : name}
       >
@@ -424,7 +424,7 @@ function ResolvingCard({
           width={CARD_IMAGE_WIDTH}
           height={CARD_IMAGE_HEIGHT}
           alt={name}
-          className="rounded-md shadow-md"
+          className="rounded-sm shadow-md"
           style={{ ...NO_CALLOUT_STYLE, ...imageStyle }}
         />
       </button>
@@ -456,7 +456,7 @@ function PlayedCard({
       data-played-card={instance.id}
       onClick={onTap}
       {...hold}
-      className="relative block shrink-0 rounded-md focus:outline-hidden"
+      className="relative block shrink-0 rounded-sm focus:outline-hidden"
       style={NO_CALLOUT_STYLE}
       aria-label={onTap ? `Show ${name}` : name}
     >
@@ -467,7 +467,7 @@ function PlayedCard({
         width={CARD_IMAGE_WIDTH}
         height={CARD_IMAGE_HEIGHT}
         alt={name}
-        className="rounded-md shadow-md"
+        className="rounded-sm shadow-md"
         style={{ ...NO_CALLOUT_STYLE, ...imageStyle }}
       />
       {/* #3097: a personnel or a ship played onto the table is in play, so it shows its calculated
@@ -515,7 +515,7 @@ function PersonnelOption({
         {candidate.name}
         {candidate.card.stopped ? <span className="text-text-muted"> (stopped)</span> : null}
       </span>
-      <span className="shrink-0 text-xs text-text-muted">{note ?? `cost ${cost}`}</span>
+      <span className="shrink-0 text-3xs text-text-muted">{note ?? `cost ${cost}`}</span>
     </ChoiceOption>
   );
 }
@@ -658,13 +658,13 @@ function CarouselPickLine({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <p data-testid="resolve-carousel-pick" className="truncate text-xs text-text-secondary">
+      <p data-testid="resolve-carousel-pick" className="truncate text-3xs text-text-secondary">
         {picked ?? 'Nothing picked yet'}
       </p>
       <button
         type="button"
         data-testid="resolve-carousel-open"
-        className="btn-primary w-full whitespace-nowrap text-sm bg-none bg-white/[0.05]"
+        className="btn-primary w-full whitespace-nowrap text-2xs bg-none bg-white/[0.05]"
         disabled={disabled}
         onClick={onOpen}
       >
@@ -756,8 +756,8 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
   const inCarousel = !!carousel && step.fixed === undefined;
   return (
     <div data-testid="resolve-step-draw" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.fixed !== undefined ? `Draw ${step.fixed} cards` : task}</p>
-      {inCarousel && candidates.length === 0 && <p className="text-xs text-text-muted">No personnel on the table.</p>}
+      <p className="text-2xs text-text-primary">{step.fixed !== undefined ? `Draw ${step.fixed} cards` : task}</p>
+      {inCarousel && candidates.length === 0 && <p className="text-3xs text-text-muted">No personnel on the table.</p>}
       {inCarousel && (
         <CarouselPickLine
           picked={chosen ? `${chosen.name} · cost ${printedCost(chosen.card.card)}` : null}
@@ -791,10 +791,10 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
         )}
       {step.fixed === undefined && !inCarousel && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
-          {candidates.length === 0 && <p className="text-xs text-text-muted">No personnel on the table.</p>}
+          {candidates.length === 0 && <p className="text-3xs text-text-muted">No personnel on the table.</p>}
           {step.groups.map((group) => (
             <div key={group.key} className="flex flex-col gap-1">
-              <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+              <h3 className="text-2xs leading-[inherit] text-text-muted">{group.label}</h3>
               {group.cards.map((c) => (
                 <PersonnelOption key={c.id} candidate={c} selected={c.id === selected} onSelect={() => setSelected(c.id)} />
               ))}
@@ -814,7 +814,7 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
           >
             −
           </button>
-          <span data-testid="resolve-draw-count" className="w-6 text-center text-lg font-semibold text-text-primary">
+          <span data-testid="resolve-draw-count" className="w-6 text-center text-sm font-semibold text-text-primary">
             {count}
           </span>
           <button
@@ -832,7 +832,7 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
       <button
         type="button"
         data-testid="resolve-draw"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={n === null}
         onClick={() => (step.upTo ? step.onDraw(chosen?.id, count) : step.onDraw(chosen?.id))}
       >
@@ -859,7 +859,7 @@ function BottomOrder({
   testId?: string;
 }) {
   return (
-    <ol data-testid={testId} className="flex flex-col gap-1 overflow-y-auto text-xs text-text-primary">
+    <ol data-testid={testId} className="flex flex-col gap-1 overflow-y-auto text-3xs text-text-primary">
       {ids.map((id, i) => (
         <li key={id} data-testid="resolve-order-card" data-card-choice={id} className="flex items-center gap-1">
           <span className="w-4 shrink-0 text-text-muted">{i + 1}.</span>
@@ -886,7 +886,7 @@ function BottomOrder({
           </button>
         </li>
       ))}
-      <li className="text-[11px] text-text-muted">{footer}</li>
+      <li className="text-2xs leading-[inherit] text-text-muted">{footer}</li>
     </ol>
   );
 }
@@ -906,7 +906,7 @@ function BottomStep({ step }: { step: Extract<ResolveStep, { step: 'bottom' }> }
   const what = step.count === 1 ? 'card' : 'cards';
   return (
     <div data-testid="resolve-step-bottom" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         Choose {step.count} {what} of your hand for the bottom of the draw deck
       </p>
       <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -919,7 +919,7 @@ function BottomStep({ step }: { step: Extract<ResolveStep, { step: 'bottom' }> }
       <button
         type="button"
         data-testid="resolve-place-bottom"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={picked.length !== step.count}
         onClick={() => step.onPlace(picked)}
       >
@@ -941,12 +941,12 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
   const chosenCandidate = candidateOf(step.groups, chosen);
   return (
     <div data-testid="resolve-step-download" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         <IconText text={task} />
       </p>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
         {!anyAvailable && (
-          <p data-testid="resolve-download-none" className="text-xs text-text-muted">
+          <p data-testid="resolve-download-none" className="text-3xs text-text-muted">
             No personnel you command has a copy in the draw deck.
           </p>
         )}
@@ -974,7 +974,7 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
         {!carousel &&
           step.groups.map((group) => (
             <div key={group.key} className="flex flex-col gap-1">
-              <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+              <h3 className="text-2xs leading-[inherit] text-text-muted">{group.label}</h3>
               {group.cards.map((c) => {
                 const available = step.available(c.id);
                 return (
@@ -994,7 +994,7 @@ function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
       <button
         type="button"
         data-testid="resolve-download"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={chosen === null}
         onClick={() => chosen && step.onDownload(chosen)}
       >
@@ -1040,16 +1040,16 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
   return (
     <div data-testid="resolve-step-exchange" className="flex min-h-0 min-w-0 flex-col gap-2">
       {empty !== null ? (
-        <p data-testid="resolve-exchange-empty" className="text-sm text-text-primary">
+        <p data-testid="resolve-exchange-empty" className="text-2xs text-text-primary">
           <IconText text={empty} />
         </p>
       ) : (
         <>
-          <p className="text-sm text-text-primary">
+          <p className="text-2xs text-text-primary">
             <IconText text={prompt} />
           </p>
           {handFixed && (
-            <p data-testid="resolve-exchange-hand-pick" className="text-xs text-text-secondary">
+            <p data-testid="resolve-exchange-hand-pick" className="text-3xs text-text-secondary">
               From your hand: {cardDisplayName(handFixed.card)}
             </p>
           )}
@@ -1100,7 +1100,7 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
             <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
               {step.groups.map((group) => (
                 <div key={group.key} className="flex flex-col gap-1">
-                  <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+                  <h3 className="text-2xs leading-[inherit] text-text-muted">{group.label}</h3>
                   {group.cards.map((c) => (
                     <PersonnelOption
                       key={c.id}
@@ -1118,7 +1118,7 @@ function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: '
           <button
             type="button"
             data-testid="resolve-exchange"
-            className="btn-primary w-full whitespace-nowrap text-sm"
+            className="btn-primary w-full whitespace-nowrap text-2xs"
             disabled={handChosen === null || tableChosen === null}
             onClick={() => handChosen && tableChosen && step.onExchange(handChosen, tableChosen)}
           >
@@ -1140,12 +1140,12 @@ function DiscardDrawStep({ step }: { step: Extract<ResolveStep, { step: 'discard
   return (
     <div data-testid="resolve-step-discard-draw" className="flex min-h-0 min-w-0 flex-col gap-2">
       {step.hand.length === 0 ? (
-        <p data-testid="resolve-hand-empty" className="text-sm text-text-primary">
+        <p data-testid="resolve-hand-empty" className="text-2xs text-text-primary">
           {step.handHeld ? 'No card in your hand may be discarded, so no draw.' : 'Your hand is empty: no card to discard, so no draw.'}
         </p>
       ) : (
         <>
-          <p className="text-sm text-text-primary">
+          <p className="text-2xs text-text-primary">
             Discard 1 card of your hand to draw {step.draw} {what}
           </p>
           <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -1163,7 +1163,7 @@ function DiscardDrawStep({ step }: { step: Extract<ResolveStep, { step: 'discard
           <button
             type="button"
             data-testid="resolve-discard-draw"
-            className="btn-primary w-full whitespace-nowrap text-sm"
+            className="btn-primary w-full whitespace-nowrap text-2xs"
             disabled={chosen === null}
             onClick={() => chosen && step.onDiscardDraw(chosen)}
           >
@@ -1183,7 +1183,7 @@ function DrawUpToStep({ step }: { step: Extract<ResolveStep, { step: 'drawUpTo' 
   const n = Math.max(0, Math.min(count, most));
   return (
     <div data-testid="resolve-step-draw-up-to" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         Draw up to {step.max} cards{step.deck < step.max ? ` (the draw deck holds ${step.deck})` : ''}
       </p>
       <div className="flex items-center justify-center gap-2">
@@ -1197,7 +1197,7 @@ function DrawUpToStep({ step }: { step: Extract<ResolveStep, { step: 'drawUpTo' 
         >
           −
         </button>
-        <span data-testid="resolve-draw-count" className="w-6 text-center text-lg font-semibold text-text-primary">
+        <span data-testid="resolve-draw-count" className="w-6 text-center text-sm font-semibold text-text-primary">
           {n}
         </span>
         <button
@@ -1214,7 +1214,7 @@ function DrawUpToStep({ step }: { step: Extract<ResolveStep, { step: 'drawUpTo' 
       <button
         type="button"
         data-testid="resolve-draw"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onDraw(n)}
       >
         Draw {n}
@@ -1236,7 +1236,7 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
   const what = step.count === 1 ? 'card' : 'cards';
   return (
     <div data-testid="resolve-step-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.count === 0
           ? step.hand.length
             ? 'No card to discard.'
@@ -1258,7 +1258,7 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
       <button
         type="button"
         data-testid="resolve-discard"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={picked.length !== step.count}
         onClick={() => step.onDiscard(picked)}
       >
@@ -1284,7 +1284,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   };
   return (
     <div data-testid="resolve-step-order-cost" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         <IconText
           text={
             (step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count)
@@ -1319,7 +1319,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
       <button
         type="button"
         data-testid="resolve-order-cost"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={
           step.noPick
             ? step.accepts
@@ -1375,7 +1375,7 @@ function RemoveDamageStep({ step, carousel }: { step: Extract<ResolveStep, { ste
           }}
         />
       )}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         <IconText text={task} />
       </p>
       {step.cards.length > 0 && (
@@ -1396,7 +1396,7 @@ function RemoveDamageStep({ step, carousel }: { step: Extract<ResolveStep, { ste
       <button
         type="button"
         data-testid="resolve-remove-damage"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={step.cards.length > 0 && !chosen}
         onClick={() => step.onRemove(chosen ? [chosen] : [])}
       >
@@ -1479,10 +1479,10 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
     return (
       <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
         {chooser}
-        <p className="text-sm text-text-primary">
+        <p className="text-2xs text-text-primary">
           {`Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck, then shuffle your deck`}
         </p>
-        <p data-testid="resolve-from-discard-summary" className="text-xs text-text-muted">
+        <p data-testid="resolve-from-discard-summary" className="text-3xs text-text-muted">
           {picked.length} of the discard pile, {deckPicked.length} of the deck
         </p>
         <div data-testid="resolve-from-discard-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -1515,7 +1515,7 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
           type="button"
           data-testid="resolve-from-discard"
           disabled={!ready}
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           onClick={() => step.onTake(picked, deckPicked)}
         >
           {picked.length ? `Exchange ${picked.length} and shuffle` : 'Shuffle the deck'}
@@ -1526,12 +1526,12 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
   return (
     <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
       {chooser}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.cards.length === 0
           ? 'Your discard pile is empty: nothing to take.'
           : `Take up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} from your discard pile to shuffle into your deck`}
       </p>
-      <p data-testid="resolve-from-discard-summary" className="text-xs text-text-muted">
+      <p data-testid="resolve-from-discard-summary" className="text-3xs text-text-muted">
         {picked.length} of {step.max} chosen
       </p>
       <div data-testid="resolve-from-discard-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -1550,7 +1550,7 @@ function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step
       <button
         type="button"
         data-testid="resolve-from-discard"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onTake(picked)}
       >
         {picked.length ? `Shuffle ${picked.length} into the deck` : 'Shuffle the deck'}
@@ -1569,7 +1569,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   const labelOf = (skill: string) => step.labels?.[step.skills.indexOf(skill)] ?? skill;
   return (
     <div data-testid="resolve-step-choose-skill" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.skills.length ? (step.prompt ?? `Choose a skill of ${of}`) : `${step.prompt ? 'There is' : `${of} has`} no skill to choose.`}
       </p>
       <div className="flex flex-wrap gap-1">
@@ -1590,7 +1590,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
         <button
           type="button"
           data-testid="resolve-choose-skill"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           disabled={!chosen}
           onClick={() => chosen && step.onChoose(chosen)}
         >
@@ -1610,7 +1610,7 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
   const none = step.affiliations.length === 0;
   return (
     <div data-testid="resolve-step-choose-affiliation" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {none
           ? `You command no three personnel of one affiliation${step.current ? `: the card is no longer ${affiliationLabel(step.current)}` : ''}.`
           : (step.prompt ?? 'Choose an affiliation of which you command three personnel')}
@@ -1632,7 +1632,7 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
       <button
         type="button"
         data-testid="resolve-choose-affiliation"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={!none && !chosen}
         onClick={() => (none ? step.onChoose() : chosen && step.onChoose(chosen))}
       >
@@ -1646,14 +1646,14 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
 function ChooseOneStep({ step }: { step: Extract<ResolveStep, { step: 'chooseOne' }> }) {
   return (
     <div data-testid="resolve-step-choose-one" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">Choose one</p>
+      <p className="text-2xs text-text-primary">Choose one</p>
       {step.options.map((text, i) => (
         <button
           key={text}
           type="button"
           data-testid="resolve-choose-option"
           data-option={i}
-          className="btn-primary w-full text-left text-sm"
+          className="btn-primary w-full text-left text-2xs"
           onClick={() => step.onChoose(i)}
         >
           <IconText text={text.charAt(0).toUpperCase() + text.slice(1)} />
@@ -1679,12 +1679,12 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
   return (
     <div data-testid="resolve-step-combat-result" className="flex min-h-0 min-w-0 flex-col gap-2">
       {step.engagement ? (
-        <p className="text-sm text-text-primary">
+        <p className="text-2xs text-text-primary">
           Engagement at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the Weapons of your ships
           involved. Enter the total Shields of your opponent&apos;s ships.
         </p>
       ) : (
-        <p className="text-sm text-text-primary">
+        <p className="text-2xs text-text-primary">
           Combat at {step.mission}: your total is <span data-testid="combat-total">{step.total}</span>, the{' '}
           {step.compare === 'cost' ? 'cost' : 'Strength'} of your personnel involved. Enter your opponent&apos;s total.
         </p>
@@ -1694,7 +1694,7 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
           <HandOption key={c.id} instance={c} order={null} badge={false} pickedLabel="involved" onToggle={() => {}} />
         ))}
       </div>
-      <label className="flex items-center gap-2 text-sm text-text-primary">
+      <label className="flex items-center gap-2 text-2xs text-text-primary">
         {step.engagement ? "Opponent's Shields" : "Opponent's total"}
         <input
           type="number"
@@ -1707,14 +1707,14 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
         />
       </label>
       {asks && (
-        <p data-testid="combat-prevent-text" className="text-sm text-text-primary">
+        <p data-testid="combat-prevent-text" className="text-2xs text-text-primary">
           You are about to win. {step.prevent}
         </p>
       )}
       <button
         type="button"
         data-testid="combat-enter"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={opponent === null}
         onClick={() => opponent !== null && step.onResult(opponent)}
       >
@@ -1724,7 +1724,7 @@ function CombatResultStep({ step }: { step: Extract<ResolveStep, { step: 'combat
         <button
           type="button"
           data-testid="combat-prevented"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           onClick={() => opponent !== null && step.onResult(opponent, true)}
         >
           Opponent prevents
@@ -1739,13 +1739,13 @@ function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' 
   const chosen = picked && step.titles.includes(picked) ? picked : null;
   return (
     <div data-testid="resolve-step-name-card" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.titles.length ? `Name ${step.what}` : `There is no card to name: ${step.what}.`}</p>
+      <p className="text-2xs text-text-primary">{step.titles.length ? `Name ${step.what}` : `There is no card to name: ${step.what}.`}</p>
       <NameChips titles={step.titles} what={step.what} chosen={chosen} onPick={setPicked} />
       {step.titles.length > 0 && (
         <button
           type="button"
           data-testid="resolve-name-card"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           disabled={!chosen}
           onClick={() => chosen && step.onName(chosen)}
         >
@@ -1781,7 +1781,7 @@ function NameChips({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search"
           aria-label={`Search: ${what}`}
-          className="min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-sm text-text-primary"
+          className="min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-2xs text-text-primary"
         />
       )}
       <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
@@ -1799,7 +1799,7 @@ function NameChips({
         ))}
       </div>
       {matches.length > NAMES_SHOWN && (
-        <p className="text-xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>
+        <p className="text-3xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>
       )}
     </>
   );
@@ -1827,12 +1827,12 @@ function RevealNamedDilemmasStep({
   if (!named)
     return (
       <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">Name a dilemma: the bot reveals each copy of it in its dilemma pile</p>
+        <p className="text-2xs text-text-primary">Name a dilemma: the bot reveals each copy of it in its dilemma pile</p>
         <NameChips titles={titles} what="a dilemma" chosen={chosen} onPick={setPicked} />
         <button
           type="button"
           data-testid="resolve-take-dilemmas"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           disabled={!chosen}
           onClick={() => chosen && setNamed(chosen)}
         >
@@ -1852,7 +1852,7 @@ function RevealNamedDilemmasStep({
   ];
   return (
     <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {`The bot reveals ${copies === 1 ? '1 copy' : `${copies} copies`} of ${named} in its dilemma pile. Remove them from the game, then the pile is shuffled`}
       </p>
       {choices.map((c) => (
@@ -1860,7 +1860,7 @@ function RevealNamedDilemmasStep({
           key={c.remove}
           type="button"
           data-testid={`resolve-remove-${c.remove}`}
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           disabled={c.disabled}
           onClick={() => options.onRemove(named, c.remove)}
         >
@@ -1879,7 +1879,7 @@ function TakeNamedDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 't
   const at = many ? (step.missions.find((m) => m.index === mission) ?? null) : (step.missions[0] ?? null);
   return (
     <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.removeOne
           ? "Name a dilemma: a copy of it in the bot's dilemma pile is removed from the game, and the pile is shuffled"
           : step.missions.length
@@ -1903,7 +1903,7 @@ function TakeNamedDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 't
       <button
         type="button"
         data-testid="resolve-take-dilemmas"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={!chosen || (many && !at)}
         onClick={() => chosen && step.onTake(chosen, many ? at?.index : undefined)}
       >
@@ -1920,7 +1920,7 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
   const removed = new Set(step.removed.map((c) => c.id));
   return (
     <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.revealed.length
           ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: ${
               step.removed.length
@@ -1930,7 +1930,7 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
           : "You have no completed planet mission: nothing is revealed, and the bot's dilemma pile is shuffled"}
       </p>
       {step.revealed.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+        <ul className="flex flex-col gap-1 text-2xs text-text-primary">
           {step.revealed.map((c) => (
             <li key={c.id} data-testid="resolve-revealed-dilemma" data-removed={removed.has(c.id) || undefined}>
               {cardDisplayName(c.card)}
@@ -1942,7 +1942,7 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
       <button
         type="button"
         data-testid="resolve-reveal-dilemmas"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onContinue()}
       >
         {step.revealed.length ? 'Reveal and shuffle' : 'Shuffle'}
@@ -1955,7 +1955,7 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
 function RevealInPlaceStep({ step }: { step: Extract<ResolveStep, { step: 'revealDilemmas' }> }) {
   return (
     <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.revealed.length
           ? step.revealed.length === 1
             ? 'The bot reveals the top card of its dilemma pile, which stays on top'
@@ -1963,7 +1963,7 @@ function RevealInPlaceStep({ step }: { step: Extract<ResolveStep, { step: 'revea
           : "The bot's dilemma pile is empty: nothing is revealed"}
       </p>
       {step.revealed.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+        <ul className="flex flex-col gap-1 text-2xs text-text-primary">
           {step.revealed.map((c) => (
             <li key={c.id} data-testid="resolve-revealed-dilemma">
               {cardDisplayName(c.card)}
@@ -1974,7 +1974,7 @@ function RevealInPlaceStep({ step }: { step: Extract<ResolveStep, { step: 'revea
       <button
         type="button"
         data-testid="resolve-reveal-dilemmas"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onContinue()}
       >
         Continue
@@ -1998,7 +1998,7 @@ function RevealBeneathStep({
   const placed = new Set((at?.beneath ?? []).map((c) => c.id));
   return (
     <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {!step.revealed.length
           ? "The bot's dilemma pile is empty: nothing is revealed"
           : at
@@ -2010,7 +2010,7 @@ function RevealBeneathStep({
             : `You command no ${beneath.atText.replace(/^your /, '')}: the revealed cards stay on top of the bot's dilemma pile`}
       </p>
       {step.revealed.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+        <ul className="flex flex-col gap-1 text-2xs text-text-primary">
           {step.revealed.map((c) => (
             <li key={c.id} data-testid="resolve-revealed-dilemma" data-beneath={placed.has(c.id) || undefined}>
               {cardDisplayName(c.card)}
@@ -2035,7 +2035,7 @@ function RevealBeneathStep({
       <button
         type="button"
         data-testid="resolve-reveal-dilemmas"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onContinue(many ? at?.index : undefined)}
       >
         {placed.size ? 'Reveal and place' : 'Reveal'}
@@ -2049,7 +2049,7 @@ function RevealBeneathStep({
 function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'examineDilemmas' }> }) {
   return (
     <div data-testid="resolve-step-examine-dilemmas" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.pileTop
           ? step.cards.length
             ? 'Examine the top of the dilemma pile'
@@ -2077,7 +2077,7 @@ function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'exa
       <button
         type="button"
         data-testid="resolve-examine-dilemmas"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onContinue()}
       >
         Done
@@ -2095,11 +2095,11 @@ function DestroyEventStep({ step, carousel }: { step: Extract<ResolveStep, { ste
   if (!step.events.length)
     return (
       <div data-testid="resolve-step-destroy-event" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">No event to destroy</p>
+        <p className="text-2xs text-text-primary">No event to destroy</p>
         <button
           type="button"
           data-testid="resolve-destroy-event"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           onClick={() => step.onDestroy()}
         >
           Done
@@ -2126,7 +2126,7 @@ function DestroyEventStep({ step, carousel }: { step: Extract<ResolveStep, { ste
           }}
         />
       )}
-      <p className="text-sm text-text-primary">Destroy an event</p>
+      <p className="text-2xs text-text-primary">Destroy an event</p>
       <div data-testid="resolve-destroy-event-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.events.map((c) => (
           <HandOption
@@ -2143,7 +2143,7 @@ function DestroyEventStep({ step, carousel }: { step: Extract<ResolveStep, { ste
       <button
         type="button"
         data-testid="resolve-destroy-event"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={!chosen}
         onClick={() => chosen && step.onDestroy(chosen)}
       >
@@ -2162,13 +2162,13 @@ function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchang
   if (!step.hand.length || !step.deck)
     return (
       <div data-testid="resolve-step-exchange-top" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">
+        <p className="text-2xs text-text-primary">
           {step.hand.length ? 'Your draw deck is empty: no card to exchange' : 'Your hand is empty: no card to exchange'}
         </p>
         <button
           type="button"
           data-testid="resolve-exchange-top"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           onClick={() => step.onExchange()}
         >
           Done
@@ -2177,7 +2177,7 @@ function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchang
     );
   return (
     <div data-testid="resolve-step-exchange-top" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">Exchange a card in hand with the top card of your deck</p>
+      <p className="text-2xs text-text-primary">Exchange a card in hand with the top card of your deck</p>
       <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.hand.map((c) => (
           <HandOption
@@ -2193,7 +2193,7 @@ function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchang
       <button
         type="button"
         data-testid="resolve-exchange-top"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={chosen === null}
         onClick={() => chosen && step.onExchange(chosen)}
       >
@@ -2226,7 +2226,7 @@ function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { st
           }}
         />
       )}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {step.cards.length
           ? (step.what?.task ?? 'Choose a dilemma with no cards on it in your core or on your mission to remove from the game')
           : (step.what?.none ?? 'No dilemma with no cards on it is in your core or on your missions: nothing to remove.')}
@@ -2247,7 +2247,7 @@ function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { st
           <button
             type="button"
             data-testid="resolve-remove-dilemma"
-            className="btn-primary w-full whitespace-nowrap text-sm"
+            className="btn-primary w-full whitespace-nowrap text-2xs"
             disabled={!chosen}
             onClick={() => chosen && step.onRemove(chosen)}
           >
@@ -2266,7 +2266,7 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
   const n = Math.max(0, Math.min(count, most));
   return (
     <div data-testid="resolve-step-draw-to-spend" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         Subtract up to {step.max} from the dilemmas drawn (now {step.draw}) and add as many to the total cost
       </p>
       <div className="flex items-center justify-center gap-2">
@@ -2280,7 +2280,7 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
         >
           −
         </button>
-        <span data-testid="resolve-draw-to-spend-count" className="w-6 text-center text-lg font-semibold text-text-primary">
+        <span data-testid="resolve-draw-to-spend-count" className="w-6 text-center text-sm font-semibold text-text-primary">
           {n}
         </span>
         <button
@@ -2297,7 +2297,7 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
       <button
         type="button"
         data-testid="resolve-draw-to-spend"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         onClick={() => step.onApply(n)}
       >
         Draw −{n}, spend +{n}
@@ -2339,7 +2339,7 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
           }}
         />
       )}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {!step.cards.length
           ? 'Your dilemma pile is empty: nothing to choose.'
           : choosable.length
@@ -2362,7 +2362,7 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
       <button
         type="button"
         data-testid="resolve-search-dilemma-pile"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={choosable.length > 0 && !chosen}
         onClick={() => step.onChoose(chosen ?? undefined)}
       >
@@ -2377,18 +2377,18 @@ function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, 
 function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attemptChange' }> }) {
   return (
     <div data-testid="resolve-step-attempt-change" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         <IconText text={step.text} />
       </p>
       {step.blocked && (
-        <p className="text-xs text-text-muted">
+        <p className="text-3xs text-text-muted">
           <IconText text={step.blocked} />
         </p>
       )}
       <button
         type="button"
         data-testid="resolve-attempt-change"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={!!step.blocked}
         onClick={step.onApply}
       >
@@ -2411,7 +2411,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
   if (given.ships && given.ships.length > 1 && !pickedShip)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">Choose {given.shipText ?? 'a ship'}</p>
+        <p className="text-2xs text-text-primary">Choose {given.shipText ?? 'a ship'}</p>
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {given.ships.map((s) => (
             <DownloadOption key={s.id} card={s} on={false} disabled={false} onToggle={() => setShipId(s.id)} />
@@ -2423,7 +2423,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
   if (!step.ship || !step.missions.length)
     return (
       <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
-        <p className="text-sm text-text-primary">
+        <p className="text-2xs text-text-primary">
           {given.ships && !given.ships.length
             ? `You have no ${given.shipText?.replace(/^your /, '') ?? 'ship'}: no ship to place`
             : step.ship
@@ -2435,7 +2435,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
         <button
           type="button"
           data-testid="resolve-place-ship"
-          className="btn-primary w-full whitespace-nowrap text-sm"
+          className="btn-primary w-full whitespace-nowrap text-2xs"
           onClick={() => step.onPlace(undefined, given.ships ? step.ship?.id : undefined)}
         >
           Done
@@ -2444,7 +2444,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
     );
   return (
     <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         Place {shipName} {at} {step.atText}
       </p>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
@@ -2461,7 +2461,7 @@ function PlaceShipStep({ step: given }: { step: Extract<ResolveStep, { step: 'pl
       <button
         type="button"
         data-testid="resolve-place-ship"
-        className="btn-primary w-full whitespace-nowrap text-sm"
+        className="btn-primary w-full whitespace-nowrap text-2xs"
         disabled={!chosen}
         onClick={() => chosen && step.onPlace(chosen.index, given.ships ? step.ship?.id : undefined)}
       >
@@ -2476,8 +2476,8 @@ function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) 
   return (
     <div data-testid="resolve-step-score" className="flex min-h-0 flex-col gap-2">
       {/* A loss of points (#2402, Homeward Bound's "lose 5 points") reads as one. */}
-      <p className="text-sm text-text-primary">{step.points < 0 ? `Lose ${-step.points} points` : `Score ${step.points} points`}</p>
-      <button type="button" data-testid="resolve-score" className="btn-primary w-full whitespace-nowrap text-sm" onClick={step.onScore}>
+      <p className="text-2xs text-text-primary">{step.points < 0 ? `Lose ${-step.points} points` : `Score ${step.points} points`}</p>
+      <button type="button" data-testid="resolve-score" className="btn-primary w-full whitespace-nowrap text-2xs" onClick={step.onScore}>
         {step.points < 0 ? `Lose ${-step.points}` : `Score ${step.points}`}
       </button>
     </div>
@@ -2561,7 +2561,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
           }}
         />
       )}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         {n === 0
           ? step.shuffled
             ? 'There is no card to examine.'
@@ -2594,7 +2594,7 @@ function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step
       <button
         type="button"
         data-testid="resolve-examine-apply"
-        className="btn-primary w-full text-sm leading-tight"
+        className="btn-primary w-full text-2xs leading-tight"
         disabled={picked.length < step.min || picked.length > step.max}
         onClick={() => step.onApply(picked, rest)}
       >
@@ -2639,7 +2639,7 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
     .join(', ');
   return (
     <div data-testid="resolve-step-examine-replace" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         <IconText
           text={
             step.dilemmaPile
@@ -2674,7 +2674,7 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
       <button
         type="button"
         data-testid="resolve-examine-apply"
-        className="btn-primary w-full text-sm leading-tight"
+        className="btn-primary w-full text-2xs leading-tight"
         onClick={() => step.onApply(top, bottom)}
       >
         {label || 'Done'}
@@ -2743,24 +2743,24 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
           }}
         />
       )}
-      <p className="text-sm text-text-primary">
+      <p className="text-2xs text-text-primary">
         Download {step.testText} from your draw deck{step.placeText ? `, ${step.placeText}` : ''}
       </p>
       {step.max === 0 ? (
-        <p data-testid="resolve-download-cards-zero" className="text-xs text-text-muted">
+        <p data-testid="resolve-download-cards-zero" className="text-3xs text-text-muted">
           {step.noneText ?? 'Nothing to download.'}
         </p>
       ) : noShip ? (
-        <p data-testid="resolve-download-no-ship" className="text-xs text-text-muted">
+        <p data-testid="resolve-download-no-ship" className="text-3xs text-text-muted">
           You have no ship to place it aboard.
         </p>
       ) : step.cards.length === 0 ? (
-        <p data-testid="resolve-download-cards-none" className="text-xs text-text-muted">
+        <p data-testid="resolve-download-cards-none" className="text-3xs text-text-muted">
           No card of your draw deck is {step.testText.replace(/^up to \w+ /, '')}.
         </p>
       ) : (
         <>
-          <p data-testid="resolve-download-cards-summary" className="text-xs text-text-muted">
+          <p data-testid="resolve-download-cards-summary" className="text-3xs text-text-muted">
             {picked.length} of {step.max} chosen
           </p>
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
@@ -2791,14 +2791,14 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
             </div>
           )}
           {ships && ships.length === 1 && ship && (
-            <p data-testid="resolve-download-ship-only" className="text-xs text-text-muted">
+            <p data-testid="resolve-download-ship-only" className="text-3xs text-text-muted">
               Aboard {ship.card ? cardDisplayName(ship.card) : 'the ship'}
             </p>
           )}
           <button
             type="button"
             data-testid="resolve-download-cards"
-            className="btn-primary w-full text-sm leading-tight"
+            className="btn-primary w-full text-2xs leading-tight"
             disabled={picked.length === 0}
             onClick={() => (ship ? step.onDownload(picked, ship.id) : step.onDownload(picked))}
           >
@@ -2810,7 +2810,7 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
         <button
           type="button"
           data-testid="resolve-download-none"
-          className="min-h-11 w-full rounded border border-white/10 px-2 text-sm text-text-primary"
+          className="min-h-11 w-full rounded border border-white/10 px-2 text-2xs text-text-primary"
           onClick={step.onNone}
         >
           Download none
@@ -2901,7 +2901,7 @@ export function ResolvingPanel({
   }, escapeActive && !carouselShows);
   const name = cardDisplayName(instance.card);
   const conditionLine = played ? played.condition : condition;
-  const button = 'btn-primary w-full whitespace-nowrap text-sm';
+  const button = 'btn-primary w-full whitespace-nowrap text-2xs';
   const secondary = `${button} bg-none bg-white/[0.05]`;
   return (
     <div
@@ -2914,7 +2914,7 @@ export function ResolvingPanel({
         role="dialog"
         aria-label={`Resolving ${name}`}
         data-testid="resolving-panel"
-        className={`relative flex flex-row items-center gap-3 rounded-lg ${PANEL_SURFACE_CLASSNAME} p-3`}
+        className={`relative flex flex-row items-center gap-3 rounded-md ${PANEL_SURFACE_CLASSNAME} p-3`}
         style={safeAreaMargins('top', 'right', 'bottom', 'left')}
       >
         {played ? (
@@ -2940,13 +2940,13 @@ export function ResolvingPanel({
             {charge}
             {/* What the table checked, which the card does not say. */}
             {conditionLine && (
-              <p data-testid="resolve-condition" className="text-xs text-text-muted">
+              <p data-testid="resolve-condition" className="text-3xs text-text-muted">
                 <IconText text={conditionLine} />
               </p>
             )}
             {/* A stage the table cannot show (#2660): one line from the panel, so it is never only buttons. */}
             {played && !step && (
-              <p data-testid="resolve-by-hand" className="text-sm text-text-primary">
+              <p data-testid="resolve-by-hand" className="text-2xs text-text-primary">
                 Resolve this by hand, then tap Done
               </p>
             )}
@@ -2955,7 +2955,7 @@ export function ResolvingPanel({
               <button
                 type="button"
                 data-testid="resolve-carousel-open"
-                className="btn-primary w-full whitespace-nowrap text-sm bg-none bg-white/[0.05]"
+                className="btn-primary w-full whitespace-nowrap text-2xs bg-none bg-white/[0.05]"
                 onClick={() => setChoiceOpen(true)}
               >
                 Choose in the carousel
@@ -3023,7 +3023,7 @@ export function ResolvingPanel({
           </div>
         )}
         <div className="flex w-32 flex-col gap-2">
-          <p className="text-xs text-text-muted">Resolving</p>
+          <p className="text-3xs text-text-muted">Resolving</p>
           {played?.endable && (
             <button
               type="button"
@@ -3038,7 +3038,7 @@ export function ResolvingPanel({
             <button
               type="button"
               data-testid="resolving-remove-from-game"
-              className="btn-primary w-full text-sm leading-tight"
+              className="btn-primary w-full text-2xs leading-tight"
               onClick={onRemoveFromGame}
             >
               Resolved → Remove from game
@@ -3053,14 +3053,14 @@ export function ResolvingPanel({
             <button
               type="button"
               data-testid="resolving-deck-bottom"
-              className="btn-primary w-full text-sm leading-tight"
+              className="btn-primary w-full text-2xs leading-tight"
               onClick={onDeckBottom}
             >
               Resolved → Bottom of deck
             </button>
           )}
           {onHand && (
-            <button type="button" data-testid="resolving-hand" className="btn-primary w-full text-sm leading-tight" onClick={onHand}>
+            <button type="button" data-testid="resolving-hand" className="btn-primary w-full text-2xs leading-tight" onClick={onHand}>
               Resolved → Hand
             </button>
           )}
@@ -3103,10 +3103,10 @@ export function ResolvingMini({
 }) {
   return (
     <div
-      className={`fixed ${raised ? LAYER_RESOLVE_PROMPT : LAYER_RESOLVING_MINI} flex flex-col items-center gap-0.5 rounded-md bg-black/60 p-1`}
+      className={`fixed ${raised ? LAYER_RESOLVE_PROMPT : LAYER_RESOLVING_MINI} flex flex-col items-center gap-0.5 rounded-sm bg-black/60 p-1`}
       style={{ right: 8, top: '30%', ...safeAreaMargins('right') }}
     >
-      <span className="text-[9px] uppercase tracking-wide leading-3 text-text-secondary">Resolving</span>
+      <span className="text-4xs uppercase tracking-[0.08em] leading-3 text-text-secondary">Resolving</span>
       {played ? (
         <PlayedCard
           instance={instance}

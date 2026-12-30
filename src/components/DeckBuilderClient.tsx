@@ -284,7 +284,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   // An offline Save keeps the deck in the browser until Drive can take it (#2255). An offline deck
   // with no Drive file keeps its edit on the offline record only (#2277).
   const savedOfflineNotice = (
-    <span className="text-sm text-green-400 font-medium" data-testid="saved-offline-notice">
+    <span className="text-2xs text-green-400 font-medium" data-testid="saved-offline-notice">
       {!deckFile?.id && deckFile?.offlineFingerprint
         ? 'Saved in this browser. The offline deck downloads the edit when you are online.'
         : 'Saved in this browser. It goes to Google Drive when you are online.'}
@@ -428,7 +428,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   const shareFailurePanel = (testId: string, onExport?: () => void) =>
     shareFailure &&
     shareError && (
-      <div data-testid={testId} role="alert" className="flex flex-col gap-1 text-sm text-red-400">
+      <div data-testid={testId} role="alert" className="flex flex-col gap-1 text-2xs text-red-400">
         <div className="flex items-start gap-2">
           <span className="font-medium min-w-0 grow">{shareError}</span>
           <button className="shrink-0 text-red-300 hover:text-white" onClick={dismissShareFailure} aria-label="Close the share error">
@@ -721,7 +721,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       href={deckFile.source}
       target="_blank"
       rel="noopener noreferrer"
-      className="shrink-0 text-sm text-accent hover:underline"
+      className="shrink-0 text-2xs text-accent hover:underline"
       data-testid="deck-source-link"
     >
       View on trekcc.org
@@ -755,7 +755,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               <span className="text-text-primary font-body font-bold truncate min-w-0">
                 {deckTitle || <span className="text-text-disabled">Set deck title here</span>}
               </span>
-              <FaPencilAlt className="shrink-0 text-text-disabled text-xs" />
+              <FaPencilAlt className="shrink-0 text-text-disabled text-3xs" />
             </button>
             {deckSourceLink}
             <button className="btn-icon" onClick={openDeckPicker} data-tooltip-id="button-tooltip" data-tooltip-content="Load decks">
@@ -769,11 +769,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               <FaSave />
             </button>
-            {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
+            {savedRecently && <span className="text-2xs text-green-400 font-medium">Saved!</span>}
             {savedOffline && savedOfflineNotice}
-            {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
+            {saveError && <span className="text-2xs text-red-400 font-medium">{saveError}</span>}
             {offlineNotice && (
-              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">
+              <span data-testid="offline-notice" className="text-2xs text-text-secondary font-medium">
                 {offlineNotice}
               </span>
             )}
@@ -790,7 +790,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               {deckActionsOpen && (
                 <div className="absolute right-0 top-full mt-1 z-20 bg-[#131713] border border-white/20 rounded shadow-lg py-1 flex flex-col min-w-[180px]">
                   <button
-                    className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 text-left"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10 text-left"
                     onClick={() => {
                       clearDeck(resetDeckFile);
                       setDeckActionsOpen(false);
@@ -801,7 +801,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   </button>
                   <label
                     htmlFor="fileInputMobile"
-                    className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 cursor-pointer"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10 cursor-pointer"
                   >
                     <FaFileUpload className="shrink-0" />
                     <span>Load from file</span>
@@ -828,14 +828,14 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     href="/import-trekcc"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10"
                     onClick={() => setDeckActionsOpen(false)}
                   >
                     <FaFileImport className="shrink-0" />
                     <span>Import from TrekCC</span>
                   </Link>
                   <button
-                    className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 text-left"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10 text-left"
                     onClick={() => {
                       exportLackeyDeckToDisk();
                       setDeckActionsOpen(false);
@@ -845,7 +845,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     <span>Export to LackeyCCG</span>
                   </button>
                   <button
-                    className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 text-left"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10 text-left"
                     onClick={() => shareDeck()}
                     disabled={shareState === 'copying'}
                   >
@@ -866,7 +866,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   {shareUrl && (
                     <div className="px-4 py-2">
                       <input
-                        className="text-xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-full cursor-text"
+                        className="text-3xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-full cursor-text"
                         value={shareUrl}
                         readOnly
                         onClick={(e) => e.currentTarget.select()}
@@ -876,7 +876,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   )}
                   <Link
                     href={practiceHref}
-                    className={`flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 ${drawDeckEmpty ? 'opacity-50 pointer-events-none' : ''}`}
+                    className={`flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10 ${drawDeckEmpty ? 'opacity-50 pointer-events-none' : ''}`}
                     aria-disabled={drawDeckEmpty}
                   >
                     <FaPlayCircle className="shrink-0" />
@@ -886,7 +886,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     <Link
                       href="/stats"
                       data-testid="stats-link"
-                      className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10"
+                      className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10"
                     >
                       <FaChartLine className="shrink-0" />
                       <span>Stats</span>
@@ -952,10 +952,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               {shareState === 'copying' ? <FaSpinner className="animate-spin" /> : <FaShareAlt />}
             </button>
-            {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
+            {shareState === 'copied' && <span className="text-2xs text-green-400 font-medium">Copied!</span>}
             {shareUrl && (
               <input
-                className="text-xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-72 cursor-text"
+                className="text-3xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-72 cursor-text"
                 value={shareUrl}
                 readOnly
                 onClick={(e) => e.currentTarget.select()}
@@ -963,7 +963,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               />
             )}
             {shareState === 'error' && !shareFailure && shareError && (
-              <span className="text-sm text-red-400 font-medium">{shareError}</span>
+              <span className="text-2xs text-red-400 font-medium">{shareError}</span>
             )}
             <Link
               href={practiceHref}
@@ -998,11 +998,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               <FaSave />
             </button>
-            {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
+            {savedRecently && <span className="text-2xs text-green-400 font-medium">Saved!</span>}
             {savedOffline && savedOfflineNotice}
-            {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
+            {saveError && <span className="text-2xs text-red-400 font-medium">{saveError}</span>}
             {offlineNotice && (
-              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">
+              <span data-testid="offline-notice" className="text-2xs text-text-secondary font-medium">
                 {offlineNotice}
               </span>
             )}
@@ -1022,7 +1022,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           <button
             key={key}
             onClick={() => setActivePile(key)}
-            className={`flex-1 py-2 text-sm transition-colors ${
+            className={`flex-1 py-2 text-2xs transition-colors ${
               activePile === key ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
             }`}
           >
@@ -1039,7 +1039,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             else if (activePile === 'dilemmaPile') searchPile('type:dilemma');
             else searchPile('-type:mission -type:dilemma');
           }}
-          className="btn-icon text-sm absolute top-1 right-3 z-10"
+          className="btn-icon text-2xs absolute top-1 right-3 z-10"
           title={`Search ${activePile === 'mission' ? 'Missions' : activePile === 'dilemmaPile' ? 'Dilemmas' : 'Draw pile'}`}
         >
           <FaPlus />
@@ -1092,20 +1092,20 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             <div className="flex shrink-0 border-b border-white/[0.06]">
               <button
                 onClick={() => setActiveView('search')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-2xs transition-colors ${
                   activeView === 'search' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
                 }`}
               >
-                <FaSearch className="text-xs" />
+                <FaSearch className="text-3xs" />
                 Search
               </button>
               <button
                 onClick={() => setActiveView('deck')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-2xs transition-colors ${
                   activeView === 'deck' ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
                 }`}
               >
-                <FaList className="text-xs" />
+                <FaList className="text-3xs" />
                 Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}
               </button>
             </div>
@@ -1139,7 +1139,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   <span className="text-text-primary font-body font-bold truncate min-w-0">
                     {deckTitle || <span className="text-text-disabled">Set deck title here</span>}
                   </span>
-                  <FaPencilAlt className="shrink-0 text-text-disabled text-xs" />
+                  <FaPencilAlt className="shrink-0 text-text-disabled text-3xs" />
                 </button>
                 <button
                   className={`btn-icon ${compareDeckName ? 'text-accent' : ''}`}
@@ -1176,13 +1176,13 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               shareState === 'copied' ||
               (shareState === 'error' && !shareFailure && shareError)) && (
               <div className="flex items-center gap-2 pt-1">
-                {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
+                {savedRecently && <span className="text-2xs text-green-400 font-medium">Saved!</span>}
                 {savedOffline && savedOfflineNotice}
-                {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
-                {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
-                {offlineNotice && <span className="text-sm text-text-secondary font-medium">{offlineNotice}</span>}
+                {shareState === 'copied' && <span className="text-2xs text-green-400 font-medium">Copied!</span>}
+                {saveError && <span className="text-2xs text-red-400 font-medium">{saveError}</span>}
+                {offlineNotice && <span className="text-2xs text-text-secondary font-medium">{offlineNotice}</span>}
                 {shareState === 'error' && !shareFailure && shareError && (
-                  <span className="text-sm text-red-400 font-medium">{shareError}</span>
+                  <span className="text-2xs text-red-400 font-medium">{shareError}</span>
                 )}
               </div>
             )}
@@ -1190,7 +1190,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {shareUrl && (
               <div className="pt-2">
                 <input
-                  className="text-xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-full cursor-text"
+                  className="text-3xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-full cursor-text"
                   value={shareUrl}
                   readOnly
                   onClick={(e) => e.currentTarget.select()}
@@ -1204,7 +1204,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {compareDeckName ? (
               <>
                 <FaBalanceScale className="shrink-0 text-text-muted" />
-                <span className="flex-1 min-w-0 truncate text-sm text-text-muted">
+                <span className="flex-1 min-w-0 truncate text-2xs text-text-muted">
                   Comparing to <span className="text-text-primary">{compareDeckName}</span>
                 </span>
                 <button
@@ -1238,12 +1238,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                         height={229}
                         loading="lazy"
                         alt={row.name}
-                        className="w-56 h-auto rounded-xl block"
+                        className="w-56 h-auto rounded-lg block"
                       />
-                      <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
+                      <div className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_6px_black] pointer-events-none" />
                       <button
                         onClick={() => removeMission(row)}
-                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs flex items-center justify-center opacity-30 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-600/80"
+                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-3xs flex items-center justify-center opacity-30 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-red-600/80"
                         aria-label={`Remove ${row.name}`}
                         title={`Remove ${row.name}`}
                       >
@@ -1260,10 +1260,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 ) : (
                   <div
                     key={`empty-${i}`}
-                    className="shrink-0 w-56 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 p-3"
+                    className="shrink-0 w-56 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 p-3"
                     style={{ aspectRatio: '165/229' }}
                   >
-                    <span className="text-xs text-text-secondary mb-1">Add mission</span>
+                    <span className="text-3xs text-text-secondary mb-1">Add mission</span>
                     <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:h')} className="w-full">
                       HQ
                     </Button>
@@ -1296,12 +1296,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                       height={229}
                       loading="lazy"
                       alt={missions[missionIndex].name}
-                      className="w-72 h-auto rounded-xl block"
+                      className="w-72 h-auto rounded-lg block"
                     />
-                    <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
+                    <div className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_6px_black] pointer-events-none" />
                     <button
                       onClick={() => removeMission(missions[missionIndex])}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white text-sm flex items-center justify-center hover:bg-red-600/80"
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white text-2xs flex items-center justify-center hover:bg-red-600/80"
                       aria-label={`Remove ${missions[missionIndex].name}`}
                       title={`Remove ${missions[missionIndex].name}`}
                     >
@@ -1310,10 +1310,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   </div>
                 ) : (
                   <div
-                    className="shrink-0 w-72 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 p-4"
+                    className="shrink-0 w-72 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 p-4"
                     style={{ aspectRatio: '165/229' }}
                   >
-                    <span className="text-xs text-text-secondary mb-1">Add mission</span>
+                    <span className="text-3xs text-text-secondary mb-1">Add mission</span>
                     <Button variant="secondary" size="sm" onClick={() => searchPile('type:mission missiontype:h')} className="w-full">
                       HQ
                     </Button>
@@ -1332,7 +1332,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   ›
                 </button>
               </div>
-              <p className="text-xs text-center text-text-secondary mt-2">{missionIndex + 1} / 5</p>
+              <p className="text-3xs text-center text-text-secondary mt-2">{missionIndex + 1} / 5</p>
               {missions[missionIndex] && (
                 <MissionBranchSelector
                   missionName={missions[missionIndex].name}
@@ -1501,11 +1501,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           >
             <div className="flex flex-col lg:flex-row">
               <div className="w-full lg:w-1/2 lg:flex-row">
-                <span className="text-xl font-bold mt-4 mb-2 block text-text-secondary">Draw Deck</span>
+                <span className="text-base font-bold mt-4 mb-2 block text-text-secondary">Draw Deck</span>
                 <PileAggregateCostChart decks={costAttributeDecks} filterFunction={(row) => row.pile === 'drawDeck'} />
               </div>
               <div className="w-full lg:w-1/2 lg:flex-row">
-                <span className="text-xl font-bold mt-4 mb-2 block text-text-secondary">Dilemma Pile</span>
+                <span className="text-base font-bold mt-4 mb-2 block text-text-secondary">Dilemma Pile</span>
                 <PileAggregateCostChart decks={costAttributeDecks} filterFunction={(row) => row.pile === 'dilemmaPile'} />
               </div>
             </div>
@@ -1519,7 +1519,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             <div className="flex flex-col lg:flex-row">
               {(['integrity', 'cunning', 'strength'] as const).map((attr) => (
                 <div key={attr} className="w-full lg:w-1/3">
-                  <span className="text-xl font-bold mt-4 mb-2 block text-text-secondary capitalize">{attr}</span>
+                  <span className="text-base font-bold mt-4 mb-2 block text-text-secondary capitalize">{attr}</span>
                   <PileAggregateAttributeChart
                     decks={costAttributeDecks}
                     filterFunction={(row) => row.pile === 'drawDeck' && row.type === 'personnel'}
@@ -1558,10 +1558,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           <div className="shrink-0 flex items-center px-2 pt-2">
             <button
               onClick={() => setMobileView(previousMobileView)}
-              className="flex items-center gap-1 text-sm text-text-muted hover:text-text-secondary"
+              className="flex items-center gap-1 text-2xs text-text-muted hover:text-text-secondary"
               aria-label={previousMobileView === 'analysis' ? 'Back to analysis' : 'Back to deck'}
             >
-              <FaChevronLeft className="text-xs" /> {previousMobileView === 'analysis' ? 'Back to analysis' : 'Back to deck'}
+              <FaChevronLeft className="text-3xs" /> {previousMobileView === 'analysis' ? 'Back to analysis' : 'Back to deck'}
             </button>
           </div>
           {searchPanel}
@@ -1578,29 +1578,29 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex bg-[#131713] border-t border-white/[0.06]">
           <button
             onClick={() => setMobileView('analysis')}
-            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-3xs transition-colors ${
               mobileView === 'analysis' ? 'text-accent' : 'text-text-muted'
             }`}
           >
-            <FaChartBar className="text-base" />
+            <FaChartBar className="text-xs" />
             <span>Analysis</span>
           </button>
           <button
             onClick={() => setMobileView('search')}
-            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-3xs transition-colors ${
               mobileView === 'search' ? 'text-accent' : 'text-text-muted'
             }`}
           >
-            <FaSearch className="text-base" />
+            <FaSearch className="text-xs" />
             <span>Search</span>
           </button>
           <button
             onClick={() => setMobileView('deck')}
-            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-xs transition-colors ${
+            className={`flex-1 flex flex-col items-center py-2 gap-0.5 text-3xs transition-colors ${
               mobileView === 'deck' ? 'text-accent' : 'text-text-muted'
             }`}
           >
-            <FaList className="text-base" />
+            <FaList className="text-xs" />
             <span>Deck{isDirty && <span className="text-yellow-400 font-bold"> *</span>}</span>
           </button>
         </div>
@@ -1608,7 +1608,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
       {shareLoadError && (
         <div className="fixed top-2 inset-x-0 z-50 flex justify-center px-4">
-          <div className="bg-red-900/90 border border-red-700 text-red-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3">
+          <div className="bg-red-900/90 border border-red-700 text-red-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3">
             <span>{shareLoadError}</span>
             <button onClick={() => setShareLoadError(null)} className="text-red-200 hover:text-white" aria-label="Dismiss">
               <FaTimes />
@@ -1623,7 +1623,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             <div
               role="status"
               data-testid="deck-missing-cards-warning"
-              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3"
+              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3"
             >
               <span>{missingCardsMessage(missingCards)}</span>
               <PlaytestSignInHint />
@@ -1636,7 +1636,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             <div
               role="status"
               data-testid="deck-title-limit-notice"
-              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3"
+              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3"
             >
               <span>{titleLimitMessage(titleLimitNotice)}</span>
               <button onClick={dismissTitleLimitNotice} className="text-amber-200 hover:text-white" aria-label="Dismiss">
@@ -1648,7 +1648,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             <div
               role="status"
               data-testid="deck-over-title-limit-warning"
-              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3"
+              className="bg-amber-900/90 border border-amber-700 text-amber-100 text-2xs rounded-md px-4 py-2 shadow-xl flex items-center gap-3"
             >
               <span>{overLimitMessage}</span>
               <button
@@ -1691,7 +1691,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </div>
           }
         >
-          <p className="text-text-secondary text-sm">
+          <p className="text-text-secondary text-2xs">
             Loading this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
             keep it.
           </p>
@@ -1717,7 +1717,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </div>
           }
         >
-          <p className="text-text-secondary text-sm">
+          <p className="text-text-secondary text-2xs">
             Opening this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
             keep it.
           </p>
@@ -1810,16 +1810,16 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           }
         >
           {bulkImportStatus === 'saving' && bulkImportResults.length === 0 && (
-            <p className="text-text-secondary text-sm mb-4">Saving decks to Google Drive&hellip;</p>
+            <p className="text-text-secondary text-2xs mb-4">Saving decks to Google Drive&hellip;</p>
           )}
-          {bulkImportError && <p className="text-danger-light text-sm mb-4">{bulkImportError}</p>}
+          {bulkImportError && <p className="text-danger-light text-2xs mb-4">{bulkImportError}</p>}
           {(bulkImportResults.length > 0 || bulkImportSkipped.length > 0) && (
-            <ul className="space-y-2 mb-2 text-sm">
+            <ul className="space-y-2 mb-2 text-2xs">
               {bulkImportResults.map((r, i) => (
                 <li key={`bulk-result-${i}`} className="flex justify-between border-b border-white/10 pb-1">
                   <span>
                     {r.title}
-                    {r.status === 'failed' && r.error && <span className="block text-xs text-danger-light">{r.error}</span>}
+                    {r.status === 'failed' && r.error && <span className="block text-3xs text-danger-light">{r.error}</span>}
                   </span>
                   <span
                     className={r.status === 'failed' ? 'text-danger-light' : r.status === 'updated' ? 'text-text-secondary' : 'text-accent'}
@@ -1832,7 +1832,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 <li key={`bulk-skipped-${i}`} className="flex justify-between border-b border-white/10 pb-1">
                   <span>
                     {s.name}
-                    <span className="block text-xs text-danger-light">{s.error}</span>
+                    <span className="block text-3xs text-danger-light">{s.error}</span>
                   </span>
                   <span className="text-danger-light">skipped</span>
                 </li>

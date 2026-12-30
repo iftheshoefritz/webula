@@ -162,7 +162,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
               <a
                 href={HOME_SPLASH_HREF}
                 data-testid="home-splash-link"
-                className="shrink-0 self-center text-xs text-text-muted hover:text-accent"
+                className="shrink-0 self-center text-3xs text-text-muted hover:text-accent"
               >
                 Build a deck · Practice
               </a>
@@ -178,15 +178,15 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
         <PreviewBanner isPreview={isPreview} />
         <button
           onClick={() => setIsMobileSearchOpen(true)}
-          className="w-full flex items-center gap-2 px-3 py-2.5 bg-white/[0.05] border border-white/15 rounded-lg text-left"
+          className="w-full flex items-center gap-2 px-3 py-2.5 bg-white/[0.05] border border-white/15 rounded-md text-left"
           aria-label="Open search"
         >
           <span className="text-text-muted">⌕</span>
-          <span className={`flex-1 text-sm truncate ${compactBarSummary ? 'text-text-primary' : 'text-text-muted'}`}>
+          <span className={`flex-1 text-2xs truncate ${compactBarSummary ? 'text-text-primary' : 'text-text-muted'}`}>
             {compactBarSummary || 'Search cards...'}
           </span>
-          <span className="text-text-muted text-xs whitespace-nowrap">{cardCountLabel}</span>
-          <span className="text-text-muted text-xs">▾</span>
+          <span className="text-text-muted text-3xs whitespace-nowrap">{cardCountLabel}</span>
+          <span className="text-text-muted text-3xs">▾</span>
         </button>
         {isMobile && !isMobileSearchOpen && updatePrompt}
       </div>
@@ -195,17 +195,17 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
       {isMobileSearchOpen && (
         <div ref={mobileOverlayRef} className="fixed top-0 left-0 right-0 z-[60] bg-gradient-page sm:hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-            <span className="text-sm font-medium text-text-primary">Search</span>
+            <span className="text-2xs font-medium text-text-primary">Search</span>
             <a
               href={HOME_SPLASH_HREF}
               data-testid="home-splash-link-mobile"
-              className="ml-auto text-xs text-text-muted hover:text-accent px-2 py-1"
+              className="ml-auto text-3xs text-text-muted hover:text-accent px-2 py-1"
             >
               Decks · Practice
             </a>
             <button
               onClick={() => setIsMobileSearchOpen(false)}
-              className="text-sm text-accent hover:text-accent/80 transition-colors px-2 py-1"
+              className="text-2xs text-accent hover:text-accent/80 transition-colors px-2 py-1"
             >
               Close
             </button>

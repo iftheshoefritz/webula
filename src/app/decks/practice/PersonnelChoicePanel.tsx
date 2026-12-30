@@ -42,31 +42,31 @@ export function PersonnelChoicePanel({
       bodyClassName="gap-2"
       footer={
         <div className="flex justify-end gap-2 border-t border-white/10 pt-2">
-          <button type="button" data-testid="personnel-choice-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button type="button" data-testid="personnel-choice-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-2xs">
             Cancel
           </button>
           <button
             type="button"
             data-testid="personnel-choice-confirm"
             onClick={() => onConfirm(picked.map((c) => c.id))}
-            className="btn-icon min-h-11 w-auto px-3 text-sm"
+            className="btn-icon min-h-11 w-auto px-3 text-2xs"
           >
             Confirm
           </button>
         </div>
       }
     >
-      <p data-testid="personnel-choice-summary" className="text-xs text-text-muted">
+      <p data-testid="personnel-choice-summary" className="text-3xs text-text-muted">
         {personnelChoiceSummary(picked)}
       </p>
       <div className="relative flex min-h-0 flex-col">
         <div ref={scrollRef} className={`min-h-0 overscroll-contain ${panelScrollClassName(scrolls)}`}>
           {count === 0 ? (
-            <p className="text-sm text-text-muted">No unstopped personnel on the table.</p>
+            <p className="text-2xs text-text-muted">No unstopped personnel on the table.</p>
           ) : (
             groups.map((group) => (
               <div key={group.key} data-testid="personnel-choice-group" className="mb-2 flex flex-col gap-1">
-                <h3 className="text-[11px] text-text-muted">{group.label}</h3>
+                <h3 className="text-2xs leading-[inherit] text-text-muted">{group.label}</h3>
                 {group.cards.map((c) => {
                   const on = chosen.includes(c.id);
                   return (
@@ -79,7 +79,7 @@ export function PersonnelChoicePanel({
                       onClick={() => toggle(c.id)}
                     >
                       <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                      <span className="shrink-0 text-xs text-text-muted">{c.affiliation || 'No affiliation'}</span>
+                      <span className="shrink-0 text-3xs text-text-muted">{c.affiliation || 'No affiliation'}</span>
                     </ChoiceOption>
                   );
                 })}

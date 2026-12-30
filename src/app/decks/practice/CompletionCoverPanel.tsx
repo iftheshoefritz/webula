@@ -46,7 +46,7 @@ export function CompletionCoverPanel({
       bodyClassName="gap-2"
       footer={
         <div className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-2">
-          <button type="button" data-testid="completion-cover-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
+          <button type="button" data-testid="completion-cover-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-2xs">
             Cancel
           </button>
           <button
@@ -54,17 +54,17 @@ export function CompletionCoverPanel({
             data-testid="completion-cover-confirm"
             disabled={check.branch === undefined}
             onClick={() => onConfirm(coverCompletionAction(choice, check, missionIndex))}
-            className="btn-icon min-h-11 w-auto px-3 text-sm disabled:opacity-40"
+            className="btn-icon min-h-11 w-auto px-3 text-2xs disabled:opacity-40"
           >
             Confirm
           </button>
         </div>
       }
     >
-      <p className="text-xs text-text-muted">Pick the personnel who use their skills to complete this mission.</p>
+      <p className="text-3xs text-text-muted">Pick the personnel who use their skills to complete this mission.</p>
       {/* A dilemma on the mission limits each personnel to one skill (#2263, Urgency): `checkCover` counts one each. */}
       {choice.oneSkillEach && (
-        <p data-testid="completion-cover-limit" className="text-xs text-amber-400">
+        <p data-testid="completion-cover-limit" className="text-3xs text-amber-400">
           Each personnel may use no more than one skill.
         </p>
       )}
@@ -74,7 +74,7 @@ export function CompletionCoverPanel({
             key={b}
             data-testid={`completion-cover-branch-${b}`}
             data-met={check.branch === b ? 'true' : 'false'}
-            className="flex flex-wrap items-center gap-1 text-xs"
+            className="flex flex-wrap items-center gap-1 text-3xs"
           >
             {check.branches.length > 1 && <span className="text-text-muted">{b > 0 ? 'or' : 'Either'}</span>}
             {needs.map((n) => {
@@ -110,7 +110,7 @@ export function CompletionCoverPanel({
                   onClick={() => toggle(p.id)}
                 >
                   <span className="min-w-0 flex-1 truncate">{cardDisplayName(findInstanceAnywhere(table, p.id)?.instance.card)}</span>
-                  <span className="shrink-0 text-xs text-text-muted">{skills.length ? skills.join(', ') : 'no skill needed'}</span>
+                  <span className="shrink-0 text-3xs text-text-muted">{skills.length ? skills.join(', ') : 'no skill needed'}</span>
                 </ChoiceOption>
               );
             })}
@@ -119,7 +119,7 @@ export function CompletionCoverPanel({
         <ScrollIndicator scrollerRef={scrollRef} scrolls={scrolls} deps={[choice.personnel.length]} />
       </div>
       {check.branch === undefined && (
-        <p data-testid="completion-cover-note" className="text-xs text-amber-400">
+        <p data-testid="completion-cover-note" className="text-3xs text-amber-400">
           The picked personnel must meet every skill of the requirement, and each must use one of its skills.
         </p>
       )}

@@ -84,7 +84,7 @@ function DilemmaStackTopCard({
       }}
       {...attributes}
       {...holdListeners}
-      className={`absolute ${cropHeight === undefined ? 'rounded-lg' : 'rounded-md'} focus:outline-hidden touch-none`}
+      className={`absolute ${cropHeight === undefined ? 'rounded-md' : 'rounded-sm'} focus:outline-hidden touch-none`}
     >
       {cropHeight === undefined ? (
         <CardImage
@@ -94,11 +94,11 @@ function DilemmaStackTopCard({
           width={120}
           height={167}
           alt={cardDisplayName(topCard.card)}
-          className={`pointer-events-none rounded-lg shadow-lg ${wholeHeight === undefined ? 'h-auto' : 'object-cover'}`}
+          className={`pointer-events-none rounded-md shadow-lg ${wholeHeight === undefined ? 'h-auto' : 'object-cover'}`}
           style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(cardWidth), width: cardWidth, height: wholeHeight }}
         />
       ) : (
-        <div className="pointer-events-none shadow-lg rounded-md" style={{ width: cardWidth }}>
+        <div className="pointer-events-none shadow-lg rounded-sm" style={{ width: cardWidth }}>
           <TableCardImage instance={topCard} width={cardWidth} height={cropHeight} />
         </div>
       )}
@@ -214,7 +214,7 @@ export function DilemmaStackPile({
       data-highlight={highlight}
       data-landed={landedNonce !== null || undefined}
       style={{ width, height, visibility: visible ? 'visible' : 'hidden', pointerEvents: visible ? 'auto' : 'none' }}
-      className={`relative rounded-lg ${highlightClassName(highlight)}`}
+      className={`relative rounded-md ${highlightClassName(highlight)}`}
     >
       <LandedRing nonce={landedNonce} />
       {/* Covers the whole box underneath the row (below), so a tap anywhere the row doesn't
@@ -228,10 +228,10 @@ export function DilemmaStackPile({
         aria-label={dilemmaStackLabel(count, choseNone)}
         aria-hidden={revealed || undefined}
         tabIndex={revealed ? -1 : undefined}
-        className="absolute inset-0 w-full h-full rounded-lg focus:outline-hidden"
+        className="absolute inset-0 w-full h-full rounded-md focus:outline-hidden"
       >
         {count === 0 && (
-          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1">
+          <div className="pointer-events-none w-full h-full rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-3xs text-center leading-tight px-1">
             {choseNone ? 'No dilemmas chosen' : 'Dilemma stack'}
           </div>
         )}
@@ -247,7 +247,7 @@ export function DilemmaStackPile({
             width={120}
             height={167}
             alt={i === 0 ? 'Face-down dilemma stack' : ''}
-            className="pointer-events-none absolute bottom-0 rounded-lg shadow-lg h-auto"
+            className="pointer-events-none absolute bottom-0 rounded-md shadow-lg h-auto"
             style={{ ...cardBorderStyle(cardWidth), width: cardWidth, left: i * offset, zIndex: count - i }}
           />
         ),
@@ -272,7 +272,7 @@ export function DilemmaStackPile({
           onMouseDown={(e) => e.stopPropagation()}
           aria-label={`Bot's choice: ${botLabel}, tap to dismiss`}
           title="Tap to dismiss"
-          className="absolute rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1 py-0.5 text-left text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
+          className="absolute rounded-sm bg-black/90 ring-1 ring-white/70 shadow-md px-1 py-0.5 text-left text-4xs font-semibold leading-tight text-text-primary focus:outline-hidden"
           style={{
             ...NO_CALLOUT_STYLE,
             right: Math.max(0, width - cardWidth) + 3,
@@ -298,7 +298,7 @@ export function DilemmaStackPile({
               onPointerDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
-              className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+              className="rounded-sm bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-4xs leading-tight text-text-primary"
               style={NO_CALLOUT_STYLE}
             >
               Resolve by hand: {resolveByHand}
@@ -315,7 +315,7 @@ export function DilemmaStackPile({
                   onTouchStart={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
                   aria-label={`Choose: ${resolvePreview}`}
-                  className="rounded-md bg-black/90 ring-1 ring-accent px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary underline decoration-dotted focus:outline-hidden"
+                  className="rounded-sm bg-black/90 ring-1 ring-accent px-1 py-0.5 text-left text-4xs leading-tight text-text-primary underline decoration-dotted focus:outline-hidden"
                   style={NO_CALLOUT_STYLE}
                 >
                   {resolvePreview}
@@ -326,7 +326,7 @@ export function DilemmaStackPile({
                   onPointerDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+                  className="rounded-sm bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-4xs leading-tight text-text-primary"
                   style={NO_CALLOUT_STYLE}
                 >
                   {resolvePreview}
@@ -338,7 +338,7 @@ export function DilemmaStackPile({
                   onPointerDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="rounded-md bg-black/90 ring-1 ring-amber-400/70 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+                  className="rounded-sm bg-black/90 ring-1 ring-amber-400/70 px-1 py-0.5 text-4xs leading-tight text-text-primary"
                   style={NO_CALLOUT_STYLE}
                 >
                   {resolveHeldBy}
@@ -353,7 +353,7 @@ export function DilemmaStackPile({
                 onMouseDown={(e) => e.stopPropagation()}
                 disabled={resolved || resolvePending || !!resolveHeldBy}
                 aria-label={resolved ? 'Resolved' : (resolveHeldBy ?? `Resolve: ${resolvePreview}`)}
-                className="rounded-md bg-accent ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-white disabled:bg-black/80 disabled:text-text-muted focus:outline-hidden"
+                className="rounded-sm bg-accent ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-4xs font-semibold leading-tight text-white disabled:bg-black/80 disabled:text-text-muted focus:outline-hidden"
                 style={NO_CALLOUT_STYLE}
               >
                 {resolved ? 'Resolved' : 'Resolve'}
@@ -372,7 +372,7 @@ export function DilemmaStackPile({
                   onPointerDown={(e) => e.stopPropagation()}
                   onTouchStart={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
-                  className="rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
+                  className="rounded-sm bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-4xs font-semibold leading-tight text-text-primary focus:outline-hidden"
                   style={NO_CALLOUT_STYLE}
                 >
                   {ability.name}
@@ -391,7 +391,7 @@ export function DilemmaStackPile({
                         onPointerDown={(e) => e.stopPropagation()}
                         onTouchStart={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
-                        className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
+                        className="rounded-sm bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-4xs leading-tight text-text-primary focus:outline-hidden"
                         style={NO_CALLOUT_STYLE}
                       >
                         <IconText text={pick.text} />
@@ -411,7 +411,7 @@ export function DilemmaStackPile({
               onMouseDown={(e) => e.stopPropagation()}
               aria-label={`${selectAgain}: select again`}
               title={`Use ${selectAgain} to ignore the results and select again`}
-              className="rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
+              className="rounded-sm bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-4xs font-semibold leading-tight text-text-primary focus:outline-hidden"
               style={NO_CALLOUT_STYLE}
             >
               Select again
@@ -427,7 +427,7 @@ export function DilemmaStackPile({
                 onPointerDown={(e) => e.stopPropagation()}
                 onTouchStart={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
-                className="rounded-md bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-text-primary focus:outline-hidden"
+                className="rounded-sm bg-black/90 ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-4xs font-semibold leading-tight text-text-primary focus:outline-hidden"
                 style={NO_CALLOUT_STYLE}
               >
                 {[...new Set(replacePicks.map((choice) => choice.source))].join(' / ')}
@@ -447,7 +447,7 @@ export function DilemmaStackPile({
                     onPointerDown={(e) => e.stopPropagation()}
                     onTouchStart={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary focus:outline-hidden"
+                    className="rounded-sm bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-left text-4xs leading-tight text-text-primary focus:outline-hidden"
                     style={NO_CALLOUT_STYLE}
                   >
                     <IconText text={choice.text} />
@@ -598,7 +598,7 @@ export function DilemmaStackFaceUp({
       data-highlight={highlight}
       data-landed={landedNonce !== null || undefined}
       style={{ width, height }}
-      className={`relative rounded-lg ${highlightClassName(highlight)}`}
+      className={`relative rounded-md ${highlightClassName(highlight)}`}
     >
       <LandedRing nonce={landedNonce} />
       {/* Covers the space the cards leave, so a tap there opens the panel too. Each card carries
@@ -609,10 +609,10 @@ export function DilemmaStackFaceUp({
         aria-label={dilemmaStackLabel(count)}
         aria-hidden={count > 0 || undefined}
         tabIndex={count > 0 ? -1 : undefined}
-        className="absolute inset-0 w-full h-full rounded-lg focus:outline-hidden"
+        className="absolute inset-0 w-full h-full rounded-md focus:outline-hidden"
       >
         {count === 0 && (
-          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1">
+          <div className="pointer-events-none w-full h-full rounded-md border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-3xs text-center leading-tight px-1">
             Dilemma stack
           </div>
         )}
@@ -623,7 +623,7 @@ export function DilemmaStackFaceUp({
         // their top is level with the mission card's (#1505); on touch it sits inside the zone.
         <div
           data-testid="dilemma-stack-end-labels"
-          className="absolute left-0 right-0 flex flex-row justify-between items-center pr-7 pointer-events-none text-[10px] font-bold uppercase tracking-wide text-text-secondary leading-none whitespace-nowrap"
+          className="absolute left-0 right-0 flex flex-row justify-between items-center pr-7 pointer-events-none text-3xs font-bold uppercase tracking-[0.08em] text-text-secondary leading-none whitespace-nowrap"
           style={{ top: wholeCards ? -ATTEMPT_STACK_LABEL_HEIGHT : 0, height: ATTEMPT_STACK_LABEL_HEIGHT }}
         >
           <span>{DILEMMA_STACK_CHOICE_END_LABELS.first}</span>
