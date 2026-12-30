@@ -20,7 +20,15 @@
 
 import { TableAction, TableState, findInstanceAnywhere, resolvingTop, tableReducer } from '../tableReducer';
 import { triggerRowsAtStep } from '../../../../lib/triggers';
-import { aboutToDrawCardTriggersOf, aboutToFailTriggersOf, aboutToPlayTriggersOf, endOfTurnOffered, offerInWindow } from '../triggers';
+import {
+  aboutToDrawCardTriggersOf,
+  aboutToFailTriggersOf,
+  aboutToPlayTriggersOf,
+  botDrawOffersOf,
+  botResolveOffersOf,
+  endOfTurnOffered,
+  offerInWindow,
+} from '../triggers';
 import { recordEntryFor } from './record/entryFor';
 import type { RecordEntry } from './record/entries';
 import type { GameAction, GameState } from './state';
@@ -39,7 +47,15 @@ import {
   withChargeNamed,
 } from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
-import { attemptAbilityUseState, orderCancelState, orderUseState, triggerSkipState, triggerUseState, triggersPassState } from './uses';
+import {
+  attemptAbilityUseState,
+  declinedStepState,
+  orderCancelState,
+  orderUseState,
+  triggerSkipState,
+  triggerUseState,
+  triggersPassState,
+} from './uses';
 
 // The page's reducer: the table, through `tableReducer`, and the log beside it. The log is built
 // here, in the reducer, and not in an effect: StrictMode runs a reducer twice, and an append in an
@@ -240,10 +256,13 @@ function reduce(state: GameState, action: GameAction): GameState {
     if (held) return held;
   }
   if (action.type === 'useAttemptAbility') return attemptAbilityUseState(state, action);
-  if (action.type === 'resolveDilemma') {
-    const later = laterResolveState(state, action);
-    if (later) return later;
-  }
+  // The bot's Resolve declines the optional offers of 3.g, or of an "about to" moment, and waits while a mandatory one
+  // stands (#3138).
+  if (action.type === 'resolveDilemma')
+    return declinedStepState(state, botResolveOffersOf, (s) => laterResolveState(s, action) ?? tableActionState(s, action));
+  // So does the bot's draw, for the offers of 1.b and 2.a (#3138).
+  if (action.type === 'botDrawDilemmas')
+    return declinedStepState(state, botDrawOffersOf, (s) => (action.redrawn ? botRedrawState(s, action) : tableActionState(s, action)));
   if (action.type === 'setNamed') return setNamedState(state, action);
   if (action.type === 'endAttempt') {
     const split = attemptDoneState(state);
@@ -271,7 +290,12 @@ function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset' || action.type === 'resetWithPiles') {
     return { table: tableReducer(state.table, action), log: [], undo: [], redo: [] };
   }
-  if ((action.type === 'botAttempt' || action.type === 'botDrawDilemmas') && action.redrawn) return botRedrawState(state, action);
+  if (action.type === 'botAttempt' && action.redrawn) return botRedrawState(state, action);
+  return tableActionState(state, action);
+}
+
+// A table action through `tableReducer`, in an entry of its own.
+function tableActionState(state: GameState, action: TableAction | Extract<GameAction, { type: 'batch' }>): GameState {
   const actions = action.type === 'batch' ? action.actions : [action];
   // The ends of an effect in progress that a table action makes (#2220), such as the end of the orders segment.
   const table = withEffectEnds(state.table, actions.reduce(tableReducer, state.table));
@@ -290,11 +314,15 @@ function reduce(state: GameState, action: GameAction): GameState {
 
 // Attempt done on a mission that is not completed (#2196), or null for the fail at once: "When you are about to fail a
 // mission attempt …" responses come before the stop of 5.c. With one to offer, the attempt is failing (`failAttempt`)
-// and its offers stand; while one stands, Attempt done does nothing; once none does, it applies the fail.
+// and its offers stand; the next Attempt done applies the fail, and declines the optional ones that stand (#3138). A
+// mandatory one holds it.
 function attemptDoneState(state: GameState): GameState | null {
   const attempt = state.table.attempt;
   if (!attempt || state.table.missions[attempt.missionIndex]?.completed) return null;
-  if (attempt.failing) return aboutToFailTriggersOf(state).length ? state : null;
+  if (attempt.failing)
+    return aboutToFailTriggersOf(state).length
+      ? declinedStepState(state, aboutToFailTriggersOf, (s) => reduce(s, { type: 'endAttempt' }))
+      : null;
   const failing = gameReducer(state, { type: 'failAttempt' });
   return failing !== state && aboutToFailTriggersOf(failing).length ? failing : null;
 }
@@ -313,11 +341,11 @@ function botRedrawState(state: GameState, action: Extract<TableAction, { type: '
 // The counter draw (#2439), "You may pay one counter to draw a card." (Play and Draw Cards, p. 8), or null for today's
 // single draw. A charged draw that a "When you spend 1 counter to draw a card" row answers is held: the counter is spent
 // in a `draw` entry with `held`, no card moves, and its offers stand (`aboutToDrawCardTriggersOf`), as Attempt done waits
-// for "about to fail" (`attemptDoneState`). While one stands, a draw does nothing; once none does, the next draw from
-// the draw deck into the hand completes the held one at no charge.
+// for "about to fail" (`attemptDoneState`). The next draw from the draw deck into the hand completes the held one at no
+// charge, and declines the optional offers that stand (#3138); a mandatory one holds it.
 function heldDrawState(state: GameState, action: Extract<TableAction, { type: 'drawCard' }>): GameState | null {
   if (state.table.heldDraw) {
-    if (aboutToDrawCardTriggersOf(state).length) return state;
+    if (aboutToDrawCardTriggersOf(state).length) return declinedStepState(state, aboutToDrawCardTriggersOf, (s) => reduce(s, action));
     return action.cost === undefined && !action.ruleWarnings ? null : reduce(state, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
   }
   if (typeof action.cost !== 'number' || !triggerRowsAtStep('cards.aboutToDraw', 'aboutToDrawCard').length) return null;

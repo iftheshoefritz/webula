@@ -110,7 +110,15 @@ import { resolvingRespondedExitOf } from './game/resolve';
 import { ChargeTarget } from './game/record/entries';
 import { entryCharges, gameCompletionsOf, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
-import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, type TriggerOffer } from './triggers';
+import {
+  botDrawHeldBy,
+  botDrawWaiting,
+  botResolveOffersOf,
+  botStartSplits,
+  dilemmaPreventionOf,
+  stepHeldBy,
+  type TriggerOffer,
+} from './triggers';
 import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { showsOnItsCard } from './startOfTurnUses';
@@ -737,9 +745,13 @@ function PracticeDrawContent() {
   const botResolvePreview = botResolve?.resolvable ? (botResolveStep?.preview ?? botResolve.preview) : null;
   const botResolveByHand =
     botLabelCardId && botResolve && !botResolve.resolvable && resolvableSnapshot(table, botLabelCardId) ? botResolve.reason : null;
-  // Issue #2185: the Resolve waits while a "When … about to face" offer of step 3.g stands, as its first action ends them.
-  const aboutToFaceWaiting = useMemo(() => !!botLabelCardId && aboutToFaceTriggersOf(game).length > 0, [botLabelCardId, game]);
-  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending) || aboutToFaceWaiting;
+  // Issue #3138: a press of Resolve declines the optional offers of 3.g (#2185), or of an "about to" moment, as Pass does;
+  // only a mandatory one holds it, and the stack names it in the words of the turn button.
+  const resolveHeldBy = useMemo(() => {
+    const held = botLabelCardId ? stepHeldBy(game, botResolveOffersOf) : null;
+    return held ? `Resolve ${held.name} first` : null;
+  }, [botLabelCardId, game]);
+  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending);
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
   // Lying in Wait's exclusion (#2690): the label of the reveal guessed the player's exclusion, so the Resolve's label,
   // the bot's choice from the rest of the player's own exclusion, takes its place, and none shows until it is made.
@@ -796,7 +808,7 @@ function PracticeDrawContent() {
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
   const resolveRevealedDilemma = () => {
-    if (aboutToFaceWaiting) return;
+    if (resolveHeldBy) return;
     const pressed = botResolveStepOf(game, selectedCardIds, dilemmaPreventionOf(game))?.press;
     if (pressed) dispatch(pressed);
   };
@@ -1367,6 +1379,10 @@ function PracticeDrawContent() {
   // the last one is used, skipped or passed. Only an action that adds to the log draws, so an undo back into the
   // window waits for the strip's Bot draws.
   const botDrawReady = botDrawWaiting(game) && !botStart.choosing;
+  // Issue #3138: an optional offer of 1.b or 2.a never holds the draw. The strip's Bot draws goes on, and its draw
+  // declines them (`declinedStepState`); a mandatory one holds it, and the button names it.
+  const botDrawGoes = botDrawWaiting(game, true) && !botStart.choosing;
+  const botDrawHeld = botStart.choosing ? null : botDrawHeldBy(game);
   const botDrawLogLength = useRef(game.log.length);
   useEffect(() => {
     const grew = game.log.length > botDrawLogLength.current;
@@ -1445,7 +1461,8 @@ function PracticeDrawContent() {
     },
     canDrawDilemma: dilemmaPile.length > 0,
     onDrawDilemma: drawChoiceDilemma,
-    onBotDraw: botDrawReady ? () => botStart.draw() : undefined,
+    onBotDraw: botDrawGoes ? () => botStart.draw() : undefined,
+    botDrawHeldBy: botDrawHeld ? `Resolve ${botDrawHeld.name} first` : null,
     onSetPhase: setAttemptPhase,
   });
 
@@ -1487,6 +1504,7 @@ function PracticeDrawContent() {
         resolveByHand={botResolveByHand}
         resolved={botResolved}
         resolvePending={botResolvePending}
+        resolveHeldBy={resolveHeldBy}
         onResolve={resolveRevealedDilemma}
         onChoose={chooseFromPreview}
         selectAgain={selectAgainEvent ? cardDisplayName(selectAgainEvent.card) : null}

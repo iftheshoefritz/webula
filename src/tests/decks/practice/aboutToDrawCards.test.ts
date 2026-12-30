@@ -14,7 +14,7 @@ import {
   type CardInstance,
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { botDrawWaiting, botStartSplits, pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { botDrawHeldBy, botDrawWaiting, botStartSplits, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { ruleWarningsOf } from '../../../app/decks/practice/playRules';
 import { cardDefinitionOf } from '../../../lib/cards';
 
@@ -135,6 +135,32 @@ describe('Damar Useful Adjutant (#2152)', () => {
     const { drawn, pile } = drawFromDilemmaPile(used.table.dilemmaPile, used.table.attempt!.draw);
     const drew = send(used, { type: 'botDrawDilemmas', pile, drawn: drawn.map((c) => c.id), stack: drawn.map((c) => c.id), random: false });
     expect(drew.log.at(-1)).toMatchObject({ kind: 'botDrew', draw: 2, spend: 3, drew: 2 });
+  });
+
+  it("in a bot game, his optional offer never holds the bot's draw, which declines it; one undo brings it back (#3138)", () => {
+    const game = initialGameState(table([damar(), ...team()], { hand: [filler('h1')], opponent: 'bot' }));
+    const begin = { type: 'startAttempt' as const, missionIndex: 0, personnel: 3, subtract: 0, botDraw: 3, botSpend: 3 };
+    const started = send(game, { ...begin, botSplit: true });
+    expect(offerNamed(started, 'Damar')).toBeDefined();
+    expect(botDrawWaiting(started)).toBe(false);
+    expect(botDrawWaiting(started, true)).toBe(true);
+    expect(botDrawHeldBy(started)).toBeNull();
+    const { drawn, pile } = drawFromDilemmaPile(started.table.dilemmaPile, started.table.attempt!.draw);
+    const drew = send(started, {
+      type: 'botDrawDilemmas',
+      pile,
+      drawn: drawn.map((c) => c.id),
+      stack: drawn.map((c) => c.id),
+      random: false,
+    });
+    expect(drew.log).toHaveLength(started.log.length + 1);
+    expect(drew.log.at(-1)).toMatchObject({ kind: 'botDrew', draw: 3, drew: 3, declined: { cards: ['Damar Useful Adjutant'] } });
+    expect(logEntryText(drew.log.at(-1)!)).toMatch(/^Passed: Damar Useful Adjutant; /);
+    expect(offerNamed(drew, 'Damar')).toBeUndefined();
+    const undone = send(drew, { type: 'undo' } as GameAction);
+    expect(undone.log).toEqual(started.log);
+    expect(undone.table).toEqual(started.table);
+    expect(offerNamed(undone, 'Damar')).toBeDefined();
   });
 });
 

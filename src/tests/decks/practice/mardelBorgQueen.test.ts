@@ -158,8 +158,11 @@ describe('Borg Queen Guardian of the Hive (#2085)', () => {
     if (action.type !== 'useTrigger') throw new Error('not a trigger use');
     const kept = run(chosen, { ...action, picks: [[drone]] });
     expect(kept.table.attempt?.revealSnapshot?.picks).toEqual([[drone]]);
-    // Without the replace, the Resolve kills the Drone the roll kept.
-    expect(logEntryText(pressAll(kept).log.at(-1)!)).toMatch(/selected Allocation Drone; killed Allocation Drone/);
+    // Without the replace, the Resolve kills the Drone the roll kept. Its press declines Revised Chakotay's optional
+    // offer (#3138), so the kill is an entry of its own, which records the decline.
+    const pressed = pressAll(kept).log.slice(kept.log.length).map(logEntryText);
+    expect(pressed.join('\n')).toMatch(/selected Allocation Drone/);
+    expect(pressed.at(-1)).toMatch(/^Passed: Revised Chakotay Imposturous First Officer; .*killed Allocation Drone/);
     const prevented = kept;
     const index = crewOf(prevented).findIndex((c) => c.id === drone);
     const replaced = replace(prevented);
@@ -174,7 +177,9 @@ describe('Borg Queen Guardian of the Hive (#2085)', () => {
     // The replacement is still killed as the original Drone would have been.
     const done = pressAll(replaced);
     expect(findInstanceAnywhere(done.table, spare)?.zone).toBe('discard');
-    expect(logEntryText(done.log.at(-1)!)).toMatch(/selected Acclimation Drone; killed Acclimation Drone/);
+    const replacedPressed = done.log.slice(replaced.log.length).map(logEntryText);
+    expect(replacedPressed.join('\n')).toMatch(/selected Acclimation Drone/);
+    expect(replacedPressed.at(-1)).toMatch(/^Passed: Revised Chakotay Imposturous First Officer; .*killed Acclimation Drone/);
 
     const undone = run(replaced, { type: 'undo' });
     expect(undone.table).toEqual(prevented.table);
