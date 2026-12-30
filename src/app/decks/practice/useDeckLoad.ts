@@ -44,6 +44,7 @@ import type { ActionDispatch, Dispatch, SetStateAction } from 'react';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import type { FixtureExtras, PracticeFixture } from './practiceFixtures';
 import { dropSavedGame } from './usePracticeSave';
+import type { TableConfirm } from './TableConfirm';
 
 // The deck the practice table plays (#2223): the deal of a deck, the fixture deals, the Reset deal, and the
 // loads of a deck from Drive, from the offline decks or against the bot, with Load deck and Edit current deck.
@@ -61,9 +62,13 @@ export interface DeckLoadArgs {
   setDeckEmpty: Dispatch<SetStateAction<boolean | null>>;
   setGameMenuOpen: Dispatch<SetStateAction<boolean>>;
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
+  // The table's in-page confirm (#1473), never `window.confirm`, which ends fullscreen on iPadOS.
+  confirm: TableConfirm;
 }
 
 export type DeckLoad = ReturnType<typeof useDeckLoad>;
+
+const LOAD_CONFIRM = 'Load this deck? This will throw away the current game.';
 
 export function useDeckLoad({
   searchParams,
@@ -78,6 +83,7 @@ export function useDeckLoad({
   setDeckEmpty,
   setGameMenuOpen,
   setOpenHand,
+  confirm,
 }: DeckLoadArgs) {
   const isFixture = practiceFixture !== null;
 
@@ -372,9 +378,9 @@ export function useDeckLoad({
   // The game menu's Edit current deck (#1407): closes the menu, confirms, drops the saved game so the
   // next visit of the table deals the edited deck, and opens the dealt deck in the deck builder, in
   // the same tab. A Drive deck with no session signs in first and comes back to the builder.
-  const handleEditDeckClick = () => {
+  const handleEditDeckClick = async () => {
     setGameMenuOpen(false);
-    if (!window.confirm('Edit this deck? This will throw away the current game.')) return;
+    if (!(await confirm('Edit this deck? This will throw away the current game.', 'Edit deck'))) return;
     const isBotGame = table.opponent === 'bot';
     const destination = editDeckDestination({
       isFixture,
@@ -454,7 +460,7 @@ export function useDeckLoad({
   const confirmAndFetchBaseDeck = async (
     source: MissionsAndDrawSource,
   ): Promise<{ deck: DeckList; fileId: string | undefined; name: string; missing: number; missingOfMissionsAndDraw: number } | null> => {
-    if (!window.confirm('Load this deck? This will throw away the current game.')) return null;
+    if (!(await confirm(LOAD_CONFIRM, 'Load deck'))) return null;
     if (source.kind === 'current') {
       return {
         deck: dealtDeck,
@@ -552,8 +558,8 @@ export function useDeckLoad({
   // Drive game with no file, which restores it with no Drive call. With a downloaded bot pile it
   // deals a bot game with that pile, as `playDriveBot` does (#2120), and keeps the record's own
   // dilemmas for a later Make available offline.
-  const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean, pile?: OfflineBotPile) => {
-    if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
+  const playOfflineDeck = async (record: OfflineDeck, confirmFirst: boolean, pile?: OfflineBotPile) => {
+    if (confirmFirst && !(await confirm(LOAD_CONFIRM, 'Load deck'))) return;
     const deck = pile ? botGameDeck(record, pile) : record.deck;
     dealAsDriveGame(deck, record.name);
     if (pile) {
@@ -577,10 +583,10 @@ export function useDeckLoad({
   // A record's pending edit played with text cards (#2299): dealt the way `playOfflineDeck` deals a
   // record, from `pendingEdit.deck` and its name. The record and its pending edit stay as they are,
   // and `useOfflineDecks` still completes the edit online.
-  const playPendingEdit = (record: OfflineDeck, confirmFirst: boolean) => {
+  const playPendingEdit = async (record: OfflineDeck, confirmFirst: boolean) => {
     const edit = record.pendingEdit;
     if (!edit) return;
-    if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
+    if (confirmFirst && !(await confirm(LOAD_CONFIRM, 'Load deck'))) return;
     dealAsDriveGame(edit.deck, edit.name);
     dealDeck(edit.deck);
     setTextCards(true);

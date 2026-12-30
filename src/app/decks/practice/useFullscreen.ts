@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 // The Fullscreen API with Safari's prefixed names (#921). iPadOS Safari and older desktop Safari
 // only have the `webkit` names. iPhone Safari has neither for a `<div>`, so `enabled` is false
@@ -67,6 +67,59 @@ const subscribeFullscreenChange = (onChange: () => void) => {
   };
 };
 
+// The one tap back to fullscreen after a navigation (#1473). A navigation ends element fullscreen, a sign-in to
+// Google Drive or a reload of the table (the update prompt's Reload, the browser's own), and `requestFullscreen`
+// needs a tap, so the page cannot go back by itself. Just before such a navigation the table writes this flag in
+// sessionStorage, which survives a reload and the same-tab Google round trip. The next table reads and clears it
+// once, and then offers one control that puts the table back.
+export const FULLSCREEN_RESTORE_KEY = 'practiceFullscreenRestore';
+
+// Writes the flag when the table is fullscreen now. The table's game layer is the one element of the page that
+// goes fullscreen.
+export function rememberFullscreen(): void {
+  if (!fullscreenElement()) return;
+  try {
+    sessionStorage.setItem(FULLSCREEN_RESTORE_KEY, '1');
+  } catch {
+    // no offer after the navigation
+  }
+}
+
+// Whether the offer stands: null until the first read, which takes the flag out of sessionStorage, so a later
+// load offers nothing unless the table writes the flag again.
+let restoreOffer: boolean | null = null;
+const restoreListeners = new Set<() => void>();
+
+function readRestoreOffer(): boolean {
+  if (restoreOffer === null) {
+    try {
+      restoreOffer = sessionStorage.getItem(FULLSCREEN_RESTORE_KEY) === '1';
+      sessionStorage.removeItem(FULLSCREEN_RESTORE_KEY);
+    } catch {
+      restoreOffer = false;
+    }
+  }
+  return restoreOffer;
+}
+
+function endRestoreOffer(): void {
+  if (restoreOffer === false) return;
+  restoreOffer = false;
+  restoreListeners.forEach((listener) => listener());
+}
+
+const subscribeRestoreOffer = (onChange: () => void) => {
+  restoreListeners.add(onChange);
+  return () => {
+    restoreListeners.delete(onChange);
+  };
+};
+
+// A test loads the table again in the same module, so it reads the flag again.
+export function resetRestoreOfferForTests(): void {
+  restoreOffer = null;
+}
+
 export function useFullscreen(element: HTMLElement | null) {
   // False on the server and through hydration, so the pre-rendered page has no button.
   const enabled = useSyncExternalStore(
@@ -88,7 +141,27 @@ export function useFullscreen(element: HTMLElement | null) {
   // False on the server and through hydration too, so the pre-rendered page matches (#1207).
   const systemControlsInset = useSyncExternalStore(subscribeNothing, drawsSystemFullscreenControls, () => false);
 
+  // Read after hydration, like the values above, so the pre-rendered page matches.
+  const restorePending = useSyncExternalStore(subscribeRestoreOffer, readRestoreOffer, () => false);
+
+  // The browser's own reload (#1473), best effort: on iPadOS the element may have left fullscreen before
+  // `pagehide` fires, and then only the sign-in and the update prompt's Reload write the flag.
+  useEffect(() => {
+    if (!element) return;
+    const onPageHide = () => {
+      if (fullscreenElement() === element) rememberFullscreen();
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [element]);
+
+  // Fullscreen entered another way, such as the fullscreen button, ends the offer too.
+  useEffect(() => {
+    if (isFullscreen) endRestoreOffer();
+  }, [isFullscreen]);
+
   const toggle = useCallback(() => {
+    endRestoreOffer();
     if (!element) return;
     const doc = document as WebkitDocument;
     // A rejected promise (no user gesture, a permissions policy) leaves the state as it was.
@@ -111,5 +184,19 @@ export function useFullscreen(element: HTMLElement | null) {
   // the fullscreen table, so the table's "Exit fullscreen" button would only repeat it.
   const systemExitControl = mode === 'fullscreen' && isFullscreen && systemControlsInset;
 
-  return { enabled, mode, standalone, isFullscreen, systemControlsInset, systemExitControl, toggle };
+  // The one control back to fullscreen after a navigation that ended it (#1473): its tap is the gesture
+  // `requestFullscreen` needs.
+  const restoreOffered = restorePending && mode === 'fullscreen' && !isFullscreen;
+
+  return {
+    enabled,
+    mode,
+    standalone,
+    isFullscreen,
+    systemControlsInset,
+    systemExitControl,
+    toggle,
+    restoreOffered,
+    dismissRestore: endRestoreOffer,
+  };
 }

@@ -16,10 +16,9 @@ import { FullscreenIcon, GameLogIcon, MenuIcon, RedoIcon, UndoIcon } from './pra
 import { CONTROLS_COLUMN_WIDTH } from './TurnScoreColumn';
 
 // A home for the controls that act on the whole game rather than one zone (#722): Reset, and
-// Load deck (#780), which opens the Drive picker. Reset throws away the current game, so it
-// confirms first via `window.confirm`, the same confirm-before-destroy pattern
-// the deck builder's Drive picker (`DrivePickerModal`) already uses for a delete elsewhere in the app, rather than a custom dialog
-// built just for this one destructive action. Settings & help (#1437) opens a sub-view of the
+// Load deck (#780), which opens the Drive picker. Reset throws away the current game, so the
+// table confirms first with its in-page confirm (`TableConfirm.tsx`, #1473), which keeps fullscreen
+// on iPadOS where a native confirm ends it. Settings & help (#1437) opens a sub-view of the
 // splash in place of the item list, with Controls and Offline, and Offline (#1052, #1087) opens a
 // sub-view of its own, `OfflineMenuView`. Escape and Back each go up one level: Offline, then
 // Settings & help, then the item list, and Escape in the item list closes the splash.

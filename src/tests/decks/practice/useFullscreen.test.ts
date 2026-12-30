@@ -1,5 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { runsOnIos, useFullscreen } from '../../../app/decks/practice/useFullscreen';
+import {
+  FULLSCREEN_RESTORE_KEY,
+  rememberFullscreen,
+  resetRestoreOfferForTests,
+  runsOnIos,
+  useFullscreen,
+} from '../../../app/decks/practice/useFullscreen';
 
 // jsdom has no Fullscreen API, so each test defines the parts it needs on `document` (#921).
 const setDocument = (key: string, value: unknown) => Object.defineProperty(document, key, { configurable: true, writable: true, value });
@@ -118,6 +124,82 @@ describe('useFullscreen (#921)', () => {
     expect(result.current.enabled).toBe(true);
     act(() => result.current.toggle());
     expect(webkitRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #1473: a sign-in or a reload ends fullscreen, and the next table offers one tap back.
+describe('the one tap back to fullscreen (#1473)', () => {
+  let layer: HTMLDivElement;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    resetRestoreOfferForTests();
+    layer = document.createElement('div');
+    setDocument('fullscreenEnabled', true);
+    setDocument('fullscreenElement', null);
+    layer.requestFullscreen = jest.fn(() => {
+      setDocument('fullscreenElement', layer);
+      document.dispatchEvent(new Event('fullscreenchange'));
+      return Promise.resolve();
+    });
+  });
+
+  afterEach(() => {
+    for (const key of ['fullscreenEnabled', 'fullscreenElement']) {
+      delete (document as unknown as Record<string, unknown>)[key];
+    }
+  });
+
+  it('remembers fullscreen only while an element is fullscreen', () => {
+    rememberFullscreen();
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBeNull();
+    setDocument('fullscreenElement', layer);
+    rememberFullscreen();
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBe('1');
+  });
+
+  it('offers the way back once, and a tap puts the layer into fullscreen and ends the offer', () => {
+    sessionStorage.setItem(FULLSCREEN_RESTORE_KEY, '1');
+    const { result } = renderHook(() => useFullscreen(layer));
+    expect(result.current.restoreOffered).toBe(true);
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBeNull();
+
+    act(() => result.current.toggle());
+    expect(layer.requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(result.current.restoreOffered).toBe(false);
+
+    // Out of fullscreen again, the offer does not come back.
+    act(() => {
+      setDocument('fullscreenElement', null);
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(result.current.restoreOffered).toBe(false);
+  });
+
+  it('ends the offer on dismiss', () => {
+    sessionStorage.setItem(FULLSCREEN_RESTORE_KEY, '1');
+    const { result } = renderHook(() => useFullscreen(layer));
+    act(() => result.current.dismissRestore());
+    expect(result.current.restoreOffered).toBe(false);
+    expect(layer.requestFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing with no flag, or where the browser has no Fullscreen API', () => {
+    expect(renderHook(() => useFullscreen(layer)).result.current.restoreOffered).toBe(false);
+
+    resetRestoreOfferForTests();
+    sessionStorage.setItem(FULLSCREEN_RESTORE_KEY, '1');
+    setDocument('fullscreenEnabled', false);
+    expect(renderHook(() => useFullscreen(layer)).result.current.restoreOffered).toBe(false);
+  });
+
+  it("remembers fullscreen on pagehide, the browser's own reload", () => {
+    renderHook(() => useFullscreen(layer));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBeNull();
+    setDocument('fullscreenElement', layer);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBe('1');
   });
 });
 

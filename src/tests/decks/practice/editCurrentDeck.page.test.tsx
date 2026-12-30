@@ -59,6 +59,7 @@ import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { navigateTo } from '../../../app/decks/practice/editCurrentDeck';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const makeCards = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({
@@ -143,7 +144,7 @@ describe('Edit current deck in the practice game menu (#1407)', () => {
   });
 
   it('on Cancel, leaves the save and the page alone', async () => {
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirm = answerTableConfirm(false);
     await renderPage();
     expect(localStorage.getItem('practiceGame')).not.toBeNull();
     await editDeck();
@@ -155,7 +156,7 @@ describe('Edit current deck in the practice game menu (#1407)', () => {
   });
 
   it('on OK, drops the save and goes back to the builder for the builder deck', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     await renderPage();
     await editDeck();
 
@@ -166,7 +167,7 @@ describe('Edit current deck in the practice game menu (#1407)', () => {
   describe('a Drive deck', () => {
     const loadDriveDeck = async () => {
       (getSession as jest.Mock).mockResolvedValue(session);
-      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      answerTableConfirm(true);
       await renderPage();
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Load deck' }));

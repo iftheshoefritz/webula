@@ -3,6 +3,7 @@ jest.mock('../../../app/decks/practice/reloadPage', () => ({ reloadPage: () => m
 
 import { act, renderHook } from '@testing-library/react';
 import { useServiceWorker } from '../../../app/decks/practice/useServiceWorker';
+import { FULLSCREEN_RESTORE_KEY } from '../../../app/decks/practice/useFullscreen';
 
 // A stand-in for `navigator.serviceWorker`: a `controller` the test sets, `controllerchange`
 // listeners the test fires, and a registration whose `update` the test reads.
@@ -162,6 +163,26 @@ describe('useServiceWorker', () => {
 
       expect(hook.result.current.reloading).toBe(true);
       expect(mockReloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    // #1473: the reload ends fullscreen, so the table remembers it and offers it back after the reload.
+    it.each([
+      [true, '1'],
+      [false, null],
+    ])('remembers fullscreen for the reloaded table only when the table is fullscreen (%s)', (inFullscreen, flag) => {
+      sessionStorage.clear();
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        value: inFullscreen ? document.createElement('div') : null,
+      });
+      try {
+        const { container, hook } = setup({});
+        act(() => container.takeControl());
+        act(() => hook.result.current.reload());
+        expect(sessionStorage.getItem(FULLSCREEN_RESTORE_KEY)).toBe(flag);
+      } finally {
+        delete (document as unknown as Record<string, unknown>).fullscreenElement;
+      }
     });
   });
 });

@@ -58,6 +58,7 @@ import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { OFFLINE_DECKS_KEY, OfflineDeck } from '../../../app/decks/practice/offlineDecks';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const makeCards = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({
@@ -223,7 +224,7 @@ describe('the practice table while offline (#1053)', () => {
 
   it('Load deck shows the offline message and decks, and calls neither getSession nor /api/drive', async () => {
     localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(builderDeck, 'My deck'), recordOf(offlineDeck, 'Offline deck')]));
-    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    answerTableConfirm(true);
     await renderPage();
 
     await act(async () => {
@@ -300,7 +301,7 @@ describe('the practice table while offline (#1053)', () => {
       expect(drawPileCount()).toBe('10');
 
       // The choice holds for this deal only: Reset deals again and offers it again.
-      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      answerTableConfirm(true);
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
       });
@@ -405,7 +406,7 @@ describe('the practice table while offline (#1053)', () => {
         OFFLINE_DECKS_KEY,
         JSON.stringify([recordOf(builderDeck, 'My deck'), { ...recordOf(offlineDeck, 'Offline deck'), botPiles: [chulaPile] }]),
       );
-      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      answerTableConfirm(true);
       await renderPage();
       await click('Load deck');
       await click('Play Offline deck against the bot');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRegisterServiceWorker } from '../../../hooks/useRegisterServiceWorker';
 import { reloadPage } from './reloadPage';
+import { rememberFullscreen } from './useFullscreen';
 import { isBrowserOnline } from './useOnline';
 
 // The practice table's service worker (#1051): `useRegisterServiceWorker` registers it and checks
@@ -48,6 +49,8 @@ export function useServiceWorker(): ServiceWorkerUpdate {
     if (reloadingRef.current) return;
     reloadingRef.current = true;
     setReloading(true);
+    // The reload ends fullscreen; the table offers it back after the reload (#1473).
+    rememberFullscreen();
     reloadPage();
   }, []);
 

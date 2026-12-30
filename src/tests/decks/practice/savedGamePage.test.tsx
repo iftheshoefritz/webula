@@ -56,6 +56,7 @@ import { PRACTICE_DECK_TSV } from '../../../lib/practiceDeck';
 import { OPPONENT_DILEMMAS, collectorsKey } from '../../../lib/dilemmaBot/opponentPile';
 import { toSavedGame } from '../../../app/decks/practice/savedGame';
 import { createCardInstances, tableReducer, initialTableState } from '../../../app/decks/practice/tableReducer';
+import { answerTableConfirm } from '../../fixtures/tableConfirm';
 
 const makeCards = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({
@@ -302,7 +303,7 @@ describe('Saved practice game (#976)', () => {
     const second = await renderPage();
     expect(screen.getByTestId('attempt-layout')).toBeInTheDocument();
     // The mission is not completed: Attempt done fails it, after the confirm (#2195).
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = answerTableConfirm(true);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });
@@ -362,7 +363,7 @@ describe('Saved practice game (#976)', () => {
 
     // Attempt done: the mission row again, with no overlay.
     // The mission is not completed: Attempt done fails it, after the confirm (#2195).
-    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = answerTableConfirm(true);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });
@@ -442,7 +443,7 @@ describe('Saved practice game (#976)', () => {
 
     it("deals ?fixture=bot with the Chula pile in place of the deck's dilemmas, keeps it on a reload, and Reset deals it again", async () => {
       mockAttemptDeck();
-      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      answerTableConfirm(true);
       mockSearchParamsValue = new URLSearchParams('fixture=bot&reset=1');
       const first = await renderPage();
       const dealt = JSON.parse(localStorage.getItem('practiceGame:fixture=bot')!);
@@ -472,7 +473,7 @@ describe('Saved practice game (#976)', () => {
     });
 
     it('deals a restored Drive bot game again on Reset, with a new shuffle of the Chula pile', async () => {
-      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      answerTableConfirm(true);
       const chulaDeck = Object.fromEntries(
         chulaRows.map((r) => [r.collectorsinfo, { count: 3, row: { ...r, count: 3, pile: 'dilemmaPile' } }]),
       );

@@ -17,7 +17,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { CHULA_BOT_PILE_NAME } from '../../../lib/dilemmaBot/botPiles';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { LAYER_LOAD_WARNING } from '../../../lib/layers';
+import { LAYER_FULLSCREEN_RESTORE, LAYER_LOAD_WARNING } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
 import {
@@ -87,6 +87,9 @@ import {
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
+import Button from '../../../components/Button';
+import { FullscreenIcon } from './practiceIcons';
+import { useTableConfirm } from './TableConfirm';
 import { practiceFixtureOf } from './practiceFixtures';
 import { useDeckLoad } from './useDeckLoad';
 import { useMissingImageCount } from './offlineDecks';
@@ -809,6 +812,8 @@ function PracticeDrawContent() {
   // Keeps the centre of the drag overlay under the pointer, whatever the size of the source card (#955).
   const overlayModifiers = useMemo(() => [createCenterOnPointerModifier()], []);
 
+  // The one in-page confirm of the table (#1473), rendered inside the game layer.
+  const { confirm, dialog: confirmDialog } = useTableConfirm();
   // The deck dealt now and its loads (`useDeckLoad.ts`), and the save of the game (`usePracticeSave.ts`).
   const deckLoad = useDeckLoad({
     searchParams,
@@ -823,6 +828,7 @@ function PracticeDrawContent() {
     setDeckEmpty,
     setGameMenuOpen,
     setOpenHand,
+    confirm,
   });
   const {
     botGame,
@@ -871,9 +877,9 @@ function PracticeDrawContent() {
 
   // The game menu's Reset item (#722): closes the menu, confirms since it throws away the
   // current game, and starts a new one the same way a fresh page load does.
-  const handleResetClick = () => {
+  const handleResetClick = async () => {
     setGameMenuOpen(false);
-    if (window.confirm('Reset the game? This will throw away the current game.')) {
+    if (await confirm('Reset the game? This will throw away the current game.', 'Reset')) {
       initDeck();
     }
   };
@@ -1453,8 +1459,8 @@ function PracticeDrawContent() {
     attempt,
     slot: missions[attempt.missionIndex],
     onViewFullTable: () => setFullTableFor(attemptKey),
-    onEndAttempt: () => {
-      if (attemptDoneFailsWithStop(table) && !window.confirm(ATTEMPT_FAIL_CONFIRM)) return;
+    onEndAttempt: async () => {
+      if (attemptDoneFailsWithStop(table) && !(await confirm(ATTEMPT_FAIL_CONFIRM, 'Fail attempt'))) return;
       dispatch({ type: 'endAttempt' });
     },
     canDrawDilemma: dilemmaPile.length > 0,
@@ -1543,6 +1549,29 @@ function PracticeDrawContent() {
         data-testid="practice-game-layer"
         className={`fixed inset-0 bg-gradient-page ${TABLE_3D_CLASS} font-body text-text-primary flex flex-col`}
       >
+        {/* The one tap back to fullscreen after a sign-in or a reload ended it (#1473), above the Load deck
+            picker that the sign-in opens on return. The tap is the gesture `requestFullscreen` needs. */}
+        {fullscreen.restoreOffered && (
+          <div
+            className={`fixed top-2 inset-x-0 ${LAYER_FULLSCREEN_RESTORE} flex justify-center px-4 pointer-events-none`}
+            style={safeAreaMargins('top', 'left', 'right')}
+          >
+            <div
+              role="status"
+              data-testid="fullscreen-restore"
+              className="pointer-events-auto bg-bg-secondary border border-white/10 text-2xs rounded-md px-3 py-2 shadow-xl flex items-center gap-3"
+            >
+              <Button variant="primary" size="sm" onClick={fullscreen.toggle} className="gap-1.5">
+                <FullscreenIcon exit={false} />
+                Back to fullscreen
+              </Button>
+              <button type="button" onClick={fullscreen.dismissRestore} className="text-text-muted hover:text-white" aria-label="Dismiss">
+                <FaTimes />
+              </button>
+            </div>
+          </div>
+        )}
+        {confirmDialog}
         {/* The warning of a Load deck that dropped cards the card data does not have (#1616). */}
         {missingCards > 0 && (
           <div
