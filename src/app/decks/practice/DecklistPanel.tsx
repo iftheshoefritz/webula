@@ -1,12 +1,10 @@
 import React from 'react';
 import { DeckList } from '../../../types';
-import { LAYER_CARD_PREVIEW, LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
-import PanelCloseButton from './PanelCloseButton';
+import { LAYER_CARD_PREVIEW } from '../../../lib/layers';
+import Dialog from '../../../components/Dialog';
 import DeckListItem from '../../../components/DeckListItem';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import { cardPileFor, DeckPile } from '../deckBuilderUtils';
-import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 const PILES: { pile: DeckPile; title: string }[] = [
   { pile: 'mission', title: 'Missions' },
@@ -52,54 +50,39 @@ export function decklistByPile(deck: DeckList): Record<DeckPile, DecklistEntry[]
 // convention the game menu follows.
 export default function DecklistPanel({ deck, onClose }: { deck: DeckList; onClose: () => void }) {
   const byPile = decklistByPile(deck);
-  useEscapeLayer(onClose);
   return (
-    <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onClose} aria-label="Close decklist" />
-      <div
-        role="dialog"
-        aria-label="Decklist"
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
-        style={{ maxHeight: safeModalMaxHeight(85), width: safeModalWidth('24rem') }}
-      >
-        {/* The X sits on a line of its own outside the scrolling list, so it never scrolls away
-            (#1780). The line has no heading (#898): the dialog keeps its name through aria-label. */}
-        <div className="mb-2 flex justify-end">
-          <PanelCloseButton onClose={onClose} />
-        </div>
-        <div data-testid="decklist-scroll" className="overflow-y-auto">
-          {PILES.map(({ pile, title }) => {
-            const entries = byPile[pile];
-            const total = entries.reduce((sum, e) => sum + e.count, 0);
-            return (
-              <section key={pile} data-testid={`decklist-${pile}`} className="mb-3 last:mb-0">
-                <h3 className="text-xs uppercase tracking-wide text-text-muted">
-                  {title} ({total})
-                </h3>
-                {entries.length === 0 ? (
-                  <p className="py-1 text-sm text-text-muted">None</p>
-                ) : (
-                  <ul className="divide-y divide-solid divide-white/[0.06]">
-                    {entries.map((e) => (
-                      <DeckListItem
-                        key={e.key}
-                        collectorsinfo={e.key}
-                        count={e.count}
-                        name={e.name}
-                        originalTitle={e.originalTitle}
-                        originalSubtitle={e.originalSubtitle}
-                        imageSrc={e.imageSrc}
-                        unique={e.unique}
-                        previewLayer={LAYER_CARD_PREVIEW}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      </div>
-    </>
+    // No title (#898): the X stands alone on the header line, and the dialog keeps its name through its label.
+    <Dialog onClose={onClose} label="Decklist" backdropLabel="Close decklist" maxWidth="24rem" bodyTestId="decklist-scroll">
+      {PILES.map(({ pile, title }) => {
+        const entries = byPile[pile];
+        const total = entries.reduce((sum, e) => sum + e.count, 0);
+        return (
+          <section key={pile} data-testid={`decklist-${pile}`} className="mb-3 last:mb-0">
+            <h3 className="text-xs uppercase tracking-wide text-text-muted">
+              {title} ({total})
+            </h3>
+            {entries.length === 0 ? (
+              <p className="py-1 text-sm text-text-muted">None</p>
+            ) : (
+              <ul className="divide-y divide-solid divide-white/[0.06]">
+                {entries.map((e) => (
+                  <DeckListItem
+                    key={e.key}
+                    collectorsinfo={e.key}
+                    count={e.count}
+                    name={e.name}
+                    originalTitle={e.originalTitle}
+                    originalSubtitle={e.originalSubtitle}
+                    imageSrc={e.imageSrc}
+                    unique={e.unique}
+                    previewLayer={LAYER_CARD_PREVIEW}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { EyeOffIcon } from './practiceIcons';
-import { useFinePointer } from './useFinePointer';
+import { useFinePointer } from '../../../hooks/useFinePointer';
 
 // The one control that hides a panel, a carousel or a layout so the player can look at the table (#3109):
 // the big struck-out eye. Each place names what its tap does with `label`. It is not the open eye of a

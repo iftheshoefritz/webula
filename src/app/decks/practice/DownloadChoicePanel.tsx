@@ -1,11 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
+import Dialog from '../../../components/Dialog';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { useEscapeLayer } from './useEscapeLayer';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
 import { ScrollIndicator } from './ScrollIndicator';
 import { CardInstance } from './tableReducer';
-import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 import { printedCost } from '../../../lib/playCost';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import PileCarousel from './PileCarousel';
@@ -64,7 +62,6 @@ export function DownloadChoicePanel({
   onConfirm: (ids: string[]) => void;
   onClose: () => void;
 }) {
-  useEscapeLayer(onClose);
   const [chosen, setChosen] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolls = useScrollsVertically(scrollRef, cards.length > 0, [cards.length]);
@@ -72,44 +69,17 @@ export function DownloadChoicePanel({
   const toggle = (id: string) =>
     setChosen((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.length < max ? [...ids, id] : ids));
   return (
-    <>
-      <button
-        type="button"
-        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
-        onClick={onClose}
-        aria-label="Cancel the download"
-      />
-      <div
-        role="dialog"
-        aria-label={`${title}: ${label}`}
-        data-testid="download-choice"
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
-        style={{ maxHeight: safeModalMaxHeight(90), width: safeModalWidth('22rem') }}
-      >
-        <h2 className="text-sm font-semibold text-text-primary">
-          {title}: download up to {max} {max === 1 ? 'event' : 'events'}
-        </h2>
-        <p data-testid="download-choice-summary" className="text-xs text-text-muted">
-          {picked.length} of {max} chosen; each plays at cost −{discount} this turn
-        </p>
-        <div className="relative flex min-h-0 flex-col">
-          <div ref={scrollRef} className={`flex min-h-0 flex-col gap-1 overscroll-contain ${panelScrollClassName(scrolls)}`}>
-            {cards.length === 0 ? (
-              <p className="text-sm text-text-muted">No event in the draw deck.</p>
-            ) : (
-              cards.map((c) => (
-                <DownloadOption
-                  key={c.id}
-                  card={c}
-                  on={picked.includes(c.id)}
-                  disabled={!picked.includes(c.id) && picked.length >= max}
-                  onToggle={() => toggle(c.id)}
-                />
-              ))
-            )}
-          </div>
-          <ScrollIndicator scrollerRef={scrollRef} scrolls={scrolls} deps={[cards.length]} />
-        </div>
+    <Dialog
+      onClose={onClose}
+      label={`${title}: ${label}`}
+      backdropLabel="Cancel the download"
+      title={`${title}: download up to ${max} ${max === 1 ? 'event' : 'events'}`}
+      testId="download-choice"
+      maxWidth="22rem"
+      maxHeightVh={90}
+      scroll={false}
+      bodyClassName="gap-2"
+      footer={
         <div className="flex justify-end gap-2 border-t border-white/10 pt-2">
           <button type="button" data-testid="download-choice-cancel" onClick={onClose} className="btn-icon min-h-11 w-auto px-3 text-sm">
             Cancel
@@ -124,8 +94,30 @@ export function DownloadChoicePanel({
             Download
           </button>
         </div>
+      }
+    >
+      <p data-testid="download-choice-summary" className="text-xs text-text-muted">
+        {picked.length} of {max} chosen; each plays at cost −{discount} this turn
+      </p>
+      <div className="relative flex min-h-0 flex-col">
+        <div ref={scrollRef} className={`flex min-h-0 flex-col gap-1 overscroll-contain ${panelScrollClassName(scrolls)}`}>
+          {cards.length === 0 ? (
+            <p className="text-sm text-text-muted">No event in the draw deck.</p>
+          ) : (
+            cards.map((c) => (
+              <DownloadOption
+                key={c.id}
+                card={c}
+                on={picked.includes(c.id)}
+                disabled={!picked.includes(c.id) && picked.length >= max}
+                onToggle={() => toggle(c.id)}
+              />
+            ))
+          )}
+        </div>
+        <ScrollIndicator scrollerRef={scrollRef} scrolls={scrolls} deps={[cards.length]} />
       </div>
-    </>
+    </Dialog>
   );
 }
 

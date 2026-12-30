@@ -19,7 +19,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import CardImage from '../../../components/CardImage';
 import { cardBorderStyle, faceUpImageSrc } from './TableCard';
 import type { PreviewSide } from './useCardHold';
-import { safeAreaMargins } from './useSafeAreaInsets';
+import { safeAreaMargins } from '../../../hooks/useSafeAreaInsets';
 import { PREVIEW_MAX_HEIGHT, previewMaxWidth } from './previewSize';
 import type { CSSProperties } from 'react';
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from './viewerCardSize';

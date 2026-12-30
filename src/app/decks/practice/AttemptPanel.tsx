@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
-import { useEscapeLayer } from './useEscapeLayer';
+import Dialog from '../../../components/Dialog';
 import { drawSpend, drawSpendText } from './drawSpend';
-import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 import { AttemptMissionRules, attemptChangeText, changesNumbers } from './attemptMissions';
 import type { AttemptStartExtras } from './tableReducer';
 import IconText from '../../../components/IconText';
@@ -100,7 +98,6 @@ export function AttemptDialog({
   const [drawText, setDrawText] = useState<string | null>(null);
   const [spendText, setSpendText] = useState<string | null>(null);
   const [taken, setTaken] = useState<string[]>([]);
-  useEscapeLayer(onCancel);
 
   const p = wholeNumber(personnelText);
   const s = wholeNumber(subtractText);
@@ -134,56 +131,16 @@ export function AttemptDialog({
       }
     : undefined;
   return (
-    <>
-      <button
-        type="button"
-        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
-        onClick={onCancel}
-        aria-label="Cancel the attempt"
-      />
-      <div
-        role="dialog"
-        aria-label={`Attempt ${mission}`}
-        data-testid="attempt-dialog"
-        className={`fixed left-1/2 top-1/2 ${LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2 overflow-y-auto rounded-md border border-white/10 bg-bg-secondary p-3 shadow-lg`}
-        style={{ maxHeight: safeModalMaxHeight(95), width: safeModalWidth('18rem') }}
-      >
-        <h2 className="text-sm font-semibold text-text-primary">Attempt {mission}</h2>
-        <NumberField label="Personnel" testId="attempt-personnel" value={personnelText} onChange={setPersonnelText} />
-        <NumberField label="Subtract" testId="attempt-subtract" value={subtractText} onChange={setSubtractText} />
-        <p data-testid="attempt-result" className="text-center text-base font-semibold text-text-primary">
-          {drawSpendText(d, sp)}
-        </p>
-        {rules?.auto && (
-          <p data-testid="attempt-mission-change" className="text-center text-sm text-text-secondary">
-            {attemptChangeText(rules.auto)}
-          </p>
-        )}
-        {offers.map((offer) => (
-          <label key={offer.key} className="flex items-center gap-2 text-sm text-text-secondary">
-            <input
-              type="checkbox"
-              data-testid={`attempt-mission-offer-${offer.key}`}
-              checked={taken.includes(offer.key)}
-              onChange={(event) => setTaken((keys) => (event.target.checked ? [...keys, offer.key] : keys.filter((k) => k !== offer.key)))}
-              className="h-5 w-5"
-            />
-            <span>
-              {offer.source}: <IconText text={offer.label} />
-            </span>
-          </label>
-        ))}
-        {(warningsFor?.(p) ?? []).map((w) => (
-          <p key={w.text} data-testid="attempt-rule-warning" data-rule={w.rule} className="text-center text-sm text-amber-300">
-            <IconText text={w.text} />
-          </p>
-        ))}
-        {bot && (
-          <>
-            <NumberField label="Draw" testId="attempt-bot-draw" value={shownDraw} onChange={setDrawText} />
-            <NumberField label="Spend" testId="attempt-bot-spend" value={shownSpend} onChange={setSpendText} />
-          </>
-        )}
+    <Dialog
+      onClose={onCancel}
+      label={`Attempt ${mission}`}
+      backdropLabel="Cancel the attempt"
+      title={`Attempt ${mission}`}
+      testId="attempt-dialog"
+      maxWidth="18rem"
+      maxHeightVh={95}
+      bodyClassName="flex flex-col gap-2"
+      footer={
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="btn-primary bg-none bg-white/[0.05]">
             Cancel
@@ -203,8 +160,44 @@ export function AttemptDialog({
             {choosing ? 'The bot is choosing…' : 'Start'}
           </button>
         </div>
-      </div>
-    </>
+      }
+    >
+      <NumberField label="Personnel" testId="attempt-personnel" value={personnelText} onChange={setPersonnelText} />
+      <NumberField label="Subtract" testId="attempt-subtract" value={subtractText} onChange={setSubtractText} />
+      <p data-testid="attempt-result" className="text-center text-base font-semibold text-text-primary">
+        {drawSpendText(d, sp)}
+      </p>
+      {rules?.auto && (
+        <p data-testid="attempt-mission-change" className="text-center text-sm text-text-secondary">
+          {attemptChangeText(rules.auto)}
+        </p>
+      )}
+      {offers.map((offer) => (
+        <label key={offer.key} className="flex items-center gap-2 text-sm text-text-secondary">
+          <input
+            type="checkbox"
+            data-testid={`attempt-mission-offer-${offer.key}`}
+            checked={taken.includes(offer.key)}
+            onChange={(event) => setTaken((keys) => (event.target.checked ? [...keys, offer.key] : keys.filter((k) => k !== offer.key)))}
+            className="h-5 w-5"
+          />
+          <span>
+            {offer.source}: <IconText text={offer.label} />
+          </span>
+        </label>
+      ))}
+      {(warningsFor?.(p) ?? []).map((w) => (
+        <p key={w.text} data-testid="attempt-rule-warning" data-rule={w.rule} className="text-center text-sm text-amber-300">
+          <IconText text={w.text} />
+        </p>
+      ))}
+      {bot && (
+        <>
+          <NumberField label="Draw" testId="attempt-bot-draw" value={shownDraw} onChange={setDrawText} />
+          <NumberField label="Spend" testId="attempt-bot-spend" value={shownSpend} onChange={setSpendText} />
+        </>
+      )}
+    </Dialog>
   );
 }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useFinePointer } from './useFinePointer';
+import { useFinePointer } from '../hooks/useFinePointer';
 
 // The X at the top-right corner of a panel (#1780): a tap closes the panel, as a tap on its
 // backdrop does, so a large panel that leaves only a thin band of backdrop is still easy to close.

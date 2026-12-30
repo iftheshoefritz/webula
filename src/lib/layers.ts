@@ -56,6 +56,8 @@ export const LAYER_MENU_SPLASH = 'z-[160]';
 export const LAYER_MENU_BUTTON_OPEN = 'z-[170]';
 // The warning of a Load deck that dropped cards (#1616): above the menu, below a modal.
 export const LAYER_LOAD_WARNING = 'z-[175]';
+// The backdrop and the box of a dialog. `src/components/Dialog.tsx` is the one user of the backdrop (#3129,
+// `dialogFrame.test.ts`); the deck builder's `DriveModalShell` keeps its own until #3130.
 export const LAYER_MODAL_BACKDROP = 'z-[180]';
 export const LAYER_MODAL = 'z-[190]';
 export const LAYER_CARD_PREVIEW = 'z-[200]';
