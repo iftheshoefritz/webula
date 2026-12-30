@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { MissionSlot } from './tableReducer';
 import { Camera, LEAN_TILT_DEG, REST_CAMERA, layoutOffsetWithin, hingeOf, layoutPosition, leanMagnification, solveCamera } from './table3d';
 import { ATTEMPT_GAP, ATTEMPT_STRIP_HEIGHT } from './tableScale';
+import { SETTINGS } from '../../../lib/settings';
 
 // The setting "Lean in on a mission" (#2246), off by default: with it off the camera stays at rest
-// and the table is the table of #1822.
-export const LEAN_IN_KEY = 'practice-lean-in';
+// and the table is the table of #1822. Its entry is in `src/lib/settings.ts`.
+export const LEAN_IN_KEY = SETTINGS.leanIn.key;
 
 // The content column's `p-4`.
 const CONTENT_PADDING = 16; // px

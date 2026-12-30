@@ -2,9 +2,12 @@
 // `/` sends a remembered `decks` or `practice` to its page, and a remembered `search` only skips
 // the splash. `/?home=1` shows the splash whatever is remembered, and `/?search=1` opens the card
 // search whatever is remembered, with no splash and no redirect (#1438).
-export type StartPage = 'search' | 'decks' | 'practice';
+// The key, the valid values and the stored form are the setting `startPage` of `settings.ts`.
+import { SETTINGS, readSetting, writeSetting, type StartPage } from './settings';
 
-export const START_PAGE_KEY = 'startPage';
+export type { StartPage } from './settings';
+
+export const START_PAGE_KEY = SETTINGS.startPage.key;
 
 // The URL of the splash of `/`, where a visitor changes or forgets the start page.
 export const HOME_SPLASH_HREF = '/?home=1';
@@ -12,31 +15,15 @@ export const HOME_SPLASH_HREF = '/?home=1';
 // The URL of the card search. It names the choice, so a reload of the page does not show the splash again.
 export const SEARCH_HREF = '/?search=1';
 
-const START_PAGES: readonly StartPage[] = ['search', 'decks', 'practice'];
-
-function isStartPage(value: unknown): value is StartPage {
-  return typeof value === 'string' && (START_PAGES as readonly string[]).includes(value);
-}
-
 // The remembered choice, or null when there is none, when the stored value is not a choice, or
 // when localStorage cannot be read.
 export function readStartPage(): StartPage | null {
-  try {
-    const value = localStorage.getItem(START_PAGE_KEY);
-    return isStartPage(value) ? value : null;
-  } catch {
-    return null;
-  }
+  return readSetting('startPage');
 }
 
 // Stores `page`, or clears the remembered choice when `page` is null.
 export function writeStartPage(page: StartPage | null): void {
-  try {
-    if (page) localStorage.setItem(START_PAGE_KEY, page);
-    else localStorage.removeItem(START_PAGE_KEY);
-  } catch {
-    // A browser that blocks localStorage remembers nothing.
-  }
+  writeSetting('startPage', page);
 }
 
 // True when the practice table would deal nothing: no saved game and no current deck with cards.

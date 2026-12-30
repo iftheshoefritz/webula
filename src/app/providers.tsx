@@ -5,6 +5,7 @@ import { PostHogProvider } from 'posthog-js/react';
 import { Suspense, useEffect } from 'react';
 import PostHogPageView from '../components/PostHogPageView';
 import { PlaytestCardsProvider } from '../hooks/usePlaytestCards';
+import { readSetting } from '../lib/settings';
 
 function PostHogInit({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -20,9 +21,7 @@ function PostHogInit({ children }: { children: React.ReactNode }) {
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
     if (!key) return;
 
-    const consent = localStorage.getItem('analytics_consent');
-
-    if (consent === 'true') {
+    if (readSetting('analyticsConsent') === true) {
       // Full tracking with consent
       posthog.init(key, {
         api_host: host,
