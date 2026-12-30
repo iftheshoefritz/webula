@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { FaTrash, FaFolder, FaFolderOpen, FaFolderPlus, FaEdit, FaCheck, FaTimes, FaExchangeAlt } from 'react-icons/fa';
 import { DeckPile } from '../app/decks/deckBuilderUtils';
-import { LAYER_MODAL } from '../lib/layers';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
+import Button from './Button';
 import { DriveModalShell } from './drivePicker/DriveModalShell';
 import { DriveSignInRows } from './drivePicker/DriveSignInRows';
 import { DRIVE_LIST_ROW_CLASS } from './drivePicker/DriveListRow';
@@ -188,6 +189,10 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
     setRenamingId(null);
     setRenameValue('');
   };
+  // While a new folder or a rename is typed, Escape cancels the typing and leaves the picker open (#3130): each
+  // joins the Escape stack after the picker's `Dialog`, so it is the top layer, and the next Escape closes the picker.
+  useEscapeLayer(cancelCreateFolder, creatingFolder);
+  useEscapeLayer(cancelRename, renamingId !== null);
   const confirmRename = (file: DriveFile) => {
     const trimmed = renameValue.trim();
     if (trimmed && trimmed !== file.name) {
@@ -297,7 +302,21 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
 
   return (
     <>
-      <DriveModalShell title={title} onClose={onClose}>
+      <DriveModalShell
+        title={title}
+        label={title}
+        onClose={onClose}
+        footer={
+          mode === 'compare-multi' && ((isSignedIn && hasDriveScope) || showChampionshipFolder || showBeginnerFolder) ? (
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-text-secondary text-sm">{selectedIds.size} selected</span>
+              <Button variant="primary" disabled={selectedIds.size < MIN_COMPARE_SELECTION} onClick={handleConfirmSelection}>
+                Compare {selectedIds.size} deck{selectedIds.size === 1 ? '' : 's'}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
         <div>
           <div className="max-h-64 overflow-y-auto overflow-x-hidden">
             <ul className="w-full divide-y divide-white/[0.06]">
@@ -376,7 +395,6 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                                 onChange={(e) => setNewFolderName(e.target.value)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') confirmCreateFolder();
-                                  if (e.key === 'Escape') cancelCreateFolder();
                                 }}
                               />
                               <div className="flex items-center gap-1">
@@ -429,7 +447,6 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                                 onChange={(e) => setRenameValue(e.target.value)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') confirmRename(folder);
-                                  if (e.key === 'Escape') cancelRename();
                                 }}
                               />
                             ) : (
@@ -492,7 +509,6 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                                 onChange={(e) => setRenameValue(e.target.value)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') confirmRename(file);
-                                  if (e.key === 'Escape') cancelRename();
                                 }}
                               />
                             ) : (
@@ -591,24 +607,11 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
             </ul>
           </div>
         </div>
-        {mode === 'compare-multi' && ((isSignedIn && hasDriveScope) || showChampionshipFolder || showBeginnerFolder) && (
-          <div className="flex items-center justify-between pt-3">
-            <span className="text-text-secondary text-sm">{selectedIds.size} selected</span>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={selectedIds.size < MIN_COMPARE_SELECTION}
-              onClick={handleConfirmSelection}
-            >
-              Compare {selectedIds.size} deck{selectedIds.size === 1 ? '' : 's'}
-            </button>
-          </div>
-        )}
       </DriveModalShell>
       {movingFile && (
-        <DriveModalShell title={<>Move &quot;{movingFile.name}&quot;</>} onClose={cancelMoveFile} layer={LAYER_MODAL}>
+        <DriveModalShell title={<>Move &quot;{movingFile.name}&quot;</>} label={`Move ${movingFile.name}`} onClose={cancelMoveFile} nested>
           <ul className="w-full divide-y divide-white/[0.06]">
-            <li className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
+            <li className={DRIVE_LIST_ROW_CLASS}>
               <button
                 type="button"
                 aria-label="Move to Root"
@@ -619,7 +622,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
               </button>
             </li>
             {folders.map((folder) => (
-              <li key={folder.id} className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
+              <li key={folder.id} className={DRIVE_LIST_ROW_CLASS}>
                 <button
                   type="button"
                   aria-label={`Move to ${folder.name}`}

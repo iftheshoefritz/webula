@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { DrivePickerModal } from '../../components/DrivePickerModal';
 import { FOLDER_MIME_TYPE } from '../../app/api/drive/mimeTypes';
 
@@ -371,8 +371,7 @@ describe('DrivePickerModal – moving a deck via the folder-picker modal in load
     fireEvent.click(screen.getByRole('button', { name: /move root deck/i }));
     expect(screen.getByText('Move "Root Deck"')).toBeInTheDocument();
 
-    const closeButtons = screen.getAllByText('×');
-    fireEvent.click(closeButtons[closeButtons.length - 1]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Move Root Deck' })).getByRole('button', { name: 'Close panel' }));
 
     expect(onMoveFile).not.toHaveBeenCalled();
     expect(screen.queryByText('Move "Root Deck"')).not.toBeInTheDocument();
@@ -444,9 +443,7 @@ describe('DrivePickerModal – compare mode', () => {
   it('calls loadDriveFile with no piles argument when a file is opened in compare mode', () => {
     const loadDriveFile = jest.fn();
     render(<DrivePickerModal {...baseProps} mode="compare" driveFiles={driveFiles} loadDriveFile={loadDriveFile} />);
-    // Buttons in order: modal close (×), then per-file open, then per-file delete.
-    const buttons = screen.getAllByRole('button');
-    fireEvent.click(buttons[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Load Drive Deck' }));
     expect(loadDriveFile).toHaveBeenCalledWith(driveFiles[0]);
     expect(loadDriveFile.mock.calls[0]).toHaveLength(1);
   });
@@ -550,8 +547,8 @@ describe('DrivePickerModal – compare-multi mode', () => {
 
   it('does not render a delete button per file', () => {
     render(<DrivePickerModal {...baseProps} mode="compare-multi" driveFiles={driveFiles} />);
-    // Only the modal close (×) and the confirm-selection button should be buttons; no per-file delete buttons.
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    // Only the backdrop, the X and the confirm-selection button should be buttons; no per-file delete buttons.
+    expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
   it('pre-checks files passed in preSelectedFiles', () => {
@@ -1046,5 +1043,66 @@ describe('DrivePickerModal – the Beginner decks folder (#1323)', () => {
       render(<DrivePickerModal {...gatedProps} isSignedIn={false} hasDriveScope={false} mode="reports" />);
       expect(screen.queryByText('Beginner decks')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('DrivePickerModal – the shared dialog and Escape (#3130)', () => {
+  const folder = { id: 'f1', name: 'My Folder', mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] };
+  const rootDeck = { id: 'd1', name: 'Root Deck', mimeType: 'application/json', parents: ['appDataFolder'] };
+  const driveFiles = [folder, rootDeck];
+  const escape = () => fireEvent.keyDown(window, { key: 'Escape' });
+
+  it('cancels a new folder on the first Escape and closes the picker on the second', () => {
+    const onClose = jest.fn();
+    const onCreateFolder = jest.fn();
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[]} onClose={onClose} onCreateFolder={onCreateFolder} />);
+    fireEvent.click(screen.getByText('New folder'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'New folder name' }), { target: { value: 'Typed' } });
+
+    escape();
+    expect(screen.queryByRole('textbox', { name: 'New folder name' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCreateFolder).not.toHaveBeenCalled();
+
+    escape();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a rename on the first Escape and closes the picker on the second', () => {
+    const onClose = jest.fn();
+    const onRenameFile = jest.fn();
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={[folder]} onClose={onClose} onRenameFile={onRenameFile} />);
+    fireEvent.click(screen.getByRole('button', { name: /rename my folder/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /rename my folder/i }), { target: { value: 'Changed' } });
+
+    escape();
+    expect(screen.queryByRole('textbox', { name: /rename my folder/i })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onRenameFile).not.toHaveBeenCalled();
+
+    escape();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the Move dialog over the picker, and Escape closes Move and leaves the picker open', () => {
+    const onClose = jest.fn();
+    const z = (el: HTMLElement) => Number(el.className.match(/\bz-\[(\d+)\]/)![1]);
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: /move root deck/i }));
+
+    const picker = screen.getByRole('dialog', { name: 'Your decks' });
+    const move = screen.getByRole('dialog', { name: 'Move Root Deck' });
+    expect(z(screen.getByRole('button', { name: 'Close Move Root Deck' }))).toBeGreaterThan(z(picker));
+    expect(z(move)).toBeGreaterThan(z(picker));
+
+    escape();
+    expect(screen.queryByRole('dialog', { name: 'Move Root Deck' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Your decks' })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('caps the picker at 36rem, as before, so an iPad mini keeps its width (#1396)', () => {
+    render(<DrivePickerModal {...baseProps} mode="load" driveFiles={driveFiles} />);
+    expect(screen.getByRole('dialog', { name: 'Your decks' }).style.width).toContain('36rem');
   });
 });

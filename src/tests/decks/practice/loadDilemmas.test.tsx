@@ -386,7 +386,7 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
     await openPicker();
     await click('Load the missions and draw deck of Deck A');
     await act(async () => {
-      fireEvent.click(screen.getByText('×'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     });
 
     expect(confirmSpy).not.toHaveBeenCalled();

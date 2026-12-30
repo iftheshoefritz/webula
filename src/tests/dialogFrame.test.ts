@@ -10,7 +10,7 @@ const ROOT = join(__dirname, '..', '..');
 const OWNERS = ['src/lib/layers.ts', 'src/components/Dialog.tsx'];
 
 /** The files that still draw a backdrop of their own, each with the issue that moves it onto `Dialog`. */
-const ALLOWED = new Map<string, string>([['src/components/drivePicker/DriveModalShell.tsx', '#3130 moves the deck builder onto Dialog']]);
+const ALLOWED = new Map<string, string>([]);
 
 function modules(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -20,6 +20,7 @@ import SpeciesBadge from './SpeciesBadge';
 import AffiliationBadge from './AffiliationBadge';
 import MissionBranchSelector from './MissionBranchSelector';
 import Button from './Button';
+import Dialog from './Dialog';
 import PileAggregateCostChart from './PileAggregateCostChart';
 import PileAggregateAttributeChart from './PileAggregateAttributeChart';
 import PileAggregateDilemmaTypeChart from './PileAggregateDilemmaTypeChart';
@@ -129,6 +130,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   const [shareFailure, setShareFailure] = useState<ShareFailure | null>(null);
   const [copyTextState, setCopyTextState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  // Drops the shared deck and keeps the deck in the browser.
+  const dismissPendingShare = () => {
+    setPendingShareWarning(false);
+    setPendingShareContent(null);
+    setPendingShareTitle(null);
+  };
 
   const {
     currentDeck,
@@ -1657,26 +1664,21 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       )}
 
       {pendingShareWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-            <h2 className="text-lg font-semibold text-white mb-3">A shared deck is ready to load</h2>
-            <p className="text-gray-300 text-sm mb-6">
-              Loading this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
-              keep it.
-            </p>
-            <div className="flex flex-col gap-3">
-              <button
-                className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm"
-                onClick={() => {
-                  setPendingShareWarning(false);
-                  setPendingShareContent(null);
-                  setPendingShareTitle(null);
-                }}
-              >
+        // The X, the backdrop and Escape go back to the previous deck, as the quiet action does (#3130).
+        <Dialog
+          onClose={dismissPendingShare}
+          label="A shared deck is ready to load"
+          backdropLabel="Close the shared deck warning"
+          title="A shared deck is ready to load"
+          maxWidth="28rem"
+          footer={
+            <div className="flex flex-col gap-2">
+              <Button variant="secondary" className="w-full" onClick={dismissPendingShare}>
                 Go back to my previous deck to save
-              </button>
-              <button
-                className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm"
+              </Button>
+              <Button
+                variant="primary"
+                className="w-full"
                 onClick={() => {
                   handleFileLoad(pendingShareTitle || 'shared-deck', pendingShareContent!);
                   setPendingShareContent(null);
@@ -1685,36 +1687,41 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 }}
               >
                 I&apos;m ready to load this awesome shared deck
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <p className="text-text-secondary text-sm">
+            Loading this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
+            keep it.
+          </p>
+        </Dialog>
       )}
 
       {pendingDriveWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-            <h2 className="text-lg font-semibold text-white mb-3">Open {pendingDriveFileName}?</h2>
-            <p className="text-gray-300 text-sm mb-6">
-              Opening this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
-              keep it.
-            </p>
-            <div className="flex flex-col gap-3">
-              <button
-                className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm"
-                onClick={cancelPendingDriveFile}
-              >
+        // The X, the backdrop and Escape keep the current deck, as the quiet action does (#3130).
+        <Dialog
+          onClose={cancelPendingDriveFile}
+          label={`Open ${pendingDriveFileName}?`}
+          backdropLabel="Close the open deck warning"
+          title={`Open ${pendingDriveFileName}?`}
+          maxWidth="28rem"
+          footer={
+            <div className="flex flex-col gap-2">
+              <Button variant="secondary" className="w-full" onClick={cancelPendingDriveFile}>
                 Keep my current deck
-              </button>
-              <button
-                className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm"
-                onClick={confirmPendingDriveFile}
-              >
+              </Button>
+              <Button variant="primary" className="w-full" onClick={confirmPendingDriveFile}>
                 Open {pendingDriveFileName}
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <p className="text-text-secondary text-sm">
+            Opening this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
+            keep it.
+          </p>
+        </Dialog>
       )}
 
       {driveConflict && (
@@ -1784,47 +1791,55 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       )}
 
       {bulkImportStatus !== 'idle' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-bg-secondary border border-white/10 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-            <h2 className="text-lg font-semibold text-text-primary mb-3">Importing decks from disk</h2>
-            {bulkImportStatus === 'saving' && bulkImportResults.length === 0 && (
-              <p className="text-text-secondary text-sm mb-4">Saving decks to Google Drive&hellip;</p>
-            )}
-            {bulkImportError && <p className="text-red-400 text-sm mb-4">{bulkImportError}</p>}
-            {(bulkImportResults.length > 0 || bulkImportSkipped.length > 0) && (
-              <ul className="space-y-2 mb-4 max-h-64 overflow-y-auto text-sm">
-                {bulkImportResults.map((r, i) => (
-                  <li key={`bulk-result-${i}`} className="flex justify-between border-b border-white/10 pb-1">
-                    <span>
-                      {r.title}
-                      {r.status === 'failed' && r.error && <span className="block text-xs text-red-400">{r.error}</span>}
-                    </span>
-                    <span className={r.status === 'failed' ? 'text-red-400' : r.status === 'updated' ? 'text-blue-400' : 'text-green-400'}>
-                      {r.status}
-                    </span>
-                  </li>
-                ))}
-                {bulkImportSkipped.map((s, i) => (
-                  <li key={`bulk-skipped-${i}`} className="flex justify-between border-b border-white/10 pb-1">
-                    <span>
-                      {s.name}
-                      <span className="block text-xs text-red-400">{s.error}</span>
-                    </span>
-                    <span className="text-red-400">skipped</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {bulkImportStatus === 'done' && (
-              <button
-                className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm"
-                onClick={closeBulkImportResults}
-              >
+        // While the decks save, the X, the backdrop and Escape do nothing (#3130): the saves run on, and a closed dialog
+        // would hide their results. Once all are done, they close it as the Close button does.
+        <Dialog
+          onClose={() => {
+            if (bulkImportStatus === 'done') closeBulkImportResults();
+          }}
+          label="Importing decks from disk"
+          backdropLabel="Close the import results"
+          title="Importing decks from disk"
+          maxWidth="28rem"
+          footer={
+            bulkImportStatus === 'done' ? (
+              <Button variant="primary" className="w-full" onClick={closeBulkImportResults}>
                 Close
-              </button>
-            )}
-          </div>
-        </div>
+              </Button>
+            ) : undefined
+          }
+        >
+          {bulkImportStatus === 'saving' && bulkImportResults.length === 0 && (
+            <p className="text-text-secondary text-sm mb-4">Saving decks to Google Drive&hellip;</p>
+          )}
+          {bulkImportError && <p className="text-danger-light text-sm mb-4">{bulkImportError}</p>}
+          {(bulkImportResults.length > 0 || bulkImportSkipped.length > 0) && (
+            <ul className="space-y-2 mb-2 text-sm">
+              {bulkImportResults.map((r, i) => (
+                <li key={`bulk-result-${i}`} className="flex justify-between border-b border-white/10 pb-1">
+                  <span>
+                    {r.title}
+                    {r.status === 'failed' && r.error && <span className="block text-xs text-danger-light">{r.error}</span>}
+                  </span>
+                  <span
+                    className={r.status === 'failed' ? 'text-danger-light' : r.status === 'updated' ? 'text-text-secondary' : 'text-accent'}
+                  >
+                    {r.status}
+                  </span>
+                </li>
+              ))}
+              {bulkImportSkipped.map((s, i) => (
+                <li key={`bulk-skipped-${i}`} className="flex justify-between border-b border-white/10 pb-1">
+                  <span>
+                    {s.name}
+                    <span className="block text-xs text-danger-light">{s.error}</span>
+                  </span>
+                  <span className="text-danger-light">skipped</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog>
       )}
     </div>
   );
