@@ -341,7 +341,7 @@ describe('Practice draw: dropping a card on a ship', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Data' }));
     });
     expect(screen.queryByRole('button', { name: 'Deselect Data' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
   });
 
   it("keeps the ship's crew panel open, showing the remaining crew member, after one is dragged out of it (#675)", async () => {
@@ -501,7 +501,7 @@ describe('Practice draw: dropping a card on a ship', () => {
     await act(async () => {
       fireEvent.click(shipSection.querySelector('img[alt="U.S.S. Relativity"]')!);
     });
-    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled();
     expect(document.body.querySelector('[data-testid="card-list-panel-crew"]')).not.toBeNull();
   });

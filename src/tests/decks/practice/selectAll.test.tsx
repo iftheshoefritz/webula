@@ -59,15 +59,15 @@ describe('CardListPanel: Select all (#1781)', () => {
     render(<Panel location={location} initial={['elsewhere']} />);
     const button = screen.getByTestId('panel-select-all');
     expect(button).toHaveTextContent('Select all');
-    expect(screen.queryByRole('button', { name: 'Flip' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Flip' })).toBeDisabled();
     fireEvent.click(button);
     expect(button).toHaveTextContent('Select none');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Flip' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Flip' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Discard' })).toBeEnabled();
     fireEvent.click(button);
     expect(button).toHaveTextContent('Select all');
-    expect(screen.queryByRole('button', { name: 'Flip' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Flip' })).toBeDisabled();
   });
 
   it('replaces a selection from outside the panel', () => {

@@ -1,6 +1,6 @@
 // The rules of the Stop, Unstop, Stop all and Unstop all buttons (#681, #995, #1560), shared by a card list panel
-// (`CardListPanel.tsx`) and the row of the attempting personnel in the attempt layout (#1165,
-// `AttemptPersonnelRow.tsx`), so both show the same button and dispatch the same `setStopped`.
+// and the carousel (`CardActions.tsx`) and the row of the attempting personnel in the attempt layout (#1165,
+// `AttemptPersonnelRow.tsx`), so each shows the same button and dispatch the same `setStopped`.
 import type { CardInstance } from './tableReducer';
 
 export interface StopButtons {
@@ -43,7 +43,7 @@ export function selectAllButton(cards: CardInstance[], selectedIds: string[]): S
   return { allSelected, nextSelection: allSelected ? [] : cards.map((instance) => instance.id) };
 }
 
-// Select at random (#3118), of the crew's and the away team's carousel: a dilemma's "randomly select" by hand. "When a
+// Select at random (#3118), of the crew and the away team in either view (`CardActions.tsx`, #3132): a dilemma's "randomly select" by hand. "When a
 // card is to be chosen by random selection, shuffle together all eligible cards … and let your opponent indicate a single
 // card, at random, from this group" (Rulebook v4, Glossary › selections, p. 19). A stopped personnel does not face the
 // dilemma, so it is not eligible. A tap adds one personnel to the selection, so "randomly select two" is two taps.
