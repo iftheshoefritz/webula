@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import ChoiceOption from '../../../components/ChoiceOption';
 import Dialog from '../../../components/Dialog';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
 import { ScrollIndicator } from './ScrollIndicator';
@@ -69,20 +70,17 @@ export function PersonnelChoicePanel({
                 {group.cards.map((c) => {
                   const on = chosen.includes(c.id);
                   return (
-                    <button
+                    <ChoiceOption
                       key={c.id}
-                      type="button"
+                      variant="row"
+                      selected={on}
                       data-testid="personnel-choice-card"
                       data-card-choice={c.id}
-                      aria-pressed={on}
                       onClick={() => toggle(c.id)}
-                      className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-sm ${
-                        on ? 'border-blue-400 bg-blue-500/20 text-text-primary' : 'border-white/10 text-text-primary'
-                      }`}
                     >
                       <span className="min-w-0 flex-1 truncate">{c.name}</span>
                       <span className="shrink-0 text-xs text-text-muted">{c.affiliation || 'No affiliation'}</span>
-                    </button>
+                    </ChoiceOption>
                   );
                 })}
               </div>

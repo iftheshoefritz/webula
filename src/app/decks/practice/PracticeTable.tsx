@@ -1338,6 +1338,22 @@ function PracticeDrawContent() {
   }, [previewCardId, heldCardId, hoveredCardId, draggingInstance]);
   // The Attempt button of the open away team or crew panel (#1163), given only where `canAttempt` says yes.
   const attemptFrom = (panel: AttemptPanel) => (canAttempt(table, panel) ? () => setAttemptPopup(panel) : undefined);
+  // The actions of the open crew and of the open mission pile (#3132): one set each, passed to whichever view the
+  // setting "Choose cards in a carousel" opens, the grid panel or the carousel, so the two cannot be wired differently.
+  const crewActionHandlers = openCrewShip && {
+    onSetStopped: setStoppedForSelection,
+    onDiscard: discardSelection,
+    onAttempt: attemptFrom({ kind: 'crew', shipId: openCrewShip.id }),
+    onShuffle: () => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } }),
+  };
+  const missionPileActionHandlers = openPile && {
+    onSetStopped: setStoppedForSelection,
+    onFlip: flipSelection,
+    onDiscard: discardSelection,
+    onAttempt: openPile.pile === 'awayTeam' ? attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex }) : undefined,
+    onShuffle: () =>
+      dispatch({ type: 'shuffle', location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: openPile.pile } }),
+  };
   const attemptDefaultsOpen = attemptPopup ? attemptDefaults(table, attemptPopup) : null;
   const attemptRulesOpen = attemptPopup ? attemptMissionRulesOf(table, attemptPopup) : null;
   // The popup's Start closes it and every panel, and clears the selection.
@@ -2284,20 +2300,7 @@ function PracticeDrawContent() {
                                     selectedIds={selectedCardIds}
                                     onToggleSelect={toggleCardSelection}
                                     onSelectIds={setSelectedCardIds}
-                                    onShuffle={() =>
-                                      dispatch({
-                                        type: 'shuffle',
-                                        location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: openPile.pile },
-                                      })
-                                    }
-                                    onSetStopped={setStoppedForSelection}
-                                    onFlip={flipSelection}
-                                    onDiscard={discardSelection}
-                                    onAttempt={
-                                      openPile.pile === 'awayTeam'
-                                        ? attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })
-                                        : undefined
-                                    }
+                                    {...missionPileActionHandlers}
                                     hidden={draggingInstance !== null}
                                     cardWidth={viewerCardWidth}
                                     cardHeight={viewerCardHeight}
@@ -2345,8 +2348,7 @@ function PracticeDrawContent() {
                                   />
                                 )}
                                 {/* #2249: with the setting on, a ship's crew and a mission's away team show in the carousel
-                  too, with their panels' actions less Download, with Select at random (#3118), and without the
-                  ship's own section. */}
+                  too, with the actions of their panels (#3132) and without the ship's own section. */}
                                 {carouselPile === 'crew' && openCrewShip && (
                                   <PileCarousel
                                     pile="crew"
@@ -2358,10 +2360,7 @@ function PracticeDrawContent() {
                                     selectedIds={selectedCardIds}
                                     onToggleSelect={toggleCardSelection}
                                     onSelectIds={setSelectedCardIds}
-                                    onSetStopped={setStoppedForSelection}
-                                    onDiscard={discardSelection}
-                                    onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
-                                    onShuffle={() => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } })}
+                                    {...crewActionHandlers}
                                     hidden={draggingInstance !== null}
                                   />
                                 )}
@@ -2390,16 +2389,7 @@ function PracticeDrawContent() {
                                     selectedIds={selectedCardIds}
                                     onToggleSelect={toggleCardSelection}
                                     onSelectIds={setSelectedCardIds}
-                                    onSetStopped={setStoppedForSelection}
-                                    onFlip={flipSelection}
-                                    onDiscard={discardSelection}
-                                    onAttempt={attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })}
-                                    onShuffle={() =>
-                                      dispatch({
-                                        type: 'shuffle',
-                                        location: { zone: 'missionPile', missionIndex: openPile.missionIndex, pile: 'awayTeam' },
-                                      })
-                                    }
+                                    {...missionPileActionHandlers}
                                     hidden={draggingInstance !== null}
                                   />
                                 )}
@@ -2485,10 +2475,7 @@ function PracticeDrawContent() {
                                     selectedIds={selectedCardIds}
                                     onToggleSelect={toggleCardSelection}
                                     onSelectIds={setSelectedCardIds}
-                                    onShuffle={() => dispatch({ type: 'shuffle', location: { zone: 'crew', shipId: openCrewShip.id } })}
-                                    onSetStopped={setStoppedForSelection}
-                                    onDiscard={discardSelection}
-                                    onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                                    {...crewActionHandlers}
                                     hidden={draggingInstance !== null}
                                     cardWidth={viewerCardWidth}
                                     cardHeight={viewerCardHeight}

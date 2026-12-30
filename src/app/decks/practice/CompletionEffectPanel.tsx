@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { cardDisplayName } from '../../../lib/cardCount';
+import ChoiceOption from '../../../components/ChoiceOption';
 import Dialog from '../../../components/Dialog';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
 import {
@@ -233,21 +234,18 @@ export function CompletionEffectPanel({
                 {candidates.map((c) => {
                   const on = chosen.includes(c.id);
                   return (
-                    <button
+                    <ChoiceOption
                       key={c.id}
-                      type="button"
+                      variant="row"
+                      selected={on}
                       data-testid="completion-effect-candidate"
                       data-card-choice={c.id}
-                      aria-pressed={on}
                       disabled={!on && full}
                       onClick={() => toggle(c.id)}
-                      className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-sm disabled:opacity-40 ${
-                        on ? 'border-blue-400 bg-blue-500/20 text-text-primary' : 'border-white/10 text-text-primary'
-                      }`}
                     >
                       <span className="min-w-0 flex-1 truncate">{cardDisplayName(c.card)}</span>
                       <span className="shrink-0 text-xs text-text-muted">cost {costOf(c)}</span>
-                    </button>
+                    </ChoiceOption>
                   );
                 })}
               </div>
@@ -262,16 +260,15 @@ export function CompletionEffectPanel({
             const key = destinationKey(d);
             const on = hq !== undefined && key === destinationKey(hq);
             return (
-              <button
+              <ChoiceOption
                 key={key}
-                type="button"
+                variant="chip"
+                selected={on}
                 data-testid={`completion-effect-${key}`}
-                aria-pressed={on}
                 onClick={() => setHqChoice(key)}
-                className={`min-h-11 rounded border px-2 text-sm ${on ? 'border-blue-400 bg-blue-500/20' : 'border-white/10'} text-text-primary`}
               >
                 {destinationName(d)}
-              </button>
+              </ChoiceOption>
             );
           })}
         </div>
