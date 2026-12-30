@@ -27,6 +27,15 @@ function seriesColor(i: number, n: number): string {
   return `hsl(${Math.round((360 * i) / Math.max(n, 1))}, 70%, 60%)`;
 }
 
+/**
+ * The colour of each name, from the sorted list of all of them (#3140): a workflow or a status keeps
+ * its colour on every chart, whichever of the others a chart leaves out. A new name shifts the others.
+ */
+function colorsByName(names: Iterable<string>): ReadonlyMap<string, string> {
+  const sorted = [...new Set(names)].sort((a, b) => a.localeCompare(b));
+  return new Map(sorted.map((name, i) => [name, seriesColor(i, sorted.length)]));
+}
+
 /** The width, in CSS px, that one x tick of `LineChart`'s `xTick` needs, its label and a gap. */
 const X_TICK_PX = 40;
 
@@ -38,6 +47,9 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * series, so every series has an entry at any width. The Chart.js legend drops the rows it has no
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
+ *
+ * `colors` gives a series the colour of its label, so it matches on every chart; a series with no
+ * entry takes a colour by its position.
  *
  * A series with a `trend` gets a second, dashed line in its colour (#2368), with no points and no
  * tooltip, hidden with the series by its toggle. One more toggle hides and shows every trend line.
@@ -53,6 +65,7 @@ function LineChart({
   spanGaps = true,
   xTick,
   formatTitle,
+  colors,
 }: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
@@ -70,7 +83,10 @@ function LineChart({
   xTick?: (label: string) => string | null;
   /** The tooltip title of a label; the label itself otherwise. */
   formatTitle?: (label: string) => string;
+  /** The colour of a series by its label (#3140). */
+  colors?: ReadonlyMap<string, string>;
 }) {
+  const color = (label: string, i: number) => colors?.get(label) ?? seriesColor(i, series.length);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [trendsShown, setTrendsShown] = useState(true);
   const hasTrends = series.some((s) => s.trend);
@@ -91,8 +107,8 @@ function LineChart({
               .map((s, i) => ({
                 label: s.label,
                 data: s.data,
-                borderColor: seriesColor(i, series.length),
-                backgroundColor: seriesColor(i, series.length),
+                borderColor: color(s.label, i),
+                backgroundColor: color(s.label, i),
                 spanGaps,
                 tension: 0.2,
                 hidden: hidden.has(s.label),
@@ -104,8 +120,8 @@ function LineChart({
                         {
                           label: `${s.label} trend`,
                           data: s.trend,
-                          borderColor: seriesColor(i, series.length),
-                          backgroundColor: seriesColor(i, series.length),
+                          borderColor: color(s.label, i),
+                          backgroundColor: color(s.label, i),
                           spanGaps,
                           tension: 0.2,
                           hidden: hidden.has(s.label) || !trendsShown,
@@ -185,7 +201,7 @@ function LineChart({
                 <span
                   aria-hidden="true"
                   className="inline-block h-2.5 w-2.5 rounded-sm"
-                  style={{ backgroundColor: seriesColor(i, series.length), opacity: shown ? 1 : 0.3 }}
+                  style={{ backgroundColor: color(s.label, i), opacity: shown ? 1 : 0.3 }}
                 />
                 {s.label}
               </button>
@@ -349,11 +365,13 @@ const TOKEN_CHARTS = {
 function DailyTokensChart({
   tokens,
   per,
+  colors,
   trendDays,
   setTrendDays,
 }: {
   tokens: StatsSummary['dailyTokens'];
   per: keyof typeof TOKEN_CHARTS;
+  colors: ReadonlyMap<string, string>;
   trendDays: TokenTrendDays;
   setTrendDays: (days: TokenTrendDays) => void;
 }) {
@@ -392,6 +410,7 @@ function DailyTokensChart({
         }}
         countLabel="runs"
         legendTestId={`${testId}-legend`}
+        colors={colors}
         xTick={mondayTick}
         formatTitle={(day) => `${day} (${isoWeek(day)})`}
       />
@@ -422,6 +441,14 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
   const [trendDays, setTrendDays] = useState<TokenTrendDays>(DEFAULT_TOKEN_TREND_DAYS);
   const showCancelled = stats.workflows.some((w) => w.cancelled > 0);
   const showOther = stats.workflows.some((w) => w.other > 0);
+  // One colour per workflow on every chart (#3140). The series are added in case a chart names a
+  // workflow the table does not.
+  const workflowColors = colorsByName(
+    [stats.workflows, stats.weekly.series, stats.dailyTokens.series, stats.dailyTokensPerTurn.series].flatMap((l) =>
+      l.map((w) => w.workflow),
+    ),
+  );
+  const statusColors = colorsByName(stats.statuses.series.map((s) => s.status));
   return (
     <div data-testid="stats-view">
       <p className="mb-6 text-gray-400" data-testid="stats-lag">
@@ -508,15 +535,22 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
           yTitle="minutes"
           unitSeconds={60}
           legendTestId="stats-weekly-legend"
+          colors={workflowColors}
         />
       </Section>
 
       <Section title="Median tokens per run by day" testId="stats-daily-tokens">
-        <DailyTokensChart tokens={stats.dailyTokens} per="run" trendDays={trendDays} setTrendDays={setTrendDays} />
+        <DailyTokensChart tokens={stats.dailyTokens} per="run" colors={workflowColors} trendDays={trendDays} setTrendDays={setTrendDays} />
       </Section>
 
       <Section title="Median tokens per turn by day" testId="stats-daily-turn-tokens">
-        <DailyTokensChart tokens={stats.dailyTokensPerTurn} per="turn" trendDays={trendDays} setTrendDays={setTrendDays} />
+        <DailyTokensChart
+          tokens={stats.dailyTokensPerTurn}
+          per="turn"
+          colors={workflowColors}
+          trendDays={trendDays}
+          setTrendDays={setTrendDays}
+        />
       </Section>
 
       <Section title="Issues by status" testId="stats-statuses">
@@ -543,6 +577,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
               series={stats.statuses.series.map((s) => ({ label: s.status, data: s.counts }))}
               yTitle="issues"
               legendTestId="stats-statuses-legend"
+              colors={statusColors}
             />
           </>
         ) : (

@@ -259,6 +259,42 @@ describe('StatsClient (#1417)', () => {
     expect(trends().some((d) => d.hidden)).toBe(false);
   });
 
+  it('gives each workflow one colour on every chart, its legend swatch and its trend line too (#3140)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => {
+      render(<StatsClient />);
+    });
+    const charts = [STATS_FIXTURE.weekly.series, STATS_FIXTURE.dailyTokens.series, STATS_FIXTURE.dailyTokensPerTurn.series];
+    const names = charts.map((series) => series.map((s) => s.workflow));
+    // The fixture leaves a workflow out of one chart and keeps it on another, which shifted the
+    // colours of the others when a colour followed the position of a series.
+    expect(names.some((a) => names.some((b) => a.some((w) => !b.includes(w))))).toBe(true);
+    const colorOf = new Map<string, string>();
+    for (const testId of ['stats-weekly-legend', 'stats-daily-tokens-legend', 'stats-daily-turn-tokens-legend']) {
+      for (const button of within(screen.getByTestId(testId)).getAllByRole('button')) {
+        const name = button.textContent ?? '';
+        if (name === 'Trend lines') continue;
+        const swatch = (button.querySelector('span') as HTMLElement).style.backgroundColor;
+        if (!colorOf.has(name)) colorOf.set(name, swatch);
+        expect([name, swatch]).toEqual([name, colorOf.get(name)]);
+      }
+    }
+    expect(new Set(colorOf.values()).size).toBe(colorOf.size);
+    // The datasets of the latest render of each workflow chart: its lines and its trend lines.
+    const workflows = new Set(names.flat());
+    const latest = names.map((n) => mockCharts.filter((c) => c.length >= n.length && n.every((w, i) => c[i].label === w)).pop()!);
+    const datasetColors = new Map<string, string>();
+    for (const chart of latest) {
+      for (const d of chart) {
+        const workflow = d.label.replace(/ trend$/, '');
+        expect(workflows.has(workflow)).toBe(true);
+        if (!datasetColors.has(workflow)) datasetColors.set(workflow, d.borderColor!);
+        expect([d.label, d.borderColor]).toEqual([d.label, datasetColors.get(workflow)]);
+      }
+    }
+  });
+
   it('picks the window of the trend lines, 28 days first, with the caption naming it (#2368)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
