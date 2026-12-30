@@ -85,7 +85,7 @@ jobs:
                d. Read the browser console and the dev server log:
                   `npx agent-browser console`
                   `tail -40 <the dev server log>`
-               e. Stop the dev server.
+               e. Stop the dev server with `bash scripts/stop_dev_server.sh`. Never use `pkill -f` or `pgrep -f`: they kill your own shell.
                A smoke check finds the errors that only appear at run time: a crash on render, a component that throws, a missing `data-zone` or `data-card-id` attribute. Fix every error you find here.
                If `yarn dev` fails to start or `agent-browser` fails, put the full error output in the PR body under a "## Dev Server Issues" section. Do NOT skip this step if errors occur — report them.
             6. If the smoke check made you change code, run `yarn test`, `yarn typecheck`, `yarn lint` and `yarn build` again, then commit and push to the same branch. Other workflows can push to the branch too (for example, the merge conflict workflow rebases it). So before each push, run `git pull --rebase`, and never force-push. This applies to every push, including the one in step 4.
