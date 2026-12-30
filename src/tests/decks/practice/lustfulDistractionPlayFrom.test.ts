@@ -9,6 +9,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf } from '../../../app/decks/practice/game/pending';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { handPlayableOf } from '../../../app/decks/practice/handPlayable';
 import { asIfInHandOf } from '../../../app/decks/practice/playFrom';
 import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 import {
@@ -83,6 +84,20 @@ describe('the definition (#2518)', () => {
 describe(`Lustful Distraction on Watch Dog: "${CLAUSE}"`, () => {
   const dog = (placedOn: CardInstance[]) => event('dog', 'Watch Dog', placedOn);
   const target = () => event('ce', 'Invented Core Event');
+
+  it('is playable now where it stands, while its order is offered (#2998)', () => {
+    const s = initialGameState(table({ core: [dog([lustful()]), target()] }));
+    const playable = handPlayableOf({
+      table: s.table,
+      log: s.log,
+      resolveEvents: true,
+      checkRules: false,
+      orderPlayableIds: new Set(availableOrdersOf(s).map((o) => o.instance.id)),
+      abilityOffers: [],
+      triggerWindow: null,
+    });
+    expect([...playable]).toEqual([['ld', { playable: true }]]);
+  });
 
   it('offers its order from on Watch Dog while the hand is empty, outside any dilemma', () => {
     const s = initialGameState(table({ core: [dog([lustful()]), target()] }));

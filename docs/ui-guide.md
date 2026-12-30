@@ -71,6 +71,13 @@ its X collapses the step's carousel to the small card, which a tap opens again.
 badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (#3125). Amber is for
 an available ability, green for a selection. See it on `/decks/practice?fixture=turnstart`.
 
+**A card can be played.** A hand card the player can play now has a steady blue ring, the `playable`
+theme colour (#2998): `HandPlayableRing` and `useHandPlayable` of
+`src/app/decks/practice/HandPlayableContext.tsx`, from `handPlayableOf` (`handPlayable.ts`). Blue is for
+a playable card; it is not the green of a selection or of the landed ring, nor the amber of an ability.
+The other cards are not dimmed; a drag of one shows its reason under the card. See it on
+`/decks/practice?fixture=piles`.
+
 **A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
 of card images with an amber border, directly above the dilemma pile (#3137). A tap opens a `Popover`
 to Use or Skip each offer (#3155); a mandatory response opens by itself, and dims the table. See it on
